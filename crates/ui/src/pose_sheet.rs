@@ -2485,7 +2485,9 @@ impl Render for PoseSheetPanel {
             .child(kit::field(
                 tr(bardo, Text::PoseLook),
                 None,
-                kit::select(&self.look).into_any_element(),
+                kit::select(&self.look)
+                    .placeholder(tr(bardo, Text::WorldPictureNoLooks))
+                    .into_any_element(),
                 drawn_with.map(IntoElement::into_any_element),
             ))
             .children(body)

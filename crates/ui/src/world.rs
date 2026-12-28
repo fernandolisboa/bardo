@@ -780,6 +780,14 @@ impl WorldScreen {
         self.importing = None;
     }
 
+    /// The form of a new item, its name ready to type: what the header's
+    /// *New* opens.
+    fn begin_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.start_new(window, cx);
+        self.form_scroll.set_offset(Default::default());
+        self.name.update(cx, |name, cx| name.focus(window, cx));
+    }
+
     fn start_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.editing = None;
         self.filled = None;
@@ -1380,12 +1388,18 @@ impl WorldScreen {
                     .flex_wrap()
                     .gap_2()
                     .items_end()
-                    .child(div().min_w(kit::scaled(200.)).flex_1().child(kit::field(
-                        tr(bardo, Text::WorldPictureLook),
-                        None,
-                        kit::select(&self.look).into_any_element(),
-                        None,
-                    )))
+                    .child(
+                        div().min_w(kit::scaled(200.)).flex_1().child(kit::field(
+                            tr(bardo, Text::WorldPictureLook),
+                            None,
+                            // Empty only when the channels or the styles cannot
+                            // be read.
+                            kit::select(&self.look)
+                                .placeholder(tr(bardo, Text::WorldPictureNoLooks))
+                                .into_any_element(),
+                            None,
+                        )),
+                    )
                     .child(
                         kit::paid(
                             "draw-world-picture",
@@ -2008,7 +2022,7 @@ impl Render for WorldScreen {
                     self.editing.is_some() && !self.changed(cx),
                     kit::Lead::Create,
                 ),
-                cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
+                cx.listener(|this, _: &ClickEvent, window, cx| this.begin_new(window, cx)),
             )
             .held(self.no_project),
         );

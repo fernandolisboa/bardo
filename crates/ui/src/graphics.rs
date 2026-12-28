@@ -751,6 +751,7 @@ impl GraphicsForm {
             FormField::new(tr(bardo, Text::GraphicsWeight), kit::select(&self.weight)),
         ];
         v_flex()
+            .w_full()
             .gap_3()
             .children(
                 fields
@@ -881,6 +882,7 @@ impl GraphicsForm {
             },
         );
         v_flex()
+            .w_full()
             .gap_2()
             .child(kit::notice(Tone::Info, tr(bardo, Text::GraphicsKept), cx))
             .child(kit::field_note(tr(bardo, Text::GraphicsKeptHint), cx))
@@ -945,6 +947,7 @@ impl Render for GraphicsForm {
             .notice
             .map(|(tone, text)| kit::notice(tone, tr(bardo, text), cx).text_caption());
         v_flex()
+            .w_full()
             .gap_3()
             .child(kit::form_group(group, 0, 2, None, cx))
             .children(kept)

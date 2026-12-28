@@ -110,6 +110,8 @@ mod lacks_tests;
 mod narrator_tests;
 #[cfg(test)]
 mod publish_tests;
+#[cfg(test)]
+mod settings_tests;
 mod stage_help;
 #[cfg(test)]
 mod titles_tests;
@@ -3431,6 +3433,7 @@ impl ProjectsScreen {
             guide::note(bardo, "video-setting-more", tr(bardo, text), section, cx)
         });
         let video = v_flex()
+            .w_full()
             .gap_2()
             .child(group_caption(bardo, Text::ProjectSettingsVideo, cx))
             .children(self.channel_name().map(|name| {
@@ -3440,6 +3443,7 @@ impl ProjectsScreen {
                     Text::ProjectChannel,
                     532.,
                     v_flex()
+                        .w_full()
                         .child(div().text_body().child(name))
                         .child(kit::field_note(tr(bardo, Text::ProjectChannelHint), cx))
                         .into_any_element(),
@@ -3447,6 +3451,7 @@ impl ProjectsScreen {
             }))
             .child(
                 h_flex()
+                    .w_full()
                     .flex_wrap()
                     .gap_x_3()
                     .gap_y_3()
@@ -3478,6 +3483,7 @@ impl ProjectsScreen {
             )
             .children(hint);
         let heading = h_flex()
+            .w_full()
             .flex_none()
             .gap_2()
             .items_center()
@@ -3507,6 +3513,7 @@ impl ProjectsScreen {
             .child(
                 v_flex()
                     .id("video-settings-body")
+                    .w_full()
                     .flex_shrink_1()
                     .min_h_0()
                     .scrolls_y()
@@ -3598,6 +3605,7 @@ impl ProjectsScreen {
         let hook_move = production.hook_move_total().map(|total| {
             let total = bardo.money(total);
             v_flex()
+                .w_full()
                 .gap_2()
                 .child(
                     div()
@@ -3634,6 +3642,7 @@ impl ProjectsScreen {
             .map(|(tone, text)| kit::notice(tone, tr(bardo, text), cx).text_caption());
         let field = |label: Text, control: AnyElement| {
             v_flex()
+                .w_full()
                 .gap_1()
                 .child(
                     div()
@@ -3656,8 +3665,8 @@ impl ProjectsScreen {
         );
         Some(
             v_flex()
+                .w_full()
                 .gap_2()
-                .max_w_full()
                 .child(
                     h_flex()
                         .gap_1()

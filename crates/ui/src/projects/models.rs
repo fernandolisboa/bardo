@@ -119,6 +119,7 @@ impl ProjectsScreen {
             let bardo = self.bardo.read(cx);
             return Some(
                 v_flex()
+                    .w_full()
                     .gap_2()
                     .child(group_caption(bardo, Text::VideoModelsTitle, cx))
                     .child(caption(bardo, Text::VideoModelsOffNote))
@@ -182,8 +183,8 @@ impl ProjectsScreen {
         let no_clip_key = !view.clips.iter().any(|option| option.ready);
         Some(
             v_flex()
+                .w_full()
                 .gap_3()
-                .max_w_full()
                 .child(
                     h_flex()
                         .gap_1()
@@ -198,6 +199,7 @@ impl ProjectsScreen {
                 )
                 .child(
                     h_flex()
+                        .w_full()
                         .flex_wrap()
                         .gap_x_3()
                         .gap_y_3()
@@ -238,8 +240,8 @@ impl ProjectsScreen {
                     // Its levels have captions of their own: this one
                     // stands over them.
                     v_flex()
+                        .w_full()
                         .gap_1()
-                        .max_w_full()
                         .child(
                             div()
                                 .text_caption()
@@ -282,8 +284,8 @@ impl ProjectsScreen {
         };
         Some(
             v_flex()
+                .w_full()
                 .gap_2()
-                .max_w_full()
                 .child(
                     h_flex()
                         .gap_1()
@@ -296,16 +298,21 @@ impl ProjectsScreen {
                             guide::refs::AI_REVIEWS_BY_ITSELF,
                         )),
                 )
-                .child(h_flex().flex_wrap().gap_3().items_start().children(
-                    pickers.into_iter().map(|(label, control)| {
-                        v_flex()
-                            .gap_1()
-                            .w(kit::scaled(260.))
-                            .max_w_full()
-                            .child(caption(label))
-                            .child(control)
-                    }),
-                ))
+                .child(
+                    h_flex()
+                        .w_full()
+                        .flex_wrap()
+                        .gap_3()
+                        .items_start()
+                        .children(pickers.into_iter().map(|(label, control)| {
+                            v_flex()
+                                .gap_1()
+                                .w(kit::scaled(260.))
+                                .max_w_full()
+                                .child(caption(label))
+                                .child(control)
+                        })),
+                )
                 .child(caption(Text::ReviewSwitchesHint))
                 .into_any_element(),
         )

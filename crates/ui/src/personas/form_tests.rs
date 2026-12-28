@@ -4,7 +4,7 @@ use bardo_app::SaveBar;
 use gpui_kit::{TestAppContext, VisualTestContext};
 
 use super::*;
-use crate::form_tests::{check, press, screen};
+use crate::form_tests::{check, press, screen, type_at_once};
 use crate::headless;
 
 const SAVE: &str = "save-persona";
@@ -51,4 +51,18 @@ fn save_follows_the_form(cx: &mut TestAppContext) {
     check(SAVE, bar(cx), SaveBar::Changed, false, cx);
     name("", cx);
     check(SAVE, bar(cx), nameless, false, cx);
+}
+
+/// The letters typed right after *New* went nowhere (issue #947).
+#[gpui_kit::test]
+fn new_puts_the_keyboard_in_the_name(cx: &mut TestAppContext) {
+    let make = |bardo, window: &mut Window, cx: &mut Context<PersonasScreen>| {
+        PersonasScreen::new(bardo, LibraryScope::Global, window, cx)
+    };
+    let (screen, cx) = screen(headless::bardo(), make, cx);
+    press("new-persona", cx);
+    type_at_once("Rex", cx);
+    screen.read_with(cx, |screen, cx| {
+        assert_eq!(screen.name.read(cx).value(), "Rex")
+    });
 }

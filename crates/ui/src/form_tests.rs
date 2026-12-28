@@ -85,6 +85,13 @@ pub fn check_measures(cx: &mut VisualTestContext) {
     );
 }
 
+/// Types `letters` with no field pressed first, as after *New*.
+pub fn type_at_once(letters: &str, cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    cx.simulate_input(letters);
+    cx.run_until_parked();
+}
+
 /// Presses the button `id`.
 pub fn press(id: &'static str, cx: &mut VisualTestContext) {
     cx.run_until_parked();

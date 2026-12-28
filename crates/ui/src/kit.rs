@@ -988,6 +988,14 @@ pub fn overlay(cx: &App) -> Div {
         .shadow(overlay_shadow())
 }
 
+/// `column`, which has no gap, with a gauge first in it in the tests: it
+/// counts what the text there costs to measure ([`gauge`]).
+pub(crate) fn gauged(column: Div) -> Div {
+    #[cfg(test)]
+    let column = column.child(gauge::Gauge);
+    column
+}
+
 /// A well: read-only text or a prompt, a step below its card. What it
 /// holds stands in a column, so a gap set on it shows (#867); one that
 /// holds a row says so (`flex_row`).
