@@ -7,7 +7,8 @@
 //! in `bardo_app`; this file maps them to the screen.
 
 use bardo_app::bardo_domain::{
-    AdBrief, BriefFieldError, BriefNotReady, ClaimDrift, ClaimId, VideoLength, VideoProjectId,
+    AdBrief, BriefFieldError, BriefNotReady, BriefWord, ClaimDrift, ClaimId, TypedText,
+    VideoLength, VideoProjectId,
 };
 use bardo_app::{BriefClaimRow, BriefError, BriefView, Control, Stage, Text, TourAnchor};
 use gpui_kit::component::button::ButtonVariants as _;
@@ -47,13 +48,37 @@ impl ProjectsScreen {
                 // stays.
                 let stored = words(&view.brief);
                 if self.brief_loaded.as_ref() != Some(&stored) {
-                    let (offer, call_to_action, link) = stored.clone();
-                    self.brief_offer
-                        .update(cx, |input, cx| input.set_value(offer, window, cx));
-                    self.brief_call_to_action
-                        .update(cx, |input, cx| input.set_value(call_to_action, window, cx));
-                    self.brief_link
-                        .update(cx, |input, cx| input.set_value(link, window, cx));
+                    let typed = self.brief_typed(cx);
+                    let was = self.brief_loaded.take();
+                    let was = was.as_ref();
+                    for (text, input, typed, was, stored) in [
+                        (
+                            BriefWord::Offer,
+                            &self.brief_offer,
+                            typed.0,
+                            was.map(|was| was.0.as_str()),
+                            &stored.0,
+                        ),
+                        (
+                            BriefWord::CallToAction,
+                            &self.brief_call_to_action,
+                            typed.1,
+                            was.map(|was| was.1.as_str()),
+                            &stored.1,
+                        ),
+                        (
+                            BriefWord::Link,
+                            &self.brief_link,
+                            typed.2,
+                            was.map(|was| was.2.as_str()),
+                            &stored.2,
+                        ),
+                    ] {
+                        let field = TypedText::Brief(text);
+                        if let Some(text) = self.unsaved.fill(field, &typed, was, stored) {
+                            input.update(cx, |input, cx| input.set_value(text, window, cx));
+                        }
+                    }
                     self.brief_loaded = Some(stored);
                 }
                 // What an earlier load failed with is over; what a change
@@ -72,7 +97,7 @@ impl ProjectsScreen {
     }
 
     /// The words of the form as typed.
-    fn brief_typed(&self, cx: &App) -> (String, String, String) {
+    pub(super) fn brief_typed(&self, cx: &App) -> (String, String, String) {
         (
             self.brief_offer.read(cx).value().to_string(),
             self.brief_call_to_action.read(cx).value().to_string(),
@@ -132,6 +157,16 @@ impl ProjectsScreen {
             self.brief_loaded = None;
         }
         self.brief_changed(saved, Some(Text::BriefSaved), window, cx)
+    }
+
+    /// Puts the words as saved back in the form.
+    fn revert_brief(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.brief_loaded = None;
+        self.brief_errors.clear();
+        self.brief_error = None;
+        self.brief_notice = None;
+        self.load(window, cx);
+        cx.notify();
     }
 
     /// Confirms the brief; words typed and not saved are saved first.
@@ -471,6 +506,7 @@ impl ProjectsScreen {
     /// The offer, the call to action, the link and the length of this
     /// video.
     fn render_brief_words(&self, view: &BriefView, cx: &mut Context<Self>) -> AnyElement {
+        let dirty = self.brief_dirty(cx);
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let error = |field: BriefFieldError| -> Option<AnyElement> {
@@ -498,7 +534,11 @@ impl ProjectsScreen {
         kit::card(cx)
             .p_4()
             .gap_4()
-            .child(kit::section_heading(tr(bardo, Text::BriefWordsTitle)))
+            .child(
+                kit::buttons()
+                    .child(kit::section_heading(tr(bardo, Text::BriefWordsTitle)))
+                    .children(dirty.then(|| self.unsaved_chip("brief-unsaved", cx))),
+            )
             .child(kit::field(
                 tr(bardo, Text::ProductOffer),
                 None,
@@ -518,19 +558,30 @@ impl ProjectsScreen {
                 error(BriefFieldError::LinkTooLong),
             ))
             .child(
-                h_flex().child(
-                    kit::button(
-                        "save-brief",
-                        tr(bardo, Text::BriefSave),
-                        kit::Rank::Secondary,
+                kit::buttons()
+                    .child(
+                        kit::button(
+                            "save-brief",
+                            tr(bardo, Text::BriefSave),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(!dirty)
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
+                                this.save_brief(window, cx);
+                            },
+                        )),
                     )
-                    .disabled(!self.brief_dirty(cx))
-                    .on_click(cx.listener(
-                        |this, _: &ClickEvent, window, cx| {
-                            this.save_brief(window, cx);
-                        },
-                    )),
-                ),
+                    .children(dirty.then(|| {
+                        kit::button(
+                            "revert-brief",
+                            tr(bardo, Text::UnsavedDiscard),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.revert_brief(window, cx),
+                        ))
+                    })),
             )
             .child(kit::field(
                 tr(bardo, Text::ProjectLength),

@@ -38,7 +38,7 @@ Edite o post de cada rede no inspetor. O do YouTube traz [três títulos](#title
 | X | nenhum | 280 caracteres | como hashtags no post |
 | Kick | 100 caracteres | nenhuma | até 10 |
 
-O YouTube também não aceita < nem > no título nem na descrição. O rodapé da conta, os [créditos](#credits) quando vão no texto e as hashtags são adicionados do jeito que a rede os recebe, e a contagem os inclui; **Como será postado**, embaixo dos campos, mostra o resultado. **Salvar** guarda suas edições e **Reverter** volta ao que estava salvo.
+O YouTube também não aceita < nem > no título nem na descrição. O rodapé da conta, os [créditos](#credits) quando vão no texto e as hashtags são adicionados do jeito que a rede os recebe, e a contagem os inclui; **Como será postado**, embaixo dos campos, mostra o resultado. **Salvar** guarda suas edições e **Reverter** volta ao que estava salvo. Edições que você deixa sem salvar [ficam com a rede delas](projects.md#unsaved); **Exportar** e o botão que confirma o envio esperam você salvar ou reverter.
 
 <a id="titles"></a>
 ## Três títulos para o YouTube
@@ -59,7 +59,7 @@ O post do YouTube de um vídeo longo tem um cartão **Miniatura** ([mostrar](bar
 - **Escrever com o Claude** escreve o texto da miniatura (um gancho curto que acrescenta ao título) e um prompt para o fundo, a partir do roteiro e do [template](templates.md) Miniatura. Ele procura no roteiro a imagem ou o fato concreto mais forte e não entrega o final. Um [corte](highlights.md) não tem roteiro, então a miniatura dele é escrita a partir do título. O botão mostra quanto a chamada custa, já com o roteiro.
 - O **Texto** sai em letras grandes, com até 40 caracteres; deixe vazio para só a imagem. Escolha a **Posição do texto** (em cima ou embaixo, à esquerda, no meio ou à direita) e o **Estilo**: Forte (branco com contorno preto), Amarelo (amarelo com contorno preto) ou Faixa (branco sobre faixa escura). Cada canal tem um estilo padrão no [formulário](channels.md#defaults).
 - O **Fundo** é uma faixa de imagens: as imagens das cenas do projeto, sem custo, e todos os fundos já desenhados. **Desenhar um fundo** faz o modelo de imagem do canal desenhar um a partir do **Prompt do fundo**, no [estilo visual](projects.md#style) do vídeo, depois de mostrar o custo. Ele usa o prompt como você o digitou, aplicado ou não. Desenhar de novo acrescenta à faixa e nunca troca a imagem em uso. Um prompt de fundo escrito antes da troca de estilo pode continuar citando o visual anterior: escreva-o de novo antes. Um [corte](highlights.md) não tem imagens de cena, então os fundos dele são os que você desenha.
-- **Salvar miniatura** monta a imagem, em segundo plano para o Bardo continuar respondendo, e a mostra. Mudanças depois disso a marcam como **Mudou desde que foi salva** até você salvar de novo.
+- **Salvar miniatura** monta a imagem, em segundo plano para o Bardo continuar respondendo, e a mostra. Ele espera enquanto o texto ou o prompt está [sem salvar](projects.md#unsaved): **Aplicar** salva os dois, **Reverter** volta atrás. Mudanças depois disso a marcam como **Mudou desde que foi salva** até você salvar de novo.
 
 Quando um botão não consegue fazer o trabalho, por falta de chave ou de prompt, ele diz o motivo logo abaixo.
 
@@ -72,7 +72,7 @@ Uma miniatura feita enquanto o Bardo [adiantava](run-ahead.md#extras) o vídeo t
 
 O cartão do YouTube de um vídeo longo também tem **Capítulos**: partes com nome na barra de progresso do YouTube, a partir de marcações de tempo que o Bardo põe na descrição. **Escrever capítulos** faz o Claude dividir a narração em capítulos com o template Capítulos, cada um começando numa frase, com um título curto.
 
-Cada capítulo mostra seu tempo no corte como está agora (`m:ss`, ou `h:mm:ss` a partir de uma hora). Renomeie, remova, ou comece um capítulo uma frase antes ou depois; o primeiro sempre começa em 0:00. Os capítulos acompanham a narração, então aparar o corte no editor move os tempos junto.
+Cada capítulo mostra seu tempo no corte como está agora (`m:ss`, ou `h:mm:ss` a partir de uma hora). Renomeie, remova, ou comece um capítulo uma frase antes ou depois; o primeiro sempre começa em 0:00. Um nome que você deixa sem salvar [fica com o capítulo](projects.md#unsaved). Os capítulos acompanham a narração, então aparar o corte no editor move os tempos junto.
 
 **Incluir capítulos na descrição**, ligado a menos que você desligue, os coloca entre a descrição e o rodapé da conta, e eles contam nos 5.000 caracteres do YouTube; quando fariam a descrição passar disso, ou um título tem < ou >, eles ficam de fora com um aviso. Créditos no texto ocupam o espaço primeiro: capítulos que não cabem mais depois deles ficam fora do post. O YouTube só mostra capítulos quando há pelo menos três, cada um com pelo menos 10 segundos, o primeiro em 0:00. Capítulos que quebram uma regra, ou começam num trecho que o corte removeu, ficam fora da descrição com um aviso dizendo por quê, então nunca impedem um envio ou exportação. Uma narração feita depois dos capítulos pede que você os escreva de novo.
 

@@ -153,6 +153,7 @@ As etapas ficam no topo, numa faixa, em ordem: [Roteiro](script.md), [Narração
 - **… para revisar** quando uma nova versão espera ao lado da atual.
 - **Desatualizada** quando uma etapa anterior mudou depois que ela foi feita.
 - **Depois do …** ou **Depois da …** quando ela está bloqueada (abaixo).
+- **não salvo**, no lugar do que está acima, enquanto ela tem texto que você digitou e não salvou ([abaixo](#unsaved)).
 
 **Adiantar…**, no cabeçalho, dá os próximos passos sozinho até uma etapa que você escolhe, e diz sob as etapas em que ponto está ([Adiantar](run-ahead.md)). O que ele fez e você ainda não olhou aparece depois do estado da etapa como **Não vistos**.
 
@@ -169,6 +170,19 @@ Cada etapa trabalha sobre o que a anterior lhe deu, então ela fica bloqueada at
 - **Render** e **Publicação** se abrem depois da edição e do render.
 
 Nada é jogado fora quando uma etapa anterior muda. O que foi feito a partir dela aparece como **Desatualizada**, para você saber o que refazer: uma narração depois que o roteiro mudou, as cenas depois que a narração foi refeita. O roteiro de um anúncio escrito antes de o briefing mudar mostra **O briefing mudou** até você [manter ou escrever de novo](brief.md#changes).
+
+<a id="unsaved"></a>
+## Texto que você não salvou
+
+O texto que você digitou numa etapa e não salvou fica com o vídeo dele: o [roteiro](script.md#unsaved), as palavras de um [briefing](brief.md#words), os [prompts](scenes.md#scene) e o [movimento](clips.md#motion) de uma cena, o [prompt de uma tomada](capture.md#take-prompt), as linhas do [cartão final](scenes.md#end-card) de um anúncio e, na Publicação, o [post](uploading.md#metadata) de cada rede, o texto e o prompt da [miniatura](uploading.md#thumbnail), o nome de um [capítulo](uploading.md#chapters) e os [textos para o gerenciador de anúncios](exporting.md#ads). Abra outro vídeo ou outro projeto, ou feche o Bardo: ele está no campo quando você volta, marcado como **Não salvo**, e a etapa diz **não salvo** na faixa. **Salvar** guarda o texto, e o botão ao lado (**Descartar alterações**, **Reverter** ou **Cancelar**) volta ao que estava salvo.
+
+Enquanto você não salva, todo o resto segue o texto salvo: o que é desenhado, animado, checado, renderizado, exportado e postado. Um projeto que você [exporta](your-projects.md) leva só os textos salvos.
+
+Às vezes o texto não está à vista ou não tem mais para onde ir, e um [aviso](#attention) diz isso:
+
+- **Não salvo: …** quando ele está onde você não está olhando, como outra cena ou outra rede. **Mostrar** leva até ele.
+- **Mudou durante a sua edição: …** quando o texto salvo foi escrito de novo nesse meio-tempo. O campo mantém as suas edições e o aviso mostra o novo texto. Salve para colocar o seu no lugar dele, ou descarte o seu para usar o novo.
+- **Texto não salvo que sobrou: …** quando aquilo para que você o digitou não existe mais, por exemplo uma cena que você editou antes de planejar de novo. Ele nunca vai para outra cena, tomada ou capítulo: use **Copiar** ou **Descartar alterações**.
 
 <a id="attention"></a>
 ## O que pede a sua atenção

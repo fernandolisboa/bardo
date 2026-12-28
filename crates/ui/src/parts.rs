@@ -876,6 +876,17 @@ impl Stages {
         }
     }
 
+    /// Has the stages `at` say `says` in place of their state (#953): they
+    /// hold a text not saved, which their state does not count.
+    pub fn unsaved(mut self, at: &[Stage], says: SharedString) -> Self {
+        for item in &mut self.items {
+            if at.contains(&item.status.stage) {
+                item.note = says.clone();
+            }
+        }
+        self
+    }
+
     /// Adds what `more` says is unseen of a stage after its state.
     pub fn unseen(mut self, more: impl Fn(Stage) -> Option<String>) -> Self {
         for item in &mut self.items {

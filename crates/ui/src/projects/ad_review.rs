@@ -218,7 +218,7 @@ impl ProjectsScreen {
             );
         } else if ad.has_posts && !writing {
             // The check reads the texts as saved, so edits come first.
-            let unsaved = self.metadata_dirty(cx);
+            let unsaved = self.posts_unsaved(cx);
             column = column.child(
                 h_flex().child(
                     kit::paid(

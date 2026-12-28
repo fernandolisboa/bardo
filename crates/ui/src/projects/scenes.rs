@@ -14,8 +14,8 @@ use bardo_app::bardo_domain::{
     AnimatedScenes, AspectRatio, BackdropDirection, CameraField, CastKind, CastMember, ChangeOf,
     ChatTarget, ClipModel, ClipStep, DraftFinal, GuideRendererId, Job, JobFailureKind, JobId,
     JobState, Money, ProductId, ProductImageId, ProductImageKind, Scene, SceneClip, SceneImage,
-    SceneKind, ScenesForm, ShotBackdrop, ShotColor, ShotFixRefused, ShotLook, ShotPlacement,
-    TemplateKind, UnseenKind, VideoProjectId,
+    SceneKind, ScenePlan, SceneText, ScenesForm, ShotBackdrop, ShotColor, ShotFixRefused, ShotLook,
+    ShotPlacement, TemplateKind, TypedText, UnseenKind, VideoProjectId,
 };
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -127,31 +127,43 @@ struct OutdatedScenes<'a> {
     action: SceneAction,
 }
 
-/// Which prompt of a scene the editor holds.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum ScenePromptField {
-    Image,
-    Motion,
-    /// A cast member's description.
-    Cast(usize),
-    /// A place's description.
-    Place(usize),
-    /// One field of the scene's camera (#605).
-    Camera(CameraField),
+/// A scene's text of a plan, as saved. A motion prompt the scene does not
+/// have is the planned one, or empty in plans without one: saving it
+/// unchanged or empty keeps following it.
+fn scene_text(plan: &ScenePlan, index: usize, text: SceneText) -> Option<String> {
+    let scene = plan.scene(index).ok()?;
+    Some(match text {
+        SceneText::Image => scene.prompt().as_str().to_owned(),
+        SceneText::Motion => scene
+            .own_motion_prompt()
+            .or(scene.planned_motion())
+            .map(|prompt| prompt.as_str().to_owned())
+            .unwrap_or_default(),
+        SceneText::Cast(member) => {
+            let member = plan.cast_member(member).ok()?;
+            member.description().as_str().to_owned()
+        }
+        SceneText::Place(place) => plan.place(place).ok()?.description().as_str().to_owned(),
+        SceneText::Camera(field) => scene.camera().get(field).to_owned(),
+    })
 }
 
 impl ProjectsScreen {
     pub(super) fn load_scenes(&mut self, id: VideoProjectId, cx: &mut Context<Self>) {
         match self.bardo.read(cx).scenes(id) {
             Ok(view) => {
-                // The scene being edited went with a new plan.
-                let plan = view.plan.as_ref().map(|plan| plan.id);
-                if self
-                    .editing_scene
-                    .is_some_and(|(id, _, _)| Some(id) != plan)
-                {
-                    self.editing_scene = None;
-                    self.scene_field_error = None;
+                // The scene being edited went with a new plan, or its text
+                // was written again with nothing typed over it yet.
+                if let Some((id, index, text)) = self.editing_scene {
+                    let plan = view.plan.as_ref().filter(|plan| plan.id == id);
+                    let saved = plan.and_then(|plan| scene_text(plan, index, text));
+                    let typed = self.scene_editor.read(cx).value();
+                    let field = TypedText::Scene(id, index, text);
+                    if saved.is_none_or(|saved| self.opened_on_earlier(field, &typed, &saved)) {
+                        self.keep_unsaved(cx);
+                        self.editing_scene = None;
+                        self.scene_field_error = None;
+                    }
                 }
                 self.scenes = Some(view);
                 self.scene_guides = self.bardo.read(cx).scene_guides(id).unwrap_or_default();
@@ -317,40 +329,38 @@ impl ProjectsScreen {
         }?)
     }
 
+    /// Whether the open editor of a scene holds edits.
+    fn scene_unsaved(&self, cx: &App) -> bool {
+        self.editing_scene.is_some_and(|(_, index, text)| {
+            let typed = self.scene_editor.read(cx).value();
+            self.scene_text(index, text)
+                .is_some_and(|saved| saved.trim() != typed.trim())
+        })
+    }
+
+    /// The text of scene `index` as saved.
+    pub(super) fn scene_text(&self, index: usize, text: SceneText) -> Option<String> {
+        scene_text(self.scenes.as_ref()?.plan.as_ref()?, index, text)
+    }
+
     pub(super) fn edit_scene(
         &mut self,
         index: usize,
-        field: ScenePromptField,
+        field: SceneText,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let Some(plan) = self.scenes.as_ref().and_then(|view| view.plan.as_ref()) else {
             return;
         };
-        let Ok(scene) = plan.scene(index) else {
+        let plan = plan.id;
+        let Some(saved) = self.scene_text(index, field) else {
             return;
         };
-        // A motion prompt the scene does not have opens with the planned
-        // one, or empty in plans without one: saving it unchanged or empty
-        // keeps following it.
-        let text = match field {
-            ScenePromptField::Image => scene.prompt().as_str().to_owned(),
-            ScenePromptField::Motion => scene
-                .own_motion_prompt()
-                .or(scene.planned_motion())
-                .map(|prompt| prompt.as_str().to_owned())
-                .unwrap_or_default(),
-            ScenePromptField::Cast(member) => match plan.cast_member(member) {
-                Ok(member) => member.description().as_str().to_owned(),
-                Err(_) => return,
-            },
-            ScenePromptField::Place(place) => match plan.place(place) {
-                Ok(place) => place.description().as_str().to_owned(),
-                Err(_) => return,
-            },
-            ScenePromptField::Camera(field) => scene.camera().get(field).to_owned(),
-        };
-        self.editing_scene = Some((plan.id, index, field));
+        // Another's, being typed, waits for its turn.
+        self.keep_unsaved(cx);
+        let text = self.text_to_edit(TypedText::Scene(plan, index, field), saved);
+        self.editing_scene = Some((plan, index, field));
         self.scene_field_error = None;
         self.scene_editor
             .update(cx, |input, cx| input.set_value(text, window, cx));
@@ -402,20 +412,21 @@ impl ProjectsScreen {
     }
 
     fn save_scene_prompt(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((_, index, field)) = self.editing_scene else {
+        let Some((plan, index, field)) = self.editing_scene else {
             return;
         };
         let text = self.scene_editor.read(cx).value();
         let saved = self.scene_action(window, cx, |bardo, id| match field {
-            ScenePromptField::Image => bardo.edit_scene_prompt(id, index, &text),
-            ScenePromptField::Motion => bardo.edit_scene_motion_prompt(id, index, &text),
-            ScenePromptField::Cast(member) => bardo.edit_cast_description(id, member, &text),
-            ScenePromptField::Place(place) => bardo.edit_place_description(id, place, &text),
-            ScenePromptField::Camera(field) => bardo.edit_scene_camera(id, index, field, &text),
+            SceneText::Image => bardo.edit_scene_prompt(id, index, &text),
+            SceneText::Motion => bardo.edit_scene_motion_prompt(id, index, &text),
+            SceneText::Cast(member) => bardo.edit_cast_description(id, member, &text),
+            SceneText::Place(place) => bardo.edit_place_description(id, place, &text),
+            SceneText::Camera(field) => bardo.edit_scene_camera(id, index, field, &text),
         });
         match saved {
             Some(_) => {
                 self.editing_scene = None;
+                self.settle_text(TypedText::Scene(plan, index, field));
                 self.scene_field_error = None;
             }
             None => {
@@ -1981,7 +1992,9 @@ impl ProjectsScreen {
         let open = self
             .editing_scene
             .filter(|(_, editing, _)| *editing == index)
-            .map(|(_, _, field)| field);
+            .map(|(_, _, field)| field)
+            // One open on the other stage holds nothing back here.
+            .filter(|field| super::unsaved::scene_stage(*field) == stage);
         let busy = view.is_busy();
         // What leads (the picture and its decision) and what follows the
         // narration.
@@ -2184,7 +2197,7 @@ impl ProjectsScreen {
         &self,
         index: usize,
         scene: &Scene,
-        open: Option<ScenePromptField>,
+        open: Option<SceneText>,
         cx: &mut Context<Self>,
     ) -> (Vec<InspectorSection>, Vec<InspectorSection>) {
         let Some(view) = self.scenes.as_ref() else {
@@ -2249,7 +2262,7 @@ impl ProjectsScreen {
         &self,
         index: usize,
         scene: &Scene,
-        open: Option<ScenePromptField>,
+        open: Option<SceneText>,
         busy: bool,
         cx: &mut Context<Self>,
     ) -> (Vec<InspectorSection>, Vec<InspectorSection>) {
@@ -2288,8 +2301,8 @@ impl ProjectsScreen {
                     .collect(),
             );
         }
-        let editor = (open == Some(ScenePromptField::Image))
-            .then(|| self.render_prompt_editor(index, None, cx));
+        let editor =
+            (open == Some(SceneText::Image)).then(|| self.render_prompt_editor(index, None, cx));
         let held = self.held(cx);
         let bardo = self.bardo.read(cx);
         let checked = self
@@ -2394,7 +2407,7 @@ impl ProjectsScreen {
                     kit::Rank::Quiet,
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.edit_scene(index, ScenePromptField::Image, window, cx)
+                    this.edit_scene(index, SceneText::Image, window, cx)
                 })),
             );
         }
@@ -3326,7 +3339,7 @@ impl ProjectsScreen {
         &self,
         index: usize,
         scene: &Scene,
-        open: Option<ScenePromptField>,
+        open: Option<SceneText>,
         busy: bool,
         cx: &mut Context<Self>,
     ) -> Option<InspectorSection> {
@@ -3335,7 +3348,7 @@ impl ProjectsScreen {
         let place = plan.place(at).ok()?.clone();
         // An edited prompt that stopped naming the place left it.
         let left = plan.scene_place(index).is_none();
-        let editor = (open == Some(ScenePromptField::Place(at)))
+        let editor = (open == Some(SceneText::Place(at)))
             .then(|| self.render_prompt_editor(index, None, cx));
         let bardo = self.bardo.read(cx);
         let mut section = InspectorSection::new(tr(bardo, Text::ScenePlace))
@@ -3365,7 +3378,7 @@ impl ProjectsScreen {
                     kit::Rank::Quiet,
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.edit_scene(index, ScenePromptField::Place(at), window, cx)
+                    this.edit_scene(index, SceneText::Place(at), window, cx)
                 })),
             );
         }
@@ -3428,7 +3441,7 @@ impl ProjectsScreen {
         &self,
         index: usize,
         scene: &Scene,
-        open: Option<ScenePromptField>,
+        open: Option<SceneText>,
         busy: bool,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
@@ -3447,7 +3460,7 @@ impl ProjectsScreen {
         index: usize,
         scene: &Scene,
         kind: CastKind,
-        open: Option<ScenePromptField>,
+        open: Option<SceneText>,
         busy: bool,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
@@ -3466,7 +3479,7 @@ impl ProjectsScreen {
         let editors: Vec<Option<AnyElement>> = members
             .iter()
             .map(|(member, _)| {
-                (open == Some(ScenePromptField::Cast(*member)))
+                (open == Some(SceneText::Cast(*member)))
                     .then(|| self.render_prompt_editor(index, None, cx))
             })
             .collect();
@@ -3616,12 +3629,7 @@ impl ProjectsScreen {
                             )
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, window, cx| {
-                                    this.edit_scene(
-                                        index,
-                                        ScenePromptField::Cast(member),
-                                        window,
-                                        cx,
-                                    )
+                                    this.edit_scene(index, SceneText::Cast(member), window, cx)
                                 },
                             )),
                         ))
@@ -3911,11 +3919,17 @@ impl ProjectsScreen {
                         )
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, _, cx| {
-                                this.editing_scene = None;
+                                if let Some((plan, index, text)) = this.editing_scene.take() {
+                                    this.settle_text(TypedText::Scene(plan, index, text));
+                                }
                                 this.scene_field_error = None;
                                 cx.notify();
                             },
                         )),
+                    )
+                    .children(
+                        self.scene_unsaved(cx)
+                            .then(|| self.unsaved_chip("scene-unsaved", cx)),
                     ),
             )
             .child(kit::reveal_once(
@@ -3932,13 +3946,13 @@ impl ProjectsScreen {
         &self,
         index: usize,
         scene: &Scene,
-        open: Option<ScenePromptField>,
+        open: Option<SceneText>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let rows: Vec<AnyElement> = CameraField::ALL
             .into_iter()
             .map(|field| {
-                if open == Some(ScenePromptField::Camera(field)) {
+                if open == Some(SceneText::Camera(field)) {
                     return self.render_prompt_editor(index, Some(Text::CameraHint), cx);
                 }
                 let bardo = self.bardo.read(cx);
@@ -3963,7 +3977,7 @@ impl ProjectsScreen {
                     kit::Rank::Quiet,
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.edit_scene(index, ScenePromptField::Camera(field), window, cx)
+                    this.edit_scene(index, SceneText::Camera(field), window, cx)
                 }));
                 let value = match muted_value {
                     true => muted(cx, shown),
@@ -4519,10 +4533,10 @@ impl ProjectsScreen {
         index: usize,
         scene: &Scene,
         view: &SceneClipView,
-        open: Option<ScenePromptField>,
+        open: Option<SceneText>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let editing = open == Some(ScenePromptField::Motion);
+        let editing = open == Some(SceneText::Motion);
         let motion: AnyElement = if editing {
             self.render_prompt_editor(index, Some(Text::MotionPromptHint), cx)
         } else {
@@ -4903,7 +4917,7 @@ impl ProjectsScreen {
                     )
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, window, cx| {
-                            this.edit_scene(index, ScenePromptField::Motion, window, cx)
+                            this.edit_scene(index, SceneText::Motion, window, cx)
                         },
                     )),
                 ))

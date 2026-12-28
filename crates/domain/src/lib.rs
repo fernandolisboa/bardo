@@ -213,6 +213,7 @@ mod touches;
 mod touches_tests;
 mod tour;
 mod transition;
+mod typed_text;
 mod update;
 mod upload;
 mod variety;
@@ -786,7 +787,7 @@ pub use schedule::{
 };
 pub use script::{
     GeneratedScript, NoPendingScript, Script, ScriptFieldError, ScriptNote, ScriptNoteTooLong,
-    ScriptRecord, ScriptRepository, ScriptText, TypedText, UnsavedText,
+    ScriptRecord, ScriptRepository, ScriptText, UnsavedText,
 };
 pub use script_length::{LengthFit, TargetRange, spoken_length};
 pub use script_lines::{
@@ -884,6 +885,9 @@ pub use touches::{
 };
 pub use tour::{TourId, TourProgress, TourProgressRepository, TourState};
 pub use transition::{PlayedTransition, Transition, TransitionKind, UnknownTransition};
+pub use typed_text::{
+    BriefWord, CardLine, PlacementText, PostText, Said, SceneText, ThumbnailText, TypedText,
+};
 pub use update::{
     DownloadError, InstallerRunner, InstallerStore, InvalidVersion, PreRelease, Release,
     ReleaseAsset, ReleaseFeed, UpdateCheckError, Version, checksum_for, installer_name,

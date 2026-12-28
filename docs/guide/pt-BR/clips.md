@@ -37,7 +37,7 @@ Uma edição ou um clipe novo pedido no [chat da cena](#chat), a versão final d
 <a id="motion"></a>
 ## Movimento
 
-O **prompt de movimento** diz como a imagem se move: um movimento de câmera e no máximo uma ação simples do assunto. O Claude escreve um para cada cena quando [planeja as cenas](scenes.md#plan); cenas planejadas antes disso usam o prompt de imagem, marcadas como **Igual ao prompt de imagem**. **Editar movimento** o muda para o próximo clipe da cena, e salvá-lo vazio volta ao do Claude.
+O **prompt de movimento** diz como a imagem se move: um movimento de câmera e no máximo uma ação simples do assunto. O Claude escreve um para cada cena quando [planeja as cenas](scenes.md#plan); cenas planejadas antes disso usam o prompt de imagem, marcadas como **Igual ao prompt de imagem**. **Editar movimento** o muda para o próximo clipe da cena, e salvá-lo vazio volta ao do Claude. Uma edição que você deixa sem salvar [fica com a cena](projects.md#unsaved); o clipe é feito a partir do prompt salvo.
 
 Embaixo dele, **Câmera** diz como a cena é filmada, em quatro linhas: **Posição** (onde a câmera fica), **Lente**, **Movimento** e **O que o espectador entende** (o que o plano conta). O Claude as preenche quando planeja as cenas; cenas planejadas antes mostram **Não definido**. **Editar** em uma linha a muda, em poucas palavras em inglês, e salvá-la vazia deixa por conta da imagem. O prompt do clipe as leva depois do movimento, então uma mudança vale a partir do próximo clipe da cena.
 

@@ -57,7 +57,7 @@ In the table and the gallery the picked scene opens beside the scenes; in every 
 <a id="scene"></a>
 ## A scene
 
-The picked scene opens in sections, under its number and time: its picture (the current and the new one side by side while one waits for review, with **Use new image** and **Keep current** under them), the **narration** it covers, its **image prompt**, its place, its people and objects, and **Adjust with AI**. On Scenes, a scene that can have a clip says where it stands in a line with **Open in Clips**; on Clips, the image has **Open in Scenes**. **Edit prompt** changes what the next drawing shows (up to 4,000 characters); a scene whose prompt you changed is marked **Edited**. **Generation details** says which model drew the image, with how many tokens and which template version.
+The picked scene opens in sections, under its number and time: its picture (the current and the new one side by side while one waits for review, with **Use new image** and **Keep current** under them), the **narration** it covers, its **image prompt**, its place, its people and objects, and **Adjust with AI**. On Scenes, a scene that can have a clip says where it stands in a line with **Open in Clips**; on Clips, the image has **Open in Scenes**. **Edit prompt** changes what the next drawing shows (up to 4,000 characters); a scene whose prompt you changed is marked **Edited**. An edit you leave without saving [stays with its scene](projects.md#unsaved), and the picture is drawn from the saved prompt until you save. **Generation details** says which model drew the image, with how many tokens and which template version.
 
 <a id="found"></a>
 ## Found media in the plan
@@ -228,7 +228,7 @@ Whatever the look, the product's image is only scaled: never stretched, cut or r
 The last scene of an ad is its end card, made like a [thumbnail](uploading.md#thumbnail) and never by a model: the backdrop, the product image the scene shows (whole, only scaled), the product's [logo](products.md#pictures) when it has one, and up to three lines drawn in Bardo's fonts. A product with no image gets a card of text, with its logo if it has one. Composing it costs nothing and needs no key, and none of it is sent anywhere. Its editor sits in the scene's inspector, under **Scene kind**:
 
 - **Headline**: starts as the brief's call to action; type your own, up to 40 characters.
-- **Second line**: starts as the brief's link or handle, kept as you type it; up to 60 characters, and it may be empty. A longer link starts without its query, then without its last path parts, so it still works. **Save card** saves both lines; the other choices save at once and keep lines you have not saved yet in their fields.
+- **Second line**: starts as the brief's link or handle, kept as you type it; up to 60 characters, and it may be empty. A longer link starts without its query, then without its last path parts, so it still works. **Save card** saves both lines, and **Discard changes** goes back to the saved ones; the other choices save at once and keep lines you have not saved yet in their fields.
 - **Show the offer**: the offer line only ever shows the [brief's offer](brief.md), so while it is on, a new offer there shows on the card at once. With no offer in the brief there is no offer line, and an offer longer than 60 characters is left out whole rather than cut. What you type on the card is yours: the [claims check](script.md#claims) does not read it.
 - **Look**: **Bold**, **Yellow** or **Banner**, the thumbnail looks.
 - **Text**: **Above the image** or **Below the image**; a card of text sets its lines in the middle. The lines shrink to fit their place. **Logo**: **In the corner** or **With the text**. Every place keeps clear of the networks' buttons and captions, in 9:16 and in 16:9.
@@ -331,7 +331,7 @@ The two wait for each other: while a narration is being made, scenes cannot be p
 <a id="replan"></a>
 ## Planning again
 
-When the script changed too, the new narration reads other text and the scenes cannot be fitted to it: **Plan again** replaces them with new ones. If they already have images or clips, Bardo asks first, since planning again discards those files; it also asks, and says how many, when there are composed scenes you made or edited by hand. **Plan again** is also there whenever you want a new storyboard for the same narration.
+When the script changed too, the new narration reads other text and the scenes cannot be fitted to it: **Plan again** replaces them with new ones. If they already have images or clips, Bardo asks first, since planning again discards those files; it also asks, and says how many, when there are composed scenes you made or edited by hand. A prompt you were editing and did not save goes to no new scene: a notice keeps it, to copy or discard. **Plan again** is also there whenever you want a new storyboard for the same narration.
 
 <a id="place"></a>
 ## Placing the scenes on a version

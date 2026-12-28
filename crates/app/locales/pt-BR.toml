@@ -1073,6 +1073,19 @@ save_first = "Salve as edições antes: o roteiro é reescrito a partir da vers�
 too_long = "Diga o que deve mudar em até 500 caracteres."
 sent = "O que você pediu para mudar"
 
+[unsaved]
+scene = "Cena {n}"
+take = "Tomada {n}"
+chapter = "Capítulo “{title}”"
+away_short = "Não salvo: {name}"
+away = "{name} tem texto que você digitou e não salvou. Todo o resto segue o texto salvo."
+show = "Mostrar"
+replaced_short = "Mudou durante a sua edição: {name}"
+replaced = "{name}: o texto foi trocado enquanto as suas edições não estavam salvas, e o campo continua mostrando as suas edições. Salvar coloca as suas no lugar dele. Descarte as suas para usar o novo texto, que é este:"
+gone_short = "Texto não salvo que sobrou: {name}"
+gone = "Você digitou isto para {name} e não salvou. O lugar dele mudou ou não existe mais, por isso ele não está em nenhum campo. Copie para usar em outro lugar, ou descarte."
+discard = "Descartar alterações"
+
 [script.page]
 tab_music = "Música"
 tab_languages = "Outros idiomas"
@@ -3239,9 +3252,9 @@ regenerate_hint = "Escrever de novo substitui os metadados de todas as redes, in
 running = "O Claude está escrevendo os metadados…"
 stopped = "A escrita dos metadados parou."
 confirm_title = "Escrever os metadados de novo?"
-confirm_body = "Redes com edições suas: {n}. O que o Claude escrever substitui essas edições."
+confirm_body = "Redes com edições suas: {n}. O que o Claude escrever substitui as edições que você salvou. As não salvas continuam nos campos."
 confirm_one_title = "Escrever os textos desta rede de novo?"
-confirm_one_body = "O que o Claude escrever substitui o título, a descrição e as tags desta rede, inclusive as suas edições. As outras redes ficam como estão."
+confirm_one_body = "O que o Claude escrever substitui o título, a descrição e as tags desta rede, inclusive as edições que você salvou. As não salvas continuam nos campos. As outras redes ficam como estão."
 none = "Escreva os metadados para editar o post desta rede."
 empty = "Ainda sem metadados. O Claude escreve para todas as redes de uma vez."
 state_none = "textos não escritos"
@@ -3889,6 +3902,7 @@ cover_past_end = "O tempo da capa precisa ser antes do fim do vídeo."
 title = "Envio"
 hint = "O Bardo envia o arquivo renderizado ao canal conectado com este título, descrição e tags. Nada é enviado antes de você confirmar a revisão."
 open_review = "Revisar envio"
+save_first = "Salve ou reverta suas edições antes: os textos enviados são os salvos."
 review_title = "Revise o envio para o {network}"
 made_for_kids = "Conteúdo para crianças"
 made_for_kids_hint = "O YouTube exige esta resposta em todo vídeo. Vídeos para crianças perdem comentários, notificações e anúncios personalizados."
@@ -4284,7 +4298,7 @@ body = "Editar abre as configurações deste vídeo numa janela: narrador, forma
 
 [tour.projects.stages]
 title = "As etapas"
-body = "Roteiro, narração, cenas, clipes, edição, render e publicação, nessa ordem. A marca antes de cada etapa e o fato depois do nome dizem como ela está: pronta, gerando, para revisar, desatualizada ou o que ela espera. Cada uma se abre assim que a anterior lhe dá com o que trabalhar, e o que foi feito a partir de uma etapa anterior que mudou depois aparece como desatualizado. Adiantar… no cabeçalho dá os próximos passos sozinho."
+body = "Roteiro, narração, cenas, clipes, edição, render e publicação, nessa ordem. A marca antes de cada etapa e o fato depois do nome dizem como ela está: pronta, gerando, para revisar, desatualizada ou o que ela espera. Cada uma se abre assim que a anterior lhe dá com o que trabalhar, e o que foi feito a partir de uma etapa anterior que mudou depois aparece como desatualizado. Uma etapa com texto que você não salvou diz isso até você salvar. Adiantar… no cabeçalho dá os próximos passos sozinho."
 
 [tour.projects.loose]
 title = "Vídeos avulsos"

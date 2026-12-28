@@ -1330,7 +1330,13 @@ impl ProjectsScreen {
                 }),
             ));
         }
-        let ready = review.replaces.is_none() || choices.replace;
+        // What goes is what is saved, and the page shows the edits (#953).
+        let unsaved = self.metadata_dirty(cx);
+        card = card.children(unsaved.then(|| {
+            kit::notice(Tone::Warning, tr(bardo, Text::UploadSaveFirst), cx)
+                .debug_selector(|| "upload-save-first".into())
+        }));
+        let ready = (review.replaces.is_none() || choices.replace) && !unsaved;
         card = card.child(
             kit::buttons()
                 .justify_end()

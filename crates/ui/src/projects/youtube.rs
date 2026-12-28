@@ -8,10 +8,12 @@
 
 use std::cell::Cell;
 use std::rc::Rc;
+use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    BackgroundSource, JobState, PostPart, Publication, TextPlacement, ThumbnailBackground,
-    ThumbnailLook, ThumbnailOutcome, UnseenKind, VideoProjectId, timestamp,
+    BackgroundSource, JobState, PostPart, Publication, Said, TextPlacement, ThumbnailBackground,
+    ThumbnailLook, ThumbnailOutcome, ThumbnailText, TypedText, UnseenKind, VideoProjectId,
+    timestamp,
 };
 use bardo_app::{
     Bardo, BudgetConsent, ChaptersError, Control, PostLack, Text, ThumbnailEdit, ThumbnailError,
@@ -92,11 +94,21 @@ impl ProjectsScreen {
                     view.thumbnail.prompt.clone(),
                 );
                 if self.thumbnail_loaded.as_ref() != Some(&stored) {
-                    let (text, prompt) = stored.clone();
-                    self.thumbnail_text
-                        .update(cx, |input, cx| input.set_value(text, window, cx));
-                    self.thumbnail_prompt
-                        .update(cx, |input, cx| input.set_value(prompt, window, cx));
+                    let (text, prompt) = self.thumbnail_typed(cx);
+                    let was = self.thumbnail_loaded.take();
+                    let was = was.as_ref();
+                    let field = TypedText::Thumbnail(ThumbnailText::Text);
+                    let was_text = was.map(|was| was.0.as_str());
+                    if let Some(text) = self.unsaved.fill(field, &text, was_text, &stored.0) {
+                        self.thumbnail_text
+                            .update(cx, |input, cx| input.set_value(text, window, cx));
+                    }
+                    let field = TypedText::Thumbnail(ThumbnailText::Prompt);
+                    let was_prompt = was.map(|was| was.1.as_str());
+                    if let Some(prompt) = self.unsaved.fill(field, &prompt, was_prompt, &stored.1) {
+                        self.thumbnail_prompt
+                            .update(cx, |input, cx| input.set_value(prompt, window, cx));
+                    }
                     self.thumbnail_loaded = Some(stored);
                 }
                 self.thumbnail = Some(view);
@@ -108,11 +120,14 @@ impl ProjectsScreen {
         }
         match self.bardo.read(cx).chapters(id) {
             Ok(view) => {
-                if self
-                    .chapter_editing
-                    .is_some_and(|index| index >= view.rows.len())
-                {
-                    self.chapter_editing = None;
+                // The chapter being named went, or was written again: what
+                // was typed for it waits for no other.
+                if let Some(start) = self.chapter_editing {
+                    let row = view.rows.iter().find(|row| row.start == start);
+                    if row.map(|row| row.title.clone()) != self.chapter_named(start) {
+                        self.keep_unsaved(cx);
+                        self.chapter_editing = None;
+                    }
                 }
                 self.chapters = Some(view);
             }
@@ -123,7 +138,7 @@ impl ProjectsScreen {
         }
     }
 
-    fn thumbnail_typed(&self, cx: &App) -> (String, String) {
+    pub(super) fn thumbnail_typed(&self, cx: &App) -> (String, String) {
         (
             self.thumbnail_text.read(cx).value().to_string(),
             self.thumbnail_prompt.read(cx).value().to_string(),
@@ -207,6 +222,7 @@ impl ProjectsScreen {
         self.thumbnail_prompt
             .update(cx, |input, cx| input.set_value(prompt.clone(), window, cx));
         self.thumbnail_loaded = Some((text, prompt));
+        self.unsaved.touched();
         Ok(())
     }
 
@@ -252,13 +268,14 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    fn revert_thumbnail(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn revert_thumbnail(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some((text, prompt)) = self.thumbnail_loaded.clone() {
             self.thumbnail_text
                 .update(cx, |input, cx| input.set_value(text, window, cx));
             self.thumbnail_prompt
                 .update(cx, |input, cx| input.set_value(prompt, window, cx));
         }
+        self.unsaved.touched();
         self.thumbnail_error = None;
         self.thumbnail_refused = None;
         cx.notify();
@@ -333,6 +350,8 @@ impl ProjectsScreen {
                 self.chapters_asked.set(true);
             }
         }
+        // A name being typed waits until the chapters are written.
+        self.keep_unsaved(cx);
         self.chapter_editing = None;
         self.load(window, cx);
         cx.notify();
@@ -356,27 +375,62 @@ impl ProjectsScreen {
         cx.notify();
     }
 
+    /// The title of the chapter that starts at `start`, as saved.
+    pub(super) fn chapter_named(&self, start: Duration) -> Option<String> {
+        let mut rows = self.chapters.as_ref()?.rows.iter();
+        rows.find(|row| row.start == start)
+            .map(|row| row.title.clone())
+    }
+
+    /// The title of the chapter that starts at `start`, as a text to type.
+    pub(super) fn chapter_field(&self, start: Duration) -> Option<TypedText> {
+        let said = Said::of(&self.chapter_named(start)?);
+        Some(TypedText::Chapter(start, said))
+    }
+
+    /// Closes the editor of the chapter at `start`, saved or left as it was.
+    fn close_chapter_title(&mut self, start: Duration) {
+        self.chapter_editing = None;
+        if let Some(field) = self.chapter_field(start) {
+            self.settle_text(field);
+        }
+    }
+
     pub(super) fn edit_chapter_title(
         &mut self,
-        index: usize,
+        start: Duration,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let title = self
-            .chapters
-            .as_ref()
-            .and_then(|view| view.rows.get(index))
-            .map(|row| row.title.clone())
-            .unwrap_or_default();
+        let (Some(field), Some(title)) = (self.chapter_field(start), self.chapter_named(start))
+        else {
+            return;
+        };
+        // Another's, being typed, waits for its turn.
+        self.keep_unsaved(cx);
+        let title = self.text_to_edit(field, title);
         self.chapter_title
             .update(cx, |input, cx| input.set_value(title, window, cx));
-        self.chapter_editing = Some(index);
+        self.chapter_editing = Some(start);
         self.chapters_error = None;
         cx.notify();
     }
 
+    /// Whether the open title of a chapter holds edits.
+    pub(super) fn chapter_unsaved(&self, cx: &App) -> bool {
+        let typed = self.chapter_title.read(cx).value();
+        (self
+            .chapter_editing
+            .and_then(|start| self.chapter_named(start)))
+        .is_some_and(|saved| saved.trim() != typed.trim())
+    }
+
     fn save_chapter_title(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(index) = self.chapter_editing else {
+        let Some(start) = self.chapter_editing else {
+            return;
+        };
+        let rows = self.chapters.as_ref().map(|view| view.rows.iter());
+        let Some(index) = rows.and_then(|mut rows| rows.position(|row| row.start == start)) else {
             return;
         };
         let title = self.chapter_title.read(cx).value().to_string();
@@ -385,7 +439,7 @@ impl ProjectsScreen {
         };
         match self.bardo.read(cx).rename_chapter(id, index, &title) {
             Ok(()) => {
-                self.chapter_editing = None;
+                self.close_chapter_title(start);
                 self.chapters_error = None;
             }
             Err(error) => self.chapters_error = Some(error.message()),
@@ -646,6 +700,7 @@ impl ProjectsScreen {
                         |this, _: &ClickEvent, window, cx| this.revert_thumbnail(window, cx),
                     )),
                 )
+                .child(self.unsaved_chip("thumbnail-unsaved", cx))
         });
         let save = h_flex()
             .gap_2()
@@ -898,7 +953,9 @@ impl ProjectsScreen {
                 Some(at) => timestamp(at, view.length).into(),
                 None => "–:––".into(),
             };
-            let editing = self.chapter_editing == Some(index);
+            let start = row.start;
+            let editing = self.chapter_editing == Some(start);
+            let unsaved = editing && self.chapter_unsaved(cx);
             let title: AnyElement = if editing {
                 h_flex()
                     .gap_1()
@@ -929,8 +986,8 @@ impl ProjectsScreen {
                             kit::Rank::Quiet,
                         )
                         .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.chapter_editing = None;
+                            move |this, _: &ClickEvent, _, cx| {
+                                this.close_chapter_title(start);
                                 cx.notify();
                             },
                         )),
@@ -958,7 +1015,7 @@ impl ProjectsScreen {
                         )
                         .on_click(cx.listener(
                             move |this, _: &ClickEvent, window, cx| {
-                                this.edit_chapter_title(index, window, cx)
+                                this.edit_chapter_title(start, window, cx)
                             },
                         )),
                     )
@@ -1038,6 +1095,7 @@ impl ProjectsScreen {
                         )
                         .child(title),
                 )
+                .children(unsaved.then(|| self.unsaved_chip("chapter-unsaved", cx)))
                 .when(row.at.is_none() && !view.stale, |row| {
                     row.child(kit::chip(
                         Tone::Warning,

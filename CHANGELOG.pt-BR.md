@@ -417,6 +417,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Projetos
 
+- **O texto que você não salvou fica guardado em todas as etapas** (#953):
+  os prompts de uma cena, o prompt de uma tomada, o briefing, o cartão
+  final e os textos para o gerenciador de um anúncio, o post de cada rede,
+  o texto e o prompt da miniatura e o nome de um capítulo se perdiam quando
+  você abria outro vídeo ou fechava o Bardo. Agora ficam com o vídeo,
+  marcados como **Não salvo**, até você salvar ou descartar, e a etapa diz
+  isso na faixa. Se o texto salvo for escrito de novo nesse meio-tempo, o
+  Bardo mostra os dois. O texto cuja cena, tomada ou capítulo não existe
+  mais não vai para outro: um aviso o guarda, para copiar ou descartar.
+  Confirmar um envio espera enquanto o post na tela não está salvo.
 - **O Bardo pode dar sozinho os próximos passos de um vídeo** (#506):
   **Adiantar…**, no cabeçalho do vídeo, passa pelo dossiê e pelo roteiro
   enquanto você faz outra coisa. Você escolhe a última etapa, se ele

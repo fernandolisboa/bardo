@@ -14,9 +14,9 @@ use std::rc::Rc;
 
 use crate::kit::Checkbox;
 use bardo_app::bardo_domain::{
-    Cost, Job, JobState, Network, Placement, PostField, PublicationId, TagPlacement, TemplateKind,
-    UnseenKind, VideoFormat, VideoMetadataDraft, VideoProjectId, compose_with, fitting_chapters,
-    text_length,
+    Cost, Job, JobState, Network, Placement, PostField, PostText, PublicationId, TagPlacement,
+    TemplateKind, TypedText, UnseenKind, VideoFormat, VideoMetadataDraft, VideoProjectId,
+    compose_with, fitting_chapters, text_length,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, DraftNote, ExportBlock, ExportError, ExportSummary,
@@ -73,7 +73,7 @@ fn target_handle(bardo: &Bardo, target: &ExportTarget) -> String {
     }
 }
 
-fn split_tags(text: &str) -> Vec<String> {
+pub(super) fn split_tags(text: &str) -> Vec<String> {
     text.replace(" #", ",")
         .split([',', '\n'])
         .map(str::trim)
@@ -266,34 +266,53 @@ impl ProjectsScreen {
             return;
         };
         let Some(metadata) = target.metadata.as_ref() else {
-            self.metadata_loaded = None;
+            if self.metadata_loaded.is_some() {
+                self.put_away(|field| matches!(field, TypedText::Post(..)), cx);
+                self.metadata_loaded = None;
+            }
             return;
         };
         let stored = (target.network, metadata.draft());
         if self.metadata_loaded.as_ref() == Some(&stored) {
             return;
         }
-        self.set_metadata_fields(&stored.1, window, cx);
+        let (network, draft) = &stored;
+        let was = self.metadata_loaded.take();
+        let was = was.filter(|(of, _)| of == network).map(|(_, was)| was);
+        let was = was.as_ref();
+        let field = |text| TypedText::Post(*network, text);
+        // Each text by itself: one written again under the edits of another
+        // is shown (#953).
+        let typed = self.metadata_title.read(cx).value().to_string();
+        let title = was.map(|was| was.title.as_str());
+        if let Some(text) = (self.unsaved).fill(field(PostText::Title), &typed, title, &draft.title)
+        {
+            self.metadata_title
+                .update(cx, |input, cx| input.set_value(text, window, cx));
+        }
+        let typed = self.metadata_description.read(cx).value().to_string();
+        let description = was.map(|was| was.description.as_str());
+        if let Some(text) = self.unsaved.fill(
+            field(PostText::Description),
+            &typed,
+            description,
+            &draft.description,
+        ) {
+            self.metadata_description
+                .update(cx, |input, cx| input.set_value(text, window, cx));
+        }
+        let typed = self.metadata_tags.read(cx).value().to_string();
+        let tags = was.map(|was| was.tags.join(", "));
+        if let Some(text) = self.unsaved.fill(
+            field(PostText::Tags),
+            &typed,
+            tags.as_deref(),
+            &draft.tags.join(", "),
+        ) {
+            self.metadata_tags
+                .update(cx, |input, cx| input.set_value(text, window, cx));
+        }
         self.metadata_loaded = Some(stored);
-    }
-
-    fn set_metadata_fields(
-        &mut self,
-        draft: &VideoMetadataDraft,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let (title, description, tags) = (
-            draft.title.clone(),
-            draft.description.clone(),
-            draft.tags.join(", "),
-        );
-        self.metadata_title
-            .update(cx, |input, cx| input.set_value(title, window, cx));
-        self.metadata_description
-            .update(cx, |input, cx| input.set_value(description, window, cx));
-        self.metadata_tags
-            .update(cx, |input, cx| input.set_value(tags, window, cx));
     }
 
     /// The fields as the user typed them.
@@ -376,6 +395,8 @@ impl ProjectsScreen {
         cx: &mut Context<Self>,
     ) {
         if self.selected_network != Some(network) {
+            // What is typed for the one left waits with it (#953).
+            self.put_away(|field| matches!(field, TypedText::Post(..)), cx);
             self.selected_network = Some(network);
             self.metadata_loaded = None;
             // What was asked of the network left goes with it.
@@ -555,6 +576,8 @@ impl ProjectsScreen {
             Ok(_) => {
                 self.export_error = None;
                 self.export_notice = Some(Text::MetadataSaved);
+                // The fields are refilled with what was stored.
+                self.metadata_loaded = None;
             }
             Err(error) => {
                 self.export_error = Some(match error {
@@ -564,8 +587,6 @@ impl ProjectsScreen {
                 self.export_notice = None;
             }
         }
-        // The fields are refilled with what was stored.
-        self.metadata_loaded = None;
         self.load(window, cx);
         cx.notify();
     }
@@ -829,7 +850,7 @@ impl ProjectsScreen {
         );
         let waits = if rendering {
             Some(Text::ExportWaitsRender)
-        } else if self.metadata_dirty(cx) {
+        } else if self.posts_unsaved(cx) {
             Some(Text::ExportWaitsSave)
         } else {
             None
@@ -1364,6 +1385,7 @@ impl ProjectsScreen {
         self.export_notice = None;
         self.metadata_title
             .update(cx, |input, cx| input.set_value(title, window, cx));
+        self.unsaved.touched();
         cx.notify();
     }
 
@@ -1700,6 +1722,7 @@ impl ProjectsScreen {
                                 },
                             )),
                         )
+                        .child(self.unsaved_chip("post-unsaved", cx))
                         .into_any_element(),
                 );
             }

@@ -253,7 +253,12 @@ fn stock_button(id: impl Into<ElementId>, asked: impl Into<Asked>) -> Button {
     let rank = lead::rank(asked.into(), &id);
     #[cfg(test)]
     tests::note_rank(&id, rank);
+    // A test finds any button by its id.
+    #[cfg(test)]
+    let named = id.to_string();
     let button = Button::new(id).with_size(control_class());
+    #[cfg(test)]
+    let button = button.debug_selector(|| named);
     let button = match rank {
         Rank::Primary => button.primary(),
         Rank::Secondary => button,

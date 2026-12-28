@@ -153,6 +153,7 @@ The stages run across the top on one strip, in order: [Script](script.md), [Narr
 - **… to review** when a new version waits beside the current one.
 - **Out of date** when an earlier stage changed after it was made.
 - **After the …** when it is locked (below).
+- **not saved**, in place of the above, while it holds text you typed and did not save ([below](#unsaved)).
 
 **Run ahead…**, in the header, takes the next steps by itself up to a stage you choose, and says under the stages how far it is ([Run ahead](run-ahead.md)). What it made and you have not looked at counts after a stage's state as **Unseen**.
 
@@ -169,6 +170,19 @@ Each stage works on what the one before gave it, so a stage is locked until then
 - **Render** and **Publish** open after the edit and the render.
 
 Nothing is thrown away when an earlier stage changes. What was made from it shows as **Out of date**, so you know what to make again: a narration after the script changed, scenes after the narration was made again. An ad's script written before its brief changed shows **The brief changed** until you [keep it or write it again](brief.md#changes).
+
+<a id="unsaved"></a>
+## Text you have not saved
+
+Text you typed on a stage and did not save stays with its video: the [script](script.md#unsaved), a [brief](brief.md#words)'s words, a scene's [prompts](scenes.md#scene) and [motion](clips.md#motion), a [take's prompt](capture.md#take-prompt), the lines of an ad's [end card](scenes.md#end-card), and on Publish each network's [post](uploading.md#metadata), the [thumbnail](uploading.md#thumbnail)'s text and prompt, a [chapter](uploading.md#chapters)'s name and an ad's [texts for the ad manager](exporting.md#ads). Open another video or another project, or close Bardo: it is in its field when you come back, marked **Not saved**, and the stage says **not saved** on the strip. **Save** keeps it, and the button beside it (**Discard changes**, **Revert** or **Cancel**) goes back to what was saved.
+
+Until you save, everything else goes by the text as saved: what is drawn, animated, checked, rendered, exported and posted. A project you [export](your-projects.md) takes the saved texts only.
+
+Sometimes the text is not in sight or has nowhere to go, and a [notice](#attention) says so:
+
+- **Not saved: …** when it is somewhere you are not looking at, such as another scene or another network. **Show** goes to it.
+- **Changed under your edits: …** when the saved text was written again meanwhile. The field keeps your edits and the notice shows the new text. Save to put yours in its place, or discard yours to use the new one.
+- **Text not saved and left over: …** when what you typed it for is gone, for example a scene you edited before planning again. It never goes into another scene, take or chapter: **Copy** it, or **Discard changes**.
 
 <a id="attention"></a>
 ## What needs your attention

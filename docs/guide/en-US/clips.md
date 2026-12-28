@@ -37,7 +37,7 @@ An edit or a new clip asked for in the [scene chat](#chat), a draft's final and 
 <a id="motion"></a>
 ## Motion
 
-The **motion prompt** says how the image moves: one camera move and at most one simple action of the subject. Claude writes one for each scene when it [plans the scenes](scenes.md#plan); scenes planned before that use their image prompt, marked **Same as the image prompt**. **Edit motion** changes it for the scene's next clip, and saving it empty goes back to Claude's.
+The **motion prompt** says how the image moves: one camera move and at most one simple action of the subject. Claude writes one for each scene when it [plans the scenes](scenes.md#plan); scenes planned before that use their image prompt, marked **Same as the image prompt**. **Edit motion** changes it for the scene's next clip, and saving it empty goes back to Claude's. An edit you leave without saving [stays with its scene](projects.md#unsaved); a clip is made from the saved prompt.
 
 Under it, **Camera** says how the scene is shot, in four lines: **Position** (where the camera stands), **Lens**, **Move** and **The viewer learns** (what the shot tells). Claude fills them when it plans the scenes; scenes planned before show **Not set**. **Edit** on a line changes it, in a few words in English, and saving it empty leaves it to the picture. The clip's prompt carries them after the motion, so a change counts from the scene's next clip.
 
