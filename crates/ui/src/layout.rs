@@ -15,6 +15,7 @@ mod common;
 mod palco;
 
 use std::collections::HashSet;
+use std::rc::Rc;
 
 use bardo_app::bardo_domain::{ScenesForm, SidebarMode, UiStyle};
 use bardo_app::{Destination, WindowClass};
@@ -414,6 +415,8 @@ struct NavigationMenu {
     /// What holds the keyboard while the column is open, so Tab walks
     /// its places and Esc puts it away.
     focus: Option<FocusHandle>,
+    /// What each of its rows holds the keyboard with, by place.
+    stops: Option<Rc<[FocusHandle]>>,
 }
 
 impl Global for NavigationMenu {}
@@ -439,6 +442,11 @@ impl NavigationMenu {
 /// navigation.
 pub(crate) fn navigation_menu_focus(cx: &App) -> Option<FocusHandle> {
     navigation_menu(cx).focus
+}
+
+/// What each row of that column holds the keyboard with.
+pub(crate) fn navigation_menu_stops(cx: &App) -> Option<Rc<[FocusHandle]>> {
+    navigation_menu(cx).stops
 }
 
 fn navigation_menu(cx: &App) -> NavigationMenu {
@@ -475,6 +483,8 @@ pub fn set_navigation_menu(
     wanted = wanted.told(held_open, collapses);
     if wanted.focus.is_none() {
         wanted.focus = Some(cx.focus_handle());
+        let stop = |_: &Destination| cx.focus_handle().tab_index(0).tab_stop(true);
+        wanted.stops = Some(Destination::ALL.iter().map(stop).collect());
     }
     if cx.try_global::<NavigationMenu>() != Some(&wanted) {
         cx.set_global(wanted);

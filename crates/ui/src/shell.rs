@@ -2537,6 +2537,11 @@ impl Shell {
     }
 
     #[cfg(test)]
+    pub(crate) fn screen_for_tests(&self) -> Destination {
+        self.screen
+    }
+
+    #[cfg(test)]
     pub(crate) fn projects_for_tests(&self) -> Entity<ProjectsScreen> {
         self.projects.clone()
     }

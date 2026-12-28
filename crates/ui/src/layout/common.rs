@@ -295,7 +295,13 @@ pub(super) fn nav_rows_as(
             texts && !rail,
             small.get(),
             cx,
-        );
+        )
+        .when_some(nav.stop(item), |row, focus| {
+            // Enter and Space click what has the focus.
+            row.relative()
+                .track_focus(&focus)
+                .child(kit::focus_ring_while(focus, t.focus, true))
+        });
         let row = if rail {
             let tip = tip.unwrap_or_else(|| item.label.clone());
             row.relative()
