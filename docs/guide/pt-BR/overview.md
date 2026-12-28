@@ -47,7 +47,7 @@ Você pode seguir em qualquer ordem, e um passo feito em outra tela conta aqui. 
 <a id="empty"></a>
 ## Lugares ainda sem nada
 
-Um lugar ainda sem nada diz o que vai ali, por que está vazio e traz, na cor de destaque, o botão que o preenche. Sem vídeo em andamento, e sem os primeiros passos, a Visão geral tem **Abrir Ideias**: um vídeo começa de uma ideia que você aprova em [Temas](themes-ranking.md). Num projeto sem canal, Visão geral, Pesquisa, Temas, Vídeos e Desempenho têm **Criar um canal**, que abre [Canais](channels.md) no formulário de um canal novo, pronto para o nome. Sem projeto aberto, eles têm **Abrir um projeto**, que abre o [seletor](your-projects.md); antes de você ter qualquer projeto, o primeiro canal começa um. Uma imagem ainda não feita mostra o ícone de imagem no lugar dela.
+Um lugar ainda sem nada diz o que vai ali, por que está vazio e traz, na cor de destaque, o botão que o preenche. Sem vídeo em andamento, e sem os primeiros passos, a Visão geral tem **Abrir Ideias**: um vídeo começa de uma ideia que você aprova em [Temas](themes-ranking.md). Num projeto sem canal, Visão geral, Pesquisa, Temas, Vídeos e Desempenho têm **Criar um canal**, que abre [Canais](channels.md) no formulário de um canal novo, pronto para o nome. Sem projeto aberto, eles têm **Abrir um projeto**, que abre o [seletor](your-projects.md); antes de você ter qualquer projeto, eles também têm **Criar um canal**, e o primeiro canal começa um. Uma imagem ainda não feita mostra o ícone de imagem no lugar dela.
 
 <a id="miniatures"></a>
 ## Miniaturas

@@ -53,7 +53,7 @@ A navegação agrupa as telas por pilar. Tarefas, Custos, Guia e Configurações
 <a id="search"></a>
 ## Buscar ou ir para
 
-O campo no meio da barra de título ([mostrar](bardo:show/app#search-field)), em toda tela e sobre o editor, alcança quase tudo no Bardo pelo teclado. Clique nele ou aperte **Ctrl+K**, digite algumas letras, mova com ↑ e ↓ e aperte Enter. Numa janela com menos de 960 px de largura o campo mostra só a lupa. Maiúsculas e acentos não importam: *configuracoes* acha *Configurações*. Cada palavra digitada precisa estar no nome da linha, em qualquer ordem, e o grupo que responde melhor vem primeiro: um nome inteiro, depois um nome que começa com o que você digitou. O Enter executa a linha acesa. Uma ação que custa dinheiro nunca é a primeira linha enquanto outra coisa responde, e o Pergunte ao Bardo também não.
+O campo no meio da barra de título ([mostrar](bardo:show/app#search-field)), em toda tela e sobre o editor, alcança quase tudo no Bardo pelo teclado. Clique nele ou aperte **Ctrl+K**, digite algumas letras, mova com ↑ e ↓ e aperte Enter. Numa janela com menos de 960 px de largura o campo mostra só a lupa. Maiúsculas e acentos não importam: *configuracoes* acha *Configurações*. Cada palavra digitada precisa estar no nome da linha, em qualquer ordem, e o grupo que responde melhor vem primeiro: um nome inteiro, depois um nome que começa com o que você digitou. O Enter executa a linha acesa, a que tem uma barra no começo. Uma ação que custa dinheiro nunca é a primeira linha enquanto outra coisa responde, e o Pergunte ao Bardo também não.
 
 Antes de você digitar ele lista o que está mais perto. Digitar alcança o resto:
 

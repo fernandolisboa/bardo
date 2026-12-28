@@ -28,8 +28,8 @@ use gpui_kit::component::{Disableable as _, Icon, IconName, IndexPath, h_flex, v
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Context, Entity, EventEmitter, FocusHandle, KeyBinding,
-    KeyDownEvent, MouseButton, SharedString, Subscription, Window, actions, deferred, div,
-    relative,
+    KeyDownEvent, MouseButton, SharedString, Subscription, Window, actions, canvas, deferred, div,
+    fill, relative,
 };
 
 use crate::appearance::{self, look};
@@ -660,11 +660,14 @@ impl CommandPalette {
                     .text_color(look(cx).tokens.text2)
                     .child(empty.clone())
             });
-        for section in &self.list.sections {
+        for (at, section) in self.list.sections.iter().enumerate() {
             command = command.group(
                 CommandGroup::new()
                     .label(tr(bardo, Text::CommandGroupName(section.group)))
-                    .items(section.rows.iter().map(|row| item(row, self.icon(row)))),
+                    .items(section.rows.iter().enumerate().map(|(ix, row)| {
+                        let path = IndexPath::default().section(at).row(ix);
+                        item(row, self.icon(row), self.state.clone(), path)
+                    })),
             );
         }
         let keys = tr(bardo, Text::CommandKeys);
@@ -719,8 +722,9 @@ impl CommandPalette {
 }
 
 /// A row: its icon, its label, the check of a choice in use, and beside or under
-/// it what says more (an estimate, a channel, why it cannot run).
-fn item(row: &CommandRow, icon: Icon) -> CommandItem {
+/// it what says more (an estimate, a channel, why it cannot run). The one
+/// of `list` lit at `path` has a mark at its start.
+fn item(row: &CommandRow, icon: Icon, list: Entity<CommandState>, path: IndexPath) -> CommandItem {
     let label = SharedString::from(row.label.clone());
     let detail = row.detail.clone().map(SharedString::from);
     let whole = row.detail_whole;
@@ -777,8 +781,10 @@ fn item(row: &CommandRow, icon: Icon) -> CommandItem {
                         .text_color(t.text2)
                         .child(reason)
                 }));
+            let list = list.clone();
             // The icon stands by the name, whatever is said under it.
             h_flex()
+                .relative()
                 .flex_1()
                 .min_w_0()
                 .gap_2()
@@ -790,7 +796,46 @@ fn item(row: &CommandRow, icon: Icon) -> CommandItem {
                         .child(icon.clone().size(kit::scaled(16.)).text_color(t.text2)),
                 )
                 .child(words)
+                .child(lit_mark(list, path))
         })
+}
+
+/// The bar at the start of the lit row, in the focus's color: the ground
+/// the library gives the row is a shade off the list's in most themes, and
+/// the keyboard has no other sign (#940). The row is drawn from inside
+/// `list`, so which one is lit is asked as it is painted.
+fn lit_mark(list: Entity<CommandState>, path: IndexPath) -> impl IntoElement {
+    canvas(
+        |_, _, _| {},
+        move |bounds, _, window, cx| {
+            if list.read(cx).selected_index() != Some(path) {
+                return;
+            }
+            #[cfg(test)]
+            LIT_MARKS.with_borrow_mut(|marks| marks.push(bounds));
+            let t = look(cx).tokens;
+            window.paint_quad(fill(bounds, t.focus).corner_radii(bounds.size.width / 2.));
+        },
+    )
+    .absolute()
+    .top_0()
+    .bottom_0()
+    // In the room the library leaves before the row's icon.
+    .left(-kit::scaled(6.))
+    .w(kit::scaled(3.))
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The marks painted since the last time a test took them.
+    static LIT_MARKS: RefCell<Vec<gpui_kit::Bounds<gpui_kit::Pixels>>> =
+        const { RefCell::new(Vec::new()) };
+}
+
+/// Where the marks painted since the last call are.
+#[cfg(test)]
+pub(crate) fn take_lit_marks() -> Vec<gpui_kit::Bounds<gpui_kit::Pixels>> {
+    LIT_MARKS.with_borrow_mut(std::mem::take)
 }
 
 impl Render for CommandPalette {

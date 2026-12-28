@@ -107,6 +107,8 @@ mod header_tests;
 #[cfg(test)]
 mod lacks_tests;
 #[cfg(test)]
+mod narrator_tests;
+#[cfg(test)]
 mod publish_tests;
 mod stage_help;
 #[cfg(test)]
@@ -3153,6 +3155,13 @@ impl ProjectsScreen {
         cx.notify();
     }
 
+    /// The video's settings, with the keyboard on who narrates it.
+    fn choose_narrator(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_settings(window, cx);
+        self.narrator_select
+            .update(cx, |select, cx| select.focus(window, cx));
+    }
+
     /// Shows the open video's graphics as they are saved now.
     fn show_graphics(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(id) = self.project else {
@@ -4301,6 +4310,10 @@ impl ProjectsScreen {
             this.generate_narration(PicturesConsent::Ask, BudgetConsent::Ask, window, cx)
         }));
 
+        // With nobody to read the script, choosing one is what comes next
+        // (#940): Bardo brings narrators of its own, so there are some.
+        let no_narrator = !running && view.script.is_some() && view.persona.is_none();
+
         let choosing = self.choosing_recording.is_some()
             || self.recording.is_some()
             || self.capture.choosing.is_some()
@@ -4463,6 +4476,22 @@ impl ProjectsScreen {
                                                 hint.clone(),
                                                 guide::refs::NARRATION_GENERATE,
                                             )),
+                                    )
+                                })
+                                .when(no_narrator, |row| {
+                                    let leads = narration.is_none() || view.stale;
+                                    row.child(
+                                        kit::button(
+                                            "choose-narrator",
+                                            tr(bardo, Text::NarrationChooseNarrator),
+                                            kit::lead_if(leads, kit::Lead::NextStep),
+                                        )
+                                        .debug_selector(|| "choose-narrator".into())
+                                        .on_click(
+                                            cx.listener(|this, _: &ClickEvent, window, cx| {
+                                                this.choose_narrator(window, cx)
+                                            }),
+                                        ),
                                     )
                                 })
                                 .when(can_import, |row| {

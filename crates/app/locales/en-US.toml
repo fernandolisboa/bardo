@@ -742,7 +742,7 @@ purpose = "Narration, your voices and the video's music. The key needs Text to S
 placeholder = "Your ElevenLabs API key"
 
 [provider.gemini]
-brief = "Pictures, clips and Google's voices"
+brief = "Text, pictures, clips and voices, from Google"
 name = "Gemini"
 purpose = "Images (Nano Banana), video clips (Gemini Omni Flash), narration with Google's voices and, when you pick Gemini under Settings › Who does the work, Bardo's text. From Google AI Studio."
 placeholder = "Your Gemini API key"
@@ -1093,6 +1093,7 @@ empty_why = "The narrator's voice reads the approved script. The scenes are time
 generate = "Generate narration"
 generate_hint = "{persona} reads the current script with the voice {voice}, from {provider}: {n} characters."
 regenerate = "Generate again"
+choose_narrator = "Choose a narrator"
 running = "Recording the narration…"
 stopped = "The last narration stopped:"
 stale = "The script changed after this narration was recorded. Generate it again or import a new recording so they match."

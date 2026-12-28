@@ -64,12 +64,14 @@ use bardo_app::bardo_domain::{Channel, ProjectColor};
 use bardo_app::{Bardo, ProjectFilter, Side, Text, TextRole, TourAnchor};
 pub use bardo_app::{Lead, Rank};
 pub use bars::stage_mark;
+#[cfg(any(test, feature = "showcase"))]
+pub use bars::title_on_screen;
 pub use bars::{
-    FactsMore, StripStage, Tabs, header_line, more_menu, more_menu_in_panel, more_menu_inked,
-    stage_strip, tab_row, tab_row_with, toolbar_line,
+    FactsMore, StripStage, Tabs, header_line, header_with_controls, more_menu, more_menu_in_panel,
+    more_menu_inked, stage_strip, tab_row, tab_row_with, toolbar_line,
 };
 #[cfg(feature = "showcase")]
-pub use bars::{title_on_screen, toolbar_cut_on_screen, toolbar_cut_reset};
+pub use bars::{toolbar_cut_on_screen, toolbar_cut_reset};
 pub use empty::empty_state;
 pub use families::{
     RowLook, Segment, action, action_at_start, action_icon, chip, chip_with, choice, choice_row,
@@ -859,6 +861,9 @@ fn notice_with(tone: Tone, text: impl Into<SharedString>, under: Option<Div>, cx
     let ink = tone.ink(cx);
     h_flex()
         .min_w_0()
+        // In a column that starts its children at the left, its text wraps
+        // at the column's end rather than run past it (#940).
+        .max_w_full()
         .gap(scaled(6.))
         .items_start()
         .text_body()

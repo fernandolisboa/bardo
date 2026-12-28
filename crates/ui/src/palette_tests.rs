@@ -6,6 +6,7 @@ use bardo_app::{Destination, GuidePlace, NavEntry, SettingsTab, ShowcasePlace, S
 use gpui_kit::{AssetSource as _, Entity, TestAppContext, VisualTestContext, size};
 
 use crate::attention_tests::{shell_on, shell_over};
+use crate::command_palette::take_lit_marks;
 use crate::shell::Shell;
 use crate::{headless, icons, kit, layout};
 
@@ -202,5 +203,40 @@ fn every_icon_of_a_row_is_embedded() {
         let path = gpui_kit::component::IconNamed::path(icon);
         let file = icons::BardoAssets.load(&path).unwrap();
         assert!(file.is_some(), "{path} is not in icons.rs");
+    }
+}
+
+/// Issue #940: the lit row's ground is a shade off the list's, and the
+/// keyboard had no other sign of where it is.
+#[gpui_kit::test]
+fn the_lit_row_has_a_mark_that_follows_the_keys(cx: &mut TestAppContext) {
+    let (_shell, cx) = shell_over(headless::bardo(), cx);
+    let marks = |cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        take_lit_marks();
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx);
+        });
+        take_lit_marks()
+    };
+    for style in UiStyle::ALL {
+        cx.update(|_, cx| layout::show(*style, ScenesForm::Table, cx));
+        for (width, height) in [(1260., 780.), (640., 600.)] {
+            cx.simulate_resize(size(kit::fixed(width), kit::fixed(height)));
+            let said = format!("{style:?} at {width}");
+            assert!(marks(cx).is_empty(), "{said}: the list is closed");
+            cx.simulate_keystrokes("ctrl-k");
+            let first = marks(cx);
+            cx.simulate_keystrokes("down");
+            let second = marks(cx);
+            assert_eq!((first.len(), second.len()), (1, 1), "{said}");
+            assert!(second[0].top() > first[0].bottom(), "{said}");
+            for mark in [first[0], second[0]] {
+                assert!(mark.size.height >= kit::fixed(16.), "{said}: {mark:?}");
+                assert!(mark.size.width >= kit::fixed(2.), "{said}: {mark:?}");
+            }
+            cx.simulate_keystrokes("escape");
+        }
     }
 }

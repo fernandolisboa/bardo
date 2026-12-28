@@ -795,6 +795,19 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Pergunte ao Bardo enquanto outra coisa responde.
 - **Ctrl+K** com o seletor de projetos ou o painel Aparência aberto fecha o
   que estava aberto, em vez de deixá-lo atrás da lista (#870).
+- **A linha acesa do Buscar ou ir para é fácil de ver** (#940): ela tem uma
+  barra no começo, na cor do foco, em todo tema. Só o fundo dela mal se
+  distinguia do da lista, menos ainda no Alto contraste e no Grafite.
+- **Sete defeitos pequenos** (#940): em Ideias, *Ideia adicionada* quebra a
+  linha no painel, em vez de passar da borda. A barra do arquivo de
+  configurações do instalador diz o nome do arquivo, com o caminho ao passar
+  o mouse. Mundo e Cortes sem projeto aberto usam a página inteira. Com
+  **Sem projeto** aberto e nenhum projeto criado, os lugares vazios oferecem
+  **Criar um canal**, e não uma lista sem nada para abrir. A Narração, sem
+  ninguém para ler o roteiro, tem **Escolher um narrador**. Os títulos de
+  Mundo e de Estilos ficam inteiros numa janela estreita: a escolha do tipo
+  vai para uma linha embaixo deles. E, em Configurações, a chave do Gemini
+  diz que também escreve textos.
 
 ### Cenas compostas
 

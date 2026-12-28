@@ -765,6 +765,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or Ask Bardo while something else answers.
 - **Ctrl+K** over the open project switcher or Appearance panel closes it,
   instead of leaving it behind the list (#870).
+- **The lit row of Search or go to is easy to see** (#940): it has a bar at
+  its start in the focus color, in every theme. Its ground alone was a
+  shade off the list's, faintest in High contrast and Graphite.
+- **Seven small defects** (#940): on Ideas, *Idea added* wraps in the panel
+  instead of running past its edge. The bar for the installer's settings
+  file says the file's name, with its path on hover. World and Highlights
+  with no project open use the whole page. With **No project** open and no
+  project made, the empty places offer **Create a channel**, not a list with
+  nothing to open. Narration, with nobody to read the script, has **Choose a
+  narrator**. World's and Styles' titles stay whole in a narrow window: the
+  choice of kind goes to a line under them. And in Settings, Gemini's key
+  says that it writes text too.
 
 ### Composed scenes
 
