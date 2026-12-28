@@ -6,6 +6,9 @@
 //! splits the narration into chapters; the user renames, removes or moves
 //! them and decides whether they go in the description.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use bardo_app::bardo_domain::{
     BackgroundSource, JobState, PostPart, Publication, TextPlacement, ThumbnailBackground,
     ThumbnailLook, ThumbnailOutcome, UnseenKind, VideoProjectId, timestamp,
@@ -19,7 +22,7 @@ use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, IconName, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, ObjectFit, SharedString, Window, div, img};
+use gpui_kit::{AnyElement, App, ClickEvent, Div, ObjectFit, SharedString, Window, div, img};
 
 use super::{ProjectsScreen, muted};
 use crate::guide;
@@ -145,6 +148,7 @@ impl ProjectsScreen {
             Ok(_) => None,
             Err(ThumbnailError::OverBudget(estimate)) => {
                 self.thumbnail_ask = Some((call, estimate));
+                self.thumbnail_asked.set(true);
                 None
             }
             Err(error) => Some(error.message()),
@@ -258,6 +262,7 @@ impl ProjectsScreen {
             Ok(_) => None,
             Err(ChaptersError::OverBudget(estimate)) => {
                 self.chapters_ask = Some(estimate);
+                self.chapters_asked.set(true);
                 None
             }
             Err(error) => Some(error.message()),
@@ -360,6 +365,33 @@ impl ProjectsScreen {
             }
             JobState::Cancelled | JobState::Done => None,
         }
+    }
+
+    /// A card's paid `button` with the question it opened, if any, right
+    /// under it. The two scroll into view as the question opens, once: at
+    /// the end of the view it would open out of sight (#934).
+    fn asked_under(
+        &self,
+        button: Option<impl IntoElement>,
+        ask: Option<AnyElement>,
+        opened: &Rc<Cell<bool>>,
+        name: &'static str,
+    ) -> Option<Div> {
+        let asks = ask.is_some();
+        (button.is_some() || asks).then(|| {
+            v_flex()
+                .relative()
+                .gap_2()
+                .children(button)
+                .children(ask)
+                .when(asks, |pair| {
+                    pair.debug_selector(move || name.into())
+                        .child(kit::reveal_once(
+                            Rc::clone(opened),
+                            Some(&self.publish_scroll),
+                        ))
+                })
+        })
     }
 
     /// The thumbnail card of a long video's YouTube post.
@@ -592,6 +624,23 @@ impl ProjectsScreen {
                 }),
             )
         });
+        let (write_ask, draw_ask) = match self.thumbnail_ask {
+            Some((ThumbnailCall::Draw, _)) => (None, ask),
+            _ => (ask, None),
+        };
+        let row = |button| h_flex().gap_2().items_center().flex_wrap().child(button);
+        let write = self.asked_under(
+            write.map(row),
+            write_ask,
+            &self.thumbnail_asked,
+            "thumbnail-write-ask",
+        );
+        let draw = self.asked_under(
+            draw.map(row),
+            draw_ask,
+            &self.thumbnail_asked,
+            "thumbnail-draw-ask",
+        );
         let write_job = self.youtube_job(
             view.write_job.as_ref(),
             Text::ThumbnailWriting,
@@ -633,8 +682,7 @@ impl ProjectsScreen {
                     )
                     .children(write_job)
                     .children(draw_job)
-                    .children(ask)
-                    .child(h_flex().gap_2().items_center().flex_wrap().children(write))
+                    .children(write)
                     .child(field(
                         Text::ThumbnailText,
                         Some(Text::ThumbnailTextHint),
@@ -662,7 +710,7 @@ impl ProjectsScreen {
                         kit::text_area(&self.thumbnail_prompt).into_any_element(),
                     ))
                     .children(real_person)
-                    .child(h_flex().gap_2().items_center().flex_wrap().children(draw))
+                    .children(draw)
                     .children(edits)
                     .child(save),
                 Some(&self.publish_scroll),
@@ -961,7 +1009,6 @@ impl ProjectsScreen {
                             .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
                     )
                     .children(job)
-                    .children(ask)
                     .when(!view.has_chapters() && view.has_narration, |card| {
                         card.child(muted(cx, tr(bardo, Text::ChaptersEmpty)))
                     })
@@ -969,7 +1016,7 @@ impl ProjectsScreen {
                     .children(self.render_part_notes(PostPart::Chapters, cx))
                     .children(include)
                     .children(warnings)
-                    .children(write),
+                    .children(self.asked_under(write, ask, &self.chapters_asked, "chapters-ask")),
                 Some(&self.publish_scroll),
             )
             .debug_selector(|| "chapters-card".into())

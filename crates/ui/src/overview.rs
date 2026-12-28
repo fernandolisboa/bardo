@@ -709,7 +709,6 @@ impl OverviewScreen {
     /// default.
     fn project(&self, view: &OverviewView, cx: &mut Context<Self>) -> AnyElement {
         let open_costs = cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(OpenCosts));
-        use gpui_kit::component::ActiveTheme as _;
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let label = |text: Text| {
@@ -777,10 +776,8 @@ impl OverviewScreen {
                         .child(
                             v_flex().gap_1().child(label(Text::OverviewSpent)).child(
                                 div()
-                                    .text_display()
-                                    .font_semibold()
-                                    .font_family(cx.theme().mono_font_family.clone())
-                                    .child(SharedString::from(bardo.money(view.spent))),
+                                    .debug_selector(|| "overview-spent".into())
+                                    .child(crate::layout::number(bardo.money(view.spent), cx)),
                             ),
                         )
                         .child(v_flex().gap_1().items_start().children(

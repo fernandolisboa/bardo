@@ -1471,6 +1471,24 @@ pub struct Navigation {
     /// The budgets' use, when any is set: percent and its line.
     pub budgets: Option<BudgetMeter>,
     pub on_pick: OnPick<Destination>,
+    /// What each row holds the keyboard with, by its entry's first place,
+    /// where the navigation is a menu open over the screen: Tab and the
+    /// arrows then walk its rows.
+    pub stops: Option<Rc<[FocusHandle]>>,
+}
+
+impl Navigation {
+    /// What `item`'s row holds the keyboard with.
+    pub fn stop(&self, item: &NavItem) -> Option<FocusHandle> {
+        self.stops.as_ref()?.get(item.home as usize).cloned()
+    }
+
+    /// What the rows hold the keyboard with, from the first to the last.
+    pub fn stops_in_order(&self) -> Vec<FocusHandle> {
+        let places = self.groups.iter().flat_map(|group| &group.places);
+        let rows = places.chain(&self.pinned);
+        rows.filter_map(|item| self.stop(item)).collect()
+    }
 }
 
 /// A section and its entries.
@@ -1574,6 +1592,7 @@ impl Navigation {
             current,
             jobs_open: false,
             scroll: ScrollHandle::new(),
+            stops: None,
             jobs: 0,
             spent: None,
             jobs_line: tr(bardo, Text::StatusNoJobs),
