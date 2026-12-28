@@ -127,6 +127,7 @@ mod render;
 mod research;
 mod retention;
 mod run_ahead;
+mod save_bar;
 mod scene_chat;
 mod scene_guides;
 mod scenes;
@@ -469,6 +470,7 @@ pub use run_ahead::{
     ExtraLack, PostWhy, RunAheadError, RunCheck, RunChecks, RunEstimate, RunExtra, RunForm,
     RunFound, RunNow, RunOrder, RunPostRow, RunRefusal, RunView, UnseenItem, UnseenList,
 };
+pub use save_bar::{BarSaid, SaveBar};
 pub use scene_chat::{AppliedState, ChatAvailability, ChatLine, SceneChatError, SceneChatView};
 pub use scene_guides::{
     GuideOffer, GuideUnavailable, SceneGuideError, SceneGuideView, ShotFixView,
@@ -514,7 +516,7 @@ pub use style_learning::{
     ReferenceVideoView, ToAnalyse, excerpt_start,
 };
 pub use style_screen::{
-    LearnBlock, LearnForm, NewStyleStep, SaveBar, StyleHelp, StyleItemAction, StyleShown, StyleTab,
+    LearnBlock, LearnForm, NewStyleStep, StyleHelp, StyleItemAction, StyleShown, StyleTab,
     StylesView, learned_part_holds, waiting_fields,
 };
 pub use style_settings::{

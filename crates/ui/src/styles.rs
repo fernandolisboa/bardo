@@ -23,10 +23,10 @@ use bardo_app::bardo_domain::{
     TourId, VisualStyle, field_problem,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, Destination, GuideRef, LearnedStyleError, LearnedStyleUse,
-    LearningError, LookUse, MainSave, NewStyleStep, PendingReview, SaveBar, SaveBlock,
-    SharingError, StyleHelp, StyleItemAction, StyleShown, StyleTab, StylesView, Text, Tour,
-    TourAnchor, learned_part_holds, setting_label, suggested_value, waiting_fields,
+    BarSaid, Bardo, BudgetConsent, Control, Destination, GuideRef, LearnedStyleError,
+    LearnedStyleUse, LearningError, LookUse, MainSave, NewStyleStep, PendingReview, SaveBar,
+    SaveBlock, SharingError, StyleHelp, StyleItemAction, StyleShown, StyleTab, StylesView, Text,
+    Tour, TourAnchor, learned_part_holds, setting_label, suggested_value, waiting_fields,
 };
 use gpui_kit::component::IconName;
 use gpui_kit::component::button::ButtonVariants as _;
@@ -1671,7 +1671,7 @@ impl StylesScreen {
     }
 
     /// What the last action said, as a line.
-    fn notice_line(&self, cx: &App) -> Option<Div> {
+    fn notice_line(&self, cx: &App) -> Option<(BarSaid, AnyElement)> {
         let bardo = self.bardo.read(cx);
         self.notice.as_ref().map(|notice| {
             let (tone, text): (Tone, SharedString) = match notice {
@@ -1694,7 +1694,7 @@ impl StylesScreen {
                 Notice::Done(text) => (Tone::Success, tr(bardo, *text)),
                 Notice::Error(text) => (Tone::Danger, tr(bardo, *text)),
             };
-            kit::notice(tone, text, cx)
+            library::bar_said(tone, text, cx)
         })
     }
 
@@ -1800,6 +1800,24 @@ impl StylesScreen {
         ]
     }
 
+    /// What the main button does now, or why it cannot. With no project
+    /// open a new style has nowhere to be saved but the global library, so
+    /// the button creates it there and the top of the form says so (#464);
+    /// a linked copy changes only in its original.
+    fn main_save(&self, cx: &App) -> MainSave {
+        let linked = self.sharing.read(cx).is_linked();
+        let block = SaveBlock::of(self.no_project, self.editing.is_some(), linked, false);
+        MainSave::of(block, true)
+    }
+
+    /// What *Save* can do now.
+    fn bar(&self, cx: &App) -> SaveBar {
+        let named = !self.name.read(cx).value().trim().is_empty();
+        let missing = (!named).then_some(Text::LearnedStyleNameRequired);
+        let asks = matches!(self.confirm_line, Some((LineChange::Save, _)));
+        SaveBar::of(self.main_save(cx), missing, self.dirty(cx)).asking(asks)
+    }
+
     /// The bar at the foot of a style's text: *Save*, on only while
     /// something changed, and what the last action said. A save that
     /// changes the render line asks here, where it was pressed.
@@ -1811,14 +1829,8 @@ impl StylesScreen {
             _ => None,
         };
         let new = self.editing.is_none();
-        let linked = self.sharing.read(cx).is_linked();
-        // With no project open a new style has nowhere to be saved but
-        // the global library, so the button creates it there and the top
-        // of the form says so (#464); a linked copy changes only in its
-        // original.
-        let main = MainSave::of(SaveBlock::of(self.no_project, !new, linked, false), true);
-        let named = !self.name.read(cx).value().trim().is_empty();
-        let bar = SaveBar::of(main, self.dirty(cx), new, named);
+        let main = self.main_save(cx);
+        let bar = self.bar(cx);
         let said = self.notice_line(cx);
         let bardo = self.bardo.read(cx);
         let action = if new {
@@ -1826,36 +1838,27 @@ impl StylesScreen {
         } else {
             Text::LearnedStyleSave
         };
-        // A disabled save says why (#411), also beside what the last
-        // action said when that does not already tell it.
-        let why = match (&bar, &self.notice) {
-            (SaveBar::Blocked(_) | SaveBar::Unnamed, _) => true,
-            (SaveBar::Unchanged, Some(Notice::Error(_))) => true,
-            (_, notice) => notice.is_none(),
+        let save = kit::Save {
+            id: "save-style",
+            label: tr(bardo, main.label(action)),
+            bar,
+            note: tr(bardo, bar.note(new)),
         };
-        let note = v_flex()
-            .gap_1()
-            .children(said)
-            .when(why, |note| {
-                note.child(Self::muted(tr(bardo, bar.note(new)), cx))
-            })
-            .into_any_element();
-        let save = kit::button(
-            "save-style",
-            tr(bardo, main.label(action)),
-            kit::lead_if(bar.enabled(), kit::Lead::Decision),
-        )
-        .disabled(!bar.enabled())
-        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-            if main == MainSave::CreateGlobal {
-                this.create_global(window, cx);
-            } else {
-                this.save(window, cx);
-            }
-        }));
         kit::anchor(
             TourAnchor::Control(Control::StyleActions),
-            kit::save_bar(line_change.into_iter().collect(), save, Some(note), None),
+            kit::record_bar(
+                line_change.into_iter().collect(),
+                save,
+                said,
+                cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    if main == MainSave::CreateGlobal {
+                        this.create_global(window, cx);
+                    } else {
+                        this.save(window, cx);
+                    }
+                }),
+                cx,
+            ),
         )
         .into_any_element()
     }
@@ -2037,7 +2040,7 @@ impl StylesScreen {
         };
         // The bar says what the last action did; without it, the top does.
         if pinned.is_none() {
-            notices.extend(self.notice_line(cx).map(IntoElement::into_any_element));
+            notices.extend(self.notice_line(cx).map(|(_, said)| said));
         }
         let this = cx.entity().downgrade();
         let bardo = self.bardo.read(cx);
@@ -2099,7 +2102,7 @@ impl StylesScreen {
             NewStyleStep::Ways => {
                 let name = self.name_field(window, cx);
                 let kept = self.wrote_by_hand(cx);
-                notices.extend(self.notice_line(cx).map(IntoElement::into_any_element));
+                notices.extend(self.notice_line(cx).map(|(_, said)| said));
                 let bardo = self.bardo.read(cx);
                 let learn = FormGroup::new(tr(bardo, Text::NewStyleLearnTitle))
                     .note(FieldHint::always(tr(bardo, Text::ReferenceVideoNewHint)))
@@ -2315,7 +2318,8 @@ impl Render for StylesScreen {
             header.actions.push(Action::on(
                 "new-learned-style",
                 tr(bardo, Text::NewLearnedStyle),
-                kit::Lead::Create,
+                // While a new one's form is open, this is where the user is.
+                kit::lead_if(self.editing.is_some(), kit::Lead::Create),
                 cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
             ));
         }
@@ -2329,3 +2333,6 @@ impl Render for StylesScreen {
         layout::screen(parts, cx)
     }
 }
+
+#[cfg(test)]
+mod form_tests;

@@ -8,7 +8,7 @@ use bardo_app::{GuideRef, TourAnchor};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, SharedString};
 
-use super::More;
+use super::{More, OnClick};
 
 /// The record a screen edits, as a form.
 #[derive(Default)]
@@ -80,6 +80,19 @@ pub struct FormGroup {
     /// What a tour or a pointer lights the group's name and its note as,
     /// where the group is too long to light whole: a list of keys.
     pub head_anchor: Option<TourAnchor>,
+    /// It opens and closes by its name: a group a new record can do
+    /// without (#871). `None` stands open, with nothing to press.
+    pub fold: Option<Fold>,
+}
+
+/// How a group that opens and closes stands.
+pub struct Fold {
+    /// The button's id.
+    pub id: SharedString,
+    pub open: bool,
+    /// The values its fields hold, in one line, while it is closed.
+    pub said: SharedString,
+    pub on_toggle: OnClick,
 }
 
 impl FormGroup {
@@ -134,6 +147,11 @@ impl FormGroup {
 
     pub fn anchor(mut self, anchor: TourAnchor) -> Self {
         self.anchor = Some(anchor);
+        self
+    }
+
+    pub fn fold(mut self, fold: Option<Fold>) -> Self {
+        self.fold = fold;
         self
     }
 

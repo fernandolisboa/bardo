@@ -4,17 +4,18 @@
 //! a `ChannelDraft` and errors back to fields.
 
 use bardo_app::bardo_domain::{
-    CaptionHighlight, CaptionStyle, Channel, ChannelDraft, ChannelFieldError, ChannelId, ClipFit,
-    ClipModelRef, ContentLanguage, Country, Finish, ModelName, MotionDefault, MotionPattern,
-    MotionStrength, PersonaId, ProductionMode, ResearchDepth, ReviewKind, ReviewSwitches,
-    StretchLimit, StyleChoice, TakeModel, ThumbnailLook, Transition, TransitionKind, VideoFormat,
-    frame_time,
+    CaptionHighlight, CaptionStyle, Channel, ChannelDetails, ChannelDraft, ChannelFieldError,
+    ChannelId, ClipFit, ClipModelRef, ContentLanguage, Country, Finish, ModelName, MotionDefault,
+    MotionPattern, MotionStrength, PersonaId, ProductionMode, ResearchDepth, ReviewKind,
+    ReviewSwitches, StretchLimit, StyleChoice, TakeModel, ThumbnailLook, Transition,
+    TransitionKind, VideoFormat, frame_time,
 };
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::ProjectId;
 use bardo_app::{
-    Bardo, ChannelError, CheckerError, Control, Destination, GuideRef, MoveBlock, Text, TourAnchor,
+    BarSaid, Bardo, ChannelError, CheckerError, Control, Destination, GuideRef, MainSave,
+    MoveBlock, SaveBar, Text, TourAnchor,
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
@@ -24,6 +25,7 @@ use gpui_kit::component::{ActiveTheme as _, IndexPath, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div,
+    point, px,
 };
 
 use crate::empties;
@@ -33,12 +35,12 @@ use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::model_picker::{ModelPicker, OnModel};
 use crate::parts::{
-    Action, Collection, CollectionKind, EmptyState, FieldHint, Form, FormField, FormGroup,
+    Action, Collection, CollectionKind, EmptyState, FieldHint, Fold, Form, FormField, FormGroup,
     FormHeading, Header, Inspector, More, MoreItem, ScreenParts, Tile,
 };
 use crate::shell::tr;
 use crate::style_in_use::{StyleTarget, StyleUsePanel, SuggestionsApplied};
-use crate::{guide, layout};
+use crate::{guide, layout, library};
 
 /// One option of a select: a domain value and its translated name.
 #[derive(Clone)]
@@ -270,6 +272,49 @@ const THEME_ERRORS: &[ChannelFieldError] = &[
 ];
 const AESTHETIC_NOTES_ERRORS: &[ChannelFieldError] = &[ChannelFieldError::AestheticNotesTooLong];
 
+/// The groups a new channel can do without: closed under what it needs,
+/// each saying the values it starts with (#871).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Extra {
+    Look,
+    Videos,
+    Production,
+    Editing,
+    Graphics,
+}
+
+impl Extra {
+    fn id(self) -> &'static str {
+        match self {
+            Extra::Look => "channel-look",
+            Extra::Videos => "channel-videos",
+            Extra::Production => "channel-production",
+            Extra::Editing => "channel-editing",
+            Extra::Graphics => "channel-graphics",
+        }
+    }
+
+    /// What a tour or a pointer lights in it: lit, it opens.
+    fn control(self) -> Option<Control> {
+        match self {
+            // What the niche's step tells of the look is in it.
+            Extra::Look => Some(Control::ChannelNiche),
+            Extra::Editing => None,
+            Extra::Videos => Some(Control::ChannelFormat),
+            Extra::Production => Some(Control::ChannelDefaults),
+            Extra::Graphics => Some(Control::ChannelGraphics),
+        }
+    }
+
+    /// The fields in it that the user can type wrong.
+    fn errors(self) -> &'static [&'static [ChannelFieldError]] {
+        match self {
+            Extra::Look => &[THEME_ERRORS, AESTHETIC_NOTES_ERRORS],
+            _ => &[],
+        }
+    }
+}
+
 /// What the form footer says after the last action.
 enum Notice {
     Saved,
@@ -341,8 +386,17 @@ pub struct ChannelsScreen {
     moving: Option<Moving>,
     /// The form's scroll, so the tour brings its fields into view.
     form_scroll: ScrollHandle,
-    /// The form as it was last filled: *Save* leads while it differs.
+    /// The form as it was last filled: *Save* is on while it differs.
     pristine: ChannelDraft,
+    /// The saved channel the form was filled from; `None` for a new one.
+    filled: Option<ChannelDetails>,
+    /// The open project, to tell when another one opened.
+    project: Option<ProjectId>,
+    /// The user picked what the form shows (a channel, or *New channel*):
+    /// it stays. Otherwise the screen opens on the channel used last.
+    picked: bool,
+    /// The groups of a new channel's form that the user opened.
+    opened: Vec<Extra>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -559,12 +613,42 @@ impl ChannelsScreen {
             moving: None,
             form_scroll: ScrollHandle::new(),
             pristine: ChannelDraft::default(),
+            filled: None,
+            project: None,
+            picked: false,
+            opened: Vec::new(),
             _subscriptions: subscriptions,
         };
+        screen.project = screen.open_project(cx);
         screen.relabel(window, cx);
-        screen.show_graphics(window, cx);
-        screen.pristine = screen.draft(cx);
+        screen.open_used_last(window, cx);
         screen
+    }
+
+    fn open_project(&self, cx: &App) -> Option<ProjectId> {
+        let project = self.bardo.read(cx).open_project().ok().flatten()?;
+        Some(project.id)
+    }
+
+    /// Shows the channel used last, else the first one, else the form of a
+    /// new one.
+    fn open_used_last(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match self.bardo.read(cx).channel_used_last() {
+            Some(id) if self.channels.iter().any(|channel| channel.id == id) => {
+                self.edit(id, window, cx)
+            }
+            _ => self.start_new(window, cx),
+        }
+        self.picked = false;
+    }
+
+    /// An edit hides the "saved" notice, so it never describes unsaved
+    /// edits.
+    fn touched(&mut self, cx: &mut Context<Self>) {
+        if matches!(self.notice, Some(Notice::Saved)) {
+            self.notice = None;
+        }
+        cx.notify();
     }
 
     /// Editing a field hides its now-stale error, and the "saved" notice so
@@ -574,10 +658,7 @@ impl ChannelsScreen {
             return;
         }
         self.field_errors.retain(|error| !fields.contains(error));
-        if matches!(self.notice, Some(Notice::Saved)) {
-            self.notice = None;
-        }
-        cx.notify();
+        self.touched(cx);
     }
 
     /// Shows the default style of the channel being edited, as it is
@@ -620,6 +701,7 @@ impl ChannelsScreen {
     /// Re-applies every translated label the input states hold, after the
     /// interface language changes. Selections are kept.
     fn relabel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let untouched = !self.changed(cx);
         self.show_default_style(window, cx);
         self.graphics
             .update(cx, |form, cx| form.relabel(window, cx));
@@ -787,13 +869,22 @@ impl ChannelsScreen {
             .take_model
             .take()
             .filter(|model| takes.iter().any(|offered| offered.id == *model));
+        if untouched {
+            // What is no longer offered left by itself: no edit to save.
+            self.pristine = self.draft(cx);
+        }
         cx.notify();
     }
 
     /// Re-reads the open project's channels (another project may have
-    /// opened) and the persona choices. A channel being edited that is no
-    /// longer listed gives way to a new one.
+    /// opened) and the persona choices. The channel on the form stays while
+    /// the user picked it or edits it; one that is gone, or was changed
+    /// elsewhere, gives way to what is saved.
     pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let project = self.open_project(cx);
+        if std::mem::replace(&mut self.project, project) != project {
+            self.picked = false;
+        }
         match self.bardo.read(cx).channels() {
             Ok(channels) => {
                 self.channels = channels;
@@ -801,19 +892,37 @@ impl ChannelsScreen {
             }
             Err(_) => self.load_failed = true,
         }
+        let untouched = !self.changed(cx) && !self.default_style.read(cx).dirty();
         self.reload_personas(window, cx);
         self.show_default_style(window, cx);
-        let kept = self
-            .editing
-            .is_some_and(|id| self.channels.iter().any(|channel| channel.id == id));
         self.graphics.update(cx, |form, cx| form.recount(cx));
-        if !kept && self.editing.is_some() {
-            let moved = match &self.notice {
-                Some(Notice::Moved(text)) => Some(Notice::Moved(text.clone())),
-                _ => None,
-            };
-            self.start_new(window, cx);
-            self.notice = moved;
+        let stored = self.editing.map(|id| {
+            let channel = self.channels.iter().find(|channel| channel.id == id);
+            channel.map(|channel| (id, channel.details.clone()))
+        });
+        match stored {
+            Some(None) => {
+                let moved = match &self.notice {
+                    Some(Notice::Moved(text)) => Some(Notice::Moved(text.clone())),
+                    _ => None,
+                };
+                self.open_used_last(window, cx);
+                self.notice = moved;
+            }
+            _ if !untouched => {}
+            None if !self.picked => self.open_used_last(window, cx),
+            Some(Some((id, _)))
+                if !self.picked && self.bardo.read(cx).channel_used_last() != Some(id) =>
+            {
+                self.open_used_last(window, cx)
+            }
+            // Changed elsewhere: an imported settings file, a backup.
+            Some(Some((id, stored))) if self.filled.as_ref() != Some(&stored) => {
+                let picked = self.picked;
+                self.edit(id, window, cx);
+                self.picked = picked;
+            }
+            _ => {}
         }
         cx.notify();
     }
@@ -824,6 +933,7 @@ impl ChannelsScreen {
         let Some(id) = self.editing else {
             return;
         };
+        self.picked = true;
         let bardo = self.bardo.read(cx);
         let own = self
             .channels
@@ -1036,8 +1146,13 @@ impl ChannelsScreen {
     /// Re-reads the persona choices; personas may have been created or
     /// renamed on the personas screen.
     pub fn reload_personas(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let untouched = !self.changed(cx);
         let personas = persona_choices(self.bardo.read(cx));
         Self::set_persona_items(&self.persona, personas, window, cx);
+        if untouched {
+            // A narrator deleted meanwhile left by itself.
+            self.pristine = self.draft(cx);
+        }
         cx.notify();
     }
 
@@ -1221,6 +1336,14 @@ impl ChannelsScreen {
         self.motion_depth.update(cx, |select, cx| {
             select.set_selected_value(&motion.depth, window, cx)
         });
+        // They are saved: no edit of the user's.
+        let now = self.draft(cx);
+        self.pristine.format = now.format;
+        self.pristine.caption_style = now.caption_style;
+        self.pristine.caption_highlight = now.caption_highlight;
+        self.pristine.transition = now.transition;
+        self.pristine.motion = now.motion;
+        self.filled = Some(details.clone());
         // The list shows the stored channel.
         let before = self
             .channels
@@ -1375,6 +1498,7 @@ impl ChannelsScreen {
         if self.editing.is_some() {
             self.start_new(window, cx);
         }
+        self.picked = true;
         self.name.update(cx, |name, cx| name.focus(window, cx));
     }
 
@@ -1387,6 +1511,10 @@ impl ChannelsScreen {
 
     fn start_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.editing = None;
+        self.filled = None;
+        self.picked = true;
+        self.opened.clear();
+        self.form_scroll.set_offset(point(px(0.), px(0.)));
         self.field_errors.clear();
         self.notice = None;
         self.moving = None;
@@ -1400,7 +1528,9 @@ impl ChannelsScreen {
             return;
         };
         let draft = ChannelDraft::from(&channel.details);
+        self.filled = Some(channel.details.clone());
         self.editing = Some(id);
+        self.picked = true;
         self.field_errors.clear();
         self.notice = None;
         self.moving = None;
@@ -1416,6 +1546,7 @@ impl ChannelsScreen {
         let draft = self.draft(cx);
         if draft.graphics.is_none() {
             self.notice = Some(Notice::Error(Text::GraphicsColourInvalid));
+            self.opened.push(Extra::Graphics);
             cx.notify();
             return;
         }
@@ -1435,6 +1566,8 @@ impl ChannelsScreen {
                     Err(_) => self.load_failed = true,
                 }
                 self.editing = Some(saved.id);
+                self.filled = Some(saved.details.clone());
+                self.picked = true;
                 self.field_errors.clear();
                 // Show the normalized values (trimmed, deduplicated themes).
                 self.fill(&ChannelDraft::from(&saved.details), window, cx);
@@ -1521,10 +1654,7 @@ impl ChannelsScreen {
                     } else {
                         this.clip_model = model;
                     }
-                    if matches!(this.notice, Some(Notice::Saved)) {
-                        this.notice = None;
-                    }
-                    cx.notify();
+                    this.touched(cx);
                 });
             })
         };
@@ -1582,10 +1712,7 @@ impl ChannelsScreen {
             Rc::new(move |model, _, cx| {
                 let _ = screen.update(cx, |this, cx| {
                     this.picture_model = model;
-                    if matches!(this.notice, Some(Notice::Saved)) {
-                        this.notice = None;
-                    }
-                    cx.notify();
+                    this.touched(cx);
                 });
             }),
         );
@@ -1612,10 +1739,7 @@ impl ChannelsScreen {
             Rc::new(move |model, _, cx| {
                 let _ = screen.update(cx, |this, cx| {
                     this.text_model = model;
-                    if matches!(this.notice, Some(Notice::Saved)) {
-                        this.notice = None;
-                    }
-                    cx.notify();
+                    this.touched(cx);
                 });
             }),
         )
@@ -1646,10 +1770,7 @@ impl ChannelsScreen {
             Rc::new(move |checker, _, cx| {
                 let _ = screen.update(cx, |this, cx| {
                     this.checker = checker;
-                    if matches!(this.notice, Some(Notice::Saved)) {
-                        this.notice = None;
-                    }
-                    cx.notify();
+                    this.touched(cx);
                 });
             }),
         );
@@ -1664,10 +1785,7 @@ impl ChannelsScreen {
             .map(|kind| {
                 let turn = cx.listener(move |this, on: &bool, _, cx| {
                     this.reviews = this.reviews.with(kind, *on);
-                    if matches!(this.notice, Some(Notice::Saved)) {
-                        this.notice = None;
-                    }
-                    cx.notify();
+                    this.touched(cx);
                 });
                 kit::checkbox(
                     SharedString::from(format!("channel-review-{}", kind.code())),
@@ -1682,9 +1800,166 @@ impl ChannelsScreen {
     }
 
     /// Whether the form holds something the saved channel does not:
-    /// *Save* leads while it does.
+    /// *Save* is on while it does.
     fn changed(&self, cx: &App) -> bool {
         self.draft(cx) != self.pristine
+    }
+
+    /// What the first required field left empty says; *Save* is off while
+    /// there is one.
+    fn missing(&self, cx: &App) -> Option<Text> {
+        let nameless = self.name.read(cx).value().trim().is_empty();
+        nameless.then_some(Text::ChannelFieldError(ChannelFieldError::NameRequired))
+    }
+
+    /// What *Save* can do now.
+    fn bar(&self, cx: &App) -> SaveBar {
+        SaveBar::of(MainSave::Save, self.missing(cx), self.changed(cx))
+    }
+
+    /// How `extra` stands on the form: always open for a channel that
+    /// exists; on a new one's it opens by its name, by a tour that lights
+    /// it and by what is wrong in it.
+    fn fold(&self, extra: Extra, cx: &mut Context<Self>) -> Option<Fold> {
+        if self.editing.is_some() {
+            return None;
+        }
+        let lit = self.bardo.read(cx).lit_anchor();
+        let open = self.opened.contains(&extra)
+            || extra
+                .control()
+                .is_some_and(|control| lit == Some(TourAnchor::Control(control)))
+            || (extra.errors().iter())
+                .any(|errors| self.field_errors.iter().any(|error| errors.contains(error)));
+        Some(Fold {
+            id: extra.id().into(),
+            open,
+            said: self.values(extra, cx),
+            on_toggle: Rc::new(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                match this.opened.iter().position(|opened| *opened == extra) {
+                    Some(ix) => {
+                        this.opened.remove(ix);
+                    }
+                    None => this.opened.push(extra),
+                }
+                cx.notify();
+            })),
+        })
+    }
+
+    /// The values `extra` holds now, in one line.
+    fn values(&self, extra: Extra, cx: &App) -> SharedString {
+        fn picked<T: Copy + PartialEq + 'static>(select: &ChoiceSelect<T>, cx: &App) -> Option<T> {
+            select.read(cx).selected_value().copied()
+        }
+        let bardo = self.bardo.read(cx);
+        let named = |field: Text, value: Option<Text>| {
+            value.map(|value| (tr(bardo, field), tr(bardo, value)))
+        };
+        let typed = |field: Text, value: String| {
+            let line = value.split_whitespace().collect::<Vec<_>>().join(" ");
+            (!line.is_empty()).then(|| (tr(bardo, field), line.into()))
+        };
+        let values: Vec<Option<(SharedString, SharedString)>> = match extra {
+            Extra::Look => vec![
+                named(
+                    Text::ChannelStyle,
+                    picked(&self.style, cx).map(Text::VisualStyleName),
+                ),
+                typed(
+                    Text::ChannelThemes,
+                    (self.themes.read(cx).value().lines())
+                        .map(str::trim)
+                        .filter(|theme| !theme.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
+                typed(
+                    Text::ChannelAestheticNotes,
+                    self.aesthetic_notes.read(cx).value().to_string(),
+                ),
+            ],
+            Extra::Videos => vec![
+                named(
+                    Text::ChannelFormat,
+                    picked(&self.format, cx).map(Text::VideoFormatName),
+                ),
+                named(
+                    Text::ChannelProduction,
+                    picked(&self.production, cx).map(Text::ProductionModeName),
+                ),
+            ],
+            Extra::Production => {
+                let text = (self.text_model.clone()).unwrap_or_else(|| bardo.settings_text_model());
+                let pictures = bardo.picture_options();
+                let picture = (self.picture_model.clone())
+                    .or_else(|| bardo.picture_model().ok())
+                    .and_then(|model| pictures.iter().find(|option| option.model.id == model))
+                    .or(pictures.first())
+                    .map(|option| option.model.name.to_string());
+                let clips = bardo.clip_models();
+                let clip = (clips.iter())
+                    .find(|model| self.clip_model.as_ref() == Some(&model.id))
+                    .or(clips.first())
+                    .map(|model| model.name.to_string());
+                vec![
+                    typed(
+                        Text::ChannelTextModel,
+                        bardo_app::model_name(text.model()).to_owned(),
+                    ),
+                    picture.and_then(|name| typed(Text::ChannelPictureModel, name)),
+                    clip.and_then(|name| typed(Text::ChannelClipModel, name)),
+                    named(
+                        Text::ChannelClipDrafts,
+                        picked(&self.clip_drafts, cx).map(Text::ClipDraftsName),
+                    ),
+                    named(
+                        Text::ChannelClipFit,
+                        picked(&self.clip_fit, cx).map(Text::ClipFitName),
+                    ),
+                ]
+            }
+            Extra::Editing => vec![
+                named(
+                    Text::ChannelCaptionStyle,
+                    picked(&self.caption_style, cx).map(Text::CaptionStyleName),
+                ),
+                named(
+                    Text::ChannelCaptionHighlight,
+                    picked(&self.caption_highlight, cx).map(Text::CaptionHighlightName),
+                ),
+                named(
+                    Text::ChannelTransition,
+                    picked(&self.transition, cx).map(Text::TransitionName),
+                ),
+                named(
+                    Text::ChannelMotion,
+                    picked(&self.motion, cx).map(|motion| match motion {
+                        MotionPattern::None => Text::MotionNone,
+                        MotionPattern::Varied => Text::MotionVaried,
+                        MotionPattern::Same(kind) => Text::MotionName(kind),
+                    }),
+                ),
+                named(
+                    Text::ChannelThumbnailLook,
+                    picked(&self.thumbnail_look, cx).map(Text::ThumbnailLookName),
+                ),
+                named(
+                    Text::ChannelFinish,
+                    picked(&self.finish, cx).map(Text::FinishName),
+                ),
+            ],
+            Extra::Graphics => vec![Some((
+                tr(bardo, Text::GraphicsStart),
+                self.graphics.read(cx).start_name(cx),
+            ))],
+        };
+        let values: Vec<String> = values
+            .into_iter()
+            .flatten()
+            .map(|(field, value)| format!("{field}: {value}"))
+            .collect();
+        values.join(kit::SEPARATOR).into()
     }
 
     /// The channel as a form in groups, and the bar that keeps *Save* in
@@ -1701,6 +1976,15 @@ impl ChannelsScreen {
             form.channel_group(window, cx)
         });
         let changed = self.changed(cx);
+        let new = self.editing.is_none();
+        let [look, videos, production, editing, drawn] = [
+            Extra::Look,
+            Extra::Videos,
+            Extra::Production,
+            Extra::Editing,
+            Extra::Graphics,
+        ]
+        .map(|extra| self.fold(extra, cx));
         let stretches = self.clip_fit.read(cx).selected_value() == Some(&ClipFit::Stretch);
         let mode = self.production.read(cx).selected_value().copied();
         let screen = cx.entity().downgrade();
@@ -1731,7 +2015,7 @@ impl ChannelsScreen {
             cx.listener(move |this, picked: &usize, _, cx| {
                 if let Some(depth) = depth_choices().nth(*picked) {
                     this.research_depth = depth;
-                    cx.notify();
+                    this.touched(cx);
                 }
             }),
             cx,
@@ -1754,77 +2038,97 @@ impl ChannelsScreen {
             )],
         });
         let heading = FormHeading::new(tr(bardo, title)).more(more, None);
-        let notice = self.notice.as_ref().map(|notice| {
-            match notice {
-                Notice::Saved => kit::notice(Tone::Success, tr(bardo, Text::ChannelSaved), cx),
-                Notice::Error(text) => kit::notice(Tone::Danger, tr(bardo, *text), cx),
-                Notice::Moved(text) => kit::notice(Tone::Success, text.clone(), cx),
-            }
-            .into_any_element()
+        let notice = self.notice.as_ref().and_then(|notice| {
+            Some(match notice {
+                // A menu's pick is an edit too.
+                Notice::Saved if changed => return None,
+                Notice::Saved => {
+                    library::bar_said(Tone::Success, tr(bardo, Text::ChannelSaved), cx)
+                }
+                Notice::Error(text) => library::bar_said(Tone::Danger, tr(bardo, *text), cx),
+                Notice::Moved(text) => library::bar_said(Tone::Success, text.clone(), cx),
+            })
         });
         // What saving composes again shows beside *Save*, in sight however
         // far the form is scrolled.
-        let notice = notice.or_else(|| self.graphics.read(cx).recomposed_line(cx));
+        let notice = notice.or_else(|| {
+            let line = self.graphics.read(cx).recomposed_line(cx)?;
+            Some((BarSaid::Nothing, line.into_any_element()))
+        });
 
-        let groups = vec![
-            FormGroup::unnamed().field(
-                FormField::new(tr(bardo, Text::ChannelName), kit::input(&self.name))
-                    .error(error_for(NAME_ERRORS))
-                    .wide(),
+        let name = FormField::new(tr(bardo, Text::ChannelName), kit::input(&self.name))
+            .error(error_for(NAME_ERRORS))
+            .wide();
+        let niche = FormField::new(tr(bardo, Text::ChannelNiche), kit::input(&self.niche))
+            .error(error_for(NICHE_ERRORS));
+        let look_fields = [
+            FormField::new(
+                tr(bardo, Text::ChannelStyle),
+                kit::select(&self.style).search_placeholder(tr(bardo, Text::ChannelStyle)),
+            )
+            .hint(hint(
+                Text::ChannelStyleHint,
+                guide::refs::CHANNELS_STYLE,
+                on(&|window, cx| kit::holds_focus(&self.style, window, cx)),
+            )),
+            FormField::new(tr(bardo, Text::ChannelThemes), kit::text_area(&self.themes))
+                .error(error_for(THEME_ERRORS))
+                .hint(FieldHint::always(tr(bardo, Text::ChannelThemesHint))),
+            FormField::new(
+                tr(bardo, Text::ChannelAestheticNotes),
+                kit::text_area(&self.aesthetic_notes),
+            )
+            .error(error_for(AESTHETIC_NOTES_ERRORS)),
+        ];
+        let market = [
+            FormField::new(
+                tr(bardo, Text::ChannelLanguage),
+                kit::select(&self.language),
             ),
-            FormGroup::new(tr(bardo, Text::FormGroupNicheLook))
-                .field(
-                    FormField::new(tr(bardo, Text::ChannelNiche), kit::input(&self.niche))
-                        .error(error_for(NICHE_ERRORS)),
-                )
-                .field(
-                    FormField::new(
-                        tr(bardo, Text::ChannelStyle),
-                        kit::select(&self.style).search_placeholder(tr(bardo, Text::ChannelStyle)),
-                    )
-                    .hint(hint(
-                        Text::ChannelStyleHint,
-                        guide::refs::CHANNELS_STYLE,
-                        on(&|window, cx| kit::holds_focus(&self.style, window, cx)),
-                    )),
-                )
-                .field(
-                    FormField::new(tr(bardo, Text::ChannelThemes), kit::text_area(&self.themes))
-                        .error(error_for(THEME_ERRORS))
-                        .hint(FieldHint::always(tr(bardo, Text::ChannelThemesHint))),
-                )
-                .field(
-                    FormField::new(
-                        tr(bardo, Text::ChannelAestheticNotes),
-                        kit::text_area(&self.aesthetic_notes),
-                    )
-                    .error(error_for(AESTHETIC_NOTES_ERRORS)),
-                )
-                .anchor(TourAnchor::Control(Control::ChannelNiche)),
-            FormGroup::new(tr(bardo, Text::FormGroupMarket))
-                .field(FormField::new(
-                    tr(bardo, Text::ChannelLanguage),
-                    kit::select(&self.language),
-                ))
-                .field(FormField::new(
-                    tr(bardo, Text::ChannelCountry),
-                    kit::select(&self.country)
-                        .search_placeholder(tr(bardo, Text::ChannelCountrySearch)),
-                ))
-                .field(
-                    FormField::new(
-                        tr(bardo, Text::ChannelPersona),
-                        kit::select(&self.persona)
-                            .search_placeholder(tr(bardo, Text::PersonasTitle)),
-                    )
-                    .hint(hint(
-                        Text::ChannelPersonaHint,
-                        guide::refs::CHANNELS_PERSONA,
-                        on(&|window, cx| kit::holds_focus(&self.persona, window, cx)),
-                    ))
-                    .anchor(TourAnchor::Control(Control::ChannelPersona)),
-                )
-                .anchor(TourAnchor::Control(Control::ChannelMarket)),
+            FormField::new(
+                tr(bardo, Text::ChannelCountry),
+                kit::select(&self.country)
+                    .search_placeholder(tr(bardo, Text::ChannelCountrySearch)),
+            ),
+            FormField::new(
+                tr(bardo, Text::ChannelPersona),
+                kit::select(&self.persona).search_placeholder(tr(bardo, Text::PersonasTitle)),
+            )
+            .hint(hint(
+                Text::ChannelPersonaHint,
+                guide::refs::CHANNELS_PERSONA,
+                on(&|window, cx| kit::holds_focus(&self.persona, window, cx)),
+            ))
+            .anchor(TourAnchor::Control(Control::ChannelPersona)),
+        ];
+        let of_niche = TourAnchor::Control(Control::ChannelNiche);
+        let of_market = TourAnchor::Control(Control::ChannelMarket);
+        // A new channel starts with what it needs (#871).
+        let mut groups = if new {
+            vec![
+                FormGroup::unnamed()
+                    .field(name)
+                    .field(niche.wide().anchor(of_niche)),
+                FormGroup::new(tr(bardo, Text::FormGroupMarket))
+                    .fields(market)
+                    .anchor(of_market),
+                FormGroup::new(tr(bardo, Text::FormGroupLookThemes))
+                    .fields(look_fields)
+                    .fold(look),
+            ]
+        } else {
+            vec![
+                FormGroup::unnamed().field(name),
+                FormGroup::new(tr(bardo, Text::FormGroupNicheLook))
+                    .field(niche)
+                    .fields(look_fields)
+                    .anchor(of_niche),
+                FormGroup::new(tr(bardo, Text::FormGroupMarket))
+                    .fields(market)
+                    .anchor(of_market),
+            ]
+        };
+        groups.extend([
             FormGroup::new(tr(bardo, Text::FormGroupVideos))
                 .field(
                     FormField::new(tr(bardo, Text::ChannelFormat), kit::select(&self.format)).hint(
@@ -1851,6 +2155,7 @@ impl ChannelsScreen {
                         }),
                     ),
                 )
+                .fold(videos)
                 .anchor(TourAnchor::Control(Control::ChannelFormat)),
             {
                 let mut group = FormGroup::new(tr(bardo, Text::FormGroupProduction))
@@ -1956,9 +2261,11 @@ impl ChannelsScreen {
                             ))
                             .wide(),
                     )
+                    .fold(production)
                     .anchor(TourAnchor::Control(Control::ChannelDefaults))
             },
             FormGroup::new(tr(bardo, Text::FormGroupEditing))
+                .fold(editing)
                 .field(
                     FormField::new(
                         tr(bardo, Text::ChannelCaptionStyle),
@@ -2040,16 +2347,26 @@ impl ChannelsScreen {
                         ),
                     ),
                 ),
-            graphics.anchor(TourAnchor::Control(Control::ChannelGraphics)),
-        ];
+            graphics
+                .fold(drawn)
+                .anchor(TourAnchor::Control(Control::ChannelGraphics)),
+        ]);
 
-        let save = kit::button(
-            "save-channel",
-            tr(bardo, action),
-            kit::lead_if(changed, kit::Lead::Decision),
+        let bar = self.bar(cx);
+        let save = kit::Save {
+            id: "save-channel",
+            label: tr(bardo, action),
+            bar,
+            note: tr(bardo, bar.note(new)),
+        };
+        let bar = kit::record_bar(
+            Vec::new(),
+            save,
+            notice,
+            cx.listener(|this, _: &ClickEvent, window, cx| this.save(window, cx)),
+            cx,
         )
-        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.save(window, cx)));
-        let bar = kit::save_bar(Vec::new(), save, notice, None).into_any_element();
+        .into_any_element();
         (
             Form {
                 heading: Some(heading),
@@ -2097,7 +2414,8 @@ impl Render for ChannelsScreen {
         header.actions.push(Action::on(
             "new-channel",
             tr(bardo, Text::NewChannel),
-            kit::Lead::Create,
+            // While a new one's form is open, this is where the user is.
+            kit::lead_if(self.editing.is_some(), kit::Lead::Create),
             cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.start_new(window, cx);
                 this.begin_new(window, cx);
@@ -2112,3 +2430,6 @@ impl Render for ChannelsScreen {
         layout::screen(parts, cx)
     }
 }
+
+#[cfg(test)]
+mod form_tests;

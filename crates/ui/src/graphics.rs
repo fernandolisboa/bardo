@@ -823,6 +823,17 @@ impl GraphicsForm {
         group
     }
 
+    /// What the graphics start from, by name: a named one, or the user's
+    /// own mix.
+    pub fn start_name(&self, cx: &App) -> SharedString {
+        let start = self.start.read(cx).selected_value().copied().flatten();
+        let bardo = self.bardo.read(cx);
+        match start {
+            Some(start) => tr(bardo, Text::StartingGraphicsName(start)),
+            None => tr(bardo, Text::GraphicsStartOwn),
+        }
+    }
+
     /// The group on a channel's form, saved with it.
     pub fn channel_group(&self, window: &Window, cx: &mut Context<Self>) -> FormGroup {
         self.group(Text::GraphicsHint, window, cx)

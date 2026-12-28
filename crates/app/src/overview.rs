@@ -1576,6 +1576,38 @@ mod tests {
             assert_eq!(app.start_video(), None);
         }
 
+        /// Issue #871: Channels opens on the channel worked on last.
+        #[test]
+        fn the_channel_used_last_is_the_one_of_the_video_opened_last() {
+            let (app, _) = app();
+            assert_eq!(app.channel_used_last(), None);
+            let channel = |name: &str| {
+                let draft = ChannelDraft {
+                    name: name.into(),
+                    ..ChannelDraft::default()
+                };
+                app.create_channel(draft).unwrap().id
+            };
+            let (space, deep) = (channel("Space Archives"), channel("Abyss"));
+            assert_eq!(app.channel_used_last(), Some(deep), "the first by name");
+            let apollo = start(&app, space, "Apollo", 10);
+            assert_eq!(app.channel_used_last(), Some(space));
+            let squid = start(&app, deep, "Squid", 20);
+            assert_eq!(app.channel_used_last(), Some(deep), "the newest video");
+            app.video_opened(apollo);
+            assert_eq!(app.channel_used_last(), Some(space));
+            app.video_opened(squid);
+            assert_eq!(app.channel_used_last(), Some(deep));
+
+            // Another project has channels of its own.
+            app.create_project(bardo_domain::ProjectDraft {
+                name: "Cooking".into(),
+                ..Default::default()
+            })
+            .unwrap();
+            assert_eq!(app.channel_used_last(), None);
+        }
+
         #[test]
         fn a_profile_that_opened_no_video_starts_on_the_overview() {
             let (mut app, _) = app();

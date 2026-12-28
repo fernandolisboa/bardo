@@ -1,0 +1,187 @@
+//! What Channels opens on, what a new channel asks for and when *Save* is
+//! on (issue #871).
+
+use bardo_app::SaveBar;
+use bardo_app::bardo_domain::{ProjectDraft, ScenesForm, UiStyle};
+use gpui_kit::{TestAppContext, VisualTestContext, size};
+
+use super::*;
+use crate::form_tests::{check, press, screen};
+use crate::headless;
+
+const SAVE: &str = "save-channel";
+const EXTRAS: [&str; 5] = [
+    "channel-look",
+    "channel-videos",
+    "channel-production",
+    "channel-editing",
+    "channel-graphics",
+];
+
+fn channel(bardo: &Bardo, name: &str) -> ChannelId {
+    let draft = ChannelDraft {
+        name: name.into(),
+        ..ChannelDraft::default()
+    };
+    bardo.create_channel(draft).unwrap().id
+}
+
+fn project(bardo: &Bardo, name: &str) {
+    let draft = ProjectDraft {
+        name: name.into(),
+        ..ProjectDraft::default()
+    };
+    bardo.create_project(draft).unwrap();
+}
+
+fn name(screen: &Entity<ChannelsScreen>, name: &str, cx: &mut VisualTestContext) {
+    screen.update_in(cx, |screen, window, cx| {
+        let name = name.to_owned();
+        screen
+            .name
+            .update(cx, |input, cx| input.set_value(name, window, cx));
+        cx.notify();
+    });
+}
+
+fn reload(screen: &Entity<ChannelsScreen>, cx: &mut VisualTestContext) {
+    screen.update_in(cx, |screen, window, cx| screen.reload(window, cx));
+}
+
+fn shown(screen: &Entity<ChannelsScreen>, cx: &mut VisualTestContext) -> Option<ChannelId> {
+    screen.read_with(cx, |screen, _| screen.editing)
+}
+
+#[gpui_kit::test]
+fn save_follows_the_form(cx: &mut TestAppContext) {
+    let (screen, cx) = screen(headless::bardo(), ChannelsScreen::new, cx);
+    let bar = |cx: &mut VisualTestContext| screen.read_with(cx, |screen, cx| screen.bar(cx));
+
+    let nameless = SaveBar::Missing(Text::ChannelFieldError(ChannelFieldError::NameRequired));
+    check(SAVE, bar(cx), nameless, true, cx);
+    press(SAVE, cx);
+    assert_eq!(shown(&screen, cx), None);
+    name(&screen, "Abyss", cx);
+    check(SAVE, bar(cx), SaveBar::Changed, true, cx);
+
+    press(SAVE, cx);
+    let id = shown(&screen, cx).expect("it was saved");
+    assert_eq!(bar(cx), SaveBar::Unchanged);
+    screen.update_in(cx, |screen, window, cx| screen.edit(id, window, cx));
+    check(SAVE, bar(cx), SaveBar::Unchanged, false, cx);
+    name(&screen, "Abyss at night", cx);
+    check(SAVE, bar(cx), SaveBar::Changed, false, cx);
+    name(&screen, "", cx);
+    check(SAVE, bar(cx), nameless, false, cx);
+}
+
+#[gpui_kit::test]
+fn it_opens_on_the_channel_used_last_and_stays_where_the_user_went(cx: &mut TestAppContext) {
+    let bardo = headless::bardo();
+    project(&bardo, "Science");
+    let (space, deep) = (channel(&bardo, "Space"), channel(&bardo, "Abyss"));
+    let (screen, cx) = screen(bardo, ChannelsScreen::new, cx);
+    assert_eq!(shown(&screen, cx), Some(deep), "the first by name");
+    let bar = |cx: &mut VisualTestContext| screen.read_with(cx, |screen, cx| screen.bar(cx));
+    assert_eq!(bar(cx), SaveBar::Unchanged, "opening is no edit");
+
+    // A channel picked, or *New channel*, stays over a reload.
+    screen.update_in(cx, |screen, window, cx| screen.edit(space, window, cx));
+    reload(&screen, cx);
+    assert_eq!(shown(&screen, cx), Some(space));
+    screen.update_in(cx, |screen, window, cx| screen.start_new(window, cx));
+    reload(&screen, cx);
+    assert_eq!(shown(&screen, cx), None);
+
+    // Another project opens on a channel of its own, or on a blank form.
+    let bardo = screen.read_with(cx, |screen, _| screen.bardo.clone());
+    bardo.update(cx, |bardo, _| project(bardo, "Cooking"));
+    reload(&screen, cx);
+    assert_eq!(shown(&screen, cx), None);
+    let bread = bardo.update(cx, |bardo, _| channel(bardo, "Bread"));
+    reload(&screen, cx);
+    assert_eq!(shown(&screen, cx), Some(bread));
+}
+
+#[gpui_kit::test]
+fn what_changed_elsewhere_shows_and_what_is_typed_stays(cx: &mut TestAppContext) {
+    let bardo = headless::bardo();
+    let deep = channel(&bardo, "Abyss");
+    let (screen, cx) = screen(bardo, ChannelsScreen::new, cx);
+    let bardo = screen.read_with(cx, |screen, _| screen.bardo.clone());
+    let rename = |to: &str, cx: &mut VisualTestContext| {
+        bardo.update(cx, |bardo, _| {
+            let mut draft = ChannelDraft::from(&bardo.channels().unwrap()[0].details);
+            draft.name = to.into();
+            bardo.update_channel(deep, draft).unwrap();
+        });
+        reload(&screen, cx);
+    };
+    let typed = |cx: &mut VisualTestContext| {
+        screen.read_with(cx, |screen, cx| screen.name.read(cx).value().to_string())
+    };
+    rename("The abyss", cx);
+    assert_eq!(typed(cx), "The abyss");
+    let bar = screen.read_with(cx, |screen, cx| screen.bar(cx));
+    assert_eq!(bar, SaveBar::Unchanged);
+    name(&screen, "Down there", cx);
+    rename("Abyss", cx);
+    assert_eq!(typed(cx), "Down there", "an edit is never thrown away");
+}
+
+#[gpui_kit::test]
+fn a_new_channel_shows_what_it_needs_and_says_the_rest_in_a_line(cx: &mut TestAppContext) {
+    let (screen, cx) = screen(headless::bardo(), ChannelsScreen::new, cx);
+    let values = |id: &str| -> &'static str { format!("{id}-values").leak() };
+    for style in [UiStyle::Bancada, UiStyle::Palco, UiStyle::Caderno] {
+        cx.update(|_, cx| crate::layout::show(style, ScenesForm::Table, cx));
+        for width in [640., 1400.] {
+            cx.simulate_resize(size(kit::fixed(width), kit::fixed(1000.)));
+            cx.run_until_parked();
+            for id in EXTRAS {
+                let line = cx.debug_bounds(values(id));
+                let line = line.unwrap_or_else(|| panic!("{id}, {style:?} at {width}"));
+                assert!(line.size.height < kit::fixed(24.), "{line:?} of {id}");
+                assert!(line.right() <= kit::fixed(width), "{line:?} of {id}");
+            }
+        }
+    }
+    let said = screen.read_with(cx, |screen, cx| screen.values(Extra::Videos, cx));
+    assert!(
+        said.contains(": ") && said.contains(kit::SEPARATOR),
+        "{said}"
+    );
+
+    // Its name opens and closes it.
+    press("channel-look", cx);
+    assert!(cx.debug_bounds(values("channel-look")).is_none());
+    press("channel-look", cx);
+    assert!(cx.debug_bounds(values("channel-look")).is_some());
+
+    // Saved, it is a channel like any other: all of it shows.
+    name(&screen, "Abyss", cx);
+    press(SAVE, cx);
+    for id in EXTRAS {
+        assert!(cx.debug_bounds(values(id)).is_none(), "{id}");
+        assert!(cx.debug_bounds(id).is_none(), "{id}");
+    }
+}
+
+/// A value typed wrong in a closed group would be refused with nothing on
+/// screen to correct.
+#[gpui_kit::test]
+fn a_group_with_something_wrong_in_it_opens(cx: &mut TestAppContext) {
+    let (screen, cx) = screen(headless::bardo(), ChannelsScreen::new, cx);
+    name(&screen, "Abyss", cx);
+    screen.update_in(cx, |screen, window, cx| {
+        let long = "a".repeat(20_000);
+        screen
+            .aesthetic_notes
+            .update(cx, |input, cx| input.set_value(long, window, cx));
+        cx.notify();
+    });
+    press(SAVE, cx);
+    assert_eq!(shown(&screen, cx), None);
+    assert!(cx.debug_bounds("channel-look").is_some());
+    assert!(cx.debug_bounds("channel-look-values").is_none());
+}

@@ -762,6 +762,44 @@ ticket = 533
 evidence = ["screen"]
 
 [[line]]
+id = "Q871"
+title = "Forms that open on what matters and say why Save is off"
+issues = [871]
+built = true
+
+[[check]]
+id = "Q871.01"
+text = "With two channels and a video in each: open a video of one, then **Channels**: that channel is on the form. Pick the other, leave and come back: it stays. **New channel** shows name, niche, language, country and narrator, then five closed groups, each with its values on one line. Each opens and closes by its name, with the mouse and with Tab and Enter. In the three interface styles, at 1260 and at 640 px."
+place = "Channels"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q871.02"
+text = "In Channels, World, Narrators, Products and Styles: **Save** is off with **No changes to save.** on an item just picked, is in the accent color after an edit, and is off naming the field after a required field is emptied. On the form of a new item it is off naming what is missing, and the **New** button at the top is not in the accent color. Never two buttons in the accent color, light, dark and high contrast."
+place = "Channels, World, Narrators, Products, Styles"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q871.03"
+text = "On Products, the line under **Kind** changes with each of the four kinds, and only **Idea** speaks of something that does not exist yet."
+place = "Products"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q871.04"
+text = "On a long video with no key saved, at 640 px, with the button at the bottom of the window: **Write chapters**, **Write with Claude** and **Draw a background** on Publish each say why they cannot run right under the button, whole and in view. A background prompt typed and not applied is taken by **Draw a background**, and a thumbnail text typed and not applied stays in its field."
+place = "Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[line]]
 id = "Q856"
 title = "Say when music, thumbnail or chapters are missing"
 issues = [856]

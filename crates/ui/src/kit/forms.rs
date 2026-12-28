@@ -3,14 +3,16 @@
 //! of fields under their names, two columns when the width allows and one
 //! below. A field shows what is wrong with it, else its hint.
 
-use bardo_app::{Side, form_rows};
-use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
+use bardo_app::{BarSaid, SaveBar, Side, form_rows};
+use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, Focusable, ScrollHandle, SharedString, Window, div};
+use gpui_kit::{
+    AnyElement, App, ClickEvent, Div, Focusable, ScrollHandle, SharedString, Window, div,
+};
 
-use super::{TextRoles as _, scaled};
+use super::{Lead, Rank, TextRoles as _, scaled};
 use crate::appearance::look;
-use crate::parts::{FieldHint, Form, FormField, FormGroup, FormHeading};
+use crate::parts::{FieldHint, Fold, Form, FormField, FormGroup, FormHeading};
 use crate::tour::Anchored as _;
 
 /// A form: its heading, what is said about the whole item, then its
@@ -109,13 +111,22 @@ pub fn form_group(
         body,
         anchor,
         head_anchor,
+        fold,
     } = group;
+    let closed = fold.as_ref().is_some_and(|fold| !fold.open);
     let more = more.map(|(label, section)| {
         super::link(("form-group-more", index), label)
             .on_click(move |_, window, cx| crate::guide::open_section(section, window, cx))
     });
     let sought = super::sought(name.as_ref(), scroll, cx);
     let named = name.is_some() || !beside.is_empty() || more.is_some();
+    let (fold, said) = match fold {
+        Some(fold) => {
+            let said = (!fold.open).then(|| fold_values(&fold, cx));
+            (Some(fold), said)
+        }
+        None => (None, None),
+    };
     let name_line = named.then(|| {
         // A long state beside the name goes under it.
         h_flex()
@@ -124,11 +135,15 @@ pub fn form_group(
             .gap_1()
             .items_center()
             .children(name.map(|name| {
-                div()
-                    .text_caption()
-                    .font_semibold()
-                    .text_color(t.text2)
-                    .child(SharedString::from(name.to_uppercase()))
+                match fold {
+                    Some(fold) => fold_button(fold, name),
+                    None => div()
+                        .text_caption()
+                        .font_semibold()
+                        .text_color(t.text2)
+                        .child(SharedString::from(name.to_uppercase()))
+                        .into_any_element(),
+                }
             }))
             .children(beside)
             .children(more)
@@ -160,7 +175,7 @@ pub fn form_group(
     });
     // The name and the note as one part, which a tour may light alone.
     let note = note
-        .filter(|note| note.shown)
+        .filter(|note| note.shown && !closed)
         .map(|note| field_hint(note, (index, usize::MAX), cx));
     let head = (name_line.is_some() || note.is_some() || head_anchor.is_some()).then(|| {
         let head = v_flex()
@@ -168,6 +183,7 @@ pub fn form_group(
             .min_w_0()
             .gap_3()
             .children(name_line)
+            .children(said)
             .children(note);
         match head_anchor {
             Some(anchor) => head.tour_anchor(anchor, Side::Below, scroll),
@@ -183,8 +199,8 @@ pub fn form_group(
             group.pt_4().border_t(t.border_width).border_color(t.border)
         })
         .children(head)
-        .children(rows)
-        .children(body)
+        .children(rows.filter(|_| !closed))
+        .children(body.into_iter().filter(|_| !closed))
         .children(sought);
     match anchor {
         Some(anchor) => drawn
@@ -192,6 +208,43 @@ pub fn form_group(
             .into_any_element(),
         None => drawn.into_any_element(),
     }
+}
+
+/// The name of a group that opens and closes, as the button that does it.
+fn fold_button(fold: Fold, name: SharedString) -> AnyElement {
+    let Fold {
+        id,
+        open,
+        on_toggle,
+        ..
+    } = fold;
+    let icon = if open {
+        IconName::ChevronDown
+    } else {
+        IconName::ChevronRight
+    };
+    let selector = id.clone();
+    super::line_start(
+        super::button_with_icon(id, icon, name, Rank::Quiet)
+            .on_click(move |event, window, cx| on_toggle(event, window, cx)),
+    )
+    .debug_selector(move || selector.to_string())
+    .into_any_element()
+}
+
+/// The values a closed group holds, on one line; the pointer gets the
+/// whole of a line that is cut.
+fn fold_values(fold: &Fold, cx: &App) -> Div {
+    let id = SharedString::from(format!("{}-values", fold.id));
+    let selector = id.clone();
+    field_note(fold.said.clone(), cx)
+        .relative()
+        .min_w_0()
+        .overflow_hidden()
+        .whitespace_nowrap()
+        .text_ellipsis()
+        .debug_selector(move || selector.to_string())
+        .child(super::whole_when_cut(id, fold.said.clone()))
 }
 
 /// A field: its label with the info mark that stays, its control, under
@@ -355,4 +408,56 @@ pub fn save_bar(
                 ),
         )
         .children(blocked)
+}
+
+/// The button of a form that edits a record: a channel, an item of the
+/// world, a narrator, a product, a learned style.
+pub struct Save {
+    pub id: &'static str,
+    pub label: SharedString,
+    pub bar: SaveBar,
+    /// What [`SaveBar::note`] says, in the interface's language.
+    pub note: SharedString,
+}
+
+/// [`save_bar`] for a form that edits a record (#871): *Save* leads while
+/// there is something to save, and says beside it why it is off
+/// otherwise. `said` is what the last action said, and how it went.
+pub fn record_bar(
+    asks: Vec<AnyElement>,
+    save: Save,
+    said: Option<(BarSaid, AnyElement)>,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    cx: &App,
+) -> Div {
+    let Save {
+        id,
+        label,
+        bar,
+        note,
+    } = save;
+    let (how, said) = said.map_or((BarSaid::Nothing, None), |(how, said)| (how, Some(said)));
+    let note = bar.says_note(how).then(|| {
+        div()
+            .text_body()
+            .text_color(look(cx).tokens.text2)
+            .child(note)
+            .debug_selector(move || format!("{id}-note"))
+    });
+    let button = super::button(id, label, super::lead_if(bar.enabled(), Lead::Decision))
+        .disabled(!bar.enabled())
+        .on_click(on_click);
+    save_bar(
+        asks,
+        div().debug_selector(move || id.to_owned()).child(button),
+        Some(
+            v_flex()
+                .min_w_0()
+                .gap_1()
+                .children(said)
+                .children(note)
+                .into_any_element(),
+        ),
+        None,
+    )
 }
