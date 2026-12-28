@@ -767,7 +767,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   instead of leaving it behind the list (#870).
 - **The lit row of Search or go to is easy to see** (#940): it has a bar at
   its start in the focus color, in every theme. Its ground alone was a
-  shade off the list's, faintest in High contrast and Graphite.
+  shade off the list's, faintest in High contrast and Graphite. And on a
+  video already at its next step, Ctrl+K then Enter no longer opens the
+  archived videos: what is in the **⋯** menu comes after what the screen
+  shows, and does not lead the list.
 - **Seven small defects** (#940): on Ideas, *Idea added* wraps in the panel
   instead of running past its edge. The bar for the installer's settings
   file says the file's name, with its path on hover. World and Highlights

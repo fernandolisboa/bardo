@@ -1028,3 +1028,11 @@ place = "Overview, Settings"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[check]]
+id = "Q940.07"
+text = "On a video at the stage of its next step, press Ctrl+K and nothing else: the lit row is one of the places or an action the screen shows, never **Show archived**. Type *archived*: the row is found and lit."
+place = "Narration, Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen"]

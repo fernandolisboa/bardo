@@ -89,6 +89,8 @@ struct Offer {
     icon: Option<Icon>,
     estimate: Option<SharedString>,
     paid: bool,
+    /// A row of the header's *more* menu.
+    in_menu: bool,
     disabled: Option<SharedString>,
     run: Run,
 }
@@ -122,6 +124,7 @@ pub(crate) fn offer(parts: &ScreenParts) {
                 .price
                 .as_ref()
                 .is_some_and(crate::parts::Price::spends),
+            in_menu: false,
             disabled: action.disabled.clone(),
             run: Run::Click(action.on_click.clone()),
         });
@@ -135,6 +138,7 @@ pub(crate) fn offer(parts: &ScreenParts) {
             icon: item.icon.clone().map(Icon::new),
             estimate: None,
             paid: false,
+            in_menu: true,
             disabled: item.disabled.clone(),
             run: Run::Row(item.on_click.clone()),
         });
@@ -399,6 +403,7 @@ impl CommandPalette {
                     label: offer.label.to_string(),
                     estimate: offer.estimate.as_ref().map(ToString::to_string),
                     paid: offer.paid,
+                    in_menu: offer.in_menu,
                     disabled: offer.disabled.as_ref().map(ToString::to_string),
                 })
                 .collect(),
