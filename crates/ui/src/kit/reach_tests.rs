@@ -7,8 +7,8 @@ use gpui_kit::component::input::{InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::SelectState;
 use gpui_kit::{
-    Context, ListAlignment, ListState, Modifiers, TestAppContext, VisualTestContext, list, point,
-    size,
+    Bounds, Context, FocusHandle, ListAlignment, ListState, Modifiers, TestAppContext,
+    VisualTestContext, list, point, size,
 };
 
 use super::choice_tests::sources;
@@ -34,6 +34,7 @@ impl SearchableListItem for Voice {
 /// One of each control the keyboard reaches, far apart in a page that
 /// scrolls, two of them in a scroll inside it.
 struct Page {
+    home: FocusHandle,
     line: Entity<InputState>,
     area: Entity<TextareaState>,
     voices: Entity<SelectState<SearchableVec<Voice>>>,
@@ -49,6 +50,7 @@ impl Page {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let voices = SearchableVec::new(vec![Voice("Archivist".into())]);
         Self {
+            home: cx.focus_handle(),
             line: cx.new(|cx| InputState::new(window, cx)),
             area: cx.new(|cx| TextareaState::new(window, cx).rows(20)),
             voices: cx.new(|cx| SelectState::new(voices, None, window, cx)),
@@ -65,7 +67,7 @@ fn far() -> Div {
 
 impl Render for Page {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        reach::begin_frame(window, cx);
+        reach::begin_frame(&self.home, window, cx);
         let plain = |id: &'static str| button(id, id, Rank::Secondary);
         let within = v_flex()
             .id("inner")
@@ -104,6 +106,7 @@ impl Render for Page {
             .child(reach::follows(rows.size_full(), &self.rows));
         v_flex()
             .id("outer")
+            .track_focus(&self.home)
             .size_full()
             .scrolls_y()
             .track_scroll(&self.outer)
@@ -293,4 +296,47 @@ fn every_button_and_checkbox_is_the_kits() {
         found.is_empty(),
         "take `kit::Button` and `kit::Checkbox` in {found:?}"
     );
+}
+
+/// A ring that something would cut closes inside it (#931); of a control
+/// that is itself out of sight, nothing is made up.
+#[test]
+fn a_ring_closes_inside_what_would_cut_it() {
+    let at = |left: f32, top: f32, right: f32, bottom: f32| {
+        Bounds::from_corners(
+            point(fixed(left), fixed(top)),
+            point(fixed(right), fixed(bottom)),
+        )
+    };
+    let within = |ringed| reach::ring_within(ringed, 3., at(0., 0., 100., 32.));
+    assert_eq!(within(at(10., 2., 50., 30.)), None);
+    // Flush with the box at its left, and at its right.
+    let flush = within(at(-3., 2., 50., 30.));
+    assert_eq!(flush, Some(at(0., 2., 50., 30.)));
+    let flush = within(at(50., 2., 103., 30.));
+    assert_eq!(flush, Some(at(50., 2., 100., 30.)));
+    // Taller than the bar it is centered in.
+    let tall = within(at(10., -7., 50., 39.));
+    assert_eq!(tall, Some(at(10., 0., 50., 32.)));
+    // Scrolled halfway out.
+    assert_eq!(within(at(10., 14., 50., 60.)), None);
+}
+
+/// The kit draws a control's ring in the library's place: two would show
+/// beside each other where one closes inside an edge (#931).
+#[gpui_kit::test]
+fn the_library_draws_no_ring_of_its_own(cx: &mut TestAppContext) {
+    init(cx);
+    assert!(!cx.read(|cx| gpui_kit::component::Theme::global(cx).focus_ring));
+}
+
+/// A sliver off a ring, less than a pixel, leaves its corner where the
+/// control's edge meets it.
+#[test]
+fn a_rings_corner_follows_how_far_it_is_held_in() {
+    let corner = |held_in| reach::ring_corner(fixed(19.), fixed(held_in));
+    assert_eq!(corner(0.), fixed(22.));
+    assert_eq!(corner(0.5), fixed(21.5));
+    assert_eq!(corner(3.), fixed(19.));
+    assert_eq!(corner(7.5), fixed(19.));
 }

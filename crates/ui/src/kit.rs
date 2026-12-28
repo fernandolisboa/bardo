@@ -50,6 +50,9 @@ mod reach_tests;
 mod sections;
 mod sought;
 mod stock;
+mod stops;
+#[cfg(test)]
+mod stops_tests;
 mod typed;
 
 use std::rc::Rc;
@@ -102,6 +105,10 @@ pub use reach::{Button, Checkbox, Reached, Scrolls, follows, reached};
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
 pub use sought::{seek, sought, stop_seeking};
 pub use stock::{Tipped, checkbox, checkbox_alone, menu_item, menu_item_held, progress, tip};
+pub use stops::{
+    CONTEXT as SHELL_CONTEXT, NextStop, PreviousStop, behind, dialog, init as init_stops,
+    lies_over, tab,
+};
 pub use typed::{LineInput, input, text_area};
 
 use crate::appearance::{look, medium_controls, tokens};
@@ -1074,6 +1081,7 @@ pub fn link(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button 
     let label = label.into();
     Button::new(id)
         .link()
+        .linked()
         .xsmall()
         // A long one wraps in a narrow card.
         .max_w_full()

@@ -14,7 +14,8 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Window, div,
+    AnyElement, ClickEvent, Entity, EventEmitter, FocusHandle, SharedString, Subscription, Window,
+    div,
 };
 
 use crate::appearance::look;
@@ -53,6 +54,8 @@ pub struct MissedPosts {
     problem: Option<Text>,
     /// How the last action ended.
     notice: Option<(Tone, Text)>,
+    /// Holds the keyboard while the list is over the window.
+    focus: FocusHandle,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -90,6 +93,7 @@ impl MissedPosts {
             time,
             problem: None,
             notice: None,
+            focus: cx.focus_handle(),
             _subscriptions: subscriptions,
         };
         list.reload(cx);
@@ -475,7 +479,7 @@ impl Render for MissedPosts {
                     )),
             );
         // Over the whole window, which takes no clicks while it is up.
-        div()
+        let layer = div()
             .id("missed-overlay")
             .absolute()
             .inset_0()
@@ -485,7 +489,7 @@ impl Render for MissedPosts {
             .items_center()
             .justify_center()
             .bg(tokens.app.opacity(0.8))
-            .child(card)
-            .into_any_element()
+            .child(card);
+        kit::dialog(layer, &self.focus)
     }
 }

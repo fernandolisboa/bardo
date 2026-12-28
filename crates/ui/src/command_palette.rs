@@ -221,6 +221,11 @@ impl CommandPalette {
         self.open
     }
 
+    #[cfg(test)]
+    pub fn typed(&self, cx: &App) -> Option<String> {
+        self.open.then(|| self.state.read(cx).query(cx).to_string())
+    }
+
     /// Whether the editor is what the window shows: the title bar wears
     /// its palette there.
     pub fn set_over_editor(&mut self, over: bool, cx: &mut Context<Self>) {
