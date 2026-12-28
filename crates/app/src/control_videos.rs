@@ -1188,6 +1188,13 @@ struct Playing {
     started_at: Option<Instant>,
 }
 
+impl Playing {
+    /// Its sound was playing, and something else took its place.
+    fn is_silenced(&self) -> bool {
+        self.started_at.is_some() && self.audio.as_ref().is_some_and(|audio| audio.is_paused())
+    }
+}
+
 /// Plays a control video with its sound, from the start, for its review:
 /// playing as soon as it is made. It also plays a take model's draft or
 /// final, with the control video's sound (the take's voice) in place of
@@ -1428,6 +1435,11 @@ impl ControlPlayer {
     /// a new picture to show, if there is one.
     pub fn tick(&mut self, now: Instant) -> Option<VideoFrame> {
         let duration = self.duration;
+        // Something else started to play since: this one stops there.
+        if self.playing.as_ref().is_some_and(Playing::is_silenced) {
+            self.stop();
+            return None;
+        }
         let playing = self.playing.as_mut()?;
         if playing.pending.is_none() {
             match playing.frames.poll_frame() {

@@ -1149,7 +1149,8 @@ no_music = "Este vídeo ainda não tem música. Agora que está narrado, dá par
 stale_tag = "Desatualizada"
 play = "Tocar"
 pause = "Pausar"
-words_hint = "A palavra falada fica destacada. Clique numa palavra para tocar a partir dela."
+words_hint = "A palavra falada fica destacada. Clique numa palavra para tocar a partir dela, ou clique ou arraste na onda para ir até aquele momento. As marcas sobre a onda são as notas da revisão: escolha uma para ouvir o trecho e ver a nota."
+position = "{at} de {length}"
 voice = "Voz"
 cost = "Cobrado"
 cost_value = "{n} caracteres"
@@ -4365,7 +4366,7 @@ body = "O narrador lê o roteiro atual com a voz e os presets dele, da ElevenLab
 
 [tour.narration.play]
 title = "Ouça"
-body = "A palavra falada fica destacada enquanto a narração toca. Clique em qualquer palavra para tocar a partir dela."
+body = "A palavra falada fica destacada enquanto a narração toca. Clique em qualquer palavra para tocar a partir dela, ou clique ou arraste na onda para ir a qualquer momento. Com o teclado na onda, Espaço toca e as setas andam 5 segundos. As marcas sobre ela são as notas da revisão."
 
 [tour.narration.check]
 title = "Compare com o roteiro"

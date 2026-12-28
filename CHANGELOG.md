@@ -287,6 +287,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   `{{script}}` (thumbnail) in it. The privacy policy says what is sent, so
   Bardo asks you to accept it again before using YouTube.
 
+### Narration
+
+- **The narration shows its wave** (#904): beside the play button, with
+  what was played filled in, so the pauses and how much is left are seen.
+  A click or a drag on it goes there; with the keyboard, Space plays and
+  the arrows move 5 seconds. The words follow, and the word being spoken
+  comes into view. The open notes of the narration check are marks over
+  the wave: picking one plays from its moment and shows its note.
+- **Only one thing plays at a time** (#904): starting a voice sample, a
+  track, a preview or the narration pauses what was playing before it.
+
 ### Scenes
 
 - **A filmer for scenes written as HTML** (#740): groundwork for custom

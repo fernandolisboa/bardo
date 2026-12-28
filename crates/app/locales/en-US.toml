@@ -1149,7 +1149,8 @@ no_music = "This video has no music yet. Now that it is narrated, a track can be
 stale_tag = "Out of date"
 play = "Play"
 pause = "Pause"
-words_hint = "The word being spoken is highlighted. Click a word to play from there."
+words_hint = "The word being spoken is highlighted. Click a word to play from there, or click or drag on the wave to go to that moment. The marks over the wave are the check's notes: pick one to hear it and see its note."
+position = "{at} of {length}"
 voice = "Voice"
 cost = "Billed"
 cost_value = "{n} characters"
@@ -4366,7 +4367,7 @@ body = "The narrator reads the current script with their voice and presets, from
 
 [tour.narration.play]
 title = "Play it"
-body = "The word being spoken is highlighted as the narration plays. Click any word to play from there."
+body = "The word being spoken is highlighted as the narration plays. Click any word to play from there, or click or drag on the wave to go to any moment. With the keyboard on the wave, Space plays and the arrows move 5 seconds. The marks over it are the notes of the check."
 
 [tour.narration.check]
 title = "Check it against the script"

@@ -49,6 +49,9 @@ pub struct Tagged {
     /// The part of `bounds` that an ancestor's scroll or clip leaves
     /// visible.
     pub visible: Bounds<Pixels>,
+    /// `bounds` and what covers the top of the view over it, which it is
+    /// scrolled clear of.
+    clear: Bounds<Pixels>,
     /// The side the arrangement leaves open around it ([`Side::Open`]).
     pub facing: Side,
     /// The scroll that holds it, if any: the spotlight scrolls it into view.
@@ -109,6 +112,7 @@ fn probe(anchor: TourAnchor, facing: Side, scroll: Option<ScrollHandle>) -> impl
             let tagged = Tagged {
                 bounds,
                 visible,
+                clear: crate::kit::uncovered(bounds),
                 facing,
                 scroll,
             };
@@ -157,7 +161,7 @@ fn reveal(tagged: &Tagged) -> bool {
     let Some(scroll) = &tagged.scroll else {
         return false;
     };
-    scroll_into_view(tagged.bounds, scroll)
+    scroll_into_view(tagged.clear, scroll)
 }
 
 /// Scrolls `tagged` to the end of its scroll's view that leaves the most
@@ -168,7 +172,7 @@ fn make_room(tagged: &Tagged, layer: Bounds<Pixels>) -> bool {
     };
     let current = scroll.offset();
     let by = roomier(
-        tagged.bounds,
+        tagged.clear,
         scroll.bounds(),
         layer,
         -scroll.max_offset().y - current.y..-current.y,
