@@ -177,9 +177,7 @@ pub enum Text {
     VideoListInProgress,
     VideoListPublished,
     /// A part with nothing to list.
-    VideoListNoneInProgress,
     /// The filter by channel: its name, and the choice of them all.
-    VideoListChannel,
     VideoListEveryChannel,
     StepConfirmBrief,
     StepDecideClaims,
@@ -8605,8 +8603,6 @@ impl Text {
             Text::VideoListNewHint => "video_list.new_hint",
             Text::VideoListInProgress => "video_list.in_progress",
             Text::VideoListPublished => "video_list.published",
-            Text::VideoListNoneInProgress => "video_list.none_in_progress",
-            Text::VideoListChannel => "video_list.channel",
             Text::VideoListEveryChannel => "video_list.every_channel",
             Text::StepConfirmBrief => "overview.step.confirm_brief",
             Text::StepDecideClaims => "overview.step.decide_claims",
@@ -16119,8 +16115,6 @@ mod tests {
             Text::VideoListNewHint,
             Text::VideoListInProgress,
             Text::VideoListPublished,
-            Text::VideoListNoneInProgress,
-            Text::VideoListChannel,
             Text::VideoListEveryChannel,
             Text::StepConfirmBrief,
             Text::StepDecideClaims,

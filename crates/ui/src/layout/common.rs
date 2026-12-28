@@ -829,7 +829,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                             };
                             bar.flex_none().child(
                                 div()
-                                    .max_w(record_width.unwrap_or(kit::scaled(fit.measure())))
+                                    .when_some(record_width, |bar, width| bar.max_w(width))
                                     .px_6()
                                     .py_3()
                                     .child(pinned),
@@ -1687,25 +1687,24 @@ fn inspector_body(inspector: Inspector, room: RecordRoom, fit: Fit, cx: &App) ->
             // The body comes after the groups, in the second column.
             let from = second.min(groups.len());
             let others = groups.split_off(from);
-            let column = |groups, from| {
+            let column = |groups, from, said: Vec<AnyElement>| {
                 v_flex()
                     .flex_1()
                     .min_w_0()
                     .gap_4()
+                    .children(said)
                     .children(kit::form_groups(groups, from, columns, scroll, cx))
             };
-            let said = !notices.is_empty();
             whole
                 .children(heading.map(|heading| kit::form_heading(heading, scroll, cx)))
-                .when(said, |record| record.child(measured(fit).children(notices)))
                 .child(
                     h_flex()
                         .w_full()
                         .items_start()
                         .gap(kit::scaled(RECORD_GAP))
-                        .child(column(groups, 0).debug_selector(|| "record-first".into()))
+                        .child(column(groups, 0, notices).debug_selector(|| "record-first".into()))
                         .child(
-                            column(others, from)
+                            column(others, from, Vec::new())
                                 .children(body)
                                 .children(sections)
                                 .children(footer)
@@ -1792,11 +1791,15 @@ pub(super) fn card_grid(cards: impl IntoIterator<Item = Stateful<Div>>, least: f
         .flex_wrap()
         .items_stretch()
         .gap_x_3()
-        .children(
-            cards
-                .into_iter()
-                .map(|card| card.flex_1().min_w(least).mb_3()),
-        )
+        // Each in a place of its own: a card's padding would count as
+        // width of its own, and the last row's would be wider.
+        .children(cards.into_iter().map(|card| {
+            v_flex()
+                .flex_1()
+                .min_w(least)
+                .mb_3()
+                .child(card.w_full().flex_1())
+        }))
         // A last row with fewer cards would share its width among them:
         // empty places, no higher than nothing, take the rest of it.
         .children((0..PLACES).map(|_| div().flex_1().min_w(least).h(px(0.))))
@@ -1824,8 +1827,11 @@ fn video_card(tile: VideoTile, cx: &App) -> Stateful<Div> {
     let on_click = tile.on_click.clone();
     let facts = video_facts(&tile, || div().text_caption().text_color(t.text2));
     let stands = video_stands_of(&tile.state, &tile.since);
+    let named = !(tile.facts.is_empty() && tile.chips.is_empty());
+    let name = tile.id.to_string();
     kit::card(cx)
         .id(tile.id)
+        .debug_selector(move || name)
         .p(kit::scaled(CARD_PAD))
         .gap_2()
         .cursor_pointer()
@@ -1849,20 +1855,23 @@ fn video_card(tile: VideoTile, cx: &App) -> Stateful<Div> {
                         .child(tile.title),
                 )
                 // The marks (Ad, Concept) share the facts' line, so the
-                // cards of a row keep their lines level (#698).
-                .child(
-                    h_flex()
-                        .w_full()
-                        .min_w_0()
-                        .gap_2()
-                        .items_center()
-                        .child(div().flex_1().min_w_0().child(facts))
-                        .children(
-                            tile.chips
-                                .into_iter()
-                                .map(|chip| div().flex_none().child(chip)),
-                        ),
-                )
+                // cards of a row keep their lines level (#698). With one
+                // channel picked, a published video has neither.
+                .when(named, |card| {
+                    card.child(
+                        h_flex()
+                            .w_full()
+                            .min_w_0()
+                            .gap_2()
+                            .items_center()
+                            .child(div().flex_1().min_w_0().child(facts))
+                            .children(
+                                tile.chips
+                                    .into_iter()
+                                    .map(|chip| div().flex_none().child(chip)),
+                            ),
+                    )
+                })
                 .children(
                     tile.stages
                         .as_ref()
@@ -1910,7 +1919,7 @@ pub(super) fn published_videos(id: ElementId, videos: Vec<VideoTile>, cx: &App) 
 
 /// How many cards a row of the widest window holds, less the one that is
 /// always there: the empty places that end a last row.
-const PLACES: usize = 16;
+const PLACES: usize = 32;
 
 /// A list of records in a column of its own, beside the open one.
 fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
@@ -2526,9 +2535,14 @@ fn tile_card(tile: Tile, cx: &App) -> Stateful<Div> {
                         .gap_1()
                         .children(chosen.marked.then(|| kit::chosen_mark(cx)))
                         .children(tile.title.map(|title| {
-                            line(title)
+                            // A name is read whole, on two lines at most.
+                            div()
+                                .min_w_0()
+                                .line_clamp(2)
+                                .text_ellipsis()
                                 .text_body()
-                                .when(chosen.marked, |title| title.font_semibold())
+                                .when(chosen.marked, |name| name.font_semibold())
+                                .child(title)
                         })),
                 )
                 .children(

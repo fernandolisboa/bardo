@@ -707,8 +707,16 @@ pub fn place_columns(first: Vec<AnyElement>, second: Vec<AnyElement>, cx: &App) 
         .w_full()
         .items_start()
         .gap(crate::kit::scaled(common::RECORD_GAP))
-        .child(column(first).flex_1())
-        .child(column(second).flex_1())
+        .child(
+            column(first)
+                .flex_1()
+                .debug_selector(|| "place-first".into()),
+        )
+        .child(
+            column(second)
+                .flex_1()
+                .debug_selector(|| "place-second".into()),
+        )
         .into_any_element()
 }
 

@@ -86,6 +86,8 @@ A Bancada entra no lugar dos dois layouts anteriores, Workspace e Studio. Um per
 
 A janela do Bardo vai até 640 × 600, metade de uma tela de notebook em escala de 150 %, para caber ao lado de outra janela. Uma janela mais estreita abre espaço em vez de cortar algo. Com menos de 1200 px de largura, os resumos ao lado da tela passam para baixo dela e os detalhes ao lado do que você escolhe estreitam. Com menos de 960 px, a barra lateral vira uma coluna de ícones (aponte para um para ver o nome), a linha de tarefas sai da barra de título e vai para a dica do ícone **Tarefas**, o painel Tarefas abre por cima da tela em vez de ao lado, e os detalhes deixam de ficar ao lado da lista: um lugar abre na lista dele, e eles ficam por cima do lado direito dela quando você os abre com o botão deles na barra acima (**Sugerir ideias…** em Temas, **Pesquisar…** em Pesquisa, **Detalhes da cena** em Cenas e Clipes) ou escolhe uma cena. **Fechar os detalhes** ou Esc os guarda. Cada lugar fica como você o deixou até você fechar o Bardo. O editor funciona em qualquer largura: numa janela estreita as abas do painel de cenas e mídia, as ferramentas e os controles de reprodução passam para mais linhas, mas a imagem tem mais espaço numa janela larga.
 
+A partir de 1600 px de largura, o espaço a mais é usado. Vídeos, a Visão geral, a lista do Mundo, os cortes de um vídeo e Custos ocupam a janela inteira. Um formulário com vários grupos (um personagem, um produto, um canal, um narrador, a maioria dos lugares das Configurações) os põe em duas colunas. O que você lê, como um roteiro ou este guia, mantém a largura e fica no meio.
+
 <a id="follow"></a>
 ## Modo
 

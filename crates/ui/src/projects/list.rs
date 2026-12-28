@@ -260,21 +260,19 @@ impl ProjectsScreen {
         }
         let mut facts_brief = facts.clone();
         // A highlight is as long as what was cut, which no format says.
-        if !video.is_highlight {
+        let posted = video.posted.filter(|_| self.apart(video));
+        // A published one says its day and its views instead.
+        if !video.is_highlight && posted.is_none() {
             facts.push(Fact::new(tr(bardo, Text::VideoFormatName(video.format))));
             facts_brief.push(Fact::new(tr(bardo, Text::VideoFormatBrief(video.format))));
         }
         let standing = progress.map(|progress| bardo.video_standing(progress));
-        let posted = video.posted.filter(|_| self.apart(video));
-        if let Some(posted) = posted {
-            // Its day and its views, in place of what it will be.
-            facts = bardo
-                .posted_facts(posted)
-                .into_iter()
-                .map(Fact::new)
-                .collect();
-            facts_brief = facts.clone();
-        }
+        let mut numbers = posted
+            .map(|posted| bardo.posted_facts(posted))
+            .unwrap_or_default()
+            .into_iter()
+            .map(SharedString::from);
+        let (day, views) = (numbers.next(), numbers.next());
         let chip = |tone, text| kit::chip(tone, tr(bardo, text), cx).into_any_element();
         let mut chips = Vec::new();
         if video.is_ad {
@@ -326,8 +324,8 @@ impl ProjectsScreen {
             stages: progress
                 .filter(|_| standing.as_ref().is_some_and(|standing| standing.line))
                 .map(|progress| StageLine::new(bardo, &progress.stages, progress.next.stage())),
-            state: said(|standing| standing.state.clone()),
-            since: said(|standing| standing.since.clone()),
+            state: day.or_else(|| said(|standing| standing.state.clone())),
+            since: views.or_else(|| said(|standing| standing.since.clone())),
             waiting: said(|standing| standing.waiting.clone()),
             step: said(|standing| standing.step.clone()),
             next: Some(action),

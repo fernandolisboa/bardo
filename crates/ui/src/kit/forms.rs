@@ -100,7 +100,15 @@ pub fn form_heading(heading: FormHeading, scroll: Option<&ScrollHandle>, cx: &Ap
         .children(
             notes
                 .into_iter()
-                .map(|note| div().text_body().text_color(t.text2).child(note)),
+                // The heading may stand over two columns (#901): what it
+                // says keeps the measure of a text to read.
+                .map(|note| {
+                    div()
+                        .max_w(super::scaled(crate::layout::page_measure(cx)))
+                        .text_body()
+                        .text_color(t.text2)
+                        .child(note)
+                }),
         )
 }
 

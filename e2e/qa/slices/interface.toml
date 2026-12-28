@@ -1134,3 +1134,41 @@ place = "Channels"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[line]]
+id = "Q901"
+title = "A window from 1600 px is used, and Videos starts a video"
+issues = [901]
+built = true
+
+[[check]]
+id = "Q901.01"
+text = "With the window maximized on a screen of 1920 x 1080, at 100%, in the three interface styles: Videos, the Overview, World's list, the **Highlights** tab of a source video and Costs reach the right edge of the window. The cards of a row are as wide as each other, and a last row that is not full does not stretch its cards."
+place = "Videos, Overview, World, Highlights, Costs"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q901.02"
+text = "In the same window, a character, a product, a channel, a narrator and **Settings › Who does the work** show their fields in two columns of one width, with the heading over both and **Save changes** under both. Tab goes down the first column and then down the second."
+place = "World, Products, Channels, Narrators, Settings"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q901.03"
+text = "In the same window, the script, the dossier and the guide stand in the middle, with lines no longer than in a window of 1260 px. Made narrower, the window goes back to one column and to the left edge at once, with nothing cut or on top of something else."
+place = "Script, Dossier, Guide"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q901.04"
+text = "On Videos, at 640, 1260 and 1920 px: **New video** opens Ideas. In a project with videos of two channels, picking one over the list leaves only its videos, and **All channels** brings the others back. A published video stands under **Published**, with its picture, the day its first post went up and the same views Performance shows for its posts; one with a post still scheduled stays under **In progress**."
+place = "Videos, Themes, Performance"
+route = "journey"
+ticket = 533
+evidence = ["screen"]

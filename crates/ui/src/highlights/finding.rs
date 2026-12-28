@@ -1467,12 +1467,15 @@ impl HighlightsScreen {
                     if cards.is_none() {
                         return row.into_any_element();
                     }
-                    let open = self.finding.opened_id() == Some(highlight.id);
-                    kit::card(cx)
-                        .p_2()
-                        .when(open, |card| card.col_span_full())
-                        .child(row)
-                        .into_any_element()
+                    if self.finding.opened_id() == Some(highlight.id) {
+                        // Its details are a card already, and are read.
+                        return div()
+                            .col_span_full()
+                            .max_w(kit::scaled(layout::page_measure(cx)))
+                            .child(row)
+                            .into_any_element();
+                    }
+                    kit::card(cx).p_2().child(row).into_any_element()
                 })
                 .collect();
             let group = v_flex().w_full().gap_1().child(heading);

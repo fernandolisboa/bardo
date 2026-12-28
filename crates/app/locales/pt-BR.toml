@@ -9129,8 +9129,6 @@ new = "Novo vídeo"
 new_hint = "Abre Ideias: uma ideia aprovada começa um vídeo."
 in_progress = "Em andamento ({n})"
 published = "Publicados ({n})"
-none_in_progress = "Nada em andamento. Uma ideia aprovada começa o próximo vídeo."
-channel = "Canal"
 every_channel = "Todos os canais"
 
 [scenes.custom]
