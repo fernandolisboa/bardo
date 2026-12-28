@@ -1594,9 +1594,15 @@ mod tests {
             assert_eq!(app.channel_used_last(), Some(space));
             let squid = start(&app, deep, "Squid", 20);
             assert_eq!(app.channel_used_last(), Some(deep), "the newest video");
-            app.video_opened(apollo);
+            // Opened at times of their own: two openings in one millisecond
+            // tie.
+            let opened = |video, secs| {
+                let at = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(secs);
+                app.themes.project_opened(video, at).unwrap();
+            };
+            opened(apollo, 30);
             assert_eq!(app.channel_used_last(), Some(space));
-            app.video_opened(squid);
+            opened(squid, 40);
             assert_eq!(app.channel_used_last(), Some(deep));
 
             // Another project has channels of its own.
