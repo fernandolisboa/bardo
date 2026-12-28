@@ -7,7 +7,7 @@ use bardo_app::{BarSaid, SaveBar, Side, form_rows};
 use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, Focusable, ScrollHandle, SharedString, Window, div,
+    AnyElement, App, ClickEvent, Div, Focusable, ScrollHandle, SharedString, Stateful, Window, div,
 };
 
 use super::{Lead, Rank, TextRoles as _, scaled};
@@ -244,19 +244,24 @@ fn fold_button(fold: Fold, name: SharedString) -> AnyElement {
     .into_any_element()
 }
 
-/// The values a closed group holds, on one line; the pointer gets the
-/// whole of a line that is cut.
-fn fold_values(fold: &Fold, cx: &App) -> Div {
+/// The values a closed group holds, on one line, which opens it as its name
+/// does; the pointer gets the whole of a line that is cut. The keyboard has
+/// the name.
+fn fold_values(fold: &Fold, cx: &App) -> Stateful<Div> {
     let id = SharedString::from(format!("{}-values", fold.id));
     let selector = id.clone();
+    let on_toggle = fold.on_toggle.clone();
     field_note(fold.said.clone(), cx)
+        .id(id.clone())
         .relative()
         .min_w_0()
         .overflow_hidden()
         .whitespace_nowrap()
         .text_ellipsis()
+        .cursor_pointer()
+        .on_click(move |event, window, cx| on_toggle(event, window, cx))
         .debug_selector(move || selector.to_string())
-        .child(super::whole_when_cut(id, fold.said.clone()))
+        .child(super::whole_when_cut("whole", fold.said.clone()))
 }
 
 /// A field: its label with the info mark that stays, its control, under
@@ -280,6 +285,7 @@ pub fn form_field(
         after,
         wide: _,
         anchor,
+        reveal,
     } = field;
     let sought = super::sought(label.as_ref(), scroll, cx);
     let labeled = label.is_some() || info.is_some();
@@ -327,7 +333,8 @@ pub fn form_field(
         .children(
             (!after.is_empty()).then(|| v_flex().w_full().min_w_0().gap_2().pt_1().children(after)),
         )
-        .children(sought);
+        .children(sought)
+        .children(reveal.map(|pending| super::reveal_once(pending, scroll)));
     match anchor {
         Some(anchor) => drawn.tour_anchor(anchor, Side::Below, scroll),
         None => drawn,
@@ -340,6 +347,7 @@ pub fn field_error(text: impl Into<SharedString>, cx: &App) -> Div {
     div()
         .text_caption()
         .text_color(look(cx).tokens.danger)
+        .debug_selector(|| "field-error".into())
         .child(text.into())
 }
 

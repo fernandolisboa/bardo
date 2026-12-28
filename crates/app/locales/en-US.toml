@@ -4631,15 +4631,15 @@ name = "Channels tour"
 
 [tour.channels.list]
 title = "Your channels"
-body = "The open project's channels: each is one niche for one market. The screen opens on the one you used last. Pick a channel to edit it, or start one with New channel, which needs only a name; research, ideas, video projects and network accounts all belong to a channel. In the ⋯ menu beside a channel's title, Move to another project takes it, with its work, to another of your projects."
-
-[tour.channels.niche]
-title = "Niche, themes and look"
-body = "The niche says what the channel is about, the themes list the subjects it comes back to, one per line, and the aesthetic notes say how its videos should look and feel. Research and ideas start from the niche and themes; ideas, scripts and scene prompts take the notes along. Visual style picks how the pictures are drawn, from photorealistic to manga or clay: Bardo adds it to every image, so the whole video keeps one look."
+body = "The open project's channels: each is one niche, what it is about in a few words, for one market. The screen opens on the one you used last. Pick a channel to edit it, or start one with New channel, which needs only a name; research, ideas, video projects and network accounts all belong to a channel. In the ⋯ menu beside a channel's title, Move to another project takes it, with its work, to another of your projects."
 
 [tour.channels.market]
 title = "Language, country and narrator"
 body = "The language scripts and narration are written in, and the country whose audience the channel aims at. Research reads trends and competition for that country. Below them, who narrates the channel's videos unless a project picks someone else."
+
+[tour.channels.look]
+title = "Themes and look"
+body = "The themes list the subjects the channel comes back to, one per line, and the aesthetic notes say how its videos should look and feel. Ideas start from the themes, and ideas, scripts and scene prompts take the notes along. Visual style picks how the pictures are drawn, from photorealistic to manga or clay: Bardo adds it to every image, so the whole video keeps one look."
 
 [tour.channels.format]
 title = "Short or long videos, and how they are produced"

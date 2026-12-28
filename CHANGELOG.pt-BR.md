@@ -771,6 +771,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Mundo e em **Configurações › Aparência**, as letras e os atalhos
   esperavam numa fila atrás de uma tela lenta para montar. Nada mudou no
   visual.
+- **Três detalhes do formulário de um canal novo** (#944): um grupo
+  fechado abre também pela linha de valores embaixo do nome; uma cor de
+  grafismo inválida aparece na tela junto com a linha que diz isso; e o
+  tour ilumina os temas e a estética quando fala deles.
 - **Uma tela vazia diz o que vai nela e traz o botão para isso**
   (#869): num projeto sem canal, Visão geral, Pesquisa, Temas, Vídeos e
   Desempenho eram uma frase cinza. Agora têm um ícone, o que vai ali,

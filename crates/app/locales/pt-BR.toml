@@ -4630,15 +4630,15 @@ name = "Tour dos canais"
 
 [tour.channels.list]
 title = "Seus canais"
-body = "Os canais do projeto aberto: cada um é um nicho para um mercado. A tela abre no que você usou por último. Escolha um canal para editá-lo, ou crie um em Novo canal, que só precisa de um nome; pesquisas, ideias, projetos de vídeo e contas de rede pertencem sempre a um canal. No menu ⋯ ao lado do título de um canal, Mover para outro projeto leva o canal, com o trabalho dele, para outro dos seus projetos."
-
-[tour.channels.niche]
-title = "Nicho, temas e estética"
-body = "O nicho diz do que o canal trata, os temas listam os assuntos a que ele volta, um por linha, e as notas de estética dizem como os vídeos dele devem parecer. A pesquisa e as ideias partem do nicho e dos temas; ideias, roteiros e prompts de cena levam as notas junto. Estilo visual escolhe como as imagens são desenhadas, de fotorrealista a mangá ou massinha: o Bardo o acrescenta a cada imagem, para o vídeo inteiro ter um só visual."
+body = "Os canais do projeto aberto: cada um é um nicho, o assunto dele em poucas palavras, para um mercado. A tela abre no que você usou por último. Escolha um canal para editá-lo, ou crie um em Novo canal, que só precisa de um nome; pesquisas, ideias, projetos de vídeo e contas de rede pertencem sempre a um canal. No menu ⋯ ao lado do título de um canal, Mover para outro projeto leva o canal, com o trabalho dele, para outro dos seus projetos."
 
 [tour.channels.market]
 title = "Idioma, país e narrador"
 body = "O idioma em que roteiros e narração são escritos, e o país cujo público o canal quer alcançar. A pesquisa lê tendências e concorrência desse país. Embaixo, quem narra os vídeos do canal, a menos que um projeto escolha outra persona."
+
+[tour.channels.look]
+title = "Temas e estética"
+body = "Os temas listam os assuntos a que o canal volta, um por linha, e as notas de estética dizem como os vídeos dele devem parecer. As ideias partem dos temas; ideias, roteiros e prompts de cena levam as notas junto. Estilo visual escolhe como as imagens são desenhadas, de fotorrealista a mangá ou massinha: o Bardo o acrescenta a cada imagem, para o vídeo inteiro ter um só visual."
 
 [tour.channels.format]
 title = "Shorts ou vídeos longos, e como são produzidos"

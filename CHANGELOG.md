@@ -739,6 +739,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Typing keeps up in every form** (#944): in Channels, World and
   **Settings › Appearance** the letters and shortcuts waited in line
   behind a screen that was slow to lay out. Nothing looks different.
+- **Three details of a new channel's form** (#944): a closed group opens
+  by the line of values under its name too; a graphics color that is not
+  valid scrolls into view with the line that says so; and the tour lights
+  the themes and the look when it speaks of them.
 - **An empty screen says what goes there and has the button for it**
   (#869): in a project with no channel, Overview, Research, Themes,
   Videos and Performance were one gray sentence. They now have an icon,

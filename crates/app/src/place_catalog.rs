@@ -488,7 +488,7 @@ impl CatalogPlace {
 }
 
 impl Control {
-    pub const ALL: [Control; 311] = [
+    pub const ALL: [Control; 312] = [
         Control::ResearchChannel,
         Control::ResearchFormat,
         Control::ResearchSeeds,
@@ -689,6 +689,7 @@ impl Control {
         Control::RenderSettings,
         Control::RenderLast,
         Control::ChannelNiche,
+        Control::ChannelLook,
         Control::ChannelMarket,
         Control::ChannelPersona,
         Control::ChannelFormat,
@@ -1007,6 +1008,7 @@ impl Control {
             Control::RenderSettings => "render-settings",
             Control::RenderLast => "render-last",
             Control::ChannelNiche => "channel-niche",
+            Control::ChannelLook => "channel-look",
             Control::ChannelMarket => "channel-market",
             Control::ChannelPersona => "channel-persona",
             Control::ChannelFormat => "channel-format",

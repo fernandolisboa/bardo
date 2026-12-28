@@ -1026,3 +1026,11 @@ place = "Channels, World, Narrators, Settings"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[check]]
+id = "Q944.02"
+text = "**New channel**, at 1260 and at 640 px, in the three interface styles: a press on the line of values under a closed group's name opens it. With *zz* typed as a graphics color, **Create channel** scrolls to the field and the red line under it, both whole over the bar. The tour of Channels, at **Themes and look**, opens that group and lights it; on a saved channel it lights the group that has them."
+place = "Channels"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
