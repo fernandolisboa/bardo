@@ -8,7 +8,7 @@
 //! first start, or the file chosen in the installer.
 
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use bardo_app::{
@@ -863,6 +863,14 @@ impl Render for SettingsFilePanel {
     }
 }
 
+/// The name of `file`, or its whole path when it has none.
+fn file_name(file: &Path) -> String {
+    file.file_name()
+        .unwrap_or(file.as_os_str())
+        .to_string_lossy()
+        .into_owned()
+}
+
 /// The bar over the screens offering to import settings: on a new copy's
 /// first start, or for the file chosen in the installer.
 pub fn banner(
@@ -874,12 +882,14 @@ pub fn banner(
 ) -> AnyElement {
     let t = look(cx).tokens;
     let text = match &offer.file {
-        Some(file) => bardo.text_with(
-            Text::SettingsOfferFile,
-            &[("file", file.display().to_string().as_str())],
-        ),
+        // Its name: a whole path takes the bar line after line (#940).
+        Some(file) => bardo.text_with(Text::SettingsOfferFile, &[("file", &file_name(file))]),
         None => bardo.text(Text::SettingsOfferFirst).into_owned(),
     };
+    let whole = offer
+        .file
+        .as_ref()
+        .map(|file| SharedString::from(file.display().to_string()));
     h_flex()
         .id("settings-offer")
         .w_full()
@@ -909,11 +919,14 @@ pub fn banner(
                 )
                 .child(
                     div()
+                        .id("settings-offer-text")
+                        .debug_selector(|| "settings-offer-text".into())
                         .min_w_0()
                         .text_body()
                         .font_semibold()
                         .text_color(t.text)
-                        .child(text),
+                        .child(text)
+                        .when_some(whole, |said, path| said.tooltip(kit::tip(path))),
                 ),
         )
         .child(

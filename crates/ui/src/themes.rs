@@ -1066,11 +1066,11 @@ impl ThemesScreen {
                             )),
                         )
                         .when(self.own_saved, |column| {
-                            column.child(kit::notice(
-                                Tone::Success,
-                                tr(self.bardo.read(cx), Text::OwnIdeaSaved),
-                                cx,
-                            ))
+                            let saved = tr(self.bardo.read(cx), Text::OwnIdeaSaved);
+                            column.child(
+                                kit::notice(Tone::Success, saved, cx)
+                                    .debug_selector(|| "own-idea-saved".into()),
+                            )
                         })
                         .into_any_element(),
                 },
@@ -1825,3 +1825,6 @@ impl Render for ThemesScreen {
         layout::screen(parts, cx)
     }
 }
+
+#[cfg(test)]
+mod own_idea_tests;

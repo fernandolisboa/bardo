@@ -176,9 +176,18 @@ impl Shot {
         })
     }
 
-    /// The bars of this shot that take more than one line.
+    /// The bars of this shot that take more lines than they may: one, and
+    /// two for the header of a place with controls of its own, which go
+    /// under a title they would cut (#940).
     fn wrapped(&self) -> Vec<&'static str> {
-        [("header", self.header), ("strip", self.strip)]
+        let own_controls = ["world", "styles"]
+            .iter()
+            .any(|place| self.place.starts_with(place));
+        let header = self.header.map(|bar| Bar {
+            line: bar.line * if own_controls { 2 } else { 1 },
+            ..bar
+        });
+        [("header", header), ("strip", self.strip)]
             .into_iter()
             .filter(|(_, bar)| bar.is_some_and(Bar::wrapped))
             .map(|(name, _)| name)
@@ -521,6 +530,14 @@ mod tests {
         assert_eq!(seen.wrapped(), ["header", "strip"]);
         // A screen with no strip has none to wrap.
         seen.strip = None;
+        assert_eq!(seen.wrapped(), ["header"]);
+        // The World's kinds take a second line, and no third.
+        seen.place = "world".into();
+        assert!(seen.wrapped().is_empty());
+        seen.header = Some(Bar {
+            height: 144,
+            line: 48,
+        });
         assert_eq!(seen.wrapped(), ["header"]);
     }
 
