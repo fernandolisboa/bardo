@@ -292,7 +292,6 @@ impl ProjectsScreen {
             .run_ahead
             .update(cx, |panel, cx| panel.unseen_mark(UnseenKind::Music, cx));
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
         let running = self.music_running();
         let prompt = view.prompt.as_ref();
         let scripted = self.view.as_ref().is_some_and(|view| view.script.is_some());
@@ -424,10 +423,7 @@ impl ProjectsScreen {
         Some(
             v_flex()
                 .id("projects-music")
-                .pt_3()
                 .gap_2()
-                .border_t_1()
-                .border_color(theme.border)
                 .child(title_row)
                 .children(
                     self.music_notice

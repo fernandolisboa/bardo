@@ -2,7 +2,7 @@
   "bancada": {
     "family": "Geist",
     "figures": "Geist Tabular",
-    "type": { "caption": 11, "body": 13, "heading": 15, "title": 18, "display": 24 },
+    "type": { "caption": 11, "body": 13, "heading": 15, "title": 18, "display": 24, "reading": 17 },
     "density": {
       "compact": { "control": 24, "control_pad": 8, "row": 26, "row_miniature": 56, "panel": 12 },
       "comfortable": { "control": 28, "control_pad": 10, "row": 30, "row_miniature": 64, "panel": 16 },
@@ -30,7 +30,7 @@
     "family": "Barlow",
     "titles": "Barlow Titling",
     "figures": "Barlow",
-    "type": { "caption": 12, "body": 14, "heading": 22, "title": 30, "display": 40 },
+    "type": { "caption": 12, "body": 14, "heading": 22, "title": 30, "display": 40, "reading": 18 },
     "density": {
       "compact": { "control": 36, "control_pad": 14, "row": 32, "row_miniature": 64, "panel": 16 },
       "comfortable": { "control": 40, "control_pad": 16, "row": 36, "row_miniature": 72, "panel": 20 },
@@ -62,7 +62,7 @@
   "caderno": {
     "family": "Instrument Sans",
     "figures": "Instrument Sans Tabular",
-    "type": { "caption": 13, "body": 15, "heading": 18, "title": 28, "display": 34 },
+    "type": { "caption": 13, "body": 15, "heading": 18, "title": 28, "display": 34, "reading": 19 },
     "density": {
       "compact": { "control": 32, "control_pad": 12, "row": 28, "row_miniature": 56, "panel": 16 },
       "comfortable": { "control": 36, "control_pad": 14, "row": 32, "row_miniature": 64, "panel": 20 },

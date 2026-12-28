@@ -1685,6 +1685,12 @@ impl Shell {
         }
     }
 
+    /// The screen of the videos, for a test of what a tour shows on it.
+    #[cfg(test)]
+    pub(crate) fn videos(&self) -> &Entity<ProjectsScreen> {
+        &self.projects
+    }
+
     /// "Tour this screen": the cards over the screen close first.
     fn start_screen_tour(&mut self, tour: TourId, window: &mut Window, cx: &mut Context<Self>) {
         self.guide.update(cx, |guide, cx| guide.close_cards(cx));

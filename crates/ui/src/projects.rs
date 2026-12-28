@@ -33,7 +33,7 @@ use bardo_app::{
     ThumbnailView, TourAnchor, UploadChoices, UploadReview, VarietyNotice, VarietyPlace,
     highlight_stages, opening_stage, project_stages, voice_provider_name,
 };
-use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
+use gpui_kit::component::input::{EditorState, InputEvent, InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::spinner::Spinner;
@@ -63,7 +63,6 @@ use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
 use crate::run_ahead::{RunAheadEvent, RunAheadPanel, UnseenPick};
 use crate::runs_ahead::RunsMoved;
 use crate::shell::tr;
-use crate::spend::budget_question;
 use crate::style_in_use::{StyleTarget, StyleUseChanged, StyleUsePanel};
 use crate::who_appears::{WhoAppearsChanged, WhoAppearsPanel};
 use crate::{guide, layout, variety};
@@ -95,6 +94,9 @@ mod render;
 mod scene_chat;
 mod scenes;
 mod script_note;
+mod script_page;
+#[cfg(test)]
+mod script_page_tests;
 mod script_review;
 
 pub(crate) use composed_scenes::render_image;
@@ -119,6 +121,7 @@ mod versions;
 mod youtube;
 
 use narration_ask::{NarrationAsk, NarrationWay};
+use script_page::{ScriptPage, ScriptTab};
 
 /// How often the screen checks the job queue for changes, and moves the
 /// highlighted word while the narration plays.
@@ -684,9 +687,11 @@ pub struct ProjectsScreen {
     card_loaded: Option<(String, String)>,
     card_errors: Vec<bardo_app::bardo_domain::CardFieldError>,
     card_notice: Option<Text>,
-    editor: Entity<TextareaState>,
+    editor: Entity<EditorState>,
     /// The stored text last placed in the editor.
     loaded: Option<String>,
+    /// The script as a page: its tabs, its lines and its marks (#903).
+    page: ScriptPage,
     field_error: Option<ScriptFieldError>,
     error: Option<Text>,
     notice: Option<Text>,
@@ -711,7 +716,7 @@ impl ProjectsScreen {
         let mode_select =
             cx.new(|cx| SelectState::new(SearchableVec::new(Vec::new()), None, window, cx));
         let spend_cap_input = cx.new(|cx| InputState::new(window, cx));
-        let editor = cx.new(|cx| TextareaState::new(window, cx).auto_grow(12, 24));
+        let editor = cx.new(|cx| kit::sheet_state(window, cx));
         let script_note = cx.new(|cx| TextareaState::new(window, cx).auto_grow(1, 5));
         let scene_editor = cx.new(|cx| TextareaState::new(window, cx).auto_grow(3, 8));
         let music_editor = cx.new(|cx| TextareaState::new(window, cx).auto_grow(3, 8));
@@ -965,6 +970,10 @@ impl ProjectsScreen {
                 cx.notify();
             },
         ));
+        // The caret in a mark leads to its note (#903).
+        subscriptions.push(cx.observe_in(&editor, window, |this, _, window, cx| {
+            this.follow_caret(window, cx);
+        }));
         // How long the script runs follows it as it is typed (#853).
         subscriptions.push(cx.subscribe(&editor, |_, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
@@ -1213,6 +1222,7 @@ impl ProjectsScreen {
             card_notice: None,
             editor,
             loaded: None,
+            page: ScriptPage::default(),
             field_error: None,
             error: None,
             notice: None,
@@ -1399,6 +1409,7 @@ impl ProjectsScreen {
         self.removal = None;
         self.move_form = None;
         self.loaded = None;
+        self.page.reset();
         self.page_scroll.set_offset(point(px(0.), px(0.)));
         // The cap box is filled again from the next project's own cap.
         self.production = None;
@@ -1545,6 +1556,9 @@ impl ProjectsScreen {
                 self.narration_check = Default::default();
                 self.post_review = Default::default();
             }
+            if self.stage != stage {
+                self.page.tab = ScriptTab::default();
+            }
             let opened = self.stage != stage && stage == Stage::Publish;
             self.led_to.forget();
             self.stage = stage;
@@ -1676,9 +1690,11 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    /// Shows the open video's music: its prompt and tracks, under the script.
+    /// Shows the open video's music: its prompt and tracks, a tab of the
+    /// Script stage.
     pub fn show_music(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.show_stage(Stage::Script, window, cx);
+        self.page.tab = ScriptTab::Music;
         self.led_to.music.set(true);
         cx.notify();
     }
@@ -2245,10 +2261,8 @@ impl ProjectsScreen {
                     .as_ref()
                     .map(|script| script.text().as_str().to_owned());
                 if stored != self.loaded {
-                    let text = stored.clone().unwrap_or_default();
-                    self.editor
-                        .update(cx, |input, cx| input.set_value(text, window, cx));
                     self.loaded = stored;
+                    self.show_script_text(window, cx);
                 }
                 self.view = Some(view);
                 self.settle_script_note(window, cx);
@@ -2551,15 +2565,16 @@ impl ProjectsScreen {
         let Some(id) = self.project else {
             return;
         };
-        let text = self.editor.read(cx).value();
+        let text = self.typed_script(cx);
         match self.bardo.read(cx).edit_script(id, &text) {
             Ok(script) => {
                 self.field_error = None;
                 self.error = None;
                 self.notice = Some(Text::ScriptSaved);
-                // The editor already shows the saved text; refilling it
-                // would only move the caret.
+                // The editor already shows the saved text: only what was
+                // typed on one line may take several (#903).
                 self.loaded = Some(script.text().as_str().to_owned());
+                self.line_script_again(window, cx);
             }
             Err(error) => {
                 self.field_error = error.field_error();
@@ -3724,255 +3739,6 @@ impl ProjectsScreen {
         )
     }
 
-    /// The Script stage: the script, a new version to review, where it
-    /// came from, and the music prompt.
-    fn script_page(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let Some(view) = &self.view else {
-            return Vec::new();
-        };
-        let job = self.render_job(cx);
-        let unseen = self
-            .run_ahead
-            .update(cx, |panel, cx| panel.unseen_mark(UnseenKind::Script, cx));
-        let scroll = Some(&self.page_scroll);
-        let tagged = |anchor: TourAnchor, element: AnyElement| {
-            kit::anchor_in(anchor, element, scroll).into_any_element()
-        };
-        let pending = view
-            .script
-            .as_ref()
-            .and_then(|script| script.pending())
-            .map(|new| {
-                let note = view.pending_note.as_deref();
-                self.render_pending(new.text().as_str(), note, new.generation(), cx)
-            })
-            .map(|pending| tagged(TourAnchor::Control(Control::ScriptReview), pending));
-        let provenance = view
-            .script
-            .as_ref()
-            .map(|script| {
-                self.render_provenance(
-                    script.source().generation(),
-                    view.template.body.kind(),
-                    PromptShown::Source,
-                    cx,
-                )
-            })
-            .map(|details| tagged(TourAnchor::Control(Control::ScriptDetails), details));
-        let music = self.render_music(cx).map(|music| {
-            kit::anchor_in(TourAnchor::Control(Control::MusicPrompt), music, scroll)
-                .debug_selector(|| "music-card".into())
-                .child(kit::reveal_once(self.led_to.music.clone(), scroll))
-                .into_any_element()
-        });
-        let claims = self
-            .render_claims(cx)
-            .map(|claims| tagged(TourAnchor::Control(Control::ScriptClaims), claims));
-        let dossier_check = self
-            .render_dossier_check(cx)
-            .map(|check| tagged(TourAnchor::Control(Control::ScriptDossierCheck), check));
-        let script_review = self
-            .render_script_review(cx)
-            .map(|review| tagged(TourAnchor::Control(Control::ScriptCheck), review));
-        let version_of = self.render_version_of(cx);
-        let versions = self.render_versions(cx);
-        let bardo = self.bardo.read(cx);
-        // With a note, the request holds the script it changes too (#854).
-        let note = self.typed_script_note(cx);
-        let price = view
-            .noted_estimate
-            .as_ref()
-            .filter(|_| !note.is_empty())
-            .unwrap_or(&view.estimate);
-        let price = self.script_price(price, cx);
-        let running = self.running();
-        let rewrite = (!running).then(|| self.render_rewrite(&note, price.clone(), cx));
-        let script = view.script.as_ref();
-        // Of the text as it is typed, saved or not (#853).
-        let length = script.map(|_| view.pace.of(&self.editor.read(cx).value()));
-        let length_warning = length
-            .as_ref()
-            .and_then(|length| bardo.script_length_warning(length))
-            .map(|says| kit::notice(Tone::Warning, says, cx).text_caption());
-
-        let title_row = h_flex()
-            .flex_wrap()
-            .gap_2()
-            .items_center()
-            .child(kit::section_heading(tr(bardo, Text::ScriptTitle)))
-            .children(length.as_ref().map(|length| {
-                kit::fact(
-                    &crate::parts::Fact::new(SharedString::from(bardo.script_length_text(length))),
-                    cx,
-                )
-            }))
-            .when(script.is_some_and(|script| script.is_edited()), |row| {
-                row.child(kit::chip(Tone::Info, tr(bardo, Text::ScriptEdited), cx))
-            })
-            .children(unseen);
-
-        let body: AnyElement = match script {
-            None => tagged(
-                TourAnchor::Control(Control::ScriptBody),
-                kit::empty_state(
-                    EmptyState::new(Lucide::NotebookText, tr(bardo, Text::ScriptEmpty))
-                        .why(tr(
-                            bardo,
-                            if running {
-                                Text::ScriptEmptyRunning
-                            } else {
-                                Text::ScriptEmptyWhy
-                            },
-                        ))
-                        .controls((!running).then(|| {
-                            kit::paid(
-                                "generate-script",
-                                tr(bardo, Text::GenerateScript),
-                                kit::Lead::NextStep,
-                                price,
-                            )
-                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.generate(BudgetConsent::Ask, window, cx)
-                            }))
-                            .anchor(TourAnchor::Control(Control::ScriptEstimate), scroll)
-                            .mark(guide::info(
-                                bardo,
-                                "generate-script-info",
-                                SharedString::from(bardo.text_with(
-                                    if view.template.body.kind() == TemplateKind::AdScript {
-                                        Text::GenerateAdScriptHint
-                                    } else {
-                                        Text::GenerateScriptHint
-                                    },
-                                    &[("n", &view.template.number.to_string())],
-                                )),
-                                guide::refs::SCRIPT_WRITE,
-                            ))
-                        })),
-                    cx,
-                )
-                .into_any_element(),
-            ),
-            Some(script) => v_flex()
-                .gap_2()
-                .when(script.pending().is_some(), |body| {
-                    body.child(
-                        div()
-                            .text_heading()
-                            .font_semibold()
-                            .child(tr(bardo, Text::ScriptCurrent)),
-                    )
-                })
-                .child(tagged(
-                    TourAnchor::Control(Control::ScriptBody),
-                    v_flex()
-                        .child(kit::text_area(&self.editor))
-                        .into_any_element(),
-                ))
-                .children(self.field_error.map(|error| {
-                    kit::notice(Tone::Danger, tr(bardo, Text::ScriptFieldError(error)), cx)
-                        .text_caption()
-                }))
-                .children(length_warning)
-                .child(tagged(
-                    TourAnchor::Control(Control::ScriptActions),
-                    v_flex()
-                        .gap_3()
-                        .child(
-                            h_flex()
-                                .gap_2()
-                                .flex_wrap()
-                                .items_center()
-                                .child(
-                                    kit::button(
-                                        "save-script",
-                                        tr(bardo, Text::SaveScript),
-                                        kit::Lead::Decision,
-                                    )
-                                    .on_click(cx.listener(
-                                        |this, _: &ClickEvent, window, cx| this.save(window, cx),
-                                    )),
-                                )
-                                .child(
-                                    kit::button(
-                                        "revert-script",
-                                        tr(bardo, Text::RevertScript),
-                                        kit::Rank::Quiet,
-                                    )
-                                    .on_click(cx.listener(
-                                        |this, _: &ClickEvent, window, cx| this.revert(window, cx),
-                                    )),
-                                ),
-                        )
-                        .children(rewrite)
-                        .into_any_element(),
-                ))
-                .into_any_element(),
-        };
-
-        let ask = self.script_ask.as_ref().map(|estimate| {
-            budget_question(
-                "script-budget",
-                bardo,
-                estimate,
-                cx,
-                cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.generate(BudgetConsent::Confirmed, window, cx)
-                }),
-                cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.script_ask = None;
-                    cx.notify();
-                }),
-            )
-            .into_any_element()
-        });
-
-        // The brief changed after the script was written: the user reads
-        // the script against it and keeps it, or writes it again.
-        let brief_changed = view
-            .brief
-            .filter(|brief| brief.script_outdated && script.is_some())
-            .map(|_| {
-                h_flex()
-                    .flex_wrap()
-                    .gap_3()
-                    .items_center()
-                    .child(
-                        kit::notice(Tone::Warning, tr(bardo, Text::ScriptBriefChanged), cx)
-                            .flex_1()
-                            .min_w_0(),
-                    )
-                    .child(
-                        kit::button(
-                            "keep-script-after-brief",
-                            tr(bardo, Text::ScriptKeepAfterBrief),
-                            kit::Rank::Secondary,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| {
-                                this.keep_script_after_brief(window, cx)
-                            },
-                        )),
-                    )
-                    .into_any_element()
-            });
-
-        std::iter::once(title_row.into_any_element())
-            .chain(brief_changed)
-            .chain(version_of)
-            .chain(job)
-            .chain(ask)
-            .chain(pending)
-            .chain(Some(body))
-            .chain(claims)
-            .chain(dossier_check)
-            .chain(script_review)
-            .chain(provenance)
-            .chain(music)
-            .chain(versions)
-            .collect()
-    }
-
     /// A running generation, or why the last one stopped.
     fn render_job(&self, cx: &App) -> Option<AnyElement> {
         let job = self.view.as_ref()?.job.as_ref()?;
@@ -4992,8 +4758,8 @@ impl Render for ProjectsScreen {
                 parts.scroll = Some(self.page_scroll.clone());
             }
             Stage::Script => {
-                parts.content = self.script_page(cx);
-                parts.scroll = Some(self.page_scroll.clone());
+                self.follow_script(cx);
+                self.script_parts(&mut parts, cx);
             }
             Stage::Narration => {
                 if self.offers_music {
@@ -5056,8 +4822,10 @@ impl Render for ProjectsScreen {
             }),
         );
         // What happened to the project as a whole leads.
+        let said_there = current == Stage::Script && self.said_on_page();
         let general: Vec<AnyElement> =
             self.notice
+                .filter(|_| !said_there)
                 .map(|notice| kit::notice(Tone::Success, tr(bardo, notice), cx).into_any_element())
                 .into_iter()
                 .chain(self.error.map(|error| {

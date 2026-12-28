@@ -72,6 +72,8 @@ It holds in every style. A style supplies the values.
 | **title** | The screen's title |
 | **display** | A featured title or figure (the video to resume, the month's spending) |
 
+A sixth role, **reading** (#903), is for a text read from end to end: the script on its page, and nothing else yet. Bancada 17, Palco 18, Caderno 19, and 15 under a terminal theme.
+
 Two weights: regular and one strong weight (semibold). Today's medium goes to one or the other. Figures (prices, times, counts) line up in columns with tabular figures (the `tnum` feature), which the styles' proportional families carry and the text system applies on Windows and on Linux (#394). They line up within one weight (a semibold figure is wider than a regular one in Geist and in Barlow), so a column of figures keeps one weight. Outside the terminal themes, which are monospace throughout, figures are drawn in the text's face (#644): a monospace family inside proportional text leaves a gap each side of an amount's mark and changes face mid-line. A family whose figures are proportional by default gets a cut of its own with tabular figures (*Geist Tabular*, *Instrument Sans Tabular*), and a high contrast theme draws its figures in the system's font, as its text. A family is embedded as static files, one per weight, as JetBrains Mono is: a variable file's weight is applied by DirectWrite and not by the text system GPUI uses on Linux, and a static file draws the same on both. A family is asked for by a name the text system of Windows finds: "Barlow Condensed" is not found by that name there, so #405 embeds it under a family name of its own, *Barlow Titling* (the same outlines, the name tables rewritten, as the license allows under another name). No text role is smaller than 11 px at any interface size. The kit's text helpers take a role, not a number.
 
 As fixed in #866: a text that names no role inherits the size of the window, 16 px in every style, which made the names of a list larger than the title of the record they open in Bancada, and the title of a check smaller than what it holds in Palco. The size ratchet reads sizes in the sources and cannot see one that is missing, so a test (`crates/ui/src/text_roles.rs`) draws every place with the showcase's data, in every style, at 1260 × 780 and 640 × 600 px, and fails with each text laid out at that size. For a state those data do not reach, the window's own size is the body's (`kit::text_ground`). The title of a list's row is the body role in every style, the chosen one no larger; a row with nothing under its title is as high as the density's row.
@@ -213,7 +215,7 @@ From **1600 wide** at 100% size, measured as the other classes are, the room pas
 | A collection (Videos, the Overview, the highlights of a source, World's list, Costs' tables) | Fills the width. Cards share the width of their row and none is narrower than its least; a last row that is not full keeps its cards as wide as the rows over it, and the rest of it empty. |
 | A record with several groups (World, Products, Channels, Narrators, a source's details, most places of Settings) | Its groups stand in two columns of one width, in their order: the first ones in the first column. Its heading is over both, its bar under both, and one scroll moves them. |
 | A record with one group (a style, a template, a place of Settings with one) | As in a smaller window. |
-| What is read (every stage of a video but Scenes and Clips, the guide) | Keeps the style's measure, in the middle of the page, with what stands beside it. |
+| What is read (every stage of a video but Scenes and Clips, the guide) | Keeps the style's measure, in the middle of the page, with what stands beside it. A script keeps its own measure (*The script as a page*). |
 
 Under 1600 nothing of it shows. A video's Scenes and Clips already take the width: the inspector is beside them.
 
@@ -278,6 +280,19 @@ Views are for the scenes of a video, on the Scenes and Clips stages (a `Grid` co
 | **Reading** | One row per scene: time, narration over the prompt, a small miniature | In place, in the list; no inspector shows |
 
 The view is chosen on the stage's toolbar and in Settings, for every video. The style's own view is a property of the style; Bancada's own is the table (#401; it was the gallery from #395 until then). A row holds the number, the miniature in the video's shape, the narration over the prompt (one line each), the time, the facts and the state. The table shows the columns that fit beside the inspector and gives the rest up from the right: the facts from the last (cost, model, clip, image), never leaving one alone and only while the text keeps 240 px; then the time, then the state. Number, miniature and narration always show, and what gave way stays in the inspector. Under 720 px of window (the narrow shell) the gallery gives way to the table (`ScenesForm::in_window`), and its segment on the toolbar says so. The scene chat's *beside the scene* placement follows the picked scene: in the inspector, or inside the open scene in the reading view.
+
+### The script as a page
+
+The Script stage is a page to read and correct, not a form with a field in it (#903). The same in every style, each with its own type, surfaces and shapes:
+
+- **The text is on the ground**, with no frame, at the *reading* size and a line of 1.7, no wider than 640, in the middle of the room it has. It takes the height left and scrolls by itself, so the bar over it and the line under it never leave. Under it: how long it runs against what the video aims at, *Edited*, and a warning when the length is off.
+- **Each sentence of narration starts a line.** The break is of the screen alone: it is put in when a script is shown and taken out before it is compared or saved (`script_lines` in the domain), so a script opened and closed is the same to the byte. A blank line the user leaves stays.
+- **The checks are the inspector.** What a note points at is marked in the text, tinted and outlined, so not by color alone, stronger where the user is. A note goes to its place and a mark to its note. A note whose words are gone says so. Marks follow their sentences while the user types.
+- **Where the inspector would lie over the page it goes under it instead** (`Inspector::under`), as covering the text would hide what a note is about. The text comes first and keeps half the window's height at least; the note of the sentence the user is at shows in short right under it.
+- **Music and Other languages are tabs** beside *Script*, each a page of the usual measure. A tab says what waits in it.
+- *Save* and *Discard changes* stand in the bar while there is something to save.
+
+As built: the text is the library's `EditorState`, the one field that marks ranges, with what is for source code off (`kit::sheet`): it wraps, takes the interface's font, and Tab leaves it. `TextareaState` marks nothing.
 
 ### Styles and themes
 
@@ -352,7 +367,7 @@ Both layouts retire in the first slice (decided on 2026-12-03). A profile on eit
 | Today | After |
 | --- | --- |
 | Studio's status bar shows budgets and the jobs line at all times | The jobs line in the title bar; the month's spending on the Costs entry of the navigation; budgets on the Overview and in Costs |
-| Studio's inspector under the table | The inspector beside the collection, or over it in a narrow window |
+| Studio's inspector under the table | The inspector beside the collection, or over it in a narrow window; under the text on Script |
 | Studio's top tabs | The sidebar |
 | Workspace's scene cards | The gallery view, in any style |
 | *Tour of this screen* and *Tour of this stage* as labeled buttons | One help button; it keeps its label until the screen's tour is taken or dismissed |

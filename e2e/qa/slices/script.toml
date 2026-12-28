@@ -169,6 +169,44 @@ route = "live-judgment"
 ticket = 540
 evidence = ["file"]
 
+[[line]]
+id = "Q903"
+title = "The script as a page"
+built = true
+issues = [903]
+
+[[check]]
+id = "Q903.01"
+text = "A script written before, in one paragraph and with two breaks of its own: opened, read to the end and left, it is not marked **Edited**, its narration does not go out of date and the saved text is the same to the byte. On the page each sentence starts a line. A word typed in the middle and **Save**: the saved text has that word and nothing else new."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q903.02"
+text = "A script of 1,500 words with notes of the script check and of the dossier check near its start, middle and end: each note picked brings its sentence into view, marked; each marked sentence picked brings its note into view. With words typed before them the marks stay on their sentences, and with a marked sentence deleted its note says the words are no longer in the text. **Save**, then **Check again**, on recordings, and the notes are of the text as saved."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q903.03"
+text = "In the text with a Portuguese keyboard: accents typed with dead keys, Ctrl+Z and Ctrl+Y, a paste of two paragraphs from Notepad, and Ctrl+A with Ctrl+C pasted into Notepad, which gets the words of the script. Tab and Shift+Tab leave the text. Narrator reads the field by the name **Script** (**Roteiro**) and the line the caret is on."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q903.04"
+text = "In the three interface styles, in Paper, Graphite and high contrast dark, at 1600, 1280 and 640 wide, in both languages: the checks are beside the text at 1600 and 1280 and under it at 640, where the text comes first. Marks are told apart from the text around them by their outline too. **Music** and **Other languages** open from their tabs, a tab with a new track says **to review**, and the tour of the stage opens each tab it speaks of."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
 [[capture]]
 account = "anthropic"
 what = "The music prompt of a ten-minute video, from its narration's sentences and times"

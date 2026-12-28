@@ -8,7 +8,7 @@ tour: script
 
 # Roteiro
 
-O roteiro é o que o narrador vai dizer. O Claude escreve, você edita, e todas as etapas seguintes partem dele. Ele fica na etapa [Roteiro](bardo:go/videos/script) de um projeto, com a música do vídeo logo abaixo: o prompt dela e as faixas feitas a partir dele. [Mostre a etapa para mim](bardo:tour/script).
+O roteiro é o que o narrador vai dizer. O Claude escreve, você edita, e todas as etapas seguintes partem dele. Ele fica na etapa [Roteiro](bardo:go/videos/script) de um projeto, numa página só dele. Três abas dividem a etapa: **Roteiro**, **Música** (o prompt dela e as faixas feitas a partir dele) e **Outros idiomas**. Uma aba com algo esperando por você diz isso no nome, como **Música · para revisar**. [Mostre a etapa para mim](bardo:tour/script).
 
 Um ⓘ continua ao lado do que custa dinheiro (**Gerar roteiro** e escrever de novo, as checagens, o prompt da música e as faixas, **Fazer versão**) e ao lado da nova versão que aguarda, porque aceitá-la substitui o seu roteiro. O que é uma versão e o que **Versões em outros idiomas** faz são frases do menu de ajuda, atrás do **?** do cabeçalho, enquanto estão na tela; o que **Usar esta faixa** faz aparece embaixo de uma faixa que aguarda a sua resposta.
 
@@ -19,9 +19,22 @@ Um ⓘ continua ao lado do que custa dinheiro (**Gerar roteiro** e escrever de n
 
 Um [anúncio](brief.md) é escrito a partir do **modelo de roteiro de anúncio**, com o que o briefing dele guarda: o produto, com quem o anúncio fala, o ângulo e o formato dele, as afirmações numeradas do briefing, a oferta, a chamada para ação e o que precisa e o que nunca pode ser dito. O modelo pede o gancho nos dois primeiros segundos, o produto citado no máximo até a metade, frases curtas, de cerca de quatro a nove palavras, e a chamada para ação por último, com as suas palavras, numa frase só dela. O roteiro de um anúncio mira 2 segundos a menos que a duração do projeto, para o vídeo terminar no tempo: cerca de 26 a 32 palavras em 15 segundos, cerca de 58 a 70 em 30. Ele só pode dizer o que as afirmações do briefing dizem, e a [checagem de afirmações](#claims) lê o roteiro assim que ele é escrito. Num produto do tipo *ideia*, o Claude é avisado de que se trata de um conceito: o roteiro fala do que ele faria e nunca diz que dá para comprar ou usar hoje.
 
-Depois que o roteiro chega aqui, ele é seu: digite direto nele e use **Salvar** ([Salvar as suas edições](#save)). Cabem até 60.000 caracteres. Ao lado do título, uma linha que acompanha o que você digita diz quantas palavras ele tem, [cerca de quanto ele dura](#runs) e a duração que o vídeo busca.
+Depois que o roteiro chega aqui, ele é seu: digite direto nele e use **Salvar** ([Salvar as suas edições](#save)). Cabem até 60.000 caracteres. Embaixo do texto, uma linha que acompanha o que você digita diz quantas palavras ele tem, [cerca de quanto ele dura](#runs) e a duração que o vídeo busca.
 
-Um roteiro escrito enquanto o Bardo [adiantava](run-ahead.md#unseen) o vídeo fica marcado como **Não visto** ao lado do título, com **Marcar como visto**. Editar também marca como visto.
+Um roteiro escrito enquanto o Bardo [adiantava](run-ahead.md#unseen) o vídeo fica marcado como **Não visto** embaixo do texto, com **Marcar como visto**. Editar também marca como visto.
+
+<a id="page"></a>
+## Ler e corrigir na página
+
+O roteiro aparece em tamanho de leitura, com cada frase da narração numa linha. Essas quebras servem só para ler: abrir um roteiro nunca o altera, e uma linha em branco que você deixa entre duas partes fica guardada. Uma quebra que você apaga entre duas frases volta quando você salva.
+
+O que as checagens têm a dizer fica ao lado do texto, ou embaixo dele numa janela estreita, e cada frase que uma nota aponta fica marcada na página:
+
+- Clique numa frase marcada, e a nota dela aparece ao lado do texto. Numa janela estreita, a nota aparece resumida logo embaixo do texto.
+- Clique numa nota, ou no botão **Mostrar no texto** dela, e o texto vai até a frase.
+- Uma nota cuja frase você reescreveu ou apagou diz **Estas palavras não estão mais no texto**. As outras marcas continuam nas frases delas enquanto você digita.
+
+Notas sobre o roteiro todo não marcam nada. As marcas nunca fazem parte do roteiro, e nada delas é enviado ou copiado. **Tab** sai do texto para o próximo controle; desfazer, copiar e colar funcionam como em qualquer campo, também pelo menu do botão direito.
 
 <a id="shape"></a>
 ## Construído para o formato
@@ -69,7 +82,7 @@ Antes de gerar, o botão diz quanto a chamada vai custar pelas tarifas do proved
 <a id="claims"></a>
 ## A checagem de afirmações
 
-Só um anúncio tem; um vídeo é checado contra o dossiê ([A checagem do dossiê](#dossier-check)). A cada roteiro de anúncio que o Claude escreve, a mesma tarefa faz uma segunda chamada, pequena, ao modelo da sua [revisão por IA](ai-providers.md#checks), que lê o roteiro e lista o que ele diz sobre o produto: o que é, o que faz, quanto custa, qualquer número, comparação, resultado ou promessa. Cada ponto fica ligado a uma afirmação do [briefing](brief.md#claims), ou a nenhuma. O cartão **Checagem de afirmações**, sob o roteiro, mostra o resultado:
+Só um anúncio tem; um vídeo é checado contra o dossiê ([A checagem do dossiê](#dossier-check)). A cada roteiro de anúncio que o Claude escreve, a mesma tarefa faz uma segunda chamada, pequena, ao modelo da sua [revisão por IA](ai-providers.md#checks), que lê o roteiro e lista o que ele diz sobre o produto: o que é, o que faz, quanto custa, qualquer número, comparação, resultado ou promessa. Cada ponto fica ligado a uma afirmação do [briefing](brief.md#claims), ou a nenhuma. A **Checagem de afirmações**, ao lado do roteiro, mostra o resultado:
 
 - **Tudo o que o roteiro diz tem base**, ou quantos pontos estão sem base. Cada um deles aparece com a frase que o diz e, embaixo, o que ela diz. Um roteiro que não diz nada sobre o produto mostra **Não diz nada sobre o produto**.
 - **Afirmações que este roteiro usa**, e, separadas, as **Afirmações sensíveis que este roteiro usa**: as marcadas como [sensíveis](products.md#claims) no produto, que pedem cuidado.
@@ -87,7 +100,7 @@ A checagem não é um modelo editável: as instruções dela são fixas, então 
 <a id="dossier-check"></a>
 ## A checagem do dossiê
 
-Só um vídeo com [dossiê](dossier.md) tem, e só depois que o dossiê tem uma entrada confirmada. A cada roteiro que o Claude escreve para um vídeo assim, a mesma tarefa faz uma segunda chamada, ao modelo da sua [revisão por IA](ai-providers.md#checks) e sem busca na web, que lê o roteiro e as entradas confirmadas do dossiê e lista o que o roteiro diz sobre o mundo: quem fez o quê, quando e onde, o que aconteceu, qualquer nome, data, número, causa ou recorde. Cada ponto fica ligado à entrada confirmada que o sustenta, ou a nenhuma, e a checagem diz como a frase conta aquilo: **como verdade**, **como alegação ou lenda** ("diz a lenda", "há quem diga") ou **como história**. O cartão **Checagem do dossiê**, sob o roteiro, mostra o que precisa de um olhar:
+Só um vídeo com [dossiê](dossier.md) tem, e só depois que o dossiê tem uma entrada confirmada. A cada roteiro que o Claude escreve para um vídeo assim, a mesma tarefa faz uma segunda chamada, ao modelo da sua [revisão por IA](ai-providers.md#checks) e sem busca na web, que lê o roteiro e as entradas confirmadas do dossiê e lista o que o roteiro diz sobre o mundo: quem fez o quê, quando e onde, o que aconteceu, qualquer nome, data, número, causa ou recorde. Cada ponto fica ligado à entrada confirmada que o sustenta, ou a nenhuma, e a checagem diz como a frase conta aquilo: **como verdade**, **como alegação ou lenda** ("diz a lenda", "há quem diga") ou **como história**. A **Checagem do dossiê**, ao lado do roteiro, mostra o que precisa de um olhar:
 
 - **Nenhuma entrada confirmada sustenta isto**: um ponto que nenhuma entrada confirmada diz, ou que diz mais do que a entrada dele (outra data ou número, uma palavra mais forte, um detalhe que a entrada não tem).
 - **Um mito contado como fato**: um ponto que um [mito](dossier.md#marks) sustenta, contado como verdade. Conte como lenda ou alegação, ou tire.
@@ -105,7 +118,7 @@ A checagem não é um modelo: as instruções dela são fixas, então nenhuma ed
 <a id="script-check"></a>
 ## A revisão do roteiro
 
-O cartão **Revisão do roteiro** faz o modelo da sua revisão por IA ler como o roteiro se sustenta e soa, frase por frase, e deixar notas que você pode dispensar ou mandar de volta a quem escreve. Ela não julga fatos. Está em todo vídeo, roda quando você pede, e sozinha onde você ligou: veja [Revisões por IA do seu trabalho](ai-reviews.md).
+A **Revisão do roteiro**, ao lado do texto, faz o modelo da sua revisão por IA ler como o roteiro se sustenta e soa, frase por frase, e deixar notas que você pode dispensar ou mandar de volta a quem escreve. Ela não julga fatos. Está em todo vídeo, roda quando você pede, e sozinha onde você ligou: veja [Revisões por IA do seu trabalho](ai-reviews.md).
 
 <a id="details"></a>
 ## De onde ele veio
@@ -115,7 +128,7 @@ O cartão **Revisão do roteiro** faz o modelo da sua revisão por IA ler como o
 <a id="music"></a>
 ## O prompt de música
 
-Abaixo do roteiro, **Gerar prompt de música** pede ao Claude um prompt para a música do vídeo, a partir do **modelo de prompt de música**, do canal, do tema e do roteiro. Com o vídeo já [narrado](narration.md), o Claude recebe também o momento em que cada frase é falada e a duração do vídeo, e o prompt pode dizer em que tempos a música sobe, se contém e se acalma; antes disso, diz mais ou menos em que altura do vídeo. Se você o gerou antes da narração, gere de novo depois dela. O preço no botão conta o roteiro. Edite o prompt e **Salve**; **Gerar de novo** o substitui, inclusive as suas edições. Faça a música a partir dele logo abaixo ([Música a partir do prompt](#generated-music)), ou **Copie** o prompt para uma ferramenta que você tenha direito de usar e importe a faixa na aba Mídia do editor.
+Na aba **Música**, **Gerar prompt de música** pede ao Claude um prompt para a música do vídeo, a partir do **modelo de prompt de música**, do canal, do tema e do roteiro. Com o vídeo já [narrado](narration.md), o Claude recebe também o momento em que cada frase é falada e a duração do vídeo, e o prompt pode dizer em que tempos a música sobe, se contém e se acalma; antes disso, diz mais ou menos em que altura do vídeo. Se você o gerou antes da narração, gere de novo depois dela. O preço no botão conta o roteiro. Edite o prompt e **Salve**; **Gerar de novo** o substitui, inclusive as suas edições. Faça a música a partir dele logo abaixo ([Música a partir do prompt](#generated-music)), ou **Copie** o prompt para uma ferramenta que você tenha direito de usar e importe a faixa na aba Mídia do editor.
 
 <a id="generated-music"></a>
 ## Música a partir do prompt
@@ -148,7 +161,7 @@ Uma faixa composta enquanto o Bardo [adiantava](run-ahead.md#extras) o vídeo en
 <a id="versions"></a>
 ## Versões em outros idiomas
 
-No fim da etapa Roteiro, **Versões em outros idiomas** ([mostrar](bardo:show/videos/script#script-versions)) faz o mesmo vídeo de novo para outro canal seu com outro idioma ou país, como um canal em inglês para os Estados Unidos e um em português para o Brasil. Antes, o vídeo precisa da narração e das cenas planejadas nessa narração. Cada canal possível aparece com o idioma, o país e o narrador (a persona padrão do canal) e quanto custa a adaptação; **Fazer versão** inicia o job.
+Na aba **Outros idiomas**, **Versões em outros idiomas** ([mostrar](bardo:show/videos/script#script-versions)) faz o mesmo vídeo de novo para outro canal seu com outro idioma ou país, como um canal em inglês para os Estados Unidos e um em português para o Brasil. Antes, o vídeo precisa da narração e das cenas planejadas nessa narração. Cada canal possível aparece com o idioma, o país e o narrador (a persona padrão do canal) e quanto custa a adaptação; **Fazer versão** inicia o job.
 
 O Claude adapta em vez de traduzir, a partir do **modelo de localização** ([Modelos](templates.md#kinds)): expressões, unidades, moedas, datas e referências do novo país, com os fatos mantidos e cada frase com mais ou menos o mesmo tempo de fala. Ele responde com um título e uma frase adaptada para cada frase da narração, para que cada cena siga a sua frase; qualquer outra resposta faz o job falhar e nada é criado. Só então a versão começa como um projeto desse canal, com:
 

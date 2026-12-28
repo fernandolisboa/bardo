@@ -226,6 +226,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Script
 
+- **The script is a page to read** (#903): at a reading size, one sentence
+  of the narration to a line, with the checks beside it. What a note points
+  at is marked in the text; click the note to go to the sentence, or the
+  sentence to see its note. A note whose words you changed says so. How
+  long the script runs stays under the text. The line breaks are only
+  shown: opening a script never changes it. **Music** and **Other
+  languages** are now tabs of the stage, and a tab says when something in
+  it waits for you. In a narrow window the text comes first and the checks
+  are under it.
 - **A Short and a long video are written differently** (#852): a Short's
   script opens inside the story, holds one idea, turns and stops on the
   line that lands. A long video's makes a promise, opens each question

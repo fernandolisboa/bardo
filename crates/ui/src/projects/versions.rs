@@ -7,7 +7,7 @@ use bardo_app::{
     BudgetConsent, Control, LocalizationError, Text, TourAnchor, VersionBlock, VersionsView,
 };
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, SharedString, Window, div};
 
@@ -147,7 +147,6 @@ impl ProjectsScreen {
         self.drawn.note(|drawn| drawn.versions = true);
         let job = self.render_version_job(view, cx);
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
         let busy = view.is_busy();
 
         let title_row = h_flex()
@@ -301,10 +300,7 @@ impl ProjectsScreen {
 
         let section = v_flex()
             .id("projects-versions")
-            .pt_3()
             .gap_2()
-            .border_t_1()
-            .border_color(theme.border)
             .child(title_row)
             .children(
                 self.versions_error

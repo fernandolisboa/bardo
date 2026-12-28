@@ -12,6 +12,7 @@ use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
+use super::script_page::Checked;
 use super::{ProjectsScreen, muted};
 use crate::findings::{Note, checked_said, dismissed_said, fold, folded, folded_said, note_well};
 use crate::guide;
@@ -116,7 +117,7 @@ pub(super) fn note(
     about: Option<Div>,
     acts: impl IntoElement,
     cx: &App,
-) -> AnyElement {
+) -> Div {
     note_well(
         bardo,
         &Note {
@@ -130,7 +131,6 @@ pub(super) fn note(
         acts,
         cx,
     )
-    .into_any_element()
 }
 
 pub(super) fn running(bardo: &Bardo, said: Text) -> Div {
@@ -275,7 +275,28 @@ impl ProjectsScreen {
                 .text_color(cx.theme().muted_foreground)
                 .child(tr(bardo, Text::ScriptReviewWhole)),
         };
-        note(bardo, finding, Some(about), turn, cx)
+        // Only the open notes on the script on the page point into it.
+        let key = (Checked::Script, index);
+        let on_page = of == CheckedScript::Current && !dismissed;
+        let show = on_page.then(|| self.show_in_text(key, cx)).flatten();
+        let acts = Self::note_acts(h_flex().gap_1().children(show).child(turn));
+        let well = note(bardo, finding, Some(about), acts, cx);
+        if on_page {
+            self.placed_note(key, well, cx)
+        } else {
+            well.into_any_element()
+        }
+    }
+
+    /// Shows the open note `index` where it is behind a line.
+    pub(super) fn unfold_note(&mut self, index: usize) {
+        let review = self
+            .view
+            .as_ref()
+            .and_then(|view| view.reviews.as_ref()?.current.review.as_ref());
+        if review.is_some_and(|review| folded(review).1.iter().any(|note| note.index == index)) {
+            self.script_review.unfolded = Some(CheckedScript::Current);
+        }
     }
 
     fn render_findings(
@@ -563,8 +584,7 @@ impl ProjectsScreen {
         };
         let job = self.render_review_job(CheckedScript::Current, cx);
         Some(
-            kit::card(cx)
-                .p_3()
+            v_flex()
                 .gap_2()
                 .child(title)
                 .child(
