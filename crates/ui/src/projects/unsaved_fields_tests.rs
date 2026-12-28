@@ -627,6 +627,17 @@ fn the_thumbnails_and_a_chapters_stay_with_their_video(cx: &mut TestAppContext) 
 fn an_ads_texts_stay_with_it(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
     let mut e = Open::new(folder.path(), true, cx);
+    // First: until it has a headline of its own it shows the brief's call.
+    let last = e.db.scene_plan(e.video).unwrap().unwrap().scenes().len() - 1;
+    e.screen
+        .update(e.cx, |screen, cx| screen.pick_scene(last, cx));
+    e.check(&of(
+        Stage::Scenes,
+        &[CardLine::Headline, CardLine::SecondLine].map(TypedText::Card),
+        "card-unsaved",
+        &format!("save-end-card-{last}"),
+        &format!("revert-end-card-{last}"),
+    ));
     e.check(&of(
         Stage::Brief,
         &[BriefWord::Offer, BriefWord::CallToAction, BriefWord::Link].map(TypedText::Brief),
@@ -640,16 +651,6 @@ fn an_ads_texts_stay_with_it(cx: &mut TestAppContext) {
         "placement-unsaved",
         "placement-texts-save",
         "placement-texts-revert",
-    ));
-    let last = e.db.scene_plan(e.video).unwrap().unwrap().scenes().len() - 1;
-    e.screen
-        .update(e.cx, |screen, cx| screen.pick_scene(last, cx));
-    e.check(&of(
-        Stage::Scenes,
-        &[CardLine::Headline, CardLine::SecondLine].map(TypedText::Card),
-        "card-unsaved",
-        &format!("save-end-card-{last}"),
-        &format!("revert-end-card-{last}"),
     ));
 }
 
