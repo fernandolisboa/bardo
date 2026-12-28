@@ -78,6 +78,8 @@ struct Following {
     moved: bool,
     /// Where it is, for the scrolls around it.
     asked: Option<Bounds<Pixels>>,
+    /// The keyboard was used since the last press of the pointer.
+    by_key: bool,
     /// How many times something asked, so a scroll knows whether what it
     /// holds did.
     asks: usize,
@@ -96,6 +98,7 @@ pub fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
     let by_key = window.last_input_was_keyboard();
     FOLLOWING.with_borrow_mut(|following| {
         following.asked = None;
+        following.by_key |= by_key;
         if following.last == focused {
             following.moved &= by_key;
         } else {
@@ -103,6 +106,35 @@ pub fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
             following.last = focused;
         }
     });
+}
+
+/// A key moved the focus.
+pub(super) fn keyed() {
+    FOLLOWING.with_borrow_mut(|following| following.by_key = true);
+}
+
+/// Whether what has the focus wears its ring: from a key until the pointer
+/// is pressed. The pointer only moving takes no ring away (#937).
+pub(super) fn ring_shows() -> bool {
+    FOLLOWING.with_borrow(|following| following.by_key)
+}
+
+/// Sees, for the window's root, to the pointer's presses: the ring of what
+/// was clicked goes. It draws nothing.
+pub fn presses() -> impl IntoElement {
+    gpui_kit::canvas(
+        |_, _, _| (),
+        |_, (), window, _| {
+            window.on_mouse_event(|_: &gpui_kit::MouseDownEvent, phase, window, _| {
+                if phase == gpui_kit::DispatchPhase::Capture
+                    && FOLLOWING.with_borrow_mut(|it| std::mem::take(&mut it.by_key))
+                {
+                    window.refresh();
+                }
+            });
+        },
+    )
+    .absolute()
 }
 
 /// Says that `focus` is at `bounds`, its ring included: when the keyboard
@@ -733,6 +765,11 @@ pub(crate) mod seen {
         let focus = window.focused(cx)?;
         SEEN.with_borrow(|seen| seen.clone())
             .filter(|seen| seen.focus == focus)
+    }
+
+    /// Whether what has the focus wears its ring.
+    pub(crate) fn ring_shows() -> bool {
+        super::ring_shows()
     }
 
     /// Moves the focus as Tab does, or Shift+Tab for `back`, and says where

@@ -1494,22 +1494,41 @@ pub struct Navigation {
     pub budgets: Option<BudgetMeter>,
     pub on_pick: OnPick<Destination>,
     /// What each row holds the keyboard with, by its entry's first place,
-    /// where the navigation is a menu open over the screen: Tab and the
-    /// arrows then walk its rows.
-    pub stops: Option<Rc<[FocusHandle]>>,
+    /// from the first row to the last ([`Navigation::held`]).
+    pub stops: Vec<(Destination, FocusHandle)>,
 }
 
 impl Navigation {
     /// What `item`'s row holds the keyboard with.
     pub fn stop(&self, item: &NavItem) -> Option<FocusHandle> {
-        self.stops.as_ref()?.get(item.home as usize).cloned()
+        let mut stops = self.stops.iter();
+        stops.find_map(|(home, stop)| (*home == item.home).then(|| stop.clone()))
     }
 
     /// What the rows hold the keyboard with, from the first to the last.
     pub fn stops_in_order(&self) -> Vec<FocusHandle> {
+        self.stops.iter().map(|(_, stop)| stop.clone()).collect()
+    }
+
+    /// The navigation with its rows held by `handles`, one for each place:
+    /// one Tab stop, on the place on screen (#937).
+    pub fn held(mut self, handles: &[FocusHandle], window: &Window) -> Self {
         let places = self.groups.iter().flat_map(|group| &group.places);
-        let rows = places.chain(&self.pinned);
-        rows.filter_map(|item| self.stop(item)).collect()
+        let rows: Vec<&NavItem> = places.chain(&self.pinned).collect();
+        let current = rows.iter().position(|item| item.holds(self.current));
+        let homes: Vec<Destination> = rows.iter().map(|item| item.home).collect();
+        let holds = homes.iter().map(|home| handles[*home as usize].clone());
+        let holds = crate::kit::group::one_stop(holds.collect(), current, window);
+        self.stops = homes.into_iter().zip(holds).collect();
+        self
+    }
+
+    /// Where the navigation is a menu open over the screen, Tab goes
+    /// through its rows one by one.
+    pub fn each_a_stop(&mut self) {
+        for (_, stop) in &mut self.stops {
+            *stop = stop.clone().tab_stop(true);
+        }
     }
 }
 
@@ -1614,7 +1633,7 @@ impl Navigation {
             current,
             jobs_open: false,
             scroll: ScrollHandle::new(),
-            stops: None,
+            stops: Vec::new(),
             jobs: 0,
             spent: None,
             jobs_line: tr(bardo, Text::StatusNoJobs),

@@ -9,16 +9,20 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use bardo_app::{
-    REM, StageForm, StageNeeds, StageState, ToolbarForm, ToolbarNeeds, TourAnchor, fit_header,
-    fit_strip, fit_tabs, fit_toolbar_lines, title_floor,
+    REM, Side, StageForm, StageNeeds, StageState, ToolbarForm, ToolbarNeeds, TourAnchor,
+    fit_header, fit_strip, fit_tabs, fit_toolbar_lines, strip_shows, title_floor,
 };
 use gpui_kit::component::button::{ButtonCustomVariant, ButtonVariants as _};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, Hsla, Pixels, SharedString, Window, div, px};
+use gpui_kit::{
+    AnyElement, App, Div, FocusHandle, Global, Hsla, MouseButton, Pixels, SharedString, Window,
+    div, px,
+};
 
 use super::families::action_on_bar;
+use super::group::{self, Along};
 use super::line::{Line, Piece, laid_slack, line, lines, needs, yielding};
 use super::{Asked, IconButton, TextRoles as _, fixed, scaled, scaled_px, tip};
 use crate::appearance::{look, tokens};
@@ -828,7 +832,66 @@ pub struct StripStage {
 /// their name, the farthest from the stage on screen first, then the marks
 /// draw closer together; the name and the fact stay in each stage's
 /// tooltip.
-pub fn stage_strip(stages: Vec<StripStage>, height: Pixels) -> Line {
+///
+/// The stages that can be opened are one Tab stop ([`group`]). One the
+/// line's end cuts takes no focus.
+pub fn stage_strip(stages: Vec<StripStage>, height: Pixels) -> Strip {
+    Strip { stages, height }
+}
+
+/// See [`stage_strip`].
+#[derive(IntoElement)]
+pub struct Strip {
+    stages: Vec<StripStage>,
+    height: Pixels,
+}
+
+/// What the stages hold the keyboard with, by their place on the strip.
+/// Kept by the app, not by a screen: each stage has a screen of its own,
+/// and the focus stays on the strip as one opens another.
+#[derive(Default)]
+struct StripFocus(Vec<FocusHandle>);
+
+impl Global for StripFocus {}
+
+/// What the strip's stages hold the keyboard with, by their place on it.
+#[cfg(test)]
+pub(crate) fn stage_stops(cx: &App) -> Vec<FocusHandle> {
+    cx.try_global::<StripFocus>()
+        .map(|focus| focus.0.clone())
+        .unwrap_or_default()
+}
+
+impl RenderOnce for Strip {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let Self { stages, height } = self;
+        while cx.default_global::<StripFocus>().0.len() < stages.len() {
+            let stage = cx.focus_handle();
+            cx.default_global::<StripFocus>().0.push(stage);
+        }
+        let holds = cx.default_global::<StripFocus>().0.clone();
+        // Which stages show is known once the line has its room.
+        let shown: Rc<RefCell<Vec<FocusHandle>>> = Rc::default();
+        let walked = Rc::clone(&shown);
+        h_flex()
+            .flex_1()
+            .min_w_0()
+            .on_key_down(move |event, window, cx| {
+                let stages = walked.borrow().clone();
+                if group::walk(&stages, Along::Row, event, window, cx) {
+                    cx.stop_propagation();
+                }
+            })
+            .child(strip_line(stages, height, holds, shown))
+    }
+}
+
+fn strip_line(
+    stages: Vec<StripStage>,
+    height: Pixels,
+    holds: Vec<FocusHandle>,
+    shown: Rc<RefCell<Vec<FocusHandle>>>,
+) -> Line {
     let gap = scaled_px(2.);
     line(height, gap, move |room, window, cx| {
         let current = stages.iter().position(|stage| stage.current).unwrap_or(0);
@@ -843,7 +906,7 @@ pub fn stage_strip(stages: Vec<StripStage>, height: Pixels) -> Line {
             .enumerate()
             .map(|(ix, stage)| {
                 let [whole, named, mark, tight] = forms.map(|form| {
-                    let mut drawn = strip_stage(ix, stage, form, height);
+                    let mut drawn = strip_stage(ix, stage, form, height, None);
                     needs(&mut drawn, window, cx).into()
                 });
                 StageNeeds {
@@ -854,17 +917,40 @@ pub fn stage_strip(stages: Vec<StripStage>, height: Pixels) -> Line {
                 }
             })
             .collect();
-        fit_strip(room.into(), &stage_needs, current, gap.into())
-            .into_iter()
+        let forms = fit_strip(room.into(), &stage_needs, current, gap.into());
+        let whole = strip_shows(room.into(), &stage_needs, &forms, gap.into());
+        let open = |ix: &usize| *ix < whole && stages[*ix].on_pick.is_some();
+        let open: Vec<usize> = (0..stages.len()).filter(open).collect();
+        let items = group::one_stop(
+            open.iter().map(|ix| holds[*ix].clone()).collect(),
+            open.iter().position(|ix| *ix == current),
+            window,
+        );
+        let hold = |ix: usize| {
+            let at = open.iter().position(|open| *open == ix)?;
+            Some(items[at].clone())
+        };
+        let drawn = forms
+            .iter()
             .zip(&stages)
             .enumerate()
-            .map(|(ix, (form, stage))| Piece::whole(strip_stage(ix, stage, form, height)))
-            .collect()
+            .map(|(ix, (form, stage))| {
+                Piece::whole(strip_stage(ix, stage, *form, height, hold(ix)))
+            })
+            .collect();
+        *shown.borrow_mut() = items;
+        drawn
     })
 }
 
-/// A stage of the strip in `form`.
-fn strip_stage(ix: usize, stage: &StripStage, form: StageForm, height: Pixels) -> AnyElement {
+/// A stage of the strip in `form`; the keyboard reaches it by `focus`.
+fn strip_stage(
+    ix: usize,
+    stage: &StripStage,
+    form: StageForm,
+    height: Pixels,
+    focus: Option<FocusHandle>,
+) -> AnyElement {
     let t = tokens();
     let locked = stage.state == StageState::Locked;
     let said = SharedString::from(format!("{} · {}", stage.name, stage.fact));
@@ -952,6 +1038,17 @@ fn strip_stage(ix: usize, stage: &StripStage, form: StageForm, height: Pixels) -
                     })
                     .child(stage.fact.clone()),
             )
+        })
+        .when_some(focus, |place, focus| {
+            // Enter and Space click what has the focus.
+            let corner = if round { height / 2. } else { px(0.) };
+            place
+                .track_focus(&focus)
+                .on_mouse_down(MouseButton::Left, group::press)
+                .when(form < StageForm::Named, |place| {
+                    place.child(super::name_by_key(&focus, said.clone(), Side::Below))
+                })
+                .child(super::focus_ring_in(focus, t.focus, corner))
         })
         // The name and the fact reach a screen reader whatever the room
         // left on screen.

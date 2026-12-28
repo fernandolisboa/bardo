@@ -785,6 +785,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **Canal** e vai até **Salvar**. O anel fecha dos quatro lados onde uma
   borda o cortava: na barra do título, nos avisos, em **Não vistos** e ao
   lado dos nomes de quem fala numa transcrição.
+- **A navegação e as etapas de um vídeo funcionam pelo teclado** (#937): o
+  **Tab** para uma vez na navegação, no lugar em que você está, e uma vez
+  nas etapas, na que está aberta. As setas, o **Home** e o **End** andam lá
+  dentro, pulando as etapas bloqueadas, e o **Enter** ou o **Espaço** abre
+  o que está com o anel. Onde só cabe o ícone, o anel traz o nome. Vale em
+  todos os estilos da interface, e as teclas estão em **Atalhos de teclado**. O anel também continua quando o mouse só
+  se move, e o nome do botão de menu do Caderno não volta mais por cima da
+  tela depois de um clique nele.
 - **Buscar ou ir para acha um lugar pelo nome que ele tem na navegação**
   (#870): digitar *Ideias* ou *Canais e contas* não achava lugar nenhum, e
   o **Enter** abria o Pergunte ao Bardo. Agora cada um é uma linha com o

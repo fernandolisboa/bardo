@@ -80,7 +80,7 @@ pub(super) fn navigation_on_screen(cx: &App) -> f32 {
 fn navigation_card(nav: Navigation, fit: Fit, cx: &App) -> AnyElement {
     let t = look(cx).tokens;
     let (groups, pinned) = common::nav_rows(&nav, fit.rail, cx);
-    kit::floating(cx)
+    common::walked(kit::floating(cx), &nav)
         .w(kit::scaled(fit.nav))
         .h_full()
         .overflow_hidden()

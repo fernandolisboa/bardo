@@ -75,7 +75,7 @@ pub(super) fn navigation_on_screen(cx: &App) -> f32 {
 fn sidebar(nav: Navigation, fit: Fit, cx: &App) -> AnyElement {
     let t = look(cx).tokens;
     let (groups, pinned) = common::nav_rows(&nav, fit.rail, cx);
-    v_flex()
+    common::walked(v_flex(), &nav)
         .w(kit::scaled(fit.nav))
         .h_full()
         .flex_none()

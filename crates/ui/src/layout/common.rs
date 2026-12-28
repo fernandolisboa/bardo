@@ -16,7 +16,8 @@ use gpui_kit::component::{Selectable as _, StyledExt as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Div, ElementId, FocusHandle, Font, FontFeatures, FontStyle, FontWeight,
-    KeyDownEvent, Pixels, Rems, ScrollHandle, SharedString, TextRun, Window, div, relative,
+    KeyDownEvent, MouseButton, Pixels, Rems, ScrollHandle, SharedString, TextRun, Window, div,
+    relative,
 };
 
 use super::Room;
@@ -237,6 +238,17 @@ pub(super) fn nav_rows(
     nav_rows_as(nav, rail, NavRows::Icons, cx)
 }
 
+/// `column`, which holds the navigation's rows: the arrows move among
+/// them.
+pub(super) fn walked(column: Div, nav: &Navigation) -> Div {
+    let stops = nav.stops_in_order();
+    column.on_key_down(move |event: &KeyDownEvent, window, cx| {
+        if kit::group::walk(&stops, kit::group::Along::Column, event, window, cx) {
+            cx.stop_propagation();
+        }
+    })
+}
+
 /// How a style draws a row of the navigation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum NavRows {
@@ -289,6 +301,7 @@ pub(super) fn nav_rows_as(
                 .flex_none()
                 .into_any_element()
         };
+        let tip = tip.or_else(|| rail.then(|| item.label.clone()));
         let row = nav_row(
             ("nav", item.home as usize),
             selected,
@@ -300,11 +313,17 @@ pub(super) fn nav_rows_as(
             // Enter and Space click what has the focus.
             row.relative()
                 .track_focus(&focus)
-                .child(kit::focus_ring_while(focus, t.focus, true))
+                .on_mouse_down(MouseButton::Left, kit::group::press)
+                .children(
+                    tip.clone()
+                        .filter(|_| rail)
+                        .map(|name| kit::name_by_key(&focus, name, Side::Right)),
+                )
+                .child(kit::focus_ring_in(focus, t.focus, t.radius))
         });
         let row = if rail {
-            let tip = tip.unwrap_or_else(|| item.label.clone());
             row.relative()
+                .aria_label(item.label.clone())
                 .justify_center()
                 .child(icon)
                 .children(badge.map(|badge| {
@@ -314,7 +333,7 @@ pub(super) fn nav_rows_as(
                         .right(kit::scaled(2.))
                         .child(badge)
                 }))
-                .tooltip(crate::kit::tip(tip))
+                .when_some(tip, |row, tip| row.tooltip(crate::kit::tip(tip)))
         } else {
             let trailing = trailing(item, nav).map(|text| {
                 h_flex()

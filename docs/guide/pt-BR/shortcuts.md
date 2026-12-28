@@ -20,6 +20,19 @@ Tab e Shift+Tab vão para o próximo controle e para o anterior em toda tela, e 
 | Enter | Abre o lugar, o vídeo ou o projeto em destaque, ou executa a ação em destaque, que continua perguntando o que o botão dela pergunta |
 | Esc | Limpa o que foi digitado; sem nada digitado, fecha a lista |
 
+<a id="navigation"></a>
+## Navegação e etapas
+
+A navegação é uma parada só do Tab, e as etapas de um vídeo também: as setas passam pelo que há dentro. Uma etapa com cadeado é pulada. Onde só cabe o ícone, o nome aparece junto do anel. No Caderno, numa janela estreita, a navegação fica atrás do botão de menu, e com o menu aberto o Tab também passa pelos lugares.
+
+| Teclas | Faz |
+| --- | --- |
+| Tab, Shift+Tab | Chega à navegação, no lugar em que você está, ou às etapas, na que está aberta; de novo, sai |
+| ↑ ↓ | Lugar anterior ou próximo, na navegação |
+| ← → | Etapa anterior ou próxima que dá para abrir, num vídeo |
+| Home, End | Primeiro ou último |
+| Enter, Space | Abre o que está com o anel; só passar não abre nada |
+
 <a id="guide"></a>
 ## Guia do usuário
 

@@ -16,7 +16,9 @@ mod videos;
 use bardo_app::{Side, TourAnchor};
 use gpui_kit::component::{Icon, Selectable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, FocusHandle, KeyDownEvent, MouseButton, Window, div};
+use gpui_kit::{
+    AnyElement, App, DispatchPhase, KeyDownEvent, MouseButton, MouseMoveEvent, Window, canvas, div,
+};
 
 use crate::appearance::look;
 use crate::icons;
@@ -64,8 +66,7 @@ pub(super) fn shell(
     let whole = super::room(cx).nav.max(fit.columns.navigation);
     let over = open.then(|| {
         let mut navigation = navigation;
-        navigation.stops = super::navigation_menu_stops(cx);
-        let stops = navigation.stops_in_order();
+        navigation.each_a_stop();
         let pick = navigation.on_pick.clone();
         navigation.on_pick = std::rc::Rc::new(move |place, window, cx| {
             super::close_navigation_menu(cx);
@@ -89,7 +90,9 @@ pub(super) fn shell(
                     }),
                 super::navigation_menu_focus(cx),
             ),
-            div()
+            // What holds the menu has the keyboard as it opens: the arrows
+            // go from there to its rows.
+            common::walked(div(), &navigation)
                 .id("nav-menu-column")
                 .absolute()
                 .top_0()
@@ -98,11 +101,6 @@ pub(super) fn shell(
                 .occlude()
                 .when_some(super::navigation_menu_focus(cx), |column, focus| {
                     column.track_focus(&focus)
-                })
-                .on_key_down(move |event: &KeyDownEvent, window, cx| {
-                    if walk(&stops, event, window, cx) {
-                        cx.stop_propagation();
-                    }
                 })
                 .child(column(navigation, whole, true, cx)),
         )
@@ -133,28 +131,6 @@ pub(super) fn shell(
         .into_any_element()
 }
 
-/// Moves the keyboard along the open column's rows, `stops`: down and up
-/// one, and Home and End to the first and the last. Says whether `event`
-/// is one of those keys.
-fn walk(stops: &[FocusHandle], event: &KeyDownEvent, window: &mut Window, cx: &mut App) -> bool {
-    if event.keystroke.modifiers.modified() {
-        return false;
-    }
-    let at = stops.iter().position(|stop| stop.is_focused(window));
-    let last = stops.len().saturating_sub(1);
-    let to = match event.keystroke.key.as_str() {
-        "down" => at.map_or(0, |at| (at + 1).min(last)),
-        "up" => at.map_or(last, |at| at.saturating_sub(1)),
-        "home" => 0,
-        "end" => last,
-        _ => return false,
-    };
-    if let Some(stop) = stops.get(to) {
-        window.focus(stop, cx);
-    }
-    true
-}
-
 /// The collapsed navigation: a strip with the button that opens the
 /// column over the screen, and closes it again.
 fn menu_strip(fit: Fit, open: bool, cx: &App) -> AnyElement {
@@ -165,6 +141,18 @@ fn menu_strip(fit: Fit, open: bool, cx: &App) -> AnyElement {
     } else {
         (icons::Lucide::Menu, open_name)
     };
+    // Pressed, its name would come back over what the press did (#937).
+    let pressed = super::navigation_menu_pressed(cx);
+    let left = canvas(
+        |bounds, _, _| bounds,
+        move |button, _, window, _| {
+            window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
+                if phase == DispatchPhase::Capture && !button.contains(&event.position) {
+                    super::leave_navigation_menu_button(cx);
+                }
+            });
+        },
+    );
     v_flex()
         .w(kit::scaled(fit.nav))
         .h_full()
@@ -174,13 +162,18 @@ fn menu_strip(fit: Fit, open: bool, cx: &App) -> AnyElement {
         .child(
             h_flex()
                 .debug_selector(|| "nav-menu".into())
+                .relative()
                 .h(kit::scaled(t.bars.header))
                 .items_center()
                 .child(
                     kit::icon_button("nav-menu", Icon::new(icon), name, kit::Rank::Quiet)
+                        .tipped(!pressed)
                         .with_button(move |button| button.selected(open))
                         .on_click(|_, window, cx| super::toggle_navigation_menu(window, cx)),
-                ),
+                )
+                .when(pressed, |button| {
+                    button.child(left.absolute().top_0().left_0().size_full())
+                }),
         )
         .when(open, |strip| {
             strip.child(
@@ -217,7 +210,7 @@ pub(super) fn navigation_on_screen(cx: &App) -> f32 {
 fn column(nav: Navigation, width: f32, over: bool, cx: &App) -> AnyElement {
     let t = look(cx).tokens;
     let (groups, pinned) = common::nav_rows_as(&nav, false, NavRows::Text, cx);
-    v_flex()
+    common::walked(v_flex(), &nav)
         .w(kit::scaled(width))
         .h_full()
         .flex_none()
