@@ -17,8 +17,8 @@ use bardo_app::bardo_domain::{
     WorldItemDetails, WorldItemDraft, WorldItemFieldError, WorldItemId, WorldKind,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, Destination, PictureView, SpendEstimate, Text, TourAnchor,
-    WorldError, WorldItemCard,
+    Bardo, BudgetConsent, Control, Destination, MainSave, PictureView, SaveBar, SaveBlock,
+    SpendEstimate, Text, TourAnchor, WorldError, WorldItemCard,
 };
 use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
@@ -46,7 +46,7 @@ use crate::pose_sheet::PoseSheetPanel;
 use crate::sharing::{self, ImportPanel, SharingEvent, SharingPanel};
 use crate::shell::tr;
 use crate::spend::{budget_question, usual_price};
-use crate::{guide, layout};
+use crate::{guide, layout, library};
 
 const NAME_ERRORS: &[WorldItemFieldError] = &[
     WorldItemFieldError::NameRequired,
@@ -1633,6 +1633,26 @@ impl WorldScreen {
         }
     }
 
+    /// What the first required field left empty says; *Save* is off while
+    /// there is one.
+    fn missing(&self, cx: &App) -> Option<Text> {
+        match WorldItemDetails::validate(self.draft(cx)) {
+            Err(
+                error @ (WorldItemFieldError::NameRequired
+                | WorldItemFieldError::AppearanceRequired),
+            ) => Some(Text::WorldItemFieldError(error)),
+            _ => None,
+        }
+    }
+
+    /// What *Save* can do now.
+    fn bar(&self, cx: &App) -> SaveBar {
+        let linked = self.sharing.read(cx).is_linked();
+        let block = SaveBlock::of(false, self.editing.is_some(), linked, false);
+        let main = MainSave::of(block, false);
+        SaveBar::of(main, self.missing(cx), self.changed(cx)).asking(self.confirm_drops.is_some())
+    }
+
     /// The item's own actions, behind its *more* button: bringing one in,
     /// *Duplicate*, *Archive* or *Restore*, *Delete*, then what the
     /// sharing panel offers.
@@ -1708,8 +1728,6 @@ impl WorldScreen {
             .clone()
             .map(|(looks, videos, poses)| self.render_drops(&looks, videos, poses, cx));
         let more = self.more(cx);
-        let linked = self.sharing.read(cx).is_linked();
-        let changed = self.changed(cx);
         let [on_appearance, on_notes, on_owner] = [
             kit::holds_focus(&self.appearance, window, cx),
             kit::holds_focus(&self.always, window, cx) || kit::holds_focus(&self.never, window, cx),
@@ -1746,7 +1764,7 @@ impl WorldScreen {
                 ),
                 Notice::Error(text) => (Tone::Danger, text.clone()),
             };
-            kit::notice(tone, text, cx).into_any_element()
+            library::bar_said(tone, text, cx)
         });
 
         // About the whole item, under the heading. The sharing panel
@@ -1854,20 +1872,21 @@ impl WorldScreen {
             groups.push(ties);
         }
 
-        let save = kit::button(
-            "save-character",
-            tr(bardo, action),
-            kit::lead_if(!linked && changed, kit::Lead::Decision),
-        )
-        .disabled(linked)
-        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-            this.save(false, window, cx);
-        }));
-        let bar = kit::save_bar(
+        let bar = self.bar(cx);
+        let save = kit::Save {
+            id: "save-character",
+            label: tr(bardo, action),
+            bar,
+            note: tr(bardo, bar.note(self.editing.is_none())),
+        };
+        let bar = kit::record_bar(
             drops.into_iter().chain(delete).collect(),
             save,
             notice,
-            None,
+            cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.save(false, window, cx);
+            }),
+            cx,
         )
         .into_any_element();
         Some((
@@ -1983,7 +2002,12 @@ impl Render for WorldScreen {
             Action::on(
                 "new-character",
                 tr(bardo, kind_texts(kind).new),
-                kit::Lead::Create,
+                // Not over a new one's form, where the user is, nor over
+                // edits it would throw away.
+                kit::lead_if(
+                    self.editing.is_some() && !self.changed(cx),
+                    kit::Lead::Create,
+                ),
                 cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
             )
             .held(self.no_project),
@@ -2006,3 +2030,6 @@ impl Render for WorldScreen {
         layout::screen(parts, cx)
     }
 }
+
+#[cfg(test)]
+mod form_tests;

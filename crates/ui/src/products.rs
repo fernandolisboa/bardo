@@ -8,7 +8,6 @@
 use crate::empties;
 use crate::icons;
 use crate::kit::TextRoles as _;
-use crate::kit::Tipped as _;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -20,7 +19,8 @@ use bardo_app::bardo_domain::{
     Sharing, split_facts,
 };
 use bardo_app::{
-    Bardo, Control, Destination, LibraryUse, MainSave, ProductError, SaveBlock, Text, TourAnchor,
+    Bardo, Control, Destination, LibraryUse, MainSave, ProductError, SaveBar, SaveBlock, Text,
+    TourAnchor,
 };
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::{
@@ -1741,6 +1741,37 @@ impl ProductsScreen {
         }
     }
 
+    /// What the first required field left empty says; *Save* is off while
+    /// there is one.
+    fn missing(&self, cx: &App) -> Option<Text> {
+        let errors = ProductBrief::validate(self.draft(cx)).err()?;
+        errors
+            .into_iter()
+            .find(|error| {
+                matches!(
+                    error,
+                    ProductFieldError::NameRequired | ProductFieldError::DescriptionRequired
+                )
+            })
+            .map(Text::ProductFieldError)
+    }
+
+    /// What the main button does now, or why it cannot.
+    fn main_save(&self, cx: &App) -> MainSave {
+        let linked = self.sharing.read(cx).is_linked();
+        let asks = self.confirm.is_some();
+        MainSave::of(
+            SaveBlock::of(self.no_project, self.editing.is_some(), linked, asks),
+            true,
+        )
+    }
+
+    /// What *Save* can do now.
+    fn bar(&self, cx: &App) -> SaveBar {
+        let bar = SaveBar::of(self.main_save(cx), self.missing(cx), self.changed(cx));
+        bar.asking(self.confirm.is_some())
+    }
+
     /// Whether the edited product is a global one a project could take.
     fn can_bring(&self, cx: &App) -> bool {
         self.edited_product().is_some_and(Product::is_global)
@@ -1860,8 +1891,6 @@ impl ProductsScreen {
         let confirm = self.render_confirm(cx);
         let bring = self.render_bring(cx);
         let more = self.more(cx);
-        let linked = self.sharing.read(cx).is_linked();
-        let changed = self.changed(cx);
         let on_facts = kit::holds_focus(&self.facts, window, cx);
         let kind = kit::segmented(
             "product-kind",
@@ -1941,21 +1970,12 @@ impl ProductsScreen {
                 ),
                 Notice::Error(text) => (Tone::Danger, tr(bardo, *text)),
             };
-            kit::notice(tone, text, cx).into_any_element()
+            library::bar_said(tone, text, cx)
         });
 
         // With no project open, the main button creates in the global
         // library and the top of the form says so (#464).
-        let main = MainSave::of(
-            SaveBlock::of(
-                self.no_project,
-                self.editing.is_some(),
-                linked,
-                self.confirm.is_some(),
-            ),
-            true,
-        );
-        let block = main.blocked();
+        let main = self.main_save(cx);
 
         // About the whole item, under the heading. The sharing panel
         // comes up here while a form one of its actions opened waits.
@@ -1993,7 +2013,7 @@ impl ProductsScreen {
                     )
                     .hint(guide::hint(
                         bardo,
-                        tr(bardo, Text::ProductKindHint),
+                        tr(bardo, Text::ProductKindAbout(self.kind)),
                         guide::refs::PRODUCTS_BRIEF,
                         true,
                     )),
@@ -2075,29 +2095,25 @@ impl ProductsScreen {
                 .anchor(TourAnchor::Control(Control::ProductOwnership)),
         ];
 
-        let held = self.confirm.is_some() || block.is_some();
-        let save = kit::button(
-            "save-product",
-            tr(bardo, main.label(action)),
-            kit::lead_if(!held && changed, kit::Lead::Decision),
-        )
-        .disabled(held)
-        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-            if main == MainSave::CreateGlobal {
-                this.create_global(window, cx);
-            } else {
-                this.save(window, cx);
-            }
-        }))
-        .tip_if(
-            gpui_kit::ElementId::from("save-product"),
-            block.map(|block| tr(bardo, block.reason())),
-        );
-        let bar = kit::save_bar(
+        let bar = self.bar(cx);
+        let save = kit::Save {
+            id: "save-product",
+            label: tr(bardo, main.label(action)),
+            bar,
+            note: tr(bardo, bar.note(self.editing.is_none())),
+        };
+        let bar = kit::record_bar(
             confirm.into_iter().chain(delete).collect(),
             save,
             notice,
-            block.map(|block| library::save_block_note(bardo, block, cx)),
+            cx.listener(move |this, _: &ClickEvent, window, cx| {
+                if main == MainSave::CreateGlobal {
+                    this.create_global(window, cx);
+                } else {
+                    this.save(window, cx);
+                }
+            }),
+            cx,
         )
         .into_any_element();
         (
@@ -2254,7 +2270,12 @@ impl Render for ProductsScreen {
             Action::on(
                 "new-product",
                 tr(bardo, Text::NewProduct),
-                kit::Lead::Create,
+                // Not over a new one's form, where the user is, nor over
+                // edits it would throw away.
+                kit::lead_if(
+                    self.editing.is_some() && !self.changed(cx),
+                    kit::Lead::Create,
+                ),
                 cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
             )
             .anchor(TourAnchor::Control(Control::NewProduct)),
@@ -2465,3 +2486,6 @@ mod narrow_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod form_tests;

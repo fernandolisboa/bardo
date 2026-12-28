@@ -13,7 +13,6 @@ use crate::empties;
 use crate::icons;
 use crate::kit::Scrolls as _;
 use crate::kit::TextRoles as _;
-use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
     GenerationPresets, Persona, PersonaDetails, PersonaDraft, PersonaFieldError, PersonaId,
     Provider, ThemeFamily, Voice, VoiceCategory, VoiceFlag, VoiceRef,
@@ -24,8 +23,8 @@ use std::time::Duration;
 use bardo_app::bardo_domain::{LibraryItem, LibraryKind, ProjectId, Sharing};
 use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, LibraryUse, MainSave, PersonaError, SamplePlayer,
-    SaveBlock, SpendEstimate, Text, TourAnchor, VoiceSample, VoiceSampleError, VoiceSampling,
-    VoiceStatus, persona_package_folder, voice_provider_name,
+    SaveBar, SaveBlock, SpendEstimate, Text, TourAnchor, VoiceSample, VoiceSampleError,
+    VoiceSampling, VoiceStatus, persona_package_folder, voice_provider_name,
 };
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
@@ -482,6 +481,37 @@ impl PersonasScreen {
     /// Whether the form differs from what it was last filled with.
     fn changed(&self, cx: &App) -> bool {
         self.draft(cx) != self.pristine
+    }
+
+    /// What the first required field left empty says; *Save* is off while
+    /// there is one.
+    fn missing(&self, cx: &App) -> Option<Text> {
+        let errors = PersonaDetails::validate(self.draft(cx)).err()?;
+        errors
+            .into_iter()
+            .find(|error| {
+                matches!(
+                    error,
+                    PersonaFieldError::NameRequired | PersonaFieldError::VoiceRequired
+                )
+            })
+            .map(Text::PersonaFieldError)
+    }
+
+    /// What the main button does now, or why it cannot.
+    fn main_save(&self, cx: &App) -> MainSave {
+        let linked = self.sharing.read(cx).is_linked();
+        let asks = self.confirm.is_some();
+        MainSave::of(
+            SaveBlock::of(self.no_project, self.editing.is_some(), linked, asks),
+            true,
+        )
+    }
+
+    /// What *Save* can do now.
+    fn bar(&self, cx: &App) -> SaveBar {
+        let bar = SaveBar::of(self.main_save(cx), self.missing(cx), self.changed(cx));
+        bar.asking(self.confirm.is_some())
     }
 
     fn presets(&self, cx: &App) -> GenerationPresets {
@@ -1781,20 +1811,9 @@ impl PersonasScreen {
             .map(|uses| self.render_confirm(uses, cx));
         let bring = self.render_bring(cx);
         let more = self.more(cx);
-        let linked = self.sharing.read(cx).is_linked();
         // With no project open, the main button creates in the global
         // library and the top of the form says so (#464).
-        let main = MainSave::of(
-            SaveBlock::of(
-                self.no_project,
-                self.editing.is_some(),
-                linked,
-                self.confirm.is_some(),
-            ),
-            true,
-        );
-        let block = main.blocked();
-        let changed = self.changed(cx);
+        let main = self.main_save(cx);
         let bardo = self.bardo.read(cx);
         let error_for = |fields: &[PersonaFieldError]| -> Option<SharedString> {
             let error = self.field_errors.iter().find(|e| fields.contains(e))?;
@@ -1862,7 +1881,7 @@ impl PersonasScreen {
                 ),
                 Notice::Error(text) => (Tone::Danger, tr(bardo, *text)),
             };
-            kit::notice(tone, text, cx).into_any_element()
+            library::bar_said(tone, text, cx)
         });
 
         // About the whole item, under the heading. The sharing panel
@@ -1937,29 +1956,25 @@ impl PersonasScreen {
                 .anchor(TourAnchor::Control(Control::PersonaPresets)),
         ];
 
-        let held = self.confirm.is_some() || block.is_some();
-        let save = kit::button(
-            "save-persona",
-            tr(bardo, main.label(action)),
-            kit::lead_if(!held && changed, kit::Lead::Decision),
-        )
-        .disabled(held)
-        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-            if main == MainSave::CreateGlobal {
-                this.create_global(window, cx);
-            } else {
-                this.save(false, window, cx);
-            }
-        }))
-        .tip_if(
-            gpui_kit::ElementId::from("save-persona"),
-            block.map(|block| tr(bardo, block.reason())),
-        );
-        let bar = kit::save_bar(
+        let bar = self.bar(cx);
+        let save = kit::Save {
+            id: "save-persona",
+            label: tr(bardo, main.label(action)),
+            bar,
+            note: tr(bardo, bar.note(self.editing.is_none())),
+        };
+        let bar = kit::record_bar(
             confirm.into_iter().collect(),
             save,
             notice,
-            block.map(|block| library::save_block_note(bardo, block, cx)),
+            cx.listener(move |this, _: &ClickEvent, window, cx| {
+                if main == MainSave::CreateGlobal {
+                    this.create_global(window, cx);
+                } else {
+                    this.save(false, window, cx);
+                }
+            }),
+            cx,
         )
         .into_any_element();
         (
@@ -2013,7 +2028,12 @@ impl Render for PersonasScreen {
         header.actions = vec![Action::on(
             "new-persona",
             tr(bardo, Text::NewPersona),
-            kit::Lead::Create,
+            // Not over a new one's form, where the user is, nor over
+            // edits it would throw away.
+            kit::lead_if(
+                self.editing.is_some() && !self.changed(cx),
+                kit::Lead::Create,
+            ),
             cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
         )];
         let mut parts = ScreenParts::new(header);
@@ -2025,3 +2045,6 @@ impl Render for PersonasScreen {
         layout::screen(parts, cx)
     }
 }
+
+#[cfg(test)]
+mod form_tests;

@@ -753,6 +753,20 @@ as versões anteriores estão só no `CHANGELOG.md`.
   rola em volta dele anda só o bastante para mostrá-lo inteiro, com o anel,
   em toda tela, nos painéis e no editor. Um clique nunca rola a tela, e o
   ponto até onde você rolou fica até o próximo **Tab**.
+- **Canais abre no canal que você usou por último** (#871), não num
+  formulário vazio. Um canal novo pede primeiro o nome, o nicho, o idioma,
+  o país e o narrador; os outros grupos ficam fechados embaixo, cada um
+  com os valores em uma linha, e abrem pelo nome.
+- **Salvar funciona igual em todo formulário** (#871): em Canais, Mundo,
+  Narradores, Produtos e Estilos ele acende quando há algo para salvar.
+  Enquanto está apagado, a linha ao lado diz por quê: nada mudou, ou qual
+  campo obrigatório está vazio. Um item salvo que ficou sem um campo
+  obrigatório não pode mais ser enviado para salvar. Com o formulário de
+  um item novo aberto, ou com alterações não salvas, o botão **Novo**, no
+  topo, perde a cor de destaque. Sem projeto aberto, um canal novo avisa
+  isso desde o início.
+- A linha embaixo do **Tipo** de um produto fala do tipo escolhido; ela
+  falava de ideias qualquer que fosse o tipo (#871).
 - **Uma tela vazia diz o que vai nela e traz o botão para isso**
   (#869): num projeto sem canal, Visão geral, Pesquisa, Temas, Vídeos e
   Desempenho eram uma frase cinza. Agora têm um ícone, o que vai ali,
@@ -1241,6 +1255,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   acima de um orçamento ou do teto do vídeo, pergunta logo abaixo do botão
   apertado, e o cartão rola para mostrar a pergunta inteira. Ela abria mais
   acima no cartão, fora de vista numa janela estreita.
+- **Um botão que não consegue fazer o trabalho diz o motivo logo abaixo**
+  (#871): **Escrever capítulos**, **Escrever com o Claude**, **Desenhar um
+  fundo**, **Aplicar** e **Salvar miniatura** diziam no topo do cartão. E
+  **Desenhar um fundo** usa o prompt como você o digitou: um ainda não
+  aplicado era recusado como se não houvesse nenhum.
 - Numa janela estreita as etapas de um vídeo se aproximam antes de a última
   ser cortada, então o olho dela aparece inteiro, e o gasto do mês na Visão
   geral diminui de tamanho para ficar numa linha só (#934).

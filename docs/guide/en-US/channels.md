@@ -13,7 +13,11 @@ A channel is one niche for one market: a subject, a language, a country and a na
 <a id="list"></a>
 ## Your channels
 
-The list shows each channel with its niche and country. Pick one to edit it beside the list; **New channel** empties the form for a new one. **Create channel** (or **Save changes**) checks the form and says, under each field, what it still needs. A channel belongs to one [project](your-projects.md); **Move to another project…**, in the **⋯** menu beside the form's title, gives it to another ([Its project](#project)).
+The list shows each channel with its niche and country. The screen opens on the channel you used last, the one whose video you opened or made last, or on the first of the list while there is no video. Pick another to edit it beside the list; **New channel** empties the form for a new one.
+
+A new channel asks first for its name, then for its niche, language, country and narrator. The name is all it needs. Look and themes, videos, production, editing and graphics are closed under them, each with the values it starts with in one line: click a name to open the group and change them, now or later.
+
+**Create channel** (or **Save changes**), at the foot of the form, comes on when there is something to save. While it is off, the line beside it says why: nothing changed, or the channel has no name yet. A channel belongs to one [project](your-projects.md); **Move to another project…**, in the **⋯** menu beside the form's title, gives it to another ([Its project](#project)).
 
 <a id="niche"></a>
 ## Niche and themes

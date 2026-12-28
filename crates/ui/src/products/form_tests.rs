@@ -1,0 +1,54 @@
+//! *Save* on a product's form, and what its kind says (issue #871).
+
+use bardo_app::SaveBar;
+use gpui_kit::{TestAppContext, VisualTestContext};
+
+use super::*;
+use crate::form_tests::{check, press, screen};
+use crate::headless;
+
+const SAVE: &str = "save-product";
+
+#[gpui_kit::test]
+fn save_follows_the_form(cx: &mut TestAppContext) {
+    let make = |bardo, window: &mut Window, cx: &mut Context<ProductsScreen>| {
+        let mut screen = ProductsScreen::new(bardo, LibraryScope::Global, window, cx);
+        screen.start_new(window, cx);
+        screen
+    };
+    let (screen, cx) = screen(headless::bardo(), make, cx);
+    let missing = |error| SaveBar::Missing(Text::ProductFieldError(error));
+    let bar = |cx: &mut VisualTestContext| screen.read_with(cx, |screen, cx| screen.bar(cx));
+    let set = |name: &str, about: &str, cx: &mut VisualTestContext| {
+        screen.update_in(cx, |screen, window, cx| {
+            let (name, about) = (name.to_owned(), about.to_owned());
+            screen
+                .name
+                .update(cx, |input, cx| input.set_value(name, window, cx));
+            screen
+                .description
+                .update(cx, |input, cx| input.set_value(about, window, cx));
+            cx.notify();
+        });
+    };
+
+    let nameless = missing(ProductFieldError::NameRequired);
+    check(SAVE, bar(cx), nameless, true, cx);
+    press(SAVE, cx);
+    screen.read_with(cx, |screen, _| assert_eq!(screen.editing, None));
+    set("Star map", "", cx);
+    let undescribed = missing(ProductFieldError::DescriptionRequired);
+    check(SAVE, bar(cx), undescribed, true, cx);
+    set("Star map", "A printed map of the sky", cx);
+    check(SAVE, bar(cx), SaveBar::Changed, true, cx);
+
+    press(SAVE, cx);
+    let id = screen.read_with(cx, |screen, _| screen.editing.expect("it was saved"));
+    assert_eq!(bar(cx), SaveBar::Unchanged);
+    screen.update_in(cx, |screen, window, cx| screen.edit(id, window, cx));
+    check(SAVE, bar(cx), SaveBar::Unchanged, false, cx);
+    set("Star chart", "A printed map of the sky", cx);
+    check(SAVE, bar(cx), SaveBar::Changed, false, cx);
+    set(" ", "A printed map of the sky", cx);
+    check(SAVE, bar(cx), nameless, false, cx);
+}

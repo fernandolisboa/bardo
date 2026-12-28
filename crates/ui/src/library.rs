@@ -7,7 +7,7 @@
 //! `bardo_app`; this file holds the pieces the screens draw alike.
 
 use bardo_app::bardo_domain::{LibraryItem, ProjectId};
-use bardo_app::{Bardo, LibraryUse, MainSave, SaveBlock, Text};
+use bardo_app::{BarSaid, Bardo, LibraryUse, MainSave, SaveBlock, Text};
 use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{IconName, StyledExt as _};
@@ -53,6 +53,15 @@ pub struct ShowGlobal(pub LibraryItem);
 /// Why the form's save button is disabled, shown beside it (#411).
 pub fn save_block_note(bardo: &Bardo, block: SaveBlock, cx: &App) -> AnyElement {
     kit::notice(Tone::Info, tr(bardo, block.reason()), cx).into_any_element()
+}
+
+/// What the last action said, for the bar of a form ([`kit::record_bar`]).
+pub fn bar_said(tone: Tone, text: impl Into<SharedString>, cx: &App) -> (BarSaid, AnyElement) {
+    let how = match tone {
+        Tone::Danger => BarSaid::Failed,
+        _ => BarSaid::Done,
+    };
+    (how, kit::notice(tone, text, cx).into_any_element())
 }
 
 /// At the top of a form whose main button creates in the global library
