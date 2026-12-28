@@ -84,8 +84,6 @@ pub fn tip(text: impl Into<SharedString>) -> impl Fn(&mut Window, &mut App) -> A
         let tip = cx.new(|cx| {
             let id = cx.entity_id();
             reach::tip_opened(id);
-            cx.on_release(move |_, cx| reach::tip_closed(id, cx))
-                .detach();
             Tip(said)
         });
         tip.into()
@@ -97,8 +95,12 @@ struct Tip(AnyView);
 
 impl Render for Tip {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let shows = reach::tip_shows(cx.entity_id());
-        div().children(shows.then(|| self.0.clone()))
+        let id = cx.entity_id();
+        // Laid out in the frame that closes it too, but placed in none.
+        let drawn = gpui_kit::canvas(move |_, _, _| reach::tip_drawn(id), |_, (), _, _| ());
+        div()
+            .children(reach::tip_shows(id).then(|| self.0.clone()))
+            .child(drawn.absolute())
     }
 }
 

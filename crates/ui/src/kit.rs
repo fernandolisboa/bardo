@@ -1370,9 +1370,14 @@ pub(crate) mod tests {
         NAMED.with_borrow_mut(|named| named.replace(text.to_owned()));
     }
 
-    /// The last name said that way since it was last asked.
+    /// A frame starts: none is said in it yet.
+    pub(super) fn forget_named() {
+        NAMED.take();
+    }
+
+    /// The name said that way in the frame drawn last.
     pub(crate) fn named() -> Option<String> {
-        NAMED.take()
+        NAMED.with_borrow(Clone::clone)
     }
 
     /// The tooltips that came on screen since it was last asked.

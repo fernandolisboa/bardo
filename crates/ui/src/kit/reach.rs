@@ -82,6 +82,8 @@ struct Following {
     by_key: bool,
     /// The tooltip that opened since the keyboard last moved.
     tip: Option<gpui_kit::EntityId>,
+    /// The frame drawn last has it.
+    tip_drawn: bool,
     /// How many times something asked, so a scroll knows whether what it
     /// holds did.
     asks: usize,
@@ -100,6 +102,7 @@ pub fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
     let by_key = window.last_input_was_keyboard();
     FOLLOWING.with_borrow_mut(|following| {
         following.asked = None;
+        following.tip_drawn = false;
         following.by_key |= by_key;
         if following.last == focused {
             following.moved &= by_key;
@@ -108,6 +111,9 @@ pub fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
             following.last = focused;
         }
     });
+    window.defer(cx, |window, _| settle_tip(window));
+    #[cfg(test)]
+    super::tests::forget_named();
 }
 
 /// A key moved the focus: what it reached says its name, and a tooltip open
@@ -125,18 +131,19 @@ pub(super) fn tip_opened(tip: gpui_kit::EntityId) {
     FOLLOWING.with_borrow_mut(|following| following.tip = Some(tip));
 }
 
-/// The tooltip `tip` is gone.
-pub(super) fn tip_closed(tip: gpui_kit::EntityId, cx: &mut App) {
-    let shown = FOLLOWING.with_borrow_mut(|following| {
-        let shown = following.tip == Some(tip);
-        if shown {
-            following.tip = None;
-        }
-        shown && following.by_key
+/// The tooltip `tip` is in the frame being drawn.
+pub(super) fn tip_drawn(tip: gpui_kit::EntityId) {
+    FOLLOWING.with_borrow_mut(|following| following.tip_drawn |= following.tip == Some(tip));
+}
+
+/// Once a frame is drawn: a tooltip it left out is closed, and the
+/// keyboard's name comes back. GPUI asks for no frame after that one.
+fn settle_tip(window: &mut Window) {
+    let closed = FOLLOWING.with_borrow_mut(|following| {
+        !following.tip_drawn && following.tip.take().is_some() && following.by_key
     });
-    // The keyboard's name comes back.
-    if shown {
-        cx.refresh_windows();
+    if closed {
+        window.refresh();
     }
 }
 

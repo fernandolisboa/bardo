@@ -96,7 +96,6 @@ fn the_arrows_and_enter_open_every_place(screen: &mut Screen) {
             assert_eq!(screen.reach(&said, at), row(Destination::Overview));
             assert_eq!(screen.key("up", &said).0, row(rows[0]), "the first");
             for home in &rows[1..] {
-                kit::named();
                 assert_eq!(screen.key("down", &said).0, row(*home), "{said}");
                 // The rail shows its icons alone: the name comes beside one.
                 assert_eq!(kit::named().is_some(), width < 960., "{said}, {home:?}");
@@ -181,7 +180,6 @@ fn the_arrows_and_enter_open_every_stage(screen: &mut Screen) {
                 } else {
                     opened.push(Stage::Edit);
                 }
-                kit::named();
                 let next = screen.key("right", &said);
                 named += usize::from(kit::named().is_some());
                 assert!(strip.contains(&next.1.bounds.center()), "{said}: {next:?}");

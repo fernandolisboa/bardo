@@ -155,14 +155,8 @@ fn a_name_by_key_gives_way_to_a_tooltip(cx: &mut TestAppContext) {
         page.room = 330.;
     });
     assert_eq!(pressed("tab tab end", cx).last(), Some(&Some(4)));
-    let says = |cx: &mut VisualTestContext| {
-        named();
-        cx.update(|window, _| window.refresh());
-        cx.run_until_parked();
-        named()
-    };
     let last = Some("Stage 4 · 3 to review".to_owned());
-    assert_eq!(says(cx), last, "the last stage has no room for its name");
+    assert_eq!(named(), last, "the last stage has no room for its name");
     let rest = |x: f32, y: f32, cx: &mut VisualTestContext| {
         told();
         for by in [0., 1.] {
@@ -184,13 +178,13 @@ fn a_name_by_key_gives_way_to_a_tooltip(cx: &mut TestAppContext) {
     for (stage, (x, y)) in places {
         let told = rest(x, y, cx);
         assert_eq!(told, [format!("Stage {stage} · 3 to review")]);
-        assert_eq!(says(cx), None, "over stage {stage}");
+        assert_eq!(named(), None, "over stage {stage}");
         rest(WIDE - 20., 390., cx);
-        assert_eq!(says(cx), last, "away from stage {stage}");
+        assert_eq!(named(), last, "away from stage {stage}");
     }
     // The pointer rests there while the keyboard moves.
     let (_, (x, y)) = places[0];
     rest(x, y, cx);
     assert_eq!(pressed("left right", cx), [Some(3), Some(4)]);
-    assert_eq!(says(cx), last);
+    assert_eq!(named(), last);
 }
