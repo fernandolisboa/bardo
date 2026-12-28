@@ -564,6 +564,8 @@ fn an_answered_plan_a_stopped_job_kept_is_used_and_unseen() {
     let (h, app, _) = ready();
     let video = h.narrated_project(&app);
     h.answer(plan_answer());
+    // The answer arrives whole just as its job is stopped.
+    *h.text.deaf.lock().unwrap() = true;
     h.text.hold();
     let job = app
         .plan_scenes(video.id, false, BudgetConsent::Ask)
