@@ -474,7 +474,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q865.05"
-text = "The form with both choices and with each reason a choice is off, the line that went on without them, the list with a track and a thumbnail, and their two cards marked **Unseen**, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
+text = "The form with both choices and with each reason a choice is off, the line halted at each (a refused permission says **Music**, and one that could not start names the music or the thumbnail), the line that went on without them, the list with a track and a thumbnail, and their two cards marked **Unseen**, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
 place = "Videos, Script, Publish"
 route = "journey"
 ticket = 535

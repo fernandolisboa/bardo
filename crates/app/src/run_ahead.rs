@@ -3169,7 +3169,13 @@ impl Bardo {
             HaltReason::RenderHeld { by } => self.render_hold_text(*by),
             HaltReason::ExportHeld { by } => self.export_hold_text(by),
             HaltReason::PostHeld { .. } => self.text(Text::RunHaltPost).into_owned(),
-            HaltReason::NotStarted => self.text(Text::RunHaltNotStarted).into_owned(),
+            HaltReason::NotStarted => self
+                .text(match halt.at {
+                    Some(step) if step.is_of_music() => Text::RunHaltNoMusic,
+                    Some(step) if step.is_of_thumbnail() => Text::RunHaltNoThumbnail,
+                    _ => Text::RunHaltNotStarted,
+                })
+                .into_owned(),
             HaltReason::Gone => self.text(Text::RunHaltGone).into_owned(),
         }
     }
@@ -3207,6 +3213,14 @@ impl Bardo {
     }
 
     fn run_halt_said(&self, halt: &RunHalt, kind: JobFailureKind) -> String {
+        // The reason for any provider speaks of an API to enable: here the
+        // permission that is missing has a name.
+        if halt.reason == HaltReason::JobFailed
+            && halt.at == Some(RunStepKind::ComposeMusic)
+            && kind == JobFailureKind::NotAllowed
+        {
+            return self.text(Text::RunAdviceMusicNotAllowed).into_owned();
+        }
         let advice = match (&halt.reason, halt.at) {
             (HaltReason::JobFailed, Some(step)) if step.is_optional() => {
                 self.text(Text::RunAdviceFailedBeforeKnown).into_owned()

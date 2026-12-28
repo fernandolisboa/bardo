@@ -11,8 +11,8 @@ use bardo_app::bardo_domain::{
     VideoProjectId,
 };
 use bardo_app::{
-    Bardo, RunAheadError, RunEstimate, RunExtra, RunForm, RunNow, RunOrder, RunRefusal, RunView,
-    Stage, Text, UnseenItem, UnseenList,
+    Bardo, ExtraLack, GuidePlace, RunAheadError, RunEstimate, RunExtra, RunForm, RunNow, RunOrder,
+    RunRefusal, RunView, SettingsTab, Stage, Text, UnseenItem, UnseenList,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
@@ -23,6 +23,7 @@ use gpui_kit::{
 };
 
 use crate::appearance::look;
+use crate::guide;
 use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::miniatures::MiniatureLoader;
@@ -224,6 +225,19 @@ fn ticked(checkbox: impl IntoElement, hint: Option<SharedString>, cx: &App) -> g
         .gap_1()
         .child(checkbox)
         .children(hint.map(|hint| kit::field_note(hint, cx).pl_6()))
+}
+
+/// To the keys, under a choice that is off for want of one.
+fn to_keys(id: &'static str, extra: RunExtra, bardo: &Bardo) -> Option<impl IntoElement> {
+    matches!(extra.lacks, Some(ExtraLack::Key(_))).then(|| {
+        h_flex()
+            .pl_6()
+            .child(
+                kit::link(id, tr(bardo, Text::ReadingOpenKeys)).on_click(|_, window, cx| {
+                    guide::go(GuidePlace::Settings(SettingsTab::Keys), window, cx)
+                }),
+            )
+    })
 }
 
 impl RunAheadPanel {
@@ -1161,6 +1175,11 @@ impl RunAheadPanel {
             this.choose_risk(|choices| choices.thumbnail = on, cx)
         });
         let bardo = self.bardo.read(cx);
+        let heading = match (music, thumbnail) {
+            (Some(_), None) => Text::RunAheadExtraMusic,
+            (None, Some(_)) => Text::ThumbnailTitle,
+            _ => Text::RunAheadExtras,
+        };
         // What keeps it from being made stands where it would say what it
         // does: nothing else tells why the choice is off.
         let hint = |extra: RunExtra, what: Text| match extra.lacks {
@@ -1170,7 +1189,7 @@ impl RunAheadPanel {
         Some(
             v_flex()
                 .gap_2()
-                .child(part(tr(bardo, Text::RunAheadExtras), cx))
+                .child(part(tr(bardo, heading), cx))
                 .children(music.map(|extra| {
                     ticked(
                         kit::checkbox(
@@ -1183,6 +1202,7 @@ impl RunAheadPanel {
                         Some(hint(extra, Text::RunAheadMusicHint)),
                         cx,
                     )
+                    .children(to_keys("run-ahead-music-key", extra, bardo))
                 }))
                 .children(thumbnail.map(|extra| {
                     ticked(
@@ -1196,6 +1216,7 @@ impl RunAheadPanel {
                         Some(hint(extra, Text::RunAheadThumbnailHint)),
                         cx,
                     )
+                    .children(to_keys("run-ahead-thumbnail-key", extra, bardo))
                 }))
                 .into_any_element(),
         )

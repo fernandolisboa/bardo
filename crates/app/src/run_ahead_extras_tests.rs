@@ -336,6 +336,14 @@ fn a_key_that_may_not_compose_is_known_from_its_last_answer() {
         to_the_end(&app, video),
         halted_at(HaltReason::JobFailed, RunStepKind::ComposeMusic)
     );
+    let view = app.run_ahead(video).unwrap().unwrap();
+    let RunState::Halted(halt) = &view.run.state else {
+        panic!("it halted");
+    };
+    assert_eq!(
+        app.run_halt_detail(halt, view.job.as_deref()),
+        app.text(Text::RunAdviceMusicNotAllowed)
+    );
     app.close_run_ahead(video).unwrap();
     let form = app.run_ahead_form(video).unwrap();
     let lack = ExtraLack::MusicNotAllowed;
@@ -400,6 +408,22 @@ fn a_failed_track_halts_it_and_continue_goes_on_without_and_says_so() {
     assert!(!has_music(&app, video));
     let list = app.unseen_list(video).unwrap();
     assert!(list.cut_warnings.contains(&app.gate_text(&Gate::NoMusic)));
+}
+
+#[test]
+fn a_step_that_could_not_start_names_what_it_was_to_make() {
+    let app = Harness::new().start();
+    for step in RunStepKind::ALL {
+        let said = app.run_halt_reason(&RunHalt::at(HaltReason::NotStarted, step));
+        let expected = if step.is_of_music() {
+            "the music could not be made"
+        } else if step.is_of_thumbnail() {
+            "the thumbnail could not be made"
+        } else {
+            "the next step could not start"
+        };
+        assert_eq!(said, expected, "{step:?}");
+    }
 }
 
 #[test]
