@@ -980,9 +980,6 @@ pub fn focus_ring_while(focus: FocusHandle, color: Hsla, outside: bool) -> impl 
         move |bounds, window, _| super::reach::ask(&reached, bounds, window),
         move |bounds, (), window, _| {
             if focus.is_focused(window) && window.last_input_was_keyboard() {
-                let mask = window.content_mask().bounds;
-                let within = super::reach::ring_within(bounds, RING_GAP + RING_WIDTH, mask);
-                let bounds = within.unwrap_or(bounds);
                 window.paint_quad(gpui_kit::quad(
                     bounds,
                     radius,

@@ -534,15 +534,14 @@ pub fn screen_area(
         .min_w_0()
         .child(screen)
         .children(over.map(|jobs| {
-            let panel = div()
+            div()
                 .absolute()
                 .top_0()
                 .right_0()
                 .h_full()
                 .w(crate::kit::scaled(JOBS_WIDTH))
                 .shadow(crate::kit::overlay_shadow())
-                .child(jobs);
-            crate::kit::lies_over("jobs-over", panel)
+                .child(jobs)
         }));
     (area, beside)
 }

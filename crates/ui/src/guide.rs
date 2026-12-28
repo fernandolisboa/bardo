@@ -1132,27 +1132,6 @@ impl Guide {
         }
     }
 
-    /// Tab, or Shift+Tab for `back`, on a card or in the menu: to the next
-    /// of its own buttons or rows, not to what is behind it.
-    fn on_tab(&mut self, back: bool, cx: &mut Context<Self>) {
-        let Some(layer) = self.layer(cx) else {
-            return;
-        };
-        let next = |at: usize, count: usize| match back {
-            true => (at + count - 1) % count,
-            false => (at + 1) % count,
-        };
-        if let Layer::Menu(_) = layer {
-            let count = self.menu_items(cx).len();
-            self.menu = self.menu.filter(|_| count > 0).map(|row| next(row, count));
-        } else {
-            let (buttons, default) = Self::buttons(layer);
-            let at = self.button.unwrap_or(default).min(buttons.len() - 1);
-            self.button = Some(next(at, buttons.len()));
-        }
-        cx.notify();
-    }
-
     fn on_key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
         let Some(layer) = self.layer(cx) else {
             return;
@@ -1167,7 +1146,9 @@ impl Guide {
             let count = self.menu_items(cx).len();
             match key {
                 "down" => self.menu = Some((row + 1) % count),
+                "tab" if !modifiers.shift => self.menu = Some((row + 1) % count),
                 "up" => self.menu = Some((row + count - 1) % count),
+                "tab" => self.menu = Some((row + count - 1) % count),
                 "enter" | "space" => {
                     let item = self.menu_items(cx)[row.min(count - 1)];
                     self.pick(item, cx);
@@ -1198,6 +1179,14 @@ impl Guide {
             (Layer::Tour(_) | Layer::Pointer(_) | Layer::Shortcuts, "up") => self.scroll_text(-1.),
             (Layer::Tour(_) | Layer::Pointer(_) | Layer::Shortcuts, "down") => self.scroll_text(1.),
             (_, "enter" | "space") => self.act(buttons[focused].2, cx),
+            (_, "tab") => {
+                let count = buttons.len();
+                self.button = Some(if modifiers.shift {
+                    (focused + count - 1) % count
+                } else {
+                    (focused + 1) % count
+                });
+            }
             _ => return,
         }
         cx.stop_propagation();
@@ -1305,8 +1294,6 @@ impl Guide {
             .debug_selector(|| "guide-card".to_owned())
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
-            .on_action(cx.listener(|this, _: &kit::NextStop, _, cx| this.on_tab(false, cx)))
-            .on_action(cx.listener(|this, _: &kit::PreviousStop, _, cx| this.on_tab(true, cx)))
             .w(kit::scaled(width))
             .max_w_full()
             .max_h_full()
@@ -1634,8 +1621,6 @@ impl Guide {
             .id("guide-menu")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
-            .on_action(cx.listener(|this, _: &kit::NextStop, _, cx| this.on_tab(false, cx)))
-            .on_action(cx.listener(|this, _: &kit::PreviousStop, _, cx| this.on_tab(true, cx)))
             .w(kit::scaled(MENU_WIDTH))
             .p_1()
             .gap(kit::scaled(2.))

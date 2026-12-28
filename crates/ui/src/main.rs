@@ -20,8 +20,6 @@ mod caption_languages;
 mod channels;
 mod command_palette;
 mod costs;
-#[cfg(test)]
-mod covered_tests;
 mod dossier;
 mod dossier_media;
 mod editor;
@@ -287,7 +285,6 @@ fn main() -> anyhow::Result<()> {
             guide_screen::init(cx);
             appearance_panel::init(cx);
             command_palette::init(cx);
-            kit::init_stops(cx);
             layout::follow(&bardo, cx);
             let title = SharedString::from(bardo.text(bardo_app::Text::AppName).into_owned());
             let options = WindowOptions {

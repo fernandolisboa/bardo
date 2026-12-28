@@ -868,7 +868,6 @@ impl RunAheadPanel {
             )
             .child(kit::field_note(tr(bardo, intro), cx));
         let card = kit::overlay(cx)
-            .debug_selector(|| "run-ahead-card".into())
             .w(kit::scaled(600.))
             .max_w_full()
             .max_h_full()
@@ -897,19 +896,22 @@ impl RunAheadPanel {
                     .child(foot)
             }));
         // Over the screen, which takes no clicks while it is up.
-        let layer = div()
-            .id("run-ahead-dialog")
-            .absolute()
-            .inset_0()
-            .occlude()
-            .on_key_down(keys)
-            .p_6()
-            .flex()
-            .items_center()
-            .justify_center()
-            .bg(t.app.opacity(0.8))
-            .child(card);
-        Some(kit::dialog(layer, &self.focus))
+        Some(
+            div()
+                .id("run-ahead-dialog")
+                .absolute()
+                .inset_0()
+                .occlude()
+                .track_focus(&self.focus)
+                .on_key_down(keys)
+                .p_6()
+                .flex()
+                .items_center()
+                .justify_center()
+                .bg(t.app.opacity(0.8))
+                .child(card)
+                .into_any_element(),
+        )
     }
 
     fn form_body(&self, open: &OpenForm, cx: &mut Context<Self>) -> Vec<AnyElement> {

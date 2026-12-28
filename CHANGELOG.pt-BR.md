@@ -753,14 +753,6 @@ as versões anteriores estão só no `CHANGELOG.md`.
   rola em volta dele anda só o bastante para mostrá-lo inteiro, com o anel,
   em toda tela, nos painéis e no editor. Um clique nunca rola a tela, e o
   ponto até onde você rolou fica até o próximo **Tab**.
-- **O Tab fica no que você está vendo** (#931): ele não para mais no que
-  um painel lateral aberto, o de tarefas ou o do Pergunte ao Bardo cobre,
-  incluindo **Planejar de novo** e o preço dele; fica dentro de um diálogo
-  aberto até ele fechar, e então volta para o botão que o abriu; e em
-  **Detalhes** de um vídeo de origem, em Destaques, segue de **Link** para
-  **Canal** e vai até **Salvar**. O anel fecha dos quatro lados onde uma
-  borda o cortava: na barra do título, nos avisos, em **Não vistos** e ao
-  lado dos nomes de quem fala numa transcrição.
 
 ### Cenas compostas
 

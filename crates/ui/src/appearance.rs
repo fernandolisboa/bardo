@@ -693,12 +693,7 @@ pub fn show(theme: UiTheme, cx: &mut App) {
     EDITOR.set(Some(EditorTokens::new(&EditorPalette::for_theme(theme))));
     let config = Rc::new(config(theme, &resolved, look.system_font.clone()));
     // `update` re-syncs gpui-kit's token copies and refreshes every window.
-    Theme::update(cx, |gpui_theme| {
-        gpui_theme.apply_config(&config);
-        // The kit draws the ring of every stock control, so that one an
-        // edge would cut closes inside it (`kit/reach.rs`, #931).
-        gpui_theme.focus_ring = false;
-    });
+    Theme::update(cx, |gpui_theme| gpui_theme.apply_config(&config));
     let field = Theme::global(cx).input_background();
     let look = cx.global_mut::<Look>();
     look.tokens.field = field;

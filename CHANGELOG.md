@@ -722,14 +722,6 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   scrolls around it moves just enough to show it whole, with its ring, on
   every screen, in the panels and in the editor. A click never scrolls the
   screen, and where you scroll to stays until the next **Tab**.
-- **Tab stays with what you can see** (#931): it no longer stops on what
-  an open side panel, the jobs or the Ask Bardo panel covers, **Plan
-  again** and its price included; it stays inside an open dialog until the
-  dialog closes, and then goes back to the button that opened it; and in a
-  source video's **Details**, on Highlights, it goes on from **Link** to
-  **Channel** and through to **Save**. The ring is closed all round where
-  an edge used to cut it: in the title bar, in the notices, in **Unseen**
-  and beside the names of a transcript's speakers.
 
 ### Composed scenes
 
