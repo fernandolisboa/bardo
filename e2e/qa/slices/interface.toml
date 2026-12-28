@@ -1023,7 +1023,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q940.06"
-text = "With a settings file in a long folder given to the installer, the bar over the screens says the file's name in one or two lines at 640 px, and pointing at it shows the whole path. In Settings > Keys, Gemini's line says it writes text too."
+text = "With a settings file in a long folder given to the installer, the bar over the screens says the file's name and no folder, and leaves most of a 640 x 600 window to the screen, and pointing at it shows the whole path. In Settings > Keys, Gemini's line says it writes text too."
 place = "Overview, Settings"
 route = "journey"
 ticket = 533

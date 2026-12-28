@@ -4301,7 +4301,11 @@ impl ProjectsScreen {
                     Text::GenerateNarration
                 },
             ),
-            kit::lead_if(narration.is_none() || view.stale, kit::Lead::NextStep),
+            // Built even where it is not shown, so it leads only where it is.
+            kit::lead_if(
+                can_generate && (narration.is_none() || view.stale),
+                kit::Lead::NextStep,
+            ),
             view.estimate
                 .as_ref()
                 .and_then(|estimate| self.narration_price(estimate, cx)),

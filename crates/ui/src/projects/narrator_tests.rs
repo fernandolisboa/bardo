@@ -50,8 +50,9 @@ fn with_no_narrator_the_stage_leads_to_the_choice(cx: &mut TestAppContext) {
             screen.update_in(cx, without_a_narrator);
             cx.run_until_parked();
             assert_eq!(
-                kit::lead::on_screen().0,
-                Some(kit::Lead::NextStep),
+                kit::lead::on_screen(),
+                // And no button not shown asked for it first.
+                (Some(kit::Lead::NextStep), 0),
                 "{said}"
             );
             let button = cx.debug_bounds("choose-narrator").expect("the button");
