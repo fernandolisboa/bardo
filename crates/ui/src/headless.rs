@@ -67,3 +67,12 @@ pub fn showcase(folder: &std::path::Path) -> Bardo {
     bardo_e2e::seed::seed_showcase(&mut bardo, &paths).unwrap();
     bardo
 }
+
+/// The channel of [`showcase`] that has a learned style as its default.
+pub fn channel_with_a_style(bardo: &Bardo) -> bardo_app::bardo_domain::ChannelId {
+    let channels = bardo.channels().unwrap().into_iter();
+    channels
+        .map(|channel| channel.id)
+        .find(|id| bardo.default_style(*id).unwrap().default.is_some())
+        .expect("a channel with a learned style")
+}

@@ -786,6 +786,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   fechado abre também pela linha de valores embaixo do nome; uma cor de
   grafismo inválida aparece na tela junto com a linha que diz isso; e o
   tour ilumina os temas e a estética quando fala deles.
+- **O que você digita logo depois de Novo vai para o nome** (#947): *Novo
+  personagem*, *Novo lugar*, *Novo objeto*, *Novo narrador* e *Novo
+  produto* põem o teclado ali, como *Novo canal* já fazia. A janela de
+  configurações do vídeo dá menos trabalho para montar, e a lista de
+  visuais do Mundo diz que está vazia no idioma da interface.
 - **Uma tela vazia diz o que vai nela e traz o botão para isso**
   (#869): num projeto sem canal, Visão geral, Pesquisa, Temas, Vídeos e
   Desempenho eram uma frase cinza. Agora têm um ícone, o que vai ali,

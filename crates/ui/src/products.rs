@@ -640,6 +640,14 @@ impl ProductsScreen {
         self.dialog = None;
     }
 
+    /// The form of a new product, its name ready to type: what the header's
+    /// *New* opens.
+    fn begin_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.start_new(window, cx);
+        self.form_scroll.set_offset(Default::default());
+        self.name.update(cx, |name, cx| name.focus(window, cx));
+    }
+
     fn start_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.editing = None;
         // A product has a sheet only once it is saved.
@@ -2278,7 +2286,7 @@ impl Render for ProductsScreen {
                     self.editing.is_some() && !self.changed(cx),
                     kit::Lead::Create,
                 ),
-                cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
+                cx.listener(|this, _: &ClickEvent, window, cx| this.begin_new(window, cx)),
             )
             .anchor(TourAnchor::Control(Control::NewProduct)),
         );

@@ -213,6 +213,19 @@ impl StyleUsePanel {
         cx.notify();
     }
 
+    /// What *Change* does.
+    fn change(&mut self, cx: &mut Context<Self>) {
+        self.open = true;
+        self.notice = None;
+        cx.notify();
+    }
+
+    #[cfg(test)]
+    pub fn open_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.change(cx);
+        assert!(self.in_effect().is_some(), "no style to show");
+    }
+
     /// Whether a choice was made and not saved.
     pub fn dirty(&self) -> bool {
         self.draft != self.saved
@@ -685,14 +698,12 @@ impl StyleUsePanel {
                 )
                 .child(label(Text::LearnedStyleRenderLine))
                 .child(
-                    kit::well(cx)
-                        .text_caption()
+                    kit::gauged(kit::well(cx).w_full().text_caption())
                         .child(SharedString::from(style.text.render_line().to_owned())),
                 )
                 .when(!words.is_empty(), |column| {
                     column.child(label(Text::StyleUseFramingNotes)).child(
-                        kit::well(cx)
-                            .text_caption()
+                        kit::gauged(kit::well(cx).w_full().text_caption())
                             .child(SharedString::from(words.to_owned())),
                     )
                 })
@@ -708,8 +719,7 @@ impl StyleUsePanel {
                         .child(tr(bardo, Text::StyleUseSectionWhere(section))),
                 )
                 .child(
-                    kit::well(cx)
-                        .text_caption()
+                    kit::gauged(kit::well(cx).w_full().text_caption())
                         .child(SharedString::from(words.to_owned())),
                 )
                 .into_any_element()
@@ -1243,13 +1253,7 @@ impl Render for StyleUsePanel {
                                 tr(bardo, Text::StyleUseChange),
                                 kit::Rank::Secondary,
                             )
-                            .on_click(cx.listener(
-                                |this, _: &ClickEvent, _, cx| {
-                                    this.open = true;
-                                    this.notice = None;
-                                    cx.notify();
-                                },
-                            )),
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.change(cx))),
                         ),
                 )
                 .children(notice)
