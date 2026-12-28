@@ -159,6 +159,8 @@ struct Going {
     focus: FocusHandle,
     /// Where on the wave the pointer holds it, from 0 to 1.
     held: Option<f32>,
+    /// The pointer's last first press was on a mark.
+    on_mark: bool,
     /// Where the wave was drawn.
     place: Rc<Cell<Bounds<Pixels>>>,
 }
@@ -250,6 +252,7 @@ impl RenderOnce for Player {
         let state = window.use_keyed_state(self.id.clone(), cx, |_, cx| Going {
             focus: cx.focus_handle().tab_index(0).tab_stop(true),
             held: None,
+            on_mark: false,
             place: Rc::default(),
         });
         let (focus, held, place) = {
@@ -290,7 +293,7 @@ impl RenderOnce for Player {
             .on_click(move |_, window, cx| toggle(window, cx))
         };
 
-        let (pressed, dragged) = (state.clone(), state);
+        let (pressed, dragged, marked) = (state.clone(), state.clone(), state);
         let go = Rc::clone(&on_act);
         // The pointer is followed wherever it goes until it lets go.
         let following = canvas(
@@ -378,6 +381,12 @@ impl RenderOnce for Player {
                     return;
                 }
                 pressed.update(cx, |going, cx| {
+                    // The second of a double click on a mark, whose page
+                    // moved the wave under the pointer.
+                    if event.click_count > 1 && going.on_mark {
+                        return;
+                    }
+                    going.on_mark = false;
                     going.held = Some(going.along(event.position.x));
                     cx.notify();
                 });
@@ -428,6 +437,7 @@ impl RenderOnce for Player {
                         false => t.text2,
                     };
                     let number = mark.number;
+                    let marked = marked.clone();
                     // Its note has a button that does the same, so Tab
                     // does not stop at every mark.
                     div()
@@ -449,6 +459,9 @@ impl RenderOnce for Player {
                         // Picked, its note says it, wherever the page went
                         // under the pointer.
                         .when(!mark.picked, |it| it.tooltip(tip(mark.says)))
+                        .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                            marked.update(cx, |going, _| going.on_mark = true);
+                        })
                         .on_click(move |_, window, cx| pick(window, cx))
                         .child(
                             div()
@@ -494,7 +507,7 @@ impl RenderOnce for Player {
 pub(crate) mod tests {
     use std::cell::RefCell;
 
-    use gpui_kit::{Context, Modifiers, Render, TestAppContext, VisualTestContext};
+    use gpui_kit::{Context, Modifiers, Point, Render, TestAppContext, VisualTestContext};
 
     use super::*;
 
@@ -571,18 +584,10 @@ pub(crate) mod tests {
         asked.take()
     }
 
-    #[gpui_kit::test]
-    fn a_click_and_a_drag_go_along_the_wave(cx: &mut TestAppContext) {
-        let (acts, cx) = sheet(cx);
-        let wave = cx.debug_bounds("player-wave").unwrap();
-        let at = |share: f32| point(wave.left() + wave.size.width * share, wave.center().y);
-        let none = Modifiers::default();
-        cx.simulate_click(at(0.5), none);
-        assert_eq!(asked(&acts), [PlayerAct::Go(LENGTH / 2)]);
-
-        // A tap lets go before another frame is drawn.
+    /// The pointer's `click_count`th press in a row at `position`, let go
+    /// before another frame is drawn.
+    fn tap(position: Point<Pixels>, click_count: usize, cx: &mut VisualTestContext) {
         cx.update(|window, cx| {
-            let (position, click_count) = (at(0.25), 1);
             let button = MouseButton::Left;
             window.dispatch_event(
                 gpui_kit::PlatformInput::MouseDown(MouseDownEvent {
@@ -603,6 +608,37 @@ pub(crate) mod tests {
                 cx,
             );
         });
+        cx.run_until_parked();
+    }
+
+    #[gpui_kit::test]
+    fn a_double_click_on_a_mark_is_none_on_the_wave(cx: &mut TestAppContext) {
+        let (acts, cx) = sheet(cx);
+        let mark = cx.debug_bounds("player-mark-3").unwrap().center();
+        let wave = cx.debug_bounds("player-wave").unwrap().center();
+        let there = PlayerAct::Go(LENGTH / 2);
+        tap(mark, 1, cx);
+        assert_eq!(asked(&acts), [PlayerAct::Mark(3)]);
+        // The page moved, and the wave is under the pointer.
+        tap(wave, 2, cx);
+        assert!(acts.borrow().is_empty());
+        // Clicks in a row that began on the wave all count.
+        tap(wave, 1, cx);
+        tap(wave, 2, cx);
+        assert_eq!(asked(&acts), [there, there]);
+    }
+
+    #[gpui_kit::test]
+    fn a_click_and_a_drag_go_along_the_wave(cx: &mut TestAppContext) {
+        let (acts, cx) = sheet(cx);
+        let wave = cx.debug_bounds("player-wave").unwrap();
+        let at = |share: f32| point(wave.left() + wave.size.width * share, wave.center().y);
+        let none = Modifiers::default();
+        cx.simulate_click(at(0.5), none);
+        assert_eq!(asked(&acts), [PlayerAct::Go(LENGTH / 2)]);
+
+        // A tap lets go before another frame is drawn.
+        tap(at(0.25), 1, cx);
         assert_eq!(asked(&acts), [PlayerAct::Go(LENGTH / 4)]);
 
         // A drag goes there once, where it ends, and past an end is the end.

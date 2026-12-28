@@ -17,6 +17,9 @@ use crate::appearance::look;
 
 /// The room round it at the top of the view, and to what is under it.
 const AROUND: f32 = 8.;
+/// How far its ground goes past its sides, for the shadow of a card and the
+/// ring of a control that go by under it. The page has that room.
+const SIDES: f32 = 16.;
 /// It takes no more than this part of the view: in a lower one it goes by
 /// as the rest does.
 const AT_MOST: f32 = 1. / 3.;
@@ -113,7 +116,7 @@ impl Element for Stuck {
     ) -> Option<Bounds<Pixels>> {
         let head = window.layout_bounds(*head);
         let view = self.scroll.bounds();
-        let around = scaled_px(AROUND);
+        let (around, sides) = (scaled_px(AROUND), scaled_px(SIDES));
         let cover = head.size.height + around * 2.;
         let fits = cover <= view.size.height * AT_MOST;
 
@@ -126,8 +129,8 @@ impl Element for Stuck {
             .max(fixed(0.));
         let ground = (fits && down > fixed(0.)).then(|| {
             let ground = Bounds::from_corners(
-                point(bounds.left(), head.top() + down - around),
-                point(bounds.right(), head.bottom() + down + around),
+                point(bounds.left() - sides, head.top() + down - around),
+                point(bounds.right() + sides, head.bottom() + down + around),
             );
             // What goes by under it takes no click; the wheel still
             // scrolls the page.
@@ -156,8 +159,13 @@ impl Element for Stuck {
             let t = look(cx).tokens;
             let mut quad = |at: Bounds<Pixels>, ink: Hsla| window.paint_quad(fill(at, ink));
             quad(ground, t.app);
-            let edge = point(ground.left(), ground.bottom() - t.border_width);
-            quad(Bounds::from_corners(edge, ground.bottom_right()), t.border);
+            let sides = scaled_px(SIDES);
+            let (left, right) = (ground.left() + sides, ground.right() - sides);
+            let edge = Bounds::from_corners(
+                point(left, ground.bottom() - t.border_width),
+                point(right, ground.bottom()),
+            );
+            quad(edge, t.border);
         }
         self.head.paint(window, cx);
     }
