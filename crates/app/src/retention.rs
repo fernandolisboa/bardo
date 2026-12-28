@@ -327,10 +327,12 @@ mod tests {
             posted_at: noon,
             ..s.publication.clone()
         };
+        // A video has one post on each network.
         let again = Publication {
             id: PublicationId::new(),
+            network: Network::X,
             posted_at: noon + Duration::from_secs(3_600),
-            link: Some(PostLink::parse(Network::YouTube, "https://youtu.be/aaaaaaaaaaa").unwrap()),
+            link: Some(PostLink::parse(Network::X, "https://x.com/bardo/status/12345").unwrap()),
             ..first.clone()
         };
         s.h.db.save_publication(&first).unwrap();
