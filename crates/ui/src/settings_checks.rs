@@ -5,8 +5,8 @@
 
 use bardo_app::bardo_domain::{ExcerptLimit, VideoFormat};
 use bardo_app::{AppError, Bardo, Control, Text, TourAnchor};
-use gpui_kit::component::h_flex;
 use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Entity, SharedString, Subscription, Window, div};
 
@@ -14,8 +14,7 @@ use super::SettingsScreen;
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::layout;
-use crate::parts::{FieldHint, Form, FormField, FormGroup};
+use crate::parts::{FieldHint, FormField, FormGroup};
 use crate::shell::tr;
 
 /// A number a check compares a video with.
@@ -307,16 +306,11 @@ impl SettingsScreen {
         ];
         // Said once, for every number under it.
         let rules = kit::notice(Tone::Neutral, tr(bardo, Text::SettingsChecksNote), cx);
-        kit::form(
-            Form {
-                heading: None,
-                notices: vec![rules.into_any_element()],
-                groups,
-            },
-            layout::page_form_columns(cx),
-            Some(&self.scroll),
-            cx,
-        )
-        .into_any_element()
+        v_flex()
+            .w_full()
+            .gap_4()
+            .child(rules)
+            .child(self.tab_form_split(groups, 2, cx))
+            .into_any_element()
     }
 }

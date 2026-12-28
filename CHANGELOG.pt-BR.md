@@ -767,6 +767,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   isso desde o início.
 - A linha embaixo do **Tipo** de um produto fala do tipo escolhido; ela
   falava de ideias qualquer que fosse o tipo (#871).
+- **Uma janela larga é aproveitada** (#901): a partir de 1600 px de
+  largura, Vídeos, a Visão geral, a lista do Mundo, os cortes de um vídeo
+  e Custos enchem a janela com cartões e tabelas, em vez de deixar a
+  metade direita vazia. Um personagem, um produto, um canal, um narrador e
+  a maioria dos lugares das Configurações põem os campos em duas colunas.
+  Um roteiro e o guia mantêm a largura em que se lê melhor, no meio. Uma
+  janela menor continua como era.
+- **Vídeos começa um vídeo e deixa os publicados à parte** (#901):
+  **Novo vídeo** abre Ideias, uma escolha acima da lista mostra os vídeos
+  de um só canal quando há mais de um, e o que está publicado tem uma
+  lista própria, com a imagem, o dia em que foi ao ar e as visualizações.
 - **A digitação acompanha você em todo formulário** (#944): em Canais, em
   Mundo e em **Configurações › Aparência**, as letras e os atalhos
   esperavam numa fila atrás de uma tela lenta para montar. Nada mudou no

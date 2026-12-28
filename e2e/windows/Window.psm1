@@ -16,6 +16,23 @@ public static class BardoWindowWin32 {
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct DEVMODE {
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+        public ushort dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra;
+        public uint dmFields;
+        public int dmPositionX, dmPositionY;
+        public uint dmDisplayOrientation, dmDisplayFixedOutput;
+        public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+        public ushort dmLogPixels;
+        public uint dmBitsPerPel;
+        public int dmPelsWidth, dmPelsHeight;
+        public uint dmDisplayFlags, dmDisplayFrequency, dmICMMethod, dmICMIntent, dmMediaType;
+        public uint dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "EnumDisplaySettingsW", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettings(string device, int mode, ref DEVMODE found);
+    [DllImport("user32.dll", EntryPoint = "ChangeDisplaySettingsW", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettings(ref DEVMODE mode, uint flags);
     [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc callback, IntPtr lParam);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
@@ -29,6 +46,8 @@ public static class BardoWindowWin32 {
 
     const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_SHOWWINDOW = 0x0040;
     const uint WM_GETICON = 0x007F;
+    const uint DM_PELSWIDTH = 0x80000, DM_PELSHEIGHT = 0x100000;
+    const int ENUM_CURRENT_SETTINGS = -1;
     static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
 
     // The process's visible top-level window with a title, or zero.
@@ -64,6 +83,21 @@ public static class BardoWindowWin32 {
     // Above every other window, its corner at the screen's.
     public static void Front(IntPtr hwnd) {
         SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_SHOWWINDOW);
+    }
+
+    // The screen's size, asked to be `width` x `height` first: a hosted
+    // runner starts at 1024 x 768. What it has after, as it answers.
+    public static int[] Screen(int width, int height) {
+        var mode = new DEVMODE { dmSize = (ushort)Marshal.SizeOf(typeof(DEVMODE)) };
+        EnumDisplaySettings(null, ENUM_CURRENT_SETTINGS, ref mode);
+        if (mode.dmPelsWidth < width || mode.dmPelsHeight < height) {
+            mode.dmPelsWidth = width;
+            mode.dmPelsHeight = height;
+            mode.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT;
+            ChangeDisplaySettings(ref mode, 0);
+            EnumDisplaySettings(null, ENUM_CURRENT_SETTINGS, ref mode);
+        }
+        return new[] { mode.dmPelsWidth, mode.dmPelsHeight };
     }
 
     // Asks for an outer size, as dragging the window's edge does.

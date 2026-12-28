@@ -30,8 +30,8 @@ use crate::kit::{self, TextRoles as _, Tone};
 use crate::layout;
 use crate::miniatures::MiniatureLoader;
 use crate::parts::{
-    Action, EmptyState, Fact, FeaturedVideo, Header, Miniature, OnClick, ScreenParts, StageLine,
-    StepRow, VideoTable, VideoTile,
+    Action, EmptyState, Fact, FeaturedVideo, Header, Miniature, OnClick, PageRoom, ScreenParts,
+    StageLine, StepRow, VideoTable, VideoTile,
 };
 use crate::runs_ahead::RunsMoved;
 use crate::shell::tr;
@@ -1145,6 +1145,10 @@ impl Render for OverviewScreen {
         parts.notices.extend(skip_failed);
         parts.notices.extend(run_error);
         parts.content = content;
+        // The videos and the project beside them, not a page to read.
+        if !aside.is_empty() {
+            parts.room = PageRoom::Filled;
+        }
         parts.aside = aside;
         layout::screen(parts, cx)
     }

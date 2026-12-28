@@ -28,7 +28,7 @@ impl SettingsScreen {
         crate::browsers::test_once(&self.bardo, cx);
         let found = self.browsers_group(cx);
         let choice = self.browser_choice_group(cx);
-        self.tab_form(vec![found, choice], cx)
+        self.tab_form_split(vec![found, choice], 1, cx)
     }
 
     /// The browsers of this computer, each with what its test said.

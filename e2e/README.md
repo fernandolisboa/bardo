@@ -97,7 +97,9 @@ the editor, the Guide) in every interface style and both languages at
 the gallery), the ten themes on four busy places and on the scenes in each
 view, every place again at 640 × 600, and the interface sizes of 90 and 125%:
 every place in the first style, the Overview and Scenes in the others, and
-those two at 125% in 800 × 700, the smallest window that shows it (a shot's
+those two at 125% in 800 × 700, the smallest window that shows it, and the
+places of `LARGE_PLACES` in a window from 1600 px, 1880 × 1000, for which the
+look job asks the runner for a screen of 1920 × 1080 (a shot's
 name ends in `-size-<percent>`, and its window is judged by its measure over
 the size). The plan is built style by style
 (`Shot::plan_of`), and each look job walks one style's. It sets the interface style, the scenes view, theme and language as

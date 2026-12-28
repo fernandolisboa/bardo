@@ -5,12 +5,13 @@
 //! The next step is derived from the stages ([`project_stages`]) and the
 //! video's publications, in one function, [`next_step`].
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::time::SystemTime;
 
 pub use bardo_domain::StepKind;
 use bardo_domain::{
-    Channel, ChannelId, Money, Publication, ThemeStatus, UploadStatus, VideoFormat, VideoProjectId,
+    Channel, ChannelId, MetricsSnapshot, Money, Publication, PublicationId, ThemeStatus,
+    UploadStatus, VideoFormat, VideoProjectId, latest_of_each,
 };
 
 use crate::{
@@ -117,6 +118,12 @@ impl Posts {
             }
         }
         posts
+    }
+
+    /// Whether the video is posted and nothing of it is still on its way:
+    /// what [`next_step`] calls finished, known without its stages.
+    pub fn finished(&self) -> bool {
+        self.posted && !self.sending && self.waiting.is_none()
     }
 }
 
@@ -288,6 +295,38 @@ pub struct VideoListed {
     /// The picture that stands for it, for its miniature.
     pub picture: Option<Pictured>,
     pub created_at: SystemTime,
+    /// How its posts did, once it is posted and nothing of it is still on
+    /// its way; `None` while it is in progress.
+    pub posted: Option<VideoPosted>,
+}
+
+/// A published video in the list (#901).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VideoPosted {
+    /// When the first of its posts went up.
+    pub at: Option<SystemTime>,
+    /// The latest views of its posts, added up; `None` while no sync has
+    /// read any.
+    pub views: Option<u64>,
+}
+
+impl VideoPosted {
+    /// A video's posts with the latest numbers read of each.
+    fn of(
+        posts: Posts,
+        publications: &[Publication],
+        latest: &HashMap<PublicationId, MetricsSnapshot>,
+    ) -> Self {
+        let views = publications
+            .iter()
+            .filter_map(|post| latest.get(&post.id))
+            .map(|snapshot| snapshot.views)
+            .reduce(u64::saturating_add);
+        Self {
+            at: posts.since,
+            views,
+        }
+    }
 }
 
 /// Where a listed video stands ([`Bardo::video_progress`]): read per
@@ -642,13 +681,16 @@ impl Bardo {
     /// The video list (#400): every video of the open project over all
     /// its channels, or the loose videos with no project open, newest
     /// first; the archived ones alone when `archived`. Each carries the
-    /// path of its picture and nothing read from a picture's file. No
+    /// path of its picture and nothing read from a picture's file, and
+    /// whether it is published, with its views. No
     /// stage is read here (those are the costly part, see
     /// [`Bardo::video_progress`]), so a long list shows at once.
     pub fn video_list(&self, archived: bool) -> Result<Vec<VideoListed>, AppError> {
         let put_away = self.archived_videos();
         let mut listed = Vec::new();
-        let mut add = |video: bardo_domain::VideoProject, channel: Option<&Channel>| {
+        let mut add = |video: bardo_domain::VideoProject,
+                       channel: Option<&Channel>,
+                       posted: Option<VideoPosted>| {
             if put_away.contains(&video.id) != archived {
                 return Ok::<_, AppError>(());
             }
@@ -672,22 +714,66 @@ impl Bardo {
                 is_concept: self.is_concept_project(&video),
                 picture: self.video_picture(video.id),
                 created_at: video.created_at,
+                posted,
             });
             Ok(())
         };
         if self.loose_open() {
             for video in self.loose_videos()? {
-                add(video, None)?;
+                let publications = self.publications.publications(video.id)?;
+                let posts = Posts::of(&publications);
+                let posted = posts.finished().then(|| {
+                    // A loose video has no channel to read them all from.
+                    let snapshots: Vec<_> = publications
+                        .iter()
+                        .filter_map(|post| self.publications.snapshots(post.id).ok())
+                        .flatten()
+                        .collect();
+                    VideoPosted::of(posts, &publications, &latest_of_each(&snapshots))
+                });
+                add(video, None, posted)?;
             }
         } else {
             for channel in self.channels()? {
+                let mut posts: HashMap<VideoProjectId, Vec<Publication>> = HashMap::new();
+                for post in self.publications.channel_publications(channel.id)? {
+                    posts.entry(post.project).or_default().push(post);
+                }
+                let latest = if posts.values().any(|posts| Posts::of(posts).finished()) {
+                    latest_of_each(&self.publications.channel_snapshots(channel.id)?)
+                } else {
+                    HashMap::new()
+                };
                 for video in self.themes.projects(channel.id)? {
-                    add(video, Some(&channel))?;
+                    let posted = posts.get(&video.id).and_then(|publications| {
+                        let posts = Posts::of(publications);
+                        posts
+                            .finished()
+                            .then(|| VideoPosted::of(posts, publications, &latest))
+                    });
+                    add(video, Some(&channel), posted)?;
                 }
             }
         }
         listed.sort_by_key(|video| std::cmp::Reverse(video.created_at));
         Ok(listed)
+    }
+
+    /// When a published video went up and the views it has, as its card
+    /// says them: "October 4, 2026", "48K views".
+    pub fn posted_facts(&self, posted: VideoPosted) -> Vec<String> {
+        let day = posted.at.map(|at| {
+            self.catalog
+                .date_here(&bardo_domain::local_time(at, &self.zone))
+        });
+        let views = posted.views.map(|views| match views {
+            1 => self.text(Text::VideoListViewsOne).into_owned(),
+            _ => self.text_with(
+                Text::VideoListViews,
+                &[("views", &self.compact_count(views))],
+            ),
+        });
+        day.into_iter().chain(views).collect()
     }
 
     /// Where `video` stands, for its row of the video list: its stages,
@@ -1297,6 +1383,16 @@ mod tests {
             NextStep::Finished
         );
         assert!(!NextStep::Finished.in_progress());
+        // What the list of videos asks without reading the stages (#901).
+        let another_on_its_way = Posts {
+            posted: true,
+            ..sending
+        };
+        for posts in [waiting, sending, posted, another_on_its_way] {
+            let next = next_step(&stages, posts, &StepEstimates::default());
+            assert_eq!(posts.finished(), next == NextStep::Finished, "{posts:?}");
+        }
+        assert!(posted.finished() && !Posts::default().finished());
     }
 
     /// Issue #640: a video's posts say when the first of them went up;

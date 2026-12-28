@@ -73,6 +73,12 @@ fn one_left_edge(style: UiStyle, cx: &mut TestAppContext) {
                 );
                 continue;
             };
+            // What is read stands in the middle of a window of the largest
+            // class (#901).
+            if matches!(page, GuidePlace::Stage(_)) && width == WIDTHS[3] {
+                assert!(left("screen-start") < Some(content), "{said}");
+                continue;
+            }
             assert_eq!(left("screen-start"), Some(content), "the header of {said}");
             for tabs in ["place-tabs-0", "section-tabs-0"] {
                 let start: Option<Pixels> = left(tabs);

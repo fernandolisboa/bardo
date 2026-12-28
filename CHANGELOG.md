@@ -736,6 +736,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   start.
 - The line under a product's **Kind** is about the kind picked; it spoke
   of ideas whatever the kind (#871).
+- **A wide window is used** (#901): from 1600 px wide, Videos, the
+  Overview, World's list, the highlights of a video and Costs fill the
+  window with cards and tables, in place of leaving its right half empty.
+  A character, a product, a channel, a narrator and most places of
+  Settings put their fields in two columns. A script and the guide keep
+  the width they read best at, in the middle. A smaller window stays as
+  it was.
+- **Videos starts a video and keeps the published ones apart** (#901):
+  **New video** opens Ideas, a choice over the list shows one channel's
+  videos when there are more, and what is published has a list of its
+  own, with the picture, the day it went up and its views.
 - **Typing keeps up in every form** (#944): in Channels, World and
   **Settings › Appearance** the letters and shortcuts waited in line
   behind a screen that was slow to lay out. Nothing looks different.

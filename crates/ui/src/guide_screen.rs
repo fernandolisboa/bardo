@@ -46,7 +46,7 @@ use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::layout;
 use crate::parts::{
-    Collection, CollectionKeys, CollectionKind, Header, OnClick, ScreenParts, Tile,
+    Collection, CollectionKeys, CollectionKind, Header, OnClick, PageRoom, ScreenParts, Tile,
 };
 use crate::shell::tr;
 use crate::spend::budget_question;
@@ -2311,6 +2311,7 @@ impl Render for GuideScreen {
             }
         };
         parts.notices = self.notices(cx);
+        parts.room = PageRoom::Read;
         parts.collection = Some(self.collection(&page, cx));
         parts.scroll = Some(self.scroll.clone());
         layout::screen(parts, cx)

@@ -145,7 +145,7 @@ impl SettingsScreen {
         let plans = FormGroup::new(tr(bardo, Text::PlansTitle))
             .more(guide::more(bardo, guide::refs::KEYS_PLANS))
             .body(v_flex().min_w_0().children(plans));
-        self.tab_form(vec![kept, plans], cx)
+        self.tab_form_split(vec![kept, plans], 1, cx)
     }
 
     /// The row that is open: the one a tour or a pointer needs, else the

@@ -50,7 +50,7 @@ use crate::appearance_choices;
 use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
-use crate::parts::{FieldHint, Form, FormField, FormGroup, ScreenParts};
+use crate::parts::{FieldHint, Form, FormField, FormGroup, PageRoom, ScreenParts};
 use crate::shell::tr;
 use crate::{guide, layout};
 
@@ -1658,7 +1658,9 @@ impl SettingsScreen {
         // menu; the tour lights the title.
         let kept = FormGroup::new(tr(bardo, Text::AppCredentialsTitle))
             .head_anchor(TourAnchor::Control(Control::CredentialsWhy));
-        self.tab_form(std::iter::once(kept).chain(apps).collect(), cx)
+        // Half of the networks in each column, the first under the title.
+        let second = 1 + apps.len().div_ceil(2);
+        self.tab_form_split(std::iter::once(kept).chain(apps).collect(), second, cx)
     }
 
     /// A provider's key as a field of the form: the provider's name with
@@ -3389,7 +3391,7 @@ impl SettingsScreen {
         if !openai.is_empty() {
             routes = routes.fields(openai);
         }
-        self.tab_form(vec![writing, research, pictures, recordings, routes], cx)
+        self.tab_form_split(vec![writing, research, pictures, recordings, routes], 3, cx)
     }
 
     /// A tab as a form (#551): its groups, in the columns the page has
@@ -3406,6 +3408,12 @@ impl SettingsScreen {
             cx,
         )
         .into_any_element()
+    }
+
+    /// A tab as a form whose groups from `second` on go in a second column
+    /// where the window has room for two (#901). One of [`splits`].
+    fn tab_form_split(&self, groups: Vec<FormGroup>, second: usize, cx: &App) -> AnyElement {
+        layout::place_form(groups, second, Some(&self.scroll), cx)
     }
 
     fn render_tab(
@@ -3957,8 +3965,9 @@ impl SettingsScreen {
             .field(scenes_field)
             .field(start_field)
             .field(chat_field);
-        let form = self.tab_form(
+        let form = self.tab_form_split(
             vec![style_group, theme_group, room_group, working_group],
+            2,
             cx,
         );
         v_flex()
@@ -4403,17 +4412,20 @@ impl SettingsScreen {
         // their own, each set apart by its hairline.
         let group =
             |group: FormGroup, index: usize| kit::form_group(group, index, columns, scroll, cx);
-        v_flex()
-            .min_w_0()
-            .gap_4()
-            .child(group(version, 0))
-            .child(self.updates.clone())
-            .child(self.privacy.clone())
-            .child(group(ffmpeg, 3))
-            .child(group(notices, 4))
-            .child(group(diagnostics, 5))
-            .child(group(test_jobs, 6))
-            .into_any_element()
+        layout::place_columns(
+            vec![
+                group(version, 0),
+                self.updates.clone().into_any_element(),
+                self.privacy.clone().into_any_element(),
+            ],
+            vec![
+                layout::page_group_second(ffmpeg, 3, scroll, cx),
+                group(notices, 4),
+                group(diagnostics, 5),
+                group(test_jobs, 6),
+            ],
+            cx,
+        )
     }
 
     /// Settings › Dossier: the default research depth (#436), the
@@ -4518,7 +4530,11 @@ impl SettingsScreen {
                 )),
             )
             .anchor(TourAnchor::Control(Control::SettingsDossierSent));
-        self.tab_form(vec![research, channels, sent, leads, licences, review], cx)
+        self.tab_form_split(
+            vec![research, channels, sent, leads, licences, review],
+            3,
+            cx,
+        )
     }
 
     /// Settings › Dossier: which indexes of primary sources a research
@@ -4806,8 +4822,36 @@ pub(crate) fn outcome_tone(outcome: KeyCheckOutcome) -> Tone {
     }
 }
 
+/// Whether the place of `tab` has groups enough for two columns in a
+/// window from 1600 px (#901); the others are one group, or two of which
+/// one comes and goes.
+fn splits(tab: SettingsTab) -> bool {
+    match tab {
+        SettingsTab::Keys
+        | SettingsTab::Work
+        | SettingsTab::Networks
+        | SettingsTab::Appearance
+        | SettingsTab::Dossier
+        | SettingsTab::Checks
+        | SettingsTab::MediaBanks
+        | SettingsTab::MotionGuides
+        | SettingsTab::CustomScenes
+        | SettingsTab::Backup
+        | SettingsTab::About => true,
+        SettingsTab::Publishing
+        | SettingsTab::Language
+        | SettingsTab::Metrics
+        | SettingsTab::ThreeD
+        | SettingsTab::Storage
+        | SettingsTab::Project => false,
+    }
+}
+
 impl Render for SettingsScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // A key's step by step is read in one column.
+        let split = self.setup.is_none() && splits(self.tab);
+        layout::split_place(split, cx);
         // The list alone draws no place under it.
         let body = (!self.lists_places(cx)).then(|| match (self.tab, self.setup) {
             (tab, Some(target)) if target.tab() == tab => self.render_setup(target, cx),
@@ -4846,6 +4890,9 @@ impl Render for SettingsScreen {
             parts.collection = Some(self.places_list(cx));
         }
         parts.content = body.into_iter().collect();
+        if split {
+            parts.room = PageRoom::Split;
+        }
         parts.scroll = Some(self.scroll.clone());
         div()
             .size_full()

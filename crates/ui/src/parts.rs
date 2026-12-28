@@ -286,6 +286,8 @@ impl Fact {
 /// A screen, in parts. Every part but the header is optional.
 pub struct ScreenParts {
     pub header: Header,
+    /// What the page does with the room of a window from 1600 px (#901).
+    pub room: PageRoom,
     /// The project stages, on the projects screen.
     pub stages: Option<Stages>,
     /// What the screen warns of, as one line under the stages (under the
@@ -327,10 +329,29 @@ pub struct ScreenParts {
     pub overlay: Option<AnyElement>,
 }
 
+/// What a page with no collection does with the room of a window of the
+/// largest class (docs/spec/interface-styles.md, "Wider windows"); in any
+/// other every page is as wide as the style's measure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PageRoom {
+    /// Keeps the measure, at the screen's edge: forms, figures, an empty
+    /// place.
+    #[default]
+    Measured,
+    /// Fills the width: a collection of cards.
+    Filled,
+    /// Keeps the measure, in the middle of the screen: what is read.
+    Read,
+    /// Beside a list of places, two columns of groups, which the place
+    /// splits itself ([`crate::layout::place_columns`]).
+    Split,
+}
+
 impl ScreenParts {
     pub fn new(header: Header) -> Self {
         Self {
             header,
+            room: PageRoom::default(),
             stages: None,
             attention: Attention::default(),
             toolbar: None,
@@ -973,6 +994,9 @@ pub enum ListRoom {
     /// gives it.
     #[default]
     Column,
+    /// The same column, of items told apart by their pictures: from 1600
+    /// px it is wider and shows them as cards, two across (#901).
+    Cards,
     /// Short names, beside the place one of them opens (Settings): the
     /// column stays at its least, for the place to have the rest.
     Names,
@@ -1343,6 +1367,14 @@ pub struct Inspector {
     /// What takes the room left under all of the above and scrolls on its
     /// own (#706): a transcript too long to draw whole. Only beside a list.
     pub fill: Option<AnyElement>,
+    /// The group that starts a second column in a window from 1600 px
+    /// (#901), with the ones after it and the body under it; past the last
+    /// group, the body alone. The screen says it, so nothing moves to the
+    /// other column as the item changes. Only beside a list.
+    pub second: Option<usize>,
+    /// A collection of the item's own (a source's highlights), after
+    /// everything else: it fills the width in a window from 1600 px.
+    pub wide: Vec<AnyElement>,
     /// What the toolbar's button that opens it is called, where a narrow
     /// window lays it over the collection (#876): what the user does there.
     pub opener: Option<SharedString>,
@@ -1441,6 +1473,8 @@ impl Inspector {
             sections: Vec::new(),
             form: None,
             fill: None,
+            second: None,
+            wide: Vec::new(),
             opener: None,
         }
     }
@@ -1448,6 +1482,13 @@ impl Inspector {
     /// Names the button that opens it in a narrow window.
     pub fn opened_by(mut self, name: impl Into<SharedString>) -> Self {
         self.opener = Some(name.into());
+        self
+    }
+
+    /// Starts a second column at `group` where the window has room for two
+    /// ([`Inspector::second`]).
+    pub fn second_from(mut self, group: usize) -> Self {
+        self.second = Some(group);
         self
     }
 

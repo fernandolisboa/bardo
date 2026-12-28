@@ -37,6 +37,7 @@ use crate::guide;
 use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::layout;
 use crate::miniatures::MiniatureLoader;
 use crate::overview::OpenVideo;
 use crate::parts::{Fact, Form, FormField, FormGroup, Inspector};
@@ -47,6 +48,9 @@ use crate::spend::{budget_question, usual_price};
 const PICTURE: f32 = 44.;
 /// In a narrow window, where two highlights are to be seen at once.
 const NARROW_PICTURE: f32 = 32.;
+/// The narrowest a highlight's card is where they fill the width, in px
+/// at 100%: its picture, its words and its buttons on a line.
+const HIGHLIGHT_LEAST: f32 = 460.;
 /// What is said in a highlight shows in this many lines, and all of it
 /// when asked for, past these many letters in a wide window and in a
 /// narrow one.
@@ -899,8 +903,8 @@ impl HighlightsScreen {
             let needs = self.needs_file("choose-to-make", Text::HighlightMakeNeedsFile, None, cx);
             inspector.body.push(needs.into_any_element());
         }
-        inspector.body.extend(self.results(window, cx));
-        inspector.body.extend(self.groups(window, cx));
+        inspector.wide.extend(self.results(window, cx));
+        inspector.wide.extend(self.groups(window, cx));
         inspector.pinned = match self.results_foot(window, cx) {
             Some(foot) => Some(foot),
             None => self.player_foot(window, cx),
@@ -1408,6 +1412,9 @@ impl HighlightsScreen {
         if view.highlights.is_empty() {
             return None;
         }
+        // From 1600 px they are cards that share the width of their row,
+        // and the open one takes a row for itself (#901).
+        let cards = layout::record_cards(HIGHLIGHT_LEAST, cx);
         let groups = [
             (HighlightState::Suggested, Text::HighlightSuggested),
             (HighlightState::Kept, Text::HighlightKept),
@@ -1455,9 +1462,35 @@ impl HighlightsScreen {
                 .enumerate()
                 .filter(|(_, highlight)| highlight.state == state)
                 .filter(|_| !folds || self.finding.discarded)
-                .map(|(ix, highlight)| self.highlight_row(ix, highlight, is_narrow(window), cx))
+                .map(|(ix, highlight)| {
+                    let row = self.highlight_row(ix, highlight, is_narrow(window), cx);
+                    if cards.is_none() {
+                        return row.into_any_element();
+                    }
+                    if self.finding.opened_id() == Some(highlight.id) {
+                        // Its details are a card already, and are read.
+                        return div()
+                            .col_span_full()
+                            .max_w(kit::scaled(layout::page_measure(cx)))
+                            .child(row)
+                            .into_any_element();
+                    }
+                    kit::card(cx).p_2().child(row).into_any_element()
+                })
                 .collect();
-            Some(v_flex().gap_1().child(heading).children(rows))
+            let group = v_flex().w_full().gap_1().child(heading);
+            Some(match cards {
+                Some(columns) if !rows.is_empty() => group.child(
+                    div()
+                        .grid()
+                        .w_full()
+                        .grid_cols(columns)
+                        .gap_3()
+                        .pt_1()
+                        .children(rows),
+                ),
+                _ => group.children(rows),
+            })
         })
         .collect::<Vec<_>>();
         Some(

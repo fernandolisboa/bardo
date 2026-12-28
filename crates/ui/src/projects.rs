@@ -55,7 +55,8 @@ use crate::icons::{self, Lucide};
 use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::parts::{
-    Action, EmptyState, Fact, Header, More, MoreItem, Notice, OnClick, ScreenParts, Stages,
+    Action, EmptyState, Fact, Header, More, MoreItem, Notice, OnClick, PageRoom, ScreenParts,
+    Stages,
 };
 use crate::product_cutout::CutoutPanel;
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
@@ -240,6 +241,14 @@ impl EventEmitter<OpenEditor> for ProjectsScreen {}
 pub struct OpenSource(pub SourceVideoId);
 
 impl EventEmitter<OpenSource> for ProjectsScreen {}
+
+/// *New video* over the list (#901): the shell shows Ideas, where a video
+/// starts, on the channel picked over the list when there is one.
+pub struct StartVideo {
+    pub channel: Option<ChannelId>,
+}
+
+impl EventEmitter<StartVideo> for ProjectsScreen {}
 impl EventEmitter<crate::batches::BatchesMoved> for ProjectsScreen {}
 
 /// Asks the window to show a global product's *Ad angles* tab, picked in
@@ -4966,6 +4975,9 @@ impl Render for ProjectsScreen {
                 tr(bardo, Text::LooseExportOnly),
             ));
         }
+        // A stage that is a page holds what is read: it keeps its measure,
+        // in the middle of a wide screen (#901).
+        parts.room = PageRoom::Read;
         match current {
             Stage::Dossier => {
                 parts.content = vec![self.dossier.clone().into_any_element()];
