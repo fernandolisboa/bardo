@@ -2422,7 +2422,7 @@ impl ChannelsScreen {
     /// The channel's default style (#383), in a card of its own with its
     /// own Save; a channel not created yet says to create it first.
     fn render_default_style(&self, cx: &mut Context<Self>) -> AnyElement {
-        let card = kit::card(cx).p_4().gap_2();
+        let card = kit::card(cx).w_full().p_4().gap_2();
         if self.editing.is_some() {
             return card.child(self.default_style.clone()).into_any_element();
         }

@@ -27,6 +27,7 @@ pub fn form(form: Form, columns: usize, scroll: Option<&ScrollHandle>, cx: &App)
         groups,
     } = form;
     v_flex()
+        .w_full()
         .min_w_0()
         .gap_4()
         .children(heading.map(|heading| form_heading(heading, scroll, cx)))
@@ -60,10 +61,12 @@ pub fn form_heading(heading: FormHeading, scroll: Option<&ScrollHandle>, cx: &Ap
         }
     });
     v_flex()
+        .w_full()
         .min_w_0()
         .gap_1()
         .child(
             h_flex()
+                .w_full()
                 .min_w_0()
                 .gap_2()
                 .items_center()
@@ -131,6 +134,7 @@ pub fn form_group(
     let name_line = named.then(|| {
         // A long state beside the name goes under it.
         h_flex()
+            .w_full()
             .min_w_0()
             .flex_wrap()
             .gap_1()
@@ -165,6 +169,7 @@ pub fn form_group(
             )
         });
         h_flex()
+            .w_full()
             .min_w_0()
             .gap_4()
             .items_start()
@@ -181,6 +186,7 @@ pub fn form_group(
     let head = (name_line.is_some() || note.is_some() || head_anchor.is_some()).then(|| {
         let head = v_flex()
             .relative()
+            .w_full()
             .min_w_0()
             .gap_3()
             // The name and the values of a closed group read as one.
@@ -195,6 +201,7 @@ pub fn form_group(
     });
     let drawn = v_flex()
         .relative()
+        .w_full()
         .flex_none()
         .min_w_0()
         .gap_3()
@@ -279,6 +286,7 @@ pub fn form_field(
     let label = labeled.then(|| {
         // A long state beside the label goes under it.
         h_flex()
+            .w_full()
             .min_w_0()
             .flex_wrap()
             .gap_1()
@@ -291,6 +299,11 @@ pub fn form_field(
                     .font_semibold()
                     .text_color(t.text)
                     .child(label)
+                    .map(|label| {
+                        #[cfg(test)]
+                        let label = label.child(super::gauge::Gauge);
+                        label
+                    })
                     .when_some(tip, |label, tip| label.tooltip(super::tip(tip)))
             }))
             .children(info)
@@ -303,6 +316,7 @@ pub fn form_field(
     };
     let drawn = v_flex()
         .relative()
+        .w_full()
         .min_w_0()
         .gap_1()
         .children(label)
@@ -310,7 +324,9 @@ pub fn form_field(
         .child(control)
         .children(below)
         // Set a little apart from the field's own line.
-        .children((!after.is_empty()).then(|| v_flex().min_w_0().gap_2().pt_1().children(after)))
+        .children(
+            (!after.is_empty()).then(|| v_flex().w_full().min_w_0().gap_2().pt_1().children(after)),
+        )
         .children(sought);
     match anchor {
         Some(anchor) => drawn.tour_anchor(anchor, Side::Below, scroll),

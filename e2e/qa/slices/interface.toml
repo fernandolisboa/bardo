@@ -1012,3 +1012,17 @@ place = "Overview"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[line]]
+id = "Q944"
+title = "Typing keeps up in every form"
+issues = [944]
+built = true
+
+[[check]]
+id = "Q944.01"
+text = "In Channels, in World with a character open and in **Settings › Appearance**: ten letters typed fast in a field show as they are typed, and Ctrl+K right after opens at once, as in Narrators. In the three interface styles."
+place = "Channels, World, Narrators, Settings"
+route = "journey"
+ticket = 533
+evidence = ["screen"]

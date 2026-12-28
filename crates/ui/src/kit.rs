@@ -39,6 +39,8 @@ mod families;
 mod fitting;
 mod flow;
 mod forms;
+#[cfg(test)]
+pub(crate) mod gauge;
 mod held;
 pub mod lead;
 mod line;
@@ -427,7 +429,9 @@ fn button_label(label: SharedString) -> Div {
     // The kit's test reads the text size the label resolved to from
     // inside it: nothing outside a button reaches its label.
     #[cfg(test)]
-    let label = label.child(tests::text_probe("button.label"));
+    let label = label
+        .child(tests::text_probe("button.label"))
+        .child(gauge::Gauge);
     label
 }
 
@@ -1232,7 +1236,18 @@ pub fn field(
             h_flex()
                 .gap_1()
                 // A label that names a video takes the lines it needs.
-                .child(div().min_w_0().text_body().font_semibold().child(label))
+                .child(
+                    div()
+                        .min_w_0()
+                        .text_body()
+                        .font_semibold()
+                        .child(label)
+                        .map(|label| {
+                            #[cfg(test)]
+                            let label = label.child(gauge::Gauge);
+                            label
+                        }),
+                )
                 .children(info),
         )
         .child(control)

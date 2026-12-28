@@ -6,7 +6,7 @@ use bardo_app::bardo_domain::{ProjectDraft, ScenesForm, UiStyle};
 use gpui_kit::{TestAppContext, VisualTestContext, size};
 
 use super::*;
-use crate::form_tests::{check, press, screen};
+use crate::form_tests::{check, check_measures, press, screen};
 use crate::headless;
 
 const SAVE: &str = "save-channel";
@@ -234,4 +234,16 @@ fn with_no_project_open_nothing_typed_turns_save_on(cx: &mut TestAppContext) {
         let bar = screen.read_with(cx, |screen, cx| screen.bar(cx));
         assert_eq!(bar, SaveBar::Missing(Text::ChannelNeedsProject));
     }
+}
+
+#[gpui_kit::test]
+fn a_frame_of_a_saved_channel_measures_each_part_a_few_times(cx: &mut TestAppContext) {
+    let bardo = headless::bardo();
+    let id = channel(&bardo, "Abyss");
+    let (screen, cx) = screen(bardo, ChannelsScreen::new, cx);
+    screen.update_in(cx, |screen, window, cx| {
+        screen.reload(window, cx);
+        screen.edit(id, window, cx);
+    });
+    check_measures(cx);
 }

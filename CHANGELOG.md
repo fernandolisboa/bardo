@@ -736,6 +736,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   start.
 - The line under a product's **Kind** is about the kind picked; it spoke
   of ideas whatever the kind (#871).
+- **Typing keeps up in every form** (#944): in Channels, World and
+  **Settings › Appearance** the letters and shortcuts waited in line
+  behind a screen that was slow to lay out. Nothing looks different.
 - **An empty screen says what goes there and has the button for it**
   (#869): in a project with no channel, Overview, Research, Themes,
   Videos and Performance were one gray sentence. They now have an icon,

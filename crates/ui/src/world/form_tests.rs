@@ -5,7 +5,7 @@ use bardo_app::bardo_domain::{ProjectDraft, WorldItemFieldError};
 use gpui_kit::TestAppContext;
 
 use super::*;
-use crate::form_tests::{check, press, screen};
+use crate::form_tests::{check, check_measures, press, screen};
 use crate::headless;
 
 const SAVE: &str = "save-character";
@@ -62,4 +62,34 @@ fn save_follows_the_form(cx: &mut TestAppContext) {
     check(SAVE, bar(cx), SaveBar::Changed, false, cx);
     set("", "Short gray hair", cx);
     check(SAVE, bar(cx), nameless, false, cx);
+}
+
+#[gpui_kit::test]
+fn a_frame_of_a_saved_character_measures_each_part_a_few_times(cx: &mut TestAppContext) {
+    let bardo = headless::bardo();
+    bardo
+        .create_project(ProjectDraft {
+            name: "Deep sea".into(),
+            ..ProjectDraft::default()
+        })
+        .unwrap();
+    let make = |bardo, window: &mut Window, cx: &mut Context<WorldScreen>| {
+        let mut screen = WorldScreen::new(bardo, WorldScope::Project, window, cx);
+        screen.reload(window, cx);
+        screen.start_new(window, cx);
+        screen
+    };
+    let (screen, cx) = screen(bardo, make, cx);
+    screen.update_in(cx, |screen, window, cx| {
+        screen
+            .name
+            .update(cx, |input, cx| input.set_value("Ana", window, cx));
+        screen
+            .appearance
+            .update(cx, |input, cx| input.set_value("Gray hair", window, cx));
+        cx.notify();
+    });
+    press(SAVE, cx);
+    screen.read_with(cx, |screen, _| assert!(screen.editing.is_some()));
+    check_measures(cx);
 }
