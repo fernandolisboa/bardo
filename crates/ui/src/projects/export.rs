@@ -277,6 +277,11 @@ impl ProjectsScreen {
             return;
         }
         let (network, draft) = &stored;
+        // Another network's took the place of the one in the fields, whose
+        // account went: what is typed waits with it.
+        if (self.metadata_loaded.as_ref()).is_some_and(|(of, _)| of != network) {
+            self.put_away(|field| matches!(field, TypedText::Post(..)), cx);
+        }
         let was = self.metadata_loaded.take();
         let was = was.filter(|(of, _)| of == network).map(|(_, was)| was);
         let was = was.as_ref();
@@ -578,6 +583,9 @@ impl ProjectsScreen {
                 self.export_notice = Some(Text::MetadataSaved);
                 // The fields are refilled with what was stored.
                 self.metadata_loaded = None;
+                self.review_what_was_saved(window, cx);
+                cx.notify();
+                return;
             }
             Err(error) => {
                 self.export_error = Some(match error {

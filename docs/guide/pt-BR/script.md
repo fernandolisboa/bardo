@@ -8,7 +8,7 @@ tour: script
 
 # Roteiro
 
-O roteiro é o que o narrador vai dizer. O Claude escreve, você edita, e todas as etapas seguintes partem dele. Ele fica na etapa [Roteiro](bardo:go/videos/script) de um projeto, numa página só dele. Três abas dividem a etapa: **Roteiro**, **Música** (o prompt dela e as faixas feitas a partir dele) e **Outros idiomas**. Uma aba com algo esperando por você diz isso no nome, como **Música · para revisar**. [Mostre a etapa para mim](bardo:tour/script).
+O roteiro é o que o narrador vai dizer. O Claude escreve, você edita, e todas as etapas seguintes partem dele. Ele fica na etapa [Roteiro](bardo:go/videos/script) de um projeto, numa página só dele. Três abas dividem a etapa: **Roteiro**, **Música** (o prompt dela e as faixas feitas a partir dele) e **Outros idiomas**. Uma aba com algo esperando por você diz isso no nome, como **Música · para revisar**, ou com um ponto depois dele onde a janela é estreita demais para as palavras. [Mostre a etapa para mim](bardo:tour/script).
 
 Um ⓘ continua ao lado do que custa dinheiro (**Gerar roteiro** e escrever de novo, as checagens, o prompt da música e as faixas, **Fazer versão**) e ao lado da nova versão que aguarda, porque aceitá-la substitui o seu roteiro. O que é uma versão e o que **Versões em outros idiomas** faz são frases do menu de ajuda, atrás do **?** do cabeçalho, enquanto estão na tela; o que **Usar esta faixa** faz aparece embaixo de uma faixa que aguarda a sua resposta.
 

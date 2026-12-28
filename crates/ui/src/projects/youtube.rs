@@ -310,10 +310,15 @@ impl ProjectsScreen {
                 let saved =
                     made.and_then(|design| this.bardo.read(cx).thumbnail_composed(id, &design));
                 match saved {
-                    Ok(_) => this.thumbnail_notice = Some(Text::ThumbnailSaved),
-                    Err(error) => this.refuse_thumbnail(ThumbnailButton::Save, &error),
+                    Ok(_) => {
+                        this.thumbnail_notice = Some(Text::ThumbnailSaved);
+                        this.review_what_was_saved(window, cx);
+                    }
+                    Err(error) => {
+                        this.refuse_thumbnail(ThumbnailButton::Save, &error);
+                        this.load(window, cx);
+                    }
                 }
-                this.load(window, cx);
                 cx.notify();
             });
         }));
@@ -444,7 +449,7 @@ impl ProjectsScreen {
             }
             Err(error) => self.chapters_error = Some(error.message()),
         }
-        self.load(window, cx);
+        self.review_what_was_saved(window, cx);
         cx.notify();
     }
 

@@ -176,7 +176,21 @@ impl ProjectsScreen {
         }
     }
 
-    fn open_upload_review(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// The review shows what the user just saved of the post, with the
+    /// choices made on it. One that held no longer before the save is left
+    /// as it is: confirming it says what changed.
+    pub(super) fn review_what_was_saved(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let held = match (&self.upload_draft, &self.upload_now) {
+            (Some((review, _)), Some(now)) => review == now,
+            _ => false,
+        };
+        self.load(window, cx);
+        if held && let (Some((review, _)), Some(now)) = (&mut self.upload_draft, &self.upload_now) {
+            *review = now.clone();
+        }
+    }
+
+    pub(super) fn open_upload_review(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(review) = self.upload_now.clone() {
             let choices = review.choices();
             self.upload_draft = Some((review, choices));
@@ -365,7 +379,12 @@ impl ProjectsScreen {
 
     /// Starts the upload the user reviewed. A review that no longer holds
     /// closes, so the next one shows what changed.
-    fn confirm_upload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn confirm_upload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // The budget's question asks to go on too, over edits made since.
+        if self.shown_post_unsaved(cx) {
+            cx.notify();
+            return;
+        }
         let Some((review, mut choices)) = self.upload_draft.clone() else {
             return;
         };
@@ -1314,7 +1333,8 @@ impl ProjectsScreen {
             cx,
         ));
         // The post reaches X's budget: the user confirms it goes anyway.
-        if let Some(estimate) = &self.upload_budget_ask {
+        let unsaved = self.shown_post_unsaved(cx);
+        if let Some(estimate) = self.upload_budget_ask.as_ref().filter(|_| !unsaved) {
             card = card.child(budget_question(
                 "upload-budget",
                 bardo,
@@ -1331,7 +1351,6 @@ impl ProjectsScreen {
             ));
         }
         // What goes is what is saved, and the page shows the edits (#953).
-        let unsaved = self.metadata_dirty(cx);
         card = card.children(unsaved.then(|| {
             kit::notice(Tone::Warning, tr(bardo, Text::UploadSaveFirst), cx)
                 .debug_selector(|| "upload-save-first".into())

@@ -413,7 +413,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   discard them, and the stage says so on the strip. If the saved text is
   written again meanwhile, Bardo shows both. Text whose scene, take or
   chapter is gone goes to no other: a notice keeps it to copy or discard.
-  Confirming an upload waits while the post on screen is not saved.
+  Confirming an upload waits while the post on screen is not saved. In
+  high contrast a field that takes no typing is easier to read, and in a
+  narrow window the Script stage's tabs are no longer cut.
 - **Bardo can take a video's next steps by itself** (#506): **Run
   ahead…**, in a video's header, goes through the dossier and the script
   while you do something else. You choose the last stage, whether to

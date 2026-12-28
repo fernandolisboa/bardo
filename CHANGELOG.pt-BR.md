@@ -426,7 +426,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   isso na faixa. Se o texto salvo for escrito de novo nesse meio-tempo, o
   Bardo mostra os dois. O texto cuja cena, tomada ou capítulo não existe
   mais não vai para outro: um aviso o guarda, para copiar ou descartar.
-  Confirmar um envio espera enquanto o post na tela não está salvo.
+  Confirmar um envio espera enquanto o post na tela não está salvo. No
+  alto contraste, um campo que não aceita digitação ficou mais fácil de
+  ler, e numa janela estreita as abas da etapa Roteiro não são mais
+  cortadas.
 - **O Bardo pode dar sozinho os próximos passos de um vídeo** (#506):
   **Adiantar…**, no cabeçalho do vídeo, passa pelo dossiê e pelo roteiro
   enquanto você faz outra coisa. Você escolhe a última etapa, se ele

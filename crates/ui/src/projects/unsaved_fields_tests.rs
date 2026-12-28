@@ -809,3 +809,97 @@ fn what_it_was_typed_for_is_gone(cx: &mut TestAppContext) {
         assert_eq!(e.notices(stage), left, "{field:?}");
     }
 }
+
+/// A scene that shows something else now has no prompt to edit: what was
+/// typed is said, and is in its editor again once the scene is drawn again.
+#[gpui_kit::test]
+fn a_scene_that_shows_something_else_says_what_was_typed(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    let kind = "UPDATE scene SET kind = 'KIND' WHERE position = 0
+                AND plan_id = (SELECT id FROM scene_plan WHERE project_id = ?1)";
+    let (image, motion) = (e.scene(0, SceneText::Image), e.scene(0, SceneText::Motion));
+    for (stage, field) in [(Stage::Scenes, image), (Stage::Clips, motion)] {
+        e.video(e.video, stage);
+        e.edit(field);
+        e.put(field, TYPED);
+        assert!(e.shows("scene-unsaved"), "{field:?}");
+        e.written(&kind.replace("KIND", "end_card"));
+        assert!(!e.shows("scene-unsaved"), "{field:?}");
+        let said = [format!("unsaved-{}", field.code())];
+        assert_eq!(e.notices(stage), said, "{field:?}");
+        e.written(&kind.replace("KIND", "drawn"));
+        assert_eq!(e.notices(stage), Vec::<String>::new(), "{field:?}");
+        assert!(e.shows("scene-unsaved"), "{field:?}");
+        e.click("cancel-scene-prompt-0");
+        assert!(!e.unsaved_at(stage), "{field:?}");
+    }
+
+    // Clips cannot be opened while no scene has a picture: Scenes says it.
+    e.edit(motion);
+    e.put(motion, TYPED);
+    e.written(
+        "UPDATE scene SET image_file = NULL, image_generation_id = NULL
+         WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = ?1)",
+    );
+    assert_eq!(
+        e.notices(Stage::Scenes),
+        [format!("unsaved-{}", motion.code())]
+    );
+    assert!(e.unsaved_at(Stage::Scenes) && !e.unsaved_at(Stage::Clips));
+}
+
+/// The network of the post on screen loses its account and has it back.
+#[gpui_kit::test]
+fn a_network_that_goes_and_comes_back_has_its_texts(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    e.video(e.video, Stage::Publish);
+    let title = TypedText::Post(Network::YouTube, PostText::Title);
+    e.edit(title);
+    let typed = format!("{TYPED}{}", e.holds(title).unwrap());
+    e.put(title, TYPED);
+    let network = |from: &str, to: &str| {
+        format!("UPDATE network_account SET network = '{to}' WHERE network = '{from}' AND ?1 <> ''")
+    };
+    e.written(&network("youtube", "kick"));
+    assert_eq!(e.holds(title), None);
+    assert_eq!(e.notices(Stage::Publish), ["unsaved-post:youtube:title"]);
+    // Left over, it holds nothing of the others back.
+    e.screen
+        .read_with(e.cx, |screen, cx| assert!(!screen.posts_unsaved(cx)));
+    e.written(&network("kick", "youtube"));
+    e.edit(title);
+    assert_eq!(e.holds(title), Some(typed));
+}
+
+/// The upload review takes nothing while the post has edits, whichever
+/// button asks, and shows them once saved, with the choices made on it.
+#[gpui_kit::test]
+fn the_upload_review_waits_for_the_save_and_follows_it(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    e.video(e.video, Stage::Publish);
+    let title = TypedText::Post(Network::YouTube, PostText::Title);
+    e.edit(title);
+    e.screen.update_in(e.cx, |screen, window, cx| {
+        screen.open_upload_review(window, cx);
+        assert!(screen.upload_draft.is_some());
+    });
+    e.put(title, TYPED);
+    e.screen.update_in(e.cx, |screen, window, cx| {
+        assert!(screen.shown_post_unsaved(cx));
+        screen.confirm_upload(window, cx);
+        assert!(screen.upload_draft.is_some() && screen.upload_error.is_none());
+    });
+    assert!(e.shows("upload-save-first"));
+    e.click("save-metadata");
+    e.screen.read_with(e.cx, |screen, cx| {
+        assert!(!screen.shown_post_unsaved(cx));
+        let (review, _) = screen.upload_draft.as_ref().expect("the review");
+        assert_eq!(Some(review), screen.upload_now.as_ref());
+        let post = review.post.as_ref().unwrap();
+        assert!(format!("{post:?}").contains(TYPED.trim()));
+    });
+    assert!(!e.shows("upload-save-first"));
+}

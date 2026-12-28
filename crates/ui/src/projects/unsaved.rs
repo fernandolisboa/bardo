@@ -8,8 +8,8 @@
 use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
-    BriefWord, CardLine, Network, PlacementText, PostText, SceneText, ThumbnailText, TypedText,
-    UnsavedText, VideoProjectId, lined_script,
+    BriefWord, CardLine, Network, PlacementText, PostText, Scene, SceneText, ThumbnailText,
+    TypedText, UnsavedText, VideoProjectId, lined_script,
 };
 use bardo_app::{PostLack, ScriptError, Stage, Text, scene_states};
 use gpui_kit::component::{h_flex, v_flex};
@@ -368,13 +368,62 @@ impl ProjectsScreen {
     pub(super) fn unsaved_stages(&self, cx: &App) -> Vec<Stage> {
         (self.unsaved_now(cx).into_iter())
             .filter(|(field, ..)| *field != TypedText::ScriptNote)
-            .map(|(field, ..)| stage_of(field))
+            .map(|(field, ..)| self.said_on(field))
             .collect()
+    }
+
+    /// The stage that says `field` is not saved: its own, or the one before
+    /// while its own cannot be opened.
+    fn said_on(&self, field: TypedText) -> Stage {
+        match stage_of(field) {
+            // A take's have no stage once its capture is gone.
+            Stage::Capture
+                if (self.narration.as_ref()).is_none_or(|view| view.capture.is_none()) =>
+            {
+                Stage::Narration
+            }
+            // Scenes planned again have no picture to animate yet.
+            Stage::Clips
+                if (self.scenes.as_ref())
+                    .and_then(|view| view.plan.as_ref())
+                    .is_none_or(|plan| !plan.scenes().iter().any(Scene::can_animate)) =>
+            {
+                Stage::Scenes
+            }
+            stage => stage,
+        }
+    }
+
+    /// Whether a text of the post of a network `of` picks is not saved,
+    /// shown or not: YouTube's has the thumbnail and the chapters too. One
+    /// left over is of no post.
+    fn post_unsaved(&self, of: impl Fn(Network) -> bool, cx: &App) -> bool {
+        (self.unsaved_now(cx).iter()).any(|(field, in_field, _)| {
+            let network = match field {
+                TypedText::Post(network, _) => *network,
+                TypedText::Thumbnail(_) | TypedText::Chapter(..) => Network::YouTube,
+                _ => return false,
+            };
+            of(network) && self.stands(*field, *in_field) != Some(Stands::Gone)
+        })
     }
 
     /// Whether any network's post has texts not saved, shown or not.
     pub(super) fn posts_unsaved(&self, cx: &App) -> bool {
-        (self.unsaved_now(cx).iter()).any(|(field, ..)| matches!(field, TypedText::Post(..)))
+        self.post_unsaved(|_| true, cx)
+    }
+
+    /// Whether the post on screen has texts not saved.
+    pub(super) fn shown_post_unsaved(&self, cx: &App) -> bool {
+        let view = self.export_view.as_ref();
+        (view.and_then(|view| self.shown_network(view)))
+            .is_some_and(|target| self.post_unsaved(|network| network == target.network, cx))
+    }
+
+    /// Whether the texts for the ad manager are not saved.
+    pub(super) fn placements_unsaved(&self, cx: &App) -> bool {
+        (self.unsaved_now(cx).iter())
+            .any(|(field, in_field, _)| *in_field && matches!(field, TypedText::Placement(_)))
     }
 
     /// Keeps what is typed and not saved with its video, and lets go of
@@ -533,8 +582,11 @@ impl ProjectsScreen {
                 TypedText::Chapter(..) => self.chapter_editing.is_none(),
                 _ => false,
             };
-            if free {
-                self.open_field(field, window, cx);
+            match field {
+                _ if !free => {}
+                // Its editor alone: the page stays where the user left it.
+                TypedText::Chapter(start, _) => self.edit_chapter_title(start, window, cx),
+                field => self.open_field(field, window, cx),
             }
         }
     }
@@ -559,7 +611,10 @@ impl ProjectsScreen {
                 self.show_lacking(PostLack::Chapters, window, cx);
             }
             TypedText::Thumbnail(_) => self.show_lacking(PostLack::Thumbnail, window, cx),
-            TypedText::Post(network, _) => self.pick_network(network, window, cx),
+            TypedText::Post(network, _) => {
+                self.pick_post(network, window, cx);
+                crate::layout::show_in_inspector(bardo_app::Destination::Videos, cx);
+            }
             TypedText::Card(_) => {
                 if let Some(index) = self.end_card_scene() {
                     self.pick_scene(index, cx);
@@ -589,6 +644,25 @@ impl ProjectsScreen {
     pub(super) fn opened_on_earlier(&self, field: TypedText, typed: &str, saved: &str) -> bool {
         (self.unsaved.over(field))
             .is_some_and(|over| same(field, typed, over) && !same(field, over, saved))
+    }
+
+    /// Whether scene `index`, as it is now, is one `text` is written for:
+    /// one drawn, or for its clip one that is animated.
+    fn scene_has(&self, index: usize, text: SceneText) -> bool {
+        let plan = self.scenes.as_ref().and_then(|view| view.plan.as_ref());
+        let Some(scene) = plan.and_then(|plan| plan.scene(index).ok()) else {
+            return false;
+        };
+        match scene_stage(text) {
+            Stage::Clips => scene.can_animate(),
+            _ => {
+                !(scene.shows_composed_shot()
+                    || scene.is_found()
+                    || scene.is_composed_scene()
+                    || self.shows_custom(index, scene)
+                    || self.composed_form_open(index))
+            }
+        }
     }
 
     /// The scene of the ad's end card.
@@ -622,6 +696,10 @@ impl ProjectsScreen {
             TypedText::Scene(plan, index, text) => {
                 let scenes = self.scenes.as_ref()?;
                 let ours = scenes.plan.as_ref().is_some_and(|now| now.id == plan);
+                // A scene that shows something else now has no such text.
+                if ours && !self.scene_has(index, text) {
+                    return Some(Stands::Gone);
+                }
                 if in_field {
                     let shown = self.shown_scene_index(&scene_states(scenes, scene_stage(text)));
                     return Some(match shown == Some(index) {
@@ -725,12 +803,7 @@ impl ProjectsScreen {
     /// nowhere to go.
     pub(super) fn unsaved_notices(&self, stage: Stage, cx: &Context<Self>) -> Vec<Notice> {
         let texts = self.unsaved_now(cx);
-        // A take's have no stage once its capture is gone.
-        let has_captures = (self.narration.as_ref()).is_some_and(|view| view.capture.is_some());
-        let here = |field| match stage_of(field) {
-            Stage::Capture if !has_captures => Stage::Narration == stage,
-            at => at == stage,
-        };
+        let here = |field| self.said_on(field) == stage;
         let saved = self.fields_now(cx);
         let mut away: Vec<String> = Vec::new();
         let mut notices = Vec::new();
@@ -828,6 +901,9 @@ impl ProjectsScreen {
                 cx.listener(move |this, _: &ClickEvent, window, cx| {
                     if matches!(field, TypedText::Thumbnail(_)) {
                         this.revert_thumbnail(window, cx);
+                    }
+                    if let TypedText::Scene(plan, index, text) = field {
+                        this.editing_scene.take_if(|of| *of == (plan, index, text));
                     }
                     this.settle_text(field);
                     this.keep_unsaved(cx);

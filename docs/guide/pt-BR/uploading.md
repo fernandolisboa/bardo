@@ -38,7 +38,7 @@ Edite o post de cada rede no inspetor. O do YouTube traz [três títulos](#title
 | X | nenhum | 280 caracteres | como hashtags no post |
 | Kick | 100 caracteres | nenhuma | até 10 |
 
-O YouTube também não aceita < nem > no título nem na descrição. O rodapé da conta, os [créditos](#credits) quando vão no texto e as hashtags são adicionados do jeito que a rede os recebe, e a contagem os inclui; **Como será postado**, embaixo dos campos, mostra o resultado. **Salvar** guarda suas edições e **Reverter** volta ao que estava salvo. Edições que você deixa sem salvar [ficam com a rede delas](projects.md#unsaved); **Exportar** e o botão que confirma o envio esperam você salvar ou reverter.
+O YouTube também não aceita < nem > no título nem na descrição. O rodapé da conta, os [créditos](#credits) quando vão no texto e as hashtags são adicionados do jeito que a rede os recebe, e a contagem os inclui; **Como será postado**, embaixo dos campos, mostra o resultado. **Salvar** guarda suas edições e **Reverter** volta ao que estava salvo. Edições que você deixa sem salvar [ficam com a rede delas](projects.md#unsaved); **Exportar** e o botão que confirma o envio esperam você salvar ou reverter. Os textos da miniatura e o nome de um capítulo fazem parte do post do YouTube, então edições deles também seguram os dois. Uma revisão de envio que está aberta mostra o post como você o salvou.
 
 <a id="titles"></a>
 ## Três títulos para o YouTube
