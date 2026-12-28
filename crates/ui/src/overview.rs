@@ -764,10 +764,8 @@ impl OverviewScreen {
                         .child(
                             v_flex().gap_1().child(label(Text::OverviewSpent)).child(
                                 div()
-                                    .text_display()
-                                    .font_semibold()
-                                    .font_family(cx.theme().mono_font_family.clone())
-                                    .child(SharedString::from(bardo.money(view.spent))),
+                                    .debug_selector(|| "overview-spent".into())
+                                    .child(crate::layout::number(bardo.money(view.spent), cx)),
                             ),
                         )
                         .child(v_flex().gap_1().items_start().children(

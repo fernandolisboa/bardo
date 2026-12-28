@@ -1126,6 +1126,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   letters, a network's row has no blank line in the monospace themes, a "?"
   no longer stands alone on a line of a list, and the question past a
   video's cap says when the step adds nothing to it (#856).
+- **A question about the budget opens under its button** (#934): writing a
+  long video's chapters, or its thumbnail's text or background, past a
+  budget or the video's cap asks right under the button pressed, and the
+  card scrolls to show the question whole. It opened higher in the card,
+  out of sight in a narrow window.
+- In a narrow window a video's stages draw closer together before the last
+  one is cut, so its eye shows whole, and the month's spend on the Overview
+  steps down in size to stay on one line (#934).
 
 
 ## 0.9.0

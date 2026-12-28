@@ -568,6 +568,12 @@ pub fn tile_row(tile: crate::parts::Tile, cx: &App) -> AnyElement {
     common::tile_row(tile, cx)
 }
 
+/// A number as the figures show it: at the display size, or at the largest
+/// under it that its card holds on one line (#934).
+pub fn number(value: impl Into<SharedString>, cx: &App) -> AnyElement {
+    common::figure_value(value.into(), None, cx)
+}
+
 /// The video a screen features, as the interface style draws it (#400).
 pub fn featured_video(video: crate::parts::FeaturedVideo, cx: &App) -> AnyElement {
     match current(cx) {

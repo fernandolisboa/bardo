@@ -66,6 +66,77 @@ fn what_the_youtube_post_lacks_leads_to_its_card(cx: &mut TestAppContext) {
     }
 }
 
+/// Issue #934: past the video's cap, the question opened far from the
+/// button that asked, out of sight in a narrow window.
+#[gpui_kit::test]
+fn a_question_past_the_cap_opens_under_its_button_and_in_view(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Publish, cx);
+    screen.update_in(cx, |screen, window, cx| {
+        let id = screen.project.unwrap();
+        screen.bardo.update(cx, |bardo, _| {
+            let long = Some(VideoFormat::Long);
+            bardo.set_project_format(id, long).unwrap();
+            bardo.set_spend_cap(id, "0.01").unwrap();
+        });
+        screen.load(window, cx);
+        screen.pick_network(Network::YouTube, window, cx);
+    });
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        for width in [640., 1400.] {
+            cx.simulate_resize(size(kit::fixed(width), kit::fixed(700.)));
+            for (button, pair) in [
+                ("priced-write-chapters", "chapters-ask"),
+                ("priced-write-thumbnail", "thumbnail-write-ask"),
+                ("priced-draw-thumbnail-background", "thumbnail-draw-ask"),
+            ] {
+                let said = format!("{pair}, {style:?} at {width}");
+                assert!(!shows(pair, cx), "{said} before it was asked");
+                // The button stands on the last line in view, where a
+                // question under it would be out of sight.
+                let edge = |cx: &mut VisualTestContext| {
+                    let view = screen.update(cx, |screen, _| screen.publish_scroll.bounds());
+                    let at = cx
+                        .debug_bounds(button)
+                        .unwrap_or_else(|| panic!("no {button}"));
+                    (view, at)
+                };
+                let (view, at) = edge(cx);
+                screen.update(cx, |screen, cx| {
+                    let scroll = &screen.publish_scroll;
+                    let mut offset = scroll.offset();
+                    offset.y += view.bottom() - at.bottom();
+                    scroll.set_offset(offset);
+                    cx.notify();
+                });
+                cx.run_until_parked();
+                let (_, at) = edge(cx);
+                cx.simulate_click(at.center(), Modifiers::default());
+                assert!(shows(pair, cx), "no {said}");
+                cx.update(|window, _| window.refresh());
+                cx.run_until_parked();
+                let (view, at) = edge(cx);
+                let pair_at = cx.debug_bounds(pair).unwrap();
+                assert!(
+                    pair_at.top() >= view.top() && pair_at.bottom() <= view.bottom(),
+                    "{pair_at:?} out of {view:?}: {said}"
+                );
+                assert!(
+                    at.top() >= pair_at.top() && at.bottom() < pair_at.bottom(),
+                    "{at:?} not over its question in {pair_at:?}: {said}"
+                );
+                screen.update(cx, |screen, cx| {
+                    assert!(!screen.ask_opened.get(), "{said}");
+                    screen.chapters_ask = None;
+                    screen.thumbnail_ask = None;
+                    cx.notify();
+                });
+            }
+        }
+    }
+}
+
 /// The showcase's video with nothing on its music track.
 fn without_music(folder: &std::path::Path) -> Bardo {
     let bardo = crate::headless::showcase(folder);

@@ -2228,7 +2228,11 @@ pub(super) fn said_in_words(value: &str) -> bool {
 /// What is beside it goes under it, wrapping, where one line does not hold
 /// both (#849). Never past its card. Words in the text face at the size of
 /// a card's title, wrapping where they must.
-fn figure_value(value: SharedString, beside: Option<SharedString>, cx: &App) -> AnyElement {
+pub(super) fn figure_value(
+    value: SharedString,
+    beside: Option<SharedString>,
+    cx: &App,
+) -> AnyElement {
     let beside_part = || {
         beside
             .clone()

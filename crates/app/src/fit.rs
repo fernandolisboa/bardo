@@ -109,6 +109,8 @@ pub fn fit_tabs(room: f32, tabs: &[f32], selected: usize, more: f32, gap: f32) -
 /// How much of a stage its place in the strip shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum StageForm {
+    /// The mark alone, closer to its neighbours.
+    Tight,
     /// The mark alone; the name is its tooltip.
     Mark,
     /// The mark and the name.
@@ -123,6 +125,7 @@ pub struct StageNeeds {
     pub whole: f32,
     pub named: f32,
     pub mark: f32,
+    pub tight: f32,
 }
 
 impl StageNeeds {
@@ -131,6 +134,7 @@ impl StageNeeds {
             StageForm::Whole => self.whole,
             StageForm::Named => self.named,
             StageForm::Mark => self.mark,
+            StageForm::Tight => self.tight,
         }
     }
 }
@@ -139,7 +143,9 @@ impl StageNeeds {
 /// `current` on screen. While the strip does not fit, stages give up
 /// their fact, then their name, the ones farthest from the stage on
 /// screen first (of two as far, the later one). The stage on screen
-/// always keeps its name (#639): it says where the user is.
+/// always keeps its name (#639): it says where the user is. Where the
+/// marks beside that name still run past the end, all of them draw closer
+/// together (#934).
 pub fn fit_strip(room: f32, stages: &[StageNeeds], current: usize, gap: f32) -> Vec<StageForm> {
     let mut forms = vec![StageForm::Whole; stages.len()];
     let needed = |forms: &[StageForm]| {
@@ -167,6 +173,13 @@ pub fn fit_strip(room: f32, stages: &[StageNeeds], current: usize, gap: f32) -> 
                 continue;
             }
             forms[*ix] = form;
+        }
+    }
+    if needed(&forms) > room {
+        for (ix, form) in forms.iter_mut().enumerate() {
+            if ix != current {
+                *form = StageForm::Tight;
+            }
         }
     }
     forms
@@ -580,6 +593,7 @@ mod tests {
                 whole: 150.,
                 named: 90.,
                 mark: 30.,
+                tight: 20.,
             };
             count
         ]
@@ -630,9 +644,30 @@ mod tests {
         // With no room at all, marks alone but the stage on screen's,
         // which keeps its name (#639): the strip is cut, never wrapped.
         let forms = fit_strip(100., &stages(9), 8, GAP);
-        let mut marks = vec![StageForm::Mark; 9];
+        let mut marks = vec![StageForm::Tight; 9];
         marks[8] = StageForm::Named;
         assert_eq!(forms, marks);
+    }
+
+    /// Issue #934: the eye of the last stage, on screen in the narrow
+    /// shell, was cut at the strip's end.
+    #[test]
+    fn marks_draw_closer_before_the_stage_on_screen_is_cut() {
+        // Eight marks and a name need 330 and the gaps, 346.
+        let named_at = |forms: &[StageForm]| {
+            let mut left = forms.to_vec();
+            (left.remove(8), left)
+        };
+        let forms = fit_strip(346., &stages(9), 8, GAP);
+        assert_eq!(
+            named_at(&forms),
+            (StageForm::Named, vec![StageForm::Mark; 8])
+        );
+        let forms = fit_strip(345., &stages(9), 8, GAP);
+        assert_eq!(
+            named_at(&forms),
+            (StageForm::Named, vec![StageForm::Tight; 8])
+        );
     }
 
     /// Issue #639: Palco's strip beside the toolbar showed nine marks and
@@ -644,7 +679,7 @@ mod tests {
         assert_eq!(
             forms
                 .iter()
-                .filter(|form| **form == StageForm::Mark)
+                .filter(|form| **form == StageForm::Tight)
                 .count(),
             8
         );

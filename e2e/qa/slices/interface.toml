@@ -732,6 +732,28 @@ ticket = 533
 evidence = ["screen"]
 
 [[line]]
+id = "Q934"
+title = "A question under its button, a whole eye and an amount on one line"
+issues = [934]
+built = true
+
+[[check]]
+id = "Q934.01"
+text = "On a long video past its cap, in the three interface styles, at 1260 and at 640 px: **Write chapters**, **Write with Claude** and **Draw a background** on Publish each open **Continue anyway?** right under the button pressed, whole and in view, also when the button was at the bottom of the window. **Cancel** closes it and sends nothing."
+place = "Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q934.02"
+text = "In Palco at 640 px, in both languages and in high contrast, with something not seen on every stage a run ahead reaches: Publish is the stage on screen and its name and eye show whole at the end of the line. On the Overview, the month's spend is on one line in every style."
+place = "Publish, Overview"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[line]]
 id = "Q856"
 title = "Say when music, thumbnail or chapters are missing"
 issues = [856]
