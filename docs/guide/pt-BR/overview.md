@@ -52,7 +52,7 @@ Um lugar ainda sem nada diz o que vai ali, por que está vazio e traz, na cor de
 <a id="miniatures"></a>
 ## Miniaturas
 
-A **miniatura** de um vídeo é uma cópia pequena da imagem da primeira cena que tem uma; uma imagem que ainda espera a sua revisão não conta. Ela nunca é cortada para caber: a imagem de um vídeo vertical fica inteira no meio do espaço. Um vídeo ainda sem imagem mostra um espaço vazio no formato dele, com a cor do projeto num canto; onde o espaço tem o tamanho de uma imagem (um cartão, o vídeo em destaque na Visão geral), o formato leva o tom da cor do projeto e a primeira letra do título. O Bardo faz as cópias pequenas em segundo plano e as guarda separadas do seu trabalho: elas não entram num [backup](backup.md) nem no pacote de um projeto, e o Bardo as refaz quando faltam.
+A **miniatura** de um vídeo é uma cópia pequena da imagem da primeira cena que tem uma; uma imagem que ainda espera a sua revisão não conta. Numa cena que é só um clipe ([composta](scenes.md#composed), [livre](scenes.md#custom) ou de filmagem encontrada), é um quadro do clipe. Ela nunca é cortada para caber: a imagem de um vídeo vertical fica inteira no meio do espaço. Um vídeo ainda sem imagem mostra um espaço vazio no formato dele, com a cor do projeto num canto; onde o espaço tem o tamanho de uma imagem (um cartão, o vídeo em destaque na Visão geral), o formato leva o tom da cor do projeto e a primeira letra do título. O Bardo faz as cópias pequenas em segundo plano e as guarda separadas do seu trabalho: elas não entram num [backup](backup.md) nem no pacote de um projeto, e o Bardo as refaz quando faltam.
 
 Um vídeo já publicado numa rede fica de fora. Um vídeo cuja publicação espera para sair continua na lista, e diz que espera.
 

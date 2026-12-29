@@ -1517,11 +1517,17 @@ pub(super) fn entry_name(choice: &bardo_app::EntryChoice) -> String {
 /// composed: a quiet line under the table's scene.
 pub(super) fn composed_detail(bardo: &bardo_app::Bardo, scene: &Scene) -> Option<SharedString> {
     let composition = readable(scene).filter(|_| scene.is_composed_scene())?;
-    Some(SharedString::from(format!(
+    Some(design_line(bardo, composition.design()))
+}
+
+/// What a composed scene shows, said by its design: a list has no other
+/// words for it, since the prompt it kept is not what it shows.
+pub(crate) fn design_line(bardo: &bardo_app::Bardo, design: Design) -> SharedString {
+    SharedString::from(format!(
         "{} · {}",
         bardo.text(Text::SceneKindName(
             bardo_app::bardo_domain::SceneKind::Composed
         )),
-        bardo.text(Text::ComposedDesignName(composition.design()))
-    )))
+        bardo.text(Text::ComposedDesignName(design))
+    ))
 }

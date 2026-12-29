@@ -33,7 +33,6 @@ use super::{ProjectsScreen, composed_scenes};
 use crate::guide;
 use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tone};
-use crate::miniatures::MiniatureLoader;
 use crate::parts::{Action, InspectorSection, Notice, Price, State};
 use crate::shell::tr;
 use crate::spend::written_and_checked_price;
@@ -120,31 +119,21 @@ impl CustomForm {
     }
 }
 
-/// A moment of a clip where what it draws has arrived.
-fn settled(length: Duration) -> Duration {
-    length * 4 / 5
-}
-
 /// The name of the model that wrote or checked a page.
 fn author(author: &CodeAuthor) -> String {
     model_name(&author.model).to_owned()
 }
 
 impl ProjectsScreen {
-    pub(super) fn custom_frames(&mut self) -> &mut MiniatureLoader {
-        &mut self.custom_frames
-    }
-
-    /// Keeps what the inspector holds open on the scene it shows, has the
-    /// frames of the custom clips made, and has the computer's browsers
-    /// tested once, hidden and free, where a scene could be custom.
+    /// Keeps what the inspector holds open on the scene it shows, and has
+    /// the computer's browsers tested once, hidden and free, where a scene
+    /// could be custom.
     pub(super) fn prepare_custom_form(
         &mut self,
         stage: Stage,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.want_custom_frames(cx);
         if stage != Stage::Scenes {
             return;
         }
@@ -170,22 +159,48 @@ impl ProjectsScreen {
         self.hold_custom_form((plan, index), kept, custom, window, cx);
     }
 
-    fn want_custom_frames(&mut self, cx: &mut Context<Self>) {
+    /// Has the frames that stand for the plan's clips made: those of scenes
+    /// that are only a clip, and both versions of a custom scene, which are
+    /// compared even while it shows something else. Once
+    /// each time the scenes are read: a screen that asked as it draws would
+    /// draw again for every answer, and ask again.
+    pub(super) fn want_scene_frames(&mut self, cx: &mut Context<Self>) {
         let Some(view) = self.scenes.as_ref() else {
             return;
         };
         let bardo = self.bardo.read(cx);
+        let project = view.project.id;
         let frames: Vec<(PathBuf, Duration)> = (view.plan.iter())
             .flat_map(|plan| plan.scenes())
             .flat_map(|scene| {
-                [ChangeOf::InUse, ChangeOf::Waiting]
+                let standing = bardo.scene_miniature(project, scene);
+                let versions = [ChangeOf::InUse, ChangeOf::Waiting]
                     .into_iter()
-                    .filter_map(|of| custom_frame(bardo, view.project.id, scene, of))
+                    .filter_map(move |of| custom_frame(bardo, project, scene, of));
+                standing
+                    .and_then(|(clip, at)| Some((clip, at?)))
+                    .into_iter()
+                    .chain(versions)
             })
             .collect();
         let bardo = self.bardo.clone();
-        self.custom_frames
-            .want_frames(frames, &bardo, Self::custom_frames, cx);
+        self.scene_frames
+            .want_frames(frames, &bardo, |this: &mut Self| &mut this.scene_frames, cx);
+    }
+
+    /// The picture `scene` shows wherever it is listed: its own, the
+    /// preview of found footage (#444), or the frame that stands for its
+    /// clip, once it is made.
+    pub(super) fn standing_picture(&self, scene: &Scene, cx: &App) -> Option<PathBuf> {
+        let project = self.scenes.as_ref()?.project.id;
+        let (file, at) = match self.bardo.read(cx).scene_miniature(project, scene) {
+            Some((picture, None)) => return Some(picture),
+            of_clip => match self.found_preview(scene) {
+                Some(preview) => return Some(preview),
+                None => of_clip?,
+            },
+        };
+        self.scene_frames.ready_at(Some(&file), at?)
     }
 
     /// The frame that stands for the clip of a version of custom `scene`,
@@ -193,7 +208,7 @@ impl ProjectsScreen {
     pub(super) fn custom_picture(&self, scene: &Scene, of: ChangeOf, cx: &App) -> Option<PathBuf> {
         let project = self.scenes.as_ref()?.project.id;
         let (clip, at) = custom_frame(self.bardo.read(cx), project, scene, of)?;
-        self.custom_frames.ready_at(Some(&clip), at)
+        self.scene_frames.ready_at(Some(&clip), at)
     }
 
     /// Whether *Custom* was picked on scene `index`, which is not one yet.
@@ -1614,7 +1629,7 @@ fn custom_frame(
         Some(scene) => scene.version(of)?.clip.as_ref()?,
         None => stored.clip()?,
     };
-    Some((path, settled(clip.length())))
+    Some((path, clip.settled_at()))
 }
 
 fn clip_frame(bardo: &Bardo, picture: Option<PathBuf>, frame: Frame, cx: &App) -> AnyElement {

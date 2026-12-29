@@ -4571,15 +4571,18 @@ impl Bardo {
         self.files.path(image.generation.project, &image.file)
     }
 
-    /// Where the picture `scene` of `project` shows is on disk: the one
-    /// Bardo composed for a composed scene (#278), else its drawn image.
-    /// `None` while it has none.
-    pub fn scene_picture_path(
+    /// What stands for `scene` of `project` wherever it is listed, by its
+    /// path (`Scene::miniature`): its picture, or for a scene that is only
+    /// a clip (composed, custom, found footage) the moment of the clip that
+    /// a [`crate::MiniatureWorker`] makes its picture from. `None` while it
+    /// has neither. Never reads the file.
+    pub fn scene_miniature(
         &self,
         project: VideoProjectId,
         scene: &bardo_domain::Scene,
-    ) -> Option<PathBuf> {
-        scene.picture().map(|file| self.files.path(project, file))
+    ) -> Option<crate::Pictured> {
+        let (file, at) = scene.miniature()?;
+        Some((self.files.path(project, file), at))
     }
 }
 
