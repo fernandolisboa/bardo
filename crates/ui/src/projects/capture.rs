@@ -1745,7 +1745,11 @@ impl ProjectsScreen {
             section = section.child(kit::notice(
                 Tone::Danger,
                 SharedString::from(bardo.text_with(
-                    Text::ControlUncovered,
+                    Text::counted(
+                        built.uncovered,
+                        Text::ControlUncoveredOne,
+                        Text::ControlUncovered,
+                    ),
                     &[
                         ("n", &built.uncovered.to_string()),
                         ("frames", &built.frames.to_string()),
@@ -3160,30 +3164,45 @@ impl ProjectsScreen {
     fn render_checks(&self, checks: &TakeChecks, cx: &App) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let frames = checks.frames.to_string();
-        let line = |text: Text, n: u32| {
-            bardo.text_with(text, &[("n", &n.to_string()), ("frames", &frames)])
+        let line = |one: Text, many: Text, n: u32| {
+            bardo.text_with(
+                Text::counted(n, one, many),
+                &[("n", &n.to_string()), ("frames", &frames)],
+            )
         };
         let mut found = v_flex().gap_1();
         if checks.several_faces > 0 {
             found = found.child(kit::notice(
                 Tone::Danger,
-                SharedString::from(line(Text::CheckSeveralFaces, checks.several_faces)),
+                SharedString::from(line(
+                    Text::CheckSeveralFacesOne,
+                    Text::CheckSeveralFaces,
+                    checks.several_faces,
+                )),
                 cx,
             ));
         }
         let warnings = [
-            (Text::CheckNoFace, checks.no_face),
-            (Text::CheckSmallFace, checks.small_face),
-            (Text::CheckTurned, checks.turned),
-            (Text::CheckMaskJumps, checks.mask_jumps),
+            (Text::CheckNoFace, Text::CheckNoFace, checks.no_face),
+            (
+                Text::CheckSmallFaceOne,
+                Text::CheckSmallFace,
+                checks.small_face,
+            ),
+            (Text::CheckTurnedOne, Text::CheckTurned, checks.turned),
+            (
+                Text::CheckMaskJumpsOne,
+                Text::CheckMaskJumps,
+                checks.mask_jumps,
+            ),
         ];
         let mut any = checks.several_faces > 0;
-        for (text, n) in warnings {
+        for (one, many, n) in warnings {
             if n > 0 {
                 any = true;
                 found = found.child(kit::notice(
                     Tone::Warning,
-                    SharedString::from(line(text, n)),
+                    SharedString::from(line(one, many, n)),
                     cx,
                 ));
             }

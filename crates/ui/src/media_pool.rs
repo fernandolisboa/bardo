@@ -1523,7 +1523,11 @@ impl MediaPoolPanel {
                                 bardo.text(Text::PoolHideRejected).into_owned()
                             } else {
                                 bardo.text_with(
-                                    Text::PoolShowRejected,
+                                    Text::counted(
+                                        rejected_count,
+                                        Text::PoolShowRejectedOne,
+                                        Text::PoolShowRejected,
+                                    ),
                                     &[("count", &rejected_count.to_string())],
                                 )
                             },

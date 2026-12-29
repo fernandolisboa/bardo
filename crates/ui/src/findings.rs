@@ -171,7 +171,11 @@ pub(crate) fn folded_said(bardo: &Bardo, stand: &[&FindingView], behind: usize) 
         .iter()
         .all(|finding| finding.weight == FindingWeight::Minor)
     {
-        Text::ScriptReviewFolded
+        Text::counted(
+            behind,
+            Text::ScriptReviewFoldedOne,
+            Text::ScriptReviewFolded,
+        )
     } else if behind == 1 {
         Text::ScriptReviewFoldedMinorOne
     } else {

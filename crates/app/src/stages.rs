@@ -597,9 +597,17 @@ impl Bardo {
             StageNote::ImagesToReview(count) | StageNote::ClipsToReview(count) => {
                 n(Text::StageToReview, count)
             }
-            StageNote::Images { done, total } => of(Text::StageImages, done, total),
+            StageNote::Images { done, total } => of(
+                Text::counted(total, Text::StageImagesOne, Text::StageImages),
+                done,
+                total,
+            ),
             StageNote::Clips { total: 0, .. } => self.text(Text::StageClipsNone).into_owned(),
-            StageNote::Clips { done, total } => of(Text::StageClips, done, total),
+            StageNote::Clips { done, total } => of(
+                Text::counted(total, Text::StageClipsOne, Text::StageClips),
+                done,
+                total,
+            ),
             StageNote::EditorReady => self.text(Text::StageEditorReady).into_owned(),
             StageNote::RenderReady => self.text(Text::StageRenderReady).into_owned(),
             StageNote::Rendered(files) => n(Text::StageRendered, files),

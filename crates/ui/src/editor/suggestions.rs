@@ -677,9 +677,13 @@ impl EditorScreen {
             } else {
                 bardo.text_with(
                     if asked_before {
-                        Text::CutsAgainHint
+                        Text::counted(
+                            view.open_points,
+                            Text::CutsAgainHintOne,
+                            Text::CutsAgainHint,
+                        )
                     } else {
-                        Text::CutsHint
+                        Text::counted(view.open_points, Text::CutsHintOne, Text::CutsHint)
                     },
                     &[("n", &view.open_points.to_string())],
                 )

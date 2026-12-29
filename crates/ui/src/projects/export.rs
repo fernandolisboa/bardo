@@ -1195,11 +1195,19 @@ impl ProjectsScreen {
                 }
                 Some(post) => match (post.engaged_views(), post.latest()) {
                     (Some(engaged), _) => SharedString::from(bardo.text_with(
-                        Text::PublicationTileEngaged,
+                        Text::counted(
+                            engaged,
+                            Text::PublicationTileEngagedOne,
+                            Text::PublicationTileEngaged,
+                        ),
                         &[("views", &bardo.compact_count(engaged))],
                     )),
                     (None, Some(latest)) => SharedString::from(bardo.text_with(
-                        Text::PublicationTileViews,
+                        Text::counted(
+                            latest.views,
+                            Text::PublicationTileViewsOne,
+                            Text::PublicationTileViews,
+                        ),
                         &[("views", &bardo.compact_count(latest.views))],
                     )),
                     (None, None) => tr(bardo, Text::PublicationPosted),
@@ -1641,7 +1649,14 @@ impl ProjectsScreen {
                         tags.len() > limit,
                     )),
                     _ => Some((
-                        bardo.text_with(Text::MetadataTagsCount, &[("n", &tags.len().to_string())]),
+                        bardo.text_with(
+                            Text::counted(
+                                tags.len(),
+                                Text::MetadataTagsCountOne,
+                                Text::MetadataTagsCount,
+                            ),
+                            &[("n", &tags.len().to_string())],
+                        ),
                         false,
                     )),
                 }

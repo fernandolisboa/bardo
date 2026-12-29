@@ -423,7 +423,11 @@ impl MediaBanksPanel {
                 Tone::Warning,
                 if found.left_out > 0 {
                     bardo.text_with(
-                        Text::CustomBankTestLeftOut,
+                        Text::counted(
+                            found.left_out,
+                            Text::CustomBankTestLeftOutOne,
+                            Text::CustomBankTestLeftOut,
+                        ),
                         &[("count", &found.left_out.to_string()), ("term", TEST_TERM)],
                     )
                 } else {

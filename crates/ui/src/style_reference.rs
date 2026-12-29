@@ -1293,7 +1293,11 @@ impl ReferenceSection {
                 )
                 .child(Self::small(
                     bardo.text_with(
-                        Text::ReferenceVideoStartHint,
+                        Text::counted(
+                            limit,
+                            Text::ReferenceVideoStartHintOne,
+                            Text::ReferenceVideoStartHint,
+                        ),
                         &[("minutes", &limit.to_string())],
                     ),
                     cx,
