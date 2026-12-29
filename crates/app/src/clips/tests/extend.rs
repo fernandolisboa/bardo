@@ -93,17 +93,21 @@ fn an_extension_hands_the_end_of_the_clip_over_and_keeps_the_new_seconds() {
     missing.cap = Some(crate::CapReached {
         cap: Money::from_cents(1),
         spent: Money::default(),
+        step: missing.total(),
         rest: Money::default(),
+        one_of_several: false,
     });
     let line = app.cap_reached_text(&missing).unwrap();
-    assert!(line.contains("this step costs up to $"), "{line}");
-    // One a plan pays for has no amount to say.
+    assert!(line.contains("this step adds up to $"), "{line}");
+    // One with no known price has no amount to say.
     for provider in &mut missing.providers {
-        provider.amount = Some(Money::default());
+        provider.amount = None;
     }
+    let cap = missing.cap.as_mut().unwrap();
+    cap.step = Money::default();
     let line = app.cap_reached_text(&missing).unwrap();
     assert!(
-        line.contains("This step adds nothing") && !line.contains("step costs"),
+        line.contains("what this step adds is not known") && !line.contains("adds about"),
         "{line}"
     );
 

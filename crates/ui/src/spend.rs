@@ -217,13 +217,23 @@ pub(crate) fn budget_question(
     confirm: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     cancel: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> AnyElement {
-    budget_question_about(id, None, bardo, estimate, cx, confirm, cancel)
+    budget_question_about(id, About::default(), bardo, estimate, cx, confirm, cancel)
 }
 
-/// `budget_question` with a line, `about`, on which choice it follows.
+/// What a question before spending says of the step it asks for, where the
+/// button that asked may be out of sight.
+#[derive(Default)]
+pub(crate) struct About {
+    /// The step by its button's words, after the scene it is of.
+    pub step: Option<SharedString>,
+    /// Which choice it follows.
+    pub choice: Option<SharedString>,
+}
+
+/// `budget_question` that names its step.
 pub(crate) fn budget_question_about(
     id: impl Into<SharedString>,
-    about: Option<SharedString>,
+    about: About,
     bardo: &Bardo,
     estimate: &SpendEstimate,
     cx: &App,
@@ -252,10 +262,17 @@ pub(crate) fn budget_question_about(
         .gap_2()
         .border_color(theme.danger)
         .child(kit::notice(Tone::Danger, tr(bardo, title), cx).font_semibold())
+        .children(about.step.map(|step| {
+            div()
+                .debug_selector(|| format!("{id}-step"))
+                .text_body()
+                .font_medium()
+                .child(step)
+        }))
         .children(lines)
         .children(cap)
         .children(unknown)
-        .children(about.map(|about| div().text_body().child(about)))
+        .children(about.choice.map(|choice| div().text_body().child(choice)))
         .child(div().text_body().child(tr(bardo, Text::BudgetQuestion)))
         .child(
             kit::buttons()

@@ -385,7 +385,7 @@ fn a_failed_clip_job_run_again_pays_for_the_check_it_ends_in() {
     let job = wait_done(&app, id);
     assert_eq!(job.state(), JobState::Failed);
     assert!(!app.start_due_reviews(), "it waits for the job");
-    let (_, calls) = app.clips_left(&job).unwrap();
+    let (_, calls, _) = app.clips_left(&job).unwrap();
     let purposes: Vec<CostPurpose> = calls.iter().map(|call| call.purpose).collect();
     assert_eq!(purposes, [CostPurpose::SceneClip, CostPurpose::ClipReview]);
 }

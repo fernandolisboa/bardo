@@ -39,6 +39,8 @@ use crate::spend::written_and_checked_price;
 
 mod kept;
 
+pub(super) use kept::is_started;
+
 /// How high the page's text stands before it scrolls, in px at 100%.
 const PAGE_TEXT: f32 = 320.;
 
@@ -724,6 +726,13 @@ impl ProjectsScreen {
             let asked = bardo.text_with(Text::CustomChangeAsked, &[("note", &change.note)]);
             section = section.body(kit::field_note(asked, cx));
         }
+        // *Write from scratch* saved other words, and was not gone on with.
+        if let Some(former) = custom.former_subject() {
+            let kept = bardo.text_with(Text::CustomFormerSubject, &[("subject", former)]);
+            section = section.body(
+                kit::field_note(kept, cx).debug_selector(|| "custom-former-subject".to_owned()),
+            );
+        }
         // With every answer in, what is left is free.
         let price = self.writing_price(state.estimate.as_ref(), cx);
         let left = (price.is_none())
@@ -1167,7 +1176,7 @@ impl ProjectsScreen {
             .filter(|form| form.index == index)?;
         let view = self.scenes.as_ref()?;
         let bardo = self.bardo.read(cx);
-        let started = custom.is_some_and(kept::is_started);
+        let started = custom.is_some_and(is_started);
         let edited = form.subject_edited(cx);
         let title = InspectorSection::new(tr(bardo, Text::CustomSubject)).beside(guide::info(
             bardo,

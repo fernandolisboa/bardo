@@ -405,8 +405,7 @@ fn a_scene_past_the_cap_asks_with_its_highest_figure() {
     assert_eq!(over.total(), most);
     // The question says it is the most, not what it usually costs.
     let line = s.app.cap_reached_text(&over).unwrap();
-    assert!(line.contains("this step costs up to $"), "{line}");
-    assert!(line.contains("this step included"), "{line}");
+    assert!(line.contains("this step adds up to $"), "{line}");
     assert!(s.requests().is_empty());
     s.answers([written(&page("A sonda")), right()]);
     let job = s
@@ -902,4 +901,76 @@ fn a_change_that_stopped_on_a_drawn_scene_can_go_on() {
     s.app.use_new_page(s.video, 0).unwrap();
     assert_eq!(s.scene().kind(), SceneKind::Custom);
     assert_eq!(s.state(), CustomState::Ready);
+}
+
+/// What the question says is left does not hold the step (#978), whether
+/// the video lacks it or it writes again what it has.
+#[test]
+fn the_question_says_what_is_left_besides_the_writing() {
+    let s = Set::new();
+    s.app.set_spend_cap(s.video, "0.0001").unwrap();
+    let left = || {
+        let view = s.app.production(s.video).unwrap();
+        view.estimate(view.mode).unwrap().remaining
+    };
+    let rest = |order: CustomOrder| {
+        let asked = (s.app).write_custom_scene(s.video, 0, order, BudgetConsent::Ask);
+        let Err(CustomSceneError::Scene(SceneError::OverBudget(over))) = asked else {
+            panic!("{asked:?}");
+        };
+        over.cap.unwrap().rest
+    };
+    let first = rest(CustomOrder::Write);
+    assert!(first < left());
+    s.answers([written(&page("Antes")), right()]);
+    let job = s
+        .app
+        .write_custom_scenes(s.video, BudgetConsent::Confirmed)
+        .unwrap();
+    done(&s.app, job);
+    assert_eq!(left(), first);
+    // Written again or changed, it is none of what is left.
+    assert_eq!(rest(CustomOrder::Write), first);
+    let change = CustomOrder::Change {
+        of: bardo_domain::ChangeOf::InUse,
+        note: "Make it say Depois".into(),
+    };
+    assert_eq!(rest(change), first);
+}
+
+/// A writing that stopped keeps to the words it started with; writing all
+/// that waits starts over from the ones saved since.
+#[test]
+fn words_saved_after_a_writing_stopped_are_the_ones_written() {
+    const AFTER: &str = "A lighthouse turns over a dark sea.";
+    let s = Set::new();
+    s.answers([written(&page("A sonda"))]);
+    *s.h.text.failures.lock().unwrap() = vec![
+        None,
+        Some(ProviderFailure::new(
+            ProviderFailureKind::AnswerLost,
+            "the connection was lost",
+        )),
+    ];
+    s.write();
+    let custom = |s: &Set| s.scene().custom_scene().unwrap().clone();
+    assert_eq!(custom(&s).former_subject(), None);
+    let before = s.app.scenes(s.video).unwrap().custom;
+
+    s.app.set_scene_custom(s.video, 0, AFTER).unwrap();
+    assert_eq!(custom(&s).former_subject(), Some(SUBJECT));
+    let after = s.app.scenes(s.video).unwrap().custom;
+    // *Go on* still says what is left of the writing it goes on with.
+    let go_on = |view: &crate::CustomScenesView| view.scene(0).unwrap().estimate.clone();
+    assert_eq!(go_on(&after), go_on(&before));
+    // Writing all starts over: a whole writing, and no call sent twice.
+    let all = after.estimate.unwrap();
+    assert_eq!(all.lost, 0);
+    assert_eq!(all.most, after.whole.unwrap().most);
+
+    s.answers([written(&page("O farol")), right()]);
+    assert_eq!(s.write().state(), JobState::Done);
+    let asked = &s.requests()[2];
+    assert!(asked.prompt.contains(AFTER) && !asked.prompt.contains(SUBJECT));
+    assert_eq!(custom(&s).former_subject(), None);
 }

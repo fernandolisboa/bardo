@@ -52,12 +52,12 @@ use crate::parts::{
 use crate::product_cutout::{CutoutChanged, CutoutPanel};
 use crate::shell::tr;
 use crate::spend::{
-    amount_price, budget_question_about, check_refusal, crossing_notes, including, usual_price,
-    written_and_checked_price,
+    About, amount_price, budget_question_about, check_refusal, crossing_notes, including,
+    usual_price, written_and_checked_price,
 };
 
 /// A scene action that starts a paid job.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub(super) enum SceneAction {
     Plan {
         discard_images: bool,
@@ -1629,7 +1629,7 @@ impl ProjectsScreen {
                 _ => bardo.text_with(many, &[("paid", &paid.to_string())]).into(),
             };
             // Which choice about clips paid for this is the price of.
-            let about = match action {
+            let choice = match action {
                 SceneAction::AnimateNew(_, n) => {
                     Some(paid(Text::ClipsPaidAgainOne, Text::ClipsPaidAgainMany, n))
                 }
@@ -1640,7 +1640,10 @@ impl ProjectsScreen {
             };
             budget_question_about(
                 "scenes-budget",
-                about,
+                About {
+                    step: self.step_name(action, cx).map(SharedString::from),
+                    choice,
+                },
                 bardo,
                 estimate,
                 cx,
@@ -1672,6 +1675,106 @@ impl ProjectsScreen {
             .chain(confirm)
             .chain(ask)
             .collect()
+    }
+
+    /// What a question about `action` asks for: the words of its button,
+    /// after its scene when it is of one. The question stands over the list
+    /// while another scene is picked.
+    pub(super) fn step_name(&self, action: SceneAction, cx: &App) -> Option<String> {
+        let bardo = self.bardo.read(cx);
+        let view = self.scenes.as_ref()?;
+        let plan = view.plan.as_ref();
+        let say = |text: Text| bardo.text(text).into_owned();
+        let many = |text: Text, n: usize| bardo.text_with(text, &[("n", &n.to_string())]);
+        let of = |index: usize, step: String| {
+            format!("{} · {step}", many(Text::UnsavedSceneName, index + 1))
+        };
+        let member = |member: usize| plan?.cast_member(member).ok();
+        let clips = |asked: ClipsAsked| match asked {
+            ClipsAsked::Missing => many(
+                match view.clips.mode.animated() {
+                    AnimatedScenes::Hook => Text::AnimateHookClips,
+                    AnimatedScenes::None | AnimatedScenes::All => Text::AnimateMissingClips,
+                },
+                view.clips.missing.len(),
+            ),
+            ClipsAsked::Scene(index) => {
+                let has_clip = plan
+                    .and_then(|plan| plan.scene(index).ok())
+                    .is_some_and(|scene| scene.clip().is_some());
+                let step = (view.clips.scenes.get(index)).map(|view| view.step);
+                of(
+                    index,
+                    say(match step {
+                        Some(ClipStep::Draft) => Text::AnimateSceneDraft,
+                        _ if has_clip => Text::AnimateSceneAgain,
+                        _ => Text::AnimateScene,
+                    }),
+                )
+            }
+            ClipsAsked::SceneFull(index) => of(index, say(Text::AnimateSceneFull)),
+        };
+        Some(match action {
+            SceneAction::Plan { .. } => say(match plan {
+                Some(_) => Text::ReplanScenes,
+                None => Text::PlanScenes,
+            }),
+            SceneAction::DrawMissing => many(
+                Text::GenerateSceneImages,
+                plan.map_or(0, |plan| plan.missing_images().len()),
+            ),
+            // Free: it never asks.
+            SceneAction::ComposeMissing => return None,
+            SceneAction::DrawBackdrop => say(Text::DrawShotBackdrop),
+            SceneAction::Redraw(index) => of(index, say(Text::RegenerateSceneImage)),
+            SceneAction::RedrawPortrait(index) => {
+                let cast = member(index)?;
+                let redraw = MemberTexts::of(cast.kind()).redraw;
+                format!("{} · {}", cast.name, say(redraw))
+            }
+            SceneAction::DrawSheet(index) => {
+                let cast = member(index)?;
+                let sheet = match cast.sheet() {
+                    Some(_) => Text::CastSheetRedraw,
+                    None => Text::CastSheetDraw,
+                };
+                format!("{} · {}", cast.name, say(sheet))
+            }
+            SceneAction::RedrawRestyled => format!(
+                "{} · {}",
+                many(Text::ScenesRestyled, view.restyled.len()),
+                say(Text::RedrawRestyled)
+            ),
+            SceneAction::RedrawOldPortraits => format!(
+                "{} · {}",
+                many(Text::ScenesOldPortraits, view.old_portraits.len()),
+                say(Text::RedrawOldPortraits)
+            ),
+            SceneAction::AnimateMissing => clips(ClipsAsked::Missing),
+            SceneAction::Animate(index) => clips(ClipsAsked::Scene(index)),
+            SceneAction::AnimateFull(index) => clips(ClipsAsked::SceneFull(index)),
+            SceneAction::AnimateNew(asked, _) | SceneAction::AnimatePaid(asked, _) => clips(asked),
+            SceneAction::Finish(index) => of(index, say(Text::MakeFinal)),
+            SceneAction::FixShot(index, shot) => of(
+                index,
+                format!("{} ({})", say(Text::MotionGuideFixShot), shot + 1),
+            ),
+            SceneAction::WriteCustom => many(Text::CustomWriteAll, view.custom.to_write.len()),
+            SceneAction::CustomWrite(index) => {
+                let started = plan
+                    .and_then(|plan| plan.scene(index).ok()?.custom_scene())
+                    .is_some_and(super::custom_scenes::is_started);
+                of(
+                    index,
+                    say(match started {
+                        true => Text::CustomFromScratch,
+                        false => Text::CustomWrite,
+                    }),
+                )
+            }
+            SceneAction::CustomGoOn(index) => of(index, say(Text::CustomGoOn)),
+            SceneAction::CustomChange(index, _) => of(index, say(Text::CustomChangeSend)),
+        })
     }
 
     /// The question before animating scenes with a clip paid for already

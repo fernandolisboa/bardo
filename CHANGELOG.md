@@ -251,6 +251,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   now closes when you edit, and the line under the note says to save first.
   In a narrow window it also comes into view when it opens, instead of
   waiting out of sight above the script.
+- **The question past a video's cap adds up** (#978): it said what the step
+  costs and a rest that held the step for some and not for others. It now
+  says what the step adds and what is left of the video besides it, the
+  same way for every step. On Scenes and Clips it also names its step and
+  its scene, so another scene on screen does not mislead you.
+- **A step that costs nothing no longer asks because of the cap** (#978),
+  such as a plan written on your Claude plan. It does not stop a run ahead
+  or hold an AI check either. A step whose price is not known still asks.
 - **The page follows the caret** (#955): with a new version waiting above
   the script, what you typed at the end was below the window's edge.
 - **A Short and a long video are written differently** (#852): a Short's
@@ -449,6 +457,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   counts them; **Run ahead** names the stages whose edits it will not
   read; a camera line you edit keeps its name; and an edit on Clips no
   longer holds the chat's image edits, nor one on Scenes its clip edits.
+- **Go on says the words it goes by** (#978): when you changed what a custom
+  scene must show after its writing stopped, **Go on** wrote the former
+  words without a word about it. It now says so, and **Write custom scenes**
+  starts such a scene over from the new ones.
 - **A custom scene keeps what you did not save** (#958): **What it must
   show**, and a change you were asking for, were lost when you looked at
   another scene or video, or closed Bardo. Each is now in its field when
