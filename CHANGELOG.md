@@ -886,6 +886,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   choice of kind goes to a line under them. And in Settings, Gemini's key
   says that it writes text too.
 
+- **One of a thing reads in the singular** (#966): *Render 1 files now?*,
+  *Generate 1 images*, *1 clips have no media* and thirty other lines now
+  say one file, one image, one clip, in both languages. Lines with several
+  counts, such as what a project package holds or what deleting a project
+  removes, give each count after its name: *Channels: 1 · Videos: 4*. A
+  month of Costs with no spending says so instead of counting providers.
+
 ### Composed scenes
 
 - **The scene plan can propose composed scenes** (#474): with **Propose

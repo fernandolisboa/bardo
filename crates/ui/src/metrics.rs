@@ -229,7 +229,7 @@ pub fn post_numbers(bardo: &Bardo, post: &PublishedPost, id: &str, cx: &App) -> 
             .text_color(look(cx).tokens.text2)
             .child(SharedString::from(bardo.text_with(
                 if engaged {
-                    Text::MetricsViewsChange
+                    Text::counted(n, Text::MetricsViewsChangeOne, Text::MetricsViewsChange)
                 } else {
                     Text::MetricsChange
                 },

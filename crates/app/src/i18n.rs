@@ -816,6 +816,7 @@ pub enum Text {
     JobRetryScheduled,
     /// Placeholder: `{attempts}`.
     JobFailedAfter,
+    JobFailedAfterOne,
     CancelJob,
     RetryJob,
     JobNotUpdated,
@@ -944,6 +945,7 @@ pub enum Text {
     ThemesEmptyRunning,
     /// Placeholder: `{n}`.
     ThemesDiscarded,
+    ThemesDiscardedOne,
     ThemePriority,
     ThemeConfidence,
     /// Whether the first line would hold a viewer (#859).
@@ -2124,6 +2126,7 @@ pub enum Text {
     CharacterArchivedTag,
     CharacterDropsTitle,
     CharacterDropsPictures,
+    CharacterDropsPicturesOne,
     CharacterDropsNone,
     CharacterDropsConfirm,
     CharacterUses,
@@ -2568,9 +2571,13 @@ pub enum Text {
     ResumeAnalysis,
     CheckNoFace,
     CheckSeveralFaces,
+    CheckSeveralFacesOne,
     CheckSmallFace,
+    CheckSmallFaceOne,
     CheckTurned,
+    CheckTurnedOne,
     CheckMaskJumps,
+    CheckMaskJumpsOne,
     ChecksPassed,
     CaptureTakeBlocked,
     ControlTitle,
@@ -2588,6 +2595,7 @@ pub enum Text {
     ControlApprovalLost,
     /// Placeholders: `{n}`, `{frames}`.
     ControlUncovered,
+    ControlUncoveredOne,
     ControlUncoveredBlocked,
     ControlSeveralFacesBlocked,
     ControlReviewHint,
@@ -2745,6 +2753,7 @@ pub enum Text {
     ReplanScenes,
     /// Placeholder: `{n}` (image and clip files).
     ReplanScenesConfirm,
+    ReplanScenesConfirmOne,
     ConfirmReplanScenes,
     ReplanScenesConfirmBare,
     ReplanScenesByHandOne,
@@ -2772,9 +2781,8 @@ pub enum Text {
     /// `ScenesPaidHeld` on a version whose scenes wait to be placed.
     ScenesPaidHeldVersion,
     /// Placeholder: `{n}`.
-    ScenesCount,
-    /// Placeholder: `{n}`.
     GenerateSceneImages,
+    GenerateSceneImagesOne,
     SceneImagesHint,
     /// Placeholders: `{n}`, `{start}`, `{end}`.
     SceneLabel,
@@ -3449,7 +3457,9 @@ pub enum Text {
     CutsSuggest,
     CutsSuggestAgain,
     CutsHint,
+    CutsHintOne,
     CutsAgainHint,
+    CutsAgainHintOne,
     CutsNoPoints,
     CutsRunning,
     CutsStop,
@@ -4187,6 +4197,7 @@ pub enum Text {
     ClaudeRouteNotSaved,
     /// Costs: the month's plan runs. Placeholders: `{runs}`, `{value}`.
     CostsPlanRuns,
+    CostsPlanRunsOne,
     /// The Claude route's switches, the plan's limit and what a job a
     /// Claude limit stopped offers (#549).
     ClaudeSwitchesLabel,
@@ -4227,6 +4238,7 @@ pub enum Text {
     OpenAiSwitchToKey,
     /// Costs: the month's ChatGPT plan runs. Placeholders: `{runs}`, `{value}`.
     CostsChatGptPlanRuns,
+    CostsChatGptPlanRunsOne,
     JobUseChatGptPlan,
     JobRanOnChatGptPlan,
     JobAllowPlanOnItsOwn,
@@ -4244,6 +4256,7 @@ pub enum Text {
     GoogleSwitchToKey,
     /// Costs: the month's Google AI plan runs. Placeholders: `{runs}`, `{value}`.
     CostsGooglePlanRuns,
+    CostsGooglePlanRunsOne,
     JobUseGeminiKey,
     /// Placeholder: `{price}`.
     JobUseGeminiKeyPriced,
@@ -4313,6 +4326,7 @@ pub enum Text {
     SceneHeading,
     /// "{n} clips", the label of what the next stage is expected to cost.
     ScenesNextClips,
+    ScenesNextClipsOne,
     /// Why the gallery's segment is off in a narrow window.
     ScenesViewGalleryNarrow,
     /// Why the reading view's segment is off in a narrow window.
@@ -4346,7 +4360,9 @@ pub enum Text {
     StageScenesStale,
     StageToReview,
     StageImages,
+    StageImagesOne,
     StageClips,
+    StageClipsOne,
     StageClipsNone,
     StageEditorReady,
     StageWorking,
@@ -4401,6 +4417,8 @@ pub enum Text {
     GenerationDetails,
     CostsOverview,
     CostsAcrossProviders,
+    CostsAcrossNone,
+    CostsAcrossProvidersOne,
     CostsBudgetsTile,
     CostsBudgetsInAlert,
     CostsNoBudgets,
@@ -4467,6 +4485,7 @@ pub enum Text {
     GateCaptionsOff,
     GateNoMusic,
     GateMissingMedia,
+    GateMissingMediaOne,
     GateSilent,
     GateLoudnessFar,
     GatePeaksLimited,
@@ -4507,8 +4526,10 @@ pub enum Text {
     RenderStart,
     RenderCheckAgain,
     RenderConfirmTitle,
+    RenderConfirmTitleOne,
     RenderConfirmBody,
     RenderConfirmWarnings,
+    RenderConfirmWarningsOne,
     RenderConfirm,
     RenderConfirmBack,
     RenderRunning,
@@ -4666,6 +4687,7 @@ pub enum Text {
     MetadataTagsPlaceholder,
     MetadataCounter,
     MetadataTagsCount,
+    MetadataTagsCountOne,
     MetadataTagsCountOf,
     MetadataFooterNote,
     MetadataHashtagsNote,
@@ -4717,7 +4739,9 @@ pub enum Text {
     PublicationReconnectForMetrics,
     PublicationFigure,
     PublicationTileViews,
+    PublicationTileViewsOne,
     PublicationTileEngaged,
+    PublicationTileEngagedOne,
     MetricViews,
     MetricLikes,
     MetricComments,
@@ -4732,6 +4756,7 @@ pub enum Text {
     MetricsHistory,
     MetricsChange,
     MetricsViewsChange,
+    MetricsViewsChangeOne,
     /// A reading of a chart: `{views}`, every digit.
     MetricsChartReading,
     /// The same of a single view, in a chart and in the list of posts.
@@ -4795,6 +4820,7 @@ pub enum Text {
     PerformanceHistoryEmpty,
     PerformancePosts,
     PerformanceTracked,
+    PerformanceTrackedOne,
     /// Every post of the channel is synced: the count would repeat the
     /// figure beside it.
     PerformanceTrackedAll,
@@ -5122,6 +5148,7 @@ pub enum Text {
     BackupMediaHint,
     /// Placeholders: `{size}`, `{files}`.
     BackupMediaSize,
+    BackupMediaSizeOne,
     BackupMediaMeasuring,
     BackupMediaNone,
     BackupMediaUnknown,
@@ -5186,6 +5213,7 @@ pub enum Text {
     SettingsFileReplaceNote,
     SettingsFileBringIn,
     SettingsFileBrought,
+    SettingsFileBroughtOne,
     SettingsFileNotBrought,
     SettingsOfferFirst,
     SettingsOfferFile,
@@ -5201,6 +5229,7 @@ pub enum Text {
     BackupReviewMade,
     /// Placeholders: `{database}`, `{media}`, `{files}`.
     BackupReviewWithMedia,
+    BackupReviewWithMediaOne,
     /// Placeholders: `{database}`.
     BackupReviewWithoutMedia,
     BackupReviewWarning,
@@ -5955,6 +5984,7 @@ pub enum Text {
     ScriptReviewFoldedMinor,
     ScriptReviewFoldedMinorOne,
     ScriptReviewFolded,
+    ScriptReviewFoldedOne,
     ScriptReviewRewriteFolded,
     ScriptReviewIncluded,
     ScriptReviewCheck,
@@ -7220,6 +7250,7 @@ pub enum Text {
     ReferenceVideoLabelHint,
     ReferenceVideoStart,
     ReferenceVideoStartHint,
+    ReferenceVideoStartHintOne,
     ReferenceVideoPlan,
     ReferenceVideoConfirm,
     ReferenceVideoSent,
@@ -7367,6 +7398,7 @@ pub enum Text {
     CustomBankTestUnoffered,
     CustomBankUntitled,
     CustomBankTestLeftOut,
+    CustomBankTestLeftOutOne,
     CustomBankTestNotNoted,
     CustomBankKeyLabel,
     CustomBankKeyHint,
@@ -7476,6 +7508,7 @@ pub enum Text {
     PoolPreviewClose,
     PoolPreviewStill,
     PoolShowRejected,
+    PoolShowRejectedOne,
     PoolHideRejected,
     BanksTitle,
     BanksHint,
@@ -7789,6 +7822,11 @@ pub enum Text {
 }
 
 impl Text {
+    /// `one` when there is one of the thing, else `many`.
+    pub fn counted<N: PartialEq + From<u8>>(n: N, one: Text, many: Text) -> Text {
+        if n == N::from(1) { one } else { many }
+    }
+
     fn key(self) -> Cow<'static, str> {
         let key = match self {
             Text::AppName => "app.name",
@@ -7991,6 +8029,7 @@ impl Text {
             Text::ReferenceVideoLabelHint => "styles.reference.label_hint",
             Text::ReferenceVideoStart => "styles.reference.start",
             Text::ReferenceVideoStartHint => "styles.reference.start_hint",
+            Text::ReferenceVideoStartHintOne => "styles.reference.start_hint_one",
             Text::ReferenceVideoPlan => "styles.reference.plan",
             Text::ReferenceVideoConfirm => "styles.reference.confirm",
             Text::ReferenceVideoSent => "styles.reference.sent",
@@ -8133,6 +8172,7 @@ impl Text {
             Text::CustomBankTestUnoffered => "custom_bank.test_unoffered",
             Text::CustomBankUntitled => "custom_bank.untitled",
             Text::CustomBankTestLeftOut => "custom_bank.test_left_out",
+            Text::CustomBankTestLeftOutOne => "custom_bank.test_left_out_one",
             Text::CustomBankTestNotNoted => "custom_bank.test_not_noted",
             Text::CustomBankKeyLabel => "custom_bank.key_label",
             Text::CustomBankKeyHint => "custom_bank.key_hint",
@@ -8257,6 +8297,7 @@ impl Text {
             Text::PoolPreviewClose => "pool.preview_close",
             Text::PoolPreviewStill => "pool.preview_still",
             Text::PoolShowRejected => "pool.show_rejected",
+            Text::PoolShowRejectedOne => "pool.show_rejected_one",
             Text::PoolHideRejected => "pool.hide_rejected",
             Text::BanksTitle => "banks.title",
             Text::BanksHint => "banks.hint",
@@ -9897,6 +9938,7 @@ impl Text {
             Text::CharacterArchivedTag => "character.archived_tag",
             Text::CharacterDropsTitle => "character.drops_title",
             Text::CharacterDropsPictures => "character.drops_hint",
+            Text::CharacterDropsPicturesOne => "character.drops_hint_one",
             Text::CharacterDropsNone => "character.drops_none",
             Text::CharacterDropsConfirm => "character.drops_confirm",
             Text::CharacterUses => "character.uses",
@@ -10941,6 +10983,7 @@ impl Text {
             Text::JobRetryingUnreachable => "job.retrying_unreachable",
             Text::JobRetryScheduled => "job.retry_scheduled",
             Text::JobFailedAfter => "job.failed_after",
+            Text::JobFailedAfterOne => "job.failed_after_one",
             Text::CancelJob => "job.cancel",
             Text::RetryJob => "job.retry",
             Text::JobNotUpdated => "job.error.not_updated",
@@ -11301,6 +11344,7 @@ impl Text {
             Text::ClaudePlanResearchNeedsKey => "claude_plan.research_needs_key",
             Text::ClaudeRouteNotSaved => "claude_route.not_saved",
             Text::CostsPlanRuns => "claude_route.costs_plan_runs",
+            Text::CostsPlanRunsOne => "claude_route.costs_plan_runs_one",
             Text::ClaudeSwitchesLabel => "claude_route.switches_label",
             Text::ClaudeSwitchToPlan => "claude_route.switch_to_plan",
             Text::ClaudeSwitchToKey => "claude_route.switch_to_key",
@@ -11330,6 +11374,7 @@ impl Text {
             Text::OpenAiSwitchToPlan => "openai_route.switch_to_plan",
             Text::OpenAiSwitchToKey => "openai_route.switch_to_key",
             Text::CostsChatGptPlanRuns => "openai_route.costs_plan_runs",
+            Text::CostsChatGptPlanRunsOne => "openai_route.costs_plan_runs_one",
             Text::JobUseChatGptPlan => "job.use_chatgpt_plan",
             Text::JobRanOnChatGptPlan => "job.ran_on_chatgpt_plan",
             Text::JobAllowPlanOnItsOwn => "job.allow_plan_on_its_own",
@@ -11344,6 +11389,7 @@ impl Text {
             Text::GoogleSwitchToPlan => "google_route.switch_to_plan",
             Text::GoogleSwitchToKey => "google_route.switch_to_key",
             Text::CostsGooglePlanRuns => "google_route.costs_plan_runs",
+            Text::CostsGooglePlanRunsOne => "google_route.costs_plan_runs_one",
             Text::JobUseGeminiKey => "job.use_gemini_key",
             Text::JobUseGeminiKeyPriced => "job.use_gemini_key_priced",
             Text::JobUseGooglePlan => "job.use_google_plan",
@@ -11425,6 +11471,7 @@ impl Text {
             Text::ThemesEmptyWhy => "themes.empty_why",
             Text::ThemesEmptyRunning => "themes.empty_running",
             Text::ThemesDiscarded => "themes.discarded",
+            Text::ThemesDiscardedOne => "themes.discarded_one",
             Text::ThemePriority => "theme.priority",
             Text::ThemeConfidence => "theme.confidence",
             Text::ThemeHook => "theme.hook",
@@ -11652,9 +11699,13 @@ impl Text {
             Text::ResumeAnalysis => "capture.analysis.resume",
             Text::CheckNoFace => "capture.check.no_face",
             Text::CheckSeveralFaces => "capture.check.several_faces",
+            Text::CheckSeveralFacesOne => "capture.check.several_faces_one",
             Text::CheckSmallFace => "capture.check.small_face",
+            Text::CheckSmallFaceOne => "capture.check.small_face_one",
             Text::CheckTurned => "capture.check.turned",
+            Text::CheckTurnedOne => "capture.check.turned_one",
             Text::CheckMaskJumps => "capture.check.mask_jumps",
+            Text::CheckMaskJumpsOne => "capture.check.mask_jumps_one",
             Text::ChecksPassed => "capture.check.passed",
             Text::CaptureTakeBlocked => "capture.take_blocked",
             Text::ControlTitle => "capture.control.title",
@@ -11669,6 +11720,7 @@ impl Text {
             Text::ControlApproved => "capture.control.approved",
             Text::ControlApprovalLost => "capture.control.approval_lost",
             Text::ControlUncovered => "capture.control.uncovered",
+            Text::ControlUncoveredOne => "capture.control.uncovered_one",
             Text::ControlUncoveredBlocked => "capture.control.uncovered_blocked",
             Text::ControlSeveralFacesBlocked => "capture.control.several_faces_blocked",
             Text::ControlReviewHint => "capture.control.review_hint",
@@ -11832,6 +11884,7 @@ impl Text {
             Text::PlanScenesHint => "scenes.plan_hint",
             Text::ReplanScenes => "scenes.replan",
             Text::ReplanScenesConfirm => "scenes.replan_confirm",
+            Text::ReplanScenesConfirmOne => "scenes.replan_confirm_one",
             Text::ConfirmReplanScenes => "scenes.replan_confirm_button",
             Text::ReplanScenesConfirmBare => "scenes.replan_confirm_bare",
             Text::ReplanScenesByHandOne => "scenes.replan_by_hand_one",
@@ -11851,8 +11904,8 @@ impl Text {
             Text::ScenesPaidHeld => "scenes.paid_held",
             Text::ScenesPaidHeldReplan => "scenes.paid_held_replan",
             Text::ScenesPaidHeldVersion => "scenes.paid_held_version",
-            Text::ScenesCount => "scenes.count",
             Text::GenerateSceneImages => "scenes.generate_images",
+            Text::GenerateSceneImagesOne => "scenes.generate_images_one",
             Text::SceneImagesHint => "scenes.images_hint",
             Text::SceneLabel => "scenes.scene",
             Text::SceneEdited => "scenes.edited",
@@ -12478,7 +12531,9 @@ impl Text {
             Text::CutsSuggest => "editor.cuts.suggest",
             Text::CutsSuggestAgain => "editor.cuts.suggest_again",
             Text::CutsHint => "editor.cuts.hint",
+            Text::CutsHintOne => "editor.cuts.hint_one",
             Text::CutsAgainHint => "editor.cuts.again_hint",
+            Text::CutsAgainHintOne => "editor.cuts.again_hint_one",
             Text::CutsNoPoints => "editor.cuts.no_points",
             Text::CutsRunning => "editor.cuts.running",
             Text::CutsStop => "editor.cuts.stop",
@@ -13130,6 +13185,7 @@ impl Text {
             Text::SceneColumnState => "scenes.column.state",
             Text::SceneHeading => "scenes.heading",
             Text::ScenesNextClips => "scenes.next_clips",
+            Text::ScenesNextClipsOne => "scenes.next_clips_one",
             Text::ScenesViewGalleryNarrow => "scenes_view.gallery_narrow",
             Text::ScenesViewReadingNarrow => "scenes_view.reading_narrow",
             Text::NavigationOpen => "nav.open_navigation",
@@ -13190,7 +13246,9 @@ impl Text {
             Text::StageScenesToPlace => "stage.note.scenes_to_place",
             Text::StageToReview => "stage.note.to_review",
             Text::StageImages => "stage.note.images",
+            Text::StageImagesOne => "stage.note.images_one",
             Text::StageClips => "stage.note.clips",
+            Text::StageClipsOne => "stage.note.clips_one",
             Text::StageClipsNone => "stage.note.clips_none",
             Text::StageEditorReady => "stage.note.editor_ready",
             Text::StageWorking => "stage.note.working",
@@ -13241,6 +13299,8 @@ impl Text {
             Text::GenerationDetails => "scenes.inspector.generation_details",
             Text::CostsOverview => "costs.overview",
             Text::CostsAcrossProviders => "costs.across_providers",
+            Text::CostsAcrossNone => "costs.across_none",
+            Text::CostsAcrossProvidersOne => "costs.across_providers_one",
             Text::CostsBudgetsTile => "costs.budgets_tile",
             Text::CostsBudgetsInAlert => "costs.budgets_in_alert",
             Text::CostsNoBudgets => "costs.no_budgets",
@@ -13335,6 +13395,7 @@ impl Text {
             Text::GateCaptionsOff => "render.gate.captions_off",
             Text::GateNoMusic => "render.gate.no_music",
             Text::GateMissingMedia => "render.gate.missing_media",
+            Text::GateMissingMediaOne => "render.gate.missing_media_one",
             Text::GateSilent => "render.gate.silent",
             Text::GateLoudnessFar => "render.gate.loudness_far",
             Text::GatePeaksLimited => "render.gate.peaks_limited",
@@ -13372,8 +13433,10 @@ impl Text {
             Text::RenderStart => "render.start",
             Text::RenderCheckAgain => "render.check_again",
             Text::RenderConfirmTitle => "render.confirm.title",
+            Text::RenderConfirmTitleOne => "render.confirm.title_one",
             Text::RenderConfirmBody => "render.confirm.body",
             Text::RenderConfirmWarnings => "render.confirm.warnings",
+            Text::RenderConfirmWarningsOne => "render.confirm.warnings_one",
             Text::RenderConfirm => "render.confirm.go",
             Text::RenderConfirmBack => "render.confirm.back",
             Text::RenderRunning => "render.running",
@@ -13545,6 +13608,7 @@ impl Text {
             Text::MetadataTagsPlaceholder => "metadata.tags_placeholder",
             Text::MetadataCounter => "metadata.counter",
             Text::MetadataTagsCount => "metadata.tags_count",
+            Text::MetadataTagsCountOne => "metadata.tags_count_one",
             Text::MetadataTagsCountOf => "metadata.tags_count_of",
             Text::MetadataFooterNote => "metadata.footer_note",
             Text::MetadataHashtagsNote => "metadata.hashtags_note",
@@ -13593,7 +13657,9 @@ impl Text {
             Text::PublicationReconnectForMetrics => "publication.reconnect_for_metrics",
             Text::PublicationFigure => "publication.figure",
             Text::PublicationTileViews => "publication.tile_views",
+            Text::PublicationTileViewsOne => "publication.tile_views_one",
             Text::PublicationTileEngaged => "publication.tile_engaged",
+            Text::PublicationTileEngagedOne => "publication.tile_engaged_one",
             Text::MetricViews => "metrics.views",
             Text::MetricLikes => "metrics.likes",
             Text::MetricComments => "metrics.comments",
@@ -13608,6 +13674,7 @@ impl Text {
             Text::MetricsHistory => "metrics.history",
             Text::MetricsChange => "metrics.change",
             Text::MetricsViewsChange => "metrics.views_change",
+            Text::MetricsViewsChangeOne => "metrics.views_change_one",
             Text::MetricsChartReading => "metrics.chart_reading",
             Text::MetricsOneView => "metrics.one_view",
             Text::MetricEngagedViews => "metrics.engaged_views",
@@ -13671,6 +13738,7 @@ impl Text {
             Text::PerformanceHistoryEmpty => "performance.history_empty",
             Text::PerformancePosts => "performance.posts",
             Text::PerformanceTracked => "performance.tracked",
+            Text::PerformanceTrackedOne => "performance.tracked_one",
             Text::PerformanceTrackedAll => "performance.tracked_all",
             Text::PerformanceTile => "performance.tile",
             Text::PerformanceNewest => "performance.newest",
@@ -13954,6 +14022,7 @@ impl Text {
             Text::BackupIncludeMedia => "backup.include_media",
             Text::BackupMediaHint => "backup.media_hint",
             Text::BackupMediaSize => "backup.media_size",
+            Text::BackupMediaSizeOne => "backup.media_size_one",
             Text::BackupMediaMeasuring => "backup.media_measuring",
             Text::BackupMediaNone => "backup.media_none",
             Text::BackupMediaUnknown => "backup.media_unknown",
@@ -14014,6 +14083,7 @@ impl Text {
             Text::SettingsFileReplaceNote => "settings_file.replace_note",
             Text::SettingsFileBringIn => "settings_file.bring_in",
             Text::SettingsFileBrought => "settings_file.brought",
+            Text::SettingsFileBroughtOne => "settings_file.brought_one",
             Text::SettingsFileNotBrought => "settings_file.not_brought",
             Text::SettingsOfferFirst => "settings_offer.first",
             Text::SettingsOfferFile => "settings_offer.file",
@@ -14027,6 +14097,7 @@ impl Text {
             Text::BackupReviewTitle => "backup.review_title",
             Text::BackupReviewMade => "backup.review_made",
             Text::BackupReviewWithMedia => "backup.review_with_media",
+            Text::BackupReviewWithMediaOne => "backup.review_with_media_one",
             Text::BackupReviewWithoutMedia => "backup.review_without_media",
             Text::BackupReviewWarning => "backup.review_warning",
             Text::BackupReviewPosts => "backup.review_posts",
@@ -14697,6 +14768,7 @@ impl Text {
             Text::ScriptReviewFoldedMinor => "script.review.folded_minor",
             Text::ScriptReviewFoldedMinorOne => "script.review.folded_minor_one",
             Text::ScriptReviewFolded => "script.review.folded",
+            Text::ScriptReviewFoldedOne => "script.review.folded_one",
             Text::ScriptReviewRewriteFolded => "script.review.rewrite_folded",
             Text::ScriptReviewIncluded => "script.review.included",
             Text::ScriptReviewCheck => "script.review.check",
@@ -17432,6 +17504,7 @@ mod tests {
             Text::CharacterArchivedTag,
             Text::CharacterDropsTitle,
             Text::CharacterDropsPictures,
+            Text::CharacterDropsPicturesOne,
             Text::CharacterDropsNone,
             Text::CharacterDropsConfirm,
             Text::CharacterUses,
@@ -17985,6 +18058,7 @@ mod tests {
             Text::JobRetryingUnreachable,
             Text::JobRetryScheduled,
             Text::JobFailedAfter,
+            Text::JobFailedAfterOne,
             Text::CancelJob,
             Text::RetryJob,
             Text::JobNotUpdated,
@@ -18079,6 +18153,7 @@ mod tests {
             Text::ThemesEmptyWhy,
             Text::ThemesEmptyRunning,
             Text::ThemesDiscarded,
+            Text::ThemesDiscardedOne,
             Text::ThemePriority,
             Text::ThemeConfidence,
             Text::ThemeHook,
@@ -18290,9 +18365,13 @@ mod tests {
             Text::ResumeAnalysis,
             Text::CheckNoFace,
             Text::CheckSeveralFaces,
+            Text::CheckSeveralFacesOne,
             Text::CheckSmallFace,
+            Text::CheckSmallFaceOne,
             Text::CheckTurned,
+            Text::CheckTurnedOne,
             Text::CheckMaskJumps,
+            Text::CheckMaskJumpsOne,
             Text::ChecksPassed,
             Text::CaptureTakeBlocked,
             Text::ControlTitle,
@@ -18307,6 +18386,7 @@ mod tests {
             Text::ControlApproved,
             Text::ControlApprovalLost,
             Text::ControlUncovered,
+            Text::ControlUncoveredOne,
             Text::ControlUncoveredBlocked,
             Text::ControlSeveralFacesBlocked,
             Text::ControlReviewHint,
@@ -18394,6 +18474,7 @@ mod tests {
             Text::PlanScenesHint,
             Text::ReplanScenes,
             Text::ReplanScenesConfirm,
+            Text::ReplanScenesConfirmOne,
             Text::ConfirmReplanScenes,
             Text::ReplanScenesConfirmBare,
             Text::ReplanScenesByHandOne,
@@ -18413,8 +18494,8 @@ mod tests {
             Text::ScenesPaidHeld,
             Text::ScenesPaidHeldReplan,
             Text::ScenesPaidHeldVersion,
-            Text::ScenesCount,
             Text::GenerateSceneImages,
+            Text::GenerateSceneImagesOne,
             Text::SceneImagesHint,
             Text::SceneLabel,
             Text::SceneEdited,
@@ -18872,7 +18953,9 @@ mod tests {
             Text::CutsSuggest,
             Text::CutsSuggestAgain,
             Text::CutsHint,
+            Text::CutsHintOne,
             Text::CutsAgainHint,
+            Text::CutsAgainHintOne,
             Text::CutsNoPoints,
             Text::CutsRunning,
             Text::CutsStop,
@@ -19929,6 +20012,7 @@ mod tests {
             Text::ClaudePlanResearchNeedsKey,
             Text::ClaudeRouteNotSaved,
             Text::CostsPlanRuns,
+            Text::CostsPlanRunsOne,
             Text::ClaudeSwitchesLabel,
             Text::ClaudeSwitchToPlan,
             Text::ClaudeSwitchToKey,
@@ -19958,6 +20042,7 @@ mod tests {
             Text::OpenAiSwitchToPlan,
             Text::OpenAiSwitchToKey,
             Text::CostsChatGptPlanRuns,
+            Text::CostsChatGptPlanRunsOne,
             Text::JobUseChatGptPlan,
             Text::JobRanOnChatGptPlan,
             Text::JobAllowPlanOnItsOwn,
@@ -19972,6 +20057,7 @@ mod tests {
             Text::GoogleSwitchToPlan,
             Text::GoogleSwitchToKey,
             Text::CostsGooglePlanRuns,
+            Text::CostsGooglePlanRunsOne,
             Text::JobUseGeminiKey,
             Text::JobUseGeminiKeyPriced,
             Text::JobUseGooglePlan,
@@ -20072,6 +20158,7 @@ mod tests {
             Text::SceneColumnState,
             Text::SceneHeading,
             Text::ScenesNextClips,
+            Text::ScenesNextClipsOne,
             Text::ScenesViewGalleryNarrow,
             Text::ScenesViewReadingNarrow,
             Text::NavigationOpen,
@@ -20154,7 +20241,9 @@ mod tests {
         texts.push(Text::StageScenesToPlace);
         texts.push(Text::StageToReview);
         texts.push(Text::StageImages);
+        texts.push(Text::StageImagesOne);
         texts.push(Text::StageClips);
+        texts.push(Text::StageClipsOne);
         texts.push(Text::StageClipsNone);
         texts.push(Text::StageEditorReady);
         texts.push(Text::StageWorking);
@@ -20205,6 +20294,8 @@ mod tests {
         texts.push(Text::GenerationDetails);
         texts.push(Text::CostsOverview);
         texts.push(Text::CostsAcrossProviders);
+        texts.push(Text::CostsAcrossNone);
+        texts.push(Text::CostsAcrossProvidersOne);
         texts.push(Text::CostsBudgetsTile);
         texts.push(Text::CostsBudgetsInAlert);
         texts.push(Text::CostsNoBudgets);
@@ -20696,6 +20787,7 @@ mod tests {
             Text::ScriptReviewFoldedMinor,
             Text::ScriptReviewFoldedMinorOne,
             Text::ScriptReviewFolded,
+            Text::ScriptReviewFoldedOne,
             Text::ScriptReviewRewriteFolded,
             Text::ScriptReviewIncluded,
             Text::ScriptReviewCheck,
@@ -21555,6 +21647,7 @@ mod tests {
         texts.push(Text::GateCaptionsOff);
         texts.push(Text::GateNoMusic);
         texts.push(Text::GateMissingMedia);
+        texts.push(Text::GateMissingMediaOne);
         texts.push(Text::GateSilent);
         texts.push(Text::GateLoudnessFar);
         texts.push(Text::GatePeaksLimited);
@@ -21592,8 +21685,10 @@ mod tests {
         texts.push(Text::RenderStart);
         texts.push(Text::RenderCheckAgain);
         texts.push(Text::RenderConfirmTitle);
+        texts.push(Text::RenderConfirmTitleOne);
         texts.push(Text::RenderConfirmBody);
         texts.push(Text::RenderConfirmWarnings);
+        texts.push(Text::RenderConfirmWarningsOne);
         texts.push(Text::RenderConfirm);
         texts.push(Text::RenderConfirmBack);
         texts.push(Text::RenderRunning);
@@ -21787,6 +21882,7 @@ mod tests {
         texts.push(Text::MetadataTagsPlaceholder);
         texts.push(Text::MetadataCounter);
         texts.push(Text::MetadataTagsCount);
+        texts.push(Text::MetadataTagsCountOne);
         texts.push(Text::MetadataTagsCountOf);
         texts.push(Text::MetadataFooterNote);
         texts.push(Text::MetadataHashtagsNote);
@@ -21834,7 +21930,9 @@ mod tests {
         texts.push(Text::PublicationReconnectForMetrics);
         texts.push(Text::PublicationFigure);
         texts.push(Text::PublicationTileViews);
+        texts.push(Text::PublicationTileViewsOne);
         texts.push(Text::PublicationTileEngaged);
+        texts.push(Text::PublicationTileEngagedOne);
         texts.push(Text::MetricViews);
         texts.push(Text::MetricLikes);
         texts.push(Text::MetricComments);
@@ -21849,6 +21947,7 @@ mod tests {
         texts.push(Text::MetricsHistory);
         texts.push(Text::MetricsChange);
         texts.push(Text::MetricsViewsChange);
+        texts.push(Text::MetricsViewsChangeOne);
         texts.push(Text::MetricsChartReading);
         texts.push(Text::MetricsOneView);
         texts.push(Text::MetricEngagedViews);
@@ -21912,6 +22011,7 @@ mod tests {
         texts.push(Text::PerformanceHistoryEmpty);
         texts.push(Text::PerformancePosts);
         texts.push(Text::PerformanceTracked);
+        texts.push(Text::PerformanceTrackedOne);
         texts.push(Text::PerformanceTrackedAll);
         texts.push(Text::PerformanceTile);
         texts.push(Text::PerformanceNewest);
@@ -22197,6 +22297,7 @@ mod tests {
             Text::BackupIncludeMedia,
             Text::BackupMediaHint,
             Text::BackupMediaSize,
+            Text::BackupMediaSizeOne,
             Text::BackupMediaMeasuring,
             Text::BackupMediaNone,
             Text::BackupMediaUnknown,
@@ -22257,6 +22358,7 @@ mod tests {
             Text::SettingsFileReplaceNote,
             Text::SettingsFileBringIn,
             Text::SettingsFileBrought,
+            Text::SettingsFileBroughtOne,
             Text::SettingsFileNotBrought,
             Text::SettingsOfferFirst,
             Text::SettingsOfferFile,
@@ -22270,6 +22372,7 @@ mod tests {
             Text::BackupReviewTitle,
             Text::BackupReviewMade,
             Text::BackupReviewWithMedia,
+            Text::BackupReviewWithMediaOne,
             Text::BackupReviewWithoutMedia,
             Text::BackupReviewWarning,
             Text::BackupReviewPosts,
@@ -22689,6 +22792,7 @@ mod tests {
             Text::ReferenceVideoLabelHint,
             Text::ReferenceVideoStart,
             Text::ReferenceVideoStartHint,
+            Text::ReferenceVideoStartHintOne,
             Text::ReferenceVideoPlan,
             Text::ReferenceVideoConfirm,
             Text::ReferenceVideoSent,
@@ -22834,6 +22938,7 @@ mod tests {
             Text::CustomBankTestUnoffered,
             Text::CustomBankUntitled,
             Text::CustomBankTestLeftOut,
+            Text::CustomBankTestLeftOutOne,
             Text::CustomBankTestNotNoted,
             Text::CustomBankKeyLabel,
             Text::CustomBankKeyHint,
@@ -22940,6 +23045,7 @@ mod tests {
             Text::PoolPreviewClose,
             Text::PoolPreviewStill,
             Text::PoolShowRejected,
+            Text::PoolShowRejectedOne,
             Text::PoolHideRejected,
             Text::BanksTitle,
             Text::BanksHint,
@@ -23445,6 +23551,298 @@ mod tests {
         }
     }
 
+    /// Placeholders that hold a name, an amount, a time or a rate: what
+    /// follows them is not a number of things.
+    const NOT_COUNTS: &[&str] = &[
+        "network",
+        "networks",
+        "text_provider",
+        "provider",
+        "name",
+        "model",
+        "file",
+        "plan",
+        "engine",
+        "channel",
+        "project",
+        "version",
+        "persona",
+        "narrator",
+        "price",
+        "amount",
+        "cost",
+        "spent",
+        "budget",
+        "cap",
+        "value",
+        "rest",
+        "free",
+        "size",
+        "length",
+        "seconds",
+        "duration",
+        "percent",
+        "share",
+        "when",
+        "time",
+        "day",
+        "date",
+        "month",
+        "style",
+        "look",
+        "finish",
+        "bank",
+        "host",
+        "video",
+        "title",
+        "voice",
+        "codec",
+        "stage",
+        "format",
+        "what",
+        "who",
+        "via",
+        "account",
+        "mode",
+        "person",
+        "product",
+        "media",
+        "entry",
+        "reason",
+        "language",
+        "country",
+        "step",
+        "kind",
+        "field",
+        "place",
+        "code",
+        "range",
+        "fps",
+        "width",
+        "height",
+        "ms",
+        "term",
+        "browser",
+        "category",
+        "score",
+        "threshold",
+        "from",
+        "to",
+        "handle",
+        "chosen",
+        "goes",
+        "lost",
+        "bitrate",
+        "looks",
+    ];
+
+    /// Why a count is never one, with the texts it is true of.
+    const NEVER_ONE: &[(&str, &[&str])] = &[
+        (
+            "a limit or a number that Bardo or a network sets, always above one",
+            &[
+                "scenes.composed.problem.too_long",
+                "scenes.composed.problem.items",
+                "themes.suggest_hint",
+                "themes.in_line.hint",
+                "themes.empty_why",
+                "metadata.head_cut",
+                "metadata.tags_count_of",
+                "metadata.problem.title_too_long",
+                "metadata.problem.text_too_long",
+                "metadata.problem.too_many_tags",
+                "metadata.problem.tags_too_long",
+                "upload.over_limit_hint",
+                "upload.over_limit_recheck_hint",
+                "upload.draft_limit_hint",
+                "upload.draft_limit_held_hint",
+                "settings_file.password_short",
+                "settings_file.password_hint",
+                "sheet.fill.research_hint",
+                "ad_angles.suggest_hint",
+                "dossier.research.hint",
+                "ad_export.count",
+                "ad_export.primary_too_long",
+                "ad_export.headline_too_long",
+                "world.poses.full",
+                "world.poses.error.too_many",
+                "who_appears.full_objects",
+                "who_appears.full_places",
+                "variety.over",
+                "variety.over_video",
+                "variety.all",
+                "variety.all_video",
+                "highlight.post.limit_youtube",
+                "highlight.post.limit_instagram",
+                "highlight.post.limit_tiktok",
+                "highlight.post.limit_tiktok_held",
+            ],
+        ),
+        (
+            "only shown for two or more",
+            &[
+                "scenes.clip.paid_scene",
+                "scenes.clip.paid_scenes",
+                "scenes.clip.paid_anew_some",
+                "scenes.character.behind_all",
+                "templates.versions_all",
+                "attention.count",
+                "attention.budgets",
+                "age.days",
+                "world.poses.keep_all",
+                "run_ahead.unseen.mark_all_ask",
+            ],
+        ),
+        (
+            "the words, characters or tokens of a whole text",
+            &[
+                "script.runs",
+                "narration.generate_hint",
+                "narration.cost_value",
+                "stage.note.script_words",
+                "voices.sample.billed",
+                "scenes.image_record",
+            ],
+        ),
+        (
+            "the frames of a whole recording",
+            &["capture.check.no_face", "capture.control.uncovered_one"],
+        ),
+        (
+            "a rate, written with its decimals",
+            &["styles.reference.shots", "styles.reference.estimated_shots"],
+        ),
+    ];
+
+    /// Singulars whose key is not the plural's with `_one`.
+    const SINGULAR_ELSEWHERE: &[(&str, &str)] = &[
+        (
+            "scenes.custom.by.corrections",
+            "scenes.custom.by.one_correction",
+        ),
+        (
+            "stage.note.brief_claims_changed",
+            "stage.note.brief_claim_changed",
+        ),
+        ("stage.note.brief_claims", "stage.note.brief_claim"),
+        ("stage.note.dossier_entries", "stage.note.dossier_entry"),
+        ("status.jobs", "status.one_job"),
+        ("render.waits_scenes", "render.waits_scene"),
+        ("metrics.chart_reading", "metrics.one_view"),
+        ("performance.tile", "metrics.one_view"),
+        (
+            "dossier.media.remove_ask_excerpts",
+            "dossier.media.remove_ask_excerpt",
+        ),
+        ("run_ahead.halt.drafts_lost", "run_ahead.halt.draft_lost"),
+    ];
+
+    /// Words that end in "s" and are no plural.
+    const NOT_PLURAL: &[&str] = &[
+        "is", "its", "this", "has", "was", "goes", "does", "gives", "takes", "asks", "reads",
+        "holds", "needs", "keeps", "sends", "plays", "waits", "as", "us", "always", "depois",
+        "mais", "dos", "das", "nos", "nas", "aos", "às", "seus", "suas", "os", "antes", "três",
+        "starts", "menos",
+    ];
+
+    /// The counts of `text` that a plural follows within three words.
+    fn plurals_after_a_count(text: &str) -> Vec<String> {
+        let mut found = Vec::new();
+        for (at, _) in text.match_indices('{') {
+            let Some((name, rest)) = text[at + 1..].split_once('}') else {
+                continue;
+            };
+            if NOT_COUNTS.contains(&name) || !rest.starts_with(' ') {
+                continue;
+            }
+            let clause = rest
+                .split([
+                    '.', ',', ';', ':', '·', '(', ')', '?', '!', '…', '{', '“', '/',
+                ])
+                .next()
+                .unwrap_or_default();
+            let plural = clause
+                .split_whitespace()
+                .take(3)
+                .find(|word| word.len() > 2 && word.ends_with('s') && !NOT_PLURAL.contains(word));
+            if let Some(plural) = plural {
+                found.push(format!("{{{name}}} … {plural}"));
+            }
+        }
+        found
+    }
+
+    #[test]
+    fn one_of_a_thing_is_written_in_the_singular() {
+        let mut missing = Vec::new();
+        let mut plural = std::collections::BTreeSet::new();
+        let never_one: Vec<&str> = NEVER_ONE
+            .iter()
+            .flat_map(|(_, keys)| *keys)
+            .copied()
+            .collect();
+        for language in UiLanguage::ALL {
+            let strings = Catalog::load(language).strings;
+            for (key, text) in strings.iter() {
+                let found = plurals_after_a_count(text);
+                if found.is_empty() {
+                    continue;
+                }
+                plural.insert(key.clone());
+                let singular = [
+                    Some(format!("{key}_one")),
+                    key.strip_suffix("many").map(|stem| format!("{stem}one")),
+                    SINGULAR_ELSEWHERE
+                        .iter()
+                        .find(|(many, _)| many == key)
+                        .map(|(_, one)| (*one).to_owned()),
+                ];
+                let has_one = singular
+                    .iter()
+                    .flatten()
+                    .any(|one| strings.contains_key(one));
+                if !has_one && !never_one.contains(&key.as_str()) {
+                    missing.push(format!("{language} {key}: {}", found.join("; ")));
+                }
+            }
+        }
+        assert!(
+            missing.is_empty(),
+            "write the singular as `<key>_one`, or say in NEVER_ONE why the count is never one:\n{}",
+            missing.join("\n")
+        );
+        // A line of these lists that no text needs any more is taken out.
+        for key in never_one
+            .iter()
+            .chain(SINGULAR_ELSEWHERE.iter().map(|(key, _)| key))
+        {
+            assert!(plural.contains(*key), "{key} needs no line here");
+        }
+    }
+
+    #[test]
+    fn a_count_picks_its_text() {
+        let said = |language, one, many| {
+            let catalog = Catalog::load(language);
+            [0_usize, 1, 2]
+                .map(|n| catalog.format(Text::counted(n, one, many), &[("n", &n.to_string())]))
+        };
+        let (one, many) = (Text::RenderConfirmTitleOne, Text::RenderConfirmTitle);
+        assert_eq!(
+            said(UiLanguage::EnUs, one, many),
+            [
+                "Render 0 files now?",
+                "Render 1 file now?",
+                "Render 2 files now?"
+            ]
+        );
+        let (one, many) = (Text::ThemesDiscardedOne, Text::ThemesDiscarded);
+        assert_eq!(
+            said(UiLanguage::PtBr, one, many),
+            ["0 descartadas", "1 descartada", "2 descartadas"]
+        );
+    }
+
     #[test]
     fn all_languages_have_the_same_keys() {
         let reference = Catalog::load(UiLanguage::EnUs);
@@ -23528,7 +23926,6 @@ mod tests {
                     Text::NarrationOutdatesReplan,
                     &[("images", "12"), ("clips", "3")][..],
                 ),
-                (Text::ScenesCount, &[("n", "24")][..]),
                 (Text::GenerateSceneImages, &[("n", "24")][..]),
                 (
                     Text::SceneLabel,

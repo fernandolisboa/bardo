@@ -1605,7 +1605,11 @@ impl WorldScreen {
                     .text_body()
                     .text_color(theme.muted_foreground)
                     .child(SharedString::from(bardo.text_with(
-                        Text::CharacterDropsPictures,
+                        Text::counted(
+                            videos,
+                            Text::CharacterDropsPicturesOne,
+                            Text::CharacterDropsPictures,
+                        ),
                         &[("looks", looks), ("videos", &videos.to_string())],
                     ))),
             )

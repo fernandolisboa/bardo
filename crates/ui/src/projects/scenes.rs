@@ -767,7 +767,11 @@ impl ProjectsScreen {
             tools.facts.push(
                 Fact::labeled(
                     bardo.text_with(
-                        Text::ScenesNextClips,
+                        Text::counted(
+                            view.clips.missing.len(),
+                            Text::ScenesNextClipsOne,
+                            Text::ScenesNextClips,
+                        ),
                         &[("n", &view.clips.missing.len().to_string())],
                     ),
                     // A draft's final is said beside it (#617).
@@ -947,7 +951,14 @@ impl ProjectsScreen {
         let draw_action = draws.then(|| {
             Action::on(
                 "generate-scene-images",
-                bardo.text_with(Text::GenerateSceneImages, &[("n", &missing.to_string())]),
+                bardo.text_with(
+                    Text::counted(
+                        missing,
+                        Text::GenerateSceneImagesOne,
+                        Text::GenerateSceneImages,
+                    ),
+                    &[("n", &missing.to_string())],
+                ),
                 kit::lead_if(!(plans_first || stale), kit::Lead::NextStep),
                 cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.run_scene(SceneAction::DrawMissing, BudgetConsent::Ask, window, cx);

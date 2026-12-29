@@ -922,6 +922,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   vai para uma linha embaixo deles. E, em Configurações, a chave do Gemini
   diz que também escreve textos.
 
+- **Uma coisa só aparece no singular** (#966): *Renderizar 1 arquivos
+  agora?*, *Gerar 1 imagens*, *1 clipes estão sem mídia* e outras trinta
+  linhas agora dizem um arquivo, uma imagem, um clipe, nos dois idiomas.
+  Linhas com várias contagens, como o que há no pacote de um projeto ou o
+  que sai ao excluir um projeto, dão cada número depois do nome:
+  *Canais: 1 · Vídeos: 4*. Um mês sem gastos em Custos diz isso, em vez de
+  contar provedores.
+
 ### Cenas compostas
 
 - **O plano de cenas pode propor cenas compostas** (#474): com **Propor
