@@ -1387,7 +1387,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q966.02"
-text = "In both languages: Costs in a month with nothing spent says **nothing spent** and counts no provider, with one provider **across 1 provider**, with two **across 2 providers**. Importing a project package and deleting a project give each count after its name (**Channels: 1 · Videos: 4**), whole at 640 x 600 in the three interface styles."
+text = "In both languages: Costs in a month with nothing spent says **no spending recorded** and counts no provider, with one provider **across 1 provider**, with two **across 2 providers**. Importing a project package and deleting a project give each count after its name (**Channels: 1 · Videos: 4**), whole at 640 x 600 in the three interface styles."
 place = "Costs, Projects"
 route = "journey"
 ticket = 533

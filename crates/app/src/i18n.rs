@@ -23639,7 +23639,7 @@ mod tests {
     /// Why a count is never one, with the texts it is true of.
     const NEVER_ONE: &[(&str, &[&str])] = &[
         (
-            "a limit or a number that Bardo or a network sets, always above one",
+            "a limit or a number that Bardo or a network sets, or a share of one, always above one",
             &[
                 "scenes.composed.problem.too_long",
                 "scenes.composed.problem.items",
