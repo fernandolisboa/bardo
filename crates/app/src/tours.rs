@@ -1909,7 +1909,7 @@ pub const PUBLISH: Tour = {
     const NETWORK: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Publish,
-        version: 8,
+        version: 9,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "networks", TourAnchor::Collection).learn(PAGE, "networks"),

@@ -1442,7 +1442,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - Numa janela estreita as etapas de um vídeo se aproximam antes de a última
   ser cortada, então o olho dela aparece inteiro, e o gasto do mês na Visão
   geral diminui de tamanho para ficar numa linha só (#934).
-
+- **Publicação não diz mais Pronta para um arquivo que sumiu ou está
+  desatualizado** (#962): uma rede cujo arquivo renderizado foi movido ou
+  apagado diz **Arquivo sumiu**, não pode ser exportada nem enviada e tem
+  **Abrir Renderização** para renderizar de novo; em Render, a caixa dela
+  já vem marcada. Um arquivo renderizado antes de a edição ou o preset
+  mudar diz **Desatualizada** e ainda exporta como está, depois que você
+  confirma quantos dos escolhidos estão assim. As etapas e a Visão geral
+  dizem o mesmo, adiantar um vídeo renderiza de novo um arquivo que sumiu
+  antes de exportar, e o tour de Publicação fala do arquivo antes dos
+  textos, que uma janela estreita mostra sem ele.
 
 ## 0.9.0
 

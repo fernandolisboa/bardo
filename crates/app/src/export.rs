@@ -45,7 +45,7 @@ use crate::decision_engines::DecisionEngines;
 use crate::excerpts::Record;
 use crate::highlight_videos::with_post_rules;
 use crate::jobs::{JobContext, JobHandler, Work};
-use crate::render::RenderError;
+use crate::render::{RenderError, render_job_writes};
 use crate::scenes::{id, parse, to_json};
 use crate::scripts::NO_SCRIPT;
 use crate::title_pick::{self, TitleOrder};
@@ -139,6 +139,10 @@ pub enum ExportError {
     /// A chosen network has no render or its metadata breaks its rules.
     #[error("a chosen network cannot be exported")]
     Blocked,
+    /// The rendered file of a chosen network is gone (#962): it may go
+    /// after the screen was read.
+    #[error("the rendered file of a chosen network is gone")]
+    FileGone,
     /// An export of this project is running or waiting.
     #[error("the project is already exporting")]
     AlreadyExporting,
@@ -183,6 +187,7 @@ impl ExportError {
             ExportError::NoMetadata => Text::MetadataMissing,
             ExportError::NothingChosen => Text::ExportNothingChosen,
             ExportError::Blocked => Text::ExportBlocked,
+            ExportError::FileGone => Text::ExportFileGone,
             ExportError::AlreadyExporting => Text::ExportAlreadyRunning,
             ExportError::Rendering => Text::ExportWhileRendering,
             ExportError::ReviewBusy => Text::PostReviewBusy,
@@ -219,6 +224,9 @@ impl From<RenderError> for ExportError {
 pub enum ExportBlock {
     /// Nothing rendered for its account yet.
     NoRender,
+    /// Its rendered file was moved or deleted (#962): the network renders
+    /// again first.
+    FileGone,
     /// No metadata generated yet.
     NoMetadata,
     /// The metadata breaks the network's rules.
@@ -227,6 +235,8 @@ pub enum ExportBlock {
     /// attribution card for it nor has room in the text (#442): the text is
     /// shortened, or the network rendered again.
     Credits,
+    /// A render is writing its file again, or has it ahead (#962).
+    Rendering,
 }
 
 /// One network account of the channel at the Publishing stage.
@@ -253,8 +263,15 @@ pub struct ExportTarget {
     pub thumbnail: Option<String>,
     /// The file last rendered for this account.
     pub render: Option<Render>,
-    /// Whether `render` was made from the cut and preset as they are now.
+    /// Whether `render` was made from the cut and preset as they are now,
+    /// and its file is there.
     pub render_current: bool,
+    /// The file of `render` was moved or deleted (#962); not while a render
+    /// is writing it again.
+    pub file_gone: bool,
+    /// A render is writing its file again, or has it ahead: what the file
+    /// is now says nothing of what will be exported (#962).
+    pub rendering: bool,
     pub metadata: Option<VideoMetadata>,
     /// What in the metadata breaks the network's rules.
     pub problems: Vec<MetadataProblem>,
@@ -381,12 +398,16 @@ impl ExportTarget {
     pub fn block(&self) -> Option<ExportBlock> {
         if self.render.is_none() {
             Some(ExportBlock::NoRender)
+        } else if self.file_gone {
+            Some(ExportBlock::FileGone)
         } else if self.metadata.is_none() {
             Some(ExportBlock::NoMetadata)
         } else if !self.problems.is_empty() {
             Some(ExportBlock::Problems)
         } else if self.placement() == Placement::Missing {
             Some(ExportBlock::Credits)
+        } else if self.rendering {
+            Some(ExportBlock::Rendering)
         } else {
             None
         }
@@ -394,6 +415,18 @@ impl ExportTarget {
 
     pub fn can_export(&self) -> bool {
         self.block().is_none()
+    }
+
+    /// Whether its file is there to export and shows an earlier cut or
+    /// preset: it exports as it is, once the user saw that (#962).
+    pub fn render_outdated(&self) -> bool {
+        self.render.is_some() && !self.file_gone && !self.rendering && !self.render_current
+    }
+
+    /// Whether its file is gone and still wanted (#962): one exported as it
+    /// is now, or whose post is up, is not.
+    pub fn misses_file(&self) -> bool {
+        self.file_gone && !self.last_current && self.posted.is_none()
     }
 
     /// Whether the user may link a post: there is an export to have
@@ -546,6 +579,7 @@ impl ExportView {
             outdated: rendered
                 .filter(|t| t.last.is_some() && !t.last_current)
                 .count(),
+            gone: self.targets.iter().filter(|t| t.misses_file()).count(),
             job: self.export_job.clone(),
         }
     }
@@ -562,12 +596,15 @@ impl ExportView {
 /// Where a project's exports stand, for its Publishing stage.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExportSummary {
-    /// Networks with a rendered file.
+    /// Networks with a rendered file on record, there or gone.
     pub rendered: usize,
     /// Of those, exported as they are now.
     pub exported: usize,
     /// Exported from an earlier render or metadata.
     pub outdated: usize,
+    /// Networks that miss their rendered file (#962): it is gone, not in an
+    /// export as it is now, and no post of it is up.
+    pub gone: usize,
     /// The project's latest export job.
     pub job: Option<Job>,
 }
@@ -1721,6 +1758,7 @@ impl Bardo {
             true => self.lacks_of(&project, thumbnail.is_some(), chapters.is_some())?,
             false => Vec::new(),
         };
+        let render_job = self.latest_job_of(JobKind::Render, project.id);
         let mut posted = self.published_posts(project.id)?;
         let metrics = self.metrics_status(
             &posted
@@ -1832,6 +1870,10 @@ impl Bardo {
                     chapters,
                     thumbnail,
                     render_current: current.contains(&account.id),
+                    file_gone: (render.as_ref())
+                        .is_some_and(|render| self.render_file_gone(render, render_job.as_ref())),
+                    rendering: (render_job.as_ref())
+                        .is_some_and(|job| render_job_writes(job, account.id)),
                     render,
                     metadata,
                     problems,
@@ -2101,6 +2143,9 @@ impl Bardo {
         if targets.is_empty() {
             return Err(ExportError::NothingChosen);
         }
+        if (targets.iter()).any(|target| target.block() == Some(ExportBlock::FileGone)) {
+            return Err(ExportError::FileGone);
+        }
         if targets.iter().any(|target| !target.can_export()) {
             return Err(ExportError::Blocked);
         }
@@ -2361,6 +2406,8 @@ pub(crate) mod tests {
     struct HeldExports {
         inner: Arc<MemoryExportFiles>,
         hold: AtomicBool,
+        /// Copying a video fails.
+        fail: AtomicBool,
     }
 
     impl ExportFiles for HeldExports {
@@ -2383,6 +2430,12 @@ pub(crate) mod tests {
         ) -> Result<(), ProjectFileError> {
             while self.hold.load(Ordering::SeqCst) {
                 std::thread::sleep(Duration::from_millis(2));
+            }
+            if self.fail.load(Ordering::SeqCst) {
+                return Err(ProjectFileError {
+                    name: name.to_owned(),
+                    source: std::io::Error::other("the disk is full"),
+                });
             }
             self.inner.copy_from(package, network, name, source)
         }
@@ -3050,21 +3103,16 @@ pub(crate) mod tests {
     fn a_retried_export_keeps_newer_exports_and_refuses_a_new_render() {
         let s = rendered();
         let view = generated(&s);
-        let video = s.h.files.read(s.project.id, "render-youtube.mp4").unwrap();
-        // The first export fails on YouTube: its render file is missing.
-        s.h.files
-            .remove(s.project.id, "render-youtube.mp4")
-            .unwrap();
+        // The first export fails on YouTube.
+        s.held.fail.store(true, Ordering::SeqCst);
         let old = s
             .app
             .start_export(&view, &[Network::YouTube, Network::TikTok])
             .unwrap();
         assert_eq!(wait_done(&s.app, old).state(), JobState::Failed);
+        s.held.fail.store(false, Ordering::SeqCst);
 
         // A newer export writes YouTube with a new title.
-        s.h.files
-            .write(s.project.id, "render-youtube.mp4", &video)
-            .unwrap();
         s.app
             .edit_metadata(
                 s.project.id,
@@ -3095,8 +3143,11 @@ pub(crate) mod tests {
 
         // After a new render, an old export job no longer matches it.
         let view = s.app.export_view(s.project.id).unwrap();
+        // TikTok's file goes while YouTube's is being copied.
+        s.hold_exports(true);
+        let stale = s.app.start_export(&view, &view.exportable()).unwrap();
         s.h.files.remove(s.project.id, "render-tiktok.mp4").unwrap();
-        let stale = s.app.start_export(&view, &[Network::TikTok]).unwrap();
+        s.hold_exports(false);
         assert_eq!(wait_done(&s.app, stale).state(), JobState::Failed);
         render_all(&s.app, s.project.id);
         s.app.retry_job(stale).unwrap();
@@ -3180,6 +3231,167 @@ pub(crate) mod tests {
             s.app.start_export(&view, &[Network::X]),
             Err(ExportError::Blocked)
         ));
+    }
+
+    #[test]
+    fn a_file_that_is_gone_is_not_ready_and_an_older_screen_cannot_export_it() {
+        let s = rendered();
+        let ready = generated(&s);
+        assert_eq!(target(&ready, Network::YouTube).block(), None);
+        let file = target(&ready, Network::YouTube).render.clone().unwrap();
+        s.h.files.remove(s.project.id, &file.file).unwrap();
+
+        let view = s.app.export_view(s.project.id).unwrap();
+        let youtube = target(&view, Network::YouTube);
+        assert_eq!(youtube.block(), Some(ExportBlock::FileGone));
+        assert!(!youtube.render_current && !youtube.render_outdated());
+        assert_eq!(view.exportable(), [Network::TikTok]);
+        let summary = s.app.export_summary(s.project.id).unwrap();
+        assert_eq!((summary.rendered, summary.gone), (2, 1));
+
+        // The screen read before still offers it.
+        let jobs = s.app.jobs().len();
+        for chosen in [vec![Network::YouTube], ready.exportable()] {
+            assert!(matches!(
+                s.app.start_export(&ready, &chosen),
+                Err(ExportError::FileGone)
+            ));
+        }
+        assert_eq!(s.app.jobs().len(), jobs, "nothing queued");
+        done(
+            &s.app,
+            s.app.start_export(&view, &view.exportable()).unwrap(),
+        );
+    }
+
+    #[test]
+    fn a_file_gone_without_its_texts_says_that_it_is_gone() {
+        let s = rendered();
+        s.h.files
+            .remove(s.project.id, "render-youtube.mp4")
+            .unwrap();
+        let view = s.app.export_view(s.project.id).unwrap();
+        let block = |network| target(&view, network).block();
+        assert_eq!(block(Network::YouTube), Some(ExportBlock::FileGone));
+        assert_eq!(block(Network::TikTok), Some(ExportBlock::NoMetadata));
+    }
+
+    #[test]
+    fn a_file_gone_once_it_was_exported_asks_for_nothing_on_publish() {
+        let s = rendered();
+        let view = generated(&s);
+        done(
+            &s.app,
+            s.app.start_export(&view, &view.exportable()).unwrap(),
+        );
+        s.h.files
+            .remove(s.project.id, "render-youtube.mp4")
+            .unwrap();
+        let summary = s.app.export_summary(s.project.id).unwrap();
+        assert_eq!(
+            (summary.rendered, summary.exported, summary.gone),
+            (2, 2, 0),
+            "the package has it"
+        );
+        assert_eq!(s.app.render_summary(s.project.id).unwrap().gone, 1);
+
+        // Its texts change: the export is of the former ones, and misses
+        // the file, until its post is up.
+        s.app
+            .edit_metadata(
+                s.project.id,
+                Network::YouTube,
+                VideoMetadataDraft {
+                    title: "A better title".into(),
+                    description: "In 1969 a probe went silent.".into(),
+                    tags: vec!["nasa".into()],
+                },
+            )
+            .unwrap();
+        assert_eq!(s.app.export_summary(s.project.id).unwrap().gone, 1);
+        let link = "https://www.youtube.com/shorts/dQw4w9WgXcQ";
+        s.app
+            .mark_posted(s.project.id, Network::YouTube, link, false)
+            .unwrap();
+        assert_eq!(s.app.export_summary(s.project.id).unwrap().gone, 0);
+    }
+
+    #[test]
+    fn a_file_of_an_earlier_cut_exports_and_says_so() {
+        let s = rendered();
+        generated(&s);
+        let mut editor = s.app.open_editor(s.project.id).unwrap();
+        s.app
+            .edit(
+                &mut editor,
+                crate::EditAction::SetCaptionStyle(bardo_domain::CaptionStyle::Punch),
+            )
+            .unwrap();
+        let view = s.app.export_view(s.project.id).unwrap();
+        assert!(view.exportable().len() == 2);
+        for network in [Network::YouTube, Network::TikTok] {
+            let target = target(&view, network);
+            assert!(target.render_outdated() && !target.file_gone);
+        }
+        done(
+            &s.app,
+            s.app.start_export(&view, &view.exportable()).unwrap(),
+        );
+        // One never rendered is neither.
+        add_account(
+            &s.app,
+            &s.project,
+            Network::X,
+            NetworkAccountDraft::default(),
+        );
+        let view = s.app.export_view(s.project.id).unwrap();
+        assert!(!target(&view, Network::X).render_outdated());
+    }
+
+    #[test]
+    fn a_file_being_rendered_again_is_neither_gone_nor_out_of_date() {
+        let s = rendered();
+        generated(&s);
+        // YouTube's shows an earlier cut, and is gone too.
+        let mut editor = s.app.open_editor(s.project.id).unwrap();
+        s.app
+            .edit(
+                &mut editor,
+                crate::EditAction::SetCaptionStyle(bardo_domain::CaptionStyle::Punch),
+            )
+            .unwrap();
+        let review = checked(&s.app, s.project.id);
+        let youtube = (review.targets.iter())
+            .find(|target| target.network == Network::YouTube)
+            .unwrap()
+            .account;
+        s.h.media.render_hold.store(true, Ordering::SeqCst);
+        let render = s.app.start_render(&review, &[youtube]).unwrap();
+        let of_youtube = || {
+            let view = s.app.export_view(s.project.id).unwrap();
+            let again = target(&view, Network::YouTube);
+            (again.block(), again.file_gone, again.render_outdated())
+        };
+        let writing = (Some(ExportBlock::Rendering), false, false);
+        assert_eq!(of_youtube(), writing, "of an earlier cut");
+        for file in ["render-youtube.mp4", "render-tiktok.mp4"] {
+            s.h.files.remove(s.project.id, file).unwrap();
+        }
+        assert_eq!(of_youtube(), writing, "gone");
+        let view = s.app.export_view(s.project.id).unwrap();
+        // The render leaves TikTok's file alone, and that one is gone.
+        assert!(target(&view, Network::TikTok).file_gone);
+        let review = s.app.render_review(s.project.id).unwrap();
+        let gone: Vec<Network> = (review.targets.iter())
+            .filter(|target| target.file_gone)
+            .map(|target| target.network)
+            .collect();
+        assert_eq!(gone, [Network::TikTok]);
+
+        s.h.media.render_hold.store(false, Ordering::SeqCst);
+        done(&s.app, render);
+        let view = s.app.export_view(s.project.id).unwrap();
+        assert_eq!(target(&view, Network::YouTube).block(), None);
     }
 
     #[test]

@@ -11,10 +11,12 @@ Uma exportação é um pacote pronto para postar: para cada rede, o arquivo rend
 <a id="choose"></a>
 ## Escolher as redes
 
-As redes listadas são as contas do canal e toda rede sem conta que já tem um arquivo renderizado ([Redes e presets](render.md#targets)): um arquivo que você publica por conta própria, então a linha dela diz que ele nunca é enviado. A linha de cada rede tem uma caixa: marque as redes a exportar. Redes ainda não exportadas, ou cuja última exportação está desatualizada, já vêm marcadas. Uma rede pode ser exportada quando tem um arquivo renderizado, os metadados escritos e dentro dos limites da rede ([Metadados e seus limites](uploading.md#metadata)) e os [créditos](uploading.md#credits) cabem no texto ou no cartão em que o arquivo termina; até lá, a linha dela diz o que ainda falta, e salvar ou reverter edições não salvas vem antes.
+As redes listadas são as contas do canal e toda rede sem conta que já tem um arquivo renderizado ([Redes e presets](render.md#targets)): um arquivo que você publica por conta própria, então a linha dela diz que ele nunca é enviado. A linha de cada rede tem uma caixa: marque as redes a exportar. Redes ainda não exportadas, ou cuja última exportação está desatualizada, já vêm marcadas. Uma rede pode ser exportada quando tem um arquivo renderizado que continua no lugar, os metadados escritos e dentro dos limites da rede ([Metadados e seus limites](uploading.md#metadata)) e os [créditos](uploading.md#credits) cabem no texto ou no cartão em que o arquivo termina; até lá, a linha dela diz o que ainda falta, e salvar ou reverter edições não salvas vem antes.
 
 <a id="export"></a>
 ## Exportar
+
+Quando algum dos arquivos escolhidos foi renderizado antes de a edição ou o preset mudar, **Exportar (n)** primeiro diz quantos: **Exportar assim mesmo** segue em frente, e **Voltar** dá tempo de renderizar de novo.
 
 **Exportar (n)** roda uma tarefa para as redes escolhidas, com o progresso na etapa e em Tarefas, para você continuar trabalhando. **Cancelar** para a tarefa; **Retomar** exporta as redes que faltam e mantém as prontas. Uma exportação só começa depois que o render do projeto termina, porque o render reescreve os arquivos que ela copia. Quando o vídeo é muito parecido com os últimos do canal, um [aviso de variedade](uploading.md#variety) diz o que se repete; a exportação segue do mesmo jeito. O mesmo vale para o que ficou não visto ao [adiantar](run-ahead.md#unseen), que a [linha de avisos](projects.md#attention) do vídeo conta.
 
@@ -33,7 +35,7 @@ A exportação de cada projeto tem uma pasta, com uma pasta por rede dentro, com
 <a id="outdated"></a>
 ## Desatualizada
 
-A última exportação de uma rede aparece como **Exportada** enquanto bate com o render, os metadados e a miniatura do YouTube, **Desatualizada** quando um deles mudou depois dela e **Não exportada** antes da primeira. Exporte de novo para atualizar a pasta. Um arquivo com render desatualizado exporta como está; renderize de novo na etapa [Render](render.md) para incluir as mudanças.
+A última exportação de uma rede aparece como **Exportada** enquanto bate com o render, os metadados e a miniatura do YouTube, **Desatualizada** quando um deles mudou depois dela e **Não exportada** antes da primeira. Exporte de novo para atualizar a pasta. Um arquivo com render desatualizado exporta como está, depois que você confirma; renderize de novo na etapa [Render](render.md) para incluir as mudanças.
 
 <a id="ads"></a>
 ## Exportar para anúncios

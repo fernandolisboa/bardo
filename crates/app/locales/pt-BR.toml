@@ -2841,6 +2841,7 @@ takes_flagged = "{n} para corrigir"
 render_ready = "Pronto para revisar"
 rendered = "Arquivos: {n}"
 render_outdated = "Desatualizados: {n}"
+file_gone = "Sem arquivo: {n}"
 rendering = "Renderizando…"
 render_stopped = "Parado"
 script_missing = "Ainda não escrito"
@@ -3204,9 +3205,11 @@ checking = "Verificando"
 [render.last]
 current = "Renderizado"
 outdated = "Desatualizado"
+gone = "Arquivo sumiu"
 none = "Não renderizado"
 file = "{size} · {loudness} · {encoder}"
 outdated_hint = "O corte ou o preset mudou depois que este arquivo foi renderizado."
+gone_hint = "Este arquivo foi movido ou apagado. Renderize de novo para recriá-lo."
 
 [render.column]
 preset = "Preset"
@@ -3226,6 +3229,7 @@ back = "Voltar"
 no_accounts = "Nada para exportar ainda: renderize um arquivo na etapa Render primeiro."
 nothing_chosen = "Escolha ao menos uma rede para exportar."
 blocked = "Uma rede escolhida ainda não pode ser exportada. Veja o que falta nela."
+file_gone = "O arquivo renderizado de uma rede escolhida sumiu. Renderize essa rede de novo e depois exporte."
 already_running = "Este projeto já está exportando."
 while_rendering = "Espere o render terminar antes de exportar."
 not_loaded = "Não foi possível carregar a etapa de publicação. Tente de novo."
@@ -3269,6 +3273,16 @@ column_render = "Render"
 column_last = "Última exportação"
 render_outdated_hint = "O corte ou o preset mudou depois que este arquivo foi renderizado. Ele exporta como está; renderize de novo na etapa Render para incluir as mudanças."
 no_render_hint = "Renderize primeiro o arquivo desta rede na etapa Render."
+file_gone_hint = "Este arquivo foi movido ou apagado, então não há o que exportar ou enviar. Renderize esta rede de novo na etapa Render."
+gone_notice_one = "O arquivo renderizado do {networks} foi movido ou apagado. Renderize de novo para exportar ou enviar."
+gone_notice = "Os arquivos renderizados destas redes foram movidos ou apagados: {networks}. Renderize de novo para exportar ou enviar."
+
+[export.confirm]
+title = "Exportar {n} arquivos agora?"
+title_one = "Exportar 1 arquivo agora?"
+body = "Renderizados antes de o corte ou o preset mudar: {outdated} de {n}. Esses exportam como estão, sem as mudanças. Para incluí-las, renderize de novo antes."
+body_one = "Ele foi renderizado antes de o corte ou o preset mudar e exporta como está, sem as mudanças. Para incluí-las, renderize de novo antes."
+go = "Exportar assim mesmo"
 
 [export.figure]
 rendered = "Renderizadas:\u00A0{n} de {total}"
@@ -3281,6 +3295,9 @@ cost = "textos custaram {amount}"
 credits = "Créditos não cabem"
 ready = "Pronta"
 no_render = "Sem render"
+file_gone = "Arquivo sumiu"
+rendering = "Renderizando"
+outdated = "Desatualizada"
 no_metadata = "Sem metadados"
 problems = "{n} a corrigir"
 
@@ -4086,6 +4103,7 @@ reconnect_needed = "A rede recusou o login desta conta. Reconecte-a em Contas."
 uploading = "Um envio para esta rede está em andamento."
 rendering = "Um render está em andamento. Envie quando ele terminar."
 no_render = "Renderize o preset desta conta primeiro."
+file_gone = "O arquivo renderizado foi movido ou apagado. Renderize esta rede de novo primeiro."
 render_outdated = "O corte ou o preset mudou desde o render. Renderize de novo antes de enviar."
 no_metadata = "Escreva o título, a descrição e as tags primeiro."
 problems = "Corrija os problemas de metadados acima primeiro."
@@ -4710,7 +4728,7 @@ body = "Confira o corte como ele vai sair antes de renderizar: duração, format
 
 [tour.render.targets]
 title = "Um arquivo por rede"
-body = "Toda rede pode ganhar o próprio arquivo, no preset dela: quadro, tamanho, codec, bitrate, duração máxima e loudness. Uma rede em que o canal tem conta mostra o @ dela; as outras dizem Arquivo, para baixar e publicar você mesmo. Marque as que vão renderizar, e a linha acima da lista conta as marcadas; as contas que ainda não têm arquivo ou estão desatualizadas já vêm marcadas."
+body = "Toda rede pode ganhar o próprio arquivo, no preset dela: quadro, tamanho, codec, bitrate, duração máxima e loudness. Uma rede em que o canal tem conta mostra o @ dela; as outras dizem Arquivo, para baixar e publicar você mesmo. Marque as que vão renderizar, e a linha acima da lista conta as marcadas; as contas que ainda não têm arquivo, estão desatualizadas ou cujo arquivo sumiu já vêm marcadas."
 
 [tour.render.video]
 title = "Assista antes de renderizar"
@@ -4730,7 +4748,7 @@ body = "Renderizar pergunta mais uma vez, porque substitui o último arquivo de 
 
 [tour.render.last]
 title = "O último arquivo"
-body = "Como está o último arquivo da rede: renderizado deste corte, desatualizado porque o corte ou o preset mudou, ou ainda não renderizado. Mostrar na pasta abre o arquivo."
+body = "Como está o último arquivo da rede: renderizado deste corte, desatualizado porque o corte ou o preset mudou, sumido porque foi movido ou apagado, ou ainda não renderizado. Mostrar na pasta abre o arquivo."
 
 [tour.channels]
 name = "Tour dos canais"
@@ -4826,11 +4844,11 @@ name = "Tour da publicação"
 
 [tour.publish.networks]
 title = "Um post por rede"
-body = "Cada conta de rede do canal ganha seu próprio post, a partir do arquivo renderizado. Marque as redes a exportar e escolha uma para ver o post ao lado da lista, começando pela miniatura e pelo título como um celular mostra primeiro. A linha acima da lista diz quantas estão renderizadas e exportadas."
+body = "Cada conta de rede do canal ganha seu próprio post, a partir do arquivo renderizado. Marque as redes a exportar e escolha uma para ver o post ao lado da lista, começando pela miniatura e pelo título como um celular mostra primeiro, depois o próprio arquivo: é exatamente o que vai ser publicado. Uma linha diz Desatualizada quando o arquivo é de uma edição anterior, e Arquivo sumiu quando ele foi movido ou apagado: renderize essa de novo. A linha acima da lista diz quantas estão renderizadas e exportadas."
 
 [tour.publish.metadata]
 title = "Metadados e limites"
-body = "O arquivo renderizado toca junto destes textos: é exatamente o que vai ser publicado. Escrever metadados faz o Claude escrever o título, a descrição e as tags de cada rede a partir do que o vídeo diz e dos padrões da conta. O YouTube recebe três títulos: um está no campo, e os outros ficam embaixo dele, cada um com o botão Usar. Edite os textos aqui: os contadores mostram os limites de cada rede, e um post acima deles não vai. Escrever este de novo substitui só os textos desta rede. Pedir revisão da IA, sob os campos, faz a sua revisão por IA ler todos os textos e deixar notas, pelo preço que está no botão."
+body = "Escrever metadados faz o Claude escrever o título, a descrição e as tags de cada rede a partir do que o vídeo diz e dos padrões da conta. O YouTube recebe três títulos: um está no campo, e os outros ficam embaixo dele, cada um com o botão Usar. Edite os textos aqui: os contadores mostram os limites de cada rede, e um post acima deles não vai. Escrever este de novo substitui só os textos desta rede. Pedir revisão da IA, sob os campos, faz a sua revisão por IA ler todos os textos e deixar notas, pelo preço que está no botão."
 
 [tour.publish.youtube]
 title = "Miniatura e capítulos"
@@ -5308,6 +5326,7 @@ archived = "Vídeo arquivado, só para leitura"
 loose = "Vídeo avulso, só exporta"
 render_cancelled = "Render cancelado"
 export_cancelled = "Exportação cancelada"
+file_gone = "Arquivos renderizados que sumiram: {n}"
 still = "Trechos longos parados: {n}"
 depth = "Imagens sem profundidade: {n}"
 mouths = "Bocas fora de sincronia: {n}"
