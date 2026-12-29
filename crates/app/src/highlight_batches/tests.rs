@@ -542,7 +542,10 @@ fn stopping_keeps_what_is_made_and_goes_on_from_there() {
         s.step();
         let made = s.made();
         let renders = |made: &MadeVideo| matches!(&made.state, MadeState::Working(MakingStep::Render, Some(job)) if job.state() == JobState::Running);
-        made.iter().any(renders) && made.iter().all(|made| made.plays)
+        // A cut plays a moment before its job ends, and one stopped in that
+        // moment is made, not stopped.
+        let cuts = |made: &MadeVideo| matches!(made.state, MadeState::Working(MakingStep::Cut, _));
+        made.iter().any(renders) && made.iter().all(|made| made.plays && !cuts(made))
     });
     s.app.stop_batches(s.source).unwrap();
     assert_eq!(s.going(), 0);
