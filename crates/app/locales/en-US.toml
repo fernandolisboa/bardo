@@ -5134,12 +5134,12 @@ title = "Its own keys"
 body = "A key saved here pays for this project's work in place of the app's. It is kept in Windows Credential Manager for this project only."
 
 [tour.project-keys.card]
-title = "One field per provider"
-body = "Save, test, replace or remove the project's key. Without one, the state beside the provider's name says the project uses the app's key."
+title = "One row per provider"
+body = "A row says whether the project uses the app's key or its own. Its button opens the field right there: save, test, replace or remove the project's key."
 
 [tour.project-keys.budget]
 title = "Its budget"
-body = "What the project's own key pays counts against this budget, not the app's. Costs shows it under Projects' own keys."
+body = "It is in the row of a key of the project's own. What that key pays counts against this budget, not the app's. Costs shows it under Projects' own keys."
 
 [tour.backup]
 name = "Backup tour"
@@ -7876,6 +7876,10 @@ title = "Own keys for {name}"
 hint = "A key saved here pays for this project's work in place of the app's, and what it pays counts against this project's budget, not the app's. A provider without one here uses the key in Keys and plans."
 no_project_open = "Open a project to give it its own keys. Work outside a project always uses the keys in Keys and plans."
 uses_app = "Uses the app's key"
+own = "Own key"
+remove_tip = "Removes the key and its budget. This project goes back to the app's key."
+budget_remove = "Remove budget"
+unreadable = "Could not read this key from Windows Credential Manager, so this project's work with this provider stops. Save the key again, or remove it to use the app's."
 budget_label = "Monthly budget for this key"
 budget_amount = "{budget} a month"
 budget_none = "No budget: what this key pays is not limited."
