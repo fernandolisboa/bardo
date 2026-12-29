@@ -2812,6 +2812,13 @@ impl Shell {
         editor.update(cx, |editor, cx| editor.say_for_tests(text, cx));
     }
 
+    /// Has the open editor read again, as when a job moves.
+    #[cfg(test)]
+    pub(crate) fn read_editor_for_tests(&self, cx: &mut Context<Self>) {
+        let (editor, _) = self.editor.as_ref().expect("the editor is open");
+        editor.update(cx, |editor, cx| editor.runs_moved(cx));
+    }
+
     /// The key row open in Settings, and the place shown there.
     #[cfg(test)]
     pub(crate) fn settings_for_tests(

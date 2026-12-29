@@ -1645,6 +1645,9 @@ impl ProjectsScreen {
             }
             if self.stage != stage {
                 self.page.tab = ScriptTab::default();
+                // Why a button of the other stage did nothing stays there.
+                let bardo = self.bardo.read(cx);
+                self.error = (self.error).filter(|error| bardo.ways_out(*error).is_empty());
             }
             let opened = self.stage != stage && stage == Stage::Publish;
             self.led_to.forget();

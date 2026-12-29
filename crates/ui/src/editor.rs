@@ -156,6 +156,9 @@ pub struct EditorScreen {
     bardo: Entity<Bardo>,
     editor: Option<Editor>,
     error: Option<Text>,
+    /// What the last reading of the editor failed with: it goes once a
+    /// reading works, and nothing else said in `error` does (#965).
+    unread: Option<Text>,
     /// The picture shown in the preview.
     frame: Option<Arc<RenderImage>>,
     /// The whole picture under the playhead, for the shot in hand (#710).
@@ -262,6 +265,7 @@ impl EditorScreen {
             bardo,
             editor,
             error,
+            unread: None,
             frame: None,
             whole: None,
             focus,
@@ -427,11 +431,15 @@ impl EditorScreen {
     fn reload(&mut self, cx: &mut Context<Self>) {
         let Self { bardo, editor, .. } = self;
         if let Some(editor) = editor.as_mut() {
-            self.error = bardo
+            let unread = bardo
                 .read(cx)
                 .refresh_editor(editor)
                 .err()
                 .map(|error| error.message());
+            if unread.is_some() || self.error == self.unread {
+                self.error = unread;
+            }
+            self.unread = unread;
         }
         self.want_scene_frames(cx);
         self.load_retention(cx);
@@ -487,6 +495,7 @@ impl EditorScreen {
             prompt: Some(tr(bardo, Text::EditorMediaImport)),
         });
         self.import_errors.clear();
+        self.error = None;
         self.import_task = Some(cx.spawn(async move |this, cx| {
             let paths = match chosen.await {
                 Ok(Ok(Some(paths))) => paths,
@@ -554,6 +563,7 @@ impl EditorScreen {
             }
         };
         self.import_errors.clear();
+        self.error = None;
         self.importing = 1;
         self.import_task = Some(cx.spawn(async move |this, cx| {
             let BinRecording { name, path, .. } = recording;

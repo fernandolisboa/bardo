@@ -326,6 +326,11 @@ fn the_editors_line_has_the_button_too(cx: &mut TestAppContext) {
         screen.cx.run_until_parked();
         let way = screen.cx.debug_bounds("way-out-keys").expect("the button");
         assert!(way.right() <= kit::fixed(width), "{width}: {way:?}");
+        // The light copies being made have the editor read again and again.
+        (screen.shell).update(screen.cx, |shell, cx| shell.read_editor_for_tests(cx));
+        screen.cx.run_until_parked();
+        let still = screen.cx.debug_bounds("way-out-keys");
+        assert!(still.is_some(), "{width}: gone as a job moved");
     }
 }
 
