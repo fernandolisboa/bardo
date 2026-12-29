@@ -2226,7 +2226,13 @@ impl ProjectsScreen {
         // narration.
         let (lead, rest): (Vec<InspectorSection>, Vec<InspectorSection>) = if stage == Stage::Clips
         {
-            self.scene_clip_sections(index, scene, open, cx)
+            // How the clip moves is the tall part: where there are two
+            // columns it has one of its own.
+            let (lead, rest) = self.scene_clip_sections(index, scene, open, cx);
+            (
+                lead,
+                rest.into_iter().map(InspectorSection::second).collect(),
+            )
         } else {
             let (mut lead, rest) = self.scene_image_sections(index, scene, open, busy, cx);
             // What a custom page left on a scene that is another kind now
@@ -2341,12 +2347,21 @@ impl ProjectsScreen {
             .into_any_element()
         });
 
+        // The chat follows what it changes.
+        let chat = chat.map(|chat| {
+            let chat = InspectorSection::of([chat]).ruled();
+            if rest.iter().any(|section| section.second) {
+                chat.second()
+            } else {
+                chat
+            }
+        });
         let sections = lead
             .into_iter()
             .chain(Some(narration))
             .chain(rest)
             .chain(other)
-            .chain(chat.map(|chat| InspectorSection::of([chat]).ruled()))
+            .chain(chat)
             .collect();
         let mut inspector = Inspector::of_sections(heading, sections);
         inspector.footer = footer;
@@ -2692,10 +2707,14 @@ impl ProjectsScreen {
             .made_note_sections(Made::Plan, index, cx)
             .into_iter()
             .chain(Some(prompt))
-            .chain(kind.map(|kind| InspectorSection::of([kind]).ruled()))
-            .chain(found.map(|found| InspectorSection::of([found]).ruled()))
-            .chain(place)
-            .chain(cast.map(|cast| InspectorSection::of([cast]).ruled()))
+            .chain(
+                kind.map(|kind| InspectorSection::of([kind]).ruled())
+                    .into_iter()
+                    .chain(found.map(|found| InspectorSection::of([found]).ruled()))
+                    .chain(place)
+                    .chain(cast.map(|cast| InspectorSection::of([cast]).ruled()))
+                    .map(InspectorSection::second),
+            )
             .collect();
         (lead, rest)
     }

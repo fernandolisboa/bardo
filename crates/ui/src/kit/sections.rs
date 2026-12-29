@@ -149,6 +149,7 @@ pub fn inspector_section(
         actions,
         body,
         ruled,
+        second: _,
         anchor,
     } = section;
     let lined = label.is_some() || value.is_some() || !beside.is_empty() || !actions.is_empty();

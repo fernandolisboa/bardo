@@ -14,6 +14,11 @@ use crate::kit::{self, TextRoles as _};
 use crate::layout::{self, common};
 use crate::parts::{FeaturedVideo, VideoTable};
 
+/// The least the featured video's card is with its picture at the style's
+/// size, in px at 100%, and the picture's height in a card with less.
+const FEATURED_WHOLE_FROM: f32 = 800.;
+const FEATURED_SMALLER: f32 = 172.;
+
 /// The featured video: its picture at the style's featured size, and
 /// beside it the caption, the title as display, the facts, the stages
 /// with their names, then the next step with its actions and where its
@@ -80,7 +85,14 @@ pub(in crate::layout) fn featured_video(video: FeaturedVideo, cx: &App) -> AnyEl
             Some(anchor) => kit::anchor(anchor, next),
             None => next,
         });
-    let picture = kit::picture(&video.miniature, t.miniatures.featured, cx);
+    // Beside the project's panels in a window just wide enough for them
+    // the picture leaves the title its lines (#985).
+    let height = if !narrow && super::fit(cx).filled_page() < FEATURED_WHOLE_FROM {
+        FEATURED_SMALLER.min(t.miniatures.featured)
+    } else {
+        t.miniatures.featured
+    };
+    let picture = kit::picture(&video.miniature, height, cx);
     let card = kit::panel(cx);
     if narrow {
         card.child(picture).child(said).into_any_element()

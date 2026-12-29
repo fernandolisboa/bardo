@@ -1218,6 +1218,36 @@ ticket = 533
 evidence = ["screen"]
 
 [[line]]
+id = "Q985"
+title = "A window from 1200 px is filled"
+issues = [985]
+built = true
+
+[[check]]
+id = "Q985.01"
+text = "At 1199, 1260 and 1599 px, at 100%, in the three interface styles: the Overview, Videos, Costs, Performance and **Channels and accounts › Accounts** keep to a column at 1199 and, from 1200, end where their header does. The lines of a notice, a hint or a form run no wider than 920 px, 680 in Caderno. Made wider and narrower by its edge, the window changes with nothing cut or on top of something else."
+place = "Overview, Videos, Costs, Performance, Channels and accounts"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q985.02"
+text = "In Palco, the Overview at 1260 px has the month's spending and the channels beside the videos; at 1200, and at 1500 with the Jobs panel open, they are under them. The featured video's title is whole in each."
+place = "Overview"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q985.03"
+text = "In Caderno, on Scenes and on Clips, at 1260 and 1920 px, with an upright video and with a wide one: the rows take the page's width and the scene picked opens in place with its pictures beside its details. At 1920 the prompt stands beside the narration and an upright video's details are in two columns. Tab goes down one column and then the other. The script keeps its width."
+place = "Scenes, Clips, Script"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[line]]
 id = "Q904"
 title = "The narration's wave"
 issues = [904]

@@ -86,7 +86,7 @@ A Bancada entra no lugar dos dois layouts anteriores, Workspace e Studio. Um per
 
 A janela do Bardo vai até 640 × 600, metade de uma tela de notebook em escala de 150 %, para caber ao lado de outra janela. Uma janela mais estreita abre espaço em vez de cortar algo. Com menos de 1200 px de largura, os resumos ao lado da tela passam para baixo dela e os detalhes ao lado do que você escolhe estreitam. Com menos de 960 px, a barra lateral vira uma coluna de ícones (aponte para um para ver o nome), a linha de tarefas sai da barra de título e vai para a dica do ícone **Tarefas**, o painel Tarefas abre por cima da tela em vez de ao lado, e os detalhes deixam de ficar ao lado da lista: um lugar abre na lista dele, e eles ficam por cima do lado direito dela quando você os abre com o botão deles na barra acima (**Sugerir ideias…** em Temas, **Pesquisar…** em Pesquisa, **Detalhes da cena** em Cenas e Clipes) ou escolhe uma cena. **Fechar os detalhes** ou Esc os guarda. Cada lugar fica como você o deixou até você fechar o Bardo. O editor funciona em qualquer largura: numa janela estreita as abas do painel de cenas e mídia, as ferramentas e os controles de reprodução passam para mais linhas, mas a imagem tem mais espaço numa janela larga.
 
-A partir de 1600 px de largura, o espaço a mais é usado. Vídeos, a Visão geral, a lista do Mundo, os cortes de um vídeo e Custos ocupam a janela inteira. Um formulário com vários grupos (um personagem, um produto, um canal, um narrador, a maioria dos lugares das Configurações) os põe em duas colunas. O que você lê, como um roteiro ou este guia, mantém a largura e fica no meio.
+A partir de 1200 px de largura, a Visão geral, Vídeos, Custos, Desempenho e as contas de rede de um canal ocupam a janela inteira, e as cenas de um vídeo na leitura também. A partir de 1600 px, a lista do Mundo e os cortes de um vídeo também a ocupam, e Vídeos mostra cartões em todos os estilos. Um formulário com vários grupos (um personagem, um produto, um canal, um narrador, a maioria dos lugares das Configurações) os põe em duas colunas a partir daí. O que você lê, como um roteiro ou este guia, mantém a largura e fica no meio.
 
 <a id="follow"></a>
 ## Modo
@@ -149,7 +149,7 @@ Como as etapas Cenas e Clipes mostram as cenas de um vídeo, em todos os vídeos
 - **A do estilo da interface**: a visualização que o estilo da interface traz. Na Bancada, a tabela; no Palco, a galeria; no Caderno, a leitura.
 - **Tabela**: uma linha por cena, com a imagem, o tempo, a narração e o prompt da imagem, e a imagem, o clipe, o modelo e o custo em colunas.
 - **Galeria**: uma imagem por cena, no formato do vídeo, com o número, o tempo e a narração embaixo. Na janela mais estreita ela dá lugar à tabela.
-- **Leitura**: uma linha por cena, com o tempo, a narração sobre o prompt e uma imagem pequena. A cena que você escolhe abre onde está, com os seus detalhes, e nenhum painel aparece ao lado das cenas. Na janela mais estreita ela dá lugar à tabela.
+- **Leitura**: uma linha por cena, com o tempo, a narração sobre o prompt e uma imagem pequena. A cena que você escolhe abre onde está, com os seus detalhes, e nenhum painel aparece ao lado das cenas. A partir de 1200 px de largura, as cenas ocupam a largura da página. Na janela mais estreita ela dá lugar à tabela.
 
 As duas etapas têm a mesma escolha acima das cenas ([Cenas](scenes.md#view)). Na tabela e na galeria a cena escolhida abre ao lado das cenas, na leitura onde está, e ↑, ↓ e Enter funcionam do mesmo jeito nas três ([Atalhos de teclado](shortcuts.md#lists)).
 

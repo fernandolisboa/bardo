@@ -985,6 +985,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
   compartilhamento vai para o fim, e o nome tem embaixo quantos
   vídeos usam o item. Um narrador com aparência e um produto com foto mostram
   a imagem ao lado do nome.
+- **Janelas a partir de 1200 px são usadas** (#985): a Visão geral, Vídeos,
+  Custos, Desempenho e as contas de rede de um canal deixavam um terço da
+  janela em branco até ela ter 1600 px de largura. Agora a ocupam a partir
+  de 1200, com cada texto tão curto de ler quanto antes. No Palco, o gasto e
+  os canais da Visão geral ficam ao lado dos vídeos onde cabem. Na leitura,
+  as cenas ocupam a largura da página: uma cena aberta tem as imagens ao
+  lado dos detalhes, e uma janela larga mostra o prompt ao lado da narração.
 
 - **Uma coisa só aparece no singular** (#966): *Renderizar 1 arquivos
   agora?*, *Gerar 1 imagens*, *1 clipes estão sem mídia* e outras trinta
