@@ -1357,7 +1357,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q975.04"
-text = "In both languages: the names in the guide's index and the values of a new channel's closed groups take a second line before they are cut, at 1260 px. On the Overview in Bancada no video in progress has a dash under **Stage**. At 1260 x 600 in the three interface styles, light, dark and high contrast, the navigation fades at its lower end where there are more places, at its upper end once scrolled, and nowhere when all of them fit."
+text = "In both languages: the names in the guide's index and the values of a new channel's closed groups take more lines (two, and three) before they are cut, at 1260 px. On the Overview in Bancada no video in progress has a dash under **Stage**. At 1260 x 600 in the three interface styles, light, dark and high contrast, the navigation has a chevron on a short fade at its lower end where there are more places, at its upper end once scrolled, and nothing when all of them fit; the open place's row is whole and clear of both, also after the window is made lower."
 place = "Guide, Channels, Overview, Navigation"
 route = "journey"
 ticket = 535

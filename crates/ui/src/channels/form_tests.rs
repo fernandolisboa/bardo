@@ -130,7 +130,7 @@ fn what_changed_elsewhere_shows_and_what_is_typed_stays(cx: &mut TestAppContext)
 }
 
 #[gpui_kit::test]
-fn a_new_channel_shows_what_it_needs_and_says_the_rest_in_two_lines(cx: &mut TestAppContext) {
+fn a_new_channel_shows_what_it_needs_and_says_the_rest_in_a_few_lines(cx: &mut TestAppContext) {
     let (screen, cx) = screen(headless::bardo(), ChannelsScreen::new, cx);
     let values = |id: &str| -> &'static str { format!("{id}-values").leak() };
     let mut wrapped = false;
@@ -142,8 +142,8 @@ fn a_new_channel_shows_what_it_needs_and_says_the_rest_in_two_lines(cx: &mut Tes
             for id in EXTRAS {
                 let line = cx.debug_bounds(values(id));
                 let line = line.unwrap_or_else(|| panic!("{id}, {style:?} at {width}"));
-                // Cut at two lines, and not at one (#975).
-                assert!(line.size.height < kit::fixed(48.), "{line:?} of {id}");
+                // Cut at three lines, and not at one (#975).
+                assert!(line.size.height < kit::fixed(69.), "{line:?} of {id}");
                 wrapped |= line.size.height > kit::fixed(26.);
                 assert!(line.right() <= kit::fixed(width), "{line:?} of {id}");
             }

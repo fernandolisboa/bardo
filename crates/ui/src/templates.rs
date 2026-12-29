@@ -215,6 +215,8 @@ impl TemplatesScreen {
     }
 
     fn load(&mut self, version: &TemplateVersion, window: &mut Window, cx: &mut Context<Self>) {
+        // A question about a text no longer there goes with it.
+        self.confirm = None;
         self.base = Some(version.id);
         self.fill(
             version.body.instructions().to_owned(),

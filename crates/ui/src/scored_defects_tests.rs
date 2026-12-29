@@ -1,6 +1,7 @@
 //! Small defects the scored review left (issue #975).
 
 use bardo_app::bardo_domain::{ScenesForm, UiStyle};
+use bardo_app::{Destination, GuidePlace, ShowcasePlace};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, ScrollDelta, ScrollWheelEvent, TestAppContext, Window, div, point, size};
 
@@ -40,19 +41,62 @@ fn the_navigation_fades_where_it_hides_places(cx: &mut TestAppContext) {
         assert!(cx.debug_bounds("nav-more-over").is_some(), "{style:?}");
         wheel(3000., cx);
 
-        // The row the keyboard is on may stand at the edge: it is seen.
-        let faded = |cx: &mut gpui_kit::VisualTestContext| {
+        // The row the keyboard is on may stand at the edge: no mark on it.
+        let marked = |cx: &mut gpui_kit::VisualTestContext| {
             cx.run_until_parked();
-            f32::from(cx.debug_bounds("nav-more-under").unwrap().size.height)
+            cx.debug_bounds("nav-more-under-mark").is_some()
         };
-        let before = faded(cx);
+        assert!(marked(cx), "{style:?}");
         let reached = (0..30).any(|_| {
             cx.simulate_keystrokes("tab");
-            faded(cx) < before / 2.
+            !marked(cx)
         });
-        assert!(reached, "{style:?}: {before} px over the row in focus");
-        cx.simulate_click(edge.center(), gpui_kit::Modifiers::default());
-        assert_eq!(faded(cx), before, "{style:?}");
+        assert!(reached, "{style:?}: a mark over the row in focus");
+        // Beside the rows, so that no place opens.
+        let beside = point(edge.left() + kit::fixed(2.), edge.center().y);
+        cx.simulate_click(beside, gpui_kit::Modifiers::default());
+        assert!(marked(cx), "{style:?}");
+    }
+}
+
+/// The row of the place on screen stood under the edge, or out of sight.
+#[gpui_kit::test]
+fn the_open_place_stays_clear_of_the_navigations_edges(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    for style in UiStyle::ALL {
+        cx.update(|_, cx| layout::show(*style, ScenesForm::Table, cx));
+        for width in [640., 1260.] {
+            for place in [
+                Destination::Templates,
+                Destination::Overview,
+                Destination::Performance,
+            ] {
+                shell.update_in(cx, |shell, window, cx| {
+                    let place = ShowcasePlace::Place(GuidePlace::Screen(place));
+                    shell.show_place(place, window, cx);
+                });
+                for height in [2000., 420.] {
+                    cx.simulate_resize(size(kit::fixed(width), kit::fixed(height)));
+                    cx.run_until_parked();
+                }
+                // What scrolls as it is drawn asks for the frame after.
+                cx.update(|window, _| window.refresh());
+                cx.run_until_parked();
+                // Caderno's navigation is a menu, closed, in a narrow window.
+                let Some(row) = cx.debug_bounds("nav-open-row") else {
+                    assert!(width == 640. && *style == UiStyle::Caderno, "{style:?}");
+                    continue;
+                };
+                let said = format!("{place:?}, {style:?} at {width}: {row:?}");
+                if let Some(edge) = cx.debug_bounds("nav-more-under") {
+                    assert!(row.bottom() <= edge.top() + kit::fixed(1.), "{said}");
+                }
+                if let Some(edge) = cx.debug_bounds("nav-more-over") {
+                    assert!(row.top() + kit::fixed(1.) >= edge.bottom(), "{said}");
+                }
+            }
+        }
     }
 }
 

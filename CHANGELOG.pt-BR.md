@@ -999,9 +999,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   faz, não as chama mais de proxies, e o primeiro número da régua fica
   livre da agulha. Uma tarefa que falhou não mostra mais a barra cheia,
   diz qual das duas tarefas do dossiê ela era e começa pelo vídeo. O
-  índice do guia e os grupos fechados de um canal novo ocupam duas linhas
+  índice do guia e os grupos fechados de um canal novo ocupam mais linhas
   antes de serem cortados, a Visão geral diz a etapa de todo vídeo, e a
-  navegação esmaece onde uma janela baixa esconde lugares. Um corte tem um
+  navegação avisa onde uma janela baixa esconde lugares. Um corte tem um
   botão só que abre o editor, a Pesquisa diz uma vez quais vídeos mediu, e
   o post de um Short no YouTube diz em uma linha que ele não tem capítulos
   nem miniatura.

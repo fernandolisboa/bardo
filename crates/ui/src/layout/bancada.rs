@@ -93,6 +93,7 @@ fn sidebar(nav: Navigation, fit: Fit, cx: &App) -> AnyElement {
                 .pb_2()
                 .children(groups),
             &nav,
+            8.,
             t.surface,
         ))
         .child(

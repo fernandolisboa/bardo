@@ -955,8 +955,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   once, no longer calls them proxies, and its ruler's first label clears
   the playhead. A failed job no longer shows a full bar, says which of
   the dossier's two jobs it was, and leads with its video. The guide's
-  index and a new channel's closed groups take two lines before they are
-  cut, the Overview says every video's stage, and the navigation fades
+  index and a new channel's closed groups take more lines before they are
+  cut, the Overview says every video's stage, and the navigation says
   where a low window hides places. A highlight has one button that opens
   the editor, Research says which videos it measured once, and a Short's
   YouTube post says in one line that it has no chapters or thumbnail.

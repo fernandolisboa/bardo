@@ -506,8 +506,9 @@ impl OverviewScreen {
 
     /// Where the stage of a video's next step stands, and what nobody
     /// looked at: "Clips: 7 of 14 · Unseen: 9". What the step beside it
-    /// says already is left out, and the stage keeps its name.
-    fn stage_line(&self, video: &VideoInProgress, cx: &App) -> Option<SharedString> {
+    /// says already is left out; the stage keeps its name when `named`, where
+    /// nothing else says it.
+    fn stage_line(&self, video: &VideoInProgress, named: bool, cx: &App) -> Option<SharedString> {
         let bardo = self.bardo.read(cx);
         // A step to take that says as much is beside it (#880).
         let told = |status: &bardo_app::StageStatus| {
@@ -515,12 +516,12 @@ impl OverviewScreen {
                 && !self.runs.contains_key(&video.id)
                 && status.note.told_by_its_step()
         };
-        let stage = video.status.map(|status| {
+        let stage = video.status.and_then(|status| {
             let name = bardo.text(Text::StageName(status.stage));
             if told(&status) {
-                return name.into_owned();
+                return named.then(|| name.into_owned());
             }
-            format!("{name}: {}", bardo.stage_note(status.note))
+            Some(format!("{name}: {}", bardo.stage_note(status.note)))
         });
         let unseen = self
             .unseen
@@ -610,7 +611,7 @@ impl OverviewScreen {
                 stages: StageLine::new(bardo, &video.stages, video.next.stage()),
                 state: run
                     .and_then(|run| self.run_advice(run, cx))
-                    .or_else(|| self.stage_line(video, cx)),
+                    .or_else(|| self.stage_line(video, false, cx)),
                 next: SharedString::from(match run {
                     Some(run) => bardo.run_line(run),
                     None => bardo.next_step_label(&video.next),
@@ -670,7 +671,7 @@ impl OverviewScreen {
             facts_brief: self.facts_brief(video, cx),
             chips: self.chips(video, cx),
             stages: Some(StageLine::new(bardo, &video.stages, video.next.stage())),
-            state: self.stage_line(video, cx),
+            state: self.stage_line(video, true, cx),
             since: None,
             waiting: Some(
                 line.clone()
@@ -1183,8 +1184,11 @@ mod tests {
             );
             for (video, status) in staged {
                 let name = screen.bardo.read(cx).text(Text::StageName(status.stage));
-                let line = screen.stage_line(video, cx).expect("a stage");
+                let line = screen.stage_line(video, true, cx).expect("a stage");
                 assert!(line.starts_with(name.as_ref()), "{line}");
+                // The one at the top names it in the stages over the line.
+                let said = screen.stage_line(video, false, cx);
+                assert!(said.is_none_or(|said| said != name.as_ref()));
             }
         });
     }

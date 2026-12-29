@@ -236,6 +236,7 @@ fn column(nav: Navigation, width: f32, over: bool, cx: &App) -> AnyElement {
                 .pb_3()
                 .children(groups),
             &nav,
+            12.,
             t.app,
         ))
         .child(v_flex().px_3().pb_3().children(pinned))

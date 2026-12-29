@@ -347,7 +347,7 @@ fn fold_button(fold: Fold, name: SharedString) -> AnyElement {
     .into_any_element()
 }
 
-/// The values a closed group holds, on two lines at most (#975), which open
+/// The values a closed group holds, on three lines at most (#975), which open
 /// it as its name does; the pointer gets the whole of a text that is cut.
 /// The keyboard has the name.
 fn fold_values(fold: &Fold, cx: &App) -> Stateful<Div> {
@@ -358,7 +358,7 @@ fn fold_values(fold: &Fold, cx: &App) -> Stateful<Div> {
         .id(id.clone())
         .relative()
         .min_w_0()
-        .line_clamp(2)
+        .line_clamp(3)
         .text_ellipsis()
         .cursor_pointer()
         .on_click(move |event, window, cx| on_toggle(event, window, cx))

@@ -12,6 +12,7 @@
 pub mod forms;
 pub mod scenes;
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::JobFailure;
@@ -22,8 +23,8 @@ use bardo_app::{
 use gpui_kit::component::{Icon, IconName};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, ElementId, FocusHandle, KeyDownEvent, ScrollHandle,
-    SharedString, Stateful, Window,
+    AnyElement, App, Bounds, ClickEvent, Div, ElementId, FocusHandle, KeyDownEvent, Pixels,
+    ScrollHandle, SharedString, Stateful, Window,
 };
 
 pub use forms::{FieldHint, Fold, Form, FormField, FormGroup, FormHeading};
@@ -1571,6 +1572,8 @@ pub struct Navigation {
     pub jobs_open: bool,
     /// The places' scroll, when an arrangement scrolls them; the shell keeps it.
     pub scroll: ScrollHandle,
+    /// Where the open place's row is in that scroll; the shell keeps it.
+    pub open_row: Rc<OpenRow>,
     /// Jobs queued or running.
     pub jobs: usize,
     /// This month's spend, formatted.
@@ -1583,6 +1586,16 @@ pub struct Navigation {
     /// What each row holds the keyboard with, by its entry's first place,
     /// from the first row to the last ([`Navigation::held`]).
     pub stops: Vec<(Destination, FocusHandle)>,
+}
+
+/// The row of the open place among those that scroll.
+#[derive(Default)]
+pub struct OpenRow {
+    /// Where it was drawn in this frame.
+    pub at: Cell<Option<Bounds<Pixels>>>,
+    /// The place and the height it was last brought into view for: after
+    /// that the scroll is the user's.
+    pub kept: Cell<Option<(Destination, Pixels)>>,
 }
 
 impl Navigation {
@@ -1720,6 +1733,7 @@ impl Navigation {
             current,
             jobs_open: false,
             scroll: ScrollHandle::new(),
+            open_row: Rc::default(),
             stops: Vec::new(),
             jobs: 0,
             spent: None,

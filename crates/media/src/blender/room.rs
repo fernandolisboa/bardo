@@ -506,8 +506,15 @@ mod tests {
             let out = out.clone();
             move || {
                 std::thread::sleep(BETWEEN_LOOKS);
-                std::fs::remove_file(&out).unwrap();
-                std::fs::create_dir(&out).unwrap();
+                // Windows refuses each while the count has the name open, or
+                // while the file is still going.
+                let until_done = |act: &dyn Fn() -> std::io::Result<()>| {
+                    while act().is_err() {
+                        std::thread::sleep(Duration::from_millis(2));
+                    }
+                };
+                until_done(&|| std::fs::remove_file(&out));
+                until_done(&|| std::fs::create_dir(&out));
             }
         });
         assert_eq!(gauge.full(), None);
