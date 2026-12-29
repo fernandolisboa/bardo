@@ -3431,7 +3431,7 @@ pub(crate) mod tests {
     use crate::export::tests::{Setup, generated, rendered};
     use crate::render::tests::checked;
     use crate::scenes::tests::{done, wait_done};
-    use crate::{EditAction, PublicationError, RenderError};
+    use crate::{ByHand, EditAction, ExportBlock, NoFile, PostStep, PublicationError, RenderError};
 
     const FILE: &[u8] = b"0123456789";
     pub(crate) const ACCESS: &str = "ya29.upload-access";
@@ -3563,6 +3563,143 @@ pub(crate) mod tests {
             failure_of(&gone, Network::YouTube).1,
             Some(UploadFailure::Removed)
         );
+    }
+
+    /// The next step of the YouTube post, as Publish reads it (#984).
+    fn step(s: &Setup) -> PostStep {
+        let view = s.app.export_view(s.project.id).unwrap();
+        let target = target_on(&view, Network::YouTube).unwrap();
+        let state = (target.posted.as_ref()).and_then(|post| s.app.upload_state(&post.publication));
+        PostStep::of(&target, Some(&review(s)), state.as_ref(), false)
+    }
+
+    #[test]
+    fn a_post_goes_from_its_file_to_the_network_one_step_at_a_time() {
+        let s = rendered();
+        write_render_file(&s);
+        assert_eq!(step(&s), PostStep::Texts(ExportBlock::NoMetadata));
+        generated(&s);
+        assert_eq!(step(&s), PostStep::Export(ByHand::NotConnected));
+        connect(&s);
+        assert_eq!(step(&s), PostStep::Review);
+
+        let job = start(&s, review(&s).choices());
+        done(&s.app, job);
+        assert_eq!(state(&s), UploadState::Published);
+        assert_eq!(step(&s), PostStep::Open);
+    }
+
+    #[test]
+    fn an_upload_that_nothing_brings_back_starts_over() {
+        let s = ready();
+        s.h.uploader
+            .will(Attempt::FailAfter(0, UploadErrorKind::Late));
+        let at = SystemTime::now() + Duration::from_secs(3600);
+        let choices = UploadChoices {
+            publish_at: Some(at),
+            ..review(&s).choices()
+        };
+        done(&s.app, start(&s, choices));
+        assert_eq!(step(&s), PostStep::Review);
+    }
+
+    /// What the stage reads of a target, changed one thing at a time.
+    #[test]
+    fn what_is_missing_first_is_the_next_step() {
+        let s = ready();
+        let now = review(&s);
+        let view = s.app.export_view(s.project.id).unwrap();
+        let ready = target_on(&view, Network::YouTube).unwrap();
+        let of = |target: &ExportTarget| PostStep::of(target, Some(&now), None, false);
+        assert_eq!(of(&ready), PostStep::Review);
+
+        let gone = ExportTarget {
+            file_gone: true,
+            ..ready.clone()
+        };
+        assert_eq!(of(&gone), PostStep::Render(NoFile::Gone));
+        let never = ExportTarget {
+            render: None,
+            ..ready.clone()
+        };
+        assert_eq!(of(&never), PostStep::Render(NoFile::Never));
+        let outdated = ExportTarget {
+            render_current: false,
+            ..ready.clone()
+        };
+        assert_eq!(of(&outdated), PostStep::Render(NoFile::Outdated));
+        // An old file comes before texts that are not right either.
+        let both = ExportTarget {
+            metadata: None,
+            ..outdated.clone()
+        };
+        assert_eq!(of(&both), PostStep::Render(NoFile::Outdated));
+        let writing = ExportTarget {
+            rendering: true,
+            ..never.clone()
+        };
+        assert_eq!(of(&writing), PostStep::Wait);
+        // Another network's render holds the exports and the uploads.
+        assert_eq!(PostStep::of(&ready, Some(&now), None, true), PostStep::Wait);
+        assert_eq!(
+            PostStep::of(&never, Some(&now), None, true),
+            PostStep::Render(NoFile::Never)
+        );
+
+        // Exported as things are: made to be posted, whatever became of
+        // its file, and before an upload.
+        let exported = ExportTarget {
+            last_current: true,
+            ..ready.clone()
+        };
+        assert_eq!(of(&exported), PostStep::Link);
+        let exported_gone = ExportTarget {
+            last_current: true,
+            ..gone.clone()
+        };
+        assert_eq!(of(&exported_gone), PostStep::Link);
+
+        // A network that only exports, and a file with no account.
+        assert_eq!(
+            PostStep::of(&ready, None, None, false),
+            PostStep::Export(ByHand::NoUpload)
+        );
+        let file = ExportTarget {
+            file_only: true,
+            ..ready.clone()
+        };
+        assert_eq!(
+            PostStep::of(&file, None, None, false),
+            PostStep::Export(ByHand::NoAccount)
+        );
+        let file = ExportTarget {
+            last_current: true,
+            ..file
+        };
+        assert_eq!(PostStep::of(&file, None, None, false), PostStep::Folder);
+
+        // Every state of an upload that is not over offers something.
+        let at = SystemTime::now();
+        let failed = |retryable| UploadState::Failed {
+            failure: UploadFailure::ScheduleMissed,
+            retryable,
+        };
+        for (state, step) in [
+            (UploadState::Scheduled(at), PostStep::Upload),
+            (UploadState::Missed(at), PostStep::Upload),
+            (UploadState::Stopped, PostStep::Upload),
+            (UploadState::DraftSent, PostStep::Upload),
+            (failed(true), PostStep::Upload),
+            (failed(false), PostStep::Review),
+            (UploadState::Restricted, PostStep::Open),
+            (UploadState::Published, PostStep::Open),
+        ] {
+            assert_eq!(
+                PostStep::of(&ready, Some(&now), Some(&state), false),
+                step,
+                "{state:?}"
+            );
+        }
     }
 
     #[test]

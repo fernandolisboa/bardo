@@ -3272,7 +3272,6 @@ show_folder = "Show in folder"
 column_render = "Render"
 column_last = "Last export"
 render_outdated_hint = "The cut or the preset changed after this file was rendered. It exports as it is; render again at the Render stage to include the changes."
-no_render_hint = "Render this network's file at the Render stage first."
 file_gone_hint = "This file was moved or deleted, so there is nothing to export or upload. Render this network again at the Render stage."
 gone_notice_one = "The rendered file of {networks} was moved or deleted. Render it again to export or upload it."
 gone_notice = "The rendered files of these networks were moved or deleted: {networks}. Render them again to export or upload them."
@@ -3385,14 +3384,13 @@ not_loaded = "Couldn't load the metrics."
 
 [publication]
 title = "Post"
-needs_export = "Export this network, post the file by hand, then link the post here."
 link_placeholder = "Paste the post's link"
 mark = "Mark as posted"
 mark_hint = "After posting the exported file, paste the post's link. Bardo keeps it with the project. YouTube posts get their public views, likes and comments synced; Instagram and TikTok posts get their numbers once the channel's account on that network is connected."
 posted = "Posted"
 missing = "Not found"
 missing_hint = "The last sync didn't find this post on {network}: it was removed or made private. Its numbers stay as they were."
-open = "Open"
+open = "Open post"
 change = "Change link"
 save = "Save link"
 cancel = "Cancel"
@@ -3412,6 +3410,23 @@ tile_engaged = "Posted · {views} engaged views"
 tile_engaged_one = "Posted · 1 engaged view"
 replace_upload_confirm = "Link this post instead of the uploaded video? The video stays on {network}."
 replace_upload_yes = "Link instead"
+
+[publication.next]
+export_one = "Export"
+save_first = "Save or revert your edits first: the export holds the saved texts."
+render = "This network has no file yet: render it first."
+render_again = "The edit or the preset changed after this file was rendered: render it again before posting. To export it as it is, tick this network and use Export, at the top."
+wait = "A render is running. The post goes on once it ends."
+fix = "This post breaks a rule of {network}. The reason is with its texts, below: fix it to go on."
+write = "This post has no texts yet. Write metadata, at the top, writes them."
+review = "Ready for {network}. You review everything before it is sent."
+export = "Ready. Bardo doesn't upload to {network}: export the file with its texts and post it there yourself."
+export_file = "Ready. Export the file with its texts and post it on {network} yourself."
+export_or_connect = "Ready. Export it to post by hand, or connect the {network} account to upload it from here."
+export_or_reconnect = "Ready. Export it to post by hand, or connect the account again to upload it from here: {network} refused its sign-in."
+link = "Exported {when}. Post it on {network}, then paste the post's link here."
+folder = "Exported {when}. Post it on {network} yourself."
+connect = "Connect the account"
 
 [metrics]
 views = "Views"
@@ -4844,7 +4859,7 @@ name = "Publish tour"
 
 [tour.publish.networks]
 title = "One post per network"
-body = "Each network account of the channel gets its own post from its rendered file. Tick the networks to export, and pick one to see its post beside the list, starting with the thumbnail and the title as a phone first shows them, then the file itself: it is exactly what will be posted. A row says Out of date when its file is of an earlier edit, and File gone when it was moved or deleted: render that one again. The line over the list says how many are rendered and exported."
+body = "Each network account of the channel gets its own post from its rendered file. Tick the networks to export, and pick one to see its post beside the list: what to do next with it first, then its texts, and the file itself, which is exactly what will be posted. A row says Out of date when its file is of an earlier edit, and File gone when it was moved or deleted: render that one again. The line over the list says how many are rendered and exported."
 
 [tour.publish.metadata]
 title = "Metadata and its limits"
@@ -4852,23 +4867,23 @@ body = "Write metadata has Claude write each network's title, description and ta
 
 [tour.publish.youtube]
 title = "Thumbnail and chapters"
-body = "A long video's YouTube post also takes a thumbnail and chapters. Claude writes the thumbnail's text and a background prompt, from the script when there is one; pick a background, place the text and save the picture. On a video with a narration, Write chapters splits it into named parts of the progress bar. While one is missing, the line under the stages says so."
+body = "A long video's YouTube post also takes a thumbnail and chapters. Claude writes the thumbnail's text and a background prompt, from the script when there is one; pick a background, place the text and save the picture. On a video with a narration, Write chapters splits it into named parts of the progress bar. While one is missing, the post's next step says so."
 
 [tour.publish.credits]
 title = "What every post must say"
 body = "Whatever the render shows that is not your own is credited in every post: at the end of the text when it fits, otherwise on a credits card the video ends on; a post with room for neither cannot go. Check the pages again asks the banks, for free, whether they still offer each file under the same license. A realistic synthetic voice must be disclosed too: Bardo reminds you and ticks it in the upload review."
 
 [tour.publish.upload]
-title = "The upload review"
-body = "Review upload shows exactly what goes to YouTube, Instagram, TikTok or X: the file, the account, the text, the thumbnail, your choices and when it goes. An ad's review also has its commercial disclosure and the items you acknowledge first. Nothing is sent until you confirm it."
+title = "What to do next"
+body = "Right under the network's name, one line says where its post stands and one button leads: render the file, review the upload, export it, or open the post. Review upload shows exactly what goes to YouTube, Instagram, TikTok or X: the file, the account, the text, the thumbnail, your choices and when it goes. An ad's review also has its commercial disclosure and the items you acknowledge first. Nothing is sent until you confirm it."
 
 [tour.publish.export]
 title = "Export"
-body = "Export writes one folder per network with the rendered file and its metadata, for posting by hand, on any of the five networks. An ad also exports for ads: 4:5, 1:1 and the other shape, with the texts for the ad manager."
+body = "Export writes one folder per ticked network with the rendered file and its metadata, for posting by hand, on any of the five networks. The one under a network's name exports that network alone. An ad also exports for ads: 4:5, 1:1 and the other shape, with the texts for the ad manager."
 
 [tour.publish.post]
 title = "The post"
-body = "Once it is up, paste the post's link with Mark as posted, or let the upload link it for you. Bardo then follows its numbers on Performance."
+body = "Once an export is posted, paste the post's link here, with Mark as posted, or let the upload link it for you. Bardo then follows its numbers on Performance."
 
 [tour.missed]
 name = "Missed posts tour"

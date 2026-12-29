@@ -11,7 +11,7 @@ An export is a ready-to-post package: for each network, the rendered file and a 
 <a id="choose"></a>
 ## Choosing the networks
 
-The networks listed are the channel's accounts, and every network with no account that has a rendered file ([Networks and presets](render.md#targets)): a file you post yourself, so its row says it is never uploaded. Each network's row has a box: tick the networks to export. Networks not exported yet, or whose last export is out of date, come ticked. A network can be exported once it has a rendered file that is still in its place, its metadata is written and within the network's limits ([Metadata and its limits](uploading.md#metadata)), and its [credits](uploading.md#credits) fit in the text or on the card the file ends on; until then its row says what it still needs, and saving or reverting unsaved edits comes first.
+The networks listed are the channel's accounts, and every network with no account that has a rendered file ([Networks and presets](render.md#targets)): a file you post yourself, so its row says it is never uploaded. Each network's row has a box: tick the networks to export. Networks not exported yet, or whose last export is out of date, come ticked. To export only the network you are looking at, use **Export** under its name: it leaves the ticks of the others as they are. A network can be exported once it has a rendered file that is still in its place, its metadata is written and within the network's limits ([Metadata and its limits](uploading.md#metadata)), and its [credits](uploading.md#credits) fit in the text or on the card the file ends on; until then its row says what it still needs, and saving or reverting unsaved edits comes first.
 
 <a id="export"></a>
 ## Exporting
@@ -30,7 +30,7 @@ Each project's export has a folder, with one folder per network inside, named af
 - `excerpts.txt`, only when the video shows [excerpts](editor.md#excerpts) of works you comment on: a [record](editor.md#excerpts-record) of each, for you to keep;
 - in the YouTube folder, `thumbnail.jpg` when the project has a saved [thumbnail](uploading.md#thumbnail), to set in YouTube Studio.
 
-**Show in folder** opens it, and **Details** shows its path. The inspector also has **Copy** beside each field, to paste straight from Bardo.
+**Show in folder** opens it, under the network's name until you paste the post's link, then beside its last export, where **Details** shows its path. The inspector also has **Copy** beside each field, to paste straight from Bardo.
 
 <a id="outdated"></a>
 ## Out of date
@@ -55,4 +55,4 @@ Each shape gets a folder in the project's export folder, `Ads/4x5`, `Ads/1x1` an
 <a id="post"></a>
 ## After posting by hand
 
-Once the post is up, paste its link in the network's **Post** section and select **Mark as posted**, so Bardo follows its numbers on [Performance](bardo:go/performance). See [The post](uploading.md#post).
+Once the post is up, paste its link in the network's **Post** section, right under its name, and select **Mark as posted**, so Bardo follows its numbers on [Performance](bardo:go/performance). See [The post](uploading.md#post).

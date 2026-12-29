@@ -84,7 +84,7 @@ Os tokens de acesso e de renovação ficam no Gerenciador de Credenciais do Wind
 ## Enviar um vídeo
 
 1. Renderize o projeto para a conta do YouTube e escreva os metadados.
-2. Na etapa **Publicação** do projeto, escolha **YouTube** e **Revisar envio**. O botão fica desligado, com o motivo embaixo, enquanto a conta não está conectada, um render está em andamento ou desatualizado, ou os metadados faltam ou passam dos limites do YouTube.
+2. Na etapa **Publicação** do projeto, escolha **YouTube** e **Revisar envio**. Ele aparece, abaixo do nome da rede, quando o post pode ir; até lá, a linha no lugar dele diz o que vem antes: a conta a conectar, um render em andamento, que falta ou está desatualizado, ou textos que faltam ou passam dos limites do YouTube.
 3. A revisão mostra o arquivo, o canal conectado e o título, a descrição (com o rodapé da conta) e as tags do jeito que o YouTube os recebe. Escolha a visibilidade, responda **Conteúdo para crianças** e confira **Conteúdo alterado ou sintético** (já marcado quando a voz do narrador está marcada como realista). Um vídeo longo com [miniatura](uploading.md#thumbnail) salva a mostra com **Enviar esta miniatura**, marcado.
 4. Se o projeto já tem um post do YouTube vinculado, marque a caixa que o substitui no Bardo; o post continua no YouTube.
 5. Escolha **Enviar**. Nada é enviado antes disso. Se o render, o corte ou os metadados mudaram desde que a revisão abriu, o Bardo a fecha e pede que você revise de novo.

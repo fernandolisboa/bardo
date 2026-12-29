@@ -31,8 +31,6 @@ const MOST: f32 = 540.;
 const NARROWEST: f32 = 280.;
 /// The narrowest what stands beside a player gets, before it goes under.
 pub(super) const FACTS: f32 = 220.;
-/// The same for texts that are typed.
-pub(super) const TYPED: f32 = 300.;
 
 /// What the player is for: another one of these is another thing to play.
 /// The last number counts the times the video was read.
@@ -544,7 +542,7 @@ mod beside_tests {
             let field = div().w_full().h(px(40.)).into_any_element();
             div()
                 .size_full()
-                .child(beside(Some(player), TYPED, [field]))
+                .child(beside(Some(player), FACTS, [field]))
         }
     }
 
@@ -559,7 +557,7 @@ mod beside_tests {
             let texts = cx.debug_bounds("stage-video-texts").unwrap();
             assert!(texts.right() <= px(width), "{texts:?} in {width}");
             assert_eq!(texts.left() == px(0.), under, "{texts:?} in {width}");
-            assert!(texts.size.width >= px(TYPED.min(width)), "{texts:?}");
+            assert!(texts.size.width >= px(FACTS.min(width)), "{texts:?}");
         }
     }
 }

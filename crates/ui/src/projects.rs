@@ -90,6 +90,7 @@ mod music;
 mod narration_ask;
 mod narration_check;
 mod placements;
+mod post_now;
 mod post_review;
 mod render;
 mod scene_chat;
@@ -114,6 +115,8 @@ mod lacks_tests;
 mod narration_tests;
 #[cfg(test)]
 mod narrator_tests;
+#[cfg(test)]
+mod post_now_tests;
 #[cfg(test)]
 pub(crate) mod publish_tests;
 #[cfg(test)]

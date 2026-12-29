@@ -1408,6 +1408,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - In a narrow window a video's stages draw closer together before the last
   one is cut, so its eye shows whole, and the month's spend on the Overview
   steps down in size to stay on one line (#934).
+- **Publish starts with publishing** (#984): right under the picked
+  network's name, one line says where its post stands and one button
+  leads: **Open Render**, **Review upload**, **Export**, the field for the
+  post's link, what a scheduled, stopped or failed upload offers, or
+  **Open post**. **Export** there exports that network alone, and a network
+  whose account is not connected has **Connect the account** beside it.
+  What the network asks you to say about synthetic content, and a missing
+  thumbnail or chapters, are said there too; the texts, the chapters, the
+  thumbnail and the file that goes out come after.
 - **Publish no longer says Ready for a file that is gone or out of
   date** (#962): a network whose rendered file was moved or deleted says
   **File gone**, cannot be exported or uploaded, and has **Open Render**

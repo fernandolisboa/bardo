@@ -1476,6 +1476,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - Numa janela estreita as etapas de um vídeo se aproximam antes de a última
   ser cortada, então o olho dela aparece inteiro, e o gasto do mês na Visão
   geral diminui de tamanho para ficar numa linha só (#934).
+- **Publicar começa pela publicação** (#984): logo abaixo do nome da rede
+  escolhida, uma linha diz em que pé está o post e um botão vem em
+  destaque: **Abrir Renderização**, **Revisar envio**, **Exportar**, o
+  campo do link do post, o que um envio agendado, parado ou com falha
+  oferece, ou **Abrir publicação**. **Exportar** ali exporta só aquela
+  rede, e uma rede sem a conta conectada tem **Conectar a conta** ao lado.
+  O que a rede pede que você diga sobre conteúdo sintético, e a miniatura
+  ou os capítulos que faltam, também aparecem ali; os textos, os capítulos,
+  a miniatura e o arquivo que vai sair vêm depois.
 - **Publicação não diz mais Pronta para um arquivo que sumiu ou está
   desatualizado** (#962): uma rede cujo arquivo renderizado foi movido ou
   apagado diz **Arquivo sumiu**, não pode ser exportada nem enviada e tem

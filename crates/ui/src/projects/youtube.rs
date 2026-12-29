@@ -581,7 +581,8 @@ impl ProjectsScreen {
                         Text::ThumbnailWrite
                     },
                 ),
-                kit::lead_if(thumbnail.generation.is_none(), kit::Lead::NextStep),
+                // The post's next step leads the stage (#984).
+                kit::Rank::Secondary,
                 usual_price(bardo, &view.write_estimate),
             )
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
@@ -915,7 +916,8 @@ impl ProjectsScreen {
                             Text::ChaptersWrite
                         },
                     ),
-                    kit::lead_if(!view.has_chapters(), kit::Lead::NextStep),
+                    // The post's next step leads the stage (#984).
+                    kit::Rank::Secondary,
                     view.estimate
                         .as_ref()
                         .and_then(|estimate| usual_price(bardo, estimate)),

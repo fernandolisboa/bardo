@@ -889,7 +889,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q856.02"
-text = "On a long video with no saved thumbnail and no chapters: Publish names both on the line under the stages and YouTube's upload review says both, each with a button that scrolls to its card, also at 640 px, where the post opens over the networks. Once both are made nothing is said. With **Add chapters to the description** off, and on a Short, no chapters are asked for; a highlight is never asked for music or chapters."
+text = "On a long video with no saved thumbnail and no chapters: Publish names both under YouTube's next step, or on the line under the stages with another network picked, and YouTube's upload review says both, each with a button that scrolls to its card, also at 640 px, where the post opens over the networks. Once both are made nothing is said. With **Add chapters to the description** off, and on a Short, no chapters are asked for; a highlight is never asked for music or chapters."
 place = "Publish"
 route = "journey"
 ticket = 533
@@ -1309,7 +1309,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q905.02"
-text = "On Publish, with a network rendered: *The rendered file* plays beside the post's texts, or over them, in the network's shape. After the cut changes it still plays that file, with *Out of date* beside its title. With the file renamed in its folder and the stage opened again, the player's place says it was moved or deleted."
+text = "On Publish, with a network rendered: *The rendered file* plays after the post's texts, beside what is said of the file or over it, in the network's shape. After the cut changes it still plays that file, with *Out of date* beside its title. With the file renamed in its folder and the stage opened again, the player's place says it was moved or deleted."
 place = "Publish"
 route = "journey"
 ticket = 533
@@ -1489,6 +1489,44 @@ text = "On Research with every niche measured this week, **Suggest ideas** on th
 place = "Research"
 route = "journey"
 ticket = 533
+evidence = ["screen"]
+
+[[line]]
+id = "Q984"
+title = "Publish starts with what to do next"
+built = true
+issues = [984]
+
+[[check]]
+id = "Q984.01"
+text = "At 1260 x 780, without scrolling, in the three interface styles: right under the picked network's name one line says where its post stands and one button is highlighted. Not rendered, or changed since: **Open Render**. Rendered, with no account connected: **Export**, with **Connect the account** beside it; Kick never has the second. Exported: the field for the link with **Mark as posted**, and **Show in folder**, which opens Explorer on the file. Linked: **Open post**, which opens the browser. The same on a long video, a highlight and an ad."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q984.02"
+text = "**Export** under a network's name writes that network's folder alone, and the others keep their ticks for **Export (n)** over the list, which is never highlighted. With the title typed and not saved it is off and says why; on an ad it waits for the items to acknowledge."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q984.03"
+text = "With a connected account: **Review upload** is highlighted, with **Export** beside it, and the review opens in the same place. Nothing is sent until it is confirmed. A scheduled post highlights **Change time**, one once public **Open post**, one that failed and can go on **Retry**, one that missed its time **Post now**."
+place = "Publish"
+route = "real-account"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q984.04"
+text = "At 640 wide and at 1260, in the three interface styles, light, dark and high contrast, in both languages: the line, the buttons, the link's field and the synthetic-content notice are whole, and what follows is in order: texts, chapters, thumbnail, the file with its credits, the last export. Publish's tour lights the block on its second step."
+place = "Publish"
+route = "journey"
+ticket = 535
 evidence = ["screen"]
 
 [[line]]

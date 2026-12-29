@@ -44,7 +44,7 @@ mod jobs;
 mod kit;
 mod layout;
 #[cfg(test)]
-mod leading_tests;
+pub(crate) mod leading_tests;
 mod library;
 mod media_banks;
 mod media_pool;

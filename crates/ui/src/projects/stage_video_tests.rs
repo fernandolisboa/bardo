@@ -210,7 +210,7 @@ fn publish_plays_the_file_that_goes_out(cx: &mut TestAppContext) {
     assert_eq!((shown.of, shown.duration), (FilmOf::File, render.duration));
     assert!(cx.debug_bounds("stage-video").is_some());
 
-    // Beside a wide one too, the post's texts have room to be typed in.
+    // Beside a wide one too, what is said of the file has room to be read.
     screen.update(cx, |screen, _| {
         let Some(StageVideo::Film(film)) = &mut screen.stage_player.shown else {
             panic!("the file plays");
@@ -226,9 +226,12 @@ fn publish_plays_the_file_that_goes_out(cx: &mut TestAppContext) {
             let texts = cx.debug_bounds("stage-video-texts").unwrap();
             let beside = texts.left() > picture.right();
             assert!(
-                !beside || texts.size.width >= kit::fixed(300.),
+                !beside || texts.size.width >= kit::fixed(super::FACTS),
                 "{style:?} {width}: {texts:?}"
             );
+            // The post's texts come before it, at the panel's width (#984).
+            let post = cx.debug_bounds("post-head-title").unwrap();
+            assert!(post.bottom() <= picture.top(), "{style:?} {width}");
             assert!(texts.right() <= kit::fixed(width), "{style:?} {width}");
         }
     }

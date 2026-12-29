@@ -67,7 +67,7 @@ mod typed;
 
 use std::rc::Rc;
 
-pub use attention::{attention, standing};
+pub use attention::{attention, standing, standing_in_line};
 use bardo_app::bardo_domain::{Channel, ProjectColor};
 use bardo_app::{Bardo, ProjectFilter, Side, Text, TextRole, TourAnchor};
 pub use bardo_app::{Lead, Rank};

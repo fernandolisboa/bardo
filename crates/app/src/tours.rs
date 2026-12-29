@@ -1900,10 +1900,11 @@ pub const NETWORKS: Tour = {
     }
 };
 
-/// Publish: the networks, each one's metadata and limits, a long video's
-/// YouTube thumbnail and chapters, what every post must say (credits and the synthetic-content disclosure), the
-/// upload review and when it goes (an ad's with its commercial disclosure
-/// and acknowledgements), export, and the post. Its steps only
+/// Publish: the networks, what to do next with the picked one's post (the
+/// upload review and when it goes, an ad's with its commercial disclosure
+/// and acknowledgements) and its link once it is up, its metadata and
+/// limits, a long video's YouTube thumbnail and chapters, what every post
+/// must say (credits and the synthetic-content disclosure), and export. Its steps only
 /// explain: nothing is uploaded, exported or linked.
 pub const PUBLISH: Tour = {
     const AT: Stage = Stage::Publish;
@@ -1911,10 +1912,19 @@ pub const PUBLISH: Tour = {
     const NETWORK: WhenMissing = WhenMissing::LightPart(TourAnchor::Inspector);
     Tour {
         id: TourId::Publish,
-        version: 9,
+        version: 10,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "networks", TourAnchor::Collection).learn(PAGE, "networks"),
+            // What to do next, under the network's name (#984). Kick: exported
+            // only, so the inspector, where its export leads.
+            at_stage(AT, "upload", control(Control::PublishUpload))
+                .missing(NETWORK)
+                .learn(PAGE, "next"),
+            // Not exported yet: no link to paste, so the inspector.
+            at_stage(AT, "post", control(Control::PublishPost))
+                .missing(NETWORK)
+                .learn(PAGE, "post"),
             at_stage(AT, "metadata", control(Control::PublishMetadata))
                 .missing(NETWORK)
                 .learn(PAGE, "metadata"),
@@ -1928,12 +1938,7 @@ pub const PUBLISH: Tour = {
             at_stage(AT, "credits", control(Control::PublishCredits))
                 .missing(WhenMissing::LightPart(control(Control::PublishUpload)))
                 .learn(PAGE, "credits"),
-            // Kick: exported only, so the card says it in the middle.
-            at_stage(AT, "upload", control(Control::PublishUpload)).learn(PAGE, "review"),
             at_stage(AT, "export", TourAnchor::Toolbar).learn(PAGE, "export"),
-            at_stage(AT, "post", control(Control::PublishPost))
-                .missing(NETWORK)
-                .learn(PAGE, "post"),
         ],
     }
 };
@@ -4191,18 +4196,22 @@ mod tests {
 
     #[test]
     fn the_publish_tour_falls_back_where_a_network_does_not_upload() {
-        let mut run = TourRun::new(&PUBLISH, 2, Destination::Videos);
+        let mut run = TourRun::new(&PUBLISH, 1, Destination::Videos);
         let inspector = TourAnchor::Inspector;
+        let only_the_inspector = |anchor| anchor == inspector;
+        // Kick: nothing to upload, and nothing exported to link yet.
+        assert_eq!(run.spot(only_the_inspector), Spot::Lit(inspector));
+        run.next();
+        assert_eq!(run.spot(only_the_inspector), Spot::Lit(inspector));
         // Another network or a Short: no thumbnail card, so the inspector.
-        assert_eq!(run.spot(|anchor| anchor == inspector), Spot::Lit(inspector));
+        run.next();
+        run.next();
+        assert_eq!(run.spot(only_the_inspector), Spot::Lit(inspector));
         let upload = control(Control::PublishUpload);
         // Nothing to credit: the upload, whose review says where the
         // credits go and asks for the synthetic-content label.
         run.next();
         assert_eq!(run.spot(|anchor| anchor == upload), Spot::Lit(upload));
-        // X or Kick: nothing to upload, so the card says it in the middle.
-        run.next();
-        assert_eq!(run.spot(|_| false), Spot::Center);
     }
 
     #[test]
