@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
+
 use std::time::Duration;
 
 use crate::{
@@ -1409,6 +1410,7 @@ pub enum Text {
     RunAheadNothingAhead,
     RunAheadNothingAsked,
     RunAheadNoMark,
+    RunAheadUnsaved,
     RunAheadNotAccepted,
     RunAheadNotSaved,
     RunHaltCap,
@@ -4825,6 +4827,7 @@ pub enum Text {
     UploadTitle,
     UploadHint,
     UploadOpenReview,
+    UploadSaveFirst,
     UploadReviewTitle,
     UploadFieldFile,
     UploadFieldChannel,
@@ -5907,6 +5910,25 @@ pub enum Text {
     ScriptTabUnsaved,
     ScriptUnsaved,
     UnsavedNotKept,
+    UnsavedSceneName,
+    UnsavedTakeName,
+    UnsavedChapterName,
+    UnsavedAwayShort,
+    UnsavedAway,
+    UnsavedShow,
+    UnsavedReplacedShort,
+    UnsavedReplaced,
+    UnsavedGoneShort,
+    UnsavedGone,
+    /// A paid button waits for the user to save or discard a text.
+    UnsavedPaidWaits,
+    UnsavedDiscard,
+    UnsavedFormAway,
+    UnsavedFormReplaced,
+    UnsavedFormAside,
+    UnsavedFormGone,
+    UnsavedFormUnreadable,
+    UnsavedFormElsewhere,
     ScriptEditsOnEarlier,
     ScriptSavedShow,
     ScriptSavedHide,
@@ -9166,6 +9188,7 @@ impl Text {
             Text::RunAheadNothingAhead => "run_ahead.error.nothing",
             Text::RunAheadNothingAsked => "run_ahead.error.nothing_asked",
             Text::RunAheadNoMark => "run_ahead.error.no_mark",
+            Text::RunAheadUnsaved => "run_ahead.unsaved",
             Text::RunAheadNotAccepted => "run_ahead.error.not_accepted",
             Text::RunAheadNotSaved => "run_ahead.error.not_saved",
             Text::RunHaltCap => "run_ahead.halt.cap",
@@ -13683,6 +13706,7 @@ impl Text {
             Text::UploadTitle => "upload.title",
             Text::UploadHint => "upload.hint",
             Text::UploadOpenReview => "upload.open_review",
+            Text::UploadSaveFirst => "upload.save_first",
             Text::UploadReviewTitle => "upload.review_title",
             Text::UploadFieldFile => "upload.field.file",
             Text::UploadFieldChannel => "upload.field.channel",
@@ -14629,6 +14653,24 @@ impl Text {
             Text::ScriptTabUnsaved => "script.page.tab_unsaved",
             Text::ScriptUnsaved => "script.page.unsaved",
             Text::UnsavedNotKept => "script.page.not_kept",
+            Text::UnsavedSceneName => "unsaved.scene",
+            Text::UnsavedTakeName => "unsaved.take",
+            Text::UnsavedChapterName => "unsaved.chapter",
+            Text::UnsavedAwayShort => "unsaved.away_short",
+            Text::UnsavedAway => "unsaved.away",
+            Text::UnsavedShow => "unsaved.show",
+            Text::UnsavedReplacedShort => "unsaved.replaced_short",
+            Text::UnsavedReplaced => "unsaved.replaced",
+            Text::UnsavedGoneShort => "unsaved.gone_short",
+            Text::UnsavedGone => "unsaved.gone",
+            Text::UnsavedPaidWaits => "unsaved.paid_waits",
+            Text::UnsavedDiscard => "unsaved.discard",
+            Text::UnsavedFormAway => "unsaved.form_away",
+            Text::UnsavedFormReplaced => "unsaved.form_replaced",
+            Text::UnsavedFormAside => "unsaved.form_aside",
+            Text::UnsavedFormGone => "unsaved.form_gone",
+            Text::UnsavedFormUnreadable => "unsaved.form_unreadable",
+            Text::UnsavedFormElsewhere => "unsaved.form_elsewhere",
             Text::ScriptEditsOnEarlier => "script.page.edits_on_earlier",
             Text::ScriptSavedShow => "script.page.saved_show",
             Text::ScriptSavedHide => "script.page.saved_hide",
@@ -15723,15 +15765,16 @@ pub fn clock(seconds: u64) -> String {
 }
 
 impl Catalog {
-    /// The embedded resource file, read once: what a screen draws may ask
-    /// for a language's texts many times over. The files ship inside the
-    /// binary and are checked by tests, so a parse failure is a build defect.
+    /// Loads the embedded resource file. The files ship inside the binary and
+    /// are checked by tests, so a parse failure is a build defect. Each is
+    /// read once: a video that opens asks for the English one several times.
     pub fn load(language: UiLanguage) -> Self {
-        static READ: [OnceLock<Arc<BTreeMap<String, String>>>; 2] = [const { OnceLock::new() }; 2];
-        let read = &READ[match language {
-            UiLanguage::EnUs => 0,
-            UiLanguage::PtBr => 1,
-        }];
+        static EN_US: OnceLock<Arc<BTreeMap<String, String>>> = OnceLock::new();
+        static PT_BR: OnceLock<Arc<BTreeMap<String, String>>> = OnceLock::new();
+        let read = match language {
+            UiLanguage::EnUs => &EN_US,
+            UiLanguage::PtBr => &PT_BR,
+        };
         let strings = read.get_or_init(|| {
             let table: toml::Table = source(language)
                 .parse()
@@ -15742,7 +15785,7 @@ impl Catalog {
         });
         Self {
             language,
-            strings: Arc::clone(strings),
+            strings: strings.clone(),
             text_provider: TEXT_PROVIDER_NAMES[0],
         }
     }
@@ -16760,6 +16803,7 @@ mod tests {
             Text::RunAheadNothingAhead,
             Text::RunAheadNothingAsked,
             Text::RunAheadNoMark,
+            Text::RunAheadUnsaved,
             Text::RunAheadNotAccepted,
             Text::RunAheadNotSaved,
             Text::RunHaltCap,
@@ -20608,6 +20652,24 @@ mod tests {
             Text::ScriptTabUnsaved,
             Text::ScriptUnsaved,
             Text::UnsavedNotKept,
+            Text::UnsavedSceneName,
+            Text::UnsavedTakeName,
+            Text::UnsavedChapterName,
+            Text::UnsavedAwayShort,
+            Text::UnsavedAway,
+            Text::UnsavedShow,
+            Text::UnsavedReplacedShort,
+            Text::UnsavedReplaced,
+            Text::UnsavedGoneShort,
+            Text::UnsavedGone,
+            Text::UnsavedPaidWaits,
+            Text::UnsavedDiscard,
+            Text::UnsavedFormAway,
+            Text::UnsavedFormReplaced,
+            Text::UnsavedFormAside,
+            Text::UnsavedFormGone,
+            Text::UnsavedFormUnreadable,
+            Text::UnsavedFormElsewhere,
             Text::ScriptEditsOnEarlier,
             Text::ScriptSavedShow,
             Text::ScriptSavedHide,
@@ -21884,6 +21946,7 @@ mod tests {
         texts.push(Text::UploadTitle);
         texts.push(Text::UploadHint);
         texts.push(Text::UploadOpenReview);
+        texts.push(Text::UploadSaveFirst);
         texts.push(Text::UploadReviewTitle);
         texts.push(Text::UploadFieldFile);
         texts.push(Text::UploadFieldChannel);

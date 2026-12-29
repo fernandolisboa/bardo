@@ -1302,3 +1302,71 @@ place = "Videos"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[line]]
+id = "Q953"
+title = "Text not saved on a video's stages"
+built = true
+issues = [953]
+
+[[check]]
+id = "Q953.01"
+text = "Words typed and not saved in a scene's prompt, its motion and its **Lens**, in a post's title, description and tags, in the thumbnail's text and prompt, and in a chapter's name; then another video, another project, and Bardo closed at once by its close button and opened again. Each time every text is in its field, or one **Show** away, marked **Not saved**, and Scenes, Clips and Publish say **not saved** on the strip. After **Save**, and after the button that goes back, nothing returns."
+place = "Scenes, Clips, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q953.02"
+text = "The same in an ad, for the brief's offer, call to action and link, the end card's two lines and the two texts for the ad manager, and in a video with your recording for a take's prompt. One **Save** saves the texts that share it."
+place = "Brief, Scenes, Capture, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q953.03"
+text = "With a post's title edited and not saved, the posts are written again, on recordings: the title keeps the edit, a notice shows the one written, and the description and tags are the new ones. With a scene's prompt edited, **Plan again**: no new scene has the words, and the notice offers **Copy** and **Discard changes**. With a scene's **Lens** edited and not saved, **Animate the hook** is off and names the text it waits for, and so is **Generate images** for a prompt; Bardo opened again with both edited, each stage opens its own."
+place = "Scenes, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q953.04"
+text = "With the post on screen edited and not saved, the upload review's confirm button is off and says why, and **Export** waits; after **Save**, both go with the new text. The marks, the buttons beside them and the notices are whole in the three interface styles, in Paper, Graphite and high contrast dark, at 1600, 1280 and 640 wide, in both languages."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[line]]
+id = "Q957"
+title = "A composed scene's form not saved"
+built = true
+issues = [957]
+
+[[check]]
+id = "Q957.01"
+text = "In a composed scene's form, change the title, a word it enters on and the design, and leave a field that does not read well; then another scene, another video, another project, and Bardo closed at once by its close button and opened again. Each time the form is as it was left, marked **Not saved**, and Scenes says **not saved** on the strip; the scene's clip is still the saved one. **Cancel** brings back what was saved, **Save** keeps the form once it reads well, and nothing returns after either. The same for **Composed** picked on a drawn scene, whose **Draw again** waits meanwhile."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q957.02"
+text = "With a composed scene's form not saved, **Plan again**, on recordings: no new scene has it, and a notice shows its texts with **Copy** and **Discard changes**. With a new form filled in, another kind picked for the scene: a notice says that the form waits, and **Composed** brings it back whole."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q957.03"
+text = "A camera line being edited keeps its name over the field. On Publish, the row of each network with edits says **Not saved**, and **Write all again** says how many networks' words it replaces. **Run ahead** names the stages with edits. All of it, with the form's mark and notices, is whole in the three interface styles, in Paper, Graphite and high contrast dark, at 1600, 1280 and 640 wide, in both languages."
+place = "Scenes, Clips, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

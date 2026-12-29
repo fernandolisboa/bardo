@@ -416,6 +416,28 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Projects
 
+- **Text you did not save is kept on every stage** (#953): a scene's
+  prompts, a take's prompt, an ad's brief, end card and texts for the ad
+  manager, each network's post, the thumbnail's text and prompt and a
+  chapter's name were lost when you opened another video or closed Bardo.
+  They now stay with their video, marked **Not saved**, until you save or
+  discard them, and the stage says so on the strip. If the saved text is
+  written again meanwhile, Bardo shows both. Text whose scene, take or
+  chapter is gone goes to no other: a notice keeps it to copy or discard.
+  Confirming an upload waits while the post on screen is not saved, and
+  so does drawing or animating a scene whose prompt has edits. In high
+  contrast a field that takes no typing is easier to read, and in a
+  narrow window the Script stage's tabs are no longer cut.
+- **A composed scene's form keeps what you did not save** (#957): what
+  you typed and picked in it was lost when you looked at another scene or
+  video, or closed Bardo. It is now there when you come back, marked
+  **Not saved**, even when it does not read well yet. Pick another kind
+  for the scene and the form waits for **Composed**; plan the scenes again
+  and a notice keeps its texts, to copy or discard. Also: on Publish, the
+  row of a network with edits says **Not saved**, and *Write all again*
+  counts them; **Run ahead** names the stages whose edits it will not
+  read; a camera line you edit keeps its name; and an edit on Clips no
+  longer holds the chat's image edits, nor one on Scenes its clip edits.
 - **Bardo can take a video's next steps by itself** (#506): **Run
   ahead…**, in a video's header, goes through the dossier and the script
   while you do something else. You choose the last stage, whether to

@@ -852,6 +852,8 @@ pub struct StageItem {
     pub note: SharedString,
     /// Something of it waits to be looked at.
     pub unseen: bool,
+    /// It holds a text not saved.
+    pub unsaved: bool,
 }
 
 impl Stages {
@@ -869,11 +871,24 @@ impl Stages {
                     name: tr(bardo, Text::StageName(status.stage)),
                     note: SharedString::from(bardo.stage_note(status.note)),
                     unseen: false,
+                    unsaved: false,
                 })
                 .collect(),
             current,
             on_pick: Rc::new(on_pick),
         }
+    }
+
+    /// Has the stages `at` say `says` in place of their state (#953): they
+    /// hold a text not saved, which their state does not count.
+    pub fn unsaved(mut self, at: &[Stage], says: SharedString) -> Self {
+        for item in &mut self.items {
+            if at.contains(&item.status.stage) {
+                item.unsaved = true;
+                item.note = says.clone();
+            }
+        }
+        self
     }
 
     /// Adds what `more` says is unseen of a stage after its state.
@@ -1074,6 +1089,9 @@ pub struct Tile {
     /// The eye of a row goes by its title: its last line is about
     /// something else (#509).
     pub unseen_by_title: bool,
+    /// A row's last line says something the user has to settle: it is a
+    /// mark, not a quiet text (#957).
+    pub time_warns: bool,
     /// Whether the state needs the user (drawn edged).
     pub attention: bool,
     /// Whether the state is a failure (drawn edged in danger).
@@ -1106,6 +1124,7 @@ impl Tile {
             marks: Vec::new(),
             unseen: None,
             unseen_by_title: false,
+            time_warns: false,
             attention: false,
             failed: false,
             detail: None,

@@ -163,7 +163,11 @@ impl ProjectsScreen {
             }
             PostPart::Thumbnail => &self.thumbnail_text,
             PostPart::Chapters => {
-                self.edit_chapter_title(place.unwrap_or_default(), window, cx);
+                let rows = self.chapters.as_ref().map(|view| &view.rows);
+                let row = rows.and_then(|rows| rows.get(place.unwrap_or_default()));
+                if let Some(start) = row.map(|row| row.start) {
+                    self.edit_chapter_title(start, window, cx);
+                }
                 &self.chapter_title
             }
         };

@@ -20,6 +20,8 @@ group: production
 - **Music and thumbnail**: when the video has no music and Bardo goes through Render, **Compose the music**; when a long video has no saved thumbnail and Bardo goes through Publish, **Make the thumbnail**. Both are on unless you turn them off. When one cannot be made, for want of a key, its choice is off and the form says why. See [Music and thumbnail](#extras).
 - **Money**: **The video's cap**, for the whole video and not only for this run, which you can change here, what the video has spent, and what the steps up to the last stage cost. A research and a story bible count at the most they can cost. When Bardo can already tell where it would halt, the form says so; you can start anyway.
 
+When a stage holds text you typed and [did not save](projects.md#unsaved), a line at the top of the form names it: Bardo goes by what is saved. You can start anyway.
+
 Under them is what may happen when nobody is looking, and **I accept these risks**. **Start** works once that is ticked. Bardo remembers your choices for the channel's next video, never a tick. With **Publish** as the last stage, the form also asks [where to post](#post).
 
 An archived video cannot run ahead, nor one narrated by a [recorded performance](capture.md), nor one whose project folder is missing: the button is off, its tooltip says which, and so does a line under the stages, with **Unarchive** or **Locate…** where that solves it. A video that is posted, or with nothing left for Bardo to do, does not offer it. A [highlight](highlight.md) can run ahead to its render or through Publish.

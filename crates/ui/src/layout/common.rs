@@ -1074,6 +1074,7 @@ pub(super) fn strip_stages(stages: Stages) -> Vec<kit::StripStage> {
                 fact: item.note,
                 state: item.status.state,
                 unseen: item.unseen,
+                unsaved: item.unsaved,
                 current: stage == current,
                 on_pick: (item.status.state != StageState::Locked).then(|| {
                     Rc::new(move |window: &mut Window, cx: &mut App| on_pick(stage, window, cx))
@@ -2513,10 +2514,10 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                 .gap_1()
                 .items_center()
                 .children(below.map(|says| kit::unseen_eye(says, cx)))
-                .children(
-                    tile.time
-                        .map(|time| div().text_caption().text_color(t.text2).child(time)),
-                )
+                .children(tile.time.map(|time| match tile.time_warns {
+                    true => kit::chip(kit::Tone::Warning, time, cx),
+                    false => div().text_caption().text_color(t.text2).child(time),
+                }))
         }));
     kit::row(tile.id, chosen, cx)
         .when(title_alone, |row| row.py(alone_pad(t)))

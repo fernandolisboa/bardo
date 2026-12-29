@@ -428,6 +428,31 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Projetos
 
+- **O texto que você não salvou fica guardado em todas as etapas** (#953):
+  os prompts de uma cena, o prompt de uma tomada, o briefing, o cartão
+  final e os textos para o gerenciador de um anúncio, o post de cada rede,
+  o texto e o prompt da miniatura e o nome de um capítulo se perdiam quando
+  você abria outro vídeo ou fechava o Bardo. Agora ficam com o vídeo,
+  marcados como **Não salvo**, até você salvar ou descartar, e a etapa diz
+  isso na faixa. Se o texto salvo for escrito de novo nesse meio-tempo, o
+  Bardo mostra os dois. O texto cuja cena, tomada ou capítulo não existe
+  mais não vai para outro: um aviso o guarda, para copiar ou descartar.
+  Confirmar um envio espera enquanto o post na tela não está salvo, e
+  desenhar ou animar uma cena cujo prompt tem edições também espera. No
+  alto contraste, um campo que não aceita digitação ficou mais fácil de
+  ler, e numa janela estreita as abas da etapa Roteiro não são mais
+  cortadas.
+- **O formulário de uma cena composta guarda o que você não salvou**
+  (#957): o que você digitava e escolhia nele se perdia quando você via
+  outra cena ou outro vídeo, ou fechava o Bardo. Agora ele está lá quando
+  você volta, marcado como **Não salvo**, mesmo que ainda não esteja
+  certo. Escolha outro tipo para a cena e o formulário espera por
+  **Composta**; planeje as cenas de novo e um aviso guarda os textos dele,
+  para copiar ou descartar. E mais: na Publicação, a linha de uma rede com
+  edições diz **Não salvo**, e *Escrever todos de novo* as conta;
+  **Adiantar** diz de quais etapas não vai ler as edições; uma linha da
+  câmera em edição mantém o nome; e uma edição em Clipes não segura mais
+  as edições de imagem do chat, nem uma em Cenas as de clipe.
 - **O Bardo pode dar sozinho os próximos passos de um vídeo** (#506):
   **Adiantar…**, no cabeçalho do vídeo, passa pelo dossiê e pelo roteiro
   enquanto você faz outra coisa. Você escolhe a última etapa, se ele

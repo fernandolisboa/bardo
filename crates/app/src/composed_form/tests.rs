@@ -282,3 +282,117 @@ fn a_pose_waits_for_its_word() {
     assert_eq!(draft.character.poses.len(), 6);
     assert_eq!(draft.add_pose(PoseKey::Rest), None);
 }
+
+/// Every field of the form, in a design that reads few of them: what
+/// another design would show is kept too.
+#[test]
+fn a_form_not_saved_is_read_back_as_it_was() {
+    for design in Design::ALL {
+        let mut draft = ComposedDraft::new(design).with_decimal(',');
+        draft.title = " Half a \"title\"".into();
+        draft.title_cue = cue(1, "half");
+        draft.subtitle = "Sub".into();
+        draft.subtitle_cue = cue(2, "sub");
+        draft.footnote = "Nasa".into();
+        draft.value = "1,5,".into();
+        draft.prefix = "~".into();
+        draft.unit = "km".into();
+        draft.caption = "far".into();
+        draft.count = false;
+        draft.grouping = false;
+        draft.entry = Some(DossierEntryId::new());
+        draft.cue = cue(3, "far");
+        draft.items = vec![
+            DraftItem {
+                label: "A".into(),
+                value: "2,".into(),
+                text: "first".into(),
+                when: "1969".into(),
+                entry: Some(DossierEntryId::new()),
+                cue: cue(4, "first"),
+            },
+            DraftItem::default(),
+            DraftItem::default(),
+        ];
+        draft.numbered = false;
+        draft.descending = true;
+        draft.quotation = "Go\nthere".into();
+        draft.by = "Ana".into();
+        draft.role = "pilot".into();
+        draft.by_cue = cue(5, "ana");
+        draft.character = CharacterDraft {
+            sheet: Some(PoseSheetId::new()),
+            poses: vec![
+                ShownPose {
+                    pose: PoseKey::Think,
+                    cue: None,
+                },
+                ShownPose {
+                    pose: PoseKey::Own(2),
+                    cue: cue(6, "think"),
+                },
+            ],
+            speaks: false,
+            stand: Stand::Left,
+            flip: true,
+            backdrop: Some(ReferencePictureId::new()),
+        };
+        for put_aside in [false, true] {
+            let kept = KeptDraft {
+                draft: draft.clone(),
+                put_aside,
+            };
+            assert_eq!(KeptDraft::read(&kept.to_text()), Some(kept), "{design:?}");
+        }
+        let kept = KeptDraft {
+            draft: ComposedDraft::new(design),
+            put_aside: false,
+        };
+        assert_eq!(KeptDraft::read(&kept.to_text()), Some(kept), "{design:?}");
+    }
+}
+
+/// What was typed for a design that is not the one picked is more than the
+/// composition keeps; the room another design makes for its items is not.
+#[test]
+fn a_form_holds_what_was_typed_for_another_design() {
+    let mut draft = ComposedDraft::new(Design::Title);
+    draft.title = "Launch".into();
+    let stored = draft.to_composition().unwrap();
+    assert!(!draft.holds_more_than(&stored));
+    draft = draft.with_design(Design::Comparison);
+    draft = draft.with_design(Design::Title);
+    assert!(!draft.holds_more_than(&stored));
+    draft.quotation = "One small step".into();
+    assert_eq!(draft.to_composition().as_ref(), Ok(&stored));
+    assert!(draft.holds_more_than(&stored));
+    let blank = ComposedDraft::new(Design::Title);
+    assert_eq!(
+        draft.filled_elsewhere(&blank),
+        [(
+            Design::Quote,
+            DraftField::Quotation,
+            "One small step".to_owned()
+        )]
+    );
+}
+
+/// A form kept by another Bardo: what it lacks is as in an empty form, and
+/// one laid out in a way this one does not know is not guessed at.
+#[test]
+fn a_form_kept_by_another_version_is_read_or_refused() {
+    let read = |text: &str| KeptDraft::read(text).map(|kept| kept.draft);
+    let old = read(r#"{"layout":1,"design":"ranked_list","title":"Three","novel":4}"#);
+    let mut expected = ComposedDraft::new(Design::RankedList);
+    expected.title = "Three".into();
+    assert_eq!(old, Some(expected));
+    for unknown in [
+        "",
+        "[]",
+        r#"{"design":"title"}"#,
+        r#"{"layout":2,"design":"title"}"#,
+        r#"{"layout":1,"design":"hologram"}"#,
+    ] {
+        assert_eq!(read(unknown), None, "{unknown}");
+    }
+}

@@ -906,6 +906,9 @@ pub struct StripStage {
     /// Something of it waits to be looked at. The fact counts it; where
     /// the fact has no room, an eye says so.
     pub unseen: bool,
+    /// It holds a text not saved. The fact says it; where the fact has no
+    /// room, a pencil does, in the eye's place.
+    pub unsaved: bool,
     /// The stage on screen.
     pub current: bool,
     /// What a click runs; `None` for a stage that cannot be opened.
@@ -1038,6 +1041,7 @@ fn strip_stage(
 ) -> AnyElement {
     let t = tokens();
     let locked = stage.state == StageState::Locked;
+    let eye = stage.unseen && !stage.unsaved;
     let said = SharedString::from(format!("{} · {}", stage.name, stage.fact));
     // Where the style's buttons are round a stage is one too: as high as
     // a control (the bar's height less a step of the scale above and
@@ -1099,7 +1103,19 @@ fn strip_stage(
                     .child(stage.name.clone()),
             )
         })
-        .when(stage.unseen && form != StageForm::Whole, |place| {
+        .when(stage.unsaved && form != StageForm::Whole, |place| {
+            place.child(
+                div()
+                    .flex_none()
+                    .debug_selector(move || format!("stage-unsaved-{ix}"))
+                    .child(
+                        Icon::new(Lucide::Pencil)
+                            .size(scaled(12.))
+                            .text_color(t.warning),
+                    ),
+            )
+        })
+        .when(eye && form != StageForm::Whole, |place| {
             place.child(
                 div()
                     .flex_none()

@@ -10,10 +10,13 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use crate::kit::TextRoles as _;
-use bardo_app::bardo_domain::{Composition, Design, Scene, ScenePlanId, StoredComposition};
+use bardo_app::bardo_domain::{
+    Composition, Design, Scene, ScenePlanId, SceneText, StoredComposition, TypedText, UnsavedText,
+};
 use bardo_app::{
     ComposedDraft, ComposedScenesView, Control, CueSlot, DraftErrors, DraftField, EntrySlot,
-    FieldProblem, FormProblem, PreviewFrame, ScenesView, Stage, Text, TourAnchor, scene_states,
+    FieldProblem, FormProblem, KeptDraft, PreviewFrame, ScenesView, Stage, Text, TourAnchor,
+    scene_states,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, Selectable as _, h_flex, v_flex};
@@ -42,7 +45,7 @@ pub(super) struct ComposedForm {
     /// for a scene that has none yet, which turns composed on *Save*.
     opened: Option<Composition>,
     pub draft: ComposedDraft,
-    inputs: HashMap<DraftField, Entity<InputState>>,
+    pub(super) inputs: HashMap<DraftField, Entity<InputState>>,
     subscriptions: HashMap<DraftField, Subscription>,
     /// The element whose word is being picked.
     pub picking: Option<CueSlot>,
@@ -108,6 +111,41 @@ impl ComposedForm {
         }
     }
 
+    /// The name it is kept under while it is not saved.
+    pub fn field(&self) -> TypedText {
+        TypedText::Scene(self.plan, self.index, SceneText::Composed)
+    }
+
+    /// What it holds that is not saved. A new form nothing was done in has
+    /// nothing to keep.
+    pub fn unsaved(&self) -> Option<UnsavedText> {
+        self.unsaved_as(false)
+    }
+
+    /// As `unsaved`, for a form that closes with `put_aside` because its
+    /// scene shows something else.
+    fn unsaved_as(&self, put_aside: bool) -> Option<UnsavedText> {
+        let edited = match self.is_new() {
+            true => {
+                let blank = ComposedDraft::new(Design::Title).with_decimal(self.draft.decimal);
+                self.draft != blank
+            }
+            false => {
+                (self.opened.as_ref()).is_some_and(|opened| self.draft.holds_more_than(opened))
+            }
+        };
+        edited.then(|| UnsavedText {
+            text: KeptDraft {
+                draft: self.draft.clone(),
+                put_aside,
+            }
+            .to_text(),
+            over: (self.opened.as_ref())
+                .map(Composition::to_json)
+                .unwrap_or_default(),
+        })
+    }
+
     /// The poses the preview had no time to show, by their place in the
     /// form.
     pub fn poses_left_out(&self) -> &[usize] {
@@ -123,6 +161,17 @@ impl ComposedForm {
 /// A composition as the scene keeps it, when this Bardo can read it.
 fn readable(scene: &Scene) -> Option<&Composition> {
     scene.composition().and_then(StoredComposition::composition)
+}
+
+/// A form's filled fields, a line for each: what it is and what it says.
+fn said_in_lines<'a>(
+    bardo: &bardo_app::Bardo,
+    design: Design,
+    fields: impl IntoIterator<Item = (DraftField, &'a str)>,
+) -> String {
+    let lines = (fields.into_iter())
+        .map(|(field, text)| format!("{}: {text}", bardo.text(field_text(design, field))));
+    lines.collect::<Vec<_>>().join("\n")
 }
 
 /// `frame` as the window draws it: the window's images hold BGRA.
@@ -208,8 +257,8 @@ fn form_problem_text(bardo: &bardo_app::Bardo, problem: &FormProblem) -> SharedS
 impl ProjectsScreen {
     /// Keeps the form on the composed scene the inspector shows: opened
     /// from the scene's composition, opened again when that changed under
-    /// an unchanged form (a save, a version's marks), dropped when another
-    /// scene is shown. Its inputs follow its fields, and its preview is
+    /// an unchanged form (a save, a version's marks), put away with what it
+    /// holds when another scene is shown (#957). Its inputs follow its fields, and its preview is
     /// drawn again, off the window's thread, when what it would show
     /// changed.
     pub(super) fn prepare_composed_form(
@@ -236,7 +285,7 @@ impl ProjectsScreen {
             ))
         });
         let Some((index, plan, composed, stored, comma)) = shown else {
-            self.drop_composed_form(cx);
+            self.put_composed_form_away(cx);
             return;
         };
         let keep = self.composed_form.as_ref().is_some_and(|form| {
@@ -246,17 +295,27 @@ impl ProjectsScreen {
                 // form of a composed scene, while it shows its
                 // composition or holds changes of its own.
                 && if composed {
-                    form.opened == stored || (form.changed() && !form.is_new())
+                    form.opened == stored
+                        || (form.unsaved().is_some()
+                            && !form.is_new()
+                            && (stored.as_ref())
+                                .is_none_or(|stored| form.draft.holds_more_than(stored)))
                 } else {
                     form.is_new()
                 }
         });
         if !keep {
-            self.drop_composed_form(cx);
-            self.composed_form = composed
-                .then(|| stored.clone())
+            self.put_composed_form_away(cx);
+            self.composed_form = (self.takes_kept_form(plan, index))
+                .then(|| self.kept_form(plan, index, comma))
                 .flatten()
-                .map(|stored| ComposedForm::new(index, plan, Some(stored), comma));
+                .or_else(|| {
+                    let stored = stored.filter(|_| composed)?;
+                    Some(ComposedForm::new(index, plan, Some(stored), comma))
+                });
+            if self.composed_form.is_some() {
+                self.unsaved.touched();
+            }
         }
         if self.composed_form.is_none() {
             return;
@@ -266,6 +325,120 @@ impl ProjectsScreen {
         self.draw_composed_preview(cx);
     }
 
+    /// What is kept of the form of scene `index`, and the composition it was
+    /// opened from.
+    fn kept_draft(
+        &self,
+        plan: ScenePlanId,
+        index: usize,
+    ) -> Option<(KeptDraft, Option<Composition>)> {
+        let field = TypedText::Scene(plan, index, SceneText::Composed);
+        let kept = self.unsaved.kept(field)?;
+        let over = Composition::read(&kept.over).ok();
+        Some((KeptDraft::read(&kept.text)?, over))
+    }
+
+    fn scene_of(&self, plan: ScenePlanId, index: usize) -> Option<&Scene> {
+        let now = self.scenes.as_ref()?.plan.as_ref()?;
+        (now.id == plan).then(|| now.scene(index).ok())?
+    }
+
+    /// Whether what is kept of the form of scene `index` goes in it when the
+    /// scene is shown: the scene is composed, or it is not and another kind
+    /// was not picked for it since.
+    pub(super) fn takes_kept_form(&self, plan: ScenePlanId, index: usize) -> bool {
+        let kept = self.kept_draft(plan, index);
+        let Some(((kept, over), scene)) = kept.zip(self.scene_of(plan, index)) else {
+            return false;
+        };
+        match scene.is_composed_scene() {
+            true => readable(scene).is_some(),
+            false => over.is_none() && !kept.put_aside,
+        }
+    }
+
+    /// The form of scene `index` as it was left; `None` when it holds
+    /// nothing the scene does not keep.
+    fn kept_form(&self, plan: ScenePlanId, index: usize, comma: bool) -> Option<ComposedForm> {
+        let (kept, over) = self.kept_draft(plan, index)?;
+        let stored = (self.scene_of(plan, index))
+            .filter(|scene| scene.is_composed_scene())
+            .and_then(readable);
+        let opened = stored.map(|stored| over.unwrap_or_else(|| stored.clone()));
+        let mut form = ComposedForm::new(index, plan, opened, comma);
+        let decimal = form.draft.decimal;
+        form.draft = kept.draft;
+        // The video's language may have changed since.
+        form.draft = form.draft.typed_with(decimal);
+        let more = stored.is_none_or(|stored| form.draft.holds_more_than(stored));
+        more.then_some(form)
+    }
+
+    /// The form leaves the screen: what it holds and was not saved is kept,
+    /// and is in it again when its scene is back.
+    pub(super) fn put_composed_form_away(&mut self, cx: &mut Context<Self>) {
+        if self.composed_form.is_some() {
+            self.keep_unsaved(cx);
+            self.drop_composed_form(cx);
+        }
+    }
+
+    /// Drops a form left on scenes that were planned again, with what it
+    /// holds kept.
+    pub(super) fn leave_replanned_form(
+        &mut self,
+        now: Option<ScenePlanId>,
+        cx: &mut Context<Self>,
+    ) {
+        if (self.composed_form.as_ref()).is_some_and(|form| Some(form.plan) != now) {
+            self.put_composed_form_away(cx);
+        }
+    }
+
+    /// What the texts of a form kept say, a line for each.
+    pub(super) fn form_texts(&self, unsaved: &UnsavedText, cx: &gpui_kit::App) -> String {
+        let Some(kept) = KeptDraft::read(&unsaved.text) else {
+            return String::new();
+        };
+        let (draft, bardo) = (kept.draft, self.bardo.read(cx));
+        let mut lines = vec![said_in_lines(bardo, draft.design, draft.filled())];
+        let blank = ComposedDraft::new(draft.design);
+        for (design, field, text) in draft.filled_elsewhere(&blank) {
+            lines.push(said_in_lines(bardo, design, [(field, text.as_str())]));
+        }
+        lines.retain(|line| !line.is_empty());
+        lines.join("\n")
+    }
+
+    /// When the composition of the form's scene is no longer the one its
+    /// edits were made on: the texts that are new in it, a line for each.
+    pub(super) fn changed_under_the_form(&self, cx: &gpui_kit::App) -> Option<String> {
+        let form = self.composed_form.as_ref()?;
+        let opened = form.opened.as_ref()?;
+        let now = readable(self.scene_of(form.plan, form.index)?)?;
+        if now == opened {
+            return None;
+        }
+        let was = ComposedDraft::of(opened);
+        let now = ComposedDraft::of(now).with_decimal(form.draft.decimal);
+        let was = was.with_decimal(form.draft.decimal);
+        let new = (now.filled().into_iter())
+            .filter(|(field, text)| was.design != now.design || was.text(*field).trim() != *text);
+        Some(said_in_lines(self.bardo.read(cx), now.design, new))
+    }
+
+    /// Whether a new form is on scene `index`, not composed yet, on screen
+    /// or put away.
+    pub(super) fn composing(&self, index: usize) -> bool {
+        self.composed_form_open(index)
+            || (self.scenes.as_ref())
+                .and_then(|view| view.plan.as_ref())
+                .is_some_and(|plan| {
+                    (plan.scene(index)).is_ok_and(|scene| !scene.is_composed_scene())
+                        && self.takes_kept_form(plan.id, index)
+                })
+    }
+
     /// Whether a new form is open on scene `index`, not composed yet.
     pub(super) fn composed_form_open(&self, index: usize) -> bool {
         self.composed_form
@@ -273,9 +446,35 @@ impl ProjectsScreen {
             .is_some_and(|form| form.index == index && form.is_new())
     }
 
-    /// Closes a new form on scene `index`: another kind was picked.
+    /// A new form on scene `index`, on screen or put away with it, waits for
+    /// *Composed* to be picked again: what the scene is now shows.
+    pub(super) fn put_new_form_aside(
+        &mut self,
+        plan: ScenePlanId,
+        index: usize,
+        cx: &mut Context<Self>,
+    ) {
+        self.close_new_composed_form(index, cx);
+        if !self.composing(index) {
+            return;
+        }
+        let field = TypedText::Scene(plan, index, SceneText::Composed);
+        let kept = self.unsaved.kept(field).cloned();
+        if let Some((mut unsaved, (mut kept, _))) = kept.zip(self.kept_draft(plan, index)) {
+            kept.put_aside = true;
+            unsaved.text = kept.to_text();
+            self.keep_text(field, Some(unsaved));
+        }
+    }
+
+    /// Closes a new form on scene `index`: another kind was picked. What was
+    /// typed in it waits for *Composed* to be picked again.
     pub(super) fn close_new_composed_form(&mut self, index: usize, cx: &mut Context<Self>) {
-        if self.composed_form_open(index) {
+        let form = (self.composed_form.as_ref()).filter(|_| self.composed_form_open(index));
+        if let Some((field, unsaved)) = form.map(|form| (form.field(), form.unsaved_as(true))) {
+            if unsaved.is_some() || !self.is_unreadable(field) {
+                self.keep_text(field, unsaved);
+            }
             self.drop_composed_form(cx);
         }
     }
@@ -332,13 +531,15 @@ impl ProjectsScreen {
             .scenes
             .as_ref()
             .is_some_and(|view| view.composed.decimal_comma);
-        self.drop_composed_form(cx);
-        self.composed_form = Some(ComposedForm::new(index, plan, None, comma));
+        self.put_composed_form_away(cx);
+        self.composed_form = (self.kept_form(plan, index, comma))
+            .or_else(|| Some(ComposedForm::new(index, plan, None, comma)));
+        self.unsaved.touched();
         cx.notify();
     }
 
     /// Closes the form, freeing its preview from the window's atlas.
-    fn drop_composed_form(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn drop_composed_form(&mut self, cx: &mut Context<Self>) {
         let Some(form) = self.composed_form.take() else {
             return;
         };
@@ -377,6 +578,7 @@ impl ProjectsScreen {
                     if let Some(form) = this.composed_form.as_mut() {
                         form.draft.set_text(field, text);
                     }
+                    this.unsaved.touched();
                     cx.notify();
                 },
             );
@@ -491,6 +693,7 @@ impl ProjectsScreen {
             form.picking = None;
             form.choosing = None;
             self.reset_composed_inputs();
+            self.keep_unsaved(cx);
         }
     }
 
@@ -508,8 +711,15 @@ impl ProjectsScreen {
                 form.choosing = None;
                 self.reset_composed_inputs();
             }
-            None => self.drop_composed_form(cx),
+            None => {
+                let field = form.field();
+                self.drop_composed_form(cx);
+                if !self.is_unreadable(field) {
+                    self.settle_text(field);
+                }
+            }
         }
+        self.keep_unsaved(cx);
         cx.notify();
     }
 
@@ -521,6 +731,7 @@ impl ProjectsScreen {
         if let Some(form) = self.composed_form.as_mut() {
             edit(form);
         }
+        self.unsaved.touched();
         cx.notify();
     }
 
@@ -985,7 +1196,7 @@ impl ProjectsScreen {
                     this.save_composed_form(window, cx);
                 })),
             )
-            .when(changed, |row| {
+            .when(changed || form.unsaved().is_some(), |row| {
                 row.child(
                     kit::button(
                         ("composed-cancel", index),
@@ -996,7 +1207,10 @@ impl ProjectsScreen {
                         this.cancel_composed_form(cx);
                     })),
                 )
-            });
+            })
+            .children(
+                (form.unsaved().is_some()).then(|| self.unsaved_chip("composed-unsaved", cx)),
+            );
         let blocked = (errors.form.as_ref())
             .map(|problem| form_problem_text(bardo, problem))
             // Its row says it too, and may be a screen above.
@@ -1004,6 +1218,19 @@ impl ProjectsScreen {
                 (!errors.poses.is_empty()).then(|| tr(bardo, Text::SceneCharacterPosesNeedWord))
             })
             .map(|says| kit::field_error(says, cx).into_any_element());
+        // The form looks as saved: what is not is in a design not picked.
+        let elsewhere = (form.opened.as_ref().filter(|_| !changed))
+            .map(|opened| form.draft.designs_elsewhere(opened))
+            .filter(|designs| !designs.is_empty())
+            .map(|designs| {
+                let names = designs.iter();
+                let names = names.map(|design| bardo.text(Text::ComposedDesignName(*design)));
+                let names = names.collect::<Vec<_>>().join(", ");
+                let says = bardo.text_with(Text::UnsavedFormElsewhere, &[("designs", &names)]);
+                div()
+                    .debug_selector(|| "composed-elsewhere".into())
+                    .child(kit::notice(Tone::Warning, SharedString::from(says), cx))
+            });
         let columns = 1;
         v_flex()
             .min_w_0()
@@ -1014,6 +1241,7 @@ impl ProjectsScreen {
                     .enumerate()
                     .map(|(n, group)| kit::form_group(group, n, columns, None, cx)),
             )
+            .children(elsewhere)
             .child(
                 div()
                     .relative()

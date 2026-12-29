@@ -264,7 +264,7 @@ pub use command_palette::{
 };
 pub use composed_form::{
     CharacterDraft, ComposedDraft, CueSlot, DraftErrors, DraftField, DraftItem, EntrySlot,
-    FieldProblem, FormProblem,
+    FieldProblem, FormProblem, KeptDraft,
 };
 pub use composed_scenes::{ComposedPreview, ComposedScenesView, EntryChoice, PreviewFrame};
 pub use connections::{

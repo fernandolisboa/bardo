@@ -9,7 +9,7 @@ use std::cell::Cell;
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use bardo_app::bardo_domain::{ChatTarget, JobState, SceneClip};
+use bardo_app::bardo_domain::{ChatTarget, JobState, SceneClip, SceneText};
 use bardo_app::{
     Bardo, BudgetConsent, Control, FindingView, MadeReview, MadeReviews, ReviewView, SceneError,
     ScenesView, SpendEstimate, Stage, Text, TourAnchor,
@@ -24,7 +24,6 @@ use gpui_kit::{
 };
 
 use super::ProjectsScreen;
-use super::scenes::ScenePromptField;
 use super::script_review::{checked_at, held_notice, running, status, stopped_notice};
 use crate::findings::{Note, dismissed_said, fold, folded, folded_said, note_well};
 use crate::guide;
@@ -222,7 +221,7 @@ impl ProjectsScreen {
             // The notes stand over the prompt: its field opens under them,
             // maybe out of sight.
             Made::Plan => {
-                self.edit_scene(index, ScenePromptField::Image, window, cx);
+                self.edit_scene(index, SceneText::Image, window, cx);
                 self.made_review.reveal.set(true);
                 self.scene_editor
                     .clone()
