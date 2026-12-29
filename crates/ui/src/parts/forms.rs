@@ -24,10 +24,14 @@ pub struct Form {
     pub groups: Vec<FormGroup>,
 }
 
-/// The line that names the item ("Edit narrator"), with the item's own
-/// actions behind its *more* menu at the line's end.
+/// The head of the item: its picture when it has one, its name, with the
+/// item's own actions behind its *more* menu at the line's end, and what is
+/// said about it.
 pub struct FormHeading {
     pub title: SharedString,
+    /// What tells it apart at a glance, beside the name, or under it where
+    /// the column is narrow ([`crate::kit::head_picture`]).
+    pub picture: Option<AnyElement>,
     /// After the title: a tag (*Global*).
     pub marks: Vec<AnyElement>,
     /// Quiet lines under the title: where the item is used.
@@ -43,11 +47,27 @@ impl FormHeading {
     pub fn new(title: impl Into<SharedString>) -> Self {
         Self {
             title: title.into(),
+            picture: None,
             marks: Vec::new(),
             notes: Vec::new(),
             more: None,
             more_anchor: None,
         }
+    }
+
+    /// The heading of a record the user names: the name as `typed`, or the
+    /// `saved` one while the field is empty; `new` for one not made yet.
+    pub fn of_record(saved: Option<&str>, typed: &str, new: SharedString) -> Self {
+        Self::new(match (saved, typed.trim()) {
+            (None, _) => new,
+            (Some(saved), "") => SharedString::from(saved.to_owned()),
+            (Some(_), typed) => SharedString::from(typed.to_owned()),
+        })
+    }
+
+    pub fn picture(mut self, picture: Option<AnyElement>) -> Self {
+        self.picture = picture;
+        self
     }
 
     pub fn note(mut self, note: impl Into<SharedString>) -> Self {

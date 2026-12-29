@@ -704,10 +704,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   where a screen used to say "save a key under Settings", it now says what
   is missing and has **Open Keys and plans**, which opens that provider's
   row, ready for the key. An account to connect has **Open Accounts**, the
-  privacy policy **Open About**, and a step another provider can do **Open
-  Who does the work**. With the key saved, the notice is gone when you come
-  back. On Themes, approving an idea with the keyboard leaves the focus on
-  **Open video**.
+  privacy policy **Open About**, a step another provider can do **Open Who
+  does the work**, and a narrator or channel to finish **Open Narrators**
+  or **Open Channels**, on the one of the video. With the key saved, the
+  notice is gone when you come back. On Themes, approving an idea with the
+  keyboard leaves the focus on **Open video**.
 - **An open menu is never covered, and one question fits every paid step**
   (#748): the ⋯ button's tooltip was drawn over the first row of its own
   menu; it now stays away while the menu is open, and so do the ones of
@@ -941,6 +942,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   beside **Save**, *No changes to save.* is in the button's tooltip. A key,
   sign-in or app Bardo cannot read from Windows says so in full under its
   field, where the mark beside the name cut it.
+- **An open record is headed by its name** (#971): World, Narrators,
+  Products and Channels, and their tabs in the global library, said *Edit
+  character* and the like over the form. They now say the record's name,
+  and it changes as you type it. In World, the reference pictures come
+  first and are larger, so a character opens on its portrait: over the name
+  and the appearance, with **Show all** past the first line, or beside them
+  in a wide window. Sharing goes to the
+  end, and the name has under it how many videos use the item. A narrator with
+  a look and a product with a photo show it beside their name.
 
 - **One of a thing reads in the singular** (#966): *Render 1 files now?*,
   *Generate 1 images*, *1 clips have no media* and thirty other lines now

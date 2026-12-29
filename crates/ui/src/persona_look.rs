@@ -408,6 +408,13 @@ impl LookSection {
         cx.notify();
     }
 
+    /// The kept look, for the narrator's heading.
+    pub fn head_picture(&self, cx: &App) -> Option<AnyElement> {
+        let Shown { look, picture } = self.look.as_ref()?;
+        let size = (look.image.width(), look.image.height());
+        Some(kit::head_picture(picture.clone(), size, cx))
+    }
+
     /// A look's picture in its 2:3 frame.
     fn picture(shown: &Shown, cx: &App) -> AnyElement {
         div()

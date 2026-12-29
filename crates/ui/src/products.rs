@@ -1934,16 +1934,38 @@ impl ProductsScreen {
             let error = self.field_errors.iter().find(|e| fields.contains(e))?;
             Some(tr(bardo, Text::ProductFieldError(*error)))
         };
-        let (title, action) = match self.editing {
-            Some(_) => (Text::EditProductTitle, Text::SaveProduct),
-            None => (Text::NewProductTitle, Text::CreateProduct),
+        let action = match self.editing {
+            Some(_) => Text::SaveProduct,
+            None => Text::CreateProduct,
         };
-        let mut heading = FormHeading::new(tr(bardo, title))
-            .note(tr(bardo, Text::ProductBriefHint))
-            .more(
-                Some(more),
-                Some(TourAnchor::Control(Control::ProductActions)),
-            );
+        // A photo says what it is better than a screen does.
+        let is_photo = |shown: &&ShownImage| shown.image.kind == ProductImageKind::Photo;
+        let photo = self.images.iter().find(is_photo);
+        let photo = photo.or(self.images.first()).map(|shown| {
+            let size = (shown.image.picture.width(), shown.image.picture.height());
+            kit::head_picture(shown.picture.clone(), size, cx)
+        });
+        let mut heading = FormHeading::of_record(
+            self.editing.map(|_| {
+                self.edited_product()
+                    .map_or("", |product| product.brief.name())
+            }),
+            &self.name.read(cx).value(),
+            tr(bardo, Text::NewProductTitle),
+        )
+        .picture(photo)
+        .note(match self.editing {
+            Some(_) => SharedString::from(format!(
+                "{} · {}",
+                tr(bardo, Text::ProductKindName(self.kind)),
+                tr(bardo, Text::ProductOwnershipName(self.ownership))
+            )),
+            None => tr(bardo, Text::ProductBriefHint),
+        })
+        .more(
+            Some(more),
+            Some(TourAnchor::Control(Control::ProductActions)),
+        );
         if self
             .edited_product()
             .is_some_and(|product| self.scope == LibraryScope::Project && product.is_global())

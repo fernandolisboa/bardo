@@ -732,10 +732,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   uma tela dizia "salve uma chave nas Configurações", agora ela diz o que
   falta e tem **Abrir Chaves e planos**, que abre a linha daquele provedor,
   pronta para a chave. Uma conta a conectar tem **Abrir Contas**, a política
-  de privacidade, **Abrir Sobre**, e uma etapa que outro provedor pode fazer,
-  **Abrir Quem faz o trabalho**. Com a chave salva, o aviso some quando você
-  volta. Em Temas, aprovar uma ideia pelo teclado deixa o foco em **Abrir
-  vídeo**.
+  de privacidade, **Abrir Sobre**, uma etapa que outro provedor pode fazer,
+  **Abrir Quem faz o trabalho**, e um narrador ou canal a completar, **Abrir
+  Narradores** ou **Abrir Canais**, já no do vídeo. Com a chave salva,
+  o aviso some quando você volta. Em Temas, aprovar uma ideia pelo teclado
+  deixa o foco em **Abrir vídeo**.
 - **Um menu aberto nunca fica coberto, e uma pergunta serve para todo
   passo pago** (#748): a dica do botão ⋯ aparecia por cima da primeira
   linha do próprio menu; agora ela some enquanto o menu está aberto, e o
@@ -983,6 +984,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   do botão. Uma chave, um login ou um app que o Bardo não consegue ler do
   Windows diz isso por inteiro sob o campo, onde a marca ao lado do nome
   cortava o texto.
+- **Um registro aberto tem o próprio nome no título** (#971): Mundo,
+  Narradores, Produtos e Canais, e as abas deles na biblioteca global,
+  diziam *Editar personagem* e parecidos sobre o formulário. Agora dizem o
+  nome do registro, que muda enquanto você digita. Em Mundo, as imagens de
+  referência vêm primeiro e maiores, então um personagem abre pelo retrato:
+  acima do nome e da aparência, com **Mostrar todas** depois da primeira
+  linha, ou ao lado deles numa janela larga. O
+  compartilhamento vai para o fim, e o nome tem embaixo quantos
+  vídeos usam o item. Um narrador com aparência e um produto com foto mostram
+  a imagem ao lado do nome.
 
 - **Uma coisa só aparece no singular** (#966): *Renderizar 1 arquivos
   agora?*, *Gerar 1 imagens*, *1 clipes estão sem mídia* e outras trinta

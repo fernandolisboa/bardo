@@ -2062,10 +2062,13 @@ impl ChannelsScreen {
             cx,
         );
 
-        let (title, action) = match self.editing {
-            Some(_) => (Text::EditChannelTitle, Text::SaveChannel),
-            None => (Text::NewChannelTitle, Text::CreateChannel),
+        let action = match self.editing {
+            Some(_) => Text::SaveChannel,
+            None => Text::CreateChannel,
         };
+        let saved = self
+            .editing
+            .and_then(|id| self.channels.iter().find(|channel| channel.id == id));
         // The channel's own action: moving it to another project.
         let more = (self.editing.is_some() && self.moving.is_none()).then(|| More {
             id: "channel-more".into(),
@@ -2078,7 +2081,13 @@ impl ChannelsScreen {
                 },
             )],
         });
-        let heading = FormHeading::new(tr(bardo, title)).more(more, None);
+        let heading = FormHeading::of_record(
+            self.editing
+                .map(|_| saved.map_or("", |channel| channel.details.name())),
+            &self.name.read(cx).value(),
+            tr(bardo, Text::NewChannelTitle),
+        )
+        .more(more, None);
         let notice = self.notice.as_ref().and_then(|notice| {
             Some(match notice {
                 // A menu's pick is an edit too.

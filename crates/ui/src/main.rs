@@ -81,6 +81,8 @@ mod projects;
 #[cfg(test)]
 mod reach_tests;
 #[cfg(test)]
+mod record_head_tests;
+#[cfg(test)]
 mod refusal_tests;
 mod removal;
 mod research;
