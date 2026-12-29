@@ -152,6 +152,7 @@ mod source_match;
 mod source_videos;
 mod speakers;
 mod stage_help;
+mod stage_videos;
 mod stages;
 mod still_depths;
 mod style_in_use;
@@ -509,6 +510,7 @@ pub use source_videos::{
     lookup_message, origin_text,
 };
 pub use stage_help::{CaptureShown, PublishShown, RenderShown, StageHelp, StagePage};
+pub use stage_videos::{Film, FilmOf, StageVideo};
 pub use stages::{
     SceneState, Stage, StageNote, StageState, StageStatus, highlight_stages, opening_stage,
     project_stages, scene_states,

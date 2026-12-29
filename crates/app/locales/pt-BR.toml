@@ -3127,6 +3127,17 @@ custom_scenes = "Algumas cenas livres não têm clipe para mostrar, e a renderiz
 scenes_missing = "As cenas {scenes} não podem ser compostas, porque faltam imagens do que elas mostram. Abra-as em Cenas para ver o que falta."
 scenes_missing_one = "A cena {scenes} não pode ser composta, porque falta uma imagem do que ela mostra. Abra-a em Cenas para ver o que falta."
 
+[stage_video]
+cut = "O vídeo como está agora"
+file = "O arquivo renderizado"
+preparing = "Preparando o vídeo para tocar: {ready} de {total} arquivos."
+after_render = "Uma renderização está usando o computador. Este vídeo fica pronto para tocar quando ela terminar."
+stopped = "A preparação deste vídeo para tocar foi cancelada."
+get_ready = "Preparar o vídeo"
+rendering = "Este arquivo está sendo renderizado de novo. Ele toca aqui quando terminar."
+gone = "O arquivo renderizado foi movido ou apagado. Renderize esta rede de novo para assistir."
+open_edit = "Abrir a edição"
+
 [render.settings]
 title = "Ajustes deste vídeo"
 hint = "Só para o arquivo deste vídeo nesta rede: o preset da conta continua como está. Padrão mantém o valor da conta ou da rede."
@@ -4324,6 +4335,10 @@ name = "Tour do corte"
 title = "De onde foi cortado"
 body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arquivo só dele, então o vídeo de origem e o arquivo podem sumir, e enquadra quem está falando. Depois abra no editor: a voz e as legendas já estão lá, e a aba Texto e ritmo coloca uma frase de abertura, encurta pausas, põe duas pessoas uma em cima da outra e mais. Logo abaixo, Som limpa, troca ou dubla a voz e coloca uma trilha, e outro cartão põe as legendas em outro idioma."
 
+[tour.highlight.video]
+title = "Como ele está agora"
+body = "O vídeo toca aqui como está e muda com o que você ajusta nos cartões. Nada é renderizado para tocar. Abrir a edição vai ao editor no mesmo ponto."
+
 [tour.highlight.parts]
 title = "O que o seu canal acrescenta"
 body = "Um narrador diz uma ou duas frases antes do corte, depois dele, ou nos dois. Mande escrever ou digite; você lê antes de ganhar voz, e cada preço aparece primeiro."
@@ -4664,6 +4679,10 @@ body = "Confira o corte como ele vai sair antes de renderizar: duração, format
 title = "Um arquivo por rede"
 body = "Toda rede pode ganhar o próprio arquivo, no preset dela: quadro, tamanho, codec, bitrate, duração máxima e loudness. Uma rede em que o canal tem conta mostra o @ dela; as outras dizem Arquivo, para baixar e publicar você mesmo. Marque as que vão renderizar, e a linha acima da lista conta as marcadas; as contas que ainda não têm arquivo ou estão desatualizadas já vêm marcadas."
 
+[tour.render.video]
+title = "Assista antes de renderizar"
+body = "O vídeo da rede escolhida, no formato dela e com as legendas. O título diz se é a edição como está agora, que toca sem renderizar nada, ou o arquivo já renderizado. Abrir a edição vai ao editor no mesmo ponto."
+
 [tour.render.gates]
 title = "O que bloqueia e o que avisa"
 body = "Uma verificação marcada Bloqueia deixa a rede fora do render até você corrigir, como um corte mais longo do que a rede aceita. Um aviso deixa renderizar, e a confirmação conta os avisos que ficam; o de música em falta traz o caminho até ela. Quando cenas fazem o vídeo inteiro esperar, a linha acima da lista diz quantas, e Compor agora faz as que o Bardo consegue, de graça."
@@ -4778,7 +4797,7 @@ body = "Cada conta de rede do canal ganha seu próprio post, a partir do arquivo
 
 [tour.publish.metadata]
 title = "Metadados e limites"
-body = "Escrever metadados faz o Claude escrever o título, a descrição e as tags de cada rede a partir do que o vídeo diz e dos padrões da conta. O YouTube recebe três títulos: um está no campo, e os outros ficam embaixo dele, cada um com o botão Usar. Edite os textos aqui: os contadores mostram os limites de cada rede, e um post acima deles não vai. Escrever este de novo substitui só os textos desta rede. Pedir revisão da IA, sob os campos, faz a sua revisão por IA ler todos os textos e deixar notas, pelo preço que está no botão."
+body = "O arquivo renderizado toca junto destes textos: é exatamente o que vai ser publicado. Escrever metadados faz o Claude escrever o título, a descrição e as tags de cada rede a partir do que o vídeo diz e dos padrões da conta. O YouTube recebe três títulos: um está no campo, e os outros ficam embaixo dele, cada um com o botão Usar. Edite os textos aqui: os contadores mostram os limites de cada rede, e um post acima deles não vai. Escrever este de novo substitui só os textos desta rede. Pedir revisão da IA, sob os campos, faz a sua revisão por IA ler todos os textos e deixar notas, pelo preço que está no botão."
 
 [tour.publish.youtube]
 title = "Miniatura e capítulos"
@@ -5160,6 +5179,7 @@ picture_check_model = "Quem revisa imagens e clipes"
 script_check = "Revisão do roteiro"
 scene_found = "O que mostra"
 compose_now = "Compor agora"
+publish_video = "O arquivo que vai sair"
 clip_motion_guide = "Guia de movimento"
 themes_in_line = "Sugerir na linha de um estilo"
 video_list = "Todos os vídeos"
@@ -5211,6 +5231,7 @@ video_list = "Com um vídeo aberto, traz de volta a lista dos vídeos do projeto
 new_video = "Vai para Ideias, onde um vídeo começa: aprove uma ideia, ou comece um a partir de uma ideia sua."
 scene_found = "Numa cena escolhida de um vídeo que não é anúncio: desenhada, mídia encontrada entre as mídias aprovadas do dossiê e as importações declaradas (mostrada como é, nunca desenhada nem animada), ou composta pelo Bardo a partir de um formulário. Para filmagem encontrada, de onde ela toca."
 compose_now = "Aparece enquanto cenas compostas ou fotos do produto aguardam o clipe ou a imagem: faz todas, de graça, sem chave. O Bardo também compõe uma cena sozinho quando ela muda."
+publish_video = "O arquivo renderizado para esta rede, tocando: exatamente o que vai ser publicado. Abrir a edição abre o editor no mesmo ponto."
 clip_motion_guide = "Um desenho em movimento, simples, da câmera e das formas do plano, escrito pelo seu modelo de texto, conferido pelo modelo de Revisão por IA e desenhado neste computador. Depois que você aprova, ele vai com o clipe como o primeiro vídeo de referência."
 scenes_view = "Mostra as cenas em tabela, uma linha por cena com imagem, clipe, modelo e custo em colunas, em galeria, com cartões e a imagem na frente, ou em leitura, uma linha por cena com a cena escolhida aberta onde está. A escolha vale para todos os vídeos e também está em Configurações › Aparência. Aparece quando o vídeo já tem cenas."
 appearance_scenes_view = "Como as etapas Cenas e Clipes mostram as cenas de um vídeo: em tabela, uma linha por cena com imagem, clipe, modelo e custo em colunas, em galeria, com cartões e a imagem na frente, ou em leitura, uma linha por cena com a cena escolhida aberta onde está. As duas etapas têm a mesma escolha, acima das cenas."

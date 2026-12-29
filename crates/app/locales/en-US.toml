@@ -3128,6 +3128,17 @@ custom_scenes = "Some custom scenes have no clip to show, and the render waits f
 scenes_missing = "Scenes {scenes} cannot be composed, because pictures of what they show are gone. Open them on Scenes to see what is missing."
 scenes_missing_one = "Scene {scenes} cannot be composed, because a picture of what it shows is gone. Open it on Scenes to see what is missing."
 
+[stage_video]
+cut = "The video as it is now"
+file = "The rendered file"
+preparing = "Getting the video ready to play: {ready} of {total} files."
+after_render = "A render is using the computer. This video gets ready to play once it is done."
+stopped = "Getting this video ready to play was cancelled."
+get_ready = "Get it ready"
+rendering = "This file is being rendered again. It plays here once it is done."
+gone = "The rendered file was moved or deleted. Render this network again to watch it."
+open_edit = "Open the edit"
+
 [render.settings]
 title = "This video's settings"
 hint = "Only for this video's file on this network: the account's preset stays as it is. Default keeps the account's or the network's value."
@@ -4325,6 +4336,10 @@ name = "Highlight tour"
 title = "Where it was cut from"
 body = "The part of the longer video this one is. Bardo cuts it into a file of its own, so the source and its file may go, and frames it on whoever speaks. Then open it in the editor: the voice and the captions are already there, and its Text and rhythm tab adds an opening line, shortens pauses, stacks two people and more. Under it, Sound cleans, changes or dubs the voice and lays a soundtrack, and another card puts the captions in another language."
 
+[tour.highlight.video]
+title = "How it looks now"
+body = "The video plays here as it is, and changes with what you set on the cards. Nothing is rendered to play it. Open the edit goes to the editor at the same moment."
+
 [tour.highlight.parts]
 title = "What your channel adds"
 body = "A narrator says one or two sentences before the highlight, after it, or both. Have them written or type them; you read them before they are voiced, and each price shows first."
@@ -4665,6 +4680,10 @@ body = "Check the cut as it will come out before anything renders: its length, f
 title = "One file per network"
 body = "Every network can get its own file, in its preset: frame, size, codec, bitrate, length limit and loudness. A network the channel has an account for shows its handle; the others say File, to download and post yourself. Tick the ones to render, and the line over the list counts them; the accounts not rendered yet or out of date come ticked."
 
+[tour.render.video]
+title = "Watch it before you render"
+body = "The video for the network picked, in its shape and with its captions. Its title says whether it is the edit as it is now, which plays without rendering anything, or the file already rendered. Open the edit goes to the editor at the same moment."
+
 [tour.render.gates]
 title = "What blocks and what warns"
 body = "A check marked Blocks keeps that network out of the render until you fix it, like a cut longer than the network takes. A warning lets it render, and the confirmation counts the warnings left; one about missing music has the way to it. When scenes keep the whole video waiting, the line over the list says how many, and Compose now makes the ones Bardo can, for free."
@@ -4779,7 +4798,7 @@ body = "Each network account of the channel gets its own post from its rendered 
 
 [tour.publish.metadata]
 title = "Metadata and its limits"
-body = "Write metadata has Claude write each network's title, description and tags from what the video says and the account's defaults. YouTube gets three titles: one is in the field, and the others are under it, with Use beside each. Edit the texts here: the counters show each network's limits, and a post over them can't go. Write this one again replaces this network's texts alone. Check the post texts, under the fields, has your AI checks read them all and leave notes, at the price in its button."
+body = "The rendered file plays with these texts: it is exactly what will be posted. Write metadata has Claude write each network's title, description and tags from what the video says and the account's defaults. YouTube gets three titles: one is in the field, and the others are under it, with Use beside each. Edit the texts here: the counters show each network's limits, and a post over them can't go. Write this one again replaces this network's texts alone. Check the post texts, under the fields, has your AI checks read them all and leave notes, at the price in its button."
 
 [tour.publish.youtube]
 title = "Thumbnail and chapters"
@@ -5161,6 +5180,7 @@ picture_check_model = "Who checks pictures and clips"
 script_check = "Script check"
 scene_found = "What it shows"
 compose_now = "Compose now"
+publish_video = "The file that goes out"
 clip_motion_guide = "Motion guide"
 themes_in_line = "Suggest in the line of a style"
 video_list = "All videos"
@@ -5212,6 +5232,7 @@ video_list = "From an open video, brings back the list of the project's videos: 
 new_video = "Goes to Ideas, where a video starts: approve an idea, or start one from an idea of your own."
 scene_found = "On a picked scene of a video that is no ad: drawn, found media from the dossier's approved media and declared imports (shown as it is, never drawn or animated), or composed by Bardo from a form. For found footage, where it plays from."
 compose_now = "Shown while composed scenes or product shots wait for their clip or picture: makes them all, for free, with no key. Bardo also composes a scene by itself when it changes."
+publish_video = "The rendered file for this network, playing: exactly what will be posted. Open the edit opens the editor at the same moment."
 clip_motion_guide = "A rough moving drawing of the shot's camera and shapes, written by your text model, checked by the model under AI checks and drawn on this computer. Once you approve it, it goes with the clip as its first reference video."
 scenes_view = "Shows the scenes as a table, one row per scene with its image, clip, model and cost in columns, as a gallery of cards with the picture in front, or for reading, one row per scene with the picked scene open where it is. The choice holds for every video and is also in Settings › Appearance. Shown once the video has scenes."
 appearance_scenes_view = "How the Scenes and Clips stages show a video's scenes: as a table, one row per scene with its image, clip, model and cost in columns, as a gallery of cards with the picture in front, or for reading, one row per scene with the picked scene open where it is. Both stages have the same choice, above the scenes."
