@@ -191,6 +191,7 @@ mod tests {
         inspector: 372.,
         inspector_narrow: 320.,
         aside: 288.,
+        aside_filled: None,
         page: 920.,
     };
 
@@ -281,7 +282,7 @@ mod tests {
         for window in [1200., 1260., 1920.] {
             let fit = fit(window, false);
             assert!(
-                !fit.rail && !fit.aside_under() && !fit.inspector_over(),
+                !fit.rail && fit.aside(false).is_some() && !fit.inspector_over(),
                 "{window}"
             );
             assert_eq!(fit.nav, 204.);
@@ -297,7 +298,7 @@ mod tests {
         for window in [960., 1000., 1199.] {
             let fit = fit(window, false);
             assert!(
-                !fit.rail && fit.aside_under() && !fit.inspector_over(),
+                !fit.rail && fit.aside(false).is_none() && !fit.inspector_over(),
                 "{window}"
             );
             assert_eq!(fit.inspector(), 320.);
@@ -311,7 +312,7 @@ mod tests {
         for window in [640., 683., 768., 853., 959.] {
             let fit = fit(window, false);
             assert!(
-                fit.rail && fit.aside_under() && fit.inspector_over(),
+                fit.rail && fit.aside(false).is_none() && fit.inspector_over(),
                 "{window}"
             );
             assert_eq!(fit.screen, window - 48.);

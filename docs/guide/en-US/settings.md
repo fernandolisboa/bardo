@@ -86,7 +86,7 @@ Bancada takes the place of the two earlier layouts, Workspace and Studio. A prof
 
 Bardo's window goes down to 640 × 600, half of a laptop screen at 150 % scale, so it fits beside another window. A narrower window makes room rather than cut anything. Under 1200 px wide, the summaries beside a screen go under it and the details beside what you pick narrow. Under 960 px, the sidebar becomes a column of icons (point at one for its name), the jobs line leaves the title bar for the **Jobs** icon's tooltip, the Jobs panel opens over the screen rather than beside it, and the details no longer stand beside the list: a place opens on its list, and they lie over its right side once you open them with their button in the bar above it (**Suggest ideas…** on Themes, **Research…** on Research, **Scene details** on Scenes and Clips) or pick a scene. **Close the details** or Esc puts them away. Each place stays as you left it until you close Bardo. The editor works at any width: in a narrow window its bin tabs, tools and transport go onto more lines, but its picture has the most room in a wide window.
 
-From 1600 px wide, the extra room is used. Videos, the Overview, World's list, the highlights of a video and Costs fill the window. A form with several groups (a character, a product, a channel, a narrator, most places of Settings) puts them in two columns. What you read, as a script or this guide, keeps its width and stands in the middle.
+From 1200 px wide, the Overview, Videos, Costs, Performance and a channel's network accounts fill the window, and so do a video's scenes in the reading view. From 1600 px, World's list and the highlights of a video fill it too, and Videos shows cards in every style. A form with several groups (a character, a product, a channel, a narrator, most places of Settings) puts them in two columns from there. What you read, as a script or this guide, keeps its width and stands in the middle.
 
 <a id="follow"></a>
 ## Mode
@@ -149,7 +149,7 @@ How the Scenes and Clips stages show a video's scenes, in every video:
 - **The interface style's**: the view the interface style brings with it. In Bancada, the table; in Palco, the gallery; in Caderno, reading.
 - **Table**: one row per scene, with its picture, time, narration and image prompt, and the image, clip, model and cost in columns.
 - **Gallery**: one picture per scene, in the video's shape, with its number, time and narration under it. In the narrowest window it gives way to the table.
-- **Reading**: one row per scene, with its time, its narration over its prompt and a small picture. The scene you pick opens where it is, with its details, and no panel shows beside the scenes. In the narrowest window it gives way to the table.
+- **Reading**: one row per scene, with its time, its narration over its prompt and a small picture. The scene you pick opens where it is, with its details, and no panel shows beside the scenes. From 1200 px wide the scenes take the width of the page. In the narrowest window it gives way to the table.
 
 Both stages have the same choice above the scenes ([Scenes](scenes.md#view)). In the table and the gallery the picked scene opens beside the scenes, in reading where it is, and ↑, ↓ and Enter work the same in all three ([Keyboard shortcuts](shortcuts.md#lists)).
 

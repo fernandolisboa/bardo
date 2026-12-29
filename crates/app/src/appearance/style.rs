@@ -131,8 +131,13 @@ pub struct Columns {
     /// The inspector in a narrower window, beside the collection or over
     /// it.
     pub inspector_narrow: f32,
-    /// The aside, while it stands beside the content.
+    /// The aside, while it stands beside the content; 0 in a style that
+    /// gives it no column.
     pub aside: f32,
+    /// The aside beside a page that fills the window (#985), where that is
+    /// another width than [`aside`](Self::aside).
+    #[serde(default)]
+    pub aside_filled: Option<f32>,
     /// The longest a page's text runs: the width of the content's
     /// column. A table takes the room there is.
     #[serde(default = "page_width")]
@@ -239,17 +244,17 @@ pub enum WindowClass {
     /// Under 1200 wide: the aside goes under the content and the
     /// inspector narrows.
     Medium,
-    /// From 1200 wide: every column at its full width.
+    /// From 1200 wide: every column at its full width, and a page of
+    /// cards or tables fills the window (#985).
     Wide,
-    /// From 1600 wide (#901): a collection fills the width with cards, a
-    /// record puts its groups in two columns, and what is read keeps its
-    /// measure, centered.
+    /// From 1600 wide (#901): a list of videos is cards, a record puts its
+    /// groups in two columns, and what is read keeps its measure, centered.
     Large,
 }
 
 impl WindowClass {
-    /// The narrowest window whose pages use more than one page's width, in
-    /// px at 100% interface size.
+    /// The narrowest window whose records have two columns and whose texts
+    /// stand in the middle, in px at 100% interface size.
     pub const LARGE_FROM: f32 = 1600.;
     /// The narrowest wide window.
     pub const WIDE_FROM: f32 = 1200.;
@@ -277,6 +282,12 @@ impl WindowClass {
 
     /// Whether the aside stands beside the content (under it otherwise).
     pub fn aside_beside(self) -> bool {
+        self >= WindowClass::Wide
+    }
+
+    /// Whether a page of cards or tables fills the window (#985); under it
+    /// every page is as wide as the style's measure.
+    pub fn pages_fill(self) -> bool {
         self >= WindowClass::Wide
     }
 
@@ -787,6 +798,7 @@ mod tests {
                 inspector: 372.,
                 inspector_narrow: 320.,
                 aside: 288.,
+                aside_filled: None,
                 page: 920.,
             }
         );
@@ -1207,6 +1219,7 @@ mod tests {
                 inspector: 372.,
                 inspector_narrow: 320.,
                 aside: 240.,
+                aside_filled: None,
                 page: 680.,
             }
         );

@@ -947,6 +947,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   in a wide window. Sharing goes to the
   end, and the name has under it how many videos use the item. A narrator with
   a look and a product with a photo show it beside their name.
+- **Windows from 1200 px are used** (#985): the Overview, Videos, Costs,
+  Performance and a channel's network accounts left a third of the window
+  blank until it was 1600 px wide. They now fill it from 1200, with every
+  text as short to read as before. In Palco the Overview's spending and
+  channels stand beside the videos where they fit. In the reading view the
+  scenes take the width of the page: an open scene has its pictures beside
+  its details, and a wide window shows the prompt beside the narration.
 
 - **One of a thing reads in the singular** (#966): *Render 1 files now?*,
   *Generate 1 images*, *1 clips have no media* and thirty other lines now
