@@ -723,7 +723,11 @@ impl SettingsFilePanel {
                 card.child(kit::notice(
                     Tone::Success,
                     bardo.text_with(
-                        Text::SettingsFileBrought,
+                        Text::counted(
+                            outcome.brought.len(),
+                            Text::SettingsFileBroughtOne,
+                            Text::SettingsFileBrought,
+                        ),
                         &[("count", &outcome.brought.len().to_string())],
                     ),
                     cx,

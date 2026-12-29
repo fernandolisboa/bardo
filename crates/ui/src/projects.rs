@@ -115,7 +115,7 @@ mod narration_tests;
 #[cfg(test)]
 mod narrator_tests;
 #[cfg(test)]
-mod publish_tests;
+pub(crate) mod publish_tests;
 #[cfg(test)]
 mod settings_tests;
 mod stage_help;

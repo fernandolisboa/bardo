@@ -158,28 +158,6 @@ pub struct Bars {
     /// The toolbar over a collection, where an arrangement gives it a row
     /// of its own.
     pub toolbar: f32,
-    /// How short the header's title may be cut in a narrow window (under
-    /// 960 px), where the way here and the screen's controls, which never
-    /// yield, take most of the line: [`crate::TITLE_AT_LEAST`] unless
-    /// the style's larger controls leave it less.
-    #[serde(default = "title_at_least")]
-    pub title_narrow: f32,
-}
-
-fn title_at_least() -> f32 {
-    crate::TITLE_AT_LEAST
-}
-
-impl Bars {
-    /// How short the header's title, in text `title_size` px high, may be
-    /// cut in a window `width` wide ([`crate::title_floor`]).
-    pub fn title_at_least(&self, width: f32, title_size: f32) -> f32 {
-        if crate::WindowClass::of(width) == crate::WindowClass::Narrow {
-            self.title_narrow
-        } else {
-            crate::title_floor(title_size)
-        }
-    }
 }
 
 /// The slots a style gives a video's miniature in a list of videos
@@ -819,7 +797,6 @@ mod tests {
                 tabs: 36.,
                 strip: 44.,
                 toolbar: 44.,
-                title_narrow: 160.,
             }
         );
     }

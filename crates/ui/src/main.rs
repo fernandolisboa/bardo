@@ -103,6 +103,8 @@ mod templates;
 mod text_roles;
 mod themes;
 mod title_bar;
+#[cfg(test)]
+mod title_tests;
 mod touches;
 mod tour;
 mod updates;

@@ -322,7 +322,11 @@ impl PerformanceScreen {
                 tr(bardo, Text::PerformanceTrackedAll)
             } else {
                 SharedString::from(bardo.text_with(
-                    Text::PerformanceTracked,
+                    Text::counted(
+                        view.status.tracked,
+                        Text::PerformanceTrackedOne,
+                        Text::PerformanceTracked,
+                    ),
                     &[("n", &view.status.tracked.to_string())],
                 ))
             },
