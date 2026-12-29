@@ -67,6 +67,7 @@ use crate::ad_scenes::{AdPlan, AdScenes};
 use crate::clips::{ClipsView, SceneClipView};
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::{JobActionError, JobContext, JobHandler, Kept};
+use crate::production::StepMakes;
 use crate::{Bardo, KeyState, ScriptError, TemplateError, Text};
 
 #[derive(Debug, thiserror::Error)]
@@ -3984,7 +3985,10 @@ impl Bardo {
     /// the portraits and scenes it has not drawn and would not leave to
     /// another job, and the portraits those scenes still need. `None` when
     /// it is no image job or nothing of it is left to pay for.
-    pub(crate) fn images_left(&self, job: &Job) -> Option<(VideoProjectId, Vec<PlannedCall>)> {
+    pub(crate) fn images_left(
+        &self,
+        job: &Job,
+    ) -> Option<(VideoProjectId, Vec<PlannedCall>, StepMakes)> {
         if job.kind() != JobKind::SceneImages {
             return None;
         }
@@ -4075,7 +4079,12 @@ impl Bardo {
                     .ok()?,
             );
         }
-        Some((project, calls))
+        let makes = StepMakes {
+            images: scenes,
+            portraits,
+            ..StepMakes::default()
+        };
+        Some((project, calls, makes))
     }
 
     /// Whether `job` is an image job of a project where another scene
@@ -4216,7 +4225,12 @@ impl Bardo {
             portraits.len() + sheets.len() + first + world + scenes.len(),
         )];
         calls.extend(self.picture_review_ahead(&project, scenes.len())?);
-        self.check_video_budget(plan.project, &calls, consent)?
+        let makes = StepMakes {
+            images: scenes.clone(),
+            portraits: portraits.clone(),
+            ..StepMakes::default()
+        };
+        self.check_step_budget(plan.project, &calls, &makes, consent)?
             .map_err(SceneError::OverBudget)?;
         let draws = !scenes.is_empty();
         let had = scenes
@@ -4677,6 +4691,8 @@ pub(crate) mod tests {
         pub(crate) audio: Arc<crate::narrations::testing::FakeAudioOutput>,
         /// Public statistics of linked posts.
         pub(crate) stats: Arc<crate::testing::FakeVideoStats>,
+        /// The computer's Claude Code: none, until [`on_the_plan`].
+        pub(crate) claude: Arc<crate::claude_plan::testing::FakeClaudeCode>,
         pub(crate) decisions: Arc<FakeDecisionEngine>,
         pub(crate) speech: Arc<FakeSpeech>,
         /// YouTube uploads.
@@ -4753,6 +4769,7 @@ pub(crate) mod tests {
                 plans: Vec::new(),
                 secrets: Arc::default(),
                 stats: Arc::default(),
+                claude: Arc::default(),
                 decisions: Arc::default(),
                 speech: Arc::default(),
                 uploader: Arc::default(),
@@ -4954,7 +4971,7 @@ pub(crate) mod tests {
                 media: Arc::clone(&self.media) as _,
                 sign_ins: Vec::new(),
                 plans: self.plans.clone(),
-                claude_code: Arc::new(crate::claude_plan::testing::FakeClaudeCode::default()),
+                claude_code: Arc::clone(&self.claude) as _,
                 antigravity: Arc::new(crate::google_plan::testing::FakeAntigravity::default()),
                 consent: Arc::new(crate::connections::testing::NoConsent),
                 filming: crate::custom_scenes::testing::room(&self.filmer),
@@ -5037,6 +5054,20 @@ pub(crate) mod tests {
             );
             app.scenes(project.id).unwrap().plan.unwrap()
         }
+    }
+
+    /// Has the user's Claude plan write and check for `app` from here on.
+    pub(crate) fn on_the_plan(h: &Harness, app: &mut Bardo) {
+        let program = std::env::temp_dir().join(format!("claude-{}.exe", uuid::Uuid::new_v4()));
+        h.claude
+            .answer(&program, crate::claude_plan::testing::Answers::signed_in());
+        *h.claude.found.lock().unwrap() = vec![program];
+        *h.claude.writer.lock().unwrap() = Some(Arc::clone(&h.text) as _);
+        app.find_claude_code();
+        let check = app.claude_plan_check().expect("a Claude Code to check");
+        app.record_claude_plan_check(check.run());
+        app.set_claude_route(bardo_domain::ClaudeRoute::Plan)
+            .unwrap();
     }
 
     pub(crate) fn wait_done(app: &Bardo, id: JobId) -> Job {

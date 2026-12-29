@@ -20,7 +20,7 @@
 //! video until its time, Bardo or the background agent makes a Reel or an X
 //! post at its own, and a TikTok draft goes when the inbox has room.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
@@ -34,6 +34,7 @@ use bardo_domain::{
 };
 
 use crate::connections::Connections;
+use crate::costs::CapReached;
 use crate::export::{ExportError, ExportView};
 use crate::uploads::{
     SpecCheck, SpecProblem, access_token, asked_for_post, may_be_there, post_call, upload_state_in,
@@ -1012,7 +1013,9 @@ impl Bardo {
         let mut calls = Vec::new();
         let mut cap = None;
         let mut payer = None;
+        let mut videos = HashSet::new();
         for post in posts.iter().filter(|post| post.post.network.bills_posts()) {
+            videos.insert(post.post.project);
             let text = post
                 .review
                 .as_ref()
@@ -1044,7 +1047,10 @@ impl Bardo {
         let count = scheduled.len();
         calls.extend(scheduled);
         let mut estimate = self.estimate_for(payer, &calls)?;
-        estimate.cap = cap;
+        estimate.cap = cap.map(|cap: CapReached| CapReached {
+            one_of_several: videos.len() > 1,
+            ..cap
+        });
         Ok((Some(estimate), count))
     }
 

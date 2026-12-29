@@ -1130,7 +1130,7 @@ impl Bardo {
             }
             halt = if lacks.is_some() {
                 lacks
-            } else if cap.is_some_and(|cap| spent.saturating_add(judged.total()) > cap) {
+            } else if cap.is_some_and(|cap| judged.passes(spent, cap)) {
                 Some(HaltReason::SpendCap)
             } else {
                 judged.asks().then(|| asked(judged))

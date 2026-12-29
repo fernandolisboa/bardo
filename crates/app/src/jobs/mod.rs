@@ -29,6 +29,7 @@ use crate::music_tracks::MusicHandler;
 use crate::narration_import::NarrationImportHandler;
 use crate::narrations::NarrationHandler;
 use crate::persona_looks::PersonaLookHandler;
+use crate::production::StepMakes;
 use crate::proxies::ProxyHandler;
 use crate::publications::MetricsSyncHandler;
 use crate::render::RenderHandler;
@@ -525,12 +526,12 @@ impl Bardo {
                     && plan.outcome.as_ref().is_none_or(|outcome| outcome.passed())
                     && !self
                         .retry_calls_left(job)
-                        .is_some_and(|(_, calls)| research_left(&calls))
+                        .is_some_and(|(_, calls, _)| research_left(&calls))
             }
         };
         let price = (other_can_write && other == bardo_domain::ClaudeRoute::ApiKey)
             .then(|| {
-                let (_, calls) = self.retry_calls_left(job)?;
+                let (_, calls, _) = self.retry_calls_left(job)?;
                 let _on_key = self.on_route(job.id(), bardo_domain::TextProvider::Claude, other);
                 match self.cost_book.price(&calls) {
                     Ok((amount, false)) => Some(amount),
@@ -578,12 +579,12 @@ impl Bardo {
                 self.chatgpt_plan_signed_in()
                     && !self
                         .retry_calls_left(job)
-                        .is_some_and(|(_, calls)| research_left(&calls))
+                        .is_some_and(|(_, calls, _)| research_left(&calls))
             }
         };
         let price = (other_can_write && other == ClaudeRoute::ApiKey)
             .then(|| {
-                let (_, calls) = self.retry_calls_left(job)?;
+                let (_, calls, _) = self.retry_calls_left(job)?;
                 let _on_key = self.on_route(job.id(), TextProvider::OpenAi, other);
                 match self.cost_book.price(&calls) {
                     Ok((amount, false)) => Some(amount),
@@ -629,7 +630,7 @@ impl Bardo {
         };
         let price = (other_can_write && other == ClaudeRoute::ApiKey)
             .then(|| {
-                let (_, calls) = self.retry_calls_left(job)?;
+                let (_, calls, _) = self.retry_calls_left(job)?;
                 let _on_key = self.on_route(job.id(), TextProvider::Google, other);
                 match self.cost_book.price(&calls) {
                     Ok((amount, false)) => Some(amount),
@@ -723,7 +724,7 @@ impl Bardo {
         use crate::costs::PlannedCall;
         let left: Vec<PlannedCall> = self
             .retry_calls_left(job)
-            .map(|(_, calls)| calls)
+            .map(|(_, calls, _)| calls)
             .unwrap_or_default()
             .into_iter()
             .filter(|call| call.provider == bardo_domain::Provider::Claude && !call.on_the_web)
@@ -872,12 +873,12 @@ impl Bardo {
         }
         let _writing = self.writing_for_job(&job);
         Ok(match self.retry_calls_left(&job) {
-            Some((PaidAgainst::Budget(project), calls)) => {
+            Some((PaidAgainst::Budget(project), calls, _)) => {
                 self.check_budget_for(project, &calls, consent)?.err()
             }
-            Some((PaidAgainst::Video(project), calls)) => {
-                self.check_video_budget(project, &calls, consent)?.err()
-            }
+            Some((PaidAgainst::Video(project), calls, makes)) => self
+                .check_step_budget(project, &calls, &makes, consent)?
+                .err(),
             None => None,
         })
     }
@@ -885,7 +886,10 @@ impl Bardo {
     /// The calls `job` still has to pay for when it runs again, and what
     /// they are checked against; `None` for a job that says nothing
     /// before it runs.
-    fn retry_calls_left(&self, job: &Job) -> Option<(PaidAgainst, Vec<crate::costs::PlannedCall>)> {
+    fn retry_calls_left(
+        &self,
+        job: &Job,
+    ) -> Option<(PaidAgainst, Vec<crate::costs::PlannedCall>, StepMakes)> {
         let _writing = self.writing_for_job(job);
         // A product's sheet job belongs to no video: what it still has to
         // pay for is checked against the provider's budget alone. Nor do
@@ -908,26 +912,30 @@ impl Bardo {
             .or_else(|| self.soundtrack_calls_left(job))
             .or_else(|| self.pose_calls_left(job))
         {
-            return Some((PaidAgainst::Budget(project), calls));
+            return Some((PaidAgainst::Budget(project), calls, StepMakes::default()));
         }
         // Nor does a help question (#421): the calls it has yet to pay
         // for, against the app's budget.
         if let Some(calls) = self.help_calls_left(job) {
-            return Some((PaidAgainst::Budget(None), calls));
+            return Some((PaidAgainst::Budget(None), calls, StepMakes::default()));
         }
         if let Some(calls) = self.concept_calls_left(job) {
-            return Some((PaidAgainst::Budget(project), calls));
+            return Some((PaidAgainst::Budget(project), calls, StepMakes::default()));
         }
         // Nor does a review of several videos at once (#796).
         if let Some(left) = self.reviews_of_videos_left(job) {
             let calls = left.into_iter().map(|(_, call)| call).collect();
-            return Some((PaidAgainst::Budget(project), calls));
+            return Some((PaidAgainst::Budget(project), calls, StepMakes::default()));
         }
-        let (project, calls) = self
+        if let Some((project, calls, makes)) = self
             .images_left(job)
             .or_else(|| self.writing_calls_left(job))
             .or_else(|| self.clips_left(job))
-            .or_else(|| self.bridge_left(job))
+        {
+            return Some((PaidAgainst::Video(project), calls, makes));
+        }
+        let (project, calls) = self
+            .bridge_left(job)
             .or_else(|| self.voice_calls_left(job))
             .or_else(|| self.part_calls_left(job))
             .or_else(|| self.translation_calls_left(job))
@@ -937,7 +945,7 @@ impl Bardo {
             .or_else(|| self.dossier_calls_left(job))
             .or_else(|| self.media_review_calls_left(job))
             .or_else(|| self.guide_calls_left(job))?;
-        Some((PaidAgainst::Video(project), calls))
+        Some((PaidAgainst::Video(project), calls, StepMakes::default()))
     }
 }
 

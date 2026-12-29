@@ -31,6 +31,12 @@ issues = [742]
 built = true
 
 [[line]]
+id = "Q978"
+title = "The question past a video's cap"
+issues = [978]
+built = true
+
+[[line]]
 id = "Q958"
 title = "A custom scene's texts not saved"
 issues = [958]
@@ -258,3 +264,19 @@ place = "Scenes"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
+
+[[check]]
+id = "Q978.01"
+text = "A video past its cap, on recordings: with scene 2 on screen after *Write it*, *Draw*, *Animate* or *Make final* was pressed on scene 1, the question names the step and scene 1; one for several scenes says how many. What the step adds and what is left besides it add up to what the video lacked, for a step it lacks, and the rest does not move for a scene made again. With the text model on the Claude plan, planning the scenes does not ask."
+place = "Scenes, Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q978.02"
+text = "The question with its step's name, and the line over *Go on* that says the former words, are whole in the three interface styles, in Paper, Graphite and high contrast dark, at 1600, 1280 and 640 wide, in both languages."
+place = "Scenes, Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

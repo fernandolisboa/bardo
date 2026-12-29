@@ -378,7 +378,10 @@ impl Bardo {
                 cap = Some(CapReached {
                     cap: most,
                     spent: Default::default(),
-                    rest: spends,
+                    step: spends,
+                    // All of it is made at once.
+                    rest: Default::default(),
+                    one_of_several: highlights.len() > 1,
                 });
             }
             calls.append(&mut its);

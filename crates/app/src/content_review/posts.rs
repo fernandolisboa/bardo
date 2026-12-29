@@ -24,7 +24,7 @@ use sha2::{Digest, Sha256};
 
 use super::{ReviewHandler, ReviewPayload, ReviewView, unexpected, unreadable};
 use crate::ads::as_data;
-use crate::costs::{BudgetConsent, PlannedCall, SpendEstimate};
+use crate::costs::{BudgetConsent, CapReached, PlannedCall, SpendEstimate};
 use crate::jobs::JobContext;
 use crate::{Bardo, Catalog, ExportError, KeyState, Text};
 
@@ -1067,7 +1067,10 @@ impl Bardo {
             }
         }
         batch.estimate = self.estimate_settled(payer, &calls)?;
-        batch.estimate.cap = cap;
+        batch.estimate.cap = cap.map(|cap: CapReached| CapReached {
+            one_of_several: batch.to_review.len() > 1,
+            ..cap
+        });
         batch.job = self.jobs().into_iter().rev().find(|job| {
             ReviewPayload::of(job).is_some_and(|payload| {
                 videos
@@ -1152,7 +1155,10 @@ impl Bardo {
             settled.extend(self.cost_book.settled(call));
         }
         let mut estimate = self.estimate_settled(payer, &settled)?;
-        estimate.cap = cap;
+        estimate.cap = cap.map(|cap: CapReached| CapReached {
+            one_of_several: calls.len() > 1,
+            ..cap
+        });
         Ok(if estimate.asks() {
             Err(estimate)
         } else {

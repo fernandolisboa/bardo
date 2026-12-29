@@ -194,6 +194,18 @@ pub(crate) fn scene_calls(scene: &Scene, apart: bool) -> Option<cost::WritingCal
     }
 }
 
+/// The calls that writing every scene that waits makes for `scene`: those
+/// of [`scene_calls`], or a whole writing where the one that stopped goes
+/// by words the scene no longer has.
+pub(crate) fn next_calls(scene: &Scene, apart: bool) -> Option<cost::WritingCalls> {
+    match scene.custom_scene() {
+        Some(custom) if scene.is_custom_scene() && custom.starts_over() => {
+            Some(writing_calls(None, false, apart))
+        }
+        _ => scene_calls(scene, apart),
+    }
+}
+
 /// The calls of `scenes`, all together: the usual ones.
 pub(crate) fn usual_calls<'a>(
     scenes: impl IntoIterator<Item = &'a Scene>,
@@ -201,7 +213,7 @@ pub(crate) fn usual_calls<'a>(
 ) -> Vec<PlannedCall> {
     scenes
         .into_iter()
-        .filter_map(|scene| scene_calls(scene, apart))
+        .filter_map(|scene| next_calls(scene, apart))
         .flat_map(|calls| calls.usual)
         .collect()
 }

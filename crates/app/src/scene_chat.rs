@@ -34,6 +34,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::{JobContext, JobHandler, Kept, Work};
+use crate::production::StepMakes;
 use crate::scene_guides::GuidePrice;
 use crate::scenes::{clock, id, images_call, parse, to_json, unexpected};
 use crate::{Bardo, KeyState, SceneError, ScriptError, TemplateError, Text};
@@ -1629,7 +1630,11 @@ impl Bardo {
                 let mut calls = self.edit_calls(&video, &plan, index)?;
                 calls.push(clip_call);
                 calls.extend(self.clip_review_ahead(&video, 1)?);
-                if let Err(estimate) = self.check_video_budget(project, &calls, consent)? {
+                let makes = StepMakes {
+                    images: vec![index],
+                    ..self.scene_clip_made(&video, &plan, index)?
+                };
+                if let Err(estimate) = self.check_step_budget(project, &calls, &makes, consent)? {
                     return Err(SceneChatError::OverBudget(estimate));
                 }
                 self.edit_scene_image(&plan, index, edit(), BudgetConsent::Confirmed)?
