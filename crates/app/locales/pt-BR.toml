@@ -1238,6 +1238,7 @@ take_blocked = "Não pode seguir"
 mode_label = "Modo"
 mode_hint = "O que o modelo de tomada recebe desta tomada: a gravação como está, seu rosto coberto pela malha desenhada, ou você como uma figura de profundidade sobre o cenário. Profundidade também analisa a profundidade e a máscara da pessoa."
 voice_persona_none = "A voz da persona"
+modes_not_taken = "{model} não aceita os modos apagados. Para usá-los, escolha outro modelo de tomada abaixo."
 
 [capture.mode]
 recording = "Gravação"
@@ -1387,7 +1388,7 @@ no_video_host = "O Kling lê o vídeo de controle por um link, então o Bardo o 
 [capture.spend]
 cap_reached = "Isto levaria as tomadas interpretadas do vídeo acima do teto."
 cap_invalid = "Digite um valor de pelo menos US$\u00A01,00, como 10 ou 12,50."
-title = "Tomadas interpretadas deste vídeo"
+title = "Tomadas interpretadas"
 hint = "Quanto as tomadas interpretadas deste vídeo já custaram (prompts, teste, rascunhos e versões finais, de Custos) e quanto falta pagar, aproximadamente: o prompt de cada tomada, um rascunho quando o modelo exige, e a versão final. Antes de qualquer tomada paga, o Bardo pergunta se ela passaria do teto."
 partial = "Algumas etapas não têm preço na tabela, então o total está incompleto."
 over = "A projeção passa do teto: o Bardo pergunta antes de cada tomada paga."
@@ -1399,6 +1400,7 @@ cap_saved = "Teto salvo."
 question = "Fazer mesmo assim?"
 confirm = "Fazer mesmo assim"
 line = "{spent} gastos, cerca de {to_come} ainda a pagar: {total} de um teto de {cap}."
+fact = "{spent} de {cap}"
 
 [capture.test]
 title = "Tomada de teste"
@@ -1412,6 +1414,8 @@ play = "Reproduzir teste"
 make_again = "Fazer outro teste"
 make = "Fazer tomada de teste (tomada {n})"
 ready = "Teste: {seconds}. Assista com a voz da tomada e depois aprove ou descarte."
+show = "Mostrar teste"
+hide = "Ocultar teste"
 
 [capture.preflight]
 title = "Checagens antes do envio"
@@ -1453,7 +1457,37 @@ turned = "A cabeça está virada mais de 45° em {n} quadros."
 turned_one = "A cabeça está virada mais de 45° em 1 quadro."
 mask_jumps = "A máscara da pessoa salta mais de 20% em {n} quadros."
 mask_jumps_one = "A máscara da pessoa salta mais de 20% em 1 quadro."
-passed = "Checagens ok: um rosto, grande o bastante, de frente para a câmera."
+passed = "Checagens ok"
+passed_what = "Um rosto, grande o bastante, de frente para a câmera."
+
+[capture.test.stand]
+waits = "Espera uma tomada"
+to_make = "A fazer"
+stopped = "Não terminou"
+to_review = "Para revisar"
+approved = "Aprovada"
+
+[capture.stand]
+to_analyze = "A analisar"
+preparing = "Em preparo"
+to_build = "Vídeo de controle a montar"
+to_approve = "Vídeo de controle a aprovar"
+waits = "Em espera"
+held = "Uma checagem falhou"
+to_prompt = "Prompt a escrever"
+to_test = "Espera a tomada de teste"
+making = "Sendo feita"
+to_check = "A verificar de novo"
+to_draft = "Pronta para o rascunho"
+draft_to_review = "Rascunho para revisar"
+to_finish = "Pronta para a versão final"
+to_use = "Versão final para revisar"
+used = "Na mídia"
+
+[capture.held]
+prompt = "Escreva o prompt da tomada primeiro."
+editing = "Salve ou cancele o prompt primeiro."
+running = "Outra tarefa deste vídeo está em andamento. Espere ela terminar."
 
 [capture.error]
 no_persona = "Nenhuma persona dá voz a este projeto: escolha um narrador para ele, ou uma persona padrão para o canal. Ou use a sua própria voz."
@@ -3152,6 +3186,9 @@ get_ready = "Preparar o vídeo"
 rendering = "Este arquivo está sendo renderizado de novo. Ele toca aqui quando terminar."
 gone = "O arquivo renderizado foi movido ou apagado. Renderize esta rede de novo para assistir."
 open_edit = "Abrir a edição"
+recording = "Sua gravação"
+recording_preparing = "Preparando a gravação para tocar."
+recording_gone = "A gravação foi movida ou apagada da pasta do vídeo. As tomadas ficam, mas nada novo pode ser cortado dela."
 
 [render.settings]
 title = "Ajustes deste vídeo"
@@ -4436,15 +4473,15 @@ name = "Tour da captura"
 
 [tour.capture.recording]
 title = "Sua gravação"
-body = "A gravação que você importou, a voz que a fala recebeu e a frase que você confirmou. A fala dela é a narração do projeto."
+body = "Toque a gravação que você importou; a fala dela é a narração do vídeo. Uma marca sobre a onda mostra onde cada tomada começa: selecione para ir até ela. Embaixo ficam o arquivo, a voz e, em Detalhes, o que você confirmou."
 
 [tour.capture.test]
 title = "O teto e uma tomada de teste"
-body = "Quanto as tomadas interpretadas deste vídeo já custaram e ainda precisam, comparado ao teto (US$\u00A010, a não ser que você mude): acima dele, o Bardo pergunta antes de uma tomada paga. Depois, alguns segundos de uma tomada que passou nas checagens, na opção mais barata do modelo: rascunhos e versões finais esperam até você aprovar um teste para a aparência atual da persona."
+body = "Quanto as tomadas interpretadas deste vídeo já custaram, comparado ao teto (US$\u00A010, a não ser que você mude): acima dele, o Bardo pergunta antes de uma tomada paga. Depois, alguns segundos de uma tomada que passou nas checagens, na opção mais barata do modelo: rascunhos e versões finais esperam até você aprovar um teste para a aparência atual da persona."
 
 [tour.capture.takes]
 title = "As tomadas"
-body = "A gravação é dividida em tomadas de 4 a 30 segundos em fins de frase e pausas. Cada uma vira um clipe interpretado; uma tomada que não pode virar diz por quê. Cortar antes ou Cortar depois, entre duas tomadas, move o corte delas."
+body = "A gravação é dividida em tomadas de 4 a 30 segundos em fins de frase e pausas. Cada uma vira um clipe interpretado. Ao lado do número ela diz em que ponto está, e o próximo passo dela tem o botão em destaque. Cortar antes ou Cortar depois, entre duas tomadas, move o corte delas."
 
 [tour.capture.analysis]
 title = "O modo e a análise"

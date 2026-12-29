@@ -12,6 +12,15 @@ A capture is a recording of you reading the project's script on camera. Its spee
 
 What explains a part of the stage (what the video's takes cost, the takes, a take's mode, its analysis, its control video, the set, approving, the performed clip, the preflight checks) is a sentence of the help menu, behind the **?** in the header, while that part is on screen (the parts beside a take: while the first take has them), with **More in the guide** under it. An ⓘ stays where a click costs money (a take's prompt, its draft and final, the test take) and beside **Remove capture**, which cannot be undone.
 
+<a id="player"></a>
+## Watching the recording
+
+The recording plays at the top of the stage, picture and sound, from a light copy Bardo makes of it the first time, so that a long or a 4K one can be gone through too. Every take has a mark over the sound's wave where it starts: its tooltip says which take it is and where it stands, and selecting it moves the recording there and brings that take into view. The mark is full while the take has something for you to deal with.
+
+One line under it holds the facts: the file and its length, the voice, what the performed takes cost against their [cap](#spend), and the [test take](#test). **Details** has the picture's size and frame rate, how much of the script the recording says, and the sentence you confirmed.
+
+If the recording's file is moved or deleted from the video's folder, the player says so. The takes stay with what was made from them, but nothing new can be cut from the recording.
+
 <a id="record"></a>
 ## Recording it
 
@@ -43,14 +52,16 @@ Before the voice is paid for, the provider picked under [Transcription](ai-provi
 <a id="takes"></a>
 ## Takes
 
-The capture is split into takes of 4 to 30 seconds. Takes start and end at sentence ends, or at pauses of 300 ms or more inside a long sentence, and sentences are packed together up to 30 seconds. Each take lists its words, where it starts and ends in the recording, and its length.
+The capture is split into takes of 4 to 30 seconds. Takes start and end at sentence ends, or at pauses of 300 ms or more inside a long sentence, and sentences are packed together up to 30 seconds. Each take shows a picture of its middle, its words, where it starts and ends in the recording, and its length.
+
+Beside its number, a take says where it stands: *To analyze*, *Control video to approve*, *Prompt to write*, *Draft to review*, *In the media*. The button of that step stands out from the take's others, and the first take that waits for you holds the screen's main button. A button that is off says in its tooltip which step comes before it.
 
 A take that cannot become a performed clip says why: **Over 30 seconds** with no pause to cut at (record that line again with a pause), or **Under 4 seconds** with no neighbour to join. The stage asks for attention until none is left.
 
 <a id="mode"></a>
 ## A take's mode
 
-Each take has a mode: what its take model receives. **Recording** sends the take as recorded. **Mesh** covers your face with its drawn mesh. **Depth** shows you as a depth figure over the set, and also needs the take's depth and person mask. New takes start in the first mode their take model takes ([Performed clip](#performed)): Recording for the default model. Pick another under the take's words; a mode the take's model does not take is greyed out.
+Each take has a mode: what its take model receives. **Recording** sends the take as recorded. **Mesh** covers your face with its drawn mesh. **Depth** shows you as a depth figure over the set, and also needs the take's depth and person mask. New takes start in the first mode their take model takes ([Performed clip](#performed)): Recording for the default model. Pick another under the take's words; a mode the take's model does not take is greyed out, and a line says which model that is.
 
 <a id="analysis"></a>
 ## Analysis
@@ -62,7 +73,7 @@ Each part is a job per take, shown under the take with its progress, where it ru
 <a id="checks"></a>
 ## The checks
 
-When a take's analysis is done, it says what it found, in frames:
+When a take's analysis is done, **Checks passed** says there is one face, big enough and facing the camera. Otherwise it says what it found, in frames:
 
 - **More than one face**: only you may be in the recording. The take cannot go on; record it again alone.
 - **No face**: frames where your face is out of the picture or hidden.
@@ -108,16 +119,16 @@ Picking a model that does not take the take's mode switches the take to the mode
 <a id="spend"></a>
 ## What the video's takes cost
 
-**Performed takes of this video**, above the takes, adds up what the video's performed takes cost so far (prompts, the test, drafts and finals, as [Costs](costs.md) records them) and about what they still need: each take's prompt when it has none, a draft where its model requires one, and its final when it has none. It shows against the video's cap, US$ 10 unless you change it with **Change cap** (US$ 1 at least; **Use the default** goes back to US$ 10). When a step has no rate in the table, the line says the total is short.
+**Performed takes**, in the line under the recording, shows what the video's performed takes cost so far (prompts, the test, drafts and finals, as [Costs](costs.md) records them) against the video's cap. Its tooltip, and **Details**, add about what they still need: each take's prompt when it has none, a draft where its model requires one, and its final when it has none. The cap is US$ 10 unless you change it with **Change cap** (US$ 1 at least; **Use the default** goes back to US$ 10). When a step has no rate in the table, a line says the total is short.
 
 Before any paid take (test, draft or final), Bardo checks that the projection plus that take stays within the cap; a take already counted in the projection is not added twice. Past the cap, the take waits and asks **Make it anyway?**: nothing is sent until you confirm. The cap is per video and does not replace the providers' monthly budgets ([Costs](costs.md)): when a take goes past both, one question lists the cap and each budget it goes past, and confirming it sends the take.
 
 <a id="test"></a>
 ## The test take
 
-Before the first draft or final of a capture, Bardo asks for a test: **Make test take** sends up to the first 5 seconds of a take that is ready (an approved control video and a prompt), the first one that passed its [preflight checks](#preflight) when there is one, at its model's cheapest tier (its draft tier where it has one). It shows what it costs before you start, is recorded in [Costs](costs.md) like any paid take, and plays with the take's voice. Then:
+Before the first draft or final of a capture, Bardo asks for a test: **Make test take** sends up to the first 5 seconds of a take that is ready (an approved control video and a prompt), the first one that passed its [preflight checks](#preflight) when there is one, at its model's cheapest tier (its draft tier where it has one). It shows what it costs before you start, is recorded in [Costs](costs.md) like any paid take, and plays with the take's voice. **Test take**, in the line under the recording, says how far it is, and the test opens under that line while it waits for you. Then:
 
-- **Approve test** lets the capture's drafts and finals be made.
+- **Approve test** lets the capture's drafts and finals be made. The test then closes; **Show test** opens it again.
 - **Discard test** deletes it; **Make test take** again makes another, which replaces it.
 
 A test holds for the persona's look it was made with: another look asks for a new one. A capture that already had a draft or final when tests came along needs none.

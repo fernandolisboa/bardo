@@ -1298,6 +1298,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - Ads and highlights still get one title. A metadata template you edited
   keeps its text, and one that brings a single title works as before.
 
+### Capture
+
+- **Play your recording on Capture, with the takes on its wave** (#972):
+  the recording plays at the top of the stage, picture and sound, from a
+  light copy made once. Each take has a mark where it starts, and
+  selecting it goes to that take. The three cards that stood there are
+  one line: the file, the voice, what the performed takes cost against
+  the cap, and the test take.
+- **Each take shows its picture and where it stands** (#972): *Control
+  video to approve*, *Prompt to write*, *Draft to review*. The button of
+  its next step stands out, and one that is off says which step comes
+  before it. A recording whose file is gone says so, and its takes stay.
+
 ### Render and Publish
 
 - **Watch the video on Render, Publish and a highlight's page** (#905):

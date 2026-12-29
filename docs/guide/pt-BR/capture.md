@@ -12,6 +12,15 @@ Uma captura é uma gravação sua lendo o roteiro do projeto diante da câmera. 
 
 O que explica uma parte da etapa (quanto custam as tomadas do vídeo, as tomadas, o modo de uma tomada, a análise, o vídeo de controle, o cenário, a aprovação, o clipe interpretado, as checagens antes do envio) é uma frase do menu de ajuda, atrás do **?** do cabeçalho, enquanto essa parte está na tela (as partes ao lado de uma tomada: enquanto a primeira tomada as tem), com **Mais no guia** embaixo. Um ⓘ continua onde um clique custa dinheiro (o prompt de uma tomada, o rascunho e o final, a tomada de teste) e ao lado de **Remover captura**, que não pode ser desfeito.
 
+<a id="player"></a>
+## Assistir à gravação
+
+A gravação toca no alto da etapa, com imagem e som, a partir de uma cópia leve que o Bardo faz na primeira vez, para que uma gravação longa ou em 4K também possa ser percorrida. Cada tomada tem uma marca sobre a onda do som, onde ela começa: a dica diz qual é a tomada e em que ponto ela está, e selecionar a marca leva a gravação até lá e traz a tomada para a vista. A marca fica cheia enquanto a tomada tem algo para você resolver.
+
+Uma linha embaixo reúne os fatos: o arquivo e a duração, a voz, quanto as tomadas interpretadas custaram comparado ao [teto](#spend), e a [tomada de teste](#test). **Detalhes** traz o tamanho da imagem e os quadros por segundo, quanto do roteiro a gravação diz e a frase que você confirmou.
+
+Se o arquivo da gravação for movido ou apagado da pasta do vídeo, o player avisa. As tomadas ficam, com o que já foi feito delas, mas nada novo pode ser cortado da gravação.
+
 <a id="record"></a>
 ## Gravar
 
@@ -43,14 +52,16 @@ Antes de pagar pela voz, o provedor escolhido em [Transcrição](ai-providers.md
 <a id="takes"></a>
 ## Tomadas
 
-A captura é dividida em tomadas de 4 a 30 segundos. As tomadas começam e terminam em fins de frase, ou em pausas de 300 ms ou mais dentro de uma frase longa, e as frases são agrupadas até 30 segundos. Cada tomada mostra suas palavras, onde começa e termina na gravação e quanto dura.
+A captura é dividida em tomadas de 4 a 30 segundos. As tomadas começam e terminam em fins de frase, ou em pausas de 300 ms ou mais dentro de uma frase longa, e as frases são agrupadas até 30 segundos. Cada tomada mostra uma imagem do meio dela, suas palavras, onde começa e termina na gravação e quanto dura.
+
+Ao lado do número, a tomada diz em que ponto está: *A analisar*, *Vídeo de controle a aprovar*, *Prompt a escrever*, *Rascunho para revisar*, *Na mídia*. O botão desse passo se destaca dos outros da tomada, e a primeira tomada que espera por você fica com o botão principal da tela. Um botão apagado diz, na dica, qual passo vem antes.
 
 Uma tomada que não pode virar clipe interpretado diz por quê: **Passa de 30 segundos** sem pausa para cortar (grave essa fala de novo com uma pausa), ou **Menos de 4 segundos** sem vizinha para juntar. A etapa pede atenção até não sobrar nenhuma.
 
 <a id="mode"></a>
 ## O modo da tomada
 
-Cada tomada tem um modo: o que o modelo de tomada recebe. **Gravação** envia a tomada como foi gravada. **Malha** cobre seu rosto com a malha desenhada. **Profundidade** mostra você como uma figura de profundidade sobre o cenário, e também precisa da profundidade e da máscara da pessoa da tomada. As tomadas novas começam no primeiro modo que o modelo de tomada delas aceita ([Clipe interpretado](#performed)): Gravação no modelo padrão. Escolha outro abaixo das palavras da tomada; um modo que o modelo da tomada não aceita fica apagado.
+Cada tomada tem um modo: o que o modelo de tomada recebe. **Gravação** envia a tomada como foi gravada. **Malha** cobre seu rosto com a malha desenhada. **Profundidade** mostra você como uma figura de profundidade sobre o cenário, e também precisa da profundidade e da máscara da pessoa da tomada. As tomadas novas começam no primeiro modo que o modelo de tomada delas aceita ([Clipe interpretado](#performed)): Gravação no modelo padrão. Escolha outro abaixo das palavras da tomada; um modo que o modelo da tomada não aceita fica apagado, e uma linha diz qual é o modelo.
 
 <a id="analysis"></a>
 ## A análise
@@ -62,7 +73,7 @@ Cada parte é um job por tomada, mostrado abaixo da tomada com o progresso, onde
 <a id="checks"></a>
 ## As checagens
 
-Quando a análise de uma tomada termina, ela diz o que encontrou, em quadros:
+Quando a análise de uma tomada termina, **Checagens ok** diz que há um rosto, grande o bastante e de frente para a câmera. Se não for assim, ela diz o que encontrou, em quadros:
 
 - **Mais de um rosto**: só você pode aparecer na gravação. A tomada não pode seguir; grave-a de novo sozinho.
 - **Nenhum rosto**: quadros em que seu rosto sai da imagem ou fica escondido.
@@ -108,16 +119,16 @@ Escolher um modelo que não aceita o modo da tomada passa a tomada para o primei
 <a id="spend"></a>
 ## Quanto as tomadas do vídeo custam
 
-**Tomadas interpretadas deste vídeo**, acima das tomadas, soma quanto as tomadas interpretadas do vídeo já custaram (prompts, o teste, rascunhos e versões finais, como [Custos](costs.md) registra) e quanto ainda falta, aproximadamente: o prompt de cada tomada que não tem um, um rascunho quando o modelo exige e a versão final de cada tomada que não tem uma. Isso aparece comparado ao teto do vídeo, US$ 10, a não ser que você mude em **Mudar teto** (no mínimo US$ 1; **Usar o padrão** volta para US$ 10). Quando uma etapa não tem preço na tabela, a linha avisa que o total está incompleto.
+**Tomadas interpretadas**, na linha abaixo da gravação, mostra quanto as tomadas interpretadas do vídeo já custaram (prompts, o teste, rascunhos e versões finais, como [Custos](costs.md) registra) comparado ao teto do vídeo. A dica dela, e **Detalhes**, somam quanto ainda falta, aproximadamente: o prompt de cada tomada que não tem um, um rascunho quando o modelo exige e a versão final de cada tomada que não tem uma. O teto é de US$ 10, a não ser que você mude em **Mudar teto** (no mínimo US$ 1; **Usar o padrão** volta para US$ 10). Quando uma etapa não tem preço na tabela, uma linha avisa que o total está incompleto.
 
 Antes de qualquer tomada paga (teste, rascunho ou versão final), o Bardo confere se a projeção mais essa tomada fica dentro do teto; uma tomada que já está na projeção não conta duas vezes. Acima do teto, a tomada espera e pergunta **Fazer mesmo assim?**: nada é enviado até você confirmar. O teto é por vídeo e não substitui os orçamentos mensais dos provedores ([Custos](costs.md)): quando uma tomada passa dos dois, uma única pergunta lista o teto e cada orçamento que ela ultrapassa, e confirmar envia a tomada.
 
 <a id="test"></a>
 ## A tomada de teste
 
-Antes do primeiro rascunho ou versão final de uma captura, o Bardo pede um teste: **Fazer tomada de teste** envia até os primeiros 5 segundos de uma tomada pronta (vídeo de controle aprovado e prompt), a primeira que passou nas [checagens antes do envio](#preflight) quando houver uma, na opção mais barata do modelo (a de rascunho, quando ele tem uma). Ela mostra quanto custa antes de começar, é registrada em [Custos](costs.md) como qualquer tomada paga e toca com a voz da tomada. Depois:
+Antes do primeiro rascunho ou versão final de uma captura, o Bardo pede um teste: **Fazer tomada de teste** envia até os primeiros 5 segundos de uma tomada pronta (vídeo de controle aprovado e prompt), a primeira que passou nas [checagens antes do envio](#preflight) quando houver uma, na opção mais barata do modelo (a de rascunho, quando ele tem uma). Ela mostra quanto custa antes de começar, é registrada em [Custos](costs.md) como qualquer tomada paga e toca com a voz da tomada. **Tomada de teste**, na linha abaixo da gravação, diz em que ponto ela está, e o teste abre embaixo dessa linha enquanto espera por você. Depois:
 
-- **Aprovar teste** libera os rascunhos e versões finais da captura.
+- **Aprovar teste** libera os rascunhos e versões finais da captura. O teste então se fecha; **Mostrar teste** abre de novo.
 - **Descartar teste** o apaga; **Fazer tomada de teste** de novo faz outro, que o substitui.
 
 Um teste vale para a aparência da persona com que foi feito: outra aparência pede um novo. Uma captura que já tinha rascunho ou versão final quando os testes chegaram não precisa de um.

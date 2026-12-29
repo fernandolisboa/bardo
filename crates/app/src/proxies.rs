@@ -13,7 +13,8 @@
 use std::sync::Arc;
 
 use bardo_domain::{
-    JobFailure, JobFailureKind, Progress, ProjectFiles, VideoProjectId, VideoSource,
+    CaptureRepository, JobFailure, JobFailureKind, Progress, ProjectFiles, VideoProjectId,
+    VideoSource,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::{MediaError, Monitor};
@@ -92,6 +93,10 @@ pub(crate) struct Peaks {
 pub(crate) struct ProxiesPayload {
     pub(crate) project: String,
     pub(crate) files: Vec<ProxyOrder>,
+    /// The capture whose recording they are of, for the Capture stage's
+    /// player (#972); `None` for the editor's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) capture: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -116,6 +121,7 @@ pub(crate) struct ProxyFailure {
 pub(crate) struct ProxyHandler {
     pub(crate) files: Arc<dyn ProjectFiles>,
     pub(crate) media: Arc<dyn MediaEngine>,
+    pub(crate) captures: Arc<dyn CaptureRepository>,
 }
 
 /// One file's share of the job's progress, and its cancel.
@@ -155,12 +161,25 @@ impl ProxyHandler {
             }
         }
     }
-}
 
-impl JobHandler for ProxyHandler {
-    fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
-        let payload: ProxiesPayload = parse(payload)?;
-        let project: VideoProjectId = id(&payload.project)?;
+    /// Whether the files are a recording's whose capture was removed or
+    /// replaced.
+    fn went(&self, project: VideoProjectId, payload: &ProxiesPayload) -> bool {
+        let Some(capture) = &payload.capture else {
+            return false;
+        };
+        match self.captures.capture(project) {
+            Ok(now) => now.is_none_or(|now| now.id.to_string() != *capture),
+            Err(_) => false,
+        }
+    }
+
+    fn build_all(
+        &self,
+        project: VideoProjectId,
+        payload: &ProxiesPayload,
+        cx: &mut JobContext,
+    ) -> Result<(), JobFailure> {
         let total = payload.files.len();
         let mut failed = Vec::new();
         for (done, order) in payload.files.iter().enumerate() {
@@ -204,6 +223,27 @@ impl JobHandler for ProxyHandler {
         } else {
             Err(JobFailure::new(JobFailureKind::Media, summary))
         }
+    }
+}
+
+impl JobHandler for ProxyHandler {
+    fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
+        let payload: ProxiesPayload = parse(payload)?;
+        let project: VideoProjectId = id(&payload.project)?;
+        let built = if self.went(project, &payload) {
+            Ok(())
+        } else {
+            self.build_all(project, &payload, cx)
+        };
+        // A recording removed while it was read here could not go then (on
+        // Windows an open file stays), and what was made of it is new.
+        if self.went(project, &payload) {
+            for order in &payload.files {
+                remove_media(self.files.as_ref(), project, &order.file);
+            }
+            return Ok(());
+        }
+        built
     }
 }
 

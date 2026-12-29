@@ -5,20 +5,22 @@
 //! word that the recording shows only them. The takes and their cuts come
 //! from `bardo_app`; this view lays them out the same in every style.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
     AnalysisPart, ApprovalBlock, BoundaryMove, BudgetLevel, Capture, CaptureVoice, ClipModelRef,
     Device, Job, JobFailureKind, JobState, LookFace, Money, Narration, Preflight, PreflightCheck,
-    PreflightOutcome, Provider, Said, SetSource, TakeChecks, TakeFlag, TakeMode, TakeResult,
+    PreflightOutcome, Provider, Said, SetSource, Take, TakeChecks, TakeFlag, TakeMode, TakeResult,
     TakeSet, TakeSpend, TakeStep, TypedText, VideoProjectId,
 };
 use bardo_app::{
     AnalysisStatus, Bardo, BudgetConsent, CaptureError, CaptureVoiceChoice, ChosenCapture, Control,
     ControlPlayer, ControlStatus, ControlVideoView, NarrationView, PerformedStep,
     PerformedTakeView, PerformedView, PicturesConsent, SetChoice, SetPicture, SetScene,
-    SpendEstimate, Stage, TakeAnalysisView, Text, TourAnchor, take_source,
+    SpendEstimate, Stage, TakeAnalysisView, TakeStand, TestStand, Text, TourAnchor, making_held,
+    take_moment, take_source,
 };
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
@@ -34,8 +36,9 @@ use super::narration_ask::{NarrationAsk, NarrationWay};
 use super::{ProjectsScreen, clock};
 use crate::appearance::look;
 use crate::guide;
-use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::kit::{TextRoles as _, Tipped as _};
+use crate::parts::Fact;
 use crate::shell::tr;
 use crate::spend::{budget_question, cap_line, over_line, unknown_lines, usual_price};
 
@@ -71,6 +74,12 @@ pub(super) struct CaptureImport {
     pub(super) cap_note: Option<(Tone, Text)>,
     /// The take whose final was just added to the media.
     pub(super) used: Option<usize>,
+    /// The take a mark of the recording led to.
+    pub(super) went_to: Option<kit::Picked<usize>>,
+    /// Whether an approved test take is open to be seen again.
+    pub(super) test_shown: bool,
+    /// The recording, for the pictures of its takes; `None` once it is gone.
+    pub(super) frames_of: Option<PathBuf>,
 }
 
 /// Why a paid take waits for the user: a provider's monthly budget, with
@@ -110,7 +119,59 @@ impl Default for CaptureImport {
             editing_cap: false,
             cap_note: None,
             used: None,
+            went_to: None,
+            test_shown: false,
+            frames_of: None,
         }
+    }
+}
+
+/// How high the picture of a take is, wide and upright, in px at 100%.
+const FRAME: f32 = 72.;
+const FRAME_UPRIGHT: f32 = 128.;
+/// A player rounds a moment to a picture's: this far before a take it is
+/// at the take.
+const NEARLY: Duration = Duration::from_millis(50);
+
+/// Where a take stands, and whether its next step is the screen's.
+#[derive(Clone, Copy)]
+struct Turn {
+    stand: TakeStand,
+    leads: bool,
+}
+
+impl Turn {
+    /// How the button of the step a take at `stand` waits for is drawn:
+    /// above the take's others while that is where it stands.
+    fn asked(self, stand: TakeStand) -> kit::Asked {
+        if self.stand == stand {
+            kit::lead_if(self.leads, kit::Lead::NextStep)
+        } else {
+            kit::Rank::Quiet.into()
+        }
+    }
+}
+
+fn stand_tone(stand: TakeStand) -> Tone {
+    match stand {
+        TakeStand::Blocked => Tone::Danger,
+        stand if stand.is_stuck() => Tone::Warning,
+        TakeStand::Used | TakeStand::Ready => Tone::Success,
+        TakeStand::Preparing
+        | TakeStand::Making
+        | TakeStand::ToApprove
+        | TakeStand::DraftToReview
+        | TakeStand::ToUse => Tone::Info,
+        _ => Tone::Neutral,
+    }
+}
+
+fn test_tone(stand: TestStand) -> Tone {
+    match stand {
+        TestStand::Approved => Tone::Success,
+        TestStand::Making | TestStand::ToReview => Tone::Info,
+        TestStand::Stopped => Tone::Warning,
+        TestStand::NotNeeded | TestStand::Waits | TestStand::ToMake => Tone::Neutral,
     }
 }
 
@@ -877,6 +938,9 @@ impl ProjectsScreen {
         let Some(id) = self.project else {
             return;
         };
+        // Its files go: nothing may be reading them.
+        self.close_control(usize::MAX, window, cx);
+        self.rest_stage_video(window, cx);
         self.capture.error = self
             .bardo
             .read(cx)
@@ -1095,19 +1159,12 @@ impl ProjectsScreen {
         }
         page.push(tagged(
             TourAnchor::Control(Control::CaptureSummary),
-            self.render_capture_summary(capture, cx),
+            self.render_recording(capture, view.performed.as_ref(), cx),
         ));
-        if let Some(performed) = view.performed.as_ref() {
-            page.push(tagged(
-                TourAnchor::Control(Control::CaptureTest),
-                v_flex()
-                    .gap_2()
-                    .child(self.render_takes_spend(performed, cx))
-                    .child(self.render_take_test(performed, cx))
-                    .into_any_element(),
-            ));
-        }
         page.push(tagged(TourAnchor::Control(Control::CaptureTakes), takes));
+        let removal_held = self
+            .narration_running()
+            .then(|| tr(bardo, Text::CaptureHeldRunning));
         let remove = if self.capture.confirm_remove {
             kit::card(cx)
                 .p_3()
@@ -1129,9 +1186,10 @@ impl ProjectsScreen {
                                 kit::Rank::Danger,
                             )
                             .disabled(self.narration_running())
-                            .on_click(cx.listener(
-                                |this, _: &ClickEvent, window, cx| this.remove_capture(window, cx),
-                            )),
+                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                this.remove_capture(window, cx)
+                            }))
+                            .tip_if("remove-capture-confirm", removal_held.clone()),
                         )
                         .child(
                             kit::button(
@@ -1163,7 +1221,8 @@ impl ProjectsScreen {
                         this.capture.confirm_remove = true;
                         this.capture.error = None;
                         cx.notify();
-                    })),
+                    }))
+                    .tip_if("remove-capture", removal_held),
                 )
                 .child(guide::info(
                     bardo,
@@ -1177,50 +1236,261 @@ impl ProjectsScreen {
         page
     }
 
-    /// The recording, the voice its speech took, how closely it followed
-    /// the script and the sentence the user confirmed.
-    fn render_capture_summary(&self, capture: &Capture, cx: &App) -> AnyElement {
+    /// Where each take stands, in order.
+    fn take_stands(&self) -> Vec<TakeStand> {
+        let Some(view) = self.narration.as_ref() else {
+            return Vec::new();
+        };
+        let takes = view.capture.as_ref().map(|capture| &capture.takes);
+        let performed = view.performed.as_ref();
+        takes
+            .map_or(&[][..], |takes| takes.as_slice())
+            .iter()
+            .enumerate()
+            .map(|(index, take)| {
+                TakeStand::of(
+                    take,
+                    view.analyses.get(index),
+                    view.controls.get(index),
+                    performed.and_then(|performed| performed.takes.get(index)),
+                    performed.is_some_and(|performed| performed.needs_test),
+                )
+            })
+            .collect()
+    }
+
+    /// The take the recording is at, once it was gone through.
+    fn take_playing(&self, takes: &[Take]) -> Option<usize> {
+        let at = self.stage_player.position();
+        if at.is_zero() {
+            return None;
+        }
+        takes.iter().rposition(|take| take.start <= at + NEARLY)
+    }
+
+    /// Takes the recording to where take `index` starts, and the page to
+    /// the take.
+    pub(super) fn go_to_take(&mut self, index: usize, cx: &mut Context<Self>) {
+        let start = (self.narration.as_ref())
+            .and_then(|view| view.capture.as_ref())
+            .and_then(|capture| capture.takes.as_slice().get(index))
+            .map(|take| take.start);
+        if let Some(start) = start {
+            self.capture.went_to = Some(kit::Picked::new(index, self.page_scroll.clone()));
+            self.act_on_stage_video(kit::PlayerAct::Go(start), cx);
+        }
+    }
+
+    /// Asks for a picture of each take's moment.
+    pub(super) fn want_take_frames(&mut self, cx: &mut Context<Self>) {
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
+        let capture = (self.narration.as_ref()).and_then(|view| view.capture.as_ref());
+        let recording =
+            capture.and_then(|capture| Some((bardo.recording_path(capture)?, &capture.takes)));
+        let Some((path, takes)) = recording else {
+            self.capture.frames_of = None;
+            return;
+        };
+        let frames: Vec<_> = (takes.as_slice().iter())
+            .map(|take| (path.clone(), take_moment(take)))
+            .collect();
+        self.capture.frames_of = Some(path);
+        let bardo = self.bardo.clone();
+        self.take_frames
+            .want_frames(frames, &bardo, |this: &mut Self| &mut this.take_frames, cx);
+    }
+
+    /// The recording with its takes on its wave, and one line of facts:
+    /// the file, its voice, what the performed takes cost, the test take.
+    fn render_recording(
+        &self,
+        capture: &Capture,
+        performed: Option<&PerformedView>,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let takes = capture.takes.as_slice();
+        let at = self.take_playing(takes);
+        let stands = self.take_stands();
+        let marks = (takes.iter().zip(&stands).enumerate())
+            .map(|(index, (take, stand))| kit::Mark {
+                number: index,
+                at: take.start,
+                says: format!(
+                    "{} · {} · {}",
+                    clock(take.start),
+                    bardo.text_with(Text::CaptureTake, &[("n", &(index + 1).to_string())]),
+                    bardo.text(stand.text())
+                )
+                .into(),
+                serious: stand.is_stuck(),
+                picked: at == Some(index),
+            })
+            .collect();
         let video = &capture.video;
         let voice = match &capture.voice {
             CaptureVoice::Persona { voice, .. } => SharedString::from(voice.name().to_owned()),
             CaptureVoice::Own => tr(bardo, Text::CaptureVoiceOwnShort),
         };
-        let muted = |text: String| {
-            div()
-                .text_caption()
-                .text_color(theme.muted_foreground)
-                .child(SharedString::from(text))
+        let fact = |fact: Fact| kit::fact(&fact, cx).into_any_element();
+        let labelled = |label: Text, value: SharedString| {
+            let mut fact = Fact::new(value);
+            fact.label = Some(tr(bardo, label));
+            fact
         };
-        kit::card(cx)
-            .gap_1()
-            .p_3()
-            .child(kit::section_heading(tr(
-                bardo,
-                Text::StageName(bardo_app::Stage::Capture),
-            )))
-            .child(div().text_body().child(SharedString::from(bardo.text_with(
-                Text::CaptureSummary,
+        let details = kit::details(
+            "capture-details",
+            tr(bardo, Text::Details),
+            [
+                bardo
+                    .text_with(
+                        Text::CaptureSummary,
+                        &[
+                            ("file", &capture.file_name),
+                            ("size", &picture_size(video.width, video.height)),
+                            ("fps", &frame_rate(video.fps_milli)),
+                            ("length", &clock(video.duration)),
+                        ],
+                    )
+                    .into(),
+                bardo
+                    .text_with(
+                        Text::CaptureCoverage,
+                        &[("percent", &(capture.coverage / 10).to_string())],
+                    )
+                    .into(),
+                bardo
+                    .text_with(
+                        Text::CaptureConfirmed,
+                        &[("text", &capture.confirmation.text)],
+                    )
+                    .into(),
+            ]
+            .into_iter()
+            .chain(performed.map(|performed| spend_line(bardo, &performed.spend)))
+            .collect(),
+        );
+        let mut length = Fact::new(clock(video.duration));
+        length.figure = true;
+        let together = || h_flex().flex_none().max_w_full().gap_1().items_center();
+        let mut facts = vec![
+            fact(Fact::new(capture.file_name.clone())),
+            together()
+                .child(fact(length))
+                .child(details)
+                .into_any_element(),
+            fact(labelled(Text::CaptureVoice, voice)),
+        ];
+        let mut under = Vec::new();
+        if let Some(performed) = performed {
+            self.drawn.capture(|shown| shown.spend = true);
+            let spend = &performed.spend;
+            let cap = spend.cap;
+            let says = bardo.text_with(
+                Text::TakeSpendFact,
                 &[
-                    ("file", &capture.file_name),
-                    ("size", &picture_size(video.width, video.height)),
-                    ("fps", &frame_rate(video.fps_milli)),
-                    ("length", &clock(video.duration)),
+                    ("spent", &bardo.money(spend.spent)),
+                    ("cap", &bardo.money(cap)),
                 ],
-            ))))
-            .child(div().text_body().child(SharedString::from(format!(
-                "{}: {voice}",
-                bardo.text(Text::CaptureVoice)
-            ))))
-            .child(muted(bardo.text_with(
-                Text::CaptureCoverage,
-                &[("percent", &(capture.coverage / 10).to_string())],
-            )))
-            .child(muted(bardo.text_with(
-                Text::CaptureConfirmed,
-                &[("text", &capture.confirmation.text)],
-            )))
+            );
+            let spent = kit::fact(&labelled(Text::TakeSpendTitle, says.into()), cx)
+                .id("capture-spent")
+                // What they still need, too.
+                .tooltip(kit::tip(spend_line(bardo, spend)));
+            let change = (!self.capture.editing_cap).then(|| {
+                kit::button(
+                    "edit-take-cap",
+                    tr(bardo, Text::EditTakeCap),
+                    kit::Rank::Quiet,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.edit_take_cap(cap, window, cx)
+                }))
+            });
+            facts.push(
+                together()
+                    .flex_wrap()
+                    .child(spent)
+                    .children(change)
+                    .into_any_element(),
+            );
+            let stand = TestStand::of(performed);
+            let shown = stand.is_open() || (self.capture.test_shown && performed.test.is_some());
+            if let Some(says) = stand.text() {
+                // Why it waits, where it does.
+                let waits = (stand == TestStand::Waits).then(|| tr(bardo, Text::TestTakeNone));
+                let chip = kit::chip(test_tone(stand), tr(bardo, says), cx);
+                let toggle = (stand == TestStand::Approved).then(|| {
+                    let label = match shown {
+                        true => Text::TestHide,
+                        false => Text::TestShow,
+                    };
+                    kit::button("show-take-test", tr(bardo, label), kit::Rank::Quiet).on_click(
+                        cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.capture.test_shown = !shown;
+                            let test = |watching: &Watching| watching.step == Some(TakeStep::Test);
+                            if shown && this.capture.watching.as_ref().is_some_and(test) {
+                                this.close_control(usize::MAX, window, cx);
+                            }
+                            cx.notify();
+                        }),
+                    )
+                });
+                facts.push(
+                    together()
+                        .child(
+                            div()
+                                .flex_none()
+                                .text_body()
+                                .text_color(look(cx).tokens.text2)
+                                .child(SharedString::from(format!(
+                                    "{}:",
+                                    bardo.text(Text::TestTakeTitle)
+                                ))),
+                        )
+                        .child(chip.tip_if("capture-test-stand", waits))
+                        .child(guide::info(
+                            bardo,
+                            "capture-test-info",
+                            tr(bardo, Text::TestTakeHint),
+                            guide::refs::CAPTURE_TEST,
+                        ))
+                        .children(toggle)
+                        .into_any_element(),
+                );
+            }
+            under = self.render_takes_spend(performed, cx);
+            under.extend(shown.then(|| self.render_take_test(performed, cx)));
+        }
+        let text2 = look(cx).tokens.text2;
+        let facts = kit::flow(facts, move || {
+            (div().flex_none().text_body().text_color(text2).child("·")).into_any_element()
+        });
+        let facts = v_flex()
+            .w_full()
+            .gap_2()
+            .child(facts)
+            .children(under)
+            .debug_selector(|| "capture-facts".into());
+        kit::card(cx)
+            .p_3()
+            .gap_3()
+            .children(self.recording_player(capture, marks, cx))
+            .child(kit::anchor_in(
+                TourAnchor::Control(Control::CaptureTest),
+                facts,
+                Some(&self.page_scroll),
+            ))
+            .into_any_element()
+    }
+
+    /// The picture of `take`'s moment.
+    fn render_take_frame(&self, capture: &Capture, take: &Take, cx: &App) -> AnyElement {
+        let picture = (self.capture.frames_of.clone()).map(|path| (path, Some(take_moment(take))));
+        let mut miniature = self.take_frames.filling(picture.as_ref());
+        miniature.upright = capture.video.height > capture.video.width;
+        kit::miniature_in_shape(&miniature, FRAME, FRAME_UPRIGHT, cx)
+            .debug_selector(|| "take-frame".into())
             .into_any_element()
     }
 
@@ -1236,13 +1506,33 @@ impl ProjectsScreen {
             .narration
             .as_ref()
             .map_or(&[][..], |view| view.analyses.as_slice());
+        let stands = self.take_stands();
+        // The test comes before every take's own steps.
+        let test_leads = self
+            .narration
+            .as_ref()
+            .and_then(|view| view.performed.as_ref())
+            .is_some_and(|performed| {
+                matches!(
+                    TestStand::of(performed),
+                    TestStand::ToMake | TestStand::ToReview
+                )
+            });
+        let first = stands.iter().position(|stand| stand.has_next());
+        let turn = |index: usize| Turn {
+            stand: stands.get(index).copied().unwrap_or(TakeStand::Ready),
+            leads: !test_leads && first == Some(index),
+        };
+        let playing = self.take_playing(capture.takes.as_slice());
         // A part beside a take is drawn only for a take there is.
         let count = capture.takes.len();
         let mut rendered: Vec<Option<(AnyElement, AnyElement)>> = analyses
             .iter()
             .take(count)
             .enumerate()
-            .map(|(index, analysis)| Some(self.render_take_analysis(index, analysis, cx)))
+            .map(|(index, analysis)| {
+                Some(self.render_take_analysis(index, analysis, turn(index), cx))
+            })
             .collect();
         let mut controls: Vec<Option<AnyElement>> = self
             .narration
@@ -1251,7 +1541,7 @@ impl ProjectsScreen {
             .iter()
             .take(count)
             .enumerate()
-            .map(|(index, control)| Some(self.render_take_control(index, control, cx)))
+            .map(|(index, control)| Some(self.render_take_control(index, control, turn(index), cx)))
             .collect();
         let mut performed: Vec<Option<AnyElement>> = match self
             .narration
@@ -1275,7 +1565,7 @@ impl ProjectsScreen {
                                 Text::TakePromptFrameNote
                             }
                         });
-                    Some(self.render_take_performed(index, performed, take, frame, cx))
+                    Some(self.render_take_performed(index, performed, take, frame, turn(index), cx))
                 })
                 .collect(),
             None => Vec::new(),
@@ -1312,24 +1602,18 @@ impl ProjectsScreen {
                 (Some(first), Some(last)) => text[first.text.start..last.text.end].to_owned(),
                 _ => String::new(),
             };
-            let analysis = analyses.get(index);
-            let blocked = analysis.is_some_and(TakeAnalysisView::blocked);
-            let (tone, state) = match take.flag() {
-                None => (Tone::Success, Text::CaptureTakeOk),
-                Some(TakeFlag::TooLong) => (Tone::Warning, Text::CaptureTakeTooLong),
-                Some(TakeFlag::TooShort) => (Tone::Warning, Text::CaptureTakeTooShort),
-            };
-            let (tone, pill) = if blocked {
-                (Tone::Danger, Text::CaptureTakeBlocked)
-            } else if take.flag().is_some() {
-                (tone, Text::CaptureTakeFlagged)
-            } else {
-                (tone, state)
-            };
+            let stand = turn(index).stand;
+            let t = &look(cx).tokens;
+            let muted = theme.muted_foreground;
+            let went_to = self.capture.went_to.as_ref();
+            let flagged = take.flag().map(|flag| match flag {
+                TakeFlag::TooLong => Text::CaptureTakeTooLong,
+                TakeFlag::TooShort => Text::CaptureTakeTooShort,
+            });
             let row =
-                kit::well(cx)
-                    .id(("capture-take", index))
-                    .p_2()
+                v_flex()
+                    .flex_1()
+                    .min_w_0()
                     .gap_1()
                     .child(
                         h_flex()
@@ -1342,31 +1626,28 @@ impl ProjectsScreen {
                                     &[("n", &(index + 1).to_string())],
                                 )),
                             ))
+                            .child(div().min_w_0().text_caption().text_color(muted).child(
+                                SharedString::from(bardo.text_with(
+                                    Text::CaptureTakeSpan,
+                                    &[
+                                        ("start", &clock(take.start)),
+                                        ("end", &clock(take.end)),
+                                        ("length", &bardo.seconds(take.length())),
+                                    ],
+                                )),
+                            ))
                             .child(
-                                div()
-                                    .min_w_0()
-                                    .text_caption()
-                                    .text_color(theme.muted_foreground)
-                                    .child(SharedString::from(bardo.text_with(
-                                        Text::CaptureTakeSpan,
-                                        &[
-                                            ("start", &clock(take.start)),
-                                            ("end", &clock(take.end)),
-                                            ("length", &bardo.seconds(take.length())),
-                                        ],
-                                    ))),
-                            )
-                            .child(kit::chip(tone, tr(bardo, pill), cx)),
+                                kit::chip(stand_tone(stand), tr(bardo, stand.text()), cx)
+                                    .debug_selector(move || format!("take-stand-{index}")),
+                            ),
                     )
                     .child(div().text_body().child(SharedString::from(said)))
-                    .when(take.flag().is_some(), |row| {
-                        row.child(
-                            div()
-                                .text_caption()
-                                .text_color(theme.muted_foreground)
-                                .child(tr(bardo, state)),
-                        )
-                    });
+                    .children(flagged.map(|says| {
+                        div()
+                            .text_caption()
+                            .text_color(muted)
+                            .child(tr(bardo, says))
+                    }));
             let row = match rendered.get_mut(index).and_then(Option::take) {
                 Some((mode, lines)) => {
                     let anchored = |anchor, element: AnyElement| {
@@ -1409,14 +1690,38 @@ impl ProjectsScreen {
                 Some(section) => row.child(section),
                 None => row,
             };
+            let row = kit::well(cx)
+                .id(("capture-take", index))
+                .debug_selector(move || format!("capture-take-{index}"))
+                .relative()
+                .p_2()
+                .when(playing == Some(index), |well| {
+                    well.border_color(t.accent_edge)
+                })
+                .child(
+                    h_flex()
+                        .w_full()
+                        .items_start()
+                        .gap_3()
+                        .child(self.render_take_frame(capture, take, cx))
+                        .child(row),
+                )
+                .children(went_to.and_then(|went_to| went_to.reveal(&index)));
             list = list.child(row);
             if index + 1 < takes.len() {
-                let can = |to| {
-                    !busy
-                        && !self.take_busy(index)
-                        && !self.take_busy(index + 1)
-                        && capture.takes.boundary_target(&source, index, to).is_ok()
+                let held = |to| {
+                    if busy {
+                        Some(Text::CaptureHeldRunning)
+                    } else if self.take_busy(index) || self.take_busy(index + 1) {
+                        Some(Text::PerformedBusy)
+                    } else if capture.takes.boundary_target(&source, index, to).is_err() {
+                        Some(Text::CaptureNoCutPoint)
+                    } else {
+                        None
+                    }
                 };
+                let earlier = held(BoundaryMove::Earlier).map(|why| tr(bardo, why));
+                let later = held(BoundaryMove::Later).map(|why| tr(bardo, why));
                 let cut = kit::buttons()
                     .justify_center()
                     .child(
@@ -1425,12 +1730,11 @@ impl ProjectsScreen {
                             tr(bardo, Text::CaptureCutEarlier),
                             kit::Rank::Quiet,
                         )
-                        .disabled(!can(BoundaryMove::Earlier))
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| {
-                                this.move_cut(index, BoundaryMove::Earlier, window, cx)
-                            },
-                        )),
+                        .disabled(earlier.is_some())
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.move_cut(index, BoundaryMove::Earlier, window, cx)
+                        }))
+                        .tip_if(("capture-cut-earlier", index), earlier),
                     )
                     .child(
                         kit::button(
@@ -1438,12 +1742,11 @@ impl ProjectsScreen {
                             tr(bardo, Text::CaptureCutLater),
                             kit::Rank::Quiet,
                         )
-                        .disabled(!can(BoundaryMove::Later))
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| {
-                                this.move_cut(index, BoundaryMove::Later, window, cx)
-                            },
-                        )),
+                        .disabled(later.is_some())
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.move_cut(index, BoundaryMove::Later, window, cx)
+                        }))
+                        .tip_if(("capture-cut-later", index), later),
                     );
                 list = list.child(cut);
             }
@@ -1457,6 +1760,7 @@ impl ProjectsScreen {
         &self,
         index: usize,
         view: &TakeAnalysisView,
+        turn: Turn,
         cx: &mut Context<Self>,
     ) -> (AnyElement, AnyElement) {
         if index == 0 {
@@ -1489,6 +1793,20 @@ impl ProjectsScreen {
             }),
             cx,
         );
+        let not_taken = model
+            .filter(|model| TakeMode::ALL.iter().any(|&mode| !model.takes(mode)))
+            .map(|model| {
+                bardo
+                    .text_with(
+                        Text::TakeModesNotTaken,
+                        &[("model", &crate::channels::take_model_title(bardo, model))],
+                    )
+                    .into()
+            });
+        let why = match take_busy {
+            true => Some(tr(bardo, Text::PerformedBusy)),
+            false => not_taken,
+        };
         let mode = h_flex()
             .gap_2()
             .flex_wrap()
@@ -1500,8 +1818,14 @@ impl ProjectsScreen {
                     .text_color(muted)
                     .child(tr(bardo, Text::CaptureModeLabel)),
             )
-            .child(modes)
+            .child(modes);
+        let mode = v_flex()
+            .gap_1()
+            .child(mode)
+            .children(why.map(|why| div().text_caption().text_color(muted).child(why)))
             .into_any_element();
+        // One click starts what is missing of both parts.
+        let mut offered = false;
 
         let mut lines = v_flex().gap_1();
         let parts = [
@@ -1592,12 +1916,17 @@ impl ProjectsScreen {
                         .child(SharedString::from(text)),
                 )
                 .when_some(button, |line, label| {
+                    let asked = match std::mem::replace(&mut offered, true) {
+                        true => kit::Rank::Quiet.into(),
+                        false => turn.asked(TakeStand::ToAnalyze),
+                    };
                     line.child(
                         kit::button(
                             ("take-analyze", index * 2 + part as usize),
                             tr(bardo, label),
-                            kit::Rank::Quiet,
+                            asked,
                         )
+                        .debug_selector(move || format!("take-analyze-{index}"))
                         .on_click(cx.listener(
                             move |this, _: &ClickEvent, window, cx| {
                                 this.analyze_take(index, window, cx)
@@ -1627,6 +1956,7 @@ impl ProjectsScreen {
         &self,
         index: usize,
         view: &ControlVideoView,
+        turn: Turn,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let set = (view.mode == TakeMode::Depth).then(|| self.render_take_set(index, view, cx));
@@ -1707,11 +2037,20 @@ impl ProjectsScreen {
                 .child(small(SharedString::from(text)))
                 .when_some(button, |line, label| {
                     line.child(
-                        kit::button(("control-build", index), tr(bardo, label), kit::Rank::Quiet)
-                            .disabled(self.take_busy(index))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.build_control(index, window, cx)
-                            })),
+                        kit::button(
+                            ("control-build", index),
+                            tr(bardo, label),
+                            turn.asked(TakeStand::ToBuild),
+                        )
+                        .disabled(self.take_busy(index))
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.build_control(index, window, cx)
+                        }))
+                        .tip_if(
+                            ("control-build", index),
+                            self.take_busy(index)
+                                .then(|| tr(bardo, Text::PerformedBusy)),
+                        ),
                     )
                 })
                 .when_some(job.filter(|_| running), |line, job| {
@@ -1793,7 +2132,7 @@ impl ProjectsScreen {
                                 Text::ControlPlay
                             },
                         ),
-                        kit::Rank::Secondary,
+                        kit::Rank::Quiet,
                     )
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, window, cx| {
@@ -1813,14 +2152,17 @@ impl ProjectsScreen {
                             kit::button(
                                 ("control-approve", index),
                                 tr(bardo, Text::ControlApprove),
-                                kit::Rank::Secondary,
+                                turn.asked(TakeStand::ToApprove),
                             )
                             .disabled(!view.can_approve())
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.approve_control(index, window, cx)
-                                },
-                            )),
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.approve_control(index, window, cx)
+                            }))
+                            // The notices above say what it is held by.
+                            .tip_if(
+                                ("control-approve", index),
+                                blocked.map(|why| tr(bardo, why)),
+                            ),
                         )
                     }
                 });
@@ -1837,6 +2179,7 @@ impl ProjectsScreen {
         performed: &PerformedView,
         view: &PerformedTakeView,
         frame: Option<Text>,
+        turn: Turn,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         if index == 0 {
@@ -1848,6 +2191,12 @@ impl ProjectsScreen {
         let small = |text: SharedString| div().min_w_0().text_caption().child(text);
         let busy = view.is_busy();
         let blocked = view.block.is_some();
+        // Why what only waits for the take to be free is off.
+        let busy_says = busy.then(|| tr(bardo, Text::PerformedBusy));
+        let prompt_held = (busy_says.clone()).or_else(|| {
+            view.block
+                .map(|block| tr(bardo, Text::PerformedBlocked(block)))
+        });
         // The provider the take model runs on, as the texts name it.
         let provider = view.model.as_ref().map(|model| model.id.provider());
         let provider_name = provider
@@ -1995,20 +2344,23 @@ impl ProjectsScreen {
                         .when(prompt.edited, |row| {
                             row.child(kit::chip(Tone::Info, tr(bardo, Text::TakePromptEdited), cx))
                         })
-                        .child(kit::line_start_if(
-                            !prompt.edited,
-                            kit::button(
-                                ("edit-take-prompt", index),
-                                tr(bardo, Text::EditTakePrompt),
-                                kit::Rank::Quiet,
+                        .child(
+                            kit::line_start_if(
+                                !prompt.edited,
+                                kit::button(
+                                    ("edit-take-prompt", index),
+                                    tr(bardo, Text::EditTakePrompt),
+                                    kit::Rank::Quiet,
+                                )
+                                .disabled(busy)
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, window, cx| {
+                                        this.edit_take_prompt(index, window, cx)
+                                    },
+                                )),
                             )
-                            .disabled(busy)
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.edit_take_prompt(index, window, cx)
-                                },
-                            )),
-                        ))
+                            .tip_if(("edit-take-prompt", index), busy_says.clone()),
+                        )
                         .child(
                             kit::paid(
                                 ("rewrite-take-prompt", index),
@@ -2018,7 +2370,7 @@ impl ProjectsScreen {
                                     .filter(|_| !busy)
                                     .and_then(|estimate| usual_price(bardo, estimate)),
                             )
-                            .disabled(busy || blocked)
+                            .held(prompt_held.clone())
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, window, cx| {
                                     this.performed_step(
@@ -2038,12 +2390,12 @@ impl ProjectsScreen {
                     kit::paid(
                         ("write-take-prompt", index),
                         tr(bardo, Text::WriteTakePrompt),
-                        kit::Rank::Secondary,
+                        turn.asked(TakeStand::ToPrompt),
                         view.price_of(PerformedStep::Prompt)
                             .filter(|_| !busy)
                             .and_then(|estimate| usual_price(bardo, estimate)),
                     )
-                    .disabled(busy || blocked)
+                    .held(prompt_held.clone())
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, window, cx| {
                             this.performed_step(
@@ -2087,7 +2439,7 @@ impl ProjectsScreen {
             kit::button(
                 ("check-take", index),
                 tr(bardo, Text::CheckTakeAgain),
-                kit::Rank::Secondary,
+                turn.asked(TakeStand::ToCheck),
             )
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.check_take_again(index, window, cx)
@@ -2192,7 +2544,7 @@ impl ProjectsScreen {
                         label
                     },
                 ),
-                kit::Rank::Secondary,
+                kit::Rank::Quiet,
             )
         };
         let length = view.length;
@@ -2216,25 +2568,22 @@ impl ProjectsScreen {
             }
             lines
         };
-        let can_make = !busy
-            && !blocked
-            && !view.pending
-            && !performed.needs_test
-            && !view.preflight_holds()
-            && view.prompt.is_some()
-            && self.capture.editing_prompt != Some(index);
+        let editing = self.capture.editing_prompt == Some(index);
+        let make_held = making_held(view, performed.needs_test, editing).map(|why| tr(bardo, why));
         let make = |id: &'static str, label: Text, step: TakeStep, next: bool| {
-            // One per take: none leads the screen. The step that comes
-            // next for the take is framed, another way to it is not.
-            let rank = match next {
-                true => kit::Rank::Secondary,
-                false => kit::Rank::Quiet,
+            // The step that comes next for the take stands out, another way
+            // to it does not.
+            let rank = match (next, step) {
+                (true, TakeStep::Final) => turn.asked(TakeStand::ToFinish),
+                (true, _) => turn.asked(TakeStand::ToDraft),
+                (false, _) => kit::Rank::Quiet.into(),
             };
             let price = view
                 .price_of(PerformedStep::Make(step))
                 .filter(|_| !busy)
                 .and_then(|estimate| usual_price(bardo, estimate));
-            let button = kit::paid((id, index), tr(bardo, label), rank, price).disabled(!can_make);
+            let button =
+                kit::paid((id, index), tr(bardo, label), rank, price).held(make_held.clone());
             button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.performed_step(
                     index,
@@ -2299,13 +2648,12 @@ impl ProjectsScreen {
                                 kit::Rank::Quiet,
                             )
                             .disabled(busy)
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.performed_action(window, cx, |bardo, id| {
-                                        bardo.back_to_take_drafts(id, index)
-                                    });
-                                },
-                            )),
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.performed_action(window, cx, |bardo, id| {
+                                    bardo.back_to_take_drafts(id, index)
+                                });
+                            }))
+                            .tip_if(("back-to-drafts", index), busy_says.clone()),
                         )
                         // Past its deadline, or finished, only a new draft
                         // goes on.
@@ -2329,16 +2677,15 @@ impl ProjectsScreen {
                             kit::button(
                                 ("approve-draft", index),
                                 tr(bardo, Text::ApproveTakeDraft),
-                                kit::Rank::Secondary,
+                                turn.asked(TakeStand::DraftToReview),
                             )
                             .disabled(busy)
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.performed_action(window, cx, |bardo, id| {
-                                        bardo.approve_take_draft(id, index)
-                                    });
-                                },
-                            )),
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.performed_action(window, cx, |bardo, id| {
+                                    bardo.approve_take_draft(id, index)
+                                });
+                            }))
+                            .tip_if(("approve-draft", index), busy_says.clone()),
                         )
                         .child(make(
                             "regenerate-draft",
@@ -2379,6 +2726,7 @@ impl ProjectsScreen {
             ));
         }
         let final_due = view.next == PerformedStep::Make(TakeStep::Final);
+        let mut paid_note = false;
         match &view.final_take {
             Some(made) => {
                 section = section.children(made_lines(made, Some(Text::TakeFinalReady)));
@@ -2400,14 +2748,13 @@ impl ProjectsScreen {
                                 kit::button(
                                     ("use-take", index),
                                     tr(bardo, Text::UsePerformedTake),
-                                    kit::Rank::Secondary,
+                                    turn.asked(TakeStand::ToUse),
                                 )
                                 .disabled(busy)
-                                .on_click(cx.listener(
-                                    move |this, _: &ClickEvent, window, cx| {
-                                        this.use_performed_take(index, window, cx)
-                                    },
-                                )),
+                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                    this.use_performed_take(index, window, cx)
+                                }))
+                                .tip_if(("use-take", index), busy_says.clone()),
                             )
                             .when(final_due, |row| {
                                 row.child(make(
@@ -2418,34 +2765,40 @@ impl ProjectsScreen {
                                 ))
                             }),
                     );
-                if final_due {
-                    section =
-                        section.child(small(tr(bardo, Text::TakeFinalPaidNote)).text_color(muted));
-                }
+                paid_note = final_due;
             }
             None if final_due && view.prompt.is_some() => {
-                section = section
-                    .child(h_flex().child(make(
-                        "make-final",
-                        Text::MakeTakeFinal,
-                        TakeStep::Final,
-                        true,
-                    )))
-                    .child(small(tr(bardo, Text::TakeFinalPaidNote)).text_color(muted));
+                section = section.child(h_flex().child(make(
+                    "make-final",
+                    Text::MakeTakeFinal,
+                    TakeStep::Final,
+                    true,
+                )));
+                paid_note = true;
             }
             None => {}
         }
 
-        section = section.child(h_flex().gap_1().items_start().children(info(
-            "capture-draft-final-info",
-            Text::TakeMakeHint,
-            // What ModelArk and Kling change has its own section.
-            match view.model.as_ref() {
-                Some(model) if model.finishes_draft => guide::refs::CAPTURE_BYTEPLUS,
-                Some(model) if model.id.provider() == Provider::Kling => guide::refs::CAPTURE_KLING,
-                _ => guide::refs::CAPTURE_DRAFT_FINAL,
-            },
-        )));
+        let paid_note =
+            paid_note.then(|| small(tr(bardo, Text::TakeFinalPaidNote)).text_color(muted));
+        section = section.child(
+            h_flex()
+                .gap_1()
+                .items_center()
+                .children(paid_note)
+                .children(info(
+                    "capture-draft-final-info",
+                    Text::TakeMakeHint,
+                    // What ModelArk and Kling change has its own section.
+                    match view.model.as_ref() {
+                        Some(model) if model.finishes_draft => guide::refs::CAPTURE_BYTEPLUS,
+                        Some(model) if model.id.provider() == Provider::Kling => {
+                            guide::refs::CAPTURE_KLING
+                        }
+                        _ => guide::refs::CAPTURE_DRAFT_FINAL,
+                    },
+                )),
+        );
         if let Some((_, step, ask)) =
             self.capture
                 .performed_ask
@@ -2629,21 +2982,23 @@ impl ProjectsScreen {
                             kit::Rank::Secondary,
                         )
                         .disabled(view.is_busy())
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| {
-                                this.performed_action(window, cx, |bardo, id| {
-                                    bardo.send_take_anyway(id, index)
-                                });
-                            },
-                        )),
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.performed_action(window, cx, |bardo, id| {
+                                bardo.send_take_anyway(id, index)
+                            });
+                        }))
+                        .tip_if(
+                            ("send-take-anyway", index),
+                            view.is_busy().then(|| tr(bardo, Text::PerformedBusy)),
+                        ),
                     ),
                 );
         } else if preflight.holds() {
-            section = section.child(kit::chip(
+            section = section.child(h_flex().child(kit::chip(
                 Tone::Warning,
                 tr(bardo, Text::PreflightOverridden),
                 cx,
-            ));
+            )));
         } else if preflight
             .results
             .iter()
@@ -2654,41 +3009,29 @@ impl ProjectsScreen {
         section.into_any_element()
     }
 
-    /// What the video's performed takes cost so far and still need, and
-    /// its cap, which the user may change.
-    fn render_takes_spend(&self, performed: &PerformedView, cx: &Context<Self>) -> AnyElement {
-        self.drawn.capture(|shown| shown.spend = true);
+    /// What there is to say of what the performed takes cost, and their
+    /// cap while it is being changed.
+    fn render_takes_spend(&self, performed: &PerformedView, cx: &Context<Self>) -> Vec<AnyElement> {
         let bardo = self.bardo.read(cx);
         let muted = cx.theme().muted_foreground;
         let spend = &performed.spend;
-        let cap = spend.cap;
-        let mut card = kit::card(cx)
-            .p_3()
-            .gap_1()
-            .child(
-                h_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(kit::section_heading(tr(bardo, Text::TakeSpendTitle))),
-            )
-            .child(div().text_body().child(spend_line(bardo, spend)));
+        let mut said = Vec::new();
         if spend.partial {
-            card = card.child(
+            said.push(
                 div()
                     .text_caption()
                     .text_color(muted)
-                    .child(tr(bardo, Text::TakeSpendPartial)),
+                    .child(tr(bardo, Text::TakeSpendPartial))
+                    .into_any_element(),
             );
         }
-        if spend.projected() > cap {
-            card = card.child(kit::notice(
-                Tone::Warning,
-                tr(bardo, Text::TakeSpendOver),
-                cx,
-            ));
+        if spend.projected() > spend.cap {
+            said.push(
+                kit::notice(Tone::Warning, tr(bardo, Text::TakeSpendOver), cx).into_any_element(),
+            );
         }
         if self.capture.editing_cap {
-            card = card.child(
+            said.push(
                 h_flex()
                     .gap_2()
                     .flex_wrap()
@@ -2728,26 +3071,7 @@ impl ProjectsScreen {
                                 cx.notify();
                             },
                         )),
-                    ),
-            );
-        } else {
-            card = card.child(
-                h_flex()
-                    .gap_2()
-                    .flex_wrap()
-                    .items_center()
-                    .child(kit::line_start(
-                        kit::button(
-                            "edit-take-cap",
-                            tr(bardo, Text::EditTakeCap),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| {
-                                this.edit_take_cap(cap, window, cx)
-                            },
-                        )),
-                    ))
+                    )
                     .when(performed.own_cap, |row| {
                         row.child(
                             kit::button(
@@ -2761,13 +3085,14 @@ impl ProjectsScreen {
                                 },
                             )),
                         )
-                    }),
+                    })
+                    .into_any_element(),
             );
         }
         if let Some((tone, note)) = self.capture.cap_note {
-            card = card.child(kit::notice(tone, tr(bardo, note), cx));
+            said.push(kit::notice(tone, tr(bardo, note), cx).into_any_element());
         }
-        card.into_any_element()
+        said
     }
 
     /// The capture's test take: a few seconds of one take, to approve
@@ -2776,18 +3101,10 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let muted = cx.theme().muted_foreground;
         let small = |text: SharedString| div().min_w_0().text_caption().child(text);
-        let mut card = kit::card(cx).p_3().gap_1().child(
-            h_flex()
-                .gap_1()
-                .items_center()
-                .child(kit::section_heading(tr(bardo, Text::TestTakeTitle)))
-                .child(guide::info(
-                    bardo,
-                    "capture-test-info",
-                    tr(bardo, Text::TestTakeHint),
-                    guide::refs::CAPTURE_TEST,
-                )),
-        );
+        let mut card = kit::well(cx)
+            .p_2()
+            .gap_1()
+            .debug_selector(|| "take-test".into());
         let take = performed.test_take;
         let model = take
             .and_then(|index| performed.takes.get(index))
@@ -2894,15 +3211,19 @@ impl ProjectsScreen {
             }
             _ => {}
         }
-        let can_make = !busy
-            && !performed.test_pending
-            && take.is_some_and(|index| {
-                performed
-                    .takes
-                    .get(index)
-                    .is_some_and(|view| !view.is_busy() && !view.preflight_holds())
-            })
-            && self.capture.editing_prompt.is_none();
+        let tested = take.and_then(|index| performed.takes.get(index));
+        let held = if busy || tested.is_some_and(|view| view.is_busy()) {
+            Some(Text::PerformedBusy)
+        } else if performed.test_pending {
+            Some(Text::PerformedPending)
+        } else if tested.is_some_and(|view| view.preflight_holds()) {
+            Some(Text::PreflightFailedNote)
+        } else if self.capture.editing_prompt.is_some() {
+            Some(Text::TakeHeldEditing)
+        } else {
+            None
+        };
+        let test_busy = busy.then(|| tr(bardo, Text::PerformedBusy));
         let make = |label: SharedString, primary: bool| {
             let index = take.unwrap_or_default();
             let price = performed
@@ -2910,8 +3231,12 @@ impl ProjectsScreen {
                 .as_ref()
                 .filter(|_| !busy)
                 .and_then(|estimate| usual_price(bardo, estimate));
-            let asked = kit::lead_if(primary && can_make, kit::Lead::NextStep);
-            let button = kit::paid("make-take-test", label, asked, price).disabled(!can_make);
+            let asked = match primary {
+                true => kit::lead_if(held.is_none(), kit::Lead::NextStep),
+                false => kit::Rank::Quiet.into(),
+            };
+            let button = kit::paid("make-take-test", label, asked, price)
+                .held(held.map(|why| tr(bardo, why)));
             button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.performed_step(
                     index,
@@ -2930,13 +3255,6 @@ impl ProjectsScreen {
                     Text::TestTakeReady,
                     &[("seconds", &bardo.seconds(test.duration))],
                 ))));
-                if approved {
-                    card = card.child(kit::chip(
-                        Tone::Success,
-                        tr(bardo, Text::TestTakeApproved),
-                        cx,
-                    ));
-                }
                 if let Some(watching) = self.capture.watching.as_ref().filter(|watching| {
                     watching.take == position && watching.step == Some(TakeStep::Test)
                 }) {
@@ -2964,7 +3282,7 @@ impl ProjectsScreen {
                                         Text::PlayTestTake
                                     },
                                 ),
-                                kit::Rank::Secondary,
+                                kit::Rank::Quiet,
                             )
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, window, cx| {
@@ -2980,13 +3298,12 @@ impl ProjectsScreen {
                                     kit::lead_if(!busy, kit::Lead::Decision),
                                 )
                                 .disabled(busy)
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, window, cx| {
-                                        this.performed_action(window, cx, |bardo, id| {
-                                            bardo.approve_take_test(id)
-                                        });
-                                    },
-                                )),
+                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                    this.performed_action(window, cx, |bardo, id| {
+                                        bardo.approve_take_test(id)
+                                    });
+                                }))
+                                .tip_if("approve-take-test", test_busy.clone()),
                             )
                         })
                         .child(
@@ -2996,21 +3313,19 @@ impl ProjectsScreen {
                                 kit::Rank::Quiet,
                             )
                             .disabled(busy)
-                            .on_click(cx.listener(
-                                |this, _: &ClickEvent, window, cx| {
-                                    let discarded =
-                                        this.performed_action(window, cx, |bardo, id| {
-                                            bardo.discard_take_test(id)
-                                        });
-                                    let watching_test =
-                                        this.capture.watching.as_ref().is_some_and(|watching| {
-                                            watching.step == Some(TakeStep::Test)
-                                        });
-                                    if discarded && watching_test {
-                                        this.close_control(usize::MAX, window, cx);
-                                    }
-                                },
-                            )),
+                            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                let discarded = this.performed_action(window, cx, |bardo, id| {
+                                    bardo.discard_take_test(id)
+                                });
+                                let watching_test =
+                                    this.capture.watching.as_ref().is_some_and(|watching| {
+                                        watching.step == Some(TakeStep::Test)
+                                    });
+                                if discarded && watching_test {
+                                    this.close_control(usize::MAX, window, cx);
+                                }
+                            }))
+                            .tip_if("discard-take-test", test_busy.clone()),
                         )
                         .children(again),
                 );
@@ -3036,7 +3351,7 @@ impl ProjectsScreen {
         {
             card = card.child(small(tr(bardo, Text::PreflightFailedNote)).text_color(muted));
         }
-        if performed.needs_test {
+        if performed.needs_test && !performed.test_to_review() {
             card = card.child(small(tr(bardo, Text::TestTakeNeeded)).text_color(muted));
         }
         if let Some((index, step, ask)) = self
@@ -3208,8 +3523,28 @@ impl ProjectsScreen {
             }
         }
         if !any {
-            found = found.child(kit::chip(Tone::Success, tr(bardo, Text::ChecksPassed), cx));
+            // In a row: a column would stretch the chip into a band.
+            let what = div()
+                .min_w_0()
+                .text_caption()
+                .text_color(cx.theme().muted_foreground)
+                .child(tr(bardo, Text::ChecksPassedWhat));
+            found = found.child(
+                h_flex()
+                    .gap_2()
+                    .flex_wrap()
+                    .items_center()
+                    .child(
+                        kit::chip(Tone::Success, tr(bardo, Text::ChecksPassed), cx)
+                            .debug_selector(|| "checks-passed".into()),
+                    )
+                    .child(what),
+            );
         }
         found.into_any_element()
     }
 }
+
+#[cfg(test)]
+#[path = "capture_tests.rs"]
+mod tests;

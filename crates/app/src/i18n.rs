@@ -4509,6 +4509,37 @@ pub enum Text {
     StageVideoGetReady,
     StageVideoRendering,
     StageVideoGone,
+    StageVideoRecording,
+    StageVideoRecordingPreparing,
+    StageVideoRecordingGone,
+    TakeSpendFact,
+    TestShow,
+    TestHide,
+    TestStandWaits,
+    TestStandToMake,
+    TestStandStopped,
+    TestStandToReview,
+    TestStandApproved,
+    TakeStandToAnalyze,
+    TakeStandPreparing,
+    TakeStandToBuild,
+    TakeStandToApprove,
+    TakeStandWaits,
+    TakeStandHeld,
+    TakeStandToPrompt,
+    TakeStandToTest,
+    TakeStandMaking,
+    TakeStandToCheck,
+    TakeStandToDraft,
+    TakeStandDraftToReview,
+    TakeStandToFinish,
+    TakeStandToUse,
+    TakeStandUsed,
+    TakeHeldPrompt,
+    TakeHeldEditing,
+    CaptureHeldRunning,
+    TakeModesNotTaken,
+    ChecksPassedWhat,
     StageVideoOpenEdit,
     RenderLastNone,
     RenderLastFile,
@@ -13421,6 +13452,37 @@ impl Text {
             Text::StageVideoGetReady => "stage_video.get_ready",
             Text::StageVideoRendering => "stage_video.rendering",
             Text::StageVideoGone => "stage_video.gone",
+            Text::StageVideoRecording => "stage_video.recording",
+            Text::StageVideoRecordingPreparing => "stage_video.recording_preparing",
+            Text::StageVideoRecordingGone => "stage_video.recording_gone",
+            Text::TakeSpendFact => "capture.spend.fact",
+            Text::TestShow => "capture.test.show",
+            Text::TestHide => "capture.test.hide",
+            Text::TestStandWaits => "capture.test.stand.waits",
+            Text::TestStandToMake => "capture.test.stand.to_make",
+            Text::TestStandStopped => "capture.test.stand.stopped",
+            Text::TestStandToReview => "capture.test.stand.to_review",
+            Text::TestStandApproved => "capture.test.stand.approved",
+            Text::TakeStandToAnalyze => "capture.stand.to_analyze",
+            Text::TakeStandPreparing => "capture.stand.preparing",
+            Text::TakeStandToBuild => "capture.stand.to_build",
+            Text::TakeStandToApprove => "capture.stand.to_approve",
+            Text::TakeStandWaits => "capture.stand.waits",
+            Text::TakeStandHeld => "capture.stand.held",
+            Text::TakeStandToPrompt => "capture.stand.to_prompt",
+            Text::TakeStandToTest => "capture.stand.to_test",
+            Text::TakeStandMaking => "capture.stand.making",
+            Text::TakeStandToCheck => "capture.stand.to_check",
+            Text::TakeStandToDraft => "capture.stand.to_draft",
+            Text::TakeStandDraftToReview => "capture.stand.draft_to_review",
+            Text::TakeStandToFinish => "capture.stand.to_finish",
+            Text::TakeStandToUse => "capture.stand.to_use",
+            Text::TakeStandUsed => "capture.stand.used",
+            Text::TakeHeldPrompt => "capture.held.prompt",
+            Text::TakeHeldEditing => "capture.held.editing",
+            Text::CaptureHeldRunning => "capture.held.running",
+            Text::TakeModesNotTaken => "capture.modes_not_taken",
+            Text::ChecksPassedWhat => "capture.check.passed_what",
             Text::StageVideoOpenEdit => "stage_video.open_edit",
             Text::RenderLastNone => "render.last.none",
             Text::RenderLastFile => "render.last.file",
@@ -21683,6 +21745,37 @@ mod tests {
         texts.push(Text::StageVideoGetReady);
         texts.push(Text::StageVideoRendering);
         texts.push(Text::StageVideoGone);
+        texts.push(Text::StageVideoRecording);
+        texts.push(Text::StageVideoRecordingPreparing);
+        texts.push(Text::StageVideoRecordingGone);
+        texts.push(Text::TakeSpendFact);
+        texts.push(Text::TestShow);
+        texts.push(Text::TestHide);
+        texts.push(Text::TestStandWaits);
+        texts.push(Text::TestStandToMake);
+        texts.push(Text::TestStandStopped);
+        texts.push(Text::TestStandToReview);
+        texts.push(Text::TestStandApproved);
+        texts.push(Text::TakeStandToAnalyze);
+        texts.push(Text::TakeStandPreparing);
+        texts.push(Text::TakeStandToBuild);
+        texts.push(Text::TakeStandToApprove);
+        texts.push(Text::TakeStandWaits);
+        texts.push(Text::TakeStandHeld);
+        texts.push(Text::TakeStandToPrompt);
+        texts.push(Text::TakeStandToTest);
+        texts.push(Text::TakeStandMaking);
+        texts.push(Text::TakeStandToCheck);
+        texts.push(Text::TakeStandToDraft);
+        texts.push(Text::TakeStandDraftToReview);
+        texts.push(Text::TakeStandToFinish);
+        texts.push(Text::TakeStandToUse);
+        texts.push(Text::TakeStandUsed);
+        texts.push(Text::TakeHeldPrompt);
+        texts.push(Text::TakeHeldEditing);
+        texts.push(Text::CaptureHeldRunning);
+        texts.push(Text::TakeModesNotTaken);
+        texts.push(Text::ChecksPassedWhat);
         texts.push(Text::StageVideoOpenEdit);
         texts.push(Text::RenderLastNone);
         texts.push(Text::RenderLastFile);

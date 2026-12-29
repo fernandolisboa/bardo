@@ -27,6 +27,8 @@ pub enum FilmOf {
     Cut,
     /// A rendered file.
     File,
+    /// The recording a capture's takes are cut from (#972).
+    Recording,
 }
 
 /// What stands in a stage's player.
@@ -46,6 +48,8 @@ pub enum StageVideo {
     Rendering,
     /// The rendered file is not where it was.
     FileGone,
+    /// Nor is the recording.
+    RecordingGone,
 }
 
 /// Something to watch, at rest.
@@ -56,11 +60,11 @@ pub struct Film {
     pub duration: Duration,
     /// Where the cut has a file it cannot show, in order.
     pub offline: Vec<Range<Duration>>,
-    project: VideoProjectId,
-    plan: RenderPlan,
-    size: FrameSize,
+    pub(crate) project: VideoProjectId,
+    pub(crate) plan: RenderPlan,
+    pub(crate) size: FrameSize,
     /// The file it is, for its wave.
-    file: Option<String>,
+    pub(crate) file: Option<String>,
 }
 
 impl Film {
@@ -80,7 +84,7 @@ fn offline(view: &EditorView) -> Vec<Range<Duration>> {
 }
 
 impl Bardo {
-    fn is_rendering(&self) -> bool {
+    pub(crate) fn is_rendering(&self) -> bool {
         self.jobs()
             .iter()
             .any(|job| job.kind() == JobKind::Render && job.state().is_active())

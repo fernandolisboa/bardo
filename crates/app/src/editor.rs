@@ -2718,7 +2718,7 @@ impl Bardo {
         let piece = self.highlight_pieces.highlight_piece(project.id)?;
         let narration = self.narrations.narration(project.id)?;
         let plan = self.scene_plans.scene_plan(project.id)?;
-        let job = self.latest_job_of(JobKind::Proxies, project.id);
+        let job = self.latest_proxies_job(project.id, None);
         let problems = held_back(job.as_ref());
         let depth_job = self.latest_job_of(JobKind::StillDepth, project.id);
         let undepthed = depths_held_back(depth_job.as_ref());
@@ -3606,6 +3606,7 @@ impl Bardo {
         let payload = to_json(&ProxiesPayload {
             project: project.to_string(),
             files,
+            capture: None,
         });
         self.jobs
             .enqueue(Job::new(self.profile.id, JobKind::Proxies, payload))?;
@@ -4145,7 +4146,13 @@ pub(crate) mod testing {
 
         fn write_bytes(&self, destination: &Path, bytes: &[u8]) {
             self.built.lock().unwrap().push(destination.to_owned());
-            let Some(files) = &self.files else { return };
+            let Some(files) = &self.files else {
+                // The test keeps its projects on the disk.
+                if destination.parent().is_some_and(Path::is_dir) {
+                    std::fs::write(destination, bytes).unwrap();
+                }
+                return;
+            };
             let mut parts = destination.iter().rev();
             let name = parts.next().unwrap().to_string_lossy().into_owned();
             let project: VideoProjectId =
