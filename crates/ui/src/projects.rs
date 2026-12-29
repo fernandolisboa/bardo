@@ -2703,7 +2703,7 @@ impl ProjectsScreen {
                 None
             }
             Err(ScriptError::OverBudget(estimate)) => {
-                self.script_ask = Some(estimate);
+                self.ask_script_cost(estimate);
                 None
             }
             Err(error) => Some(error.message()),
@@ -2711,6 +2711,12 @@ impl ProjectsScreen {
         self.notice = None;
         self.load(window, cx);
         cx.notify();
+    }
+
+    /// Asks about the cost of writing the script, where it is seen.
+    fn ask_script_cost(&mut self, estimate: SpendEstimate) {
+        self.script_ask = Some(estimate);
+        self.page.to_ask.set(true);
     }
 
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -2727,6 +2733,7 @@ impl ProjectsScreen {
                 // typed on one line may take several (#903).
                 self.loaded = Some(script.text().as_str().to_owned());
                 self.edits_start_here();
+                self.page.forget_discarded();
                 self.line_script_again(window, cx);
             }
             Err(error) => {
@@ -2741,11 +2748,14 @@ impl ProjectsScreen {
     }
 
     fn revert(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.drop_script_edits();
+        self.drop_script_edits(cx);
         self.field_error = None;
         self.notice = None;
         self.load(window, cx);
         self.keep_unsaved(cx);
+        // The button is gone with the edits: the keyboard goes to the text,
+        // where undo brings them back.
+        self.editor.update(cx, |sheet, cx| sheet.focus(window, cx));
         cx.notify();
     }
 
@@ -2762,6 +2772,8 @@ impl ProjectsScreen {
         self.error = result.err().map(|error| error.message());
         self.notice = None;
         self.prompt_shown = None;
+        // It was about the cost of changing the script as it was.
+        self.script_ask = None;
         self.load(window, cx);
         cx.notify();
     }

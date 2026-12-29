@@ -249,6 +249,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   edições no prompt de música. Se o roteiro for trocado nesse meio-tempo, a
   página avisa e mostra os dois. Escrever o prompt de música de novo e
   **Gerar música** esperam você salvar ou descartar as edições dele.
+- **Ctrl+Z traz de volta as edições do roteiro que você descartou** (#955):
+  **Descartar alterações** as apagava de vez. O teclado fica no texto logo
+  depois, então desfazer funciona na hora, até você abrir outro vídeo.
+- **A pergunta de custo não sobra mais depois que o roteiro muda** (#955):
+  com uma nota em **O que deve mudar**, editar o roteiro deixava o botão
+  de continuar na tela, e ele não fazia nada. Agora a pergunta fecha quando
+  você edita, e a linha embaixo da nota pede para salvar antes. Numa janela
+  estreita ela também aparece na tela quando abre, em vez de ficar escondida
+  acima do roteiro.
+- **A página acompanha o cursor** (#955): com uma nova versão esperando
+  acima do roteiro, o que você digitava no fim ficava abaixo da borda da
+  janela.
 - **Um Short e um vídeo longo são escritos de jeitos diferentes** (#852):
   o roteiro de um Short abre já dentro da história, tem uma ideia só, uma
   virada, e para na frase que fecha. O de um vídeo longo faz uma promessa,
