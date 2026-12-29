@@ -26,7 +26,7 @@ On [Research](bardo:go/research), pick the channel and enter a few seed niches o
 <a id="theme"></a>
 ## 4. Pick a video idea
 
-On [Themes](bardo:go/themes), ask for ideas for a niche. Claude suggests titles and angles, and the decision engine ranks them by fit with the channel, trend and competition, plus how your past videos did once you have some. Edit an idea, discard it, or approve it: **approving starts a video project**.
+On [Themes](bardo:go/themes), ask for ideas for a niche. Claude suggests titles and angles, and the decision engine ranks them by fit with the channel, trend and competition, plus how your past videos did once you have some. Edit an idea, discard it, or approve it: **approving starts a video project**, and **Open video** takes you to it.
 
 <a id="project"></a>
 ## 5. Produce it, stage by stage

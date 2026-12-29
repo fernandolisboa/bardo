@@ -1,6 +1,6 @@
 //! What the panel says once an idea of one's own is added (issue #940).
 
-use bardo_app::bardo_domain::{ScenesForm, UiLanguage, UiStyle};
+use bardo_app::bardo_domain::{ScenesForm, ThemeId, UiLanguage, UiStyle};
 use gpui_kit::{AppContext as _, TestAppContext, size};
 
 use super::ThemesScreen;
@@ -20,7 +20,7 @@ fn the_added_idea_is_said_whole_in_the_panel(cx: &mut TestAppContext) {
     let bardo = cx.new(|_| bardo);
     let (screen, cx) = cx.add_window_view(|window, cx| ThemesScreen::new(bardo, window, cx));
     screen.update(cx, |screen, cx| {
-        screen.own_saved = true;
+        screen.own_saved = Some(ThemeId::new());
         cx.notify();
     });
     for style in UiStyle::ALL {
