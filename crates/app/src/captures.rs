@@ -1153,7 +1153,7 @@ impl CaptureHandler {
         }
         if let Some(previous) = previous_capture.filter(|p| p.id != capture.id) {
             if previous.video_file != capture.video_file {
-                let _ = self.files.remove(project, &previous.video_file);
+                crate::proxies::remove_media(self.files.as_ref(), project, &previous.video_file);
             }
             crate::take_analysis::remove_analysis_files(self.files.as_ref(), &previous);
             crate::control_videos::remove_control_files(
@@ -1216,7 +1216,7 @@ pub(crate) fn forget_capture(
     // Its files in the user's bucket go at the next cleanup.
     staging.release_staged_for(capture.id, std::time::SystemTime::now())?;
     // One that will not go (open in a player) is left behind.
-    let _ = files.remove(project, &capture.video_file);
+    crate::proxies::remove_media(files, project, &capture.video_file);
     crate::take_analysis::remove_analysis_files(files, &capture);
     crate::control_videos::remove_control_files(files, &capture, &controls);
     crate::performed_takes::remove_take_files(files, &capture, &results);
@@ -1509,7 +1509,15 @@ impl Bardo {
         let controls = self.captures.control_videos(capture.project)?;
         let results = self.captures.take_results(capture.project)?;
         self.captures.delete_capture(capture.project)?;
-        let _ = self.files.remove(capture.project, &capture.video_file);
+        // Reading it for the player: it stops, and takes along what would
+        // not go meanwhile.
+        if let Some(job) = self
+            .recording_job(&capture)
+            .filter(|job| job.state().is_active())
+        {
+            let _ = self.cancel_job(job.id());
+        }
+        crate::proxies::remove_media(self.files.as_ref(), capture.project, &capture.video_file);
         crate::take_analysis::remove_analysis_files(self.files.as_ref(), &capture);
         crate::control_videos::remove_control_files(self.files.as_ref(), &capture, &controls);
         crate::performed_takes::remove_take_files(self.files.as_ref(), &capture, &results);
