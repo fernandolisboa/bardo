@@ -68,6 +68,20 @@ pub fn repositories() -> Repositories {
     )
 }
 
+/// Repositories whose database stays in `folder` for the next ones over it,
+/// and whose keys do not: what a restored database finds elsewhere.
+pub fn repositories_in(folder: &std::path::Path) -> Repositories {
+    let database = folder.join("bardo.db");
+    at(
+        Database::open(&database).unwrap(),
+        DataPaths {
+            database,
+            projects: folder.join("projects"),
+            local: folder.to_owned(),
+        },
+    )
+}
+
 /// `database`'s repositories, with everything they write in `paths`.
 fn at(database: Database, paths: DataPaths) -> Repositories {
     let repositories = Repositories::local(

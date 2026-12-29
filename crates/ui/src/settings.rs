@@ -1816,20 +1816,20 @@ impl SettingsScreen {
                     steps.into_any_element()
                 }
             }));
+        let unread = (status.state == KeyState::Unreadable)
+            .then(|| kit::field_error(tr(bardo, Text::KeyUnreadable), cx));
         let control = v_flex()
             .min_w_0()
             .gap_2()
             .children(consent)
             .children(byteplus)
             .child(actions)
+            .children(unread)
             .children(check);
 
-        let unread = (status.state == KeyState::Unreadable)
-            .then(|| kit::field_error(tr(bardo, Text::KeyUnreadable), cx));
         let mut field = FormField::new(tr(bardo, Text::ProviderName(provider)), control)
             .info(state)
             .failed(row.error.map(|error| tr(bardo, error)))
-            .after(unread)
             .hint(FieldHint::always(tr(
                 bardo,
                 Text::ProviderPurpose(provider),

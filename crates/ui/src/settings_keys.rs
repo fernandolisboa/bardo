@@ -214,7 +214,8 @@ impl SettingsScreen {
             KeyState::NotSet => Text::KeyRowAdd,
             _ => Text::KeyRowChange,
         };
-        let tells = !matches!(status.state, KeyState::NotSet);
+        // The last letters of a saved key; the others say it all in a word.
+        let tells = matches!(status.state, KeyState::Saved { .. });
         Row {
             provider: status.provider,
             state,
@@ -349,7 +350,12 @@ impl SettingsScreen {
                 .gap_2()
                 .pt_1()
                 .pb_2()
-                .children(whole.map(|whole| h_flex().min_w_0().child(whole)))
+                .children(whole.map(|whole| {
+                    h_flex()
+                        .debug_selector(|| "key-row-whole".into())
+                        .min_w_0()
+                        .child(whole)
+                }))
                 .child(kit::form_field(
                     field,
                     (provider as usize, 0),

@@ -661,20 +661,25 @@ impl ProjectKeysPanel {
                     )),
                 )
             });
+        // Right under the key: the budget has a row of its own below.
+        let unread = (status.key.state == KeyState::Unreadable)
+            .then(|| kit::field_error(tr(bardo, Text::KeyUnreadable), cx));
         let control = v_flex()
             .min_w_0()
             .gap_2()
             .children(consent)
             .children(byteplus)
             .child(actions)
+            .children(unread)
             .children(check)
-            .children(budget);
-        let unread = (status.key.state == KeyState::Unreadable)
-            .then(|| kit::field_error(tr(bardo, Text::KeyUnreadable), cx));
+            .children(budget.map(|budget| {
+                div()
+                    .debug_selector(move || format!("project-budget-{}", provider.code()))
+                    .child(budget)
+            }));
         let mut field = FormField::new(tr(bardo, Text::ProviderName(provider)), control)
             .info(state)
             .failed(row.error.map(|error| tr(bardo, error)))
-            .after(unread)
             .hint(FieldHint::always(tr(
                 bardo,
                 Text::ProviderPurpose(provider),

@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use bardo_app::bardo_domain::{
-    ApiKey, ExcerptLimit, Network, ProfileId, ProjectId, Provider, SecretStore, SecretStoreError,
-    SidebarMode, TourId, UiStyle, VideoFormat,
+    ApiKey, ExcerptLimit, Network, ProfileId, ProjectDraft, ProjectId, Provider, SecretStore,
+    SecretStoreError, SidebarMode, TourId, UiStyle, VideoFormat,
 };
 use bardo_app::{Bardo, Destination, SettingsHit, SettingsTab, Text};
 use gpui_kit::component::Root;
@@ -443,6 +443,39 @@ fn a_key_that_cannot_be_read_says_so_under_its_field(cx: &mut TestAppContext) {
     cx.run_until_parked();
     let error = cx.debug_bounds("field-error").expect("the error");
     assert!(error.right() <= kit::fixed(640.), "{error:?}");
+    // The row's own mark is the only one.
+    assert!(cx.debug_bounds("key-row-whole").is_none());
+}
+
+/// A project's key has its budget under it: the error stands between.
+#[gpui_kit::test]
+fn a_projects_key_that_cannot_be_read_says_so_over_its_budget(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let provider = Provider::Claude;
+    let project = {
+        let mut bardo = headless::over(headless::repositories_in(folder.path()));
+        let draft = ProjectDraft {
+            name: "Deep sea".into(),
+            ..ProjectDraft::default()
+        };
+        let project = bardo.create_project(draft).unwrap().id;
+        let key = "stand-in-key-0123456789";
+        bardo.save_project_key(project, provider, key).unwrap();
+        bardo.set_project_budget(project, provider, "8").unwrap();
+        project
+    };
+    let bardo = headless::over(headless::repositories_in(folder.path()));
+    let mut keys = bardo.project_keys(project).into_iter();
+    let status = keys.find(|key| key.key.provider == provider).unwrap();
+    assert_eq!(status.key.state, bardo_app::KeyState::Unreadable);
+    let (screen, _, cx) = screen_over(bardo, cx);
+    window(1260., cx);
+    screen.update(cx, |screen, cx| screen.show_tab(SettingsTab::Project, cx));
+    cx.run_until_parked();
+    let error = cx.debug_bounds("field-error").expect("the error");
+    let budget = format!("project-budget-{}", provider.code());
+    let budget = cx.debug_bounds(budget.leak()).expect("the budget");
+    assert!(error.bottom() <= budget.top(), "{error:?} {budget:?}");
 }
 
 #[gpui_kit::test]
