@@ -135,9 +135,52 @@ impl<K: PartialEq> Leads<K> {
     }
 }
 
+/// What leads the bar over a dossier's entries (#969).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntriesLead {
+    /// *Confirm all waiting*: nothing reads an entry that waits.
+    ConfirmAll,
+    /// *Add an entry*.
+    Add,
+}
+
+impl EntriesLead {
+    /// With `waiting` entries to confirm, those come first; when none of
+    /// them is `ready` to be confirmed with the others (a number or a
+    /// serious note to look at), each is decided on its row and nothing
+    /// leads here. With the form of an entry open, its *Save* leads; a
+    /// `full` dossier takes no other entry.
+    pub fn of(waiting: usize, ready: usize, form_open: bool, full: bool) -> Option<Self> {
+        if form_open {
+            None
+        } else if waiting > 0 {
+            (ready > 0).then_some(Self::ConfirmAll)
+        } else {
+            (!full).then_some(Self::Add)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_waits_leads_a_dossiers_entries() {
+        assert_eq!(
+            EntriesLead::of(2, 1, false, false),
+            Some(EntriesLead::ConfirmAll)
+        );
+        assert_eq!(
+            EntriesLead::of(1, 1, false, true),
+            Some(EntriesLead::ConfirmAll)
+        );
+        assert_eq!(EntriesLead::of(2, 0, false, false), None);
+        assert_eq!(EntriesLead::of(0, 0, false, false), Some(EntriesLead::Add));
+        assert_eq!(EntriesLead::of(0, 0, false, true), None);
+        assert_eq!(EntriesLead::of(2, 2, true, false), None);
+        assert_eq!(EntriesLead::of(0, 0, true, false), None);
+    }
 
     /// Draws `frame` (the buttons that ask, in drawing order) and gives
     /// each one's rank.

@@ -362,6 +362,23 @@ pub struct DossierReview {
     pub held: Option<ReviewHeld>,
 }
 
+impl DossierReview {
+    /// How many notes are open, and how many of those are serious. A
+    /// contradiction stands on both of its entries and is one note.
+    pub fn open_notes(&self) -> (usize, usize) {
+        let mut open = HashSet::new();
+        let mut serious = 0;
+        for note in self.said.values().flat_map(|said| &said.open) {
+            if open.insert((note.kept_with, note.reviewed_at, note.index))
+                && note.weight == FindingWeight::Serious
+            {
+                serious += 1;
+            }
+        }
+        (open.len(), serious)
+    }
+}
+
 /// What asking for a review now would read.
 struct ToRead<'a> {
     dossier: &'a Dossier,
