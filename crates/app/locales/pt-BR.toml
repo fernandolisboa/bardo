@@ -7447,6 +7447,8 @@ use_archived = "{title} (arquivado)"
 copy_suffix = "cópia"
 
 [world.pictures]
+show_all = "Mostrar todas ({n})"
+show_fewer = "Mostrar menos"
 title = "Imagens de referência"
 hint = "Uma imagem de referência por visual, desenhada antes da primeira cena que precisa dela ou aqui, sob demanda. Todo vídeo nesse visual a reaproveita, sem nova chamada paga."
 save_first = "Crie o item antes para desenhar as imagens dele."
@@ -7647,9 +7649,9 @@ hint = "Guarda esta pessoa, com o retrato, como um personagem que outros vídeos
 from_world = "Do mundo"
 
 [character.error]
-name_required = "Dê um nome ao personagem."
+name_required = "Dê um nome."
 name_too_long = "Use no máximo 60 caracteres."
-appearance_required = "Descreva a aparência do personagem."
+appearance_required = "Descreva a aparência."
 appearance_too_long = "Use no máximo 1.500 caracteres."
 notes_too_long = "Use no máximo 1.000 caracteres."
 

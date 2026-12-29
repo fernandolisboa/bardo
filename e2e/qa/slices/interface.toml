@@ -563,7 +563,7 @@ issues = [971]
 
 [[check]]
 id = "Q971.01"
-text = "In **World**, a saved character with a kept portrait: the title over the form is its name and follows the name as it is typed; at 1260 x 780 the portrait is whole in sight before the fields, at 1920 it is beside them, and at 640 nothing passes the column. **Sharing** is the last part. **New character** says so until it is created; then its reference pictures come first. In the three interface styles, in Paper, Graphite and high contrast dark, in both languages."
+text = "In **World**, a saved character with a kept portrait: the title over the form is its name and follows the name as it is typed; at 1260 x 780 the portrait is whole in sight before the fields, at 1920 it is beside them, and at 640 nothing passes the column. **Sharing** is the last part. **New character** says so until it is created; then its reference pictures come first. With more looks than a line holds, one line shows with **Show all**, and a picture that waits for review always shows. After **Save and drop them** the form is at its top. In the three interface styles, in Paper, Graphite and high contrast dark, in both languages."
 place = "World"
 route = "journey"
 ticket = 533

@@ -912,7 +912,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   character* and the like over the form. They now say the record's name,
   and it changes as you type it. In World, the reference pictures come
   first and are larger, so a character opens on its portrait: over the name
-  and the appearance, or beside them in a wide window. Sharing goes to the
+  and the appearance, with **Show all** past the first line, or beside them
+  in a wide window. Sharing goes to the
   end, and the name has under it how many videos use the item. A narrator with
   a look and a product with a photo show it beside their name.
 

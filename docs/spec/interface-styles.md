@@ -188,7 +188,7 @@ Miniatures are small copies made off the interface thread and kept in a cache fo
 
 Fields come in named groups, two columns when the width allows. An item's actions (import from another project, open an item file, export, make global) live in the item's own *more* menu, not above the form.
 
-A record's title is its name, as typed; "New character" and the like only for one not made yet (#971, `FormHeading::of_record`). A record with a picture opens on it: a narrator's look or a product's photo is part of the heading (`kit::head_picture`, 160 px, beside the name and under it where the column is narrow), and an item of World has its reference pictures before its fields (`Inspector::leads`: over the groups in one column, at the top of the second one where there are two). Under the name, one line of facts says what it is or where it is used.
+A record's title is its name, as typed; "New character" and the like only for one not made yet (#971, `FormHeading::of_record`). A record with a picture opens on it: a narrator's look or a product's photo is part of the heading (`kit::head_picture`, 160 px, beside the name and under it where the column is narrow), and an item of World has its reference pictures before its fields (`Inspector::leads`: over the groups in one column, at the top of the second one where there are two). Over the groups they take one line, with the ones that wait for review, and *Show all* opens the rest, so the fields stay near. Under the name, one line of facts says what it is or where it is used.
 
 ### Command palette
 

@@ -221,6 +221,15 @@ impl Fit {
         }
     }
 
+    /// The room of a record in one column beside a list of cards, in px at
+    /// 100%; `None` where it has two columns.
+    pub(super) fn record_beside_cards(self) -> Option<f32> {
+        match self.record_columns(self.list_of(ListRoom::Cards)) {
+            Some(_) => None,
+            None => Some(self.record()),
+        }
+    }
+
     /// The room a record's form has beside its list, in px at 100%: the
     /// screen less the list and the ground around it, no wider than a
     /// page, less the record's padding on each side.

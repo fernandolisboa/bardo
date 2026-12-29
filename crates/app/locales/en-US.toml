@@ -7448,6 +7448,8 @@ use_archived = "{title} (archived)"
 copy_suffix = "copy"
 
 [world.pictures]
+show_all = "Show all ({n})"
+show_fewer = "Show fewer"
 title = "Reference pictures"
 hint = "One reference picture per look, drawn before the first scene that needs it or here on demand. Every video in that look reuses it, with no new paid call."
 save_first = "Create it first to draw its pictures."
@@ -7648,9 +7650,9 @@ hint = "Keeps this person, with the portrait, as a character other videos can pi
 from_world = "From the world"
 
 [character.error]
-name_required = "Give the character a name."
+name_required = "Give it a name."
 name_too_long = "Use at most 60 characters."
-appearance_required = "Describe how the character looks."
+appearance_required = "Describe how it looks."
 appearance_too_long = "Use at most 1,500 characters."
 notes_too_long = "Use at most 1,000 characters."
 

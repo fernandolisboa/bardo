@@ -952,7 +952,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   diziam *Editar personagem* e parecidos sobre o formulário. Agora dizem o
   nome do registro, que muda enquanto você digita. Em Mundo, as imagens de
   referência vêm primeiro e maiores, então um personagem abre pelo retrato:
-  acima do nome e da aparência, ou ao lado deles numa janela larga. O
+  acima do nome e da aparência, com **Mostrar todas** depois da primeira
+  linha, ou ao lado deles numa janela larga. O
   compartilhamento vai para o fim, e o nome tem embaixo quantos
   vídeos usam o item. Um narrador com aparência e um produto com foto mostram
   a imagem ao lado do nome.

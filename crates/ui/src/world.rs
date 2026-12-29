@@ -67,6 +67,22 @@ fn picture_frame(kind: WorldKind) -> (f32, f32) {
     }
 }
 
+/// Which pictures show before *Show all*, from whether each is kept: as many
+/// kept ones as a line holds, and every one that waits for review.
+fn first_line(kept: impl IntoIterator<Item = bool>, line: usize) -> Vec<bool> {
+    let mut left = line;
+    kept.into_iter()
+        .map(|kept| {
+            if !kept {
+                return true;
+            }
+            let shows = left > 0;
+            left = left.saturating_sub(1);
+            shows
+        })
+        .collect()
+}
+
 /// How often a drawing in progress is checked.
 const POLL_EVERY: Duration = Duration::from_millis(250);
 
@@ -245,6 +261,9 @@ pub struct WorldScreen {
     ask: Option<SpendEstimate>,
     picture_notice: Option<PictureNotice>,
     confirm_remove: Option<ReferencePictureId>,
+    /// Every picture shows, past the first line of them, where they stand
+    /// over the form.
+    all_pictures: bool,
     /// The edited character's pose sheets, below its pictures.
     poses: Entity<PoseSheetPanel>,
     /// The characters an object may belong to, as the picker lists them.
@@ -372,6 +391,7 @@ impl WorldScreen {
             ask: None,
             picture_notice: None,
             confirm_remove: None,
+            all_pictures: false,
             poses,
             owners: Vec::new(),
             belongs,
@@ -780,6 +800,7 @@ impl WorldScreen {
         self.picture_notice = None;
         self.confirm_remove = None;
         self.importing = None;
+        self.all_pictures = false;
     }
 
     /// The form of a new item, its name ready to type: what the header's
@@ -922,8 +943,9 @@ impl WorldScreen {
         };
         let saved = match result {
             Ok(saved) => {
-                if self.editing.is_none() {
-                    // Its pictures, the next step, open over the form.
+                if self.editing.is_none() || confirmed {
+                    // Its pictures, the next step, are over the form: a
+                    // new item's, or the ones a new appearance dropped.
                     self.form_scroll.set_offset(Default::default());
                 }
                 self.editing = Some(saved.id);
@@ -1034,7 +1056,11 @@ impl WorldScreen {
             return;
         };
         match self.bardo.read(cx).keep_world_picture(id, picture) {
-            Ok(()) => self.picture_notice = Some(PictureNotice::Kept),
+            Ok(()) => {
+                self.picture_notice = Some(PictureNotice::Kept);
+                // It stays in sight, now that it no longer waits.
+                self.all_pictures = true;
+            }
             Err(error) => self.picture_failed(&error),
         }
         self.reload_list(cx);
@@ -1096,6 +1122,7 @@ impl WorldScreen {
                         Ok(_) => {
                             this.importing = None;
                             this.picture_notice = Some(PictureNotice::Imported);
+                            this.all_pictures = true;
                         }
                         Err(error) => this.picture_failed(&error),
                     }
@@ -1480,15 +1507,66 @@ impl WorldScreen {
         Some(kit::notice(tone, tr(bardo, text), cx).into_any_element())
     }
 
+    /// How many pictures share a line where they stand over the form;
+    /// `None` where they stand beside it and push nothing down.
+    fn pictures_in_line(&self, cx: &App) -> Option<usize> {
+        // The card's padding on both sides, and its border.
+        let room = kit::scaled_px(layout::record_beside_cards(cx)? - 32.) - kit::fixed(2.);
+        let gap = kit::scaled_px(16.);
+        let (width, _) = picture_frame(self.kind);
+        let line = ((room + gap) / (kit::fixed(width) + gap)).floor();
+        Some((line as usize).max(1))
+    }
+
+    /// Shows the pictures past the first line, or puts them away again;
+    /// `None` with none past it.
+    fn render_more_pictures(&self, shows: &[bool], cx: &mut Context<Self>) -> Option<AnyElement> {
+        if shows.iter().all(|shows| *shows) {
+            return None;
+        }
+        let bardo = self.bardo.read(cx);
+        let label = match self.all_pictures {
+            true => tr(bardo, Text::WorldPicturesShowFewer),
+            false => bardo
+                .text_with(
+                    Text::WorldPicturesShowAll,
+                    &[("n", &shows.len().to_string())],
+                )
+                .into(),
+        };
+        let button = kit::button("world-pictures-all", label, kit::Rank::Quiet).on_click(
+            cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.all_pictures = !this.all_pictures;
+                if !this.all_pictures {
+                    // The button was under them all: back to where they are.
+                    this.form_scroll.set_offset(Default::default());
+                }
+                cx.notify();
+            }),
+        );
+        Some(
+            h_flex()
+                .child(kit::line_start(button).debug_selector(|| "world-pictures-all".into()))
+                .into_any_element(),
+        )
+    }
+
     fn render_pictures(&self, cx: &mut Context<Self>) -> AnyElement {
         let card = self.editing_card().cloned();
         let body: AnyElement = match &card {
             None => Self::muted(tr(self.bardo.read(cx), Text::WorldPicturesSaveFirst), cx),
             Some(card) => {
+                let kept = card.pictures.iter().map(|view| view.picture.kept);
+                let shows = match self.pictures_in_line(cx) {
+                    Some(line) => first_line(kept, line),
+                    None => vec![true; card.pictures.len()],
+                };
+                let more = self.render_more_pictures(&shows, cx);
                 let tiles: Vec<AnyElement> = card
                     .pictures
                     .iter()
                     .enumerate()
+                    .filter(|(ix, _)| self.all_pictures || shows[*ix])
                     .map(|(ix, view)| self.render_picture(ix, view, cx))
                     .collect();
                 let draw = self.render_draw(card, cx);
@@ -1508,6 +1586,7 @@ impl WorldScreen {
                             col.child(h_flex().flex_wrap().items_start().gap_4().children(tiles))
                         }
                     })
+                    .children(more)
                     .child(draw)
                     .children(notice)
                     .into_any_element()
