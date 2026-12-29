@@ -142,6 +142,35 @@ fn a_clip_has_the_scenes_length_and_every_frame() {
     );
 }
 
+/// Issue #967: a scene's miniature is its clip's last frame, asked for half
+/// a frame early (`Scene::standing_frame`), also where a frame's time does
+/// not round to a whole millisecond.
+#[test]
+fn the_last_frame_of_a_clip_can_be_read() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("last");
+    let clip = dir.join("last.mp4");
+    let size = (320, 240);
+    for frames in [29_u64, 30, 31] {
+        let mut sink = ffmpeg
+            .composed_writer(&clip, size, encoder(&ffmpeg))
+            .unwrap();
+        for frame in 0..frames {
+            let level = if frame + 1 == frames { 230 } else { 20 };
+            sink.write(&[level, level, level, 255].repeat(320 * 240))
+                .unwrap();
+        }
+        sink.finish().unwrap();
+        let at = bardo_domain::frame_time(frames - 1) - bardo_domain::frame_time(1) / 2;
+        let still = dir.join("last.jpg");
+        ffmpeg
+            .board_still(&clip, at, 360, &still, 1_000_000)
+            .unwrap();
+        let read = image::open(&still).unwrap().to_rgb8();
+        assert!(read.get_pixel(160, 120).0[0] > 200, "{frames} frames");
+    }
+}
+
 #[test]
 fn cancelling_closes_the_pipe_and_leaves_no_file() {
     let ffmpeg = ffmpeg();

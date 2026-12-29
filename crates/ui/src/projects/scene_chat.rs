@@ -29,11 +29,11 @@ use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     Anchor, AnyElement, App, Bounds, ClickEvent, DragMoveEvent, Edges, Entity, MouseButton,
-    MouseDownEvent, ObjectFit, Pixels, Point, SharedString, Window, anchored, canvas, div, img,
-    point, relative,
+    MouseDownEvent, Pixels, Point, SharedString, Window, anchored, canvas, div, point, relative,
 };
 
 use super::ProjectsScreen;
+use super::scenes::{framed, picture_fit};
 use super::unsaved::scene_stage;
 use crate::appearance::look;
 use crate::guide;
@@ -582,12 +582,8 @@ impl ProjectsScreen {
     fn chat_picture(&self, index: usize, cx: &App) -> Vec<AnyElement> {
         let bardo = self.bardo.read(cx);
         let tokens = &look(cx).tokens;
-        let Some((view, scene)) = self.scenes.as_ref().and_then(|view| {
-            view.plan
-                .as_ref()
-                .and_then(|plan| plan.scenes().get(index))
-                .map(|scene| (view, scene))
-        }) else {
+        let plan = self.scenes.as_ref().and_then(|view| view.plan.as_ref());
+        let Some(scene) = plan.and_then(|plan| plan.scenes().get(index)) else {
             return Vec::new();
         };
         let frame = div()
@@ -597,9 +593,8 @@ impl ProjectsScreen {
             .overflow_hidden()
             .bg(tokens.sunken)
             .children(
-                bardo
-                    .scene_picture_path(view.project.id, scene)
-                    .map(|path| img(path).size_full().object_fit(ObjectFit::Cover)),
+                self.standing_picture(scene, cx)
+                    .map(|path| framed(path, picture_fit(scene), false)),
             );
         let label = bardo.text_with(
             Text::SceneLabel,

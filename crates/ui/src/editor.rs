@@ -43,23 +43,25 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BinRecording, ClipDepth, ClipMedia, ClipProblem, ClipShows, ClipView, Control,
-    EditAction, Editor, EditorView, SceneWaits, Side, Stage, Text, TourAnchor, VideoFrame,
-    caption_look, highlight_colour,
+    EditAction, Editor, EditorView, Pictured, SceneWaits, Side, Stage, Text, TourAnchor,
+    VideoFrame, caption_look, highlight_colour,
 };
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Bounds, ClickEvent, Entity, EventEmitter, FocusHandle, Focusable as _, Hsla,
-    ImageSource, KeyDownEvent, ObjectFit, PathPromptOptions, Pixels, RenderImage, ScrollHandle,
-    SharedString, Subscription, Task, Window, div, img, px, rgb,
+    ImageSource, Img, KeyDownEvent, ObjectFit, PathPromptOptions, Pixels, RenderImage,
+    ScrollHandle, SharedString, Subscription, Task, Window, div, img, px, rgb,
 };
 
 use crate::appearance::{self, EditorColor};
 use crate::guide;
 use crate::icons::Lucide;
 use crate::kit::{self, Scrolls as _};
+use crate::miniatures::MiniatureLoader;
 use crate::narrated::place_name;
+use crate::projects::design_line;
 use crate::shell::tr;
 use crate::tour::Anchored as _;
 
@@ -198,6 +200,8 @@ pub struct EditorScreen {
     touches: touches::TouchesForm,
     /// The footage map, while it is open (#477).
     map: Option<footage_map::FootageMapView>,
+    /// The frames that stand for the scenes that are only a clip.
+    scene_frames: MiniatureLoader,
     /// Pictures no longer shown, to free with the next drawing.
     stale_frames: Vec<Arc<RenderImage>>,
     _poll: Task<()>,
@@ -283,10 +287,12 @@ impl EditorScreen {
             bridge_note,
             touches,
             map: None,
+            scene_frames: MiniatureLoader::default(),
             stale_frames: Vec::new(),
             _poll: poll,
             _subscriptions: subscriptions,
         };
+        screen.want_scene_frames(cx);
         screen.load_retention(cx);
         screen
     }
@@ -427,8 +433,36 @@ impl EditorScreen {
                 .err()
                 .map(|error| error.message());
         }
+        self.want_scene_frames(cx);
         self.load_retention(cx);
         cx.notify();
+    }
+
+    /// Has the frames made that stand for the scenes that are only a clip.
+    fn want_scene_frames(&mut self, cx: &mut Context<Self>) {
+        let Some(editor) = self.editor.as_ref() else {
+            return;
+        };
+        let frames: Vec<_> = (editor.view().scenes.iter())
+            .filter_map(|scene| scene.thumbnail.clone())
+            .filter_map(|(clip, at)| Some((clip, at?)))
+            .collect();
+        let bardo = self.bardo.clone();
+        self.scene_frames
+            .want_frames(frames, &bardo, |this: &mut Self| &mut this.scene_frames, cx);
+    }
+
+    /// The picture of a scene in the bin or on its track, and how it fills
+    /// its slot: a clip's frame is shown whole, since it may be all text.
+    /// `None` while there is none or it is still being made.
+    fn thumbnail(&self, thumbnail: Option<&Pictured>) -> Option<Img> {
+        let (file, at) = thumbnail?;
+        Some(match at {
+            None => img(file.clone()).object_fit(ObjectFit::Cover),
+            Some(at) => {
+                img(self.scene_frames.ready_at(Some(file), *at)?).object_fit(ObjectFit::Contain)
+            }
+        })
     }
 
     /// Asks for files and imports each one off the UI thread, showing it in
@@ -1266,14 +1300,19 @@ impl EditorScreen {
                         .position(|clip| clip.shows == ClipShows::Scene(index));
                     let at = clip.map(|clip| view.clips[clip].at);
                     let selected = selected_scene == Some(index);
-                    let thumbnail = match &scene.thumbnail {
-                        Some(path) => img(path.clone())
+                    let thumbnail = match self.thumbnail(scene.thumbnail.as_ref()) {
+                        Some(picture) => picture
                             .w(px(64.))
                             .h(px(36.))
                             .rounded(px(3.))
-                            .object_fit(ObjectFit::Cover)
+                            // Behind a frame of another shape.
+                            .bg(color(APP))
                             .into_any_element(),
                         None => no_picture(bardo, scene.waits).into_any_element(),
+                    };
+                    let shows = match scene.design {
+                        Some(design) => design_line(bardo, design),
+                        None => SharedString::from(scene.prompt.clone()),
                     };
                     h_flex()
                         .id(("bin-scene", index))
@@ -1314,7 +1353,7 @@ impl EditorScreen {
                                         .text_color(color(TEXT_3))
                                         .line_clamp(2)
                                         .text_ellipsis()
-                                        .child(SharedString::from(scene.prompt.clone())),
+                                        .child(shows),
                                 ),
                         )
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {

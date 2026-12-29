@@ -246,6 +246,12 @@ impl FilmedClip {
     pub fn length(&self) -> Duration {
         Duration::from_millis(self.length_ms)
     }
+
+    /// A moment of it where what it draws has arrived: the frame that
+    /// stands for it.
+    pub fn settled_at(&self) -> Duration {
+        self.length() * 4 / 5
+    }
 }
 
 /// Why a page could not be filmed again, for what it was asked.
