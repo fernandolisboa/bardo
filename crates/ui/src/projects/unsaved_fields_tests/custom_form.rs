@@ -640,6 +640,10 @@ fn the_question_names_its_scene_with_another_on_screen(cx: &mut TestAppContext) 
         names(SceneAction::CustomWrite(0)),
         "Scene 1 · Write from scratch"
     );
+    assert_eq!(
+        names(SceneAction::CustomGoOn(0)),
+        "Scene 1 · Go on with the writing"
+    );
     assert_eq!(names(SceneAction::Redraw(1)), "Scene 2 · Draw again");
     // Which clips it pays for is still said beside the scene.
     let anew = SceneAction::AnimateNew(ClipsAsked::Scene(1), 1);

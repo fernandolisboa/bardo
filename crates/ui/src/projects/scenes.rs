@@ -1689,7 +1689,8 @@ impl ProjectsScreen {
     }
 
     /// What a question about `action` asks for: the words of its button,
-    /// after its scene when it is of one. The question stands over the list
+    /// after its scene when it is of one, or fuller ones where the button's
+    /// say too little alone. The question stands over the list
     /// while another scene is picked.
     pub(super) fn step_name(&self, action: SceneAction, cx: &App) -> Option<String> {
         let bardo = self.bardo.read(cx);
@@ -1790,7 +1791,7 @@ impl ProjectsScreen {
                     }),
                 )
             }
-            SceneAction::CustomGoOn(index) => of(index, say(Text::CustomGoOn)),
+            SceneAction::CustomGoOn(index) => of(index, say(Text::CustomGoOnStep)),
             SceneAction::CustomChange(index, _) => of(index, say(Text::CustomChangeSend)),
         })
     }

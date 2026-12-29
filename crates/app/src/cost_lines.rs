@@ -344,15 +344,21 @@ impl Bardo {
             } else {
                 Text::CapReachedLine
             };
-            self.text_with(
+            let left = match (cap.rest.is_zero(), cap.one_of_several) {
+                (true, _) => Text::CapReachedRestNone,
+                (false, true) => Text::CapReachedRestBatch,
+                (false, false) => Text::CapReachedRest,
+            };
+            let line = self.text_with(
                 line,
                 &[
                     ("spent", &self.money(cap.spent)),
                     ("cap", &self.money(cap.cap)),
                     ("amount", &self.amount_text(cap.step, estimate.at_most())),
-                    ("rest", &self.money(cap.rest)),
                 ],
-            )
+            );
+            let left = self.text_with(left, &[("rest", &self.money(cap.rest))]);
+            format!("{line} {left}")
         })
     }
 

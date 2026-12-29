@@ -142,6 +142,13 @@ fn the_line_says_what_the_step_adds_and_what_is_left_besides_it() {
         app.money(cap.rest)
     );
     assert!(said.contains(&rest), "{said}");
+    // The last thing to pay for leaves no amount to say.
+    estimate.cap = Some(CapReached {
+        rest: Money::ZERO,
+        ..cap
+    });
+    let said = line(&estimate);
+    assert!(said.ends_with("no other cost for the video."), "{said}");
     // Of a batch, one video's own part is said, not the batch's.
     estimate.cap = Some(CapReached {
         step: Money::from_cents(3),
