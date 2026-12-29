@@ -407,7 +407,8 @@ pub(super) fn fading(
                     // Clear of the names, which start at the left.
                     .map(|edge| match bounds.size.width < kit::scaled_px(NAV_NAMED) {
                         true => edge.justify_center(),
-                        false => edge.justify_end().pr_4(),
+                        // And of the counts, which end before the padding.
+                        false => edge.justify_end().pr(kit::scaled(3.)),
                     })
                     .map(|edge| match first {
                         true => edge.items_start(),
