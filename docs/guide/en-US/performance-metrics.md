@@ -18,7 +18,7 @@ Pick the channel in the header. Its figures add up the latest numbers of all its
 <a id="chart"></a>
 ## The chart of its views
 
-The chart follows the channel's views from the first sync to the last, as wide as its card, and starts after four syncs; before that the card lists the numbers and how much they changed. It counts from zero, the number at the top of its scale is the highest reading, and the dates under it are those of the first and the last. Over it stand the last reading's views and moment: point at another reading to see its own, or reach the chart with **Tab** and move with **←** and **→** (**Home** and **End** go to the ends). A post read four times or more has the same chart beside the list.
+The chart under the channel's figures follows its views from the first sync to the last, as wide as its card, and starts after four syncs; before that the card lists the numbers and how much they changed. It counts from zero, the number at the top of its scale is the highest reading, and the dates under it are those of the first and the last. Over it stand the last reading's views and moment: point at another reading to see its own, or reach the chart with **Tab** and move with **←** and **→** (**Home** and **End** go to the ends). A post read four times or more has the same chart among its own numbers.
 
 <a id="posts"></a>
 ## Linked posts
@@ -28,7 +28,7 @@ The list holds every post linked to one of the channel's projects, with the vide
 <a id="numbers"></a>
 ## A post's numbers
 
-Pick a post to open it beside the list: its link, its numbers, how each moved since the sync before, and its history over the syncs. Where they come from depends on the network:
+Pick a post to open it beside the list, under the channel's figures and chart: when it was posted, its link, its numbers, how each moved since the sync before, and its history over the syncs. Where they come from depends on the network:
 
 - **YouTube**: public views, likes and comments, read with your YouTube Data API key. With the channel's YouTube account connected, YouTube Analytics adds engaged views (views past the first seconds), watch time, average view, audience retention and estimated revenue with RPM and CPM. Those arrive 2 to 3 days late.
 - **Instagram** and **TikTok**: the post's numbers, once the channel's account on that network is connected; there is no public count to read without it.

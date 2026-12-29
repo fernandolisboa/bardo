@@ -4415,7 +4415,6 @@ pub enum Text {
     /// A row of the menu beside the title: another channel's videos.
     ProjectSwitchChannel,
     GenerationDetails,
-    CostsOverview,
     CostsAcrossProviders,
     CostsAcrossNone,
     CostsAcrossProvidersOne,
@@ -13333,7 +13332,6 @@ impl Text {
             Text::ProjectChannelHint => "projects.channel_hint",
             Text::ProjectSwitchChannel => "projects.switch_channel",
             Text::GenerationDetails => "scenes.inspector.generation_details",
-            Text::CostsOverview => "costs.overview",
             Text::CostsAcrossProviders => "costs.across_providers",
             Text::CostsAcrossNone => "costs.across_none",
             Text::CostsAcrossProvidersOne => "costs.across_providers_one",
@@ -20364,7 +20362,6 @@ mod tests {
         texts.push(Text::ProjectChannelHint);
         texts.push(Text::ProjectSwitchChannel);
         texts.push(Text::GenerationDetails);
-        texts.push(Text::CostsOverview);
         texts.push(Text::CostsAcrossProviders);
         texts.push(Text::CostsAcrossNone);
         texts.push(Text::CostsAcrossProvidersOne);

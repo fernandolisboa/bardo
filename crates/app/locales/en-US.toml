@@ -2235,7 +2235,6 @@ cache_read_tokens = "per million tokens"
 tracks = "per track"
 
 [costs]
-overview = "Overview"
 across_providers = "across {n} providers · months in UTC"
 across_providers_one = "across 1 provider · months in UTC"
 across_none = "no spending recorded · months in UTC"
@@ -4339,7 +4338,7 @@ name = "Performance tour"
 
 [tour.performance.channel]
 title = "One channel at a time"
-body = "Pick the channel whose posts you follow. Its figures add up the latest numbers of all its posts."
+body = "Pick the channel whose posts you follow. Its figures add up the latest numbers of all its posts, and the chart under them follows its views."
 
 [tour.performance.posts]
 title = "Linked posts"
