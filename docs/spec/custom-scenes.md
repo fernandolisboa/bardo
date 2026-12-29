@@ -373,6 +373,7 @@ What the screens settled, or do otherwise than the sections above:
 - **A clip shows by one of its frames**, from four fifths of its length, where what it draws has arrived. *Play* opens the clip in the computer's player, as for a composed scene.
 - **The price beside *Propose custom scenes*** is the most one scene may cost with the text model and the checker of that channel or video; without a price (a plan), the line says that it is told before writing.
 - **The two figures come in the cost line of every paid step**, *about X, at most Y*, with who checks when that is another model. That of *Write custom scenes (n)* stands in full right under the stage's bar, not beside the button. The question before a step past the cap calls the highest figure *up to*, and says that what is left of the video, this step included, is the usual one.
+- **Not saved** (#958): the subject typed and each change asked for are kept with the video under names of their own (`unsaved_text`), and go back to their scene alone. A change is known by the page of the version it is of, so it follows that version from review into use, and a notice keeps it once no version has that page. The subject of a scene that never was custom waits aside when another kind is picked. Nothing is written from a saved subject while another is typed.
 
 ## Not in this feature
 

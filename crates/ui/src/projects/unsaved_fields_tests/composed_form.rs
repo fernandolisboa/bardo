@@ -8,7 +8,7 @@ use gpui_kit::Focusable as _;
 use super::*;
 
 /// What another plan of the same scenes does to them.
-const AGAIN: [&str; 2] = [
+pub(super) const AGAIN: [&str; 2] = [
     "UPDATE scene SET plan_id = 'e5b9a0f4-5d5e-4b0f-9d3b-1f0a53a5c001'
      WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = ?1)",
     "UPDATE scene_plan SET id = 'e5b9a0f4-5d5e-4b0f-9d3b-1f0a53a5c001'
@@ -16,18 +16,18 @@ const AGAIN: [&str; 2] = [
 ];
 
 impl Open<'_> {
-    fn last(&self) -> usize {
+    pub(super) fn last(&self) -> usize {
         let plan = self.db.scene_plan(self.video).unwrap().unwrap();
         plan.scenes().len() - 1
     }
 
-    fn pick(&mut self, index: usize) {
+    pub(super) fn pick(&mut self, index: usize) {
         self.screen
             .update(self.cx, |screen, cx| screen.pick_scene(index, cx));
         self.cx.run_until_parked();
     }
 
-    fn form(&mut self) -> Option<(usize, ComposedDraft)> {
+    pub(super) fn form(&mut self) -> Option<(usize, ComposedDraft)> {
         self.screen.read_with(self.cx, |screen, _| {
             let form = screen.composed_form.as_ref()?;
             Some((form.index, form.draft.clone()))
@@ -42,7 +42,7 @@ impl Open<'_> {
     }
 
     /// Types in a field of the form, with the keyboard.
-    fn type_in(&mut self, field: DraftField, text: &str) {
+    pub(super) fn type_in(&mut self, field: DraftField, text: &str) {
         self.screen.update_in(self.cx, |screen, window, cx| {
             let input = screen.composed_form.as_ref().unwrap().inputs[&field].clone();
             input.read(cx).focus_handle(cx).focus(window, cx);
@@ -59,7 +59,7 @@ impl Open<'_> {
     }
 
     /// Picks *Composed* for scene `index`.
-    fn compose(&mut self, index: usize) {
+    pub(super) fn compose(&mut self, index: usize) {
         self.pick(index);
         self.screen.update(self.cx, |screen, cx| {
             screen.open_new_composed_form(index, cx);
@@ -73,7 +73,7 @@ impl Open<'_> {
         Some(ComposedDraft::of(composition).title)
     }
 
-    fn reopened(&mut self, stage: Stage) {
+    pub(super) fn reopened(&mut self, stage: Stage) {
         self.screen
             .update(self.cx, |screen, cx| screen.keep_unsaved(cx));
         let bardo = (self.screen).read_with(self.cx, |screen, _| screen.bardo.clone());
@@ -84,6 +84,7 @@ impl Open<'_> {
                 screen.show_project(video, window, cx);
                 screen.show_stage(stage, window, cx);
                 screen.prepare_composed_form(stage, window, cx);
+                screen.prepare_custom_form(stage, window, cx);
                 screen
             })
         });

@@ -96,6 +96,31 @@ pub enum SceneText {
     Camera(CameraField),
     /// The whole form of a composed scene, written as one text (#957).
     Composed,
+    /// What a custom scene must show (#958).
+    Subject,
+    /// The same, typed for a scene that is not custom and shows another kind
+    /// since: it waits for *Custom* to be picked again.
+    SubjectAside,
+    /// The change asked for of a version of a custom scene, told by the
+    /// version's page.
+    Change(Said),
+    /// The same once sent, until the scene has it: its job may stop before
+    /// that, and the words are the user's again.
+    ChangeSent(Said),
+}
+
+impl SceneText {
+    /// Whether a form of its own holds it, not the editor the scenes share.
+    pub fn has_a_form(self) -> bool {
+        matches!(
+            self,
+            Self::Composed
+                | Self::Subject
+                | Self::SubjectAside
+                | Self::Change(_)
+                | Self::ChangeSent(_)
+        )
+    }
 }
 
 /// The texts whose name says all of which one it is.
@@ -169,6 +194,10 @@ impl TypedText {
                     SceneText::Place(place) => format!("place:{place}"),
                     SceneText::Camera(field) => format!("camera:{}", code_of(&CAMERA, field)),
                     SceneText::Composed => "composed".to_owned(),
+                    SceneText::Subject => "subject".to_owned(),
+                    SceneText::SubjectAside => "subject_aside".to_owned(),
+                    SceneText::Change(page) => format!("change:{:016x}", page.0),
+                    SceneText::ChangeSent(page) => format!("change_sent:{:016x}", page.0),
                 };
                 format!("scene:{plan}:{scene}:{text}")
             }
@@ -204,6 +233,10 @@ impl TypedText {
                     ["place", place] => SceneText::Place(place.parse().ok()?),
                     ["camera", field] => SceneText::Camera(of_code(&CAMERA, field)?),
                     ["composed"] => SceneText::Composed,
+                    ["subject"] => SceneText::Subject,
+                    ["subject_aside"] => SceneText::SubjectAside,
+                    ["change", page] => SceneText::Change(said(page)?),
+                    ["change_sent", page] => SceneText::ChangeSent(said(page)?),
                     _ => return None,
                 },
             ),
@@ -236,6 +269,11 @@ mod tests {
                 SceneText::Cast(3),
                 SceneText::Place(0),
                 SceneText::Composed,
+                SceneText::Subject,
+                SceneText::SubjectAside,
+                SceneText::Change(Said::of("<html>")),
+                SceneText::Change(Said::of("<html >")),
+                SceneText::ChangeSent(Said::of("<html>")),
             ];
             let camera = CAMERA.map(|(field, _)| SceneText::Camera(field));
             all.extend(

@@ -30,6 +30,12 @@ title = "Custom scenes on screen, and the browser in Settings"
 issues = [742]
 built = true
 
+[[line]]
+id = "Q958"
+title = "A custom scene's texts not saved"
+issues = [958]
+built = true
+
 [[check]]
 id = "Q740.01"
 text = "A custom scene is filmed with the runner's Edge: its clip plays in the Scenes stage and in the cut with its text sharp, in the colours of the video's graphics, each part entering on its word. No window of Edge shows while it films, an Edge already open keeps its tabs, and the look holds in the three styles."
@@ -228,3 +234,27 @@ place = "Scenes"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
+
+[[check]]
+id = "Q958.01"
+text = "Type in *What it must show*, for *Custom* just picked on a drawn scene, for a scene *To write* and for one *Write from scratch* was pressed on, and type a change under *Ask for a change*; then another scene, another video, another project, and Bardo closed at once by its close button and opened again. Each time the text is in its field, marked **Not saved**, and Scenes says **not saved** on the strip. *Cancel* drops only the text of its own field, *Save for later* and *Write the change* leave nothing behind."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q958.02"
+text = "While what a scene must show has edits, *Write custom scenes*, *Go on* and *Write the change* are off and say why, and no job starts. On recordings: a change typed for the new version is still in its field after *Use new*; *Discard* on an attempt with a change typed for it, and **Plan again**, leave a notice with the words, **Copy** and **Discard changes**."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q958.03"
+text = "With *Custom* picked on a drawn scene and its text typed, *Drawn* picked again: a notice says that the text waits for *Custom*, which brings it back. The marks beside the buttons and the notices are whole in the three interface styles, in Paper, Graphite and high contrast dark, at 1600, 1280 and 640 wide, in both languages."
+place = "Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
