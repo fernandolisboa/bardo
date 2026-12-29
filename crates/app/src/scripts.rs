@@ -1,10 +1,12 @@
 //! Script use cases (PRD stories 29-30, 43): Claude writes a video
 //! project's script from the script template, filled with the channel,
 //! niche, theme and the channel's default persona, or the user writes it
-//! (#983); the user edits it freely. An ad project's script is written from the ad script template
-//! instead, filled with its product, its angle and its brief, and the job
-//! that writes it checks its claims (`claims_check`). Regenerating puts the new script up for review next to the
-//! current one, which stays until the user accepts the new one. Every generation records its provenance.
+//! (#983); the user edits it freely. An ad project's script is written from
+//! the ad script template instead, filled with its product, its angle and
+//! its brief, and the job that writes it checks its claims
+//! (`claims_check`). Regenerating puts the new script up for review next to
+//! the current one, which stays until the user accepts the new one. Every
+//! generation records its provenance.
 //!
 //! Generating calls Claude, so it runs as a job. The template is rendered
 //! when the job starts: the job sends exactly the prompt it records, even if

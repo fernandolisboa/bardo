@@ -1,7 +1,8 @@
 //! Scripts (PRD stories 29-30): what the narrator says in a video project.
 //! Claude writes it from a template, or the user types it; the user edits
-//! it freely before narration. A regenerated script waits beside the current one until the
-//! user accepts it, so nothing is lost by asking again.
+//! it freely before narration. A regenerated script waits beside the
+//! current one until the user accepts it, so nothing is lost by asking
+//! again.
 
 use std::sync::Arc;
 use std::time::SystemTime;
