@@ -3837,7 +3837,7 @@ mod tests {
         );
         assert_eq!(
             app.performance_evidence(&evidence(EvidenceScope::Channel, 1, 1)),
-            "No video in this niche yet. Views of the channel's one video in its first 7 days: \
+            "No video in this niche yet. Views of the channel's one video in its first 7 days:\u{a0}\
              12K. 1 of them projected from their first days."
         );
     }
