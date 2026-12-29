@@ -811,6 +811,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   alerta, aqui e na navegação, contam também os dos projetos. Provedores
   sem gasto e sem orçamento ficam recolhidos atrás de uma linha, e no
   Palco os cartões embaixo da tabela ficam lado a lado.
+- **Custos ficou mais curto de ler** (#974): um mês sem gasto guarda os
+  provedores atrás de uma linha, a um clique de **Definir orçamento**; um
+  título longo em **Vídeos mais caros** ocupa uma segunda linha antes de ser
+  cortado; e o cabeçalho não começa mais com uma *Visão geral* que não
+  levava a lugar nenhum.
 - **A Visão geral diz qual orçamento está mais perto do limite** (#873),
   embaixo do gasto do mês, com **Abrir Custos** ao lado.
 - **Palavras e números ficam inteiros numa janela estreita** (#880): o
@@ -1074,6 +1079,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
   do vídeo e as visualizações sobre uma barra medida pela publicação mais
   vista, e a lista vai por **Mais recentes** ou por **Mais vistas**.
   **Ocultos** fica na linha dos números ao lado.
+- **Desempenho conta primeiro o canal, depois a publicação** (#974): o
+  gráfico das visualizações do canal fica sob os números dele, e a
+  publicação escolhida na lista vem em seguida, aparecendo na tela quando
+  você a escolhe. Uma publicação diz uma vez só que foi publicada e quando.
+  Um canal sem publicação mostra apenas o que fazer a respeito, e no Palco
+  uma janela estreita tem os números dois a dois.
 
 ### Modelos de IA de cada vídeo
 

@@ -86,9 +86,9 @@ pub struct CostsScreen {
     revision: u64,
     /// *Deleted projects* is open (#336).
     deleted_open: bool,
-    /// The providers without use are listed (#873). Until the user says,
-    /// only where no provider has anything to show.
-    unused_open: Option<bool>,
+    /// The providers without use are listed (#873): only once the user
+    /// opens them, with nothing spent too (#974).
+    unused_open: bool,
     /// The page's scroll, so a tour brings what it lights into view.
     scroll: ScrollHandle,
     _poll: Task<()>,
@@ -154,7 +154,7 @@ impl CostsScreen {
             add_error: None,
             revision,
             deleted_open: false,
-            unused_open: None,
+            unused_open: false,
             scroll: ScrollHandle::new(),
             _poll: poll,
             _subscriptions: subscriptions,
@@ -282,10 +282,6 @@ impl CostsScreen {
             input.focus(window, cx);
         });
         self.editing_budget = Some(spend.provider);
-        // The first budget of all would close the list it was picked from.
-        if self.view.as_ref().is_some_and(|view| view.is_unused(spend)) {
-            self.unused_open = Some(true);
-        }
         self.budget_error = None;
         self.notice = None;
         cx.notify();
@@ -770,7 +766,7 @@ impl CostsScreen {
             .map(|spend| self.budget_row(spend, columns, cx))
             .collect();
         if !unused.is_empty() {
-            let open = self.unused_open.unwrap_or(used.is_empty());
+            let open = self.unused_open;
             rows.push(self.unused_row(&unused, open, cx));
             if open {
                 rows.extend(
@@ -843,15 +839,20 @@ impl CostsScreen {
             .items_center()
             .border_t(t.border_width)
             .border_color(t.border)
-            .child(div().flex_none().child(crate::findings::fold(
-                "costs-unused-providers".to_owned(),
-                said,
-                open,
-                cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.unused_open = Some(!open);
-                    cx.notify();
-                }),
-            )))
+            .child(
+                div()
+                    .debug_selector(|| "costs-unused".into())
+                    .flex_none()
+                    .child(crate::findings::fold(
+                        "costs-unused-providers".to_owned(),
+                        said,
+                        open,
+                        cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.unused_open = !open;
+                            cx.notify();
+                        }),
+                    )),
+            )
             .children((!open).then(|| {
                 div()
                     .flex_1()
@@ -1055,6 +1056,7 @@ impl CostsScreen {
         // The state goes under the bar it tells about, and what projects'
         // keys paid under the whole row (#636): neither squeezes a column.
         v_flex()
+            .debug_selector(|| format!("budget-row-{}", provider as usize))
             .py(kit::scaled(10.))
             .gap_1()
             .text_body()
@@ -1908,7 +1910,10 @@ fn spend_line(
             v_flex()
                 .flex_1()
                 .min_w_0()
-                .child(div().text_body().text_ellipsis().child(name))
+                .child(
+                    // A long title goes on under itself before it is cut.
+                    div().text_body().line_clamp(2).text_ellipsis().child(name),
+                )
                 .children(detail.map(|detail| {
                     div()
                         .text_caption()
@@ -1947,7 +1952,6 @@ impl Render for CostsScreen {
         });
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Costs, cx);
-        header.trail = vec![tr(bardo, Text::CostsOverview).into_any_element()];
         header
             .help
             .explain(tr(bardo, Text::CostsHint), Some(guide::refs::COSTS_MONTH));
@@ -1984,5 +1988,81 @@ impl Render for CostsScreen {
         parts.aside = aside;
         parts.scroll = Some(self.scroll.clone());
         layout::screen(parts, cx)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bardo_app::bardo_domain::{UiStyle, UiTheme, UiThemePreference};
+    use gpui_kit::{Modifiers, TestAppContext};
+
+    use super::*;
+    use crate::appearance::{self, Choices};
+    use crate::headless;
+
+    /// The providers of a month with no spending wait behind their line,
+    /// one click away; a budget takes its provider out of it.
+    #[gpui_kit::test]
+    fn with_nothing_spent_the_providers_stay_folded(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            let paper = UiThemePreference::fixed(UiTheme::Paper);
+            appearance::init(UiStyle::Bancada, Choices::themed(paper), cx);
+        });
+        let bardo = cx.new(|_| headless::bardo());
+        let (screen, cx) = cx.add_window_view(|window, cx| CostsScreen::new(bardo, window, cx));
+        cx.simulate_resize(gpui_kit::size(kit::fixed(1260.), kit::fixed(1600.)));
+        cx.run_until_parked();
+        let claude = "budget-row-0";
+        assert_eq!(Provider::Claude as usize, 0);
+        assert!(cx.debug_bounds(claude).is_none());
+
+        let fold = cx.debug_bounds("costs-unused").expect("the line");
+        cx.simulate_click(fold.center(), Modifiers::default());
+        cx.run_until_parked();
+        assert!(cx.debug_bounds(claude).is_some());
+
+        cx.simulate_click(fold.center(), Modifiers::default());
+        screen.update(cx, |screen, cx| {
+            let set = screen.bardo.read(cx).set_budget(Provider::Claude, "10");
+            assert!(set.is_ok());
+            screen.reload(cx);
+        });
+        cx.run_until_parked();
+        let row = cx.debug_bounds(claude).expect("over the line");
+        assert!(row.bottom() <= cx.debug_bounds("costs-unused").unwrap().top());
+    }
+
+    /// Two lines, and no more, for a title with room under it.
+    #[gpui_kit::test]
+    fn a_long_name_takes_a_second_line(cx: &mut TestAppContext) {
+        struct Line(&'static str);
+        impl Render for Line {
+            fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+                div().w(kit::fixed(260.)).child(
+                    div()
+                        .debug_selector(|| "spend-line".into())
+                        .child(spend_line(cx, self.0.into(), None, "$1.00".into())),
+                )
+            }
+        }
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            let paper = UiThemePreference::fixed(UiTheme::Paper);
+            appearance::init(UiStyle::Bancada, Choices::themed(paper), cx);
+        });
+        let mut tall = |name| {
+            let (_, cx) = cx.add_window_view(move |_, _| Line(name));
+            cx.run_until_parked();
+            f32::from(cx.debug_bounds("spend-line").unwrap().size.height)
+        };
+        let one = tall("Apollo");
+        let two = tall("O navio que sumiu duas vezes");
+        let more = tall(
+            "O navio que sumiu duas vezes e voltou sem ninguém a bordo, \
+             com a mesa posta e o café ainda quente",
+        );
+        assert!((two - 2. * one).abs() < 2., "{one} {two}");
+        assert_eq!(two, more);
     }
 }

@@ -18,7 +18,7 @@ Escolha o canal no cabeçalho. Os números dele somam os dados mais recentes de 
 <a id="chart"></a>
 ## O gráfico das visualizações
 
-O gráfico acompanha as visualizações do canal da primeira sincronização à última, na largura do cartão, e começa depois de quatro sincronizações; antes disso, o cartão lista os números e quanto mudaram. Ele conta a partir do zero, o número no topo da escala é a maior leitura, e as datas embaixo são as da primeira e da última. Acima dele ficam as visualizações e o momento da última leitura: aponte para outra leitura para ver os dela, ou chegue ao gráfico com **Tab** e ande com **←** e **→** (**Home** e **End** vão para as pontas). Uma publicação lida quatro vezes ou mais tem o mesmo gráfico ao lado da lista.
+O gráfico, sob os números do canal, acompanha as visualizações dele da primeira sincronização à última, na largura do cartão, e começa depois de quatro sincronizações; antes disso, o cartão lista os números e quanto mudaram. Ele conta a partir do zero, o número no topo da escala é a maior leitura, e as datas embaixo são as da primeira e da última. Acima dele ficam as visualizações e o momento da última leitura: aponte para outra leitura para ver os dela, ou chegue ao gráfico com **Tab** e ande com **←** e **→** (**Home** e **End** vão para as pontas). Uma publicação lida quatro vezes ou mais tem o mesmo gráfico entre os números dela.
 
 <a id="posts"></a>
 ## Publicações vinculadas
@@ -28,7 +28,7 @@ A lista tem cada publicação vinculada a um projeto do canal, com a imagem do v
 <a id="numbers"></a>
 ## Os números de uma publicação
 
-Escolha uma publicação para abri-la ao lado da lista: o link, os números, quanto cada um mudou desde a sincronização anterior e o histórico ao longo das sincronizações. A origem depende da rede:
+Escolha uma publicação para abri-la ao lado da lista, sob os números e o gráfico do canal: quando foi publicada, o link, os números, quanto cada um mudou desde a sincronização anterior e o histórico ao longo das sincronizações. A origem depende da rede:
 
 - **YouTube**: visualizações, curtidas e comentários públicos, lidos com a sua chave da YouTube Data API. Com a conta do YouTube do canal conectada, o YouTube Analytics acrescenta visualizações engajadas (as que passam dos primeiros segundos), tempo de exibição, duração média, retenção do público e receita estimada com RPM e CPM. Esses dados chegam com 2 a 3 dias de atraso.
 - **Instagram** e **TikTok**: os números da publicação, depois que a conta do canal nessa rede está conectada; sem ela, não há contagem pública para ler.

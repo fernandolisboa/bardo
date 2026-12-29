@@ -776,6 +776,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   alert, here and in the navigation, count the projects' budgets too.
   Providers with no spending and no budget fold behind one line, and in
   Palco the cards under the table stand side by side.
+- **Costs is shorter to read** (#974): a month with nothing spent keeps its
+  providers behind one line, a click from **Set budget**; a long title
+  under **Most expensive videos** takes a second line before it is cut; and
+  the header no longer starts with an *Overview* that led nowhere.
 - **Overview says which budget is closest to its limit** (#873), under
   the month's spending, with **Open Costs** beside it.
 - **Words and numbers stay whole in a narrow window** (#880): a figure's
@@ -1028,6 +1032,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   its views over a bar measured against the most viewed post, and the
   list goes by **Newest** or by **Most viewed**. **Hidden** stands on the
   line of the numbers beside it.
+- **Performance tells the channel first, then the post** (#974): the chart
+  of the channel's views stands under its figures, and the post picked in
+  the list follows, coming into view when you pick it. A post says once
+  that it went up and when. A channel with no post shows only what to do
+  about it, and in Palco a narrow window has the figures two by two.
 
 ### AI models of each video
 
