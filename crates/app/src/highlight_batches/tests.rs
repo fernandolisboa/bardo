@@ -309,7 +309,7 @@ fn a_missing_key_is_said_before_anything_is_made() {
         step: MakingStep::Posts,
         provider: KeyOf(Provider::Claude),
     };
-    assert_eq!(s.halts(), [Some(halt.clone())]);
+    assert_eq!(s.halts(), [Some(halt)]);
     let said = s.app.batch_halt(s.made()[0].project).unwrap().unwrap();
     assert!(said.contains("Claude"), "{said}");
     // The button to its row stands until the key is saved (#965).

@@ -1948,7 +1948,7 @@ impl HighlightsScreen {
             MadeState::Halted(halt) => Some(
                 v_flex()
                     .min_w_0()
-                    .gap_1p5()
+                    .gap_1()
                     .child(kit::field_note(bardo.halt_text(video, halt), cx))
                     .children(kit::ways_to(
                         bardo.halt_way_out(halt),
