@@ -12,20 +12,20 @@ use std::time::Duration;
 use crate::kit::Button;
 use bardo_app::bardo_domain::{
     ChangeOf, CodeAuthor, CodeFinding, CustomScene, CustomState, Job, JobId, JobState,
-    NotFilmedWhy, NumberOrigin, PageVersion, Scene, SceneKind, ScenePlanId, SceneSubject,
-    StoredCustomScene, SubjectError, VideoProjectId, WritingStep, WritingStop,
+    NotFilmedWhy, NumberOrigin, PageVersion, Said, Scene, SceneKind, ScenePlanId, SceneSubject,
+    StoredCustomScene, SubjectError, TypedText, VideoProjectId, WritingStep, WritingStop,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, CustomHold, CustomOrder, CustomSceneError, CustomSceneView,
     GuidePlace, SettingsTab, Stage, Text, TourAnchor, WritingEstimate, model_name, scene_states,
 };
-use gpui_kit::component::input::TextareaState;
+use gpui_kit::component::input::{InputEvent, TextareaState};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, ClipboardItem, Context, Entity, ObjectFit, SharedString, Window,
-    div,
+    AnyElement, App, ClickEvent, ClipboardItem, Context, Entity, ObjectFit, SharedString,
+    Subscription, Window, div,
 };
 
 use super::scenes::{Frame, SceneAction, framed, framed_picture};
@@ -37,6 +37,8 @@ use crate::parts::{Action, InspectorSection, Notice, Price, State};
 use crate::shell::tr;
 use crate::spend::written_and_checked_price;
 
+mod kept;
+
 /// How high the page's text stands before it scrolls, in px at 100%.
 const PAGE_TEXT: f32 = 320.;
 
@@ -47,64 +49,74 @@ pub(super) struct CustomForm {
     /// What the scene keeps as its subject; `None` for a scene that is not
     /// custom yet, which *Write it* and *Save for later* make so.
     kept: Option<String>,
-    subject: Entity<TextareaState>,
+    subject: Area,
     /// *Write from scratch* was pressed: the subject is a field again.
     rewriting: bool,
-    /// The change being asked for, and of which version.
-    change: Option<(ChangeOf, Entity<TextareaState>)>,
+    change: Option<Change>,
     /// What is wrong with the field last sent.
-    wrong: Option<Text>,
+    wrong: Option<(TypedText, Text)>,
     page_open: bool,
     copied: bool,
     /// The field just opened, still to be scrolled into view.
     reveal: Rc<Cell<bool>>,
 }
 
-impl CustomForm {
-    fn new(
-        index: usize,
-        plan: ScenePlanId,
-        kept: Option<String>,
-        window: &mut Window,
-        cx: &mut Context<ProjectsScreen>,
-    ) -> Self {
-        let subject = area(kept.clone().unwrap_or_default(), window, cx);
+/// The change being asked for.
+struct Change {
+    /// The version it is of, told by its page: a newer one that is used
+    /// takes the place of another, and what was asked of it goes along.
+    page: Said,
+    /// Where that version is now.
+    of: ChangeOf,
+    /// What the field opened with, which is nothing the user typed.
+    over: String,
+    note: Area,
+}
+
+/// A field, whose typing is kept while it is not saved.
+struct Area {
+    text: Entity<TextareaState>,
+    _typing: Subscription,
+}
+
+impl Area {
+    fn new(text: String, window: &mut Window, cx: &mut Context<ProjectsScreen>) -> Self {
+        let text = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(3, 10)
+                .default_value(text)
+        });
+        let typing = cx.subscribe(&text, |this, _, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::Change) {
+                this.unsaved.touched();
+                cx.notify();
+            }
+        });
         Self {
-            index,
-            plan,
-            kept,
-            subject,
-            rewriting: false,
-            change: None,
-            wrong: None,
-            page_open: false,
-            copied: false,
-            reveal: Rc::default(),
+            text,
+            _typing: typing,
         }
     }
 
+    fn typed(&self, cx: &App) -> String {
+        self.text.read(cx).value().to_string()
+    }
+
+    fn focus(&self, window: &mut Window, cx: &mut Context<ProjectsScreen>) {
+        self.text.update(cx, |area, cx| area.focus(window, cx));
+    }
+}
+
+impl CustomForm {
     /// Whether its scene is not custom yet.
     fn is_new(&self) -> bool {
         self.kept.is_none()
     }
 
-    /// Whether the user typed something it does not keep.
-    fn touched(&self, cx: &App) -> bool {
-        self.change.is_some()
-            || self.subject.read(cx).value().trim() != self.kept.as_deref().unwrap_or_default()
+    /// Whether the subject typed is not the one the scene keeps.
+    fn subject_edited(&self, cx: &App) -> bool {
+        self.subject.typed(cx).trim() != self.kept.as_deref().unwrap_or_default().trim()
     }
-}
-
-fn area(
-    text: String,
-    window: &mut Window,
-    cx: &mut Context<ProjectsScreen>,
-) -> Entity<TextareaState> {
-    cx.new(|cx| {
-        TextareaState::new(window, cx)
-            .auto_grow(3, 10)
-            .default_value(text)
-    })
 }
 
 /// The name of the model that wrote or checked a page.
@@ -138,25 +150,13 @@ impl ProjectsScreen {
             ))
         });
         let Some(((index, plan), kept, custom, ad)) = shown else {
-            self.custom_form = None;
+            self.put_custom_away(cx);
             return;
         };
         if !ad {
             crate::browsers::test_once(&self.bardo, cx);
         }
-        let form = self
-            .custom_form
-            .as_ref()
-            .filter(|form| form.index == index && form.plan == plan);
-        let keep = form.is_some_and(|form| match &kept {
-            Some(_) if form.is_new() => false,
-            Some(_) => form.kept == kept || form.touched(cx),
-            None => form.is_new() && !custom,
-        });
-        if !keep {
-            self.custom_form =
-                kept.map(|kept| CustomForm::new(index, plan, Some(kept), window, cx));
-        }
+        self.hold_custom_form((plan, index), kept, custom, window, cx);
     }
 
     /// Has the frames that stand for the plan's clips made: those of scenes
@@ -222,13 +222,6 @@ impl ProjectsScreen {
     /// and no other kind is being made of it, or *Custom* was just picked.
     pub(super) fn shows_custom(&self, index: usize, scene: &Scene) -> bool {
         self.custom_form_open(index) || (scene.is_custom_scene() && !self.composed_form_open(index))
-    }
-
-    /// Another kind was picked for scene `index`: a new form on it closes.
-    pub(super) fn close_new_custom_form(&mut self, index: usize) {
-        if self.custom_form_open(index) {
-            self.custom_form = None;
-        }
     }
 
     /// Why no custom scene can be written or filmed now, if so.
@@ -297,18 +290,6 @@ impl ProjectsScreen {
         .into_any_element()
     }
 
-    fn open_new_custom_form(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
-        let plan = self.scenes.as_ref().and_then(|view| view.plan.as_ref());
-        let Some(plan) = plan.map(|plan| plan.id) else {
-            return;
-        };
-        let form = CustomForm::new(index, plan, None, window, cx);
-        form.reveal.set(true);
-        form.subject.update(cx, |area, cx| area.focus(window, cx));
-        self.custom_form = Some(form);
-        cx.notify();
-    }
-
     /// Does something free to a custom scene and shows what went wrong.
     pub(super) fn custom_action<T>(
         &mut self,
@@ -320,6 +301,8 @@ impl ProjectsScreen {
             return false;
         };
         self.stay_on_custom();
+        // What it asks to pay for may be of another version from here on.
+        self.scenes_ask = None;
         let result = action(self.bardo.read(cx), id);
         self.scenes_error = result.as_ref().err().map(CustomSceneError::message);
         self.load(window, cx);
@@ -347,24 +330,19 @@ impl ProjectsScreen {
     ) -> Result<JobId, CustomSceneError> {
         let order = match change {
             None => CustomOrder::Write,
-            Some(of) => {
-                let form = self.custom_form.as_ref().filter(|form| form.index == index);
-                let note = form
-                    .and_then(|form| form.change.as_ref())
-                    .filter(|(asked, _)| *asked == of)
-                    .map(|(_, note)| note.read(cx).value().to_string())
-                    .ok_or(CustomSceneError::Nothing)?;
-                CustomOrder::Change { of, note }
-            }
+            Some(of) => CustomOrder::Change {
+                of,
+                note: (self.change_asked(index, of, cx)).ok_or(CustomSceneError::Nothing)?,
+            },
         };
         (self.bardo.read(cx)).write_custom_scene(id, index, order, consent)
     }
 
-    /// A writing the user asked for began: what it was asked with closes.
-    pub(super) fn custom_started(&mut self) {
-        if let Some(form) = self.custom_form.as_mut() {
+    /// Scene `index` is being written from what it must show, which is
+    /// saved: the field closes.
+    pub(super) fn custom_write_started(&mut self, index: usize) {
+        if let Some(form) = (self.custom_form.as_mut()).filter(|form| form.index == index) {
             form.rewriting = false;
-            form.change = None;
             form.wrong = None;
         }
     }
@@ -376,10 +354,14 @@ impl ProjectsScreen {
             return;
         };
         let index = form.index;
-        let typed = form.subject.read(cx).value().to_string();
-        form.wrong = SceneSubject::new(&typed).err().map(|error| match error {
-            SubjectError::Empty => Text::CustomSubjectEmpty,
-            SubjectError::TooLong(_) => Text::CustomTooLong,
+        let typed = form.subject.typed(cx);
+        let field = form.subject_field();
+        form.wrong = SceneSubject::new(&typed).err().map(|error| {
+            let why = match error {
+                SubjectError::Empty => Text::CustomSubjectEmpty,
+                SubjectError::TooLong(_) => Text::CustomTooLong,
+            };
+            (field, why)
         });
         if form.wrong.is_some() {
             cx.notify();
@@ -391,6 +373,7 @@ impl ProjectsScreen {
         if let Some(form) = self.custom_form.as_mut().filter(|_| kept) {
             // Nothing typed is left to cancel.
             form.kept = Some(typed.trim().to_owned());
+            self.keep_unsaved(cx);
         }
         if kept && write {
             self.run_scene(
@@ -406,15 +389,19 @@ impl ProjectsScreen {
         let Some(form) = self.custom_form.as_mut() else {
             return;
         };
-        let Some((of, note)) = &form.change else {
+        let Some(change) = &form.change else {
             return;
         };
-        let (index, of) = (form.index, *of);
-        form.wrong = SceneSubject::new(&note.read(cx).value())
+        let (index, of) = (form.index, change.of);
+        let field = form.change_field(change);
+        form.wrong = SceneSubject::new(&change.note.typed(cx))
             .err()
-            .map(|error| match error {
-                SubjectError::Empty => Text::CustomChangeEmpty,
-                SubjectError::TooLong(_) => Text::CustomTooLong,
+            .map(|error| {
+                let why = match error {
+                    SubjectError::Empty => Text::CustomChangeEmpty,
+                    SubjectError::TooLong(_) => Text::CustomTooLong,
+                };
+                (field, why)
             });
         if form.wrong.is_some() {
             cx.notify();
@@ -422,62 +409,6 @@ impl ProjectsScreen {
         }
         let action = SceneAction::CustomChange(index, of);
         self.run_scene(action, BudgetConsent::Ask, window, cx);
-    }
-
-    /// Opens the change of `of`, with its field in view and ready to type.
-    fn ask_change(&mut self, of: ChangeOf, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(form) = self.custom_form.as_ref() else {
-            return;
-        };
-        // The texts of a version in another language are what it is asked
-        // for, most of the time.
-        let language = (of == ChangeOf::InUse).then_some(()).and_then(|()| {
-            let view = self.scenes.as_ref()?;
-            view.custom
-                .scene(form.index)?
-                .other_language
-                .then_some(())?;
-            let bardo = self.bardo.read(cx);
-            let language = bardo.video_graphics_view(view.project.id).ok()?.language;
-            let language = bardo.text(Text::ContentLanguageName(language));
-            Some(bardo.text_with(Text::CustomChangeLanguage, &[("language", &language)]))
-        });
-        let note = area(language.unwrap_or_default(), window, cx);
-        note.update(cx, |area, cx| area.focus(window, cx));
-        self.edit_custom_form(cx, |form| {
-            form.change = Some((of, note));
-            form.rewriting = false;
-            form.wrong = None;
-            form.reveal.set(true);
-        });
-    }
-
-    fn rewrite(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(form) = self.custom_form.as_ref() else {
-            return;
-        };
-        form.subject
-            .clone()
-            .update(cx, |area, cx| area.focus(window, cx));
-        self.edit_custom_form(cx, |form| {
-            form.rewriting = true;
-            form.change = None;
-            form.wrong = None;
-            form.reveal.set(true);
-        });
-    }
-
-    /// *Cancel*, of the field open.
-    fn cancel_custom_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        match self.custom_form.take() {
-            Some(form) if !form.is_new() => {
-                self.custom_form = Some(CustomForm::new(
-                    form.index, form.plan, form.kept, window, cx,
-                ));
-            }
-            _ => {}
-        }
-        cx.notify();
     }
 
     fn edit_custom_form(&mut self, cx: &mut Context<Self>, edit: impl FnOnce(&mut CustomForm)) {
@@ -811,7 +742,10 @@ impl ProjectsScreen {
             }),
         )
         .price(price)
-        .disabled(self.writing_held(cx))
+        .disabled(
+            self.writing_held(cx)
+                .or_else(|| self.waits_for_text(SceneAction::CustomGoOn(index), cx)),
+        )
         .held(busy);
         let discard = match custom.has_page() {
             true => Text::CustomDiscardChange,
@@ -1151,7 +1085,8 @@ impl ProjectsScreen {
             .custom_form
             .as_ref()
             .filter(|form| form.index == index)?;
-        let (_, note) = form.change.as_ref()?;
+        let change = form.change.as_ref()?;
+        let field = form.change_field(change);
         let bardo = self.bardo.read(cx);
         let estimate = self.scenes.as_ref()?.custom.change.as_ref();
         let send = Action::on(
@@ -1161,16 +1096,27 @@ impl ProjectsScreen {
             cx.listener(|this, _: &ClickEvent, window, cx| this.send_change(window, cx)),
         )
         .price(self.writing_price(estimate, cx))
-        .disabled(self.writing_held(cx))
+        .disabled(
+            self.writing_held(cx)
+                .or_else(|| self.waits_for_text(SceneAction::CustomChange(index, change.of), cx)),
+        )
         .held(busy);
         let body = v_flex()
             .relative()
             .gap_2()
-            .child(kit::text_area(note))
-            .children((form.wrong).map(|wrong| kit::field_error(tr(bardo, wrong), cx)))
+            .child(kit::text_area(&change.note.text))
+            .children((form.wrong_with(field)).map(|wrong| kit::field_error(tr(bardo, wrong), cx)))
             .child(kit::field_note(tr(bardo, Text::CustomChangeHint), cx))
             .child(
-                kit::buttons().child(kit::paid_action(send).beside(self.cancel_button(index, cx))),
+                kit::buttons()
+                    .child(kit::paid_action(send).beside(self.cancel_button(
+                        ("custom-cancel-change", index),
+                        field,
+                        cx,
+                    )))
+                    .children(
+                        (change.edited(cx)).then(|| self.unsaved_chip("custom-change-unsaved", cx)),
+                    ),
             )
             .children(
                 self.no_browser(cx)
@@ -1180,17 +1126,29 @@ impl ProjectsScreen {
                 Rc::clone(&form.reveal),
                 Some(&self.inspector_scroll),
             ));
-        Some(InspectorSection::new(tr(bardo, Text::CustomChangeLabel)).body(body))
+        // Its field stands under every version, and opens by itself.
+        let label = bardo.text(Text::CustomChangeLabel);
+        let label = match self.change_version(change, index) {
+            Some(version) => format!("{label} · {}", bardo.text(version)),
+            None => label.into_owned(),
+        };
+        Some(InspectorSection::new(label).body(body))
     }
 
-    fn cancel_button(&self, index: usize, cx: &Context<Self>) -> Button {
+    /// *Cancel*, of the field that holds `field`.
+    fn cancel_button(
+        &self,
+        id: (&'static str, usize),
+        field: TypedText,
+        cx: &Context<Self>,
+    ) -> Button {
         kit::button(
-            ("custom-cancel", index),
+            id,
             tr(self.bardo.read(cx), Text::CustomCancel),
             kit::Rank::Quiet,
         )
-        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-            this.cancel_custom_form(window, cx);
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            this.cancel_custom_text(field, cx);
         }))
     }
 
@@ -1209,7 +1167,8 @@ impl ProjectsScreen {
             .filter(|form| form.index == index)?;
         let view = self.scenes.as_ref()?;
         let bardo = self.bardo.read(cx);
-        let started = custom.is_some_and(|custom| custom.has_page() || custom.writing().is_some());
+        let started = custom.is_some_and(kept::is_started);
+        let edited = form.subject_edited(cx);
         let title = InspectorSection::new(tr(bardo, Text::CustomSubject)).beside(guide::info(
             bardo,
             ("custom-info", index),
@@ -1259,7 +1218,7 @@ impl ProjectsScreen {
         .held(busy);
         let mut buttons = kit::buttons().child(kit::paid_action(write));
         // One saved as it reads has nothing left to save.
-        let saves = !started && (form.is_new() || form.touched(cx));
+        let saves = !started && (form.is_new() || edited);
         if saves {
             buttons = buttons.child(
                 kit::button(
@@ -1273,10 +1232,12 @@ impl ProjectsScreen {
                 })),
             );
         }
-        if form.is_new() || form.rewriting || form.touched(cx) {
-            buttons = buttons.child(self.cancel_button(index, cx));
+        if form.is_new() || form.rewriting || edited {
+            let field = form.subject_field();
+            buttons = buttons.child(self.cancel_button(("custom-cancel", index), field, cx));
         }
-        let wrong = form.wrong.filter(|_| form.change.is_none());
+        buttons = buttons.children(edited.then(|| self.unsaved_chip("custom-unsaved", cx)));
+        let wrong = form.wrong_with(form.subject_field());
         let after = match started {
             true => Some(Text::CustomFromScratchHint),
             false => saves.then_some(Text::CustomWriteLaterHint),
@@ -1284,7 +1245,7 @@ impl ProjectsScreen {
         let body = v_flex()
             .relative()
             .gap_2()
-            .child(kit::text_area(&form.subject))
+            .child(kit::text_area(&form.subject.text))
             .children(wrong.map(|wrong| kit::field_error(tr(bardo, wrong), cx)))
             .child(kit::field_note(tr(bardo, Text::CustomSubjectHint), cx))
             .child(buttons)

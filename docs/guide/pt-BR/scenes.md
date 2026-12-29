@@ -158,6 +158,8 @@ O modelo recebe o que a cena deve mostrar, a narração dela palavra por palavra
 
 **Pedir uma mudança** diz com as suas palavras o que deve ser diferente, com a estimativa mostrada antes. A nova versão espera ao lado da que está em uso. **Escrever do zero** recomeça a partir do que a cena deve mostrar.
 
+O que você digita e não envia [fica com a cena dele](projects.md#unsaved), marcado como **Não salvo**: o que uma cena deve mostrar e uma mudança que você está pedindo. A mudança é da versão para a qual você a digitou. Ela acompanha essa versão quando **Usar a nova** a coloca na cena, e um aviso guarda o texto, para copiar ou descartar, quando a versão some. Enquanto o que uma cena deve mostrar tem edições, **Escrever cenas livres**, **Continuar** e **Escrever a mudança** esperam você guardar, escrever ou cancelar, e também desenhar, animar e o chat numa cena para a qual você acabou de escolher **Livre**. **Escrever cenas livres** também espera por uma mudança que você não enviou numa cena que ela escreveria. Uma mudança enviada volta ao campo se o trabalho dela parar antes de a escrita começar. Escolha outro tipo por cima de uma cena livre nova e o texto espera, num aviso, até você escolher **Livre** de novo.
+
 **Quando não dá certo** depois da segunda correção, ou o modelo diz que não consegue desenhar, nada mais é pago. Uma cena escrita pela primeira vez volta ao que era antes, e a tentativa fica nela com os quadros e o que estava errado: **Usar assim mesmo**, **Pedir uma mudança** ou **Descartar**.
 
 Novos tempos das mesmas palavras, ou novas cores no [grafismo](channels.md#graphics) do canal, filmam o clipe de novo, de graça. Uma página feita por um Bardo mais novo toca e não pode ser editada.
@@ -333,7 +335,7 @@ As duas coisas esperam uma pela outra: enquanto uma narração está sendo feita
 <a id="replan"></a>
 ## Planejar de novo
 
-Quando o roteiro também mudou, a nova narração lê outro texto e as cenas não podem ser ajustadas a ela: **Planejar de novo** troca as cenas por novas. Se elas já têm imagens ou clipes, o Bardo pergunta antes, porque planejar de novo descarta esses arquivos; ele também pergunta, e diz quantas são, quando há cenas compostas que você fez ou editou à mão. Um prompt que você estava editando e não salvou não vai para nenhuma cena nova: um aviso o guarda, para copiar ou descartar. O mesmo vale para o formulário de uma cena composta com edições que você não salvou; **Copiar** leva os textos dele, um por linha. **Planejar de novo** também fica ali sempre que você quiser um novo storyboard para a mesma narração.
+Quando o roteiro também mudou, a nova narração lê outro texto e as cenas não podem ser ajustadas a ela: **Planejar de novo** troca as cenas por novas. Se elas já têm imagens ou clipes, o Bardo pergunta antes, porque planejar de novo descarta esses arquivos; ele também pergunta, e diz quantas são, quando há cenas compostas que você fez ou editou à mão. Um prompt que você estava editando e não salvou não vai para nenhuma cena nova: um aviso o guarda, para copiar ou descartar. O mesmo vale para o formulário de uma cena composta com edições que você não salvou; **Copiar** leva os textos dele, um por linha. O que você digitou numa cena livre também fica guardado num aviso. **Planejar de novo** também fica ali sempre que você quiser um novo storyboard para a mesma narração.
 
 <a id="place"></a>
 ## Posicionar as cenas numa versão

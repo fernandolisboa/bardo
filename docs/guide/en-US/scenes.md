@@ -158,6 +158,8 @@ The model gets what the scene must show, its narration word by word, the typefac
 
 **Ask for a change** says in your own words what should be different, at an estimate shown first. The new version waits beside the one in use. **Write from scratch** starts over from what the scene must show.
 
+What you type and do not send [stays with its scene](projects.md#unsaved), marked **Not saved**: what a scene must show, and a change you are asking for. A change belongs to the version you typed it for. It follows that version when **Use new** puts it in the scene, and a notice keeps the words, to copy or discard, when the version is gone. While what a scene must show has edits, **Write custom scenes**, **Go on** and **Write the change** wait for you to save, write or cancel them, and so do drawing, animating and the chat for a scene you just picked **Custom** for. **Write custom scenes** also waits for a change you did not send on a scene it would write. A change you sent comes back to its field if its job stops before the writing starts. Pick another kind over a new custom scene and the text waits, in a notice, until you pick **Custom** again.
+
 **When it does not come out right** after the second correction, or the model says it cannot draw it, nothing more is paid. A scene written for the first time goes back to what it was before, and the attempt stays on it with its frames and what was wrong: **Use it anyway**, **Ask for a change** or **Discard**.
 
 New timings of the same words, or new colours in the channel's [graphics](channels.md#graphics), film the clip again for free. A page made by a newer Bardo plays and cannot be edited.
@@ -333,7 +335,7 @@ The two wait for each other: while a narration is being made, scenes cannot be p
 <a id="replan"></a>
 ## Planning again
 
-When the script changed too, the new narration reads other text and the scenes cannot be fitted to it: **Plan again** replaces them with new ones. If they already have images or clips, Bardo asks first, since planning again discards those files; it also asks, and says how many, when there are composed scenes you made or edited by hand. A prompt you were editing and did not save goes to no new scene: a notice keeps it, to copy or discard. So does a composed scene's form with edits you did not save; **Copy** takes its texts, one to a line. **Plan again** is also there whenever you want a new storyboard for the same narration.
+When the script changed too, the new narration reads other text and the scenes cannot be fitted to it: **Plan again** replaces them with new ones. If they already have images or clips, Bardo asks first, since planning again discards those files; it also asks, and says how many, when there are composed scenes you made or edited by hand. A prompt you were editing and did not save goes to no new scene: a notice keeps it, to copy or discard. So does a composed scene's form with edits you did not save; **Copy** takes its texts, one to a line. What you typed on a custom scene is kept in a notice too. **Plan again** is also there whenever you want a new storyboard for the same narration.
 
 <a id="place"></a>
 ## Placing the scenes on a version

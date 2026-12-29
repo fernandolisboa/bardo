@@ -735,11 +735,15 @@ impl ProjectsScreen {
         let image = !clip || kind == ChatOptionKind::EditImageThenClip;
         self.waits_for(cx, |of, text| {
             of == index
-                && (text == SceneText::Composed
-                    || match scene_stage(text) {
+                && match text {
+                    SceneText::Composed | SceneText::Subject => true,
+                    // It changes a page, which the chat never touches.
+                    SceneText::Change(_) | SceneText::ChangeSent(_) => false,
+                    text => match scene_stage(text) {
                         Stage::Clips => clip,
                         _ => image,
-                    })
+                    },
+                }
         })
     }
 
