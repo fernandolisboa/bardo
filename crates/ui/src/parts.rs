@@ -286,7 +286,7 @@ impl Fact {
 /// A screen, in parts. Every part but the header is optional.
 pub struct ScreenParts {
     pub header: Header,
-    /// What the page does with the room of a window from 1600 px (#901).
+    /// What the page does with the room of a wide window (#901, #985).
     pub room: PageRoom,
     /// The project stages, on the projects screen.
     pub stages: Option<Stages>,
@@ -341,16 +341,19 @@ pub struct ScreenParts {
     pub overlay: Option<AnyElement>,
 }
 
-/// What a page with no collection does with the room of a window of the
-/// largest class (docs/spec/interface-styles.md, "Wider windows"); in any
-/// other every page is as wide as the style's measure.
+/// What a page does with the room of a wide window
+/// (docs/spec/interface-styles.md, "Wider windows"): one that fills does it
+/// from 1200 px, the others from 1600. Under that every page is as wide as
+/// the style's measure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PageRoom {
     /// Keeps the measure, at the screen's edge: forms, figures, an empty
     /// place.
     #[default]
     Measured,
-    /// Fills the width: a collection of cards.
+    /// Fills the width from 1200 px: cards, tables and figures. Beside a
+    /// list of records, what leads the open one fills too, and of the
+    /// record only its [`wide`](Inspector::wide) part.
     Filled,
     /// Keeps the measure, in the middle of the screen: what is read.
     Read,
@@ -1417,7 +1420,8 @@ pub struct Inspector {
     /// other column as the item changes. Only beside a list.
     pub second: Option<usize>,
     /// A collection of the item's own (a source's highlights), after
-    /// everything else: it fills the width in a window from 1600 px.
+    /// everything else: it fills the width in a window from 1600 px, and
+    /// from 1200 on a page that fills ([`PageRoom::Filled`]).
     pub wide: Vec<AnyElement>,
     /// Where a narrow window has no room for it beside a page
     /// ([`ScreenParts::fill`]), it goes under the page and scrolls with it
@@ -1452,6 +1456,10 @@ pub struct InspectorSection {
     pub body: Vec<AnyElement>,
     /// Whether a hairline sets it apart from the section before it.
     pub ruled: bool,
+    /// Whether it goes in the second column where the open item has two
+    /// beside its pictures (#985). With no section that says so, the first
+    /// half of them take the first column.
+    pub second: bool,
     /// What a tour lights the whole section as.
     pub anchor: Option<TourAnchor>,
 }
@@ -1501,6 +1509,12 @@ impl InspectorSection {
 
     pub fn ruled(mut self) -> Self {
         self.ruled = true;
+        self
+    }
+
+    /// In the second of an open item's two columns.
+    pub fn second(mut self) -> Self {
+        self.second = true;
         self
     }
 

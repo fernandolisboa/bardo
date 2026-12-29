@@ -529,7 +529,7 @@ fn fit_prompt(text: &str) -> String {
 }
 
 /// A short fingerprint of a look's bytes.
-pub(crate) fn look_print(bytes: &[u8]) -> String {
+pub fn look_print(bytes: &[u8]) -> String {
     let digest = sha2::Sha256::digest(bytes);
     digest[..8]
         .iter()

@@ -57,12 +57,19 @@ pub(super) const RECORD_GAP: f32 = 24.;
 /// The least one of a record's two columns is, in px at 100%: what the
 /// record alone has beside its list in a window of the medium class.
 const RECORD_COLUMN_LEAST: f32 = 400.;
+/// The ground between a page's content and its aside, as `gap_4` draws it.
+const ASIDE_GAP: f32 = 16.;
 /// The gap between two cards of a row, as the grids draw it.
 pub(super) const CARD_GAP: f32 = 12.;
 /// A list of items shown as cards, two across, in px at 100%.
 const CARD_LIST_WIDTH: f32 = 456.;
 /// The least a card of that list is.
 const LIST_CARD_LEAST: f32 = 180.;
+/// The least a page that fills the window keeps beside its aside in a style
+/// that gives the aside no other column, in px at 100%: a featured video
+/// with its large picture and its title on two lines. With less the aside
+/// goes under it.
+const BESIDE_ASIDE_LEAST: f32 = 680.;
 /// The least a place of Settings is read at beside the list of places, in
 /// px at 100%: its choices keep their options on one line.
 const PLACE_AT_LEAST: f32 = 400.;
@@ -170,10 +177,33 @@ impl Fit {
         self.class.inspector_over()
     }
 
-    /// Whether the aside goes under the content, in its column: in a
-    /// window too narrow for it, and in a style that gives it no column.
-    pub(super) fn aside_under(self) -> bool {
-        self.columns.aside <= 0. || !self.class.aside_beside()
+    /// How wide the aside is beside the content, in px at 100%; `None`
+    /// where it goes under it, in its column: in a window too narrow for
+    /// both, and in a style that gives it no column. A page that `fills`
+    /// the window has a column for it in every style (#985).
+    pub(super) fn aside(self, fills: bool) -> Option<f32> {
+        if !self.class.aside_beside() {
+            return None;
+        }
+        if let Some(width) = self.columns.aside_filled.filter(|_| fills) {
+            let left = self.screen - 2. * PAGE_PAD - ASIDE_GAP - width;
+            return (left >= BESIDE_ASIDE_LEAST).then_some(width);
+        }
+        (self.columns.aside > 0.).then_some(self.columns.aside)
+    }
+
+    /// What a page that fills the window has for its content, beside its
+    /// aside where that stands there, in px at 100%.
+    pub(super) fn filled_page(self) -> f32 {
+        let aside = self.aside(true).map_or(0., |width| width + ASIDE_GAP);
+        self.screen - 2. * PAGE_PAD - aside
+    }
+
+    /// The room of the reading view, in px at 100%, where its scenes take
+    /// the width of the page (#985); `None` where they keep to the measure
+    /// of a text.
+    fn reading(self) -> Option<f32> {
+        self.class.pages_fill().then(|| self.main(false))
     }
 
     /// The longest a page's text runs in the style on screen, in px at
@@ -200,9 +230,9 @@ impl Fit {
     }
 
     /// The room of an item that fills the width beside a list of records,
-    /// in px at 100%.
+    /// in px at 100%: it ends where the header does.
     pub(super) fn filled_record(self) -> f32 {
-        self.screen - self.list() - self.frame.start() - 2. * RECORD_PAD
+        self.screen - self.list() - self.frame.start() - RECORD_PAD - PAGE_PAD
     }
 
     /// How wide a list of cards is where its record still has two columns
@@ -748,11 +778,12 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
     } else {
         fit.measure()
     };
-    let room = if fit.large() {
-        room
-    } else {
-        PageRoom::Measured
+    let room = match room {
+        PageRoom::Filled if fit.class.pages_fill() => room,
+        _ if fit.large() => room,
+        _ => PageRoom::Measured,
     };
+    let filled = room == PageRoom::Filled;
     if let Some(sections) = sections {
         let (tabs, shown) = section_tabs(sections, cx);
         lead.push(tabs);
@@ -768,11 +799,13 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
     }
 
     // In a narrow screen the aside goes under the content, in its column.
-    let (aside, aside_under) = if fit.aside_under() && !aside.is_empty() {
+    let aside_width = fit.aside(filled);
+    let (aside, aside_under) = if aside_width.is_none() && !aside.is_empty() {
         (Vec::new(), Some(aside_under(aside, fit.frame, cx)))
     } else {
         (aside, None)
     };
+    let aside_width = aside_width.unwrap_or_default();
 
     let body = match collection {
         Some(collection)
@@ -800,7 +833,15 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                 _ if parts.is_empty() => parts,
                 _ => vec![measured(fit).children(parts).into_any_element()],
             };
-            let over = said(lead.into_iter().chain(noticed(notices, true)).collect());
+            // Of a page that fills, the figures and the toolbar fill too.
+            let notices = noticed(notices, true);
+            let over: Vec<AnyElement> = if filled {
+                lead.into_iter()
+                    .chain(said(notices.into_iter().collect()))
+                    .collect()
+            } else {
+                said(lead.into_iter().chain(notices).collect())
+            };
             h_flex()
                 .w_full()
                 .flex_1()
@@ -831,6 +872,10 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                                             record.max_w(width)
                                         })
                                         .p_6()
+                                        // What fills ends where the header does.
+                                        .when(record == RecordRoom::Filled, |record| {
+                                            record.pr(kit::scaled(PAGE_PAD))
+                                        })
                                         .gap_4()
                                         .when(fill.is_some(), |record| {
                                             record.flex_1().min_h_0().pb_0()
@@ -878,7 +923,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                     row.child(
                         v_flex()
                             .id("screen-aside")
-                            .w(kit::scaled(fit.columns.aside))
+                            .w(kit::scaled(aside_width))
                             .h_full()
                             .flex_none()
                             .scrolls_y()
@@ -904,7 +949,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
             let beside = if aside.is_empty() {
                 0.
             } else {
-                fit.columns.aside + PAGE_PAD
+                aside_width + ASIDE_GAP
             };
             let read = (room == PageRoom::Read).then(|| kit::scaled(page_measure + beside));
             let row = h_flex()
@@ -916,9 +961,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                         .debug_selector(|| "page-content".to_owned())
                         .flex_1()
                         .min_w_0()
-                        .when(room != PageRoom::Filled, |column| {
-                            column.max_w(kit::scaled(page_measure))
-                        })
+                        .when(!filled, |column| column.max_w(kit::scaled(page_measure)))
                         .gap_4()
                         .children(content)
                         .children(aside_under),
@@ -926,7 +969,8 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                 .when(!aside.is_empty(), |row| {
                     row.child(
                         v_flex()
-                            .w(kit::scaled(fit.columns.aside))
+                            .debug_selector(|| "page-aside".to_owned())
+                            .w(kit::scaled(aside_width))
                             .flex_none()
                             .gap_3()
                             .children(aside),
@@ -954,7 +998,13 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                 ),
                 None => page
                     .children(lead)
-                    .children(noticed(notices, true))
+                    // A notice is read: its lines keep the measure.
+                    .children(noticed(notices, true).map(|notices| {
+                        v_flex()
+                            .w_full()
+                            .when(filled, |notices| notices.max_w(kit::scaled(fit.measure())))
+                            .child(notices)
+                    }))
                     .child(row),
             }
             .tour_anchor(TourAnchor::Content, Side::Right, None);
@@ -1488,10 +1538,16 @@ fn main_with_inspector(
                             .gap_2()
                             .child(
                                 v_flex()
-                                    .max_w(kit::scaled(scenes::READING_WIDTH))
+                                    .when(fit.reading().is_none(), |lead| {
+                                        lead.max_w(kit::scaled(scenes::READING_WIDTH))
+                                    })
                                     .gap_2()
                                     .children(lead)
-                                    .children(noticed(notices, false)),
+                                    .children(noticed(notices, false).map(|notices| {
+                                        v_flex()
+                                            .max_w(kit::scaled(scenes::READING_WIDTH))
+                                            .child(notices)
+                                    })),
                             ),
                     )
                 })
@@ -1511,11 +1567,17 @@ fn main_with_inspector(
                                 .min_w_0()
                                 .h_full()
                                 .overflow_hidden()
-                                .child(scenes::reading(collection, open, content, cx)),
+                                .child(scenes::reading(
+                                    collection,
+                                    open,
+                                    content,
+                                    fit.reading(),
+                                    cx,
+                                )),
                         )
                         .into_any_element()
                 } else {
-                    scenes::reading(collection, open, content, cx)
+                    scenes::reading(collection, open, content, fit.reading(), cx)
                 })
         }
         Some(collection) if table => {
@@ -1851,13 +1913,18 @@ fn inspector_body(inspector: Inspector, room: RecordRoom, fit: Fit, cx: &App) ->
                 .children(pinned)
         }
         (RecordRoom::Filled, _) => whole
-            .child(
-                measured(fit)
-                    .children(form.map(|form| kit::form(form, columns(fit.record()), scroll, cx)))
-                    .children(body)
-                    .children(sections)
-                    .children(footer),
-            )
+            .children({
+                let read: Vec<AnyElement> = form
+                    .map(|form| {
+                        kit::form(form, columns(fit.record()), scroll, cx).into_any_element()
+                    })
+                    .into_iter()
+                    .chain(body)
+                    .chain(sections.map(IntoElement::into_any_element))
+                    .chain(footer)
+                    .collect();
+                (!read.is_empty()).then(|| measured(fit).children(read))
+            })
             .children(wide)
             .children(pinned),
         _ => whole
@@ -1879,12 +1946,16 @@ enum RecordRoom {
     Measured,
     /// Two columns, each this wide in px at 100%.
     Columns(f32),
-    /// All of it: the item holds a collection.
+    /// All of it: the page fills the window, or the item holds a
+    /// collection.
     Filled,
 }
 
 impl RecordRoom {
     fn of(fit: Fit, list: ListRoom, inspector: Option<&Inspector>, room: PageRoom) -> Self {
+        if room == PageRoom::Filled {
+            return Self::Filled;
+        }
         if !fit.large() {
             return Self::Measured;
         }

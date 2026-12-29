@@ -1,31 +1,37 @@
 //! What plays on Render, Publish and Highlight (#905): the cut as it is
-//! now in the shape of the network picked, or the rendered file. One
-//! player serves the three. At rest it shows one picture and runs nothing;
+//! now in the shape of the network picked, or the rendered file; and on
+//! Capture (#972), the recording its takes are cut from. One player serves
+//! them all. At rest it shows one picture and runs nothing;
 //! off those stages, and off the screen, it is freed with its picture.
 //! What is played, and from what, lives in `bardo_app`.
 
 use std::rc::Rc;
 use std::time::Duration;
 
-use bardo_app::bardo_domain::{AspectRatio, NetworkAccountId, VideoProjectId};
+use bardo_app::bardo_domain::{AspectRatio, Capture, NetworkAccountId, VideoProjectId};
 use bardo_app::{Bardo, Control, Film, FilmOf, Stage, StageVideo, Text, TourAnchor, Wave};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, ImageSource, ObjectFit, SharedString, Task, Window, div, img,
+    AnyElement, App, ClickEvent, Div, ImageSource, ObjectFit, SharedString, Task, Window, div, img,
 };
 
 use super::{EditorAt, OpenEditor, ProjectsScreen};
 use crate::highlights::Player;
 use crate::kit::TextRoles as _;
-use crate::kit::{self, Heard, PlayerAct, Tone};
+use crate::kit::{self, Heard, Mark, PlayerAct, Tone};
 use crate::layout;
 use crate::shell::tr;
 
 /// The least and the most a picture is high, in px at 100%.
 const LEAST: f32 = 180.;
 const MOST: f32 = 540.;
+/// How much of the window's height a recording's picture takes, and the
+/// least and the most it is high: the takes under it are what the stage is for.
+const RECORDING: f32 = 0.2;
+const LEAST_RECORDING: f32 = 140.;
+const MOST_RECORDING: f32 = 240.;
 /// The narrowest a player is: under an upright picture the wave still has
 /// room to be gone through by.
 const NARROWEST: f32 = 280.;
@@ -43,8 +49,8 @@ type Asked = (VideoProjectId, Stage, Option<NetworkAccountId>, u64);
 pub(super) struct StagePlayer {
     /// What `shown` answers.
     asked: Option<Asked>,
-    shown: Option<StageVideo>,
-    player: Option<Player>,
+    pub(super) shown: Option<StageVideo>,
+    pub(super) player: Option<Player>,
     wave: Option<Rc<Wave>>,
     /// How many of the sounds the wave was made from, or tried.
     wave_of: usize,
@@ -61,18 +67,24 @@ impl StagePlayer {
         self.reads += 1;
     }
 
-    fn film(&self) -> Option<&Film> {
+    pub(super) fn film(&self) -> Option<&Film> {
         match &self.shown {
             Some(StageVideo::Film(film)) => Some(film),
             _ => None,
         }
     }
 
-    fn is_playing(&self) -> bool {
+    pub(super) fn is_playing(&self) -> bool {
         (self.player.as_ref()).is_some_and(|player| player.player.is_playing())
     }
 
-    fn position(&self) -> Duration {
+    pub(super) fn pause(&mut self) {
+        if let Some(player) = self.player.as_mut() {
+            player.player.stop();
+        }
+    }
+
+    pub(super) fn position(&self) -> Duration {
         (self.player.as_ref()).map_or(Duration::ZERO, |player| player.player.position())
     }
 
@@ -186,6 +198,9 @@ impl ProjectsScreen {
                 self.highlight.as_ref().filter(|stage| ready(stage))?;
                 bardo.cut_video(project)
             }
+            Stage::Capture => bardo
+                .recording_video(self.capture_shown()?)
+                .map_err(Into::into),
             _ => return None,
         };
         read.inspect_err(|error| tracing::warn!("a stage has no video to play: {error}"))
@@ -198,7 +213,12 @@ impl ProjectsScreen {
         let stage = (!nothing_open)
             .then(|| self.current_stage())
             .flatten()
-            .filter(|stage| matches!(stage, Stage::Render | Stage::Publish | Stage::Highlight));
+            .filter(|stage| {
+                matches!(
+                    stage,
+                    Stage::Capture | Stage::Render | Stage::Publish | Stage::Highlight
+                )
+            });
         let Some((project, stage)) = self.project.zip(stage) else {
             return self.rest_stage_video(window, cx);
         };
@@ -289,7 +309,12 @@ impl ProjectsScreen {
         }));
     }
 
-    fn act_on_stage_video(&mut self, act: PlayerAct, cx: &mut Context<Self>) {
+    /// The capture whose recording the Capture stage plays.
+    fn capture_shown(&self) -> Option<&Capture> {
+        self.narration.as_ref()?.capture.as_ref()
+    }
+
+    pub(super) fn act_on_stage_video(&mut self, act: PlayerAct, cx: &mut Context<Self>) {
         let playing = self.stage_player.is_playing();
         let Some(player) = self.stage_player.player.as_mut() else {
             return;
@@ -298,10 +323,13 @@ impl ProjectsScreen {
             PlayerAct::Toggle if playing => player.player.stop(),
             PlayerAct::Toggle => {
                 player.player.resume();
+                // A take's video on the same stage: one at a time.
+                self.pause_control();
                 self.want_stage_wave(true, cx);
             }
             PlayerAct::Go(at) => player.player.go(at),
-            PlayerAct::Mark(_) => {}
+            // Only the Capture stage's has marks: its takes.
+            PlayerAct::Mark(take) => return self.go_to_take(take, cx),
         }
         cx.notify();
     }
@@ -324,12 +352,14 @@ impl ProjectsScreen {
                 (FilmOf::Cut, shape)
             }
             StageVideo::Rendering | StageVideo::FileGone => (FilmOf::File, shape),
+            StageVideo::RecordingGone => (FilmOf::Recording, shape),
         };
         let title = tr(
             bardo,
             match of {
                 FilmOf::Cut => Text::StageVideoCut,
                 FilmOf::File => Text::StageVideoFile,
+                FilmOf::Recording => Text::StageVideoRecording,
             },
         );
         let (project, stage, ..) = state.asked?;
@@ -363,22 +393,7 @@ impl ProjectsScreen {
             .items_center()
             .child(div().min_w_0().text_caption().font_semibold().child(title))
             .children(beside_title);
-        let again = (*shown == StageVideo::Stopped).then(|| {
-            div().child(
-                kit::button(
-                    "stage-video-get-ready",
-                    tr(bardo, Text::StageVideoGetReady),
-                    kit::Rank::Secondary,
-                )
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    if let Err(error) = this.bardo.read(cx).get_cut_ready(project) {
-                        tracing::warn!("a stage's video cannot be got ready: {error}");
-                    }
-                    this.stage_player.read_again();
-                    cx.notify();
-                })),
-            )
-        });
+        let again = self.get_ready_button(cx);
         let open = kit::line_start_if(
             again.is_none(),
             kit::button(
@@ -428,24 +443,151 @@ impl ProjectsScreen {
         )
     }
 
+    /// What makes a video whose making was stopped ready to play.
+    fn get_ready_button(&self, cx: &Context<Self>) -> Option<Div> {
+        let (project, stage, ..) = self.stage_player.asked?;
+        (self.stage_player.shown == Some(StageVideo::Stopped)).then(|| {
+            h_flex().child(
+                kit::button(
+                    "stage-video-get-ready",
+                    tr(self.bardo.read(cx), Text::StageVideoGetReady),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    let bardo = this.bardo.read(cx);
+                    let started = match (stage, this.capture_shown()) {
+                        (Stage::Capture, Some(capture)) => {
+                            bardo.get_recording_ready(capture).map_err(Into::into)
+                        }
+                        _ => bardo.get_cut_ready(project),
+                    };
+                    if let Err(error) = started {
+                        tracing::warn!("a stage's video cannot be got ready: {error}");
+                    }
+                    this.stage_player.read_again();
+                    cx.notify();
+                })),
+            )
+        })
+    }
+
+    /// The Capture stage's player (#972): the recording's picture, and
+    /// beside it what it is gone through by, with `marks` on its wave. The
+    /// picture is low, so that the takes come into view under it.
+    pub(super) fn recording_player(
+        &self,
+        capture: &Capture,
+        marks: Vec<Mark>,
+        cx: &Context<Self>,
+    ) -> Option<AnyElement> {
+        let shown = self.stage_player.shown.as_ref()?;
+        let bardo = self.bardo.read(cx);
+        let (across, down) = (capture.video.width.max(1), capture.video.height.max(1));
+        let ratio = across as f32 / down as f32;
+        let height = (layout::room(cx).height * RECORDING).clamp(LEAST_RECORDING, MOST_RECORDING);
+        let screen = div()
+            .relative()
+            .flex_none()
+            .w(kit::scaled(height * ratio))
+            .max_w_full()
+            .aspect_ratio(ratio)
+            .rounded_md()
+            .overflow_hidden()
+            .debug_selector(|| "stage-video".into());
+        let title = tr(bardo, Text::StageVideoRecording);
+        let head = div().text_caption().font_semibold().child(title.clone());
+        let beside = v_flex()
+            .flex_1()
+            .min_w(kit::scaled(NARROWEST))
+            .gap_2()
+            .child(head);
+        let row = h_flex().w_full().flex_wrap().items_center().gap_4();
+        Some(
+            match shown {
+                StageVideo::Film(film) => {
+                    let (player, says) = self.film_player(film, title, cx);
+                    row.child(self.film_picture(film, screen, cx))
+                        .child(beside.child(player.marks(marks)).children(says))
+                }
+                // Said where there is room for it: an upright picture is narrow.
+                other => {
+                    let t = &crate::appearance::look(cx).tokens;
+                    let place = screen
+                        .bg(t.sunken)
+                        .border(t.border_width)
+                        .border_color(t.border);
+                    let (says, works) = match other {
+                        StageVideo::Preparing { .. } => {
+                            (tr(bardo, Text::StageVideoRecordingPreparing), true)
+                        }
+                        other => said_of(bardo, other),
+                    };
+                    let says = match other {
+                        StageVideo::RecordingGone => {
+                            kit::notice(Tone::Warning, says, cx).into_any_element()
+                        }
+                        _ => h_flex()
+                            .gap_2()
+                            .items_center()
+                            .when(works, |line| line.child(Spinner::new().small()))
+                            .child(div().min_w_0().text_body().text_color(t.text2).child(says))
+                            .into_any_element(),
+                    };
+                    // Where a recording is imported.
+                    let again = (*other == StageVideo::RecordingGone).then(|| {
+                        h_flex().child(
+                            kit::button(
+                                "recording-gone-narration",
+                                tr(bardo, Text::ScenesOpenNarration),
+                                kit::Rank::Secondary,
+                            )
+                            .debug_selector(|| "recording-gone-narration".into())
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| this.pick_stage(Stage::Narration, cx),
+                            )),
+                        )
+                    });
+                    row.child(place).child(
+                        beside
+                            .child(says)
+                            .children(self.get_ready_button(cx))
+                            .children(again),
+                    )
+                }
+            }
+            .into_any_element(),
+        )
+    }
+
     /// The picture, what it is gone through by, and what went wrong.
     fn stage_film(
         &self,
         film: &Film,
         name: SharedString,
-        screen: gpui_kit::Div,
+        screen: Div,
         cx: &Context<Self>,
     ) -> AnyElement {
+        let (player, says) = self.film_player(film, name, cx);
+        let picture = self.film_picture(film, screen, cx);
+        v_flex()
+            .w_full()
+            .gap_2()
+            .child(player.child(h_flex().w_full().justify_center().child(picture)))
+            .children(says)
+            .into_any_element()
+    }
+
+    /// The moment `film` is at, in `screen`.
+    fn film_picture(&self, film: &Film, screen: Div, cx: &Context<Self>) -> Div {
         let state = &self.stage_player;
         let bardo = self.bardo.read(cx);
         let at = state.position();
         let frame = (state.player.as_ref()).and_then(|player| player.frame.clone());
-        let error = (state.player.as_ref()).and_then(|player| player.player.error().cloned());
         let awaited = frame.is_none()
             && (state.player.as_ref()).is_some_and(|player| player.player.needs_ticks());
         let offline = film.is_offline_at(at);
         // Black as a player is, in every theme.
-        let screen = screen
+        screen
             .bg(gpui_kit::black())
             .children(frame.filter(|_| !offline).map(|frame| {
                 img(ImageSource::Render(frame))
@@ -463,38 +605,44 @@ impl ProjectsScreen {
                         .text_color(gpui_kit::white())
                         .child(tr(bardo, Text::EditorMediaOffline)),
                 )
-            });
+            })
+    }
+
+    /// What `film` is gone through by, and what went wrong with it.
+    fn film_player(
+        &self,
+        film: &Film,
+        name: SharedString,
+        cx: &Context<Self>,
+    ) -> (kit::Player, Option<Div>) {
+        let state = &self.stage_player;
+        let bardo = self.bardo.read(cx);
+        let error = (state.player.as_ref()).and_then(|player| player.player.error().cloned());
         let says = error.map(|error| match error {
             Text::EditorNoSound => Text::EditorNoSound,
             _ => Text::ReadingCannotPlay,
         });
         let heard = Heard {
             playing: state.is_playing(),
-            at,
+            at: state.position(),
             length: film.duration,
         };
         let act = cx.listener(|this, act: &PlayerAct, _, cx| this.act_on_stage_video(*act, cx));
-        v_flex()
-            .w_full()
-            .gap_2()
-            .child(
-                kit::player(
-                    bardo,
-                    "stage-video-player",
-                    name,
-                    heard,
-                    state.wave.clone(),
-                    move |what, window, cx| act(&what, window, cx),
-                )
-                .child(h_flex().w_full().justify_center().child(screen)),
-            )
-            .children(says.map(|says| kit::said(Tone::Warning, says, bardo, cx)))
-            .into_any_element()
+        let player = kit::player(
+            bardo,
+            "stage-video-player",
+            name,
+            heard,
+            state.wave.clone(),
+            move |what, window, cx| act(&what, window, cx),
+        );
+        let says = says.map(|says| kit::said(Tone::Warning, says, bardo, cx));
+        (player, says)
     }
 }
 
 /// A sentence in the middle of the picture's place.
-fn said() -> gpui_kit::Div {
+fn said() -> Div {
     v_flex()
         .absolute()
         .inset_0()
@@ -506,9 +654,10 @@ fn said() -> gpui_kit::Div {
         .text_body()
 }
 
-/// Why there is no video to play yet, or any more.
-fn waiting(bardo: &Bardo, shown: &StageVideo, cx: &App) -> AnyElement {
-    let (says, works) = match shown {
+/// Why there is no video to play yet, or any more, and whether Bardo is
+/// at work on it.
+fn said_of(bardo: &Bardo, shown: &StageVideo) -> (SharedString, bool) {
+    match shown {
         StageVideo::Preparing { ready, total } => (
             bardo
                 .text_with(
@@ -521,8 +670,14 @@ fn waiting(bardo: &Bardo, shown: &StageVideo, cx: &App) -> AnyElement {
         StageVideo::AfterRender => (tr(bardo, Text::StageVideoAfterRender), false),
         StageVideo::Stopped => (tr(bardo, Text::StageVideoStopped), false),
         StageVideo::Rendering => (tr(bardo, Text::StageVideoRendering), true),
+        StageVideo::RecordingGone => (tr(bardo, Text::StageVideoRecordingGone), false),
         StageVideo::FileGone | StageVideo::Film(_) => (tr(bardo, Text::StageVideoGone), false),
-    };
+    }
+}
+
+/// The same in the picture's place.
+fn waiting(bardo: &Bardo, shown: &StageVideo, cx: &App) -> AnyElement {
+    let (says, works) = said_of(bardo, shown);
     said()
         .text_color(crate::appearance::look(cx).tokens.text2)
         .when(works, |said| said.child(Spinner::new().small()))
@@ -566,4 +721,4 @@ mod beside_tests {
 
 #[cfg(test)]
 #[path = "stage_video_tests.rs"]
-mod tests;
+pub(super) mod tests;

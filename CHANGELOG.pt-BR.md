@@ -1000,6 +1000,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
   compartilhamento vai para o fim, e o nome tem embaixo quantos
   vídeos usam o item. Um narrador com aparência e um produto com foto mostram
   a imagem ao lado do nome.
+- **Janelas a partir de 1200 px são usadas** (#985): a Visão geral, Vídeos,
+  Custos, Desempenho e as contas de rede de um canal deixavam um terço da
+  janela em branco até ela ter 1600 px de largura. Agora a ocupam a partir
+  de 1200, com cada texto tão curto de ler quanto antes. No Palco, o gasto e
+  os canais da Visão geral ficam ao lado dos vídeos onde cabem. Na leitura,
+  as cenas ocupam a largura da página: uma cena aberta tem as imagens ao
+  lado dos detalhes, e uma janela larga mostra o prompt ao lado da narração.
 
 - **Uma coisa só aparece no singular** (#966): *Renderizar 1 arquivos
   agora?*, *Gerar 1 imagens*, *1 clipes estão sem mídia* e outras trinta
@@ -1431,6 +1438,21 @@ as versões anteriores estão só no `CHANGELOG.md`.
   exibição.
 - Anúncios e cortes continuam com um título. Um modelo de metadados que você
   editou mantém o texto dele, e um que traz um título só funciona como antes.
+
+### Captura
+
+- **Toque a sua gravação na Captura, com as tomadas na onda** (#972): a
+  gravação toca no alto da etapa, com imagem e som, a partir de uma cópia
+  leve feita uma vez. Cada tomada tem uma marca onde começa, e selecionar
+  a marca leva até a tomada. Os três cartões que ficavam ali viraram uma
+  linha: o arquivo, a voz, quanto as tomadas interpretadas custaram
+  comparado ao teto, e a tomada de teste.
+- **Cada tomada mostra uma imagem e em que ponto está** (#972): *Vídeo de
+  controle a aprovar*, *Prompt a escrever*, *Rascunho para revisar*. O
+  botão do próximo passo se destaca perto do texto, pois as etapas prontas
+  se recolhem em uma linha, e um botão apagado diz qual passo vem antes.
+  Se o arquivo da gravação sumiu, o player avisa e as tomadas
+  ficam.
 
 ### Render e Publicação
 

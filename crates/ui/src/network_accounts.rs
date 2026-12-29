@@ -18,7 +18,7 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     AccountChoice, Bardo, ConnectionError, ConnectionState, Control, GuideRef, NetworkAccountError,
-    Text, TokenConnected, TourAnchor,
+    Side, Text, TokenConnected, TourAnchor,
 };
 use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
@@ -39,7 +39,17 @@ use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{FieldHint, Form, FormField, FormGroup, FormHeading, More, MoreItem};
 use crate::shell::tr;
+use crate::tour::Anchored as _;
 use crate::{guide, layout};
+
+/// The least an account's card is where they share a row, in px at 100%:
+/// its name, handle and preset on one line with *Edit* and ⋯. The longest
+/// network and preset in Portuguese may take a second line.
+const ACCOUNT_LEAST: f32 = 490.;
+
+/// The most accounts on a row: a network's notice and its buttons need the
+/// width more than the rows need to be few.
+const ACCOUNTS_ACROSS: u16 = 2;
 
 /// One option of a select: a domain value and its label.
 #[derive(Clone)]
@@ -1140,6 +1150,15 @@ impl NetworkAccountsPanel {
                     None => kit::notice(tone, text, cx),
                 })
         });
+        let said: Vec<AnyElement> = hint
+            .map(IntoElement::into_any_element)
+            .into_iter()
+            .chain(consent.map(IntoElement::into_any_element))
+            .chain(paste.map(IntoElement::into_any_element))
+            .chain(choices.map(IntoElement::into_any_element))
+            .chain(notice.map(IntoElement::into_any_element))
+            .chain(links.map(IntoElement::into_any_element))
+            .collect();
         Some(
             v_flex()
                 .gap(kit::scaled(6.))
@@ -1153,12 +1172,14 @@ impl NetworkAccountsPanel {
                         .child(div().flex_1())
                         .children(actions),
                 )
-                .children(hint)
-                .children(consent)
-                .children(paste)
-                .children(choices)
-                .children(notice)
-                .children(links)
+                // Read or filled in: no wider than the measure, in a card
+                // alone on its row.
+                .children(said.into_iter().map(|part| {
+                    v_flex()
+                        .w_full()
+                        .max_w(kit::scaled(layout::page_measure(cx)))
+                        .child(part)
+                }))
                 .into_any_element(),
         )
     }
@@ -1418,6 +1439,8 @@ impl NetworkAccountsPanel {
                         )
                 });
                 let card = kit::card(cx)
+                    // As high as the card beside it.
+                    .flex_1()
                     .p_3()
                     .gap_1()
                     .when(open, |card| card.border_color(look(cx).tokens.accent_edge))
@@ -1526,9 +1549,20 @@ impl NetworkAccountsPanel {
                             .into_any_element(),
                     ))
                     .children(connection)
-                    .children(confirm)
-                    .into_any_element();
-                tagged(TourAnchor::Control(Control::AccountCard), card)
+                    .children(confirm);
+                let place = v_flex()
+                    .debug_selector(move || format!("account-card-{index}"))
+                    .relative()
+                    .min_w_0()
+                    .child(card);
+                if first {
+                    let anchor = TourAnchor::Control(Control::AccountCard);
+                    place
+                        .tour_anchor(anchor, Side::Below, scroll)
+                        .into_any_element()
+                } else {
+                    place.into_any_element()
+                }
             })
             .collect()
     }
@@ -1758,8 +1792,20 @@ impl Render for NetworkAccountsPanel {
         } else if rows.is_empty() && form.is_none() {
             vec![muted(Text::ChannelAccountsEmpty)]
         } else {
-            rows
+            let across = layout::filled_cards(ACCOUNT_LEAST, cx).min(ACCOUNTS_ACROSS);
+            vec![
+                div()
+                    .grid()
+                    .grid_cols(across)
+                    .gap_3()
+                    .children(rows)
+                    .into_any_element(),
+            ]
         };
+        // What is read or filled in keeps the measure where the cards fill
+        // the window.
+        let measure = kit::scaled(layout::page_measure(cx));
+        let read = |part: AnyElement| v_flex().w_full().max_w(measure).child(part);
         // With the form open, the notice sits next to its buttons.
         let notice = self
             .editing
@@ -1771,8 +1817,8 @@ impl Render for NetworkAccountsPanel {
             .gap_3()
             .child(kit::section_heading(tr(bardo, Text::ChannelAccountsTitle)))
             .children(body)
-            .children(form)
+            .children(form.map(read))
             .children(add)
-            .children(notice)
+            .children(notice.map(read))
     }
 }

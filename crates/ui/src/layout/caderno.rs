@@ -326,6 +326,7 @@ mod tests {
         inspector: 372.,
         inspector_narrow: 320.,
         aside: 240.,
+        aside_filled: None,
         page: 680.,
     };
 
@@ -374,9 +375,9 @@ mod tests {
 
     #[test]
     fn the_aside_stands_beside_the_content_from_a_wide_window() {
-        assert!(!fit(1260., false).aside_under());
-        assert!(fit(1100., false).aside_under());
-        assert!(fit(640., false).aside_under());
+        assert!(fit(1260., false).aside(false).is_some());
+        assert!(fit(1100., false).aside(false).is_none());
+        assert!(fit(640., false).aside(false).is_none());
     }
 
     #[test]

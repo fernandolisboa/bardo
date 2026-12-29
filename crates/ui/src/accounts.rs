@@ -12,7 +12,7 @@ use gpui_kit::{App, ClickEvent, Entity, SharedString, Window};
 use crate::empties;
 use crate::kit::{self, Tone};
 use crate::network_accounts::NetworkAccountsPanel;
-use crate::parts::{Collection, CollectionKind, Header, Inspector, ScreenParts, Tile};
+use crate::parts::{Collection, CollectionKind, Header, Inspector, PageRoom, ScreenParts, Tile};
 use crate::shell::tr;
 use crate::{guide, layout};
 
@@ -142,10 +142,13 @@ impl Render for AccountsScreen {
         );
         let mut parts = ScreenParts::new(header);
         parts.collection = Some(collection);
-        parts.inspector = self
-            .channel
-            .is_some()
-            .then(|| Inspector::new(vec![self.panel.clone().into_any_element()]));
+        // The accounts are cards: they fill the window (#985).
+        parts.room = PageRoom::Filled;
+        parts.inspector = self.channel.is_some().then(|| {
+            let mut inspector = Inspector::new(Vec::new());
+            inspector.wide = vec![self.panel.clone().into_any_element()];
+            inspector
+        });
         parts.scroll = Some(self.panel.read(cx).scroll());
         layout::screen(parts, cx)
     }

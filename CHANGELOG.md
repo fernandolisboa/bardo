@@ -956,6 +956,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   in a wide window. Sharing goes to the
   end, and the name has under it how many videos use the item. A narrator with
   a look and a product with a photo show it beside their name.
+- **Windows from 1200 px are used** (#985): the Overview, Videos, Costs,
+  Performance and a channel's network accounts left a third of the window
+  blank until it was 1600 px wide. They now fill it from 1200, with every
+  text as short to read as before. In Palco the Overview's spending and
+  channels stand beside the videos where they fit. In the reading view the
+  scenes take the width of the page: an open scene has its pictures beside
+  its details, and a wide window shows the prompt beside the narration.
 
 - **One of a thing reads in the singular** (#966): *Render 1 files now?*,
   *Generate 1 images*, *1 clips have no media* and thirty other lines now
@@ -1364,6 +1371,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   time.
 - Ads and highlights still get one title. A metadata template you edited
   keeps its text, and one that brings a single title works as before.
+
+### Capture
+
+- **Play your recording on Capture, with the takes on its wave** (#972):
+  the recording plays at the top of the stage, picture and sound, from a
+  light copy made once. Each take has a mark where it starts, and
+  selecting it goes to that take. The three cards that stood there are
+  one line: the file, the voice, what the performed takes cost against
+  the cap, and the test take.
+- **Each take shows its picture and where it stands** (#972): *Control
+  video to approve*, *Prompt to write*, *Draft to review*. The button of
+  its next step stands out near its words, since the steps that are done
+  fold into one line, and one that is off says which step comes before it. A recording whose file is gone says so, and its takes stay.
 
 ### Render and Publish
 

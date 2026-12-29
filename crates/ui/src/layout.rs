@@ -742,11 +742,61 @@ pub fn place_form(
     )
 }
 
-/// Whether pages use the room of a window of the largest class (#901):
+/// Whether records and texts use the room of a window of the largest class (#901):
 /// the window's, less the jobs panel beside the screen.
 pub fn is_large(cx: &App) -> bool {
     let room = room(cx);
     room.columns_class(room.nav) == WindowClass::Large
+}
+
+/// How many cards of `least` px at 100% share a row of the open item of a
+/// page that fills the window beside its list
+/// ([`crate::parts::PageRoom::Filled`]); one where no page fills.
+pub fn filled_cards(least: f32, cx: &App) -> u16 {
+    let room = room(cx);
+    if !room.columns_class(room.nav).pages_fill() {
+        return 1;
+    }
+    cards_across(least, filled_record(cx))
+}
+
+/// What the open item of a page that fills the window has beside its list,
+/// in px at 100%.
+fn filled_record(cx: &App) -> f32 {
+    match current(cx) {
+        UiStyle::Bancada => bancada::filled_record(cx),
+        UiStyle::Palco => palco::filled_record(cx),
+        UiStyle::Caderno => caderno::filled_record(cx),
+    }
+}
+
+fn cards_across(least: f32, room: f32) -> u16 {
+    let gap = common::CARD_GAP;
+    (((room + gap) / (least + gap)).floor() as u16).max(1)
+}
+
+/// The two halves of the open item of a page that fills the window: beside
+/// each other from 1600 px, under each other in a smaller window, neither
+/// wider than the measure.
+pub fn record_halves(first: AnyElement, second: Vec<AnyElement>, cx: &App) -> AnyElement {
+    let measure = crate::kit::scaled(page_measure(cx) - 2. * common::RECORD_PAD);
+    if !is_large(cx) || second.is_empty() {
+        return v_flex()
+            .w_full()
+            .max_w(measure)
+            .gap_4()
+            .child(first)
+            .children(second)
+            .into_any_element();
+    }
+    let half = || v_flex().flex_1().min_w_0().max_w(measure).gap_4();
+    h_flex()
+        .w_full()
+        .items_start()
+        .gap(crate::kit::scaled(common::RECORD_GAP))
+        .child(half().child(first))
+        .child(half().children(second))
+        .into_any_element()
 }
 
 /// The room, in px at 100%, of a record in one column beside a list of
@@ -764,13 +814,7 @@ pub fn record_beside_cards(cx: &App) -> Option<f32> {
 /// fills the width beside its list ([`crate::parts::Inspector::wide`]);
 /// `None` where it keeps to the measure.
 pub fn record_cards(least: f32, cx: &App) -> Option<u16> {
-    let room = is_large(cx).then(|| match current(cx) {
-        UiStyle::Bancada => bancada::filled_record(cx),
-        UiStyle::Palco => palco::filled_record(cx),
-        UiStyle::Caderno => caderno::filled_record(cx),
-    })?;
-    let gap = common::CARD_GAP;
-    Some((((room + gap) / (least + gap)).floor() as u16).max(1))
+    is_large(cx).then(|| cards_across(least, filled_record(cx)))
 }
 
 /// How many columns the fields of a form take in a place of Settings, in

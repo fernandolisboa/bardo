@@ -123,6 +123,7 @@ mod provider_keys;
 mod proxies;
 mod publications;
 mod readings;
+mod recordings;
 mod removal;
 mod render;
 mod research;
@@ -161,6 +162,7 @@ mod style_screen;
 mod style_settings;
 mod styles;
 mod take_analysis;
+mod take_stands;
 mod templates;
 mod text_choice;
 mod themes;
@@ -416,6 +418,7 @@ pub use packages::{
 };
 pub use performed_takes::{
     PerformedBlock, PerformedStep, PerformedTakeView, PerformedView, REFUSED as TAKE_REFUSED,
+    look_print,
 };
 pub use persona_looks::{LookError, LookView};
 pub use persona_package::PackageError;
@@ -465,6 +468,7 @@ pub use readings::{
     ReadingError, ReadingPlan, ReadingStatus, SourceReadingState, SourceTranscript, Untold,
     reading_failure, sound_name,
 };
+pub use recordings::take_moment;
 pub use removal::{ArchivedProject, DeletePreview, DeletedName, Deletion, Removable, RemovalError};
 pub use render::{
     CheckFound, RenderChecks, RenderError, RenderReview, RenderSummary, RenderTarget,
@@ -530,6 +534,7 @@ pub use style_settings::{
     SettingValue, SuggestionRow, Suggestions, motion_pattern_name, setting_label, suggested_value,
 };
 pub use take_analysis::{AnalysisStatus, TakeAnalysisView};
+pub use take_stands::{TakePart, TakeStand, TestStand, making_held};
 pub use templates::{TemplateError, TemplateInUse, default_template};
 pub use text_choice::{
     AiChoice, AiChoiceError, OtherProviders, TextResearcher, TextWriter, Writing, main_models,
@@ -2020,6 +2025,7 @@ impl Bardo {
         let proxy_handler = ProxyHandler {
             files: Arc::clone(&files),
             media: Arc::clone(&providers.media),
+            captures: Arc::clone(&captures),
         };
         let depth_maker = still_depths::DepthMaker {
             files: Arc::clone(&files),
