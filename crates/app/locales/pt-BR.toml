@@ -6259,7 +6259,7 @@ body = "Cada pesquisa e cada bíblia da história, o que adicionou e quanto cust
 
 [tour.dossier-research.check]
 title = "Revisar as entradas"
-body = "O modelo da revisão por IA lê cada entrada que uma pesquisa escreveu ao lado das notas da pesquisa de onde ela veio e deixa uma nota da IA onde não batem. Ele não confirma nem rejeita nada."
+body = "O botão IA abre esta revisão. O modelo da revisão por IA lê cada entrada que uma pesquisa escreveu ao lado das notas da pesquisa de onde ela veio e deixa uma nota da IA onde não batem. Ele não confirma nem rejeita nada."
 
 [tour.dossier.add]
 title = "Adicionar uma entrada"

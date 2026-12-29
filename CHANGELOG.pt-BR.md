@@ -931,6 +931,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Mundo e de Estilos ficam inteiros numa janela estreita: a escolha do tipo
   vai para uma linha embaixo deles. E, em Configurações, a chave do Gemini
   diz que também escreve textos.
+- **As entradas do dossiê vêm primeiro** (#969): a revisão das entradas
+  agora é o botão **IA** da barra, com a contagem de notas abertas, como
+  em Cenas e Clipes, e não mais um cartão acima da lista. **Confirmar
+  todas as que aguardam** é o botão em destaque enquanto houver entradas
+  aguardando, e **Adicionar uma entrada** quando não houver; os dois
+  continuam na barra quando você rola. Os filtros dividem a linha com o
+  título da lista, e uma nota da IA em uma entrada é separada por uma
+  linha à esquerda, não por uma caixa.
 - **Uma janela estreita mantém o título** (#970): o título de um vídeo
   ficava com poucas letras ao lado de **Adiantar…**, que mantinha as
   palavras mesmo apagado. Agora ele vira só o ícone ali, como quando está

@@ -108,7 +108,7 @@ Uma entrada que você digita já fica confirmada. Digitar uma com uma marca que 
 
 Cada entrada é uma linha: o tipo, o nome e o quando, com o estado (**Confirmada**, **Aguardando** ou **Rejeitada**) e os avisos ao lado; o que ela diz; e as fontes ao lado de **Fontes**, com quem a escreveu. Uma fonte abre no navegador com um clique, e só endereços `http` e `https` abrem. À direita da linha fica a única ação que o estado dela pede: **Confirmar** numa entrada que aguarda ou foi rejeitada e, numa pessoa ou lugar de ficção já confirmado, [**Salvar em Mundo**](#save-to-the-world), com **Salvar na biblioteca global** no menu quando o vídeo é de um projeto. **Editar**, **Rejeitar** e **Excluir** ficam no menu **⋯** da linha. **Editar** abre o formulário no lugar da entrada; editar uma entrada a torna sua e a confirma. Rejeitar a mantém na lista, riscada, para que uma pesquisa futura não a traga de volta. **Excluir** pergunta antes, na própria linha, e a remove de vez; uma pesquisa futura pode trazê-la de volta.
 
-Uma fileira de filtros fica acima da lista: a marca, quando o vídeo usa mais de uma, o tipo, **Só as que aguardam** e **Com notas da IA** quando uma [revisão](#check) deixou alguma. Os dois últimos mostram um visto enquanto estão ligados; clique de novo para desligar. **Adicionar uma entrada** e **Confirmar todas as que aguardam** ficam ao lado do título da lista.
+Os filtros ficam na linha do título da lista: a marca, quando o vídeo usa mais de uma, o tipo, **Só as que aguardam** e **Com notas da IA** quando uma [revisão](#check) deixou alguma. Os dois últimos mostram um visto enquanto estão ligados; clique de novo para desligar. **Adicionar uma entrada** e **Confirmar todas as que aguardam** ficam na barra acima da página, ao lado das abas, e continuam ali quando você rola. Enquanto houver entradas aguardando, **Confirmar todas as que aguardam** é o botão em destaque; sem nenhuma, é **Adicionar uma entrada**.
 
 <a id="review"></a>
 ## Confirmar as entradas que aguardam
@@ -118,7 +118,7 @@ As entradas que um modelo escreve chegam **Aguardando** e não vão a nenhum pro
 <a id="check"></a>
 ## Revisar as entradas com a pesquisa
 
-Acima da lista, **Revisão das entradas** faz o modelo da sua [revisão por IA](ai-providers.md#checks) ler cada entrada que aguarda ao lado das notas da pesquisa de onde ela veio, e deixa uma nota da IA nas linhas em que as duas não batem. É paga, roda quando você pede ou [sozinha](ai-reviews.md#by-itself) onde você ligou, e não confirma nada. Veja [a revisão das entradas de um dossiê](ai-reviews.md#dossier).
+O botão **IA** da barra mostra quantas notas da IA estão abertas e abre a **Revisão das entradas**, que faz o modelo da sua [revisão por IA](ai-providers.md#checks) ler cada entrada que aguarda ao lado das notas da pesquisa de onde ela veio, e deixa uma nota da IA nas linhas em que as duas não batem. É paga, roda quando você pede ou [sozinha](ai-reviews.md#by-itself) onde você ligou, e não confirma nada. Veja [a revisão das entradas de um dossiê](ai-reviews.md#dossier).
 
 <a id="run-ahead"></a>
 ## Deixar com o Bardo

@@ -11,8 +11,10 @@
 //! beside it. With *Fiction* ticked, the Research tab also writes the story
 //! bible (#437), paid the same way, and a confirmed fiction person or
 //! place on the Entries tab can be saved to the World.
-//! Over the entries stands their AI review (#794), read beside the notes of
-//! the research that wrote them, and on each row what it says of that one.
+//! The stage's bar (#969) holds the tabs and, over the entries, the button
+//! of their AI review (#794), read beside the notes of the research that
+//! wrote them, and what is done to the whole list; on each row stands what
+//! the review says of that one.
 
 use std::time::Duration;
 
@@ -24,8 +26,8 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, DossierError, DossierHelp, DossierPage, DossierReview,
-    DossierRun, DossierShown, DossierView, EntryAction, EntryFindingView, EntryReviewView,
-    GuideRef, SpendEstimate, Stage, Text, TourAnchor, UnseenList, start_refusal,
+    DossierRun, DossierShown, DossierView, EntriesLead, EntryAction, EntryFindingView,
+    EntryReviewView, GuideRef, SpendEstimate, Stage, Text, TourAnchor, UnseenList, start_refusal,
 };
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::spinner::Spinner;
@@ -34,16 +36,17 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    Anchor, AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString,
-    Subscription, Task, Window, div,
+    Anchor, AnyElement, App, ClickEvent, Div, Entity, EventEmitter, Point, ScrollHandle,
+    SharedString, Subscription, Task, Window, div,
 };
 
 use crate::dossier_media::DossierMediaPanel;
-use crate::findings::{Note, fold, note_well};
+use crate::findings::{ChecksStand, Note, checks_button, fold, note_ruled};
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::media_pool::UnseenDecided;
+use crate::parts::{Action, Toolbar};
 use crate::shell::tr;
 use crate::spend::{budget_question, ceiling_price, check_price, check_refusal, including};
 
@@ -194,6 +197,8 @@ pub struct DossierPanel {
     question_edit: Entity<InputState>,
     /// Who does the video's AI checks.
     checker: Option<String>,
+    /// The review of the entries shows, under the bar whose button opens it.
+    review_open: bool,
     /// A review of the entries past a budget, asking first.
     review_ask: Option<SpendEstimate>,
     /// Why the review asked for did not start.
@@ -283,6 +288,7 @@ impl DossierPanel {
             editing_question: None,
             question_edit,
             checker: None,
+            review_open: false,
             review_ask: None,
             review_refused: None,
             dismissed: None,
@@ -327,6 +333,7 @@ impl DossierPanel {
             self.asking_confirm_all = false;
             self.ask = None;
             self.bible_ask = None;
+            self.review_open = false;
             self.review_ask = None;
             self.review_refused = None;
             self.dismissed = None;
@@ -2355,7 +2362,7 @@ impl DossierPanel {
                     bardo.text_with(Text::DossierReviewAgainst, &[("entry", other)]),
                 ))
             });
-            note_well(
+            note_ruled(
                 bardo,
                 &Note {
                     kind: note.kind,
@@ -2405,11 +2412,65 @@ impl DossierPanel {
         notes
     }
 
-    /// The AI review of the entries (#794), over their list: where it
-    /// stands, what it reads and what asking for it costs. The notes stand
-    /// on the rows. Nothing while no entry a research wrote is there to
-    /// look at.
+    /// Whether the review shows: opened, or its question or its refusal
+    /// waits there.
+    fn review_shown(&self) -> bool {
+        self.review_open || self.review_ask.is_some() || self.review_refused.is_some()
+    }
+
+    /// The button of the entries' AI review, in the bar, as the other
+    /// stages have theirs (#899). None while no entry a research wrote is
+    /// there to look at.
+    fn review_button(
+        &self,
+        short: bool,
+        page: &ScrollHandle,
+        cx: &Context<Self>,
+    ) -> Option<AnyElement> {
+        let review = self.review()?;
+        let (open, serious) = review.open_notes();
+        let job = review.job.as_ref().map(|job| job.state());
+        let working = job.is_some_and(|state| state.is_active());
+        let shown = self.review_shown();
+        let page = page.clone();
+        let button = checks_button(
+            self.bardo.read(cx),
+            ChecksStand {
+                open,
+                serious,
+                working,
+                stopped: !working && (review.held.is_some() || job == Some(JobState::Failed)),
+            },
+            shown,
+            short,
+            cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.review_open = !shown;
+                if shown {
+                    // Closing answers what waited there: nothing starts.
+                    this.review_ask = None;
+                    this.review_refused = None;
+                } else {
+                    to_top(&page);
+                }
+                cx.notify();
+            }),
+            cx,
+        );
+        // Closed, the button stands for the review a tour points at.
+        Some(if shown {
+            button
+        } else {
+            kit::anchor(TourAnchor::Control(Control::DossierReview), button).into_any_element()
+        })
+    }
+
+    /// The AI review of the entries (#794), over their list while its
+    /// button has it open: where it stands, what it reads and what asking
+    /// for it costs. The notes stand on the rows.
     fn render_review(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        if !self.review_shown() {
+            return None;
+        }
         let review = self.review()?;
         let bardo = self.bardo.read(cx);
         let faint = |text: SharedString| {
@@ -2565,8 +2626,9 @@ impl DossierPanel {
                     }))
             });
         let card = kit::card(cx)
+            .debug_selector(|| "dossier-review-card".into())
             .p_4()
-            .gap_3()
+            .gap_2()
             .child(title)
             .when(!unreadable, |card| {
                 card.child(faint(tr(bardo, Text::DossierReviewNotesOnly)))
@@ -2716,6 +2778,7 @@ impl DossierPanel {
                 }))
             });
         h_flex()
+            .debug_selector(|| "dossier-filters".into())
             .flex_wrap()
             .gap_2()
             .items_center()
@@ -2726,8 +2789,121 @@ impl DossierPanel {
             .into_any_element()
     }
 
-    /// The Entries tab: adding one, confirming the waiting ones, the
-    /// filters and the list, grouped by mark.
+    /// The tabs. `short` leaves the count of what waits without its word.
+    fn tabs(&self, waiting: usize, short: bool, page: &ScrollHandle, cx: &Context<Self>) -> Div {
+        let bardo = self.bardo.read(cx);
+        let entries = tr(bardo, Text::DossierTabEntries);
+        let entries = match (waiting, short) {
+            (0, _) => entries,
+            (n, true) => SharedString::from(format!("{entries} ({n})")),
+            (n, false) => SharedString::from(
+                bardo.text_with(Text::DossierTabEntriesWaiting, &[("n", &n.to_string())]),
+            ),
+        };
+        let page = page.clone();
+        kit::segmented(
+            "dossier-tabs",
+            [
+                tr(bardo, Text::DossierTabResearch),
+                entries,
+                tr(bardo, Text::DossierTabMedia),
+            ],
+            Some(match self.tab {
+                DossierTab::Research => 0,
+                DossierTab::Entries => 1,
+                DossierTab::Media => 2,
+            }),
+            cx.listener(move |this, index: &usize, _, cx| {
+                this.tab = match *index {
+                    1 => DossierTab::Entries,
+                    2 => DossierTab::Media,
+                    _ => DossierTab::Research,
+                };
+                this.leave_picked(cx);
+                to_top(&page);
+                cx.notify();
+            }),
+            cx,
+        )
+    }
+
+    /// The stage's bar once the dossier is started (#969): its tabs and,
+    /// over the entries, their AI review and what is done to the whole
+    /// list. While entries wait, confirming them leads. `page` is the
+    /// scroll the stage is in, under the bar.
+    pub fn toolbar(&mut self, page: &ScrollHandle, cx: &mut Context<Self>) -> Option<Toolbar> {
+        // The bar is drawn before the page: the tab a tour opens is read
+        // here first.
+        self.follow_the_guide(cx);
+        let dossier = self.dossier()?;
+        let waiting = dossier.waiting();
+        let full = dossier.kept() >= bardo_app::bardo_domain::MAX_DOSSIER_ENTRIES;
+        let tabs = |short: bool| {
+            kit::anchor(
+                TourAnchor::Control(Control::DossierTabs),
+                self.tabs(waiting, short, page, cx),
+            )
+            .into_any_element()
+        };
+        let mut tools = Toolbar {
+            controls: vec![tabs(false)],
+            shorter: vec![(0, tabs(true))],
+            ..Toolbar::default()
+        };
+        if self.tab != DossierTab::Entries {
+            return Some(tools);
+        }
+        if let Some(review) = self.review_button(false, page, cx) {
+            let short = self.review_button(true, page, cx);
+            tools.shorter.extend(short.map(|short| (1, short)));
+            tools.controls.push(review);
+        }
+        let bardo = self.bardo.read(cx);
+        let lead = EntriesLead::of(waiting, self.form.is_some(), full);
+        let confirm = (waiting > 0).then(|| {
+            let page = page.clone();
+            Action::on(
+                "dossier-confirm-all",
+                tr(bardo, Text::DossierConfirmAll),
+                kit::lead_if(lead == Some(EntriesLead::ConfirmAll), kit::Lead::NextStep),
+                // Asked again, it takes its question back.
+                cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.asking_confirm_all = !this.asking_confirm_all;
+                    this.notice = None;
+                    to_top(&page);
+                    cx.notify();
+                }),
+            )
+            .icon(IconName::Check)
+            .anchor(TourAnchor::Control(Control::DossierConfirmAll))
+        });
+        let page = page.clone();
+        let add = Action::on(
+            "dossier-add",
+            tr(bardo, Text::DossierAdd),
+            kit::lead_if(lead == Some(EntriesLead::Add), kit::Lead::Create),
+            cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.open_form(Form::Add, window, cx);
+                // The button goes off: the keyboard goes on in the form.
+                this.name.update(cx, |name, cx| name.focus(window, cx));
+                to_top(&page);
+            }),
+        )
+        .icon(IconName::Plus)
+        .held(self.form.is_some())
+        .disabled(full.then(|| tr(bardo, Text::DossierFull)))
+        .anchor(TourAnchor::Control(Control::DossierAdd));
+        // The one that leads stands last.
+        tools.actions = if waiting > 0 {
+            std::iter::once(add).chain(confirm).collect()
+        } else {
+            vec![add]
+        };
+        Some(tools)
+    }
+
+    /// The Entries tab: the filters and the list, grouped by mark. What is
+    /// done to the whole list is in the stage's bar.
     fn render_entries(&self, dossier: &Dossier, cx: &mut Context<Self>) -> Vec<AnyElement> {
         // *Edit* opens its form where the entry is, while the filters
         // show it; a new entry's form, and any other, over the list.
@@ -2785,16 +2961,6 @@ impl DossierPanel {
         }
         let bardo = self.bardo.read(cx);
         let waiting = dossier.waiting();
-        let full = dossier.kept() >= bardo_app::bardo_domain::MAX_DOSSIER_ENTRIES;
-        let add = kit::button(
-            "dossier-add",
-            tr(bardo, Text::DossierAdd),
-            kit::lead_if(!(self.form.is_some() || full), kit::Lead::Create),
-        )
-        .disabled(self.form.is_some() || full)
-        .on_click(
-            cx.listener(|this, _: &ClickEvent, window, cx| this.open_form(Form::Add, window, cx)),
-        );
         // Of the waiting ones with an open note: those a serious one holds
         // back, and those that go with the rest.
         let (mut flagged, mut minor) = (0, 0);
@@ -2834,69 +3000,38 @@ impl DossierPanel {
             };
             ask = format!("{ask} {said}");
         }
-        let confirm = (waiting > 0).then(|| {
-            if self.asking_confirm_all {
-                v_flex()
-                    .gap_2()
-                    .child(div().text_body().child(SharedString::from(ask)))
-                    .child(
-                        kit::buttons()
-                            .child(
-                                kit::button(
-                                    "dossier-confirm-all-yes",
-                                    tr(bardo, Text::DossierConfirmAllYes),
-                                    kit::Lead::Decision,
-                                )
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, window, cx| this.confirm_all(window, cx),
-                                )),
+        let question = (waiting > 0 && self.asking_confirm_all).then(|| {
+            v_flex()
+                .debug_selector(|| "dossier-confirm-all-ask".into())
+                .gap_2()
+                .child(div().text_body().child(SharedString::from(ask)))
+                .child(
+                    kit::buttons()
+                        .child(
+                            kit::button(
+                                "dossier-confirm-all-yes",
+                                tr(bardo, Text::DossierConfirmAllYes),
+                                kit::Lead::Decision,
                             )
-                            .child(
-                                kit::button(
-                                    "dossier-confirm-all-no",
-                                    tr(bardo, Text::DossierConfirmAllNo),
-                                    kit::Rank::Quiet,
-                                )
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, _, cx| {
-                                        this.asking_confirm_all = false;
-                                        cx.notify();
-                                    },
-                                )),
-                            ),
-                    )
-                    .into_any_element()
-            } else {
-                kit::button(
-                    "dossier-confirm-all",
-                    tr(bardo, Text::DossierConfirmAll),
-                    kit::Rank::Secondary,
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| this.confirm_all(window, cx),
+                            )),
+                        )
+                        .child(
+                            kit::button(
+                                "dossier-confirm-all-no",
+                                tr(bardo, Text::DossierConfirmAllNo),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
+                                    this.asking_confirm_all = false;
+                                    cx.notify();
+                                },
+                            )),
+                        ),
                 )
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.asking_confirm_all = true;
-                    this.notice = None;
-                    cx.notify();
-                }))
-                .into_any_element()
-            }
         });
-        let confirm = confirm
-            .map(|confirm| kit::anchor(TourAnchor::Control(Control::DossierConfirmAll), confirm));
-        // Its question takes a line of its own, as wide as the list: beside
-        // the title it would not wrap.
-        let (question, confirm_all) = if self.asking_confirm_all {
-            (confirm, None)
-        } else {
-            (None, confirm)
-        };
-        // What is done to the list stands at the right of its title; the
-        // one primary button last.
-        let actions = h_flex()
-            .flex_wrap()
-            .gap_2()
-            .items_center()
-            .children(confirm_all)
-            .child(kit::anchor(TourAnchor::Control(Control::DossierAdd), add));
         let empty = if dossier.entries().is_empty() {
             Some(muted(cx, tr(bardo, Text::DossierEntriesNone)).into_any_element())
         } else if shown.is_empty() {
@@ -2905,23 +3040,23 @@ impl DossierPanel {
             None
         };
         let list = kit::card(cx)
+            .debug_selector(|| "dossier-list".into())
             .p_4()
             .gap_3()
             .child(
                 h_flex()
                     .flex_wrap()
-                    .gap_2()
+                    .gap_x_4()
+                    .gap_y_2()
                     .items_center()
-                    .justify_between()
                     .child(kit::section_heading(SharedString::from(bardo.text_with(
                         Text::DossierEntriesTitle,
                         &[("n", &dossier.entries().len().to_string())],
                     ))))
-                    .child(actions),
+                    .children(filters),
             )
             .children(question)
             .children(form)
-            .children(filters)
             .children(empty)
             .children(groups);
         self.render_review(cx)
@@ -2931,6 +3066,12 @@ impl DossierPanel {
             ])
             .collect()
     }
+}
+
+/// What the bar opens stands at the top of the page, which may be scrolled
+/// away under it.
+fn to_top(page: &ScrollHandle) {
+    page.set_offset(Point::default());
 }
 
 fn muted(cx: &App, text: SharedString) -> gpui_kit::Div {
@@ -2969,42 +3110,6 @@ impl Render for DossierPanel {
                 .child(start)
                 .into_any_element();
         };
-        let bardo = self.bardo.read(cx);
-        let waiting = dossier.waiting();
-        let entries_label = if waiting > 0 {
-            SharedString::from(bardo.text_with(
-                Text::DossierTabEntriesWaiting,
-                &[("n", &waiting.to_string())],
-            ))
-        } else {
-            tr(bardo, Text::DossierTabEntries)
-        };
-        let tabs = kit::anchor(
-            TourAnchor::Control(Control::DossierTabs),
-            kit::segmented(
-                "dossier-tabs",
-                [
-                    tr(bardo, Text::DossierTabResearch),
-                    entries_label,
-                    tr(bardo, Text::DossierTabMedia),
-                ],
-                Some(match self.tab {
-                    DossierTab::Research => 0,
-                    DossierTab::Entries => 1,
-                    DossierTab::Media => 2,
-                }),
-                cx.listener(|this, index: &usize, _, cx| {
-                    this.tab = match *index {
-                        1 => DossierTab::Entries,
-                        2 => DossierTab::Media,
-                        _ => DossierTab::Research,
-                    };
-                    this.leave_picked(cx);
-                    cx.notify();
-                }),
-                cx,
-            ),
-        );
         let body = match self.tab {
             DossierTab::Research => self.render_topic(&view, &dossier, cx),
             DossierTab::Entries => self.render_entries(&dossier, cx),
@@ -3012,20 +3117,14 @@ impl Render for DossierPanel {
         };
         v_flex()
             .gap_4()
-            .child(
-                h_flex()
-                    .flex_wrap()
-                    .gap_x_4()
-                    .gap_y_2()
-                    .items_center()
-                    .child(heading)
-                    .child(tabs),
-            )
             .children(notice)
             .children(body)
             .into_any_element()
     }
 }
+
+#[cfg(test)]
+mod bar_tests;
 
 #[cfg(test)]
 mod tests {

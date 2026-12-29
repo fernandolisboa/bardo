@@ -1414,3 +1414,25 @@ place = "Costs, Projects"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[line]]
+id = "Q969"
+title = "A dossier's entries before the check of them"
+built = true
+issues = [969]
+
+[[check]]
+id = "Q969.01"
+text = "In the three interface styles, in Paper, Graphite and high contrast dark, at 1260 x 780, 1000 x 700 and 640 x 600, in both languages, on the **Entries** tab of a dossier with entries waiting and an AI note open: the bar holds the tabs, the **AI** button with its count, **Add an entry** and **Confirm all waiting**, which alone is highlighted; the list comes right under it, with its filters on the title's line where they fit; the note on an entry has a line at its left and no box. Nothing is cut."
+place = "Dossier, Entries"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q969.02"
+text = "With the list scrolled to its end, **Confirm all waiting** brings its question into view, and pressed again takes it back; **Add an entry** brings the form into view with the cursor in **Name**; the **AI** button opens the check over the list and closes it. With the last waiting entries confirmed, **Add an entry** is the highlighted one. The same with the keyboard alone."
+place = "Dossier, Entries"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]

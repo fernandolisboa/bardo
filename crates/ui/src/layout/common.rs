@@ -910,7 +910,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                 .when_some(scroll, |page, scroll| page.track_scroll(&scroll))
                 .px(kit::scaled(PAGE_PAD))
                 .pb_6()
-                .pt_4()
+                .pt(kit::scaled(page_top(bar.is_some(), fit.frame, cx)))
                 .gap_4();
             let page = match read {
                 Some(width) => page.items_center().child(
@@ -1160,6 +1160,21 @@ const UNDER_BAR: f32 = 12.;
 /// [`UNDER_BAR`] on the ground of floating cards in a [`SHORT_WINDOW`]:
 /// the bars are higher there, and the scenes must still start high.
 const UNDER_BAR_SHORT: f32 = 2.;
+
+/// What stands over a page's first line. Under a bar it is less: the bar is
+/// one more over the work, which must still start high in a
+/// [`SHORT_WINDOW`] (#969). The first control keeps the room of its focus
+/// ring.
+fn page_top(barred: bool, frame: Frame, cx: &App) -> f32 {
+    let short = crate::layout::room(cx).height < SHORT_WINDOW;
+    match (barred, frame) {
+        (false, _) => 16.,
+        (true, _) if !short => UNDER_BAR,
+        (true, Frame::Docked) => 8.,
+        // The bars are higher over floating cards.
+        (true, Frame::Floating) => 4.,
+    }
+}
 
 /// A window less high than this, in px at 100%, is short: the one Bardo
 /// opens in is not.

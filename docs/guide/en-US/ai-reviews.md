@@ -112,7 +112,7 @@ A new script waiting for review has its own check inside its card. Accepting the
 <a id="dossier"></a>
 ## The check of a dossier's entries
 
-A [research run](dossier.md#research) reads web pages, keeps notes, and has the entries written from those notes. **Check the entries**, in the **Check against the research** card over the list of the **Entries** tab ([show me](bardo:show/videos/dossier#dossier-check)), sends each entry that waits for you beside the notes of the passes it came from. The model says of each:
+A [research run](dossier.md#research) reads web pages, keeps notes, and has the entries written from those notes. **Check the entries**, in **Check against the research**, behind the **AI** button of the bar over the **Entries** tab ([show me](bardo:show/videos/dossier#dossier-check)), sends each entry that waits for you beside the notes of the passes it came from. The model says of each:
 
 - **Matches the research**: nothing to point out;
 - **The research notes say otherwise**: they say less than the entry, or something else;

@@ -4,10 +4,14 @@
 
 use bardo_app::bardo_domain::{FindingKind, FindingWeight};
 use bardo_app::{Bardo, FindingView, ReviewView, Text};
-use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex};
+use gpui_kit::component::spinner::Spinner;
+use gpui_kit::component::{
+    ActiveTheme as _, Icon, IconName, Selectable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
+};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
 
+use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
@@ -30,6 +34,39 @@ pub(crate) fn note_well(
     turn: impl IntoElement,
     cx: &App,
 ) -> Div {
+    note_in(kit::well(cx).py_2(), bardo, note, about, turn, cx)
+}
+
+/// The same note inside a card's row, where a well would be a box in a box:
+/// a rule at its left sets it apart (#969).
+pub(crate) fn note_ruled(
+    bardo: &Bardo,
+    note: &Note,
+    about: Option<Div>,
+    turn: impl IntoElement,
+    cx: &App,
+) -> Div {
+    let tone = match note.weight {
+        FindingWeight::Serious => Tone::Warning,
+        FindingWeight::Minor => Tone::Neutral,
+    };
+    let ruled = v_flex()
+        .py_1()
+        .pl_3()
+        .border_l_2()
+        .border_color(tone.ink(cx))
+        .text_body();
+    note_in(ruled, bardo, note, about, turn, cx)
+}
+
+fn note_in(
+    frame: Div,
+    bardo: &Bardo,
+    note: &Note,
+    about: Option<Div>,
+    turn: impl IntoElement,
+    cx: &App,
+) -> Div {
     let faint = cx.theme().muted_foreground;
     let line = |label: Text, text: &str| {
         (!text.trim().is_empty()).then(|| {
@@ -39,8 +76,7 @@ pub(crate) fn note_well(
                 .child(SharedString::from(format!("{}: {text}", bardo.text(label))))
         })
     };
-    kit::well(cx)
-        .py_2()
+    frame
         .gap_1()
         .child(note_head(bardo, note.kind, note.weight, None, turn, cx))
         .children(about)
@@ -52,6 +88,80 @@ pub(crate) fn note_well(
         )
         .children(line(Text::ScriptReviewWhy, note.why))
         .children(line(Text::ScriptReviewMend, note.mend))
+}
+
+/// Where a stage's AI checks stand, for the button that opens them.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct ChecksStand {
+    pub(crate) open: usize,
+    pub(crate) serious: usize,
+    pub(crate) working: bool,
+    /// One stopped, or did not start by itself.
+    pub(crate) stopped: bool,
+}
+
+/// The button of a stage's AI checks, in its toolbar (#899), with how many
+/// notes are open. A mark says that one is at work, or that one stopped or
+/// did not start. `short`, for a toolbar with no room for more, leaves its
+/// name to the tooltip.
+pub(crate) fn checks_button(
+    bardo: &Bardo,
+    stand: ChecksStand,
+    shown: bool,
+    short: bool,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    cx: &App,
+) -> AnyElement {
+    let ChecksStand {
+        open,
+        serious,
+        working,
+        stopped,
+    } = stand;
+    let counts = [("n", open.to_string()), ("s", serious.to_string())];
+    let counts = counts.each_ref().map(|(name, n)| (*name, n.as_str()));
+    let says = if working {
+        tr(bardo, Text::ChecksButtonRunning)
+    } else if stopped {
+        tr(bardo, Text::ChecksButtonStopped)
+    } else if serious > 0 {
+        bardo.text_with(Text::ChecksButtonSerious, &counts).into()
+    } else if open > 0 {
+        bardo.text_with(Text::ChecksButtonOpen, &counts[..1]).into()
+    } else {
+        tr(bardo, Text::ChecksButtonHint)
+    };
+    let mark = if working {
+        Some(Spinner::new().small().into_any_element())
+    } else if stopped {
+        Some(
+            Icon::new(Tone::Danger.icon())
+                .size(kit::scaled(14.))
+                .text_color(Tone::Danger.ink(cx))
+                .into_any_element(),
+        )
+    } else {
+        (open > 0).then(|| {
+            let tone = if serious > 0 {
+                Tone::Warning
+            } else {
+                Tone::Info
+            };
+            kit::count(tone, open, cx).into_any_element()
+        })
+    };
+    let (icon, name) = (Lucide::ScanEye, tr(bardo, Text::ChecksButton));
+    if short {
+        kit::unnamed_button_with_icon("stage-checks", icon, name, kit::Rank::Secondary)
+            .px(kit::scaled(6.))
+    } else {
+        kit::button_with_icon("stage-checks", icon, name, kit::Rank::Secondary)
+    }
+    .children(mark)
+    .selected(shown)
+    .on_click(on_click)
+    .tooltip(says)
+    .into_any_element()
 }
 
 /// The line a note starts with: how much it matters, of what kind it is

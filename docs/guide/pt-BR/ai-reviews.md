@@ -112,7 +112,7 @@ Um roteiro novo à espera de revisão tem a própria revisão por IA dentro do c
 <a id="dossier"></a>
 ## A revisão das entradas de um dossiê
 
-Uma [pesquisa](dossier.md#research) lê páginas da web, guarda notas, e as entradas são escritas a partir dessas notas. **Pedir revisão da IA**, no cartão **Revisão das entradas**, acima da lista da aba **Entradas** ([mostrar](bardo:show/videos/dossier#dossier-check)), envia cada entrada que aguarda você ao lado das notas das passadas de onde ela veio. O modelo diz de cada uma:
+Uma [pesquisa](dossier.md#research) lê páginas da web, guarda notas, e as entradas são escritas a partir dessas notas. **Pedir revisão da IA**, em **Revisão das entradas**, atrás do botão **IA** da barra acima da aba **Entradas** ([mostrar](bardo:show/videos/dossier#dossier-check)), envia cada entrada que aguarda você ao lado das notas das passadas de onde ela veio. O modelo diz de cada uma:
 
 - **Confere com a pesquisa**: nada a apontar;
 - **As notas da pesquisa dizem outra coisa**: elas dizem menos do que a entrada, ou algo diferente;
