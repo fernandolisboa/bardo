@@ -203,6 +203,23 @@ impl WhoAppearsPanel {
         self.set(picks, window, cx);
     }
 
+    /// Picks `item` and types its instruction, not saved.
+    #[cfg(test)]
+    pub(crate) fn pick_and_type_for_tests(
+        &mut self,
+        item: WorldItemId,
+        instruction: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.add(item, window, cx);
+        let field = self.picked[0].instruction.clone();
+        field.update(cx, |field, cx| {
+            field.set_value(instruction.to_owned(), window, cx)
+        });
+        cx.notify();
+    }
+
     fn remove(&mut self, character: WorldItemId, window: &mut Window, cx: &mut Context<Self>) {
         let mut picks = self.picks(cx);
         picks.retain(|pick| pick.item != character);

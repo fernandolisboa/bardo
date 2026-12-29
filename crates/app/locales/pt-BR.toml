@@ -4260,11 +4260,11 @@ body = "A prioridade pesa o quanto a primeira frase prenderia o espectador, o en
 
 [tour.themes.review]
 title = "Aprovar, editar ou descartar"
-body = "Aprovar uma ideia começa um projeto de vídeo a partir dela. Aprovar e adiantar… também abre o vídeo com o formulário de adiantar; nada roda até você apertar Começar ali. Editar o texto de uma ideia apaga o ranqueamento, então ranqueie de novo depois. Ideias descartadas saem da lista."
+body = "Aprovar uma ideia começa um vídeo a partir dela, e Abrir vídeo leva você até ele. Aprovar e adiantar… também abre o vídeo com o formulário de adiantar; nada roda até você apertar Começar ali. Editar o texto de uma ideia apaga o ranqueamento, então ranqueie de novo depois. Ideias descartadas saem da lista."
 
 [tour.themes.projects]
 title = "Seus projetos"
-body = "Os projetos começados a partir das ideias deste canal. Abra-os em Vídeos para escrever o roteiro e seguir em frente."
+body = "Os projetos começados a partir das ideias deste canal. Clique em um para abri-lo, escrever o roteiro e seguir em frente."
 
 [tour.themes.own]
 title = "Sua própria ideia"

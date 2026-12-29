@@ -290,13 +290,9 @@ impl Shell {
                 },
             ),
             // *Open video* on Themes (#964): the video an idea started.
-            cx.subscribe_in(
-                &themes,
-                window,
-                |this, _, event: &OpenVideo, window, cx| {
-                    this.open_video(event.video, event.stage, window, cx);
-                },
-            ),
+            cx.subscribe_in(&themes, window, |this, _, event: &OpenVideo, window, cx| {
+                this.open_video(event.video, event.stage, window, cx);
+            }),
             // *Approve and run ahead…* on Themes (#511): the new video with
             // its run form.
             cx.subscribe_in(
@@ -2750,6 +2746,11 @@ impl Shell {
     #[cfg(test)]
     pub(crate) fn projects_for_tests(&self) -> Entity<ProjectsScreen> {
         self.projects.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn themes_for_tests(&self) -> Entity<ThemesScreen> {
+        self.themes.clone()
     }
 
     /// Shows `place` the way a guide link does, with the jobs panel, the

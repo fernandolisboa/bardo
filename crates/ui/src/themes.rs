@@ -567,12 +567,7 @@ impl ThemesScreen {
     }
 
     /// Says that `video` started, with the way to it and who appears in it.
-    fn video_started(
-        &mut self,
-        video: VideoProject,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    fn video_started(&mut self, video: VideoProject, window: &mut Window, cx: &mut Context<Self>) {
         self.error = None;
         self.who_appears
             .update(cx, |panel, cx| panel.show(Some(video.id), window, cx));
@@ -1515,6 +1510,7 @@ impl ThemesScreen {
                             tr(bardo, Text::ApproveTheme),
                             kit::Rank::Secondary,
                         )
+                        .debug_selector(move || format!("approve-theme-{ix}"))
                         .on_click(cx.listener(
                             move |this, _: &ClickEvent, window, cx| {
                                 this.approve(id, window, cx);
@@ -1956,3 +1952,5 @@ impl Render for ThemesScreen {
 
 #[cfg(test)]
 mod own_idea_tests;
+#[cfg(test)]
+mod started_tests;

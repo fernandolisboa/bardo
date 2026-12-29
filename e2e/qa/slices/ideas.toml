@@ -101,3 +101,41 @@ place = "Themes"
 route = "journey"
 ticket = 534
 evidence = ["screen"]
+
+[[line]]
+id = "Q964"
+title = "From an approved idea to its video"
+issues = [964]
+built = true
+
+[[check]]
+id = "Q964.01"
+text = "On Themes, **Approve** on an idea says **Video started** with its title, and **Open video** beside it is the one button in the accent color; it opens that video on Videos, at its first stage. Back on Themes the line is gone and the idea's card, marked approved, has **Open video**, which opens the same video. Opening **Write my own idea** or **Edit** before pressing **Open video** leaves the button there without the accent. With a World that has characters, an instruction typed under **Who appears** and not saved is in the video after **Open video**."
+place = "Themes, Videos"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q964.02"
+text = "Each row of **Videos**, in the panel of Themes, opens its own video by click; with the keyboard, Tab reaches the list with a whole ring, the arrows move along it and Enter opens the row with the ring. A row under the pointer changes its ground, and a title too long for the row is read whole in its tooltip."
+place = "Themes, Videos"
+route = "journey"
+ticket = 534
+evidence = ["screen"]
+
+[[check]]
+id = "Q964.03"
+text = "**Write my own idea** adds an idea: it says it is not ranked, and the panel says **Idea added**. Approving it takes both texts away. Added again, the panel's text goes when that idea is ranked, edited or discarded, and stays when another idea is. An approved idea whose video was deleted has **Start a video** and no **Open video**."
+place = "Themes"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q964.04"
+text = "The line with **Open video**, an approved card with a ranking and with none, and the rows of **Videos** with a long title, in Portuguese and English, in the three interface styles, in light, dark and high contrast and in a window 640 wide: nothing is cut but the rows' titles, and nothing touches."
+place = "Themes"
+route = "journey"
+ticket = 534
+evidence = ["screen"]
