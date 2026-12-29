@@ -320,6 +320,8 @@ impl LedTo {
 }
 
 pub struct ProjectsScreen {
+    /// The focus of the networks of Render and of Publish.
+    target_keys: FocusHandle,
     bardo: Entity<Bardo>,
     /// The video whose render review lists every still stretch (#475).
     stretches_shown: Option<VideoProjectId>,
@@ -1093,6 +1095,7 @@ impl ProjectsScreen {
         }));
         let revision = bardo.read(cx).jobs_revision();
         let mut screen = Self {
+            target_keys: crate::parts::list_focus(cx),
             bardo,
             stretches_shown: None,
             record_saving: Default::default(),

@@ -14,6 +14,9 @@ mod caderno;
 mod common;
 mod palco;
 
+#[cfg(test)]
+pub(crate) use common::{Listed, listed};
+
 use std::collections::HashSet;
 use std::rc::Rc;
 

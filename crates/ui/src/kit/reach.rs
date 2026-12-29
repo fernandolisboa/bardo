@@ -125,6 +125,13 @@ pub(super) fn keyed() {
     });
 }
 
+/// A key moved the ring inside what has the focus (a list whose open record
+/// is another now): the scrolls bring it into view as when the focus moves.
+pub fn stepped() {
+    keyed();
+    FOLLOWING.with_borrow_mut(|following| following.moved = true);
+}
+
 /// The tooltip `tip` opened. One name shows at a time, the last asked for:
 /// what has the keyboard says no name of its own while a tooltip shows.
 pub(super) fn tip_opened(tip: gpui_kit::EntityId) {

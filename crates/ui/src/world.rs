@@ -30,8 +30,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, ObjectFit, PathPromptOptions, ScrollHandle, SharedString,
-    Subscription, Task, Window, div, img,
+    AnyElement, App, ClickEvent, Entity, FocusHandle, ObjectFit, PathPromptOptions, ScrollHandle,
+    SharedString, Subscription, Task, Window, div, img,
 };
 
 use crate::empties;
@@ -226,6 +226,8 @@ fn kind_texts(kind: WorldKind) -> KindTexts {
 }
 
 pub struct WorldScreen {
+    /// The list's focus: the arrows open another record.
+    list_keys: FocusHandle,
     bardo: Entity<Bardo>,
     scope: WorldScope,
     /// The project whose world shows; `None` for the global library (and,
@@ -366,6 +368,7 @@ impl WorldScreen {
         });
         let revision = bardo.read(cx).jobs_revision();
         let mut screen = Self {
+            list_keys: crate::parts::list_focus(cx),
             bardo,
             scope,
             owner: None,
@@ -1261,6 +1264,7 @@ impl WorldScreen {
         if !self.load_failed {
             collection.tiles = tiles;
         }
+        collection.open_by_key(&self.list_keys, self.bardo.read(cx));
         collection
     }
 

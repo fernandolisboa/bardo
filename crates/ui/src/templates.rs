@@ -22,7 +22,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div,
+    AnyElement, ClickEvent, Entity, FocusHandle, ScrollHandle, SharedString, Subscription, Window,
+    div,
 };
 
 use crate::appearance::look;
@@ -41,6 +42,8 @@ use crate::{guide, layout};
 const VERSIONS_LISTED: usize = 3;
 
 pub struct TemplatesScreen {
+    /// The list's focus: the arrows open another record.
+    list_keys: FocusHandle,
     bardo: Entity<Bardo>,
     scope: LibraryScope,
     /// The project whose template the screen edits (`None`: the global
@@ -98,6 +101,7 @@ impl TemplatesScreen {
             }),
         ];
         let mut screen = Self {
+            list_keys: crate::parts::list_focus(cx),
             bardo,
             scope,
             owner: None,
@@ -402,6 +406,7 @@ impl TemplatesScreen {
             }
         }
         collection.tiles = tiles;
+        collection.open_by_key(&self.list_keys, self.bardo.read(cx));
         collection
     }
 

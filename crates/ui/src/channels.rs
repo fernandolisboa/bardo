@@ -25,8 +25,8 @@ use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{ActiveTheme as _, IndexPath, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div,
-    point, px,
+    AnyElement, App, ClickEvent, Entity, FocusHandle, ScrollHandle, SharedString, Subscription,
+    Window, div, point, px,
 };
 
 use crate::empties;
@@ -338,6 +338,8 @@ struct Moving {
 }
 
 pub struct ChannelsScreen {
+    /// The list's focus: the arrows open another record.
+    list_keys: FocusHandle,
     bardo: Entity<Bardo>,
     channels: Vec<Channel>,
     load_failed: bool,
@@ -581,6 +583,7 @@ impl ChannelsScreen {
             |this, _, _: &SuggestionsApplied, window, cx| this.show_applied(window, cx),
         ));
         let mut screen = Self {
+            list_keys: crate::parts::list_focus(cx),
             bardo,
             channels,
             load_failed,
@@ -1668,6 +1671,7 @@ impl ChannelsScreen {
         if !self.load_failed {
             collection.tiles = tiles;
         }
+        collection.open_by_key(&self.list_keys, self.bardo.read(cx));
         collection
     }
 

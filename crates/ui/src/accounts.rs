@@ -7,7 +7,9 @@ use std::rc::Rc;
 use bardo_app::bardo_domain::{Channel, ChannelId};
 use bardo_app::{Bardo, Destination, Text};
 use gpui_kit::prelude::*;
-use gpui_kit::{App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Window};
+use gpui_kit::{
+    App, ClickEvent, Entity, EventEmitter, FocusHandle, SharedString, Subscription, Window,
+};
 
 use crate::empties;
 use crate::kit::{self, Tone};
@@ -17,6 +19,8 @@ use crate::shell::tr;
 use crate::{guide, layout};
 
 pub struct AccountsScreen {
+    /// The list's focus: the arrows open another record.
+    list_keys: FocusHandle,
     bardo: Entity<Bardo>,
     channels: Vec<Channel>,
     load_failed: bool,
@@ -35,6 +39,7 @@ impl AccountsScreen {
             cx.emit(OpenNetworkSettings)
         });
         let mut screen = Self {
+            list_keys: crate::parts::list_focus(cx),
             bardo,
             channels: Vec::new(),
             load_failed: false,
@@ -123,6 +128,7 @@ impl AccountsScreen {
                 empties::no_channel(bardo, Destination::Accounts, Text::ChannelsEmptyAccounts);
             collection.empty = Some(kit::empty_state(empty, cx).into_any_element());
         }
+        collection.open_by_key(&self.list_keys, self.bardo.read(cx));
         collection
     }
 }

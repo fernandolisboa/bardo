@@ -3088,8 +3088,11 @@ cost = "Custo do clipe"
 [scenes.state]
 done = "Pronta"
 
+[lists]
+keys = "Na lista, ↑ e ↓ abrem o item anterior ou o próximo, e Home e End, o primeiro ou o último. O Tab leva o teclado à lista."
+
 [scenes.keys]
-hint = "↑ e ↓ percorrem as cenas e os detalhes acompanham. Enter usa a nova imagem ou o novo clipe de uma cena em revisão."
+hint = "↑ e ↓ percorrem as cenas, Home e End vão à primeira e à última, e os detalhes acompanham. Enter usa a nova imagem ou o novo clipe de uma cena em revisão."
 
 [costs.brief]
 spent = "gasto"
@@ -4333,7 +4336,7 @@ body = "Cada publicação vinculada a um projeto do canal, com a imagem, a rede 
 
 [tour.performance.numbers]
 title = "Os números de uma publicação"
-body = "Escolha uma publicação para ver os números dela, quanto mudaram desde a sincronização anterior e o histórico. Com a conta do YouTube do canal conectada, entram também visualizações engajadas, tempo de exibição, retenção e receita."
+body = "Escolha uma publicação, com um clique ou com ↑ e ↓ na lista, para ver os números dela, quanto mudaram desde a sincronização anterior e o histórico. Com a conta do YouTube do canal conectada, entram também visualizações engajadas, tempo de exibição, retenção e receita."
 
 [tour.performance.drops]
 title = "Onde o público sai"
@@ -4754,7 +4757,7 @@ name = "Tour dos canais"
 
 [tour.channels.list]
 title = "Seus canais"
-body = "Os canais do projeto aberto: cada um é um nicho, o assunto dele em poucas palavras, para um mercado. A tela abre no que você usou por último. Escolha um canal para editá-lo, ou crie um em Novo canal, que só precisa de um nome; pesquisas, ideias, projetos de vídeo e contas de rede pertencem sempre a um canal. No menu ⋯ ao lado do título de um canal, Mover para outro projeto leva o canal, com o trabalho dele, para outro dos seus projetos."
+body = "Os canais do projeto aberto: cada um é um nicho, o assunto dele em poucas palavras, para um mercado. A tela abre no que você usou por último. Escolha um canal para editá-lo, com um clique ou com ↑ e ↓ na lista, ou crie um em Novo canal, que só precisa de um nome; pesquisas, ideias, projetos de vídeo e contas de rede pertencem sempre a um canal. No menu ⋯ ao lado do título de um canal, Mover para outro projeto leva o canal, com o trabalho dele, para outro dos seus projetos."
 
 [tour.channels.market]
 title = "Idioma, país e narrador"
@@ -5391,7 +5394,9 @@ tour_back = "Passo anterior"
 tour_scroll = "Rolar o texto do cartão"
 tour_close = "Fechar o tour (dá para retomar pelo menu de ajuda) ou um cartão de mostrar"
 tour_buttons = "Passar pelos botões do cartão"
-list_move = "Selecionar o item anterior ou o próximo"
+list_enter = "Chegar à lista, no item aberto; de novo para sair"
+list_move = "Abrir ou selecionar o item anterior ou o próximo"
+list_ends = "Primeiro ou último item"
 list_accept = "Aceitar o que o item selecionado espera"
 play = "Tocar ou pausar"
 frame = "Voltar ou avançar um quadro"

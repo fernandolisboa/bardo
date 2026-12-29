@@ -28,7 +28,7 @@ A lista tem cada publicação vinculada a um projeto do canal, com a imagem do v
 <a id="numbers"></a>
 ## Os números de uma publicação
 
-Escolha uma publicação para abri-la ao lado da lista, sob os números e o gráfico do canal: quando foi publicada, o link, os números, quanto cada um mudou desde a sincronização anterior e o histórico ao longo das sincronizações. A origem depende da rede:
+Escolha uma publicação, com um clique ou com ↑ e ↓ na lista, para abri-la ao lado da lista, sob os números e o gráfico do canal: quando foi publicada, o link, os números, quanto cada um mudou desde a sincronização anterior e o histórico ao longo das sincronizações. A origem depende da rede:
 
 - **YouTube**: visualizações, curtidas e comentários públicos, lidos com a sua chave da YouTube Data API. Com a conta do YouTube do canal conectada, o YouTube Analytics acrescenta visualizações engajadas (as que passam dos primeiros segundos), tempo de exibição, duração média, retenção do público e receita estimada com RPM e CPM. Esses dados chegam com 2 a 3 dias de atraso.
 - **Instagram** e **TikTok**: os números da publicação, depois que a conta do canal nessa rede está conectada; sem ela, não há contagem pública para ler.

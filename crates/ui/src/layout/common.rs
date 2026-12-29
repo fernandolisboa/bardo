@@ -2128,12 +2128,48 @@ pub(super) fn published_videos(id: ElementId, videos: Vec<VideoTile>, cx: &App) 
 /// always there: the empty places that end a last row.
 const PLACES: usize = 32;
 
+/// A list as it was last drawn.
+#[cfg(test)]
+#[derive(Clone, Debug)]
+pub(crate) struct Listed {
+    pub(crate) id: String,
+    pub(crate) items: usize,
+    pub(crate) open: Option<usize>,
+    /// The one that wears the ring while the list has the keyboard.
+    pub(crate) ringed: Option<usize>,
+    pub(crate) focus: Option<FocusHandle>,
+}
+
+#[cfg(test)]
+thread_local! {
+    static LISTED: std::cell::RefCell<Option<Listed>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The list drawn last.
+#[cfg(test)]
+pub(crate) fn listed() -> Option<Listed> {
+    LISTED.with_borrow(Clone::clone)
+}
+
 /// A list of records in a column of its own, beside the open one.
 fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let empty = collection.is_empty();
-    let scroll = collection.keys.as_ref().map(|keys| keys.scroll.clone());
-    let focus = collection.keys.as_ref().map(|keys| keys.focus.clone());
+    let keys = collection.keys.as_ref();
+    let scroll = keys.and_then(|keys| keys.scroll.clone());
+    let focus = keys.map(|keys| keys.focus.clone());
+    let ringed = keys
+        .and_then(|keys| keys.ringed)
+        .or_else(|| collection.tiles.iter().position(|tile| tile.selected));
+    #[cfg(test)]
+    LISTED.set(Some(Listed {
+        id: collection.id.to_string(),
+        items: collection.tiles.len(),
+        open: collection.tiles.iter().position(|tile| tile.selected),
+        ringed,
+        focus: focus.clone(),
+    }));
+    let ring = |ix: usize| focus.as_ref().filter(|_| ringed == Some(ix));
     // Where an item has a picture, every row keeps the picture's slot,
     // so the names line up.
     let pictured = collection.tiles.iter().any(|tile| tile.picture.is_some());
@@ -2153,11 +2189,11 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
     };
     let grid = (!tiles.is_empty()).then(|| {
         card_grid(
-            tiles.into_iter().map(|tile| tile_card(tile, cx)),
+            (tiles.into_iter().enumerate()).map(|(ix, tile)| tile_card(tile, ring(ix), cx)),
             LIST_CARD_LEAST,
         )
     });
-    let rows = listed.into_iter().flat_map(|mut tile| {
+    let rows = listed.into_iter().enumerate().flat_map(|(ix, mut tile)| {
         let top = std::mem::take(&mut first) && places;
         let heading = tile.group.take().map(|group| {
             div()
@@ -2172,7 +2208,7 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
         });
         heading
             .into_iter()
-            .chain(std::iter::once(row(tile, focus.as_ref(), pictured, cx)))
+            .chain(std::iter::once(row(tile, ring(ix), pictured, cx)))
     });
     let gutter = kit::scaled(fit.frame.gutter());
     let column = if floating {
@@ -2478,12 +2514,10 @@ pub(super) fn collection_body(
     } else {
         v_flex()
             .gap_3()
-            .children(
-                collection
-                    .tiles
-                    .into_iter()
-                    .map(|tile| row(tile, focus.as_ref(), false, cx)),
-            )
+            .children(collection.tiles.into_iter().map(|tile| {
+                let ring = focus.as_ref().filter(|_| tile.selected);
+                row(tile, ring, false, cx)
+            }))
             .children(collection.cards)
             .into_any_element()
     };
@@ -2522,7 +2556,8 @@ pub(super) fn tile_row(tile: Tile, cx: &App) -> AnyElement {
 /// A tile as a row: title and state, then its line. With `pictured`, the
 /// item's picture leads the row in a square slot (#402); an item without
 /// one keeps the slot, empty. A row with nothing under its title is as high
-/// as a row of the density, not a row of two lines (#866).
+/// as a row of the density, not a row of two lines (#866). With `focus`, its
+/// list's, it wears the ring while the list has the keyboard.
 pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let on_click = tile.on_click;
@@ -2535,9 +2570,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
         (None, tile.unseen)
     };
     let title_alone = !pictured && tile.text.is_none() && tile.time.is_none() && below.is_none();
-    let ring = focus
-        .filter(|_| tile.selected)
-        .map(|focus| kit::focus_ring_while(focus.clone(), t.focus, true));
+    let ring = focus.map(|focus| kit::focus_ring_in(focus.clone(), t.focus, t.radius));
     let picture = pictured.then(|| {
         div()
             .flex_none()
@@ -2664,8 +2697,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
         }));
     kit::row(tile.id, chosen, cx)
         .when(title_alone, |row| row.py(alone_pad(t)))
-        // The chosen row shows the keyboard's focus while the list holds
-        // it: a ring of its own, outside the selection's edge.
+        // Inside its edge: the next row would be drawn over a ring outside.
         .children(ring)
         .child(
             h_flex()
@@ -2696,7 +2728,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
 
 /// An item of a list as a card (#901): its picture over its name, its
 /// marks and its line, chosen as a row is.
-fn tile_card(tile: Tile, cx: &App) -> Stateful<Div> {
+fn tile_card(tile: Tile, focus: Option<&FocusHandle>, cx: &App) -> Stateful<Div> {
     let t = &look(cx).tokens;
     let on_click = tile.on_click;
     let chosen = kit::RowLook::on_screen(tile.selected, false, cx);
@@ -2729,6 +2761,7 @@ fn tile_card(tile: Tile, cx: &App) -> Stateful<Div> {
             .child(text)
     };
     kit::row(tile.id, chosen, cx)
+        .children(focus.map(|focus| kit::focus_ring_in(focus.clone(), t.focus, t.radius)))
         .child(
             v_flex()
                 .w_full()

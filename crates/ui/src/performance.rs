@@ -24,8 +24,8 @@ use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, ElementId, Entity, EventEmitter, ScrollHandle, SharedString,
-    Subscription, Task, Window, div,
+    AnyElement, App, ClickEvent, ElementId, Entity, EventEmitter, FocusHandle, ScrollHandle,
+    SharedString, Subscription, Task, Window, div,
 };
 
 use crate::appearance::look;
@@ -75,6 +75,8 @@ pub struct OpenRetention {
 }
 
 pub struct PerformanceScreen {
+    /// The list's focus: the arrows open another record.
+    list_keys: FocusHandle,
     bardo: Entity<Bardo>,
     channels: Vec<Channel>,
     channel_select: ChannelSelect,
@@ -131,6 +133,7 @@ impl PerformanceScreen {
         )];
         let revision = bardo.read(cx).jobs_revision();
         let mut screen = Self {
+            list_keys: crate::parts::list_focus(cx),
             bardo,
             channels: Vec::new(),
             channel_select,
@@ -539,6 +542,7 @@ impl PerformanceScreen {
             );
         }
         collection.tiles = tiles;
+        collection.open_by_key(&self.list_keys, self.bardo.read(cx));
         collection
     }
 

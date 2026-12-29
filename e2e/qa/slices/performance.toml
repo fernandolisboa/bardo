@@ -55,7 +55,7 @@ built = true
 
 [[check]]
 id = "Q974.01"
-text = "On Performance, a channel with one post, then with many: its figures, where syncing stands and the chart of its views come first, then the open post, which says when it went up once, in its mark (**Posted 4 days ago**, **Publicado há 4 dias** in Portuguese). At 640 x 600 a post picked in the list comes into view down to its numbers, and scrolling back up shows the channel's. A post **Not found** still says both that and when it went up."
+text = "On Performance, a channel with one post, then with many: its figures, where syncing stands and the chart of its views come first, then the open post, which says when it went up once, in its mark (**Posted 4 days ago**, **Publicado há 4 dias** in Portuguese). At 640 x 600 a post picked in the list, with the mouse or the keyboard, comes into view down to its numbers, and scrolling back up shows the channel's. A post **Not found** still says both that and when it went up."
 place = "Performance"
 route = "journey"
 ticket = 534

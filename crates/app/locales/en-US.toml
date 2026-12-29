@@ -3089,8 +3089,11 @@ cost = "Clip cost"
 [scenes.state]
 done = "Ready"
 
+[lists]
+keys = "In the list, ↑ and ↓ open the item before or after, and Home and End the first or the last. Tab takes the keyboard to the list."
+
 [scenes.keys]
-hint = "↑ and ↓ move through the scenes and the details follow. Enter uses the new image or clip of a scene under review."
+hint = "↑ and ↓ move through the scenes, Home and End go to the first and the last, and the details follow. Enter uses the new image or clip of a scene under review."
 
 [costs.brief]
 spent = "spent"
@@ -4334,7 +4337,7 @@ body = "Every post linked to one of the channel's projects, with its picture, it
 
 [tour.performance.numbers]
 title = "A post's numbers"
-body = "Pick a post to see its numbers, how they moved since the sync before, and its history. With the channel's YouTube account connected, engaged views, watch time, retention and revenue join them."
+body = "Pick a post, with a click or with ↑ and ↓ on the list, to see its numbers, how they moved since the sync before, and its history. With the channel's YouTube account connected, engaged views, watch time, retention and revenue join them."
 
 [tour.performance.drops]
 title = "Where viewers leave"
@@ -4755,7 +4758,7 @@ name = "Channels tour"
 
 [tour.channels.list]
 title = "Your channels"
-body = "The open project's channels: each is one niche, what it is about in a few words, for one market. The screen opens on the one you used last. Pick a channel to edit it, or start one with New channel, which needs only a name; research, ideas, video projects and network accounts all belong to a channel. In the ⋯ menu beside a channel's title, Move to another project takes it, with its work, to another of your projects."
+body = "The open project's channels: each is one niche, what it is about in a few words, for one market. The screen opens on the one you used last. Pick a channel to edit it, with a click or with ↑ and ↓ on the list, or start one with New channel, which needs only a name; research, ideas, video projects and network accounts all belong to a channel. In the ⋯ menu beside a channel's title, Move to another project takes it, with its work, to another of your projects."
 
 [tour.channels.market]
 title = "Language, country and narrator"
@@ -5392,7 +5395,9 @@ tour_back = "Previous step"
 tour_scroll = "Scroll the text of the card"
 tour_close = "Close the tour (resume it from the help menu) or a show me card"
 tour_buttons = "Move between the card's buttons"
-list_move = "Select the previous or next item"
+list_enter = "Reach the list, at the open item; again to leave"
+list_move = "Open or select the previous or next item"
+list_ends = "First or last item"
 list_accept = "Accept what the selected item waits on"
 play = "Play or pause"
 frame = "Step one frame back or forward"

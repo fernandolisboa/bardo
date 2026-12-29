@@ -46,6 +46,8 @@ mod layout;
 #[cfg(test)]
 mod leading_tests;
 mod library;
+#[cfg(test)]
+mod list_keys_tests;
 mod media_banks;
 mod media_pool;
 mod metrics;

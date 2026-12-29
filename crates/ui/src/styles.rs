@@ -34,9 +34,9 @@ use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Bounds, ClickEvent, Div, Entity, EventEmitter, HighlightStyle, Pixels,
-    ScrollHandle, SharedString, StrikethroughStyle, StyledText, Subscription, UnderlineStyle,
-    Window, canvas, div, point, px,
+    AnyElement, App, Bounds, ClickEvent, Div, Entity, EventEmitter, FocusHandle, HighlightStyle,
+    Pixels, ScrollHandle, SharedString, StrikethroughStyle, StyledText, Subscription,
+    UnderlineStyle, Window, canvas, div, point, px,
 };
 
 use crate::appearance::look;
@@ -148,6 +148,8 @@ fn pending_ix(field: StyleField) -> Option<usize> {
 impl EventEmitter<ShowGlobal> for StylesScreen {}
 
 pub struct StylesScreen {
+    /// The list's focus: the arrows open another record.
+    list_keys: FocusHandle,
     bardo: Entity<Bardo>,
     scope: LibraryScope,
     /// The project whose styles show; `None` for the global library (and,
@@ -262,6 +264,7 @@ impl StylesScreen {
             }));
         }
         let mut screen = Self {
+            list_keys: crate::parts::list_focus(cx),
             bardo,
             scope,
             owner: None,
@@ -935,6 +938,11 @@ impl StylesScreen {
         cx.notify();
     }
 
+    #[cfg(test)]
+    pub(crate) fn show_learned_for_tests(&mut self, learned: bool, cx: &mut Context<Self>) {
+        self.switch_part(if learned { Part::Learned } else { Part::Visual }, cx);
+    }
+
     fn switch_part(&mut self, part: Part, cx: &mut Context<Self>) {
         self.part = part;
         cx.notify();
@@ -971,6 +979,7 @@ impl StylesScreen {
                 tile
             })
             .collect();
+        collection.open_by_key(&self.list_keys, self.bardo.read(cx));
         collection
     }
 
@@ -1057,6 +1066,7 @@ impl StylesScreen {
         if !self.load_failed {
             collection.tiles = tiles;
         }
+        collection.open_by_key(&self.list_keys, self.bardo.read(cx));
         collection
     }
 

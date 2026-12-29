@@ -28,8 +28,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, Image, ObjectFit, PathPromptOptions,
-    ScrollHandle, SharedString, Subscription, Task, Window, div, img,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, FocusHandle, Image, ObjectFit,
+    PathPromptOptions, ScrollHandle, SharedString, Subscription, Task, Window, div, img,
 };
 
 use crate::ad_angles::{AnglesSection, OpenProject};
@@ -156,6 +156,8 @@ impl EventEmitter<OpenProject> for ProductsScreen {}
 impl EventEmitter<ShowGlobal> for ProductsScreen {}
 
 pub struct ProductsScreen {
+    /// The list's focus: the arrows open another record.
+    list_keys: FocusHandle,
     bardo: Entity<Bardo>,
     /// The open project's products, or the global library's.
     scope: LibraryScope,
@@ -309,6 +311,7 @@ impl ProductsScreen {
         }));
 
         let mut screen = Self {
+            list_keys: crate::parts::list_focus(cx),
             bardo,
             scope,
             owner: None,
@@ -1120,6 +1123,7 @@ impl ProductsScreen {
         if !self.load_failed {
             collection.tiles = tiles;
         }
+        collection.open_by_key(&self.list_keys, self.bardo.read(cx));
         collection
     }
 

@@ -339,7 +339,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
             .on_click(move |event, window, cx| on_click(event, window, cx))
     });
 
-    let scroll = keys.as_ref().map(|keys| keys.scroll.clone());
+    let scroll = keys.as_ref().and_then(|keys| keys.scroll.clone());
     take_keys(v_flex().id(id), keys)
         .flex_1()
         .min_h(kit::scaled(
@@ -480,7 +480,7 @@ pub fn reading(
         upright,
         ..
     } = collection;
-    let scroll = keys.as_ref().map(|keys| keys.scroll.clone());
+    let scroll = keys.as_ref().and_then(|keys| keys.scroll.clone());
     let focus = keys.as_ref().map(|keys| keys.focus.clone());
     let measure = kit::scaled(READING_WIDTH);
     let (slot_width, slot_height) = row_slot(upright, cx);

@@ -936,6 +936,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   todos os estilos da interface, e as teclas estão em **Atalhos de teclado**. O anel também continua quando o mouse só
   se move, e o nome do botão de menu do Caderno não volta mais por cima da
   tela depois de um clique nele.
+- **Toda lista abre os itens pelo teclado** (#988): o **Tab** passava
+  direto pelas listas de canais, contas, Mundo, narradores, produtos,
+  estilos, templates, fontes e publicações, e pelas redes de Render e de
+  Publicação, e só o mouse escolhia um item. Agora cada lista é uma parada
+  só, no item aberto: **↑** e **↓** abrem o anterior ou o próximo, **Home**
+  e **End**, o primeiro ou o último, e a lista rola para mantê-lo à vista.
+  Home e End também funcionam nas Configurações, no Guia e nas cenas de um
+  vídeo.
 - **Buscar ou ir para acha um lugar pelo nome que ele tem na navegação**
   (#870): digitar *Ideias* ou *Canais e contas* não achava lugar nenhum, e
   o **Enter** abria o Pergunte ao Bardo. Agora cada um é uma linha com o

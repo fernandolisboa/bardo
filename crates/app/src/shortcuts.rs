@@ -70,7 +70,9 @@ pub const SHORTCUTS: &[ShortcutGroup] = &[
     ShortcutGroup {
         name: Text::ShortcutGroup("lists"),
         shortcuts: &[
+            shortcut(&["Tab", "Shift+Tab"], "list_enter"),
             shortcut(&["↑", "↓"], "list_move"),
+            shortcut(&["Home", "End"], "list_ends"),
             shortcut(&["Enter"], "list_accept"),
         ],
     },

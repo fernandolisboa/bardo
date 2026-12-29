@@ -37,8 +37,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, ExternalPaths, ObjectFit, PathPromptOptions,
-    ScrollHandle, SharedString, Subscription, Task, Window, div, img,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, ExternalPaths, FocusHandle, ObjectFit,
+    PathPromptOptions, ScrollHandle, SharedString, Subscription, Task, Window, div, img,
 };
 
 use crate::batches::BatchesMoved;
@@ -137,6 +137,8 @@ enum Reading {
 }
 
 pub struct HighlightsScreen {
+    /// The list's focus: the arrows open another record.
+    list_keys: FocusHandle,
     bardo: Entity<Bardo>,
     /// Neither a project nor *No project* is open: nothing to show.
     no_place: bool,
@@ -263,6 +265,7 @@ impl HighlightsScreen {
             }
         });
         let mut screen = Self {
+            list_keys: crate::parts::list_focus(cx),
             bardo,
             no_place: false,
             in_project: false,
@@ -1050,6 +1053,7 @@ impl HighlightsScreen {
             .why(tr(bardo, Text::SourceEmptyWhy));
             kit::empty_state(empty, cx).into_any_element()
         });
+        collection.open_by_key(&self.list_keys, self.bardo.read(cx));
         collection
     }
 

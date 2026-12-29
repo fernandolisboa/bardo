@@ -33,8 +33,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, PathPromptOptions, ScrollHandle,
-    SharedString, Subscription, Task, Window, div,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, FocusHandle, PathPromptOptions,
+    ScrollHandle, SharedString, Subscription, Task, Window, div,
 };
 use std::collections::HashMap;
 
@@ -174,6 +174,8 @@ enum Notice {
 impl EventEmitter<ShowGlobal> for PersonasScreen {}
 
 pub struct PersonasScreen {
+    /// The list's focus: the arrows open another record.
+    list_keys: FocusHandle,
     bardo: Entity<Bardo>,
     /// The open project's narrators, or the global library's.
     scope: LibraryScope,
@@ -308,6 +310,7 @@ impl PersonasScreen {
         }
 
         let mut screen = Self {
+            list_keys: crate::parts::list_focus(cx),
             bardo,
             scope,
             owner: None,
@@ -1121,6 +1124,7 @@ impl PersonasScreen {
         if !self.load_failed {
             collection.tiles = tiles;
         }
+        collection.open_by_key(&self.list_keys, self.bardo.read(cx));
         collection
     }
 

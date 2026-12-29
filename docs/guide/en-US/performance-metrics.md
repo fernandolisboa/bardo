@@ -28,7 +28,7 @@ The list holds every post linked to one of the channel's projects, with the vide
 <a id="numbers"></a>
 ## A post's numbers
 
-Pick a post to open it beside the list, under the channel's figures and chart: when it was posted, its link, its numbers, how each moved since the sync before, and its history over the syncs. Where they come from depends on the network:
+Pick a post, with a click or with ↑ and ↓ on the list, to open it beside the list, under the channel's figures and chart: when it was posted, its link, its numbers, how each moved since the sync before, and its history over the syncs. Where they come from depends on the network:
 
 - **YouTube**: public views, likes and comments, read with your YouTube Data API key. With the channel's YouTube account connected, YouTube Analytics adds engaged views (views past the first seconds), watch time, average view, audience retention and estimated revenue with RPM and CPM. Those arrive 2 to 3 days late.
 - **Instagram** and **TikTok**: the post's numbers, once the channel's account on that network is connected; there is no public count to read without it.

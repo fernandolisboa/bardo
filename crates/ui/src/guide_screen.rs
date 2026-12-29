@@ -610,13 +610,11 @@ impl GuideScreen {
                     .position(|summary| summary.id == id)
                     .map_or(0, |at| pages.len() + at),
             };
-            let to = match step {
-                Step::Previous => at.saturating_sub(1),
-                Step::Next => (at + 1).min(count - 1),
-            };
-            if to == at {
+            let shown: Vec<usize> = (0..count).collect();
+            let to = bardo_app::step_selection(&shown, Some(at), step);
+            let Some(to) = to.filter(|to| *to != at) else {
                 return;
-            }
+            };
             match pages.get(to) {
                 Some(page) => {
                     let page = page.clone();
@@ -1180,7 +1178,8 @@ impl GuideScreen {
                 Text::GuideSearchKeys,
                 guide::refs::SHORTCUTS_GUIDE,
             )),
-            scroll: self.list_scroll.clone(),
+            scroll: Some(self.list_scroll.clone()),
+            ringed: None,
         });
 
         if self.query.trim().is_empty() {

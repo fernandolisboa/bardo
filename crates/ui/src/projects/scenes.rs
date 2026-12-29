@@ -585,7 +585,7 @@ impl ProjectsScreen {
         }
     }
 
-    /// ↑/↓ over the scenes: the inspector follows the selection.
+    /// ↑/↓, Home and End over the scenes: the inspector follows the selection.
     fn step_scene(&mut self, stage: Stage, step: Step, cx: &mut Context<Self>) {
         let Some(view) = self.scenes.as_ref() else {
             return;
@@ -2206,7 +2206,8 @@ impl ProjectsScreen {
                 Text::SceneKeysHint,
                 guide::refs::SHORTCUTS_LISTS,
             )),
-            scroll: self.scene_scroll.clone(),
+            scroll: Some(self.scene_scroll.clone()),
+            ringed: None,
         }
     }
 
