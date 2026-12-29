@@ -4,10 +4,11 @@
 //! again, for free; the rules live in `bardo_app`.
 
 use bardo_app::bardo_domain::{
-    CardFieldError, CardLogoPlace, CardTextPlace, ThumbnailLook, VideoProjectId,
+    CardFieldError, CardLine, CardLogoPlace, CardTextPlace, ThumbnailLook, TypedText,
+    VideoProjectId,
 };
 use bardo_app::{CardDraft, Control, Text, TourAnchor, card_field_errors};
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Window, div};
 
@@ -33,14 +34,35 @@ impl ProjectsScreen {
                 view.design.second_line().to_owned(),
             );
             if self.card_loaded.as_ref() != Some(&stored) {
-                let (headline, second_line) = stored.clone();
-                self.card_headline
-                    .update(cx, |input, cx| input.set_value(headline, window, cx));
-                self.card_second_line
-                    .update(cx, |input, cx| input.set_value(second_line, window, cx));
+                let typed = self.card_typed(cx);
+                let was = self.card_loaded.take();
+                let was = was.as_ref();
+                for (text, input, typed, was, stored) in [
+                    (
+                        CardLine::Headline,
+                        &self.card_headline,
+                        typed.0,
+                        was.map(|was| was.0.as_str()),
+                        &stored.0,
+                    ),
+                    (
+                        CardLine::SecondLine,
+                        &self.card_second_line,
+                        typed.1,
+                        was.map(|was| was.1.as_str()),
+                        &stored.1,
+                    ),
+                ] {
+                    let field = TypedText::Card(text);
+                    if let Some(text) = self.unsaved.fill(field, &typed, was, stored) {
+                        input.update(cx, |input, cx| input.set_value(text, window, cx));
+                    }
+                }
                 self.card_loaded = Some(stored);
             }
-        } else {
+        } else if self.card_loaded.is_some() {
+            // The scenes planned again may have a card later.
+            self.put_away(|field| matches!(field, TypedText::Card(_)), cx);
             self.card_loaded = None;
         }
         self.end_card = view;
@@ -56,10 +78,26 @@ impl ProjectsScreen {
         })
     }
 
+    /// The two lines as typed.
+    pub(super) fn card_typed(&self, cx: &App) -> (String, String) {
+        (
+            self.card_headline.read(cx).value().to_string(),
+            self.card_second_line.read(cx).value().to_string(),
+        )
+    }
+
+    /// Puts the lines as saved back in their fields.
+    fn revert_card(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.card_loaded = None;
+        self.card_errors.clear();
+        self.card_notice = None;
+        self.load(window, cx);
+        cx.notify();
+    }
+
     /// Whether the lines hold words not saved yet.
     fn card_dirty(&self, cx: &App) -> bool {
-        let headline = self.card_headline.read(cx).value().to_string();
-        let second_line = self.card_second_line.read(cx).value().to_string();
+        let (headline, second_line) = self.card_typed(cx);
         self.card_loaded.as_ref().is_some_and(|stored| {
             (headline.trim(), second_line.trim()) != (stored.0.as_str(), stored.1.as_str())
         })
@@ -135,6 +173,7 @@ impl ProjectsScreen {
             return None;
         }
         self.drawn.note(|drawn| drawn.end_card = true);
+        let dirty = self.card_dirty(cx);
         let locked = busy || self.scenes.as_ref().is_some_and(|view| view.is_animating());
         let design = view.design.clone();
         let bardo = self.bardo.read(cx);
@@ -255,7 +294,11 @@ impl ProjectsScreen {
             .map(|notice| muted(cx, tr(bardo, notice)).into_any_element());
         let editor = v_flex()
             .gap_3()
-            .child(kit::section_heading(tr(bardo, Text::EndCardTitle)))
+            .child(
+                kit::buttons()
+                    .child(kit::section_heading(tr(bardo, Text::EndCardTitle)))
+                    .children(dirty.then(|| self.unsaved_chip("card-unsaved", cx))),
+            )
             .children(out_of_date)
             .child(kit::field(
                 tr(bardo, Text::EndCardHeadline),
@@ -291,19 +334,30 @@ impl ProjectsScreen {
                 },
             ))
             .child(
-                h_flex().gap_2().items_center().child(
-                    kit::button(
-                        ("save-end-card", index),
-                        tr(bardo, Text::EndCardSave),
-                        kit::Rank::Secondary,
+                kit::buttons()
+                    .child(
+                        kit::button(
+                            ("save-end-card", index),
+                            tr(bardo, Text::EndCardSave),
+                            kit::Rank::Secondary,
+                        )
+                        .disabled(locked || !dirty)
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
+                                this.save_card_lines(window, cx);
+                            },
+                        )),
                     )
-                    .disabled(locked || !self.card_dirty(cx))
-                    .on_click(cx.listener(
-                        |this, _: &ClickEvent, window, cx| {
-                            this.save_card_lines(window, cx);
-                        },
-                    )),
-                ),
+                    .children(dirty.then(|| {
+                        kit::button(
+                            ("revert-end-card", index),
+                            tr(bardo, Text::UnsavedDiscard),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.revert_card(window, cx),
+                        ))
+                    })),
             )
             .children(notice)
             .child(offer)

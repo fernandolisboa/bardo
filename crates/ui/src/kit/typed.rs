@@ -11,16 +11,17 @@
 //!   takes the focus of a press on its padding for itself: the field looks
 //!   ready and no key reaches it.
 
+use bardo_app::bardo_domain::ThemeFamily;
 use gpui_kit::component::input::{Input, InputState, Textarea, TextareaState};
 use gpui_kit::component::{Sizable as _, Size};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    App, Div, Entity, Font, LineFragment, MouseButton, Pixels, Rems, SharedString, Window, canvas,
-    div,
+    App, Div, Entity, Font, Hsla, LineFragment, MouseButton, Pixels, Rems, SharedString, Window,
+    canvas, div,
 };
 
 use super::{control_class, fixed, reached};
-use crate::appearance::tokens;
+use crate::appearance::{look, tokens};
 
 /// What the library keeps free after the words of a text area, for the caret.
 const CARET_ROOM: f32 = 10.;
@@ -53,6 +54,13 @@ pub struct LineInput {
     disabled: bool,
 }
 
+/// The ground of a field that takes no typing under high contrast: the
+/// library's is a gray too close to the words' own.
+fn off_ground(disabled: bool, cx: &App) -> Option<Hsla> {
+    let high = look(cx).theme.family() == ThemeFamily::HighContrast;
+    (disabled && high).then(|| tokens().sunken)
+}
+
 impl LineInput {
     /// Takes no typing, and looks it.
     pub fn disabled(mut self, disabled: bool) -> Self {
@@ -80,12 +88,17 @@ impl LineInput {
 }
 
 impl RenderOnce for LineInput {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let state = self.state.clone();
+        let ground = off_ground(self.disabled, cx);
         let field = pressed_anywhere(self.disabled, move |window, cx| {
             state.update(cx, |state, cx| state.focus(window, cx));
         })
-        .child(self.input.disabled(self.disabled));
+        .child(
+            self.input
+                .disabled(self.disabled)
+                .when_some(ground, |input, ground| input.bg(ground)),
+        );
         reached(field, &self.state)
     }
 }
@@ -141,7 +154,10 @@ impl RenderOnce for AreaInput {
             .text_size(t.body)
             .rounded(t.radius)
             .aria_label(placeholder)
-            .disabled(self.disabled);
+            .disabled(self.disabled)
+            .when_some(off_ground(self.disabled, cx), |area, ground| {
+                area.bg(ground)
+            });
         let (pressed, wrapped) = (self.state.clone(), self.state.clone());
         let field = pressed_anywhere(self.disabled, move |window, cx| {
             pressed.update(cx, |state, cx| state.focus(window, cx));

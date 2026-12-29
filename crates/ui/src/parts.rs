@@ -852,6 +852,8 @@ pub struct StageItem {
     pub note: SharedString,
     /// Something of it waits to be looked at.
     pub unseen: bool,
+    /// It holds a text not saved.
+    pub unsaved: bool,
 }
 
 impl Stages {
@@ -869,11 +871,24 @@ impl Stages {
                     name: tr(bardo, Text::StageName(status.stage)),
                     note: SharedString::from(bardo.stage_note(status.note)),
                     unseen: false,
+                    unsaved: false,
                 })
                 .collect(),
             current,
             on_pick: Rc::new(on_pick),
         }
+    }
+
+    /// Has the stages `at` say `says` in place of their state (#953): they
+    /// hold a text not saved, which their state does not count.
+    pub fn unsaved(mut self, at: &[Stage], says: SharedString) -> Self {
+        for item in &mut self.items {
+            if at.contains(&item.status.stage) {
+                item.unsaved = true;
+                item.note = says.clone();
+            }
+        }
+        self
     }
 
     /// Adds what `more` says is unseen of a stage after its state.

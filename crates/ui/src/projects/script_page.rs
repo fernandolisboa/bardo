@@ -34,6 +34,16 @@ use crate::parts::{Action, EmptyState, Fact, Inspector, InspectorHeading, Screen
 use crate::shell::tr;
 use crate::spend::budget_question;
 
+/// How much the stage's tabs say of what waits in each.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TabsSay {
+    All,
+    /// Not what waits in the open one, which the page says.
+    Others,
+    /// That something waits in another, by a mark after its name.
+    Marks,
+}
+
 /// What the Script stage shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(super) enum ScriptTab {
@@ -591,8 +601,9 @@ impl ProjectsScreen {
             .child(acts)
     }
 
-    /// The tabs of the stage, each with what waits in it.
-    fn script_tabs(&self, cx: &Context<Self>) -> AnyElement {
+    /// The tabs of the stage, each with what waits in it, as `say` has room
+    /// for it.
+    fn script_tabs(&self, say: TabsSay, cx: &Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let unseen = self.run_ahead.read(cx).holds_unseen(UnseenKind::Music);
         let music = self
@@ -623,8 +634,10 @@ impl ProjectsScreen {
                 ScriptTab::Music => (Text::ScriptTabMusic, music),
                 ScriptTab::Languages => (Text::ScriptTabLanguages, languages),
             };
-            match state {
+            let current = self.page.tab == tab;
+            match state.filter(|_| say == TabsSay::All || !current) {
                 None => tr(bardo, name),
+                Some(_) if say == TabsSay::Marks => format!("{} •", bardo.text(name)).into(),
                 Some(state) => bardo
                     .text_with(
                         Text::ScriptTabSays,
@@ -658,7 +671,9 @@ impl ProjectsScreen {
             return;
         }
         let mut tools = Toolbar {
-            controls: vec![self.script_tabs(cx)],
+            controls: vec![self.script_tabs(TabsSay::All, cx)],
+            shorter: vec![(0, self.script_tabs(TabsSay::Others, cx))],
+            barest: vec![(0, self.script_tabs(TabsSay::Marks, cx))],
             ..Toolbar::default()
         };
         let scroll = Some(&self.page_scroll);

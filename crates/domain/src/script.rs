@@ -6,7 +6,7 @@
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use crate::{Generation, ProfileId, RepositoryError, VideoProjectId};
+use crate::{Generation, ProfileId, RepositoryError, TypedText, VideoProjectId};
 
 /// Why script text is not valid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -229,32 +229,7 @@ impl Script {
     }
 }
 
-/// A text of a video's Script stage that is typed, then saved (#951).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum TypedText {
-    Script,
-    /// What should change in the script (#854).
-    ScriptNote,
-    MusicPrompt,
-}
-
-impl TypedText {
-    pub const ALL: [TypedText; 3] = [
-        TypedText::Script,
-        TypedText::ScriptNote,
-        TypedText::MusicPrompt,
-    ];
-
-    pub fn code(self) -> &'static str {
-        match self {
-            TypedText::Script => "script",
-            TypedText::ScriptNote => "script_note",
-            TypedText::MusicPrompt => "music_prompt",
-        }
-    }
-}
-
-/// What the user typed and neither saved nor discarded. It may break the
+/// What the user typed in a [`TypedText`] and neither saved nor discarded. It may break the
 /// rules of the text it is to become: those are for saving it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnsavedText {
@@ -272,11 +247,11 @@ pub trait ScriptRepository: Send + Sync {
     /// to, all or none. Generations are never changed once saved.
     fn save_script(&self, script: &Script) -> Result<(), RepositoryError>;
 
-    fn unsaved_text(
+    /// Every text of the video typed and not saved, in the order they were first kept.
+    fn unsaved_texts(
         &self,
         project: VideoProjectId,
-        field: TypedText,
-    ) -> Result<Option<UnsavedText>, RepositoryError>;
+    ) -> Result<Vec<(TypedText, UnsavedText)>, RepositoryError>;
 
     /// Keeps `unsaved` in place of what was kept; `None` forgets it.
     fn keep_unsaved_text(
@@ -296,12 +271,11 @@ impl<T: ScriptRepository + ?Sized> ScriptRepository for Arc<T> {
         (**self).save_script(script)
     }
 
-    fn unsaved_text(
+    fn unsaved_texts(
         &self,
         project: VideoProjectId,
-        field: TypedText,
-    ) -> Result<Option<UnsavedText>, RepositoryError> {
-        (**self).unsaved_text(project, field)
+    ) -> Result<Vec<(TypedText, UnsavedText)>, RepositoryError> {
+        (**self).unsaved_texts(project)
     }
 
     fn keep_unsaved_text(

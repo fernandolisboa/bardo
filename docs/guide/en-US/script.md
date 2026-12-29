@@ -8,7 +8,7 @@ tour: script
 
 # Script
 
-The script is what the narrator will say. Claude writes it, you edit it, and every later stage builds on it. It lives at the [Script](bardo:go/videos/script) stage of a project, on a page of its own. Three tabs divide the stage: **Script**, **Music** (its prompt and the tracks made from it) and **Other languages**. A tab with something waiting says so in its name, such as **Music · to review**. [Show me the stage](bardo:tour/script).
+The script is what the narrator will say. Claude writes it, you edit it, and every later stage builds on it. It lives at the [Script](bardo:go/videos/script) stage of a project, on a page of its own. Three tabs divide the stage: **Script**, **Music** (its prompt and the tracks made from it) and **Other languages**. A tab with something waiting says so in its name, such as **Music · to review**, or with a dot after it where the window is too narrow for the words. [Show me the stage](bardo:tour/script).
 
 An ⓘ stays beside what costs money (**Generate script** and writing it again, the checks, the music prompt and its tracks, **Make version**) and beside the new version waiting, since accepting it replaces your script. What a version is and what **Versions in other languages** does are sentences of the help menu, behind the **?** in the header, while they are on screen; what **Use this track** does shows under a track that waits for your answer.
 
@@ -77,9 +77,9 @@ Until you choose, the Script stage reads **New version to review**.
 <a id="unsaved"></a>
 ## What you have not saved
 
-Text you typed and did not save stays with its video. Open another video or another project, go to another screen, or close Bardo: when you come back it is on the page as you left it, marked **Not saved**, with **Save** and **Discard changes** above it. The same goes for what you wrote under **What should change** and for your edits of the [music prompt](#music): **Generate again** and **Generate music** wait there until you save or discard them, since the first would replace them and the second works from the saved prompt.
+Text you typed and did not save stays with its video. Open another video or another project, go to another screen, or close Bardo: when you come back it is on the page as you left it, marked **Not saved**, with **Save** and **Discard changes** above it. The same goes for what you wrote under **What should change** and for your edits of the [music prompt](#music): **Generate again** and **Generate music** wait there until you save or discard them, since the first would replace your edits and the second works from the saved prompt.
 
-Until you save, everything else goes by the script as saved: the narration, the checks and the prices. A project you [export](your-projects.md) takes the saved script only.
+Until you save, everything else goes by the script as saved: the narration, the checks and the prices. A project you [export](your-projects.md) takes the saved script only. The other stages keep what you typed the same way ([Text you have not saved](projects.md#unsaved)).
 
 When the script itself is replaced while you have unsaved edits, for example because you accepted a new version, the page keeps your edits and a notice says so. **See the new script** shows the saved one to compare. **Save** puts your text in its place, and **Discard changes** shows the new script.
 

@@ -12,7 +12,7 @@ use std::path::PathBuf;
 
 use bardo_app::bardo_domain::{
     AD_HEADLINE_MAX, AD_PRIMARY_MAX, AdTexts, CROP_STEPS, CropPosition, FrameShape, JobState,
-    VideoProjectId, crop_window,
+    PlacementText, TypedText, VideoProjectId, crop_window,
 };
 use bardo_app::{
     Bardo, PlacementClip, PlacementError, PlacementReview, PlacementShape, Stage, Text,
@@ -74,6 +74,34 @@ impl Placements {
         self.choices.clear();
         self.shown = None;
         self.loaded = None;
+    }
+
+    /// The video leaves the fields.
+    pub(super) fn leave(&mut self) {
+        self.loaded = None;
+    }
+
+    pub(super) fn primary(&self) -> &Entity<TextareaState> {
+        &self.primary
+    }
+
+    pub(super) fn headline(&self) -> &Entity<InputState> {
+        &self.headline
+    }
+
+    /// The two texts, each as typed and as saved, while there are any.
+    pub(super) fn fields(&self, cx: &App) -> Option<[(String, String); 2]> {
+        let (_, saved) = self.loaded.as_ref()?;
+        Some([
+            (
+                self.primary.read(cx).value().to_string(),
+                saved.primary().to_owned(),
+            ),
+            (
+                self.headline.read(cx).value().to_string(),
+                saved.headline().to_owned(),
+            ),
+        ])
     }
 
     /// The texts as the user typed them.
@@ -192,25 +220,24 @@ impl ProjectsScreen {
             .as_ref()
             .and_then(|review| review.texts.clone())
             .map(|texts| (id, texts));
-        // Unsaved typing stays; it is refilled once saved or the project
-        // changes.
-        let same_project = self
-            .placements
-            .loaded
-            .as_ref()
-            .is_some_and(|(loaded, _)| *loaded == id);
-        let keep = same_project && self.placements.dirty(cx);
-        if stored.is_some() && self.placements.loaded != stored && !keep {
-            let (primary, headline) = stored
-                .as_ref()
-                .map(|(_, texts)| (texts.primary().to_owned(), texts.headline().to_owned()))
-                .unwrap_or_default();
-            self.placements
-                .primary
-                .update(cx, |input, cx| input.set_value(primary, window, cx));
-            self.placements
-                .headline
-                .update(cx, |input, cx| input.set_value(headline, window, cx));
+        // Unsaved typing stays, each text by itself.
+        if let Some((_, texts)) = &stored
+            && self.placements.loaded != stored
+        {
+            let (primary, headline) = (&self.placements.primary, &self.placements.headline);
+            let was = self.placements.loaded.as_ref().map(|(_, was)| was);
+            let field = TypedText::Placement(PlacementText::Primary);
+            let typed = primary.read(cx).value().to_string();
+            let was_primary = was.map(AdTexts::primary);
+            if let Some(text) = (self.unsaved).fill(field, &typed, was_primary, texts.primary()) {
+                primary.update(cx, |input, cx| input.set_value(text, window, cx));
+            }
+            let field = TypedText::Placement(PlacementText::Headline);
+            let typed = headline.read(cx).value().to_string();
+            let was_headline = was.map(AdTexts::headline);
+            if let Some(text) = (self.unsaved).fill(field, &typed, was_headline, texts.headline()) {
+                headline.update(cx, |input, cx| input.set_value(text, window, cx));
+            }
             self.placements.loaded = stored;
         }
     }
@@ -226,6 +253,14 @@ impl ProjectsScreen {
             .set_ad_texts(id, typed.primary(), typed.headline())
             .err()
             .map(|error| error.message());
+        self.load(window, cx);
+        cx.notify();
+    }
+
+    /// Puts the texts as saved back in their fields.
+    fn revert_ad_texts(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.placements.leave();
+        self.placements.error = None;
         self.load(window, cx);
         cx.notify();
     }
@@ -300,7 +335,10 @@ impl ProjectsScreen {
         let title = h_flex()
             .gap_1()
             .items_center()
-            .child(heading(bardo, Text::PlacementTextsTitle));
+            .child(heading(bardo, Text::PlacementTextsTitle))
+            .children(
+                (self.placements.dirty(cx)).then(|| self.unsaved_chip("placement-unsaved", cx)),
+            );
         let mut column = v_flex().gap_2().child(title);
         if review.texts.is_none() {
             return column
@@ -347,18 +385,29 @@ impl ProjectsScreen {
         }));
         if self.placements.dirty(cx) {
             column = column.child(
-                h_flex().child(
-                    kit::button(
-                        "placement-texts-save",
-                        tr(bardo, Text::PlacementTextsSave),
-                        kit::Lead::Decision,
+                kit::buttons()
+                    .child(
+                        kit::button(
+                            "placement-texts-save",
+                            tr(bardo, Text::PlacementTextsSave),
+                            kit::Lead::Decision,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
+                                this.save_ad_texts(window, cx);
+                            },
+                        )),
                     )
-                    .on_click(cx.listener(
-                        |this, _: &ClickEvent, window, cx| {
-                            this.save_ad_texts(window, cx);
-                        },
-                    )),
-                ),
+                    .child(
+                        kit::button(
+                            "placement-texts-revert",
+                            tr(bardo, Text::UnsavedDiscard),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.revert_ad_texts(window, cx),
+                        )),
+                    ),
             );
         }
         column.into_any_element()
