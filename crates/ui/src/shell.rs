@@ -1690,7 +1690,6 @@ impl Shell {
         }
     }
 
-    /// The screen of the videos, for a test of what a tour shows on it.
     #[cfg(test)]
     pub(crate) fn sources(&self) -> &Entity<HighlightsScreen> {
         &self.highlights
@@ -1701,6 +1700,7 @@ impl Shell {
         &self.research
     }
 
+    /// The screen of the videos, for a test of what a tour shows on it.
     #[cfg(test)]
     pub(crate) fn videos(&self) -> &Entity<ProjectsScreen> {
         &self.projects

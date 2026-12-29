@@ -213,7 +213,7 @@ mod tests {
 
     #[test]
     fn ideas_lead_once_every_niche_typed_has_recent_numbers() {
-        let score = |value| Score::new(value).unwrap();
+        let score = Score::new;
         let row = |niche: &str, fresh: Option<bool>, scored: bool| NicheRow {
             niche: Niche::new(niche).unwrap(),
             result: fresh.map(|fresh| NicheResult {
