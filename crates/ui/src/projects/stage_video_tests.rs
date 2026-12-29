@@ -37,7 +37,7 @@ fn a_highlight_opens_the_editor_from_one_button(cx: &mut TestAppContext) {
 }
 
 /// Waits for real work: the proxies' job, a picture from ffmpeg.
-fn until(
+pub(in crate::projects) fn until(
     what: &str,
     screen: &Entity<ProjectsScreen>,
     cx: &mut VisualTestContext,
@@ -61,7 +61,7 @@ fn until(
     panic!("{what}: {shown}");
 }
 
-fn with_picture(screen: &ProjectsScreen) -> bool {
+pub(in crate::projects) fn with_picture(screen: &ProjectsScreen) -> bool {
     (screen.stage_player.player.as_ref()).is_some_and(|player| player.frame.is_some())
 }
 

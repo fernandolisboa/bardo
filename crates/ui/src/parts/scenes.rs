@@ -373,7 +373,8 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
 }
 
 /// The longest the reading view's text runs, in px at 100% interface
-/// size: a measure that reads, in every style.
+/// size: a measure that reads, in every style. Its rows are as wide, but
+/// in a window from 1200 px, where they take the page's width (#985).
 pub const READING_WIDTH: f32 = 680.;
 /// The column of a row of the reading view that holds the scene's number
 /// over its time span.
@@ -383,6 +384,66 @@ const OPEN_PADDING: f32 = 16.;
 /// The column an open scene of an upright video gives what leads it,
 /// its pictures: two of them side by side stand about 250 px high.
 const OPEN_PICTURES_WIDTH: f32 = 296.;
+
+/// The ground around the rows of the reading view, on each side (`px_4`).
+const ROWS_PADDING: f32 = 16.;
+/// The gap between two columns of an open scene, as `gap_6` draws it.
+const OPEN_GAP: f32 = 24.;
+/// The least the column beside the pictures of a wide video's scene is.
+const OPEN_REST_LEAST: f32 = 440.;
+/// The least each of two columns beside an open scene's pictures is.
+const OPEN_COLUMN_LEAST: f32 = 400.;
+/// The least a row's narration and its prompt have each, where they stand
+/// beside each other.
+const ROW_TEXT_LEAST: f32 = 440.;
+
+/// How an open scene of the reading view shares its width, in px at 100%.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct OpenColumns {
+    /// What its pictures take, with the rest beside them; `None` where the
+    /// rest goes under them.
+    pictures: Option<f32>,
+    /// The rest in two columns.
+    two: bool,
+}
+
+impl OpenColumns {
+    /// The columns of a scene in a view `room` wide, `None` where the view
+    /// keeps to [`READING_WIDTH`].
+    fn of(room: Option<f32>, upright: bool) -> Self {
+        let Some(room) = room else {
+            return Self {
+                pictures: upright.then_some(OPEN_PICTURES_WIDTH),
+                two: false,
+            };
+        };
+        let inside = room - 2. * ROWS_PADDING - 2. * OPEN_PADDING;
+        let pictures = if upright {
+            OPEN_PICTURES_WIDTH
+        } else {
+            // As large as they were over the rest, or nearly.
+            (inside - OPEN_GAP - OPEN_REST_LEAST).min(READING_WIDTH - 2. * OPEN_PADDING)
+        };
+        let rest = inside - pictures - OPEN_GAP;
+        Self {
+            pictures: Some(pictures),
+            two: rest >= 2. * OPEN_COLUMN_LEAST + OPEN_GAP,
+        }
+    }
+}
+
+/// Whether a row of the reading view in a page `room` wide holds a scene's
+/// prompt beside its narration, not under it, past the row's other parts
+/// (its number, its state, and a miniature `slot` wide).
+fn prompt_beside(room: Option<f32>, slot: f32) -> bool {
+    let others = READING_TIME_WIDTH + STATE_WIDTH + slot + 4. * ROW_GAP;
+    room.is_some_and(|room| {
+        room - 2. * ROWS_PADDING - 2. * OPEN_PADDING - others >= 2. * ROW_TEXT_LEAST
+    })
+}
+
+/// The gap between the parts of a row of the reading view (`gap_3`).
+const ROW_GAP: f32 = 12.;
 
 /// How many columns the form of an open scene takes: what a record's
 /// form takes in the reading view's measure, less the open scene's
@@ -399,11 +460,14 @@ fn open_form_columns() -> usize {
 /// holds (its heading, its form, its sections with their actions, its
 /// footer and its pinned bar), so no inspector shows beside this view.
 /// An open item the rows do not show (a filter hides it) stays open
-/// under them. Then `after` (provenance of the whole collection).
+/// under them. Then `after` (provenance of the whole collection). With a
+/// `room` (px at 100%) the rows and what is open take all of it, and each
+/// text in them keeps the measure (#985).
 pub fn reading(
     collection: Collection,
     open: Option<Inspector>,
     after: Vec<AnyElement>,
+    room: Option<f32>,
     cx: &App,
 ) -> AnyElement {
     let t = look(cx).tokens;
@@ -420,14 +484,17 @@ pub fn reading(
     let focus = keys.as_ref().map(|keys| keys.focus.clone());
     let measure = kit::scaled(READING_WIDTH);
     let (slot_width, slot_height) = row_slot(upright, cx);
+    let beside = prompt_beside(room, slot_width);
     let mono = cx.theme().mono_font_family.clone();
     let none = tiles.is_empty();
     let mut open = open;
     // What is open scrolls with the rows: what a tour lights in it is
     // brought into view by the rows' own scroll.
     let opened = |inspector: Inspector| {
-        open_item(inspector, upright, scroll.as_ref(), focus.as_ref(), cx)
-            .max_w(measure)
+        let columns = OpenColumns::of(room, upright);
+        open_item(inspector, columns, scroll.as_ref(), focus.as_ref(), cx)
+            .debug_selector(|| "reading-open".to_owned())
+            .when(room.is_none(), |open| open.max_w(measure))
             .into_any_element()
     };
     let mut rows: Vec<AnyElement> = Vec::new();
@@ -464,9 +531,10 @@ pub fn reading(
         rows.push(
             h_flex()
                 .id(id)
+                .debug_selector(move || format!("reading-row-{place}"))
                 .flex_none()
                 .w_full()
-                .max_w(measure)
+                .when(room.is_none(), |row| row.max_w(measure))
                 .min_h(t.row_miniature)
                 .py_2()
                 // Inset like the open scene (#659): the hover and focus
@@ -500,29 +568,65 @@ pub fn reading(
                                 .child(time)
                         })),
                 )
-                .child(
-                    v_flex()
+                .child({
+                    let said = v_flex()
+                        .debug_selector(move || format!("reading-text-{place}"))
                         .flex_1()
                         .min_w_0()
+                        .max_w(measure)
                         .children(title.map(|title| div().font_semibold().truncate().child(title)))
                         // A text that is read keeps two lines.
-                        .children(text.map(|text| div().line_clamp(2).text_ellipsis().child(text)))
-                        .children(detail.map(|detail| {
+                        .children(text.map(|text| div().line_clamp(2).text_ellipsis().child(text)));
+                    let detail = detail.map(|detail| {
+                        div()
+                            .text_caption()
+                            .text_color(t.text2)
+                            .map(|line| {
+                                if beside {
+                                    line.line_clamp(2).text_ellipsis()
+                                } else {
+                                    line.truncate()
+                                }
+                            })
+                            .child(detail)
+                    });
+                    let texts = h_flex().flex_1().min_w_0().gap_3().items_center();
+                    if beside {
+                        // Both columns keep their place in a row with no prompt.
+                        texts.child(said).child(
                             div()
-                                .truncate()
-                                .text_caption()
-                                .text_color(t.text2)
-                                .child(detail)
-                        })),
-                )
-                .children(state.map(|state| {
-                    div()
-                        .flex_none()
-                        .max_w(kit::scaled(STATE_WIDTH))
-                        .overflow_hidden()
-                        .child(kit::state(&state, cx))
-                        .children(noted.map(|noted| note_line(noted, cx)))
-                }))
+                                .debug_selector(move || format!("reading-prompt-{place}"))
+                                .flex_1()
+                                .min_w_0()
+                                .max_w(measure)
+                                .children(detail),
+                        )
+                    } else {
+                        texts.child(said.children(detail))
+                    }
+                })
+                .map(|row| {
+                    let state = state.map(|state| {
+                        div()
+                            .flex_none()
+                            .max_w(kit::scaled(STATE_WIDTH))
+                            .overflow_hidden()
+                            .child(kit::state(&state, cx))
+                            .children(noted.map(|noted| note_line(noted, cx)))
+                    });
+                    if beside {
+                        // One width in every row, so the prompts line up.
+                        row.child(
+                            h_flex()
+                                .flex_none()
+                                .w(kit::scaled(STATE_WIDTH))
+                                .justify_end()
+                                .children(state),
+                        )
+                    } else {
+                        row.children(state)
+                    }
+                })
                 .child(slot(picture, slot_width, slot_height, edge, cx))
                 .on_click({
                     // The scene that was open closes as this one opens,
@@ -579,16 +683,28 @@ pub fn reading(
         .into_any_element()
 }
 
+/// Which sections of an open item go in the second of its two columns:
+/// those that say so ([`crate::parts::InspectorSection::second`]), or the
+/// last half where none does.
+fn second_column(said: &[bool]) -> Vec<bool> {
+    if said.contains(&true) {
+        return said.to_vec();
+    }
+    let from = said.len().div_ceil(2);
+    (0..said.len()).map(|ix| ix >= from).collect()
+}
+
 /// The open item of the reading view: on the style's ground for what is
 /// open ([`kit::opened`]), everything its inspector holds, in the order
 /// the inspector shows it. What leads an upright video's scene (its
 /// pictures, before the first section a rule sets apart) stands beside
 /// the rest, so the pictures keep about the
 /// size they have in an inspector; a wide video's sections are one
-/// column. It is what a tour lights as the inspector.
+/// column, but where the view takes the page's width (`columns`). It is
+/// what a tour lights as the inspector.
 fn open_item(
     inspector: Inspector,
-    upright: bool,
+    columns: OpenColumns,
     scroll: Option<&gpui_kit::ScrollHandle>,
     focus: Option<&FocusHandle>,
     cx: &App,
@@ -610,13 +726,39 @@ fn open_item(
         .iter()
         .position(|section| section.ruled)
         .unwrap_or(sections.len());
+    let beside = columns.pictures.is_some() && lead > 0 && lead < sections.len();
+    let seconds: Vec<bool> = sections[lead..]
+        .iter()
+        .map(|section| section.second)
+        .collect();
+    let seconds = second_column(&seconds);
+    // The first section of a column has nothing over it to stand apart from.
+    let mut sections = sections;
+    if beside {
+        sections[lead].ruled = false;
+        if columns.two
+            && let Some(first) = seconds.iter().position(|second| *second)
+        {
+            sections[lead + first].ruled = false;
+        }
+    }
     let mut sections: Vec<AnyElement> = sections
         .into_iter()
         .map(|section| kit::inspector_section(section, scroll, cx))
         .collect();
     // Sections stand farther apart than what one holds.
-    let sections = if upright && lead > 0 && lead < sections.len() {
+    let measure = kit::scaled(READING_WIDTH);
+    let column = || v_flex().flex_1().min_w_0().max_w(measure).gap_4();
+    let sections = if let Some(pictures) = columns.pictures
+        && beside
+    {
         let rest = sections.split_off(lead);
+        let (others, rest): (Vec<_>, Vec<_>) = rest
+            .into_iter()
+            .zip(seconds)
+            .partition(|(_, second)| columns.two && *second);
+        let [rest, others] =
+            [rest, others].map(|part| part.into_iter().map(|(section, _)| section));
         Some(
             h_flex()
                 .flex_none()
@@ -625,11 +767,12 @@ fn open_item(
                 .child(
                     v_flex()
                         .flex_none()
-                        .w(kit::scaled(OPEN_PICTURES_WIDTH))
+                        .w(kit::scaled(pictures))
                         .gap_4()
                         .children(sections),
                 )
-                .child(v_flex().flex_1().min_w_0().gap_4().children(rest))
+                .child(column().children(rest))
+                .when(others.len() > 0, |row| row.child(column().children(others)))
                 .into_any_element(),
         )
     } else if sections.is_empty() {
@@ -638,6 +781,7 @@ fn open_item(
         Some(
             v_flex()
                 .flex_none()
+                .max_w(measure)
                 .gap_4()
                 .children(sections)
                 .into_any_element(),
@@ -674,7 +818,10 @@ fn open_item(
             .child(first)
             .children(heading.map(|heading| kit::inspector_heading(heading, cx)))
             .children(title)
-            .children(form.map(|form| kit::form(form, open_form_columns(), scroll, cx)))
+            .children(form.map(|form| {
+                let form = kit::form(form, open_form_columns(), scroll, cx);
+                v_flex().w_full().max_w(measure).child(form)
+            }))
             .children(body)
             .children(sections)
             .children(footer.map(foot))
@@ -912,6 +1059,41 @@ mod tests {
 
     fn shown(state: bool, time: bool, facts: usize) -> Columns {
         Columns { state, time, facts }
+    }
+
+    /// An open scene in a page as wide as Caderno leaves it at 1199, 1200,
+    /// 1260, 1599 and 1920 px of window.
+    #[test]
+    fn an_open_scene_uses_the_width_of_its_page() {
+        let of = |room, upright| {
+            let columns = OpenColumns::of(room, upright);
+            (columns.pictures, columns.two)
+        };
+        assert_eq!(of(None, true), (Some(OPEN_PICTURES_WIDTH), false));
+        assert_eq!(of(None, false), (None, false));
+        for (room, two) in [(964., false), (1024., false), (1363., true), (1684., true)] {
+            assert_eq!(of(Some(room), true), (Some(OPEN_PICTURES_WIDTH), two));
+        }
+        // A wide picture grows to the size it had over the rest.
+        assert_eq!(of(Some(964.), false), (Some(436.), false));
+        assert_eq!(of(Some(1024.), false), (Some(496.), false));
+        assert_eq!(of(Some(1363.), false), (Some(648.), false));
+        assert_eq!(of(Some(1684.), false), (Some(648.), true));
+    }
+
+    #[test]
+    fn a_section_goes_in_the_column_it_names_or_the_last_half_do() {
+        assert_eq!(second_column(&[false, true, false]), [false, true, false]);
+        assert_eq!(second_column(&[false; 3]), [false, false, true]);
+        assert_eq!(second_column(&[false]), [false]);
+    }
+
+    #[test]
+    fn a_prompt_stands_beside_its_narration_where_both_have_room() {
+        assert!(!prompt_beside(None, 96.));
+        assert!(!prompt_beside(Some(1024.), 30.));
+        assert!(prompt_beside(Some(1363.), 30.));
+        assert!(prompt_beside(Some(1363.), 96.));
     }
 
     #[test]

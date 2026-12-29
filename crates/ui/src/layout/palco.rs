@@ -191,6 +191,7 @@ mod tests {
         inspector: 330.,
         inspector_narrow: 300.,
         aside: 0.,
+        aside_filled: Some(280.),
         page: 920.,
     };
 
@@ -237,10 +238,26 @@ mod tests {
     }
 
     #[test]
-    fn the_aside_goes_under_the_content_in_every_window() {
+    fn the_aside_stands_beside_a_page_that_fills_and_under_any_other() {
         for window in [640., 960., 1260., 1920.] {
-            assert!(fit(window, false).aside_under(), "{window}");
+            assert!(fit(window, false).aside(false).is_none(), "{window}");
         }
+        // Just over 1200 the featured video needs all of it.
+        for window in [640., 960., 1199., 1200., 1231.] {
+            assert_eq!(fit(window, false).aside(true), None, "{window}");
+        }
+        for window in [1232., 1260., 1599., 1600., 1920.] {
+            assert_eq!(fit(window, false).aside(true), Some(280.), "{window}");
+        }
+        // The open jobs panel takes the room of the class under it.
+        assert_eq!(fit(1500., true).aside(true), None);
+        // A navigation as wide as a monospace family needs leaves the
+        // content too little beside the aside.
+        let wide_names = Fit {
+            screen: 900.,
+            ..fit(1260., false)
+        };
+        assert_eq!(wide_names.aside(true), None);
     }
 
     /// The forms keep the columns Bancada gives them: two at 1260 px,
