@@ -470,14 +470,18 @@ impl CostsScreen {
             bardo.money(summary.total),
         );
         let across = small(SharedString::from(bardo.text_with(
-            Text::CostsAcrossProviders,
+            match summary.providers_used {
+                0 => Text::CostsAcrossNone,
+                1 => Text::CostsAcrossProvidersOne,
+                _ => Text::CostsAcrossProviders,
+            },
             &[("n", &summary.providers_used.to_string())],
         )));
         // The Claude plan's runs cost no money: said under the total, with
         // what the API would have charged (#548).
         let plan = view.plan.as_ref().map(|plan| {
             small(SharedString::from(bardo.text_with(
-                Text::CostsPlanRuns,
+                Text::counted(plan.runs, Text::CostsPlanRunsOne, Text::CostsPlanRuns),
                 &[
                     ("runs", &plan.runs.to_string()),
                     ("value", &bardo.money(plan.api_value)),
@@ -488,7 +492,11 @@ impl CostsScreen {
         // route is switched off.
         let chatgpt_plan = view.chatgpt_plan.as_ref().map(|plan| {
             small(SharedString::from(bardo.text_with(
-                Text::CostsChatGptPlanRuns,
+                Text::counted(
+                    plan.runs,
+                    Text::CostsChatGptPlanRunsOne,
+                    Text::CostsChatGptPlanRuns,
+                ),
                 &[
                     ("runs", &plan.runs.to_string()),
                     ("value", &bardo.money(plan.api_value)),
@@ -498,7 +506,11 @@ impl CostsScreen {
         // The Google AI plan's runs, the same way (#578).
         let google_plan = view.google_plan.as_ref().map(|plan| {
             small(SharedString::from(bardo.text_with(
-                Text::CostsGooglePlanRuns,
+                Text::counted(
+                    plan.runs,
+                    Text::CostsGooglePlanRunsOne,
+                    Text::CostsGooglePlanRuns,
+                ),
                 &[
                     ("runs", &plan.runs.to_string()),
                     ("value", &bardo.money(plan.api_value)),

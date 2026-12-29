@@ -1041,10 +1041,9 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let t = look(cx).tokens;
         let chosen = self.chosen_networks().len();
-        let (title, body) = match chosen {
-            1 => (Text::ExportConfirmTitleOne, Text::ExportConfirmBodyOne),
-            _ => (Text::ExportConfirmTitle, Text::ExportConfirmBody),
-        };
+        let of = |one, many| Text::counted(chosen, one, many);
+        let title = of(Text::ExportConfirmTitleOne, Text::ExportConfirmTitle);
+        let body = of(Text::ExportConfirmBodyOne, Text::ExportConfirmBody);
         let (n, outdated) = (chosen.to_string(), outdated.to_string());
         let said =
             |text| SharedString::from(bardo.text_with(text, &[("n", &n), ("outdated", &outdated)]));
@@ -1109,10 +1108,11 @@ impl ProjectsScreen {
             .map(|target| bardo.text(Text::NetworkName(target.network)).into_owned())
             .collect::<Vec<_>>()
             .join(", ");
-        let says = match gone.len() {
-            1 => Text::ExportGoneNoticeOne,
-            _ => Text::ExportGoneNotice,
-        };
+        let says = Text::counted(
+            gone.len(),
+            Text::ExportGoneNoticeOne,
+            Text::ExportGoneNotice,
+        );
         Some(
             Notice::new(
                 "export-file-gone",
@@ -1355,11 +1355,19 @@ impl ProjectsScreen {
                 }
                 Some(post) => match (post.engaged_views(), post.latest()) {
                     (Some(engaged), _) => SharedString::from(bardo.text_with(
-                        Text::PublicationTileEngaged,
+                        Text::counted(
+                            engaged,
+                            Text::PublicationTileEngagedOne,
+                            Text::PublicationTileEngaged,
+                        ),
                         &[("views", &bardo.compact_count(engaged))],
                     )),
                     (None, Some(latest)) => SharedString::from(bardo.text_with(
-                        Text::PublicationTileViews,
+                        Text::counted(
+                            latest.views,
+                            Text::PublicationTileViewsOne,
+                            Text::PublicationTileViews,
+                        ),
                         &[("views", &bardo.compact_count(latest.views))],
                     )),
                     (None, None) => tr(bardo, Text::PublicationPosted),
@@ -1802,7 +1810,14 @@ impl ProjectsScreen {
                         tags.len() > limit,
                     )),
                     _ => Some((
-                        bardo.text_with(Text::MetadataTagsCount, &[("n", &tags.len().to_string())]),
+                        bardo.text_with(
+                            Text::counted(
+                                tags.len(),
+                                Text::MetadataTagsCountOne,
+                                Text::MetadataTagsCount,
+                            ),
+                            &[("n", &tags.len().to_string())],
+                        ),
                         false,
                     )),
                 }

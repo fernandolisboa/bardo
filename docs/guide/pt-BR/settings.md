@@ -54,7 +54,7 @@ O campo em cima da lista busca toda opção pelo nome, não só os lugares: digi
 <a id="narrow"></a>
 ## Numa janela estreita
 
-Onde um lugar ficaria com pouco espaço ao lado da lista, a lista é uma página própria: um lugar abre por cima dela, e **Configurações**, antes do nome do lugar no cabeçalho, volta para a lista, como Esc. Um link para uma configuração abre o lugar dela direto.
+Onde um lugar ficaria com pouco espaço ao lado da lista, a lista é uma página própria: um lugar abre por cima dela, e a seta antes do nome do lugar no cabeçalho volta para a lista, como Esc. Um link para uma configuração abre o lugar dela direto.
 
 <a id="forms"></a>
 ## Dentro de um lugar

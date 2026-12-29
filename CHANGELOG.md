@@ -894,6 +894,22 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   narrator**. World's and Styles' titles stay whole in a narrow window: the
   choice of kind goes to a line under them. And in Settings, Gemini's key
   says that it writes text too.
+- **A narrow window keeps the title** (#970): a video's title was cut to a
+  few letters beside **Run ahead…**, which kept its words while it was off.
+  It is now its icon there, as when it is on, and its tooltip says its name
+  and why it is off. A place of **Settings** opened over the list goes back
+  by an arrow, so its name is whole. The name over a form takes a second
+  line before it is cut, and the bar under it takes one line: with no room
+  beside **Save**, *No changes to save.* is in the button's tooltip. A key,
+  sign-in or app Bardo cannot read from Windows says so in full under its
+  field, where the mark beside the name cut it.
+
+- **One of a thing reads in the singular** (#966): *Render 1 files now?*,
+  *Generate 1 images*, *1 clips have no media* and thirty other lines now
+  say one file, one image, one clip, in both languages. Lines with several
+  counts, such as what a project package holds or what deleting a project
+  removes, give each count after its name: *Channels: 1 · Videos: 4*. A
+  month of Costs with no spending says so, instead of counting providers.
 
 ### Composed scenes
 

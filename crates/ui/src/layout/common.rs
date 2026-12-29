@@ -992,10 +992,12 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
         WindowClass::Medium => !facts.is_empty(),
         WindowClass::Wide | WindowClass::Large => false,
     };
+    // Icons alone stand closer together where the title is short of room.
+    let tight = compact && super::window_class(cx) == WindowClass::Narrow;
     let end = h_flex()
         .debug_selector(|| "header-end".into())
         .flex_none()
-        .gap_2()
+        .map(|end| if tight { end.gap_1() } else { end.gap_2() })
         .child(help_button(help, fit, cx))
         .children(more.map(kit::more_menu))
         .children(actions.iter().map(|action| {
@@ -1033,7 +1035,7 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
                 on_facts,
                 super::facts_more(cx),
             ))
-            .child(end_with(controls, end)),
+            .child(end_with(controls, end, tight)),
     }
     .tour_anchor(TourAnchor::Header, Side::Below, None);
     v_flex()
@@ -1049,11 +1051,11 @@ pub(super) fn screen_header(header: Header, fit: Fit, cx: &App) -> AnyElement {
 }
 
 /// A header's end: the screen's controls, then the rest of it.
-fn end_with(controls: Option<gpui_kit::Div>, end: gpui_kit::Div) -> gpui_kit::Div {
+fn end_with(controls: Option<gpui_kit::Div>, end: gpui_kit::Div, tight: bool) -> gpui_kit::Div {
     h_flex()
         .flex_none()
         .h_full()
-        .gap_2()
+        .map(|row| if tight { row.gap_1() } else { row.gap_2() })
         .children(controls)
         .child(end)
 }

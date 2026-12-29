@@ -449,7 +449,11 @@ impl JobsPanel {
                         tr(bardo, Text::Details),
                         vec![
                             SharedString::from(bardo.text_with(
-                                Text::JobFailedAfter,
+                                Text::counted(
+                                    job.attempts(),
+                                    Text::JobFailedAfterOne,
+                                    Text::JobFailedAfter,
+                                ),
                                 &[("attempts", &job.attempts().to_string())],
                             )),
                             SharedString::from(failure.detail_shown().to_string()),

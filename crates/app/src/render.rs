@@ -1284,9 +1284,10 @@ impl Bardo {
             ),
             Gate::CaptionsOff => self.text(Text::GateCaptionsOff).into_owned(),
             Gate::NoMusic => self.text(Text::GateNoMusic).into_owned(),
-            Gate::MissingMedia(n) => {
-                self.text_with(Text::GateMissingMedia, &[("n", &n.to_string())])
-            }
+            Gate::MissingMedia(n) => self.text_with(
+                Text::counted(*n, Text::GateMissingMediaOne, Text::GateMissingMedia),
+                &[("n", &n.to_string())],
+            ),
             Gate::Silent => self.text(Text::GateSilent).into_owned(),
             Gate::LoudnessFar { gain } => {
                 self.text_with(Text::GateLoudnessFar, &[("gain", &self.tenths(*gain))])

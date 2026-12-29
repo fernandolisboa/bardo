@@ -11,7 +11,7 @@ group: production
 <a id="start"></a>
 ## Starting it
 
-**Run ahead…**, in the header of an open video, opens the form. It is there while the video's next step is one Bardo can take. **Approve and run ahead…**, beside **Approve** on [Themes](themes-ranking.md#review), starts an idea's video and opens the same form on it. The form asks:
+**Run ahead…**, in the header of an open video, opens the form. It is there while the video's next step is one Bardo can take. In a window under 1200 px wide the button is its icon alone; its tooltip has the name and, while it is off, why. **Approve and run ahead…**, beside **Approve** on [Themes](themes-ranking.md#review), starts an idea's video and opens the same form on it. The form asks:
 
 - **Last stage**: Bardo goes through this stage and stops before the next one. Going through Scenes with nothing picked under [Who appears](scenes.md#who-appears), the form says that the scene planner will make up the cast and the places. To use your World instead, stop at **Narration**, pick on Scenes and run ahead again; once the video has a narration, pick there first.
 - **Before the script**: for a video whose dossier has no entries yet, whether to research the topic first, how deep, and whether to write the story bible. A video with no dossier also asks what it uses: real facts, myths and legends, fiction. Each runs once at most. With the research ticked you can also tick [**Use found media**](#found).

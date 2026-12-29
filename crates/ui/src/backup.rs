@@ -462,7 +462,7 @@ impl BackupPanel {
                 bardo.text(Text::BackupMediaNone).into_owned()
             }
             MediaState::Known(size) => bardo.text_with(
-                Text::BackupMediaSize,
+                Text::counted(size.files, Text::BackupMediaSizeOne, Text::BackupMediaSize),
                 &[
                     ("size", &bardo.size_text(size.bytes)),
                     ("files", &size.files.to_string()),
@@ -660,7 +660,11 @@ impl BackupPanel {
         let info = &review.info;
         let holds = if info.media {
             bardo.text_with(
-                Text::BackupReviewWithMedia,
+                Text::counted(
+                    info.media_files,
+                    Text::BackupReviewWithMediaOne,
+                    Text::BackupReviewWithMedia,
+                ),
                 &[
                     ("database", &bardo.size_text(info.database_bytes)),
                     ("media", &bardo.size_text(info.media_bytes)),

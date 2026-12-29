@@ -766,7 +766,11 @@ impl ProjectsScreen {
                     .text_heading()
                     .font_semibold()
                     .child(kit::dotted(bardo.text_with(
-                        Text::RenderConfirmTitle,
+                        Text::counted(
+                            chosen.len(),
+                            Text::RenderConfirmTitleOne,
+                            Text::RenderConfirmTitle,
+                        ),
                         &[("n", &chosen.len().to_string())],
                     ))),
             )
@@ -779,7 +783,14 @@ impl ProjectsScreen {
             .when(warnings > 0, |card| {
                 card.child(kit::notice(
                     Tone::Warning,
-                    bardo.text_with(Text::RenderConfirmWarnings, &[("n", &warnings.to_string())]),
+                    bardo.text_with(
+                        Text::counted(
+                            warnings,
+                            Text::RenderConfirmWarningsOne,
+                            Text::RenderConfirmWarnings,
+                        ),
+                        &[("n", &warnings.to_string())],
+                    ),
                     cx,
                 ))
             })

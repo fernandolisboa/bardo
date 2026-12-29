@@ -1183,7 +1183,11 @@ impl ThemesScreen {
                             .text_caption()
                             .text_color(theme.muted_foreground)
                             .child(SharedString::from(bardo.text_with(
-                                Text::ThemesDiscarded,
+                                Text::counted(
+                                    discarded,
+                                    Text::ThemesDiscardedOne,
+                                    Text::ThemesDiscarded,
+                                ),
                                 &[("n", &discarded.to_string())],
                             ))),
                     )

@@ -534,9 +534,7 @@ impl Shot {
             header_title: seen.title.map(|(shown, needs)| HeaderTitle {
                 shown: shown.round() as u32,
                 needs: needs.round() as u32,
-                at_least: bars
-                    .title_at_least(self.measure(), resolved.text.title)
-                    .round() as u32,
+                at_least: crate::title_floor(resolved.text.title).round() as u32,
             }),
             toolbar_cut: seen.toolbar_cut,
             figure_held: seen.figure_held,
@@ -619,7 +617,7 @@ pub struct ShotReady {
 pub struct HeaderTitle {
     pub shown: u32,
     pub needs: u32,
-    /// How short the interface style lets it be cut in this window.
+    /// How short it may be cut in the interface style's title size.
     pub at_least: u32,
 }
 

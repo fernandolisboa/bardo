@@ -457,7 +457,10 @@ impl ReplanLoss {
     pub fn question(self, bardo: &Bardo) -> String {
         let mut question = match self.files {
             0 => bardo.text(Text::ReplanScenesConfirmBare).into_owned(),
-            n => bardo.text_with(Text::ReplanScenesConfirm, &[("n", &n.to_string())]),
+            n => bardo.text_with(
+                Text::counted(n, Text::ReplanScenesConfirmOne, Text::ReplanScenesConfirm),
+                &[("n", &n.to_string())],
+            ),
         };
         let mut add = |n: usize, one: Text, many: Text| {
             let says = match n {
