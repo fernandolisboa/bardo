@@ -6,10 +6,9 @@ use std::time::{Duration, SystemTime};
 use bardo_app::bardo_domain::{
     AnalysisPart, CaptureRepository as _, ChannelRepository, ClipModelRef, ControlVideo, Device,
     JobKind, LookImage, PersonaLook, PersonaRepository as _, ScenesForm, Take, TakeAnalysis,
-    TakeChecks, TakePrompt, TakeResult, TakeSet, TakeStep, Takes, ThemeRepository as _,
+    TakeChecks, TakePrompt, TakeResult, TakeSet, TakeStep, Takes, ThemeRepository as _, TourId,
     VideoProjectId, control_fingerprint, needed_analyses,
 };
-use bardo_app::tours::TourId;
 use bardo_app::{
     Control, FilmOf, GuidePlace, ShowcasePlace, StageVideo, TakeStand, TourAnchor, look_print,
 };
