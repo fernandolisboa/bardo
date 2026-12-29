@@ -743,7 +743,7 @@ impl ProjectsScreen {
                 && match text {
                     SceneText::Composed | SceneText::Subject => true,
                     // It changes a page, which the chat never touches.
-                    SceneText::Change(_) => false,
+                    SceneText::Change(_) | SceneText::ChangeSent(_) => false,
                     text => match scene_stage(text) {
                         Stage::Clips => clip,
                         _ => image,

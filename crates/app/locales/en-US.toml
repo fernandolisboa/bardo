@@ -1094,7 +1094,8 @@ form_unreadable = "{name}: the form you filled in and did not save was kept by a
 form_elsewhere = "Not saved: what you filled in under {designs}. Pick that design to go on with it, or Cancel to drop it."
 custom_aside = "You typed this for {name} and did not save it, and the scene shows something else now. Pick Custom on the scene to go on with it, or discard it."
 change_away = "{name} has words you typed and did not send. The scene stays as it is until you press Write the change."
-while_written = "{name} has words you typed and did not send or save. The field is back when the writing of this scene ends."
+while_written = "{name} has words you typed and did not send or save. They are kept while this scene is written."
+change_waits = "{name} has words you did not send. Send or cancel them first."
 rewrite_waits = "{name} has edits you did not save. Write the scene from scratch with them, or cancel them first."
 
 [script.page]

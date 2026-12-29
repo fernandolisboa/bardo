@@ -106,7 +106,8 @@ pub(super) fn scene_stage(text: SceneText) -> Stage {
         | SceneText::Composed
         | SceneText::Subject
         | SceneText::SubjectAside
-        | SceneText::Change(_) => Stage::Scenes,
+        | SceneText::Change(_)
+        | SceneText::ChangeSent(_) => Stage::Scenes,
     }
 }
 
@@ -385,12 +386,13 @@ impl ProjectsScreen {
         let fields = self.unsaved_in_fields(cx);
         let away = (self.unsaved.kept.iter())
             .filter(|kept| fields.iter().all(|(field, _)| *field != kept.field))
+            // One sent is with its job: nothing of it is left to send.
+            .filter(|kept| !matches!(kept.field, TypedText::Scene(_, _, SceneText::ChangeSent(_))))
             .filter_map(|kept| Some((kept.field, false, kept.text.clone()?)));
         let away: Vec<_> = away.collect();
         (fields.into_iter())
             .filter_map(|(field, text)| Some((field, true, text?)))
             .chain(away)
-            .filter(|(field, _, unsaved)| !self.is_with_its_job(*field, &unsaved.text))
             .collect()
     }
 
@@ -716,6 +718,7 @@ impl ProjectsScreen {
             TypedText::Scene(_, index, SceneText::Subject) if self.custom_started_on(index) => {
                 Text::UnsavedRewriteWaits
             }
+            TypedText::Scene(_, _, SceneText::Change(_)) => Text::UnsavedChangeWaits,
             _ => Text::UnsavedPaidWaits,
         };
         let why = bardo.text_with(says, &[("name", &name)]);
@@ -940,7 +943,7 @@ impl ProjectsScreen {
                     SceneText::Camera(CameraField::Learns) => Text::CameraLearns,
                     SceneText::Composed => Text::ComposedTitle,
                     SceneText::Subject | SceneText::SubjectAside => Text::CustomSubject,
-                    SceneText::Change(_) => Text::CustomChangeLabel,
+                    SceneText::Change(_) | SceneText::ChangeSent(_) => Text::CustomChangeLabel,
                 };
                 let name = format!("{scene} · {}", bardo.text(label));
                 return match self.version_changed(field) {
@@ -1101,7 +1104,7 @@ impl ProjectsScreen {
                             this.show_custom_text((plan, index, text), window, cx);
                         }
                         // It waits for *Custom*, on its scene.
-                        SceneText::SubjectAside => {}
+                        SceneText::SubjectAside | SceneText::ChangeSent(_) => {}
                         text if scene_stage(text) == Stage::Scenes => {
                             this.put_new_custom_aside(index, cx);
                             this.put_new_form_aside(plan, index, cx);

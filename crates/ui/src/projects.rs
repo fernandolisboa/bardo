@@ -457,8 +457,6 @@ pub struct ProjectsScreen {
     confirm_replan: bool,
     /// A scene action held back at a budget, and what it would cost.
     scenes_ask: Option<(scenes::SceneAction, SpendEstimate)>,
-    /// The last job whose change was let go of, for its scene has it (#958).
-    change_settled: Option<JobId>,
     /// The clips to animate, some of them paid for already (#297), that
     /// wait for the user to pick: fetch those, or pay for new ones.
     clips_paid_ask: Option<(scenes::SceneAction, bardo_app::PaidClips)>,
@@ -1153,7 +1151,6 @@ impl ProjectsScreen {
             scene_chat: scene_chat::SceneChat::new(),
             confirm_replan: false,
             scenes_ask: None,
-            change_settled: None,
             clips_paid_ask: None,
             script_ask: None,
             script_note,

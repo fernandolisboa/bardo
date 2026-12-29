@@ -104,6 +104,9 @@ pub enum SceneText {
     /// The change asked for of a version of a custom scene, told by the
     /// version's page.
     Change(Said),
+    /// The same once sent, until the scene has it: its job may stop before
+    /// that, and the words are the user's again.
+    ChangeSent(Said),
 }
 
 impl SceneText {
@@ -111,7 +114,11 @@ impl SceneText {
     pub fn has_a_form(self) -> bool {
         matches!(
             self,
-            Self::Composed | Self::Subject | Self::SubjectAside | Self::Change(_)
+            Self::Composed
+                | Self::Subject
+                | Self::SubjectAside
+                | Self::Change(_)
+                | Self::ChangeSent(_)
         )
     }
 }
@@ -190,6 +197,7 @@ impl TypedText {
                     SceneText::Subject => "subject".to_owned(),
                     SceneText::SubjectAside => "subject_aside".to_owned(),
                     SceneText::Change(page) => format!("change:{:016x}", page.0),
+                    SceneText::ChangeSent(page) => format!("change_sent:{:016x}", page.0),
                 };
                 format!("scene:{plan}:{scene}:{text}")
             }
@@ -228,6 +236,7 @@ impl TypedText {
                     ["subject"] => SceneText::Subject,
                     ["subject_aside"] => SceneText::SubjectAside,
                     ["change", page] => SceneText::Change(said(page)?),
+                    ["change_sent", page] => SceneText::ChangeSent(said(page)?),
                     _ => return None,
                 },
             ),
@@ -264,6 +273,7 @@ mod tests {
                 SceneText::SubjectAside,
                 SceneText::Change(Said::of("<html>")),
                 SceneText::Change(Said::of("<html >")),
+                SceneText::ChangeSent(Said::of("<html>")),
             ];
             let camera = CAMERA.map(|(field, _)| SceneText::Camera(field));
             all.extend(

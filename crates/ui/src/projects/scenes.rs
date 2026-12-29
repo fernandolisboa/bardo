@@ -149,7 +149,8 @@ fn scene_text(plan: &ScenePlan, index: usize, text: SceneText) -> Option<String>
         SceneText::Composed
         | SceneText::Subject
         | SceneText::SubjectAside
-        | SceneText::Change(_) => return None,
+        | SceneText::Change(_)
+        | SceneText::ChangeSent(_) => return None,
     })
 }
 
@@ -173,7 +174,7 @@ impl ProjectsScreen {
                 self.leave_replanned_form(view.plan.as_ref().map(|plan| plan.id), cx);
                 self.leave_replanned_custom(view.plan.as_ref().map(|plan| plan.id), cx);
                 self.scenes = Some(view);
-                self.settle_change_sent();
+                self.settle_change_sent(cx);
                 self.scene_guides = self.bardo.read(cx).scene_guides(id).unwrap_or_default();
                 self.load_scene_chat(id, cx);
             }
@@ -277,7 +278,7 @@ impl ProjectsScreen {
             Ok(_) => {
                 match action {
                     SceneAction::CustomWrite(index) => self.custom_write_started(index),
-                    SceneAction::CustomChange(..) => self.custom_change_sent(cx),
+                    SceneAction::CustomChange(index, of) => self.custom_change_sent(index, of, cx),
                     _ => {}
                 }
                 None
@@ -433,7 +434,8 @@ impl ProjectsScreen {
             SceneText::Composed
             | SceneText::Subject
             | SceneText::SubjectAside
-            | SceneText::Change(_) => Err(SceneError::Busy),
+            | SceneText::Change(_)
+            | SceneText::ChangeSent(_) => Err(SceneError::Busy),
         });
         match saved {
             Some(_) => {
@@ -1123,7 +1125,8 @@ impl ProjectsScreen {
                 SceneText::Motion
                 | SceneText::Camera(_)
                 | SceneText::SubjectAside
-                | SceneText::Change(_) => false,
+                | SceneText::Change(_)
+                | SceneText::ChangeSent(_) => false,
             })
         };
         match action {
@@ -1147,7 +1150,8 @@ impl ProjectsScreen {
             SceneAction::WriteCustom => self.waits_for(cx, |index, text| match text {
                 // One turned composed is written for nothing.
                 SceneText::Composed => plan.scene(index).is_ok_and(Scene::is_custom_scene),
-                SceneText::Subject => view.custom.to_write.contains(&index),
+                // It starts over the page a change is typed for, too.
+                SceneText::Subject | SceneText::Change(_) => view.custom.to_write.contains(&index),
                 _ => false,
             }),
             // Each is written from what the scene must show. *Write it*
@@ -1186,7 +1190,8 @@ impl ProjectsScreen {
                     SceneText::Cast(_)
                     | SceneText::Place(_)
                     | SceneText::SubjectAside
-                    | SceneText::Change(_) => false,
+                    | SceneText::Change(_)
+                    | SceneText::ChangeSent(_) => false,
                 }
         })
     }

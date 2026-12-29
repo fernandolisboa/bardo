@@ -1111,7 +1111,13 @@ impl ProjectsScreen {
                 Rc::clone(&form.reveal),
                 Some(&self.inspector_scroll),
             ));
-        Some(InspectorSection::new(tr(bardo, Text::CustomChangeLabel)).body(body))
+        // Its field stands under every version, and opens by itself.
+        let label = bardo.text(Text::CustomChangeLabel);
+        let label = match self.change_version(change, index) {
+            Some(version) => format!("{label} · {}", bardo.text(version)),
+            None => label.into_owned(),
+        };
+        Some(InspectorSection::new(label).body(body))
     }
 
     /// *Cancel*, of the field that holds `field`.

@@ -4,8 +4,9 @@
 
 use bardo_app::bardo_domain::{
     ChangeOf, CustomScene, Said, Scene, ScenePlanId, SceneText, StoredCustomScene, TypedText,
+    UnsavedText,
 };
-use bardo_app::{ChangeSent, ChangeWent, Stage, Text, scene_states};
+use bardo_app::{ChangeWent, Stage, Text, scene_states};
 use gpui_kit::{App, Context, Window};
 
 use super::super::ProjectsScreen;
@@ -518,54 +519,90 @@ impl ProjectsScreen {
         Some(TypedText::Scene(plan, index, SceneText::Change(page)))
     }
 
-    /// The change on screen is with its job from here on. Its words stay
-    /// until the scene has them: the job may stop before that.
-    pub(in super::super) fn custom_change_sent(&mut self, cx: &App) {
+    /// The change of version `of` of scene `index` is with its job from here
+    /// on: its field closes. Its words stay until the scene has them, for
+    /// the job may stop before that, under a name of their own: the same
+    /// words typed again are another change.
+    pub(in super::super) fn custom_change_sent(&mut self, index: usize, of: ChangeOf, cx: &App) {
         self.keep_unsaved(cx);
-        if let Some(form) = self.custom_form.as_mut() {
-            form.wrong = None;
-        }
-    }
-
-    /// Whether `text`, typed for `field`, is with a job that has not come
-    /// to it yet: nothing of it is left to send.
-    pub(in super::super) fn is_with_its_job(&self, field: TypedText, text: &str) -> bool {
-        (self.scenes.as_ref())
-            .and_then(|view| view.custom.change_sent.as_ref())
-            .is_some_and(|sent| {
-                sent.went == ChangeWent::Waiting && self.was_sent(sent, field, text)
-            })
-    }
-
-    fn was_sent(&self, sent: &ChangeSent, field: TypedText, text: &str) -> bool {
-        matches!(field, TypedText::Scene(plan, index, SceneText::Change(_))
-            if Some(plan) == self.plan_now() && index == sent.scene)
-            && text.trim() == sent.note.trim()
-    }
-
-    /// Lets go of the words of a change once the scene has them. Once for
-    /// each job: the same words typed again are another change.
-    pub(in super::super) fn settle_change_sent(&mut self) {
-        let sent = (self.scenes.as_ref())
-            .and_then(|view| view.custom.change_sent.clone())
-            .filter(|sent| sent.went == ChangeWent::Used);
-        let Some(sent) = sent.filter(|sent| self.change_settled != Some(sent.job)) else {
+        let (Some(field), Some(text)) = (
+            self.change_named(index, of),
+            self.change_asked(index, of, cx),
+        ) else {
             return;
         };
-        self.change_settled = Some(sent.job);
-        let used: Vec<TypedText> = (self.unsaved.fields())
-            .filter(|field| {
-                (self.unsaved.kept(*field))
-                    .is_some_and(|kept| self.was_sent(&sent, *field, &kept.text))
-            })
-            .collect();
-        for field in used {
-            if let Some(form) = self.custom_form.as_mut()
-                && (form.change.as_ref()).is_some_and(|change| form.change_field(change) == field)
-            {
-                form.change = None;
-            }
-            self.settle_text(field);
+        let TypedText::Scene(plan, index, SceneText::Change(page)) = field else {
+            return;
+        };
+        let over = self.unsaved_was_over(field);
+        if let Some(form) = self.custom_form.as_mut()
+            && (form.change.as_ref()).is_some_and(|change| form.change_field(change) == field)
+        {
+            form.change = None;
+            form.wrong = None;
         }
+        self.keep_text(field, None);
+        let sent = TypedText::Scene(plan, index, SceneText::ChangeSent(page));
+        self.keep_text(sent, Some(UnsavedText { text, over }));
+        self.keep_unsaved(cx);
+    }
+
+    /// Lets go of the words of a change sent once the scene has them, and
+    /// gives them back when their job stopped before that.
+    pub(in super::super) fn settle_change_sent(&mut self, cx: &App) {
+        let Some(view) = self.scenes.as_ref() else {
+            return;
+        };
+        let last = view.custom.change_sent.clone();
+        let kept: Vec<TypedText> = self.unsaved.fields().collect();
+        for field in kept {
+            let TypedText::Scene(plan, index, SceneText::ChangeSent(page)) = field else {
+                continue;
+            };
+            let Some(sent) = self.unsaved.kept(field).cloned() else {
+                continue;
+            };
+            let went = (last.as_ref())
+                .filter(|last| last.scene == index && last.note.trim() == sent.text.trim())
+                .map(|last| last.went);
+            match went {
+                Some(ChangeWent::Waiting) => {}
+                Some(ChangeWent::Used) => self.settle_text(field),
+                // With no such job, nothing says that they were used.
+                Some(ChangeWent::Unused) | None => {
+                    let back = TypedText::Scene(plan, index, SceneText::Change(page));
+                    if self.unsaved.kept(back).is_none() {
+                        self.settle_text(field);
+                        self.keep_text(back, Some(sent));
+                        // The form opens again, on them, unless it holds
+                        // something else: a notice says them then.
+                        if (self.custom_form.as_ref()).is_some_and(|form| {
+                            form.is_of(plan, index) && form.change.is_none() && !form.rewriting
+                        }) {
+                            self.put_custom_away(cx);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The version the change on screen is of, when the scene has others.
+    pub(super) fn change_version(&self, change: &Change, index: usize) -> Option<Text> {
+        let custom = self.scene_of(self.plan_now()?, index)?.custom_scene()?;
+        let versions = [ChangeOf::InUse, ChangeOf::Waiting, ChangeOf::Attempt];
+        let others =
+            (versions.into_iter()).any(|of| of != change.of && custom.version(of).is_some());
+        others.then_some(match change.of {
+            ChangeOf::InUse => Text::SceneCurrentImage,
+            ChangeOf::Waiting => Text::SceneNewImage,
+            ChangeOf::Attempt => Text::CustomAttemptTitle,
+        })
+    }
+
+    #[cfg(test)]
+    pub(in super::super) fn change_says(&self) -> Option<Text> {
+        let form = self.custom_form.as_ref()?;
+        self.change_version(form.change.as_ref()?, form.index)
     }
 }

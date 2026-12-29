@@ -2,7 +2,7 @@
 //! change being asked for, each back in its field and in no other.
 
 use bardo_app::bardo_domain::{ChangeOf, JobId};
-use bardo_app::{ChangeSent, ChangeWent, DraftField, SpendEstimate};
+use bardo_app::{ChangeSent, ChangeWent, DraftField, SpendEstimate, Text};
 
 use super::composed_form::AGAIN;
 use super::*;
@@ -278,9 +278,8 @@ fn a_change_stays_with_its_version(cx: &mut TestAppContext) {
 
 impl Open<'_> {
     /// The job `job` writes the change `note` of scene 0, and this is what
-    /// came of it.
+    /// came of it. Loading the scenes again forgets it.
     fn went(&mut self, job: JobId, note: &str, went: ChangeWent) {
-        self.reload();
         self.screen.update(self.cx, |screen, cx| {
             let custom = &mut screen.scenes.as_mut().unwrap().custom;
             custom.scenes[0].as_mut().unwrap().being_written = went == ChangeWent::Waiting;
@@ -290,15 +289,15 @@ impl Open<'_> {
                 note: note.to_owned(),
                 went,
             });
-            screen.settle_change_sent();
+            screen.settle_change_sent(cx);
             cx.notify();
         });
         self.cx.run_until_parked();
     }
 
-    fn sent(&mut self) {
+    fn sent(&mut self, of: ChangeOf) {
         self.screen
-            .update(self.cx, |screen, cx| screen.custom_change_sent(cx));
+            .update(self.cx, |screen, cx| screen.custom_change_sent(0, of, cx));
     }
 }
 
@@ -316,11 +315,12 @@ fn a_change_sent_is_lost_only_to_its_scene(cx: &mut TestAppContext) {
     let [first, second] = [JobId::new(), JobId::new()];
     e.ask(ChangeOf::InUse);
     e.say("Maior");
-    e.sent();
+    e.sent(ChangeOf::InUse);
     e.went(first, "Maior", ChangeWent::Waiting);
     assert!(!e.unsaved_at(Stage::Scenes) && !e.shows("custom-change-unsaved"));
     assert_eq!(e.notices(Stage::Scenes), Vec::<String>::new());
-    assert!(e.kept(field).is_some());
+    let sent = e.scene(0, SceneText::ChangeSent(Said::of("<p>1</p>")));
+    assert!(e.kept(field).is_none() && e.kept(sent).is_some());
 
     e.went(first, "Maior", ChangeWent::Unused);
     assert_eq!(e.said(field).as_deref(), Some("Maior"));
@@ -336,21 +336,76 @@ fn a_change_sent_is_lost_only_to_its_scene(cx: &mut TestAppContext) {
     e.went(second, "Menor", ChangeWent::Used);
     assert_eq!(e.said(field).as_deref(), Some("Maior"));
 
-    // Sent again and used, with another video open meanwhile.
-    e.sent();
-    let other = e.other();
-    e.video(other, Stage::Scenes);
-    e.video(e.video, Stage::Scenes);
-    e.pick(0);
+    // Sent again and used: gone, and the same words typed again are not,
+    // with that job still the last one.
+    e.sent(ChangeOf::InUse);
     e.went(first, "Maior", ChangeWent::Used);
     e.screen.update(e.cx, |screen, cx| screen.keep_unsaved(cx));
     e.nothing_left(field);
-    assert_eq!(e.said(field), None);
+    assert_eq!((e.said(field), e.kept(sent)), (None, None));
     e.ask(ChangeOf::InUse);
     e.say("Maior");
     e.screen.update(e.cx, |screen, cx| screen.keep_unsaved(cx));
     e.went(first, "Maior", ChangeWent::Used);
     e.stays(0, field, "custom-change-unsaved");
+
+    // The same words for two versions: one is sent, and the other stays.
+    e.custom(0, "custom", &record(Some("<p>1</p>"), Some("<p>2</p>")));
+    let new = e.change_named(0, "<p>2</p>");
+    e.ask(ChangeOf::Waiting);
+    e.say("Maior");
+    e.sent(ChangeOf::Waiting);
+    e.went(second, "Maior", ChangeWent::Used);
+    e.screen.update(e.cx, |screen, cx| screen.keep_unsaved(cx));
+    assert!(e.kept(field).is_some() && e.kept(new).is_none());
+
+    // The job is not there to say: the words come back.
+    e.ask(ChangeOf::Waiting);
+    e.say("Menor");
+    e.sent(ChangeOf::Waiting);
+    e.reload();
+    e.screen.update(e.cx, |screen, cx| screen.keep_unsaved(cx));
+    assert!(e.kept(new).is_some());
+}
+
+/// The field of a change says which version it is of, when there are more.
+#[gpui_kit::test]
+fn a_change_says_its_version(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    e.video(e.video, Stage::Scenes);
+    let named = |e: &mut Open<'_>, of| {
+        e.ask(of);
+        e.screen.read_with(e.cx, |screen, _| screen.change_says())
+    };
+    e.custom(0, "custom", &record(Some("<p>1</p>"), None));
+    e.pick(0);
+    assert_eq!(named(&mut e, ChangeOf::InUse), None);
+    e.custom(0, "custom", &record(Some("<p>1</p>"), Some("<p>2</p>")));
+    let [used, new] = [Text::SceneCurrentImage, Text::SceneNewImage];
+    assert_eq!(named(&mut e, ChangeOf::InUse), Some(used));
+    assert_eq!(named(&mut e, ChangeOf::Waiting), Some(new));
+}
+
+/// A page is written over an attempt only once the change typed for it is
+/// sent or dropped.
+#[gpui_kit::test]
+fn writing_all_waits_for_a_change_of_an_attempt(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    e.video(e.video, Stage::Scenes);
+    let waiting = record(None, Some("<p>2</p>"));
+    e.custom(0, "custom", &waiting);
+    e.pick(0);
+    e.ask(ChangeOf::Waiting);
+    e.say("Maior");
+    let waits = |e: &mut Open<'_>, to_write: Vec<usize>| {
+        e.screen.update(e.cx, |screen, _| {
+            screen.scenes.as_mut().unwrap().custom.to_write = to_write;
+        });
+        e.waits(SceneAction::WriteCustom)
+    };
+    assert!(waits(&mut e, vec![0]) && !waits(&mut e, vec![1]));
 }
 
 /// A question to pay for a change goes when what it is of may be another
