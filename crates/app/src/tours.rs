@@ -793,9 +793,11 @@ pub enum Control {
     StorageMove,
     /// Settings › This project: what a project's own key does.
     ProjectKeysKept,
-    /// Settings › This project: the first provider's card.
+    /// Settings › This project: the first provider's row, which opens for
+    /// it.
     ProjectKeyCard,
-    /// Settings › This project: the first own key's budget.
+    /// Settings › This project: the first own key's budget, in its row,
+    /// which opens for it.
     ProjectKeyBudget,
     /// Products, in a project or the global library: *New product*. Only
     /// pointers light it (a pointer-only anchor, #418).
@@ -2599,7 +2601,7 @@ pub const PROJECT_KEYS: Tour = {
     const TAB: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::ProjectKeys,
-        version: 1,
+        version: 2,
         place: Some(AT),
         steps: &[
             TourStep::at("kept", control(Control::ProjectKeysKept))

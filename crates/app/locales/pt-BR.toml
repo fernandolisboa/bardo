@@ -5133,12 +5133,12 @@ title = "Chaves próprias"
 body = "Uma chave salva aqui paga o trabalho deste projeto no lugar da chave do app. Ela fica no Gerenciador de Credenciais do Windows, só para este projeto."
 
 [tour.project-keys.card]
-title = "Um campo por provedor"
-body = "Salve, teste, substitua ou remova a chave do projeto. Sem ela, o estado ao lado do nome do provedor diz que o projeto usa a chave do app."
+title = "Uma linha por provedor"
+body = "A linha diz se o projeto usa a chave do app ou uma própria. O botão dela abre o campo ali mesmo: salve, teste, troque ou remova a chave do projeto."
 
 [tour.project-keys.budget]
 title = "O orçamento dele"
-body = "O que a chave própria do projeto paga conta neste orçamento, não no do app. Custos mostra isso em Chaves próprias dos projetos."
+body = "Fica na linha de uma chave própria do projeto. O que essa chave paga conta neste orçamento, não no do app. Custos mostra isso em Chaves próprias dos projetos."
 
 [tour.backup]
 name = "Tour do backup"
@@ -7875,6 +7875,10 @@ title = "Chaves próprias de {name}"
 hint = "Uma chave salva aqui paga o trabalho deste projeto no lugar da chave do app, e o que ela paga conta no orçamento deste projeto, não no do app. Um provedor sem chave aqui usa a chave de Chaves e planos."
 no_project_open = "Abra um projeto para dar a ele chaves próprias. O trabalho fora de um projeto sempre usa as chaves de Chaves e planos."
 uses_app = "Usa a chave do app"
+own = "Chave própria"
+remove_tip = "Remove a chave e o orçamento dela. Este projeto volta a usar a chave do app."
+budget_remove = "Remover orçamento"
+unreadable = "Não foi possível ler esta chave no Gerenciador de Credenciais do Windows, então o trabalho deste projeto com este provedor para. Salve a chave de novo ou remova-a para usar a do app."
 budget_label = "Orçamento mensal desta chave"
 budget_amount = "{budget} por mês"
 budget_none = "Sem orçamento: o que esta chave paga não tem limite."
