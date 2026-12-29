@@ -263,8 +263,9 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     // The Clips tour holds its seven steps; a scene's motion guide, under
     // its camera motion, is named by pointers on its own (#625).
     (GuidePlace::Stage(Stage::Clips), Control::ClipMotionGuide),
-    // The Publish tour holds its seven steps; the one on the post's texts
-    // tells of the file that plays with them (#905).
+    // The Publish tour holds its seven steps; the one on the networks
+    // tells of the file that plays with each post (#905): in a narrow
+    // window it is out of sight beside the texts (#962).
     (GuidePlace::Stage(Stage::Publish), Control::PublishVideo),
     // The Themes tour holds its seven steps; ideas in the line of a
     // learned style are named by pointers on their own (#391).

@@ -1046,7 +1046,11 @@ not_found = "This video project is gone."
 [script]
 title = "Script"
 empty = "No script yet"
-empty_why = "Claude writes it from the video's idea. You edit it before anything is recorded."
+empty_why = "Claude writes it from the video's idea, or you type or paste one of your own. You edit it before anything is recorded."
+write_own = "Write it myself"
+write_own_back = "Back"
+write_own_placeholder = "Type or paste your script here."
+own = "You wrote this script. No model was used and nothing was charged for it."
 empty_running = "It is being written. It shows here when it is ready."
 generate = "Generate script"
 generate_hint = "Claude writes it from the script template (version {n}) with the channel, niche, theme and persona."
@@ -1111,6 +1115,7 @@ tab_unsaved = "not saved"
 unsaved = "Not saved"
 not_kept = "Bardo could not keep on this computer what you typed and did not save. It keeps trying while it is open: check the disk space before you close it."
 edits_on_earlier = "The script was replaced while these edits were not saved, and the page still shows your edits. Save puts them in its place. Discard changes shows the new script."
+edits_beside_first = "A script was written while your text was not saved, and the page still shows yours. Save puts it in the new script's place. Discard changes shows the new script."
 saved_show = "See the new script"
 saved_hide = "Hide the new script"
 saved_name = "New script"
@@ -1132,7 +1137,7 @@ accept = "Accept new script"
 reject = "Keep current"
 
 [script.error]
-missing = "Generate a script first."
+missing = "Generate or write a script first."
 nothing_to_review = "There is no new script to review."
 missing_key = "Save a {text_provider} key under Settings to generate scripts."
 busy = "A script is already being written for this project, or a cancelled job is still stopping."
@@ -2335,9 +2340,12 @@ reached_line = "{provider}: {spent} of the {budget} budget spent this month, and
 unknown_title = "Price unknown"
 unknown_line = "{provider}: no rate covers {model}, so what this costs is not known. You can add one on the Costs screen."
 cap_title = "Over this video's cap"
-cap_line = "This video has cost {spent} of its {cap} cap; this step costs {amount}, and the rest of the video about {rest}."
-cap_line_most = "This video has cost {spent} of its {cap} cap; this step costs {amount}. All that is left of the video, this step included, usually costs about {rest}."
-cap_line_free = "This video has cost {spent} of its {cap} cap. This step adds nothing to that; the rest of the video costs about {rest}."
+cap_line = "This video has cost {spent} of its {cap} cap, and this step adds {amount}."
+cap_line_batch = "One of these videos has cost {spent} of its {cap} cap, and this step adds {amount} to it."
+cap_line_unknown = "This video has cost {spent} of its {cap} cap, and what this step adds is not known."
+cap_rest = "Besides this step, what is left of the video usually costs about {rest}."
+cap_rest_batch = "Besides this step, what is left of that video usually costs about {rest}."
+cap_rest_none = "Besides this step, Bardo expects no other cost for the video."
 crossing = "This takes {provider} past its {budget} budget ({spent} spent this month): pressing asks first."
 notice = "This month's budgets: {budgets}"
 notice_near = "{provider} {spent} of {budget} ({percent}%)"
@@ -2871,6 +2879,7 @@ takes_flagged = "{n} to fix"
 render_ready = "Ready to review"
 rendered = "Files: {n}"
 render_outdated = "Out of date: {n}"
+file_gone = "Files gone: {n}"
 rendering = "Rendering…"
 render_stopped = "Stopped"
 script_missing = "Not written yet"
@@ -3237,9 +3246,11 @@ checking = "Checking"
 [render.last]
 current = "Rendered"
 outdated = "Out of date"
+gone = "File gone"
 none = "Not rendered"
 file = "{size} · {loudness} · {encoder}"
 outdated_hint = "The cut or the preset changed after this file was rendered."
+gone_hint = "This file was moved or deleted. Render again to make it."
 
 [render.column]
 preset = "Preset"
@@ -3259,6 +3270,7 @@ back = "Go back"
 no_accounts = "Nothing to export yet: render a file on the Render stage first."
 nothing_chosen = "Choose at least one network to export."
 blocked = "A chosen network can't be exported yet. See what it still needs."
+file_gone = "The rendered file of a chosen network is gone. Render that network again, then export."
 already_running = "This project is already exporting."
 while_rendering = "Wait for the render to finish before exporting."
 not_loaded = "Couldn't load the publishing stage. Try again."
@@ -3302,6 +3314,16 @@ column_render = "Render"
 column_last = "Last export"
 render_outdated_hint = "The cut or the preset changed after this file was rendered. It exports as it is; render again at the Render stage to include the changes."
 no_render_hint = "Render this network's file at the Render stage first."
+file_gone_hint = "This file was moved or deleted, so there is nothing to export or upload. Render this network again at the Render stage."
+gone_notice_one = "The rendered file of {networks} was moved or deleted. Render it again to export or upload it."
+gone_notice = "The rendered files of these networks were moved or deleted: {networks}. Render them again to export or upload them."
+
+[export.confirm]
+title = "Export {n} files now?"
+title_one = "Export 1 file now?"
+body = "Rendered before the cut or the preset changed: {outdated} of {n}. Those export as they are, without the changes. To include them, render again first."
+body_one = "It was rendered before the cut or the preset changed, and exports as it is, without the changes. To include them, render again first."
+go = "Export as they are"
 
 [export.figure]
 rendered = "{n} of {total} rendered"
@@ -3314,6 +3336,9 @@ cost = "texts cost {amount}"
 credits = "Credits don't fit"
 ready = "Ready"
 no_render = "Not rendered"
+file_gone = "File gone"
+rendering = "Rendering"
+outdated = "Out of date"
 no_metadata = "No metadata"
 problems = "{n} to fix"
 
@@ -4119,6 +4144,7 @@ reconnect_needed = "The network refused this account's sign-in. Reconnect it in 
 uploading = "An upload to this network is running."
 rendering = "A render is running. Upload once it ends."
 no_render = "Render this account's preset first."
+file_gone = "The rendered file was moved or deleted. Render this network again first."
 render_outdated = "The cut or the preset changed since the render. Render again before uploading."
 no_metadata = "Write the title, description and tags first."
 problems = "Fix the metadata problems above first."
@@ -4421,8 +4447,8 @@ body = "In the post's text, over the picture and on a closing card, each with it
 name = "Script tour"
 
 [tour.script.write]
-title = "Generate, then edit"
-body = "Claude writes the script from the script template, the channel, the theme and the narrator; an ad's from the ad script template and its brief. Once it is here, it is yours: edit it, and Save makes it the script. What you have not saved waits here, even if you close Bardo. Each sentence has a line of its own, and the ones a check points at are marked. Under the text, a line says how long it runs. A narration made from an older script then shows as out of date."
+title = "Generate or write, then edit"
+body = "You can write the script yourself: before there is one, Write it myself opens an empty page to type or paste. Or Claude writes it from the script template, the channel, the theme and the narrator; an ad's from the ad script template and its brief. Once it is here, it is yours: edit it, and Save makes it the script. What you have not saved waits here, even if you close Bardo. Each sentence has a line of its own, and the ones a check points at are marked. Under the text, a line says how long it runs. A narration made from an older script then shows as out of date."
 
 [tour.script.review]
 title = "A new version to review"
@@ -4743,7 +4769,7 @@ body = "Check the cut as it will come out before anything renders: its length, f
 
 [tour.render.targets]
 title = "One file per network"
-body = "Every network can get its own file, in its preset: frame, size, codec, bitrate, length limit and loudness. A network the channel has an account for shows its handle; the others say File, to download and post yourself. Tick the ones to render, and the line over the list counts them; the accounts not rendered yet or out of date come ticked."
+body = "Every network can get its own file, in its preset: frame, size, codec, bitrate, length limit and loudness. A network the channel has an account for shows its handle; the others say File, to download and post yourself. Tick the ones to render, and the line over the list counts them; the accounts not rendered yet, out of date or whose file is gone come ticked."
 
 [tour.render.video]
 title = "Watch it before you render"
@@ -4763,7 +4789,7 @@ body = "Render asks once more, since it replaces each network's last file. One j
 
 [tour.render.last]
 title = "The last file"
-body = "Where the network's last file stands: rendered from this cut, out of date since the cut or preset changed, or not rendered yet. Show in folder opens it."
+body = "Where the network's last file stands: rendered from this cut, out of date since the cut or preset changed, gone since it was moved or deleted, or not rendered yet. Show in folder opens it."
 
 [tour.channels]
 name = "Channels tour"
@@ -4859,11 +4885,11 @@ name = "Publish tour"
 
 [tour.publish.networks]
 title = "One post per network"
-body = "Each network account of the channel gets its own post from its rendered file. Tick the networks to export, and pick one to see its post beside the list, starting with the thumbnail and the title as a phone first shows them. The line over the list says how many are rendered and exported."
+body = "Each network account of the channel gets its own post from its rendered file. Tick the networks to export, and pick one to see its post beside the list, starting with the thumbnail and the title as a phone first shows them, then the file itself: it is exactly what will be posted. A row says Out of date when its file is of an earlier edit, and File gone when it was moved or deleted: render that one again. The line over the list says how many are rendered and exported."
 
 [tour.publish.metadata]
 title = "Metadata and its limits"
-body = "The rendered file plays with these texts: it is exactly what will be posted. Write metadata has Claude write each network's title, description and tags from what the video says and the account's defaults. YouTube gets three titles: one is in the field, and the others are under it, with Use beside each. Edit the texts here: the counters show each network's limits, and a post over them can't go. Write this one again replaces this network's texts alone. Check the post texts, under the fields, has your AI checks read them all and leave notes, at the price in its button."
+body = "Write metadata has Claude write each network's title, description and tags from what the video says and the account's defaults. YouTube gets three titles: one is in the field, and the others are under it, with Use beside each. Edit the texts here: the counters show each network's limits, and a post over them can't go. Write this one again replaces this network's texts alone. Check the post texts, under the fields, has your AI checks read them all and leave notes, at the price in its button."
 
 [tour.publish.youtube]
 title = "Thumbnail and chapters"
@@ -5341,6 +5367,7 @@ archived = "Archived video, read-only"
 loose = "Loose video, export only"
 render_cancelled = "Render cancelled"
 export_cancelled = "Export cancelled"
+file_gone = "Rendered files gone: {n}"
 still = "Long still stretches: {n}"
 depth = "Stills without depth: {n}"
 mouths = "Mouths out of sync: {n}"
@@ -9305,6 +9332,8 @@ newer = "A newer Bardo made this scene. Its clip plays, and it cannot be edited 
 writer_gone = "The model picked in Scene writing is no longer offered. Pick another in Settings › Who does the work."
 go_on = "Go on"
 left_nothing = "Nothing left to pay: only the filming is missing."
+former_subject = "Go on keeps to what the scene had to show before, and Write from scratch goes by what it must show now. Before, it was: “{subject}”"
+go_on_step = "Go on with the writing"
 discard_change = "Discard the change"
 discard_writing = "Discard what was written"
 change_asked = "Asked for: {note}"

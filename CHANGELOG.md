@@ -226,6 +226,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Script
 
+- **Write the script yourself** (#983): beside **Generate script**, **Write
+  it myself** opens the page empty to type or paste a text of your own. It
+  needs no key and costs nothing. The first **Save** makes the script, and
+  from there it is one like any other: how long it runs, the checks when you
+  ask for them, the narration, running ahead. A script generated later
+  waits beside yours until you accept it. An ad still needs its brief
+  confirmed first.
 - **The script is a page to read** (#903): at a reading size, one sentence
   of the narration to a line, with the checks beside it. What a note points
   at is marked in the text; click the note to go to the sentence, or the
@@ -251,6 +258,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   now closes when you edit, and the line under the note says to save first.
   In a narrow window it also comes into view when it opens, instead of
   waiting out of sight above the script.
+- **The question past a video's cap adds up** (#978): it said what the step
+  costs and a rest that held the step for some and not for others. It now
+  says what the step adds and what is left of the video besides it, the
+  same way for every step. On Scenes and Clips it also names its step and
+  its scene, so another scene on screen does not mislead you.
+- **A step that costs nothing no longer asks because of the cap** (#978),
+  such as scenes planned on your Claude plan. It does not stop a run ahead
+  or hold an AI check either. A step whose price is not known still asks.
 - **The page follows the caret** (#955): with a new version waiting above
   the script, what you typed at the end was below the window's edge.
 - **A Short and a long video are written differently** (#852): a Short's
@@ -449,6 +464,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   counts them; **Run ahead** names the stages whose edits it will not
   read; a camera line you edit keeps its name; and an edit on Clips no
   longer holds the chat's image edits, nor one on Scenes its clip edits.
+- **Go on says the words it goes by** (#978): when you changed what a custom
+  scene must show after its writing stopped, **Go on** wrote the former
+  words without a word about it. It now says so, and **Write custom scenes**
+  starts such a scene over from the new ones.
 - **A custom scene keeps what you did not save** (#958): **What it must
   show**, and a change you were asking for, were lost when you looked at
   another scene or video, or closed Bardo. Each is now in its field when
@@ -1372,7 +1391,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - In a narrow window a video's stages draw closer together before the last
   one is cut, so its eye shows whole, and the month's spend on the Overview
   steps down in size to stay on one line (#934).
-
+- **Publish no longer says Ready for a file that is gone or out of
+  date** (#962): a network whose rendered file was moved or deleted says
+  **File gone**, cannot be exported or uploaded, and has **Open Render**
+  to render it again; on Render its box comes ticked. A file rendered
+  before the edit or the preset changed says **Out of date** and still
+  exports as it is, once you confirm how many of the chosen files are.
+  The stages and Overview say the same, a run ahead renders a file that
+  is gone again before it exports, and Publish's tour speaks of the file
+  before the texts, which a narrow window shows without it.
 
 ## 0.9.0
 

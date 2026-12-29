@@ -233,6 +233,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Roteiro
 
+- **Escreva você o roteiro** (#983): ao lado de **Gerar roteiro**,
+  **Escrever o meu** abre a página vazia para digitar ou colar um texto seu.
+  Não precisa de chave e não custa nada. O primeiro **Salvar** cria o
+  roteiro, e a partir daí ele é como qualquer outro: quanto dura, as
+  checagens quando você pedir, a narração, adiantar o vídeo. Um roteiro
+  gerado depois espera ao lado do seu até você aceitá-lo. Um anúncio
+  continua precisando do briefing confirmado antes.
 - **O roteiro é uma página para ler** (#903): em tamanho de leitura, uma
   frase da narração por linha, com as checagens ao lado. O que uma nota
   aponta fica marcado no texto; clique na nota para ir à frase, ou na
@@ -258,6 +265,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   você edita, e a linha embaixo da nota pede para salvar antes. Numa janela
   estreita ela também aparece na tela quando abre, em vez de ficar escondida
   acima do roteiro.
+- **A pergunta ao passar do teto de um vídeo tem contas que batem** (#978):
+  ela dizia quanto o passo custa e um resto que incluía o passo em alguns
+  casos e em outros não. Agora diz quanto o passo soma e o que falta do
+  vídeo fora ele, do mesmo jeito para todo passo. Em Cenas e Clipes ela
+  também diz qual é o passo e a cena, então outra cena na tela não engana.
+- **Um passo que não custa nada não pergunta mais por causa do teto**
+  (#978), como as cenas planejadas no seu plano Claude. Ele também não para o
+  **Adiantar** nem segura uma conferência por IA. Um passo de preço
+  desconhecido continua perguntando.
 - **A página acompanha o cursor** (#955): com uma nova versão esperando
   acima do roteiro, o que você digitava no fim ficava abaixo da borda da
   janela.
@@ -465,6 +481,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **Adiantar** diz de quais etapas não vai ler as edições; uma linha da
   câmera em edição mantém o nome; e uma edição em Clipes não segura mais
   as edições de imagem do chat, nem uma em Cenas as de clipe.
+- **Continuar diz quais palavras segue** (#978): quando você mudava o que uma
+  cena livre deve mostrar depois que a escrita dela parou, **Continuar**
+  escrevia as palavras de antes sem avisar. Agora avisa, e **Escrever cenas
+  livres** recomeça essa cena a partir das novas.
 - **Uma cena livre guarda o que você não salvou** (#958): **O que deve
   mostrar** e uma mudança que você estava pedindo se perdiam quando você
   via outra cena ou outro vídeo, ou fechava o Bardo. Agora cada um está no
@@ -1437,7 +1457,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - Numa janela estreita as etapas de um vídeo se aproximam antes de a última
   ser cortada, então o olho dela aparece inteiro, e o gasto do mês na Visão
   geral diminui de tamanho para ficar numa linha só (#934).
-
+- **Publicação não diz mais Pronta para um arquivo que sumiu ou está
+  desatualizado** (#962): uma rede cujo arquivo renderizado foi movido ou
+  apagado diz **Arquivo sumiu**, não pode ser exportada nem enviada e tem
+  **Abrir Renderização** para renderizar de novo; em Render, a caixa dela
+  já vem marcada. Um arquivo renderizado antes de a edição ou o preset
+  mudar diz **Desatualizada** e ainda exporta como está, depois que você
+  confirma quantos dos escolhidos estão assim. As etapas e a Visão geral
+  dizem o mesmo, adiantar um vídeo renderiza de novo um arquivo que sumiu
+  antes de exportar, e o tour de Publicação fala do arquivo antes dos
+  textos, que uma janela estreita mostra sem ele.
 
 ## 0.9.0
 

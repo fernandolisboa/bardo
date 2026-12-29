@@ -176,6 +176,36 @@ struct VideoWork {
     hook_model: HookModel,
 }
 
+/// What a step makes of its video's scenes, so that what is left of the
+/// video is said without it (#978). Of the script, the narration and the
+/// plan the calls tell; of a scene only the step knows which it is, and a
+/// scene made again is not in what is left.
+#[derive(Debug, Default)]
+pub(crate) struct StepMakes {
+    /// The scenes it draws.
+    pub(crate) images: Vec<usize>,
+    /// The people whose portrait it draws because it was asked to.
+    pub(crate) portraits: Vec<usize>,
+    /// The scenes whose clip it pays for, each with the final its draft
+    /// will owe.
+    pub(crate) clips: Vec<(usize, Option<PlannedCall>)>,
+    /// The custom scenes it writes.
+    pub(crate) pages: Vec<usize>,
+}
+
+/// Whether a call for `purpose` makes something a video has once: it is
+/// left to make only while the video lacks it.
+fn made_once(purpose: CostPurpose) -> bool {
+    matches!(
+        purpose,
+        CostPurpose::Script
+            | CostPurpose::ClaimsCheck
+            | CostPurpose::DossierCheck
+            | CostPurpose::Narration
+            | CostPurpose::ScenePlan
+    )
+}
+
 /// The cap the user typed; `None` when nothing was.
 pub(crate) fn typed_cap(typed: &str) -> Result<Option<Money>, ScriptError> {
     match typed.trim() {
@@ -328,10 +358,19 @@ impl Bardo {
         })
     }
 
-    /// What the rest of `project` would cost in its mode.
-    fn remaining_in_mode(&self, project: &VideoProject) -> Result<Money, RepositoryError> {
+    /// What the rest of `project` would cost in its mode besides a step
+    /// that sends `calls` and makes `makes`.
+    fn remaining_besides(
+        &self,
+        project: &VideoProject,
+        calls: &[PlannedCall],
+        makes: &StepMakes,
+    ) -> Result<Money, RepositoryError> {
         let _writing = self.writing_for(project.id);
-        let work = self.video_work(project)?;
+        let mut work = self.video_work_besides(project, makes)?;
+        work.calls.retain(|left| {
+            !(made_once(left.purpose) && calls.iter().any(|call| call.purpose == left.purpose))
+        });
         let models = self.clip_models();
         let channel_model = self.channel_clip_model(&models, project)?;
         let mode = self.production_mode(project)?;
@@ -342,6 +381,15 @@ impl Bardo {
 
     /// What is left to make of `project` before its clips.
     fn video_work(&self, project: &VideoProject) -> Result<VideoWork, RepositoryError> {
+        self.video_work_besides(project, &StepMakes::default())
+    }
+
+    /// [`Self::video_work`] once a step made `makes`.
+    fn video_work_besides(
+        &self,
+        project: &VideoProject,
+        makes: &StepMakes,
+    ) -> Result<VideoWork, RepositoryError> {
         // A highlight is made once it is cut: nothing is written, voiced or
         // drawn for it (#709).
         if project.is_highlight() {
@@ -397,45 +445,66 @@ impl Bardo {
                     .scenes()
                     .iter()
                     .enumerate()
-                    .map(|(index, scene)| PlannedScene {
-                        start: scene.start,
-                        length: scene.duration(),
-                        // A scene Bardo composes from a product image
-                        // (#278) is free: nothing is drawn or animated
-                        // for it.
-                        needs_image: scene.needs_drawing(),
-                        // A clip waiting for review is already paid for,
-                        // and so is one a provider is making.
-                        needs_clip: scene.clip().is_none()
-                            && scene.pending_clip().is_none()
-                            && !being_made.contains(&index)
-                            && !scene.is_undrawn(),
-                        paid: paid.remove(&index),
-                        own_model: scene.clip_model().cloned(),
-                        extends: crate::clips::asks_to_extend(scene, index)
-                            .then(|| plan.length_before(index)),
-                        // The clip waiting for review is the one to finish
-                        // next, else the one a provider is making, else
-                        // the one in use.
-                        owed_final: match scene.pending_clip() {
-                            Some(pending) => Self::final_owed(&models, pending, now),
-                            None if being_made.contains(&index) => drafts_made.remove(&index),
-                            None => scene
-                                .clip()
-                                .and_then(|clip| Self::final_owed(&models, clip, now)),
-                        },
+                    .map(|(index, scene)| {
+                        let made = makes.clips.iter().find(|(of, _)| *of == index);
+                        PlannedScene {
+                            start: scene.start,
+                            length: scene.duration(),
+                            // A scene Bardo composes from a product image
+                            // (#278) is free: nothing is drawn or animated
+                            // for it.
+                            needs_image: scene.needs_drawing() && !makes.images.contains(&index),
+                            // A clip waiting for review is already paid for,
+                            // and so is one a provider is making.
+                            needs_clip: made.is_none()
+                                && scene.clip().is_none()
+                                && scene.pending_clip().is_none()
+                                && !being_made.contains(&index)
+                                && !scene.is_undrawn(),
+                            paid: paid.remove(&index),
+                            own_model: scene.clip_model().cloned(),
+                            extends: crate::clips::asks_to_extend(scene, index)
+                                .then(|| plan.length_before(index)),
+                            // The clip waiting for review is the one to finish
+                            // next, else the one a provider is making, else
+                            // the one in use.
+                            // The step's own clip will be the one that waits.
+                            owed_final: match (made, scene.pending_clip()) {
+                                (Some((_, owed)), _) => owed.clone(),
+                                (None, Some(pending)) => Self::final_owed(&models, pending, now),
+                                (None, None) if being_made.contains(&index) => {
+                                    drafts_made.remove(&index)
+                                }
+                                (None, None) => scene
+                                    .clip()
+                                    .and_then(|clip| Self::final_owed(&models, clip, now)),
+                            },
+                        }
                     })
                     .collect();
                 // Its pages still to write, as they usually go (#741).
-                calls.extend(self.custom_calls_ahead(project.id, plan));
-                let missing = plan.missing_images();
+                calls.extend(self.custom_calls_ahead(project.id, plan, &makes.pages));
                 let style = &self.video_look(project)?;
                 let look = self.world_book.look_of(project, style);
-                (
-                    scenes,
-                    plan.missing_portraits(&missing, style).len()
-                        + self.world_book.missing_pictures(plan, &missing, &look),
-                )
+                // The people, places and objects the missing images show,
+                // but those drawn on the way to the step's own.
+                let mut shown = makes.images.clone();
+                shown.extend(
+                    plan.missing_images()
+                        .into_iter()
+                        .filter(|index| !makes.images.contains(index)),
+                );
+                let drawn = plan.missing_portraits(&makes.images, style);
+                let portraits = plan
+                    .missing_portraits(&shown, style)
+                    .into_iter()
+                    .filter(|member| !drawn.contains(member) && !makes.portraits.contains(member))
+                    .count();
+                let world = self
+                    .world_book
+                    .missing_pictures(plan, &shown, &look)
+                    .saturating_sub(self.world_book.missing_pictures(plan, &makes.images, &look));
+                (scenes, portraits + world)
             }
             None => {
                 // Sized as the Scenes stage sizes it, from the narration or
@@ -687,6 +756,18 @@ impl Bardo {
         calls: &[PlannedCall],
         consent: BudgetConsent,
     ) -> Result<Result<(), SpendEstimate>, RepositoryError> {
+        self.check_step_budget(project, calls, &StepMakes::default(), consent)
+    }
+
+    /// [`Self::check_video_budget`] for a step that makes `makes` of the
+    /// video's scenes.
+    pub(crate) fn check_step_budget(
+        &self,
+        project: VideoProjectId,
+        calls: &[PlannedCall],
+        makes: &StepMakes,
+        consent: BudgetConsent,
+    ) -> Result<Result<(), SpendEstimate>, RepositoryError> {
         if consent == BudgetConsent::Confirmed {
             return Ok(Ok(()));
         }
@@ -704,11 +785,13 @@ impl Bardo {
             let spent = self.project_spend(project.id)?;
             // A clip counts from when its provider accepts it; other jobs
             // still running count once they record what they spent.
-            if spent.saturating_add(estimate.total()) > cap {
+            if estimate.passes(spent, cap) {
                 estimate.cap = Some(CapReached {
                     cap,
                     spent,
-                    rest: self.remaining_in_mode(&project)?,
+                    step: estimate.total(),
+                    rest: self.remaining_besides(&project, calls, makes)?,
+                    one_of_several: false,
                 });
             }
         }
@@ -719,6 +802,9 @@ impl Bardo {
         })
     }
 }
+
+#[cfg(test)]
+mod cap_tests;
 
 #[cfg(test)]
 mod tests {
@@ -1268,7 +1354,7 @@ mod tests {
         };
         let reached = estimate.cap.unwrap();
         assert_eq!((reached.cap, reached.spent), (cap, spent));
-        assert!(reached.rest >= estimate.total());
+        assert_eq!(reached.step, estimate.total());
         assert!(estimate.over_budget().next().is_none(), "no budget is set");
 
         done(

@@ -33,7 +33,7 @@ Em [Temas](bardo:go/themes), peça ideias para um nicho. O Claude sugere título
 
 Um [projeto](bardo:go/videos) passa por etapas, mostradas no alto. Cada uma pode ser revisada e alterada antes da próxima:
 
-- **[Roteiro](bardo:go/videos/script)**: o Claude escreve a partir da ideia, da persona e do canal. Edite à vontade; uma versão nova espera ao lado da atual até você aceitar.
+- **[Roteiro](bardo:go/videos/script)**: o Claude escreve a partir da ideia, da persona e do canal, ou você [escreve o seu](script.md#own). Edite à vontade; uma versão nova espera ao lado da atual até você aceitar.
 - **[Narração](bardo:go/videos/narration)**: a persona lê o roteiro, com o tempo de cada palavra. Você também pode importar a sua própria gravação.
 - **[Cenas](bardo:go/videos/scenes)**: o Claude divide a narração em cenas, cada uma com um prompt de imagem que você pode editar, e cada cena ganha a sua imagem.
 - **[Clipes](bardo:go/videos/clips)**: vídeos curtos opcionais feitos a partir da imagem de uma cena, com o custo mostrado antes de gerar.

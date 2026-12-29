@@ -610,6 +610,24 @@ impl CustomScene {
         self.writing.as_ref()
     }
 
+    /// What the writing that stopped was asked to show, when the scene must
+    /// show something else since: *Go on* keeps to it.
+    pub fn former_subject(&self) -> Option<&str> {
+        let asked = self.writing.as_ref()?.subject();
+        (asked != self.subject).then_some(asked)
+    }
+
+    /// Whether writing the scene starts over in place of going on with what
+    /// stopped: its words changed. A change goes on, since it is of the
+    /// page it started from.
+    pub fn starts_over(&self) -> bool {
+        self.former_subject().is_some()
+            && self
+                .writing
+                .as_ref()
+                .is_some_and(|writing| writing.change().is_none())
+    }
+
     /// The clip that plays in the cut.
     pub fn clip(&self) -> Option<&FilmedClip> {
         self.in_use.as_ref()?.clip.as_ref()

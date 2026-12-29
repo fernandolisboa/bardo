@@ -150,7 +150,7 @@ O modelo recebe o que a cena deve mostrar, a narração dela palavra por palavra
 | --- | --- |
 | **A escrever** | **Escrever** |
 | **Escrevendo** | Nada: o painel diz a etapa, e **Parar** encerra |
-| **Parada** | A escrita acabou antes do veredito. **Continuar** paga só o que falta, e mostra quanto é antes. Quando uma resposta se perdeu, avisa que o provedor pode cobrar duas vezes por ela |
+| **Parada** | A escrita acabou antes do veredito. **Continuar** paga só o que falta, e mostra quanto é antes. Quando uma resposta se perdeu, avisa que o provedor pode cobrar duas vezes por ela. Se você mudou desde então o que a cena deve mostrar, uma linha diz quais palavras **Continuar** ainda segue; **Escrever do zero** usa as novas |
 | **A filmar** | Nada: o Bardo a filma sozinho, de graça. **Filmar agora** recomeça depois de uma parada |
 | **Não filmada** | O clipe dela não pôde ser feito: a cena diz por quê, e **Manter este clipe** fica com o que ela tem |
 | **Palavras mudaram** | A narração mudou. **Filmar com as novas palavras** é grátis; se a cena mostra um texto ou número que mudou, peça uma mudança |

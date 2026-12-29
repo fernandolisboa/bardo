@@ -672,7 +672,7 @@ fn written_in(script: &Script, after: JobId) -> Option<CheckedScript> {
     let by = |generation: &bardo_domain::Generation| generation.job == Some(after);
     if script.pending().is_some_and(|new| by(new.generation())) {
         Some(CheckedScript::Pending)
-    } else if by(script.source().generation()) {
+    } else if script.generation().is_some_and(by) {
         Some(CheckedScript::Current)
     } else {
         None

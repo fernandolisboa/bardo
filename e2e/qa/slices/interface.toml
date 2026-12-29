@@ -1394,6 +1394,44 @@ ticket = 535
 evidence = ["screen"]
 
 [[line]]
+id = "Q962"
+title = "A rendered file that is gone or out of date"
+built = true
+issues = [962]
+
+[[check]]
+id = "Q962.01"
+text = "With two networks rendered and their posts written, delete one rendered file in Explorer and open Publish: its row says **File gone** with no box, the line under the stages says it with **Open Render**, the strip and Overview say it too, and **Export** takes the other network alone. **Open Render** opens Render on that network, its box ticked, its row **File gone**, the player on the video as it is now; once rendered, both stages are as before."
+place = "Render, Publish, Overview"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q962.02"
+text = "With Publish on screen and another network picked (Windows keeps a file that is playing), delete a rendered file and press **Export** at once: nothing is queued, and the stage says that the file is gone. The upload review of a connected account says the same and does not send."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q962.03"
+text = "Change the captions' style after a render: the rows on Publish say **Out of date**, and **Export** asks first, with how many of the chosen files are. **Go back** exports nothing; **Export as they are** writes the folders. While a file is rendered again, its row says **Rendering**, with no box, whatever the file was before."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q962.04"
+text = "The rows, the question, the notice opened by **See all** and the file's part of the panel are whole in the three interface styles, in Paper, Graphite and high contrast dark, at 1600, 1280 and 640 wide, in both languages. Publish's tour at 640 wide speaks of the file on its first step, and of nothing but the texts on its second."
+place = "Render, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[line]]
 id = "Q966"
 title = "One of a thing in the singular"
 built = true

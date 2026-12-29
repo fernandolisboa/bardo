@@ -594,6 +594,8 @@ pub struct ProjectsScreen {
     render_settings_saved: bool,
     /// "Render" was clicked: the page asks before the job starts.
     confirm_render: bool,
+    /// Asks before files that show an earlier cut are exported (#962).
+    confirm_export: bool,
     render_error: Option<Text>,
     /// The Publish stage: every network's metadata and export.
     export_view: Option<ExportView>,
@@ -1228,6 +1230,7 @@ impl ProjectsScreen {
             render_settings_saved: false,
             selected_target: None,
             confirm_render: false,
+            confirm_export: false,
             render_error: None,
             export_view: None,
             post_retention: None,
@@ -1554,6 +1557,7 @@ impl ProjectsScreen {
         self.render_settings_errors.clear();
         self.render_settings_saved = false;
         self.confirm_render = false;
+        self.confirm_export = false;
         self.render_error = None;
         self.export_error = None;
         self.rewrite_error = None;
@@ -2691,7 +2695,7 @@ impl ProjectsScreen {
         let generation = if pending {
             script.pending().map(|pending| pending.generation())
         } else {
-            Some(script.source().generation())
+            script.generation()
         };
         generation.is_some_and(|generation| generation.job == Some(job.id()))
     }
@@ -2735,7 +2739,7 @@ impl ProjectsScreen {
             return;
         };
         let text = self.typed_script(cx);
-        match self.bardo.read(cx).edit_script(id, &text) {
+        match self.bardo.read(cx).save_script_text(id, &text) {
             Ok(script) => {
                 self.field_error = None;
                 self.error = None;

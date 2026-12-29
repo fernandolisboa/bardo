@@ -145,7 +145,7 @@ impl<'a> Edited<'a> {
             id: GenerationId::new(),
             project: id,
             output: "Another story. It has two sentences.".into(),
-            ..ours.source().generation().clone()
+            ..ours.generation().unwrap().clone()
         };
         let now = std::time::SystemTime::now();
         let script = Script::first(GeneratedScript::new(generation).unwrap(), now);
@@ -156,13 +156,12 @@ impl<'a> Edited<'a> {
     /// A script written again waits for the user's yes.
     fn offer(&mut self, text: &str) {
         let mut script = self.db.script(self.video).unwrap().unwrap();
-        let now = std::time::SystemTime::now();
         let generation = Generation {
             id: GenerationId::new(),
             output: text.into(),
-            ..script.source().generation().clone()
+            ..script.generation().unwrap().clone()
         };
-        script.offer(GeneratedScript::new(generation).unwrap(), now);
+        script.offer(GeneratedScript::new(generation).unwrap());
         self.db.save_script(&script).unwrap();
         self.reload();
     }
@@ -739,7 +738,7 @@ fn the_note_and_the_music_prompt_stay_with_their_video(cx: &mut TestAppContext) 
     let generation = Generation {
         id: GenerationId::new(),
         output: "Slow strings.".into(),
-        ..script.source().generation().clone()
+        ..script.generation().unwrap().clone()
     };
     let prompt = MusicPrompt::generated(generation, std::time::SystemTime::now()).unwrap();
     e.db.save_music_prompt(&prompt).unwrap();

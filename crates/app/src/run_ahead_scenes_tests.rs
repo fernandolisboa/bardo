@@ -4,7 +4,9 @@
 use super::tests::{halt, halted_at, of_run, order, priced, ready, state, to_the_end, wait_until};
 use super::*;
 use crate::clips::tests::channel_drafts;
-use crate::scenes::tests::{GEMINI_KEY, Harness, SCRIPT, cast_answer, done, plan_answer, project};
+use crate::scenes::tests::{
+    GEMINI_KEY, Harness, SCRIPT, cast_answer, done, on_the_plan, plan_answer, project,
+};
 use crate::world::tests as world;
 
 /// Through the clips, with nothing before the script.
@@ -158,6 +160,21 @@ fn a_run_ahead_goes_from_the_script_to_the_clips() {
 }
 
 #[test]
+fn it_goes_on_from_a_script_of_your_own_which_is_never_unseen() {
+    let (_h, app, video) = ready();
+    app.save_script_text(video.id, SCRIPT).unwrap();
+    app.start_run_ahead(video.id, &through(Stage::Narration))
+        .unwrap();
+    assert_eq!(to_the_end(&app, video.id), RunState::Reached);
+    assert_eq!(steps(&app, &video), [RunStepKind::RecordNarration]);
+    assert_eq!(unseen(&app, &video, UnseenKind::Script), 0);
+    assert_eq!(unseen(&app, &video, UnseenKind::Narration), 1);
+    // Nor by an edit after it.
+    app.save_script_text(video.id, "Another end.").unwrap();
+    assert_eq!(unseen(&app, &video, UnseenKind::Script), 0);
+}
+
+#[test]
 fn it_stops_at_the_stage_asked_for() {
     let (h, app, video) = ready();
     answers(&h);
@@ -230,6 +247,26 @@ fn it_halts_at_the_cap_before_drawing() {
         halted_at(HaltReason::SpendCap, RunStepKind::DrawImages)
     );
     assert!(h.images.prompts().is_empty());
+}
+
+/// A step a plan pays for adds nothing to a video past its cap (#978): the
+/// run goes on to the first step that does.
+#[test]
+fn a_step_on_a_plan_does_not_halt_it_past_the_cap() {
+    let (h, mut app, _) = ready();
+    let video = h.narrated_project(&app);
+    on_the_plan(&h, &mut app);
+    h.answer(plan_answer());
+    let order = RunOrder {
+        cap: Some("0.0001".into()),
+        ..everything()
+    };
+    let halted = RunHalt::at(HaltReason::SpendCap, RunStepKind::DrawImages);
+    let said = app.run_ahead_estimate(video.id, &order.choices, "0.0001");
+    assert_eq!(said.unwrap().halt, Some(halted.clone()));
+    app.start_run_ahead(video.id, &order).unwrap();
+    assert_eq!(halt(to_the_end(&app, video.id)), halted);
+    assert_eq!(kinds(&app), [JobKind::ScenePlan]);
 }
 
 #[test]

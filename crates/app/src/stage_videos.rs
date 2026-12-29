@@ -9,7 +9,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use bardo_domain::{AspectRatio, JobKind, Render, Timeline, VideoProjectId};
+use bardo_domain::{AspectRatio, Job, JobKind, Render, Timeline, VideoProjectId};
 use bardo_media::ffmpeg::{FrameSize, RenderPlan};
 
 use crate::attribution::{CardOrder, plan_files};
@@ -164,7 +164,7 @@ impl Bardo {
         target: &RenderTarget,
     ) -> Result<StageVideo, RenderError> {
         if let Some(last) = target.last.as_ref().filter(|_| target.last_current)
-            && let file @ (StageVideo::Film(_) | StageVideo::FileGone) = self.file_video(last)
+            && let file @ StageVideo::Film(_) = self.file_video(last)
         {
             return Ok(file);
         }
@@ -189,6 +189,13 @@ impl Bardo {
         let view = self.editor_view(project)?;
         self.queue_missing_proxies(view, true)?;
         Ok(())
+    }
+
+    /// Whether the file `render` made is gone, `job` being the project's
+    /// latest render: one it is writing again is not (#962).
+    pub(crate) fn render_file_gone(&self, render: &Render, job: Option<&Job>) -> bool {
+        !self.files.exists(render.project, &render.file)
+            && !job.is_some_and(|job| render_job_writes(job, render.account))
     }
 
     /// The file `render` made.
@@ -412,6 +419,26 @@ pub(crate) mod tests {
 
         h.files.remove(project.id, &last.file).unwrap();
         assert_eq!(app.file_video(&last), StageVideo::FileGone);
+    }
+
+    #[test]
+    fn render_plays_the_cut_where_its_file_is_gone() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, youtube, _) = rendered_project(&h, &app);
+        proxies_done(&app, project.id);
+        let review = checked(&app, project.id);
+        done(&app, app.start_render(&review, &[youtube.id]).unwrap());
+        assert_eq!(
+            film(on_render(&app, project.id, youtube.id)).of,
+            FilmOf::File
+        );
+        let file = app.renders(project.id).unwrap()[0].file.clone();
+        h.files.remove(project.id, &file).unwrap();
+        assert_eq!(
+            film(on_render(&app, project.id, youtube.id)).of,
+            FilmOf::Cut
+        );
     }
 
     #[test]

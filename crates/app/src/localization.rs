@@ -1236,10 +1236,8 @@ impl LocalizationHandler {
         let project = parse_id::<VideoProjectId>(&payload.project)?;
         let saved = self.scripts.script(project).map_err(unexpected)?;
         if saved.as_ref().is_some_and(|script| {
-            script.source().generation().job == Some(job)
-                || script
-                    .pending()
-                    .is_some_and(|p| p.generation().job == Some(job))
+            let by = |script: &GeneratedScript| script.generation().job == Some(job);
+            script.source().is_some_and(by) || script.pending().is_some_and(by)
         }) {
             return Ok(());
         }
@@ -1248,9 +1246,8 @@ impl LocalizationHandler {
             .localization(project)
             .map_err(unexpected)?
             .ok_or_else(|| source_gone("the project is not a version"))?;
-        let gaps = match &saved {
-            Some(script) => {
-                let generation = script.source().generation();
+        let gaps = match saved.as_ref().and_then(Script::generation) {
+            Some(generation) => {
                 match self
                     .localizations
                     .adapted_starts(generation.id)
@@ -1296,7 +1293,7 @@ impl LocalizationHandler {
         // Read again: the user may have edited the script meanwhile.
         let script = match self.scripts.script(project).map_err(unexpected)? {
             Some(mut script) => {
-                script.offer(generated, now);
+                script.offer(generated);
                 script
             }
             None => Script::first(generated, now),
@@ -1872,7 +1869,10 @@ impl Bardo {
             .scripts
             .script(project.id)?
             .ok_or(LocalizationError::NothingToPlace)?;
-        let adaptation = script.source().generation();
+        // One adapted from the original: its sentences have their places.
+        let adaptation = script
+            .generation()
+            .ok_or(LocalizationError::NothingToPlace)?;
         let starts = self
             .localizations
             .adapted_starts(adaptation.id)?
@@ -2091,7 +2091,9 @@ mod tests {
 
         let script = app.script(version.id).unwrap().script.unwrap();
         assert_eq!(script.text().as_str(), ADAPTED.join(" "));
-        assert_eq!(script.source().generation().job, Some(job.id()));
+        assert_eq!(script.generation().unwrap().job, Some(job.id()));
+        assert!(!app.script(version.id).unwrap().takes_own);
+        assert!(app.may_write_script(version.id).is_err());
         assert_eq!(
             app.script(version.id).unwrap().template.body.kind(),
             TemplateKind::Localization

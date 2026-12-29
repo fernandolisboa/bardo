@@ -150,7 +150,7 @@ The model gets what the scene must show, its narration word by word, the typefac
 | --- | --- |
 | **To write** | **Write it** |
 | **Writing** | Nothing: the panel says the step, and **Stop** ends it |
-| **Stopped** | The writing ended before its verdict. **Go on** pays only what is left, which it shows first. When an answer was lost, it says that the provider may charge for it twice |
+| **Stopped** | The writing ended before its verdict. **Go on** pays only what is left, which it shows first. When an answer was lost, it says that the provider may charge for it twice. When you changed what the scene must show since, a line says which words **Go on** still goes by; **Write from scratch** uses the new ones |
 | **To film** | Nothing: Bardo films it by itself, for free. **Film now** starts it again after a stop |
 | **Not filmed** | Its clip could not be made: the scene says why, and **Keep this clip** keeps the one it has |
 | **Words changed** | The narration changed. **Film it with the new words** is free; if the scene shows a text or number that changed, ask for a change |
