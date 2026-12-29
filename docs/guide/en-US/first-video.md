@@ -33,7 +33,7 @@ On [Themes](bardo:go/themes), ask for ideas for a niche. Claude suggests titles 
 
 A [project](bardo:go/videos) moves through stages, shown across its top. Each one can be reviewed and changed before the next:
 
-- **[Script](bardo:go/videos/script)**: Claude writes it from the idea, the persona and the channel. Edit it freely; a new version waits beside the current one until you accept it.
+- **[Script](bardo:go/videos/script)**: Claude writes it from the idea, the persona and the channel, or you [write it yourself](script.md#own). Edit it freely; a new version waits beside the current one until you accept it.
 - **[Narration](bardo:go/videos/narration)**: the persona reads the script, with the timing of every word. You can also import your own recording.
 - **[Scenes](bardo:go/videos/scenes)**: Claude splits the narration into scenes, each with an image prompt you can edit, and each scene gets its image.
 - **[Clips](bardo:go/videos/clips)**: optional short videos made from a scene's image, with the cost shown before you generate.

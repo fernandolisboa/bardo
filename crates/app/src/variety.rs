@@ -304,7 +304,7 @@ mod tests {
         let video = theme.approve(now).unwrap();
         s.h.db.start_project(&theme, &video).unwrap();
         let script = s.h.db.script(s.project.id).unwrap().unwrap();
-        let first = script.source().generation();
+        let first = script.generation().unwrap();
         let generation = Generation {
             id: GenerationId::new(),
             project: video.id,

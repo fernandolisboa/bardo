@@ -1,6 +1,6 @@
 //! Scripts (PRD stories 29-30): what the narrator says in a video project.
-//! Claude writes it from a template; the user edits it freely before
-//! narration. A regenerated script waits beside the current one until the
+//! Claude writes it from a template, or the user types it; the user edits
+//! it freely before narration. A regenerated script waits beside the current one until the
 //! user accepts it, so nothing is lost by asking again.
 
 use std::sync::Arc;
@@ -133,11 +133,14 @@ pub struct Script {
     pub project: VideoProjectId,
     pub owner: ProfileId,
     text: ScriptText,
-    /// Where the current text came from. The user's edits change the text,
-    /// never this record.
-    source: GeneratedScript,
+    /// The generation the current text came from; `None` for a script the
+    /// user wrote (#983). The user's edits change the text, never this.
+    source: Option<GeneratedScript>,
     /// A regenerated script waiting for the user to accept or reject it.
     pending: Option<GeneratedScript>,
+    /// When the current text last changed. What waits beside it, or is put
+    /// aside, does not count: for a script the user wrote, this is when it
+    /// last read the brief of its ad.
     pub updated_at: SystemTime,
 }
 
@@ -147,7 +150,7 @@ pub struct ScriptRecord {
     pub project: VideoProjectId,
     pub owner: ProfileId,
     pub text: ScriptText,
-    pub source: GeneratedScript,
+    pub source: Option<GeneratedScript>,
     pub pending: Option<GeneratedScript>,
     pub updated_at: SystemTime,
 }
@@ -160,7 +163,25 @@ impl Script {
             project: generation.project,
             owner: generation.owner,
             text: generated.text().clone(),
-            source: generated,
+            source: Some(generated),
+            pending: None,
+            updated_at: now,
+        }
+    }
+
+    /// The project's first script, written by the user: no generation
+    /// stands behind it.
+    pub fn written(
+        project: VideoProjectId,
+        owner: ProfileId,
+        text: ScriptText,
+        now: SystemTime,
+    ) -> Self {
+        Self {
+            project,
+            owner,
+            text,
+            source: None,
             pending: None,
             updated_at: now,
         }
@@ -181,17 +202,28 @@ impl Script {
         &self.text
     }
 
-    pub fn source(&self) -> &GeneratedScript {
-        &self.source
+    /// The generated script the current text came from; `None` for one the
+    /// user wrote.
+    pub fn source(&self) -> Option<&GeneratedScript> {
+        self.source.as_ref()
+    }
+
+    /// The generation the current text came from; `None` for one the user
+    /// wrote.
+    pub fn generation(&self) -> Option<&Generation> {
+        self.source.as_ref().map(GeneratedScript::generation)
     }
 
     pub fn pending(&self) -> Option<&GeneratedScript> {
         self.pending.as_ref()
     }
 
-    /// Whether the user changed the text since it was generated.
+    /// Whether the user changed the text since it was generated; never for
+    /// one they wrote.
     pub fn is_edited(&self) -> bool {
-        self.text != self.source.text
+        self.source
+            .as_ref()
+            .is_some_and(|source| self.text != source.text)
     }
 
     /// Replaces the text with the user's. Returns whether it changed.
@@ -206,9 +238,8 @@ impl Script {
 
     /// Puts a regenerated script up for review. The current text stays
     /// until the user accepts it; an earlier one still waiting is replaced.
-    pub fn offer(&mut self, generated: GeneratedScript, now: SystemTime) {
+    pub fn offer(&mut self, generated: GeneratedScript) {
         self.pending = Some(generated);
-        self.updated_at = now;
     }
 
     /// Makes the regenerated script the current one, edits included in the
@@ -216,16 +247,14 @@ impl Script {
     pub fn accept(&mut self, now: SystemTime) -> Result<(), NoPendingScript> {
         let pending = self.pending.take().ok_or(NoPendingScript)?;
         self.text = pending.text.clone();
-        self.source = pending;
+        self.source = Some(pending);
         self.updated_at = now;
         Ok(())
     }
 
     /// Drops the regenerated script and keeps the current one.
-    pub fn reject(&mut self, now: SystemTime) -> Result<(), NoPendingScript> {
-        self.pending.take().ok_or(NoPendingScript)?;
-        self.updated_at = now;
-        Ok(())
+    pub fn reject(&mut self) -> Result<(), NoPendingScript> {
+        self.pending.take().map(drop).ok_or(NoPendingScript)
     }
 }
 
@@ -384,7 +413,7 @@ mod tests {
         assert_eq!(script.project, project);
         assert_eq!(script.owner, first.generation().owner);
         assert_eq!(script.text().as_str(), "Draft one.");
-        assert_eq!(script.source(), &first);
+        assert_eq!(script.source(), Some(&first));
         assert_eq!(script.pending(), None);
         assert!(!script.is_edited());
     }
@@ -398,7 +427,7 @@ mod tests {
         assert_eq!(script.updated_at, at(1));
         assert!(script.edit(text("Draft one, tightened."), at(3)));
         assert_eq!(script.text().as_str(), "Draft one, tightened.");
-        assert_eq!(script.source(), &first);
+        assert_eq!(script.source(), Some(&first));
         assert!(script.is_edited());
         assert_eq!(script.updated_at, at(3));
     }
@@ -410,13 +439,13 @@ mod tests {
         script.edit(text("Draft one, edited."), at(2));
         let second = generated(project, "Draft two.");
 
-        script.offer(second.clone(), at(3));
+        script.offer(second.clone());
         assert_eq!(script.text().as_str(), "Draft one, edited.");
         assert_eq!(script.pending(), Some(&second));
 
         script.accept(at(4)).unwrap();
         assert_eq!(script.text().as_str(), "Draft two.");
-        assert_eq!(script.source(), &second);
+        assert_eq!(script.source(), Some(&second));
         assert_eq!(script.pending(), None);
         assert!(!script.is_edited());
         assert_eq!(script.accept(at(5)), Err(NoPendingScript));
@@ -427,19 +456,40 @@ mod tests {
         let project = VideoProjectId::new();
         let first = generated(project, "Draft one.");
         let mut script = Script::first(first.clone(), at(1));
-        script.offer(generated(project, "Draft two."), at(2));
-        script.offer(generated(project, "Draft three."), at(3));
+        script.offer(generated(project, "Draft two."));
+        script.offer(generated(project, "Draft three."));
         assert_eq!(
             script.pending().map(|p| p.text().as_str()),
             Some("Draft three."),
             "a newer regeneration replaces the one waiting"
         );
 
-        script.reject(at(4)).unwrap();
+        script.reject().unwrap();
         assert_eq!(script.text().as_str(), "Draft one.");
-        assert_eq!(script.source(), &first);
+        assert_eq!(script.source(), Some(&first));
         assert_eq!(script.pending(), None);
-        assert_eq!(script.reject(at(5)), Err(NoPendingScript));
+        assert_eq!(script.reject(), Err(NoPendingScript));
+    }
+
+    #[test]
+    fn a_script_the_user_wrote_has_no_generation_until_one_is_accepted() {
+        let project = VideoProjectId::new();
+        let mut script = Script::written(project, ProfileId::new(), text("Mine."), at(1));
+        assert_eq!((script.source(), script.generation()), (None, None));
+        assert!(script.edit(text("Mine, tightened."), at(2)));
+        assert!(!script.is_edited(), "it was never generated");
+
+        script.offer(generated(project, "Claude's."));
+        script.reject().unwrap();
+        assert_eq!(script.text().as_str(), "Mine, tightened.");
+        assert_eq!(script.source(), None);
+        assert_eq!(script.updated_at, at(2), "the text did not change");
+
+        let theirs = generated(project, "Claude's.");
+        script.offer(theirs.clone());
+        script.accept(at(3)).unwrap();
+        assert_eq!(script.source(), Some(&theirs));
+        assert_eq!(script.updated_at, at(3));
     }
 
     #[test]

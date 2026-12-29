@@ -233,6 +233,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Roteiro
 
+- **Escreva você o roteiro** (#983): ao lado de **Gerar roteiro**,
+  **Escrever o meu** abre a página vazia para digitar ou colar um texto seu.
+  Não precisa de chave e não custa nada. O primeiro **Salvar** cria o
+  roteiro, e a partir daí ele é como qualquer outro: quanto dura, as
+  checagens quando você pedir, a narração, adiantar o vídeo. Um roteiro
+  gerado depois espera ao lado do seu até você aceitá-lo. Um anúncio
+  continua precisando do briefing confirmado antes.
 - **O roteiro é uma página para ler** (#903): em tamanho de leitura, uma
   frase da narração por linha, com as checagens ao lado. O que uma nota
   aponta fica marcado no texto; clique na nota para ir à frase, ou na

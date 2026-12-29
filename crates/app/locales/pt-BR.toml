@@ -1046,7 +1046,11 @@ not_found = "Este projeto de vídeo não existe mais."
 [script]
 title = "Roteiro"
 empty = "Nenhum roteiro ainda"
-empty_why = "O Claude escreve a partir da ideia do vídeo. Você edita antes de qualquer gravação."
+empty_why = "O Claude escreve a partir da ideia do vídeo, ou você digita ou cola o seu. Você edita antes de qualquer gravação."
+write_own = "Escrever o meu"
+write_own_back = "Voltar"
+write_own_placeholder = "Digite ou cole o seu roteiro aqui."
+own = "Este roteiro é seu. Nenhum modelo de IA foi usado e nada foi cobrado por ele."
 empty_running = "Ele está sendo escrito. Aparece aqui quando ficar pronto."
 generate = "Gerar roteiro"
 generate_hint = "O Claude escreve a partir do template de roteiro (versão {n}) com o canal, o nicho, o tema e a persona."
@@ -1110,6 +1114,7 @@ tab_unseen = "não vista"
 tab_unsaved = "não salvo"
 unsaved = "Não salvo"
 not_kept = "O Bardo não conseguiu guardar neste computador o que você digitou e não salvou. Ele continua tentando enquanto está aberto: confira o espaço em disco antes de fechar."
+edits_beside_first = "Um roteiro foi escrito enquanto o seu texto não estava salvo, e a página ainda mostra o seu. Salvar coloca o seu no lugar do novo. Descartar alterações mostra o roteiro novo."
 edits_on_earlier = "O roteiro foi trocado enquanto estas edições não estavam salvas, e a página continua mostrando as suas edições. Salvar coloca as suas no lugar dele. Descartar alterações mostra o novo roteiro."
 saved_show = "Ver o novo roteiro"
 saved_hide = "Ocultar o novo roteiro"
@@ -1132,7 +1137,7 @@ accept = "Aceitar o novo roteiro"
 reject = "Manter o atual"
 
 [script.error]
-missing = "Gere um roteiro primeiro."
+missing = "Gere ou escreva um roteiro primeiro."
 nothing_to_review = "Não há roteiro novo para revisar."
 missing_key = "Salve uma chave do {text_provider} em Configurações para gerar roteiros."
 busy = "Já há um roteiro sendo escrito para este projeto, ou uma tarefa cancelada ainda está parando."
@@ -4381,8 +4386,8 @@ body = "No texto do post, sobre a imagem e em um cartão no fim, cada um com a p
 name = "Tour do Roteiro"
 
 [tour.script.write]
-title = "Gere e depois edite"
-body = "O Claude escreve o roteiro a partir do modelo de roteiro, do canal, do tema e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar faz do texto o roteiro. O que você não salvou espera aqui, mesmo que você feche o Bardo. Cada frase fica numa linha, e as que uma checagem aponta ficam marcadas. Embaixo do texto, uma linha diz quanto ele dura. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
+title = "Gere ou escreva, e depois edite"
+body = "Você pode escrever o roteiro: antes de haver um, Escrever o meu abre uma página vazia para digitar ou colar. Ou o Claude escreve a partir do modelo de roteiro, do canal, do tema e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar faz do texto o roteiro. O que você não salvou espera aqui, mesmo que você feche o Bardo. Cada frase fica numa linha, e as que uma checagem aponta ficam marcadas. Embaixo do texto, uma linha diz quanto ele dura. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
 
 [tour.script.review]
 title = "Uma nova versão para revisar"

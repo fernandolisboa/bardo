@@ -146,9 +146,8 @@ pub(crate) fn insert_generation(
 
 /// Saves `script` and the generations it refers to, inside `tx`.
 pub(crate) fn write_script(tx: &Transaction<'_>, script: &Script) -> Result<(), RepositoryError> {
-    insert_generation(tx, script.source().generation())?;
-    if let Some(pending) = script.pending() {
-        insert_generation(tx, pending.generation())?;
+    for generated in [script.source(), script.pending()].into_iter().flatten() {
+        insert_generation(tx, generated.generation())?;
     }
     tx.execute(
         "INSERT INTO script (project_id, profile_id, text, source_generation_id,
@@ -163,7 +162,9 @@ pub(crate) fn write_script(tx: &Transaction<'_>, script: &Script) -> Result<(), 
             script.project.to_string(),
             script.owner.to_string(),
             script.text().as_str(),
-            script.source().generation().id.to_string(),
+            script
+                .generation()
+                .map(|generation| generation.id.to_string()),
             script
                 .pending()
                 .map(|pending| pending.generation().id.to_string()),
@@ -186,7 +187,7 @@ impl ScriptRepository for Database {
                     Ok((
                         row.get::<_, String>(0)?,
                         row.get::<_, String>(1)?,
-                        row.get::<_, String>(2)?,
+                        row.get::<_, Option<String>>(2)?,
                         row.get::<_, Option<String>>(3)?,
                         row.get::<_, i64>(4)?,
                     ))
@@ -201,7 +202,7 @@ impl ScriptRepository for Database {
             project,
             owner: ProfileId::from(uuid(&owner)?),
             text: ScriptText::new(&text).map_err(|error| invalid(format!("{error:?}")))?,
-            source: generated_script(&conn, &source)?,
+            source: source.map(|id| generated_script(&conn, &id)).transpose()?,
             pending: pending.map(|id| generated_script(&conn, &id)).transpose()?,
             updated_at: from_unix_millis(updated_at),
         })))
@@ -381,6 +382,34 @@ mod tests {
     }
 
     #[test]
+    fn a_script_the_user_wrote_round_trips_with_no_generation() {
+        let s = setup();
+        let mut script = Script::written(
+            s.project.id,
+            s.project.owner,
+            ScriptText::new("Mine, açaí 🚀.").unwrap(),
+            time(1_800_000_010),
+        );
+        let generations = || -> i64 {
+            s.db.conn()
+                .query_row("SELECT COUNT(*) FROM generation", [], |row| row.get(0))
+                .unwrap()
+        };
+        s.db.save_script(&script).unwrap();
+        assert_eq!(s.db.script(s.project.id).unwrap().as_ref(), Some(&script));
+        assert_eq!(generations(), 0, "none is made up for it");
+
+        // One written beside it waits, and only the accepted one is its source.
+        script.offer(generated(&s, "Claude's.", 1_800_000_020));
+        s.db.save_script(&script).unwrap();
+        assert_eq!(s.db.script(s.project.id).unwrap().as_ref(), Some(&script));
+        script.accept(time(1_800_000_030)).unwrap();
+        s.db.save_script(&script).unwrap();
+        assert_eq!(s.db.script(s.project.id).unwrap(), Some(script));
+        assert_eq!(generations(), 1);
+    }
+
+    #[test]
     fn unsaved_text_stands_apart_from_the_script_and_goes_with_its_video() {
         let s = setup();
         let script = Script::first(
@@ -438,10 +467,7 @@ mod tests {
         let mut script = Script::first(first.clone(), time(1_800_000_010));
         s.db.save_script(&script).unwrap();
 
-        script.offer(
-            generated(&s, "Draft two.", 1_800_000_030),
-            time(1_800_000_030),
-        );
+        script.offer(generated(&s, "Draft two.", 1_800_000_030));
         s.db.save_script(&script).unwrap();
         assert_eq!(s.db.script(s.project.id).unwrap().as_ref(), Some(&script));
 

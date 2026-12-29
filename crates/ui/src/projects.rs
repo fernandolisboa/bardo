@@ -2687,7 +2687,7 @@ impl ProjectsScreen {
         let generation = if pending {
             script.pending().map(|pending| pending.generation())
         } else {
-            Some(script.source().generation())
+            script.generation()
         };
         generation.is_some_and(|generation| generation.job == Some(job.id()))
     }
@@ -2731,7 +2731,7 @@ impl ProjectsScreen {
             return;
         };
         let text = self.typed_script(cx);
-        match self.bardo.read(cx).edit_script(id, &text) {
+        match self.bardo.read(cx).save_script_text(id, &text) {
             Ok(script) => {
                 self.field_error = None;
                 self.error = None;

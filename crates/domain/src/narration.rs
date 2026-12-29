@@ -657,7 +657,7 @@ mod tests {
         );
         assert!(narration.is_stale(&script));
 
-        script.offer(generated("Hi, you."), SystemTime::UNIX_EPOCH);
+        script.offer(generated("Hi, you."));
         script.accept(SystemTime::UNIX_EPOCH).unwrap();
         assert!(
             !narration.is_stale(&script),

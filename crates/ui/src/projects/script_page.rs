@@ -104,6 +104,9 @@ struct Pointing {
 #[derive(Default)]
 pub(super) struct ScriptPage {
     pub(super) tab: ScriptTab,
+    /// Whether the page is open for the user to write the video's first
+    /// script on (#983).
+    pub(super) writing: bool,
     /// The script as it reads back while nobody types.
     pub(super) saved: String,
     /// The text shown, and where in it the breaks are that are not the
@@ -162,6 +165,7 @@ impl ScriptPage {
     /// Another video: nothing of the last one's stays.
     pub(super) fn reset(&mut self) {
         self.tab = ScriptTab::default();
+        self.writing = false;
         self.at = None;
         self.moved = false;
         self.past.clear();
@@ -832,8 +836,17 @@ impl ProjectsScreen {
             .chain(ask)
             .collect();
         let Some(script) = view.script.as_ref() else {
-            parts.content.extend(over);
-            parts.content.push(self.render_no_script(cx));
+            if self.page.writing {
+                if !over.is_empty() {
+                    let over = kit::reading_column().gap_3().children(over);
+                    parts.content.push(over.into_any_element());
+                }
+                tools.actions = self.own_script_actions(cx);
+                parts.fill = Some(self.render_sheet(false, cx));
+            } else {
+                parts.content.extend(over);
+                parts.content.push(self.render_no_script(cx));
+            }
             return;
         };
         let bardo = self.bardo.read(cx);
@@ -854,26 +867,77 @@ impl ProjectsScreen {
             );
         }
         if self.script_unsaved(cx) {
-            tools.actions = vec![
-                Action::on(
-                    "revert-script",
-                    tr(bardo, Text::RevertScript),
-                    kit::Rank::Quiet,
-                    cx.listener(|this, _: &ClickEvent, window, cx| this.revert(window, cx)),
-                )
-                // All that shows of it where the bar has no room for its name.
-                .icon(Lucide::Undo2),
-                Action::on(
-                    "save-script",
-                    tr(bardo, Text::SaveScript),
-                    kit::Lead::Decision,
-                    cx.listener(|this, _: &ClickEvent, window, cx| this.save(window, cx)),
-                ),
-            ];
+            tools.actions = vec![self.revert_action(cx), self.save_action(cx)];
         }
         let edited = script.is_edited();
         parts.fill = Some(self.render_sheet(edited, cx));
         parts.inspector = Some(self.script_checks(cx));
+    }
+
+    fn revert_action(&self, cx: &Context<Self>) -> Action {
+        Action::on(
+            "revert-script",
+            tr(self.bardo.read(cx), Text::RevertScript),
+            kit::Rank::Quiet,
+            cx.listener(|this, _: &ClickEvent, window, cx| this.revert(window, cx)),
+        )
+        // All that shows of it where the bar has no room for its name.
+        .icon(Lucide::Undo2)
+    }
+
+    fn save_action(&self, cx: &Context<Self>) -> Action {
+        Action::on(
+            "save-script",
+            tr(self.bardo.read(cx), Text::SaveScript),
+            kit::Lead::Decision,
+            cx.listener(|this, _: &ClickEvent, window, cx| this.save(window, cx)),
+        )
+    }
+
+    /// Over a script the user is writing: *Save* throughout, which says so
+    /// when there is nothing to save, and the way back while there is not.
+    fn own_script_actions(&self, cx: &Context<Self>) -> Vec<Action> {
+        let leave = match self.script_unsaved(cx) {
+            true => self.revert_action(cx),
+            false => Action::on(
+                "leave-own-script",
+                tr(self.bardo.read(cx), Text::ScriptWriteOwnBack),
+                kit::Rank::Quiet,
+                cx.listener(|this, _: &ClickEvent, window, cx| this.leave_own_script(window, cx)),
+            )
+            .icon(Lucide::ArrowLeft),
+        };
+        vec![leave, self.save_action(cx)]
+    }
+
+    /// Opens the page, empty, for the user to write the script on (#983).
+    pub(super) fn write_own_script(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.project else {
+            return;
+        };
+        self.notice = None;
+        self.field_error = None;
+        self.script_ask = None;
+        // Refused before anything is typed, not at *Save*.
+        self.error = match self.bardo.read(cx).may_write_script(id) {
+            Ok(()) => None,
+            Err(error) => Some(error.message()),
+        };
+        if self.error.is_none() {
+            self.page.writing = true;
+            self.load(window, cx);
+            self.editor.update(cx, |sheet, cx| sheet.focus(window, cx));
+        }
+        cx.notify();
+    }
+
+    /// Back to the ways to a script, with nothing typed.
+    fn leave_own_script(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.page.writing = false;
+        self.field_error = None;
+        self.error = None;
+        self.load(window, cx);
+        cx.notify();
     }
 
     /// The text, and under it how long it runs and what else is true of it.
@@ -886,7 +950,10 @@ impl ProjectsScreen {
         let length = self
             .view
             .as_ref()
-            .map(|view| view.pace.of(&self.editor.read(cx).value()));
+            .map(|view| (view.pace.of(&self.editor.read(cx).value()), view))
+            // An empty page is not a script that runs short.
+            .filter(|(length, view)| length.words > 0 || view.script.is_some())
+            .map(|(length, _)| length);
         let warning = length
             .as_ref()
             .and_then(|length| bardo.script_length_warning(length))
@@ -1163,12 +1230,20 @@ impl ProjectsScreen {
             if let Some(script) = &view.script {
                 body.push(ruled(
                     TourAnchor::Control(Control::ScriptDetails),
-                    self.render_provenance(
-                        script.source().generation(),
-                        view.template.body.kind(),
-                        PromptShown::Source,
-                        cx,
-                    ),
+                    match script.generation() {
+                        Some(generation) => self.render_provenance(
+                            generation,
+                            view.template.body.kind(),
+                            PromptShown::Source,
+                            cx,
+                        ),
+                        None => div()
+                            .debug_selector(|| "script-own".into())
+                            .text_caption()
+                            .text_color(look(cx).tokens.text2)
+                            .child(tr(self.bardo.read(cx), Text::ScriptOwn))
+                            .into_any_element(),
+                    },
                 ));
             }
         }
@@ -1189,40 +1264,51 @@ impl ProjectsScreen {
         let running = self.running();
         let scroll = Some(&self.page_scroll);
         let view = self.view.as_ref().filter(|_| !running);
-        let empty = EmptyState::new(Lucide::NotebookText, tr(bardo, Text::ScriptEmpty))
-            .why(tr(
-                bardo,
-                if running {
-                    Text::ScriptEmptyRunning
-                } else {
-                    Text::ScriptEmptyWhy
-                },
-            ))
-            .controls(view.map(|view| {
-                kit::paid(
-                    "generate-script",
-                    tr(bardo, Text::GenerateScript),
-                    kit::Lead::NextStep,
-                    self.script_price(&view.estimate, cx),
-                )
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.generate(BudgetConsent::Ask, window, cx)
-                }))
-                .anchor(TourAnchor::Control(Control::ScriptEstimate), scroll)
-                .mark(guide::info(
+        let empty =
+            EmptyState::new(Lucide::NotebookText, tr(bardo, Text::ScriptEmpty))
+                .why(tr(
                     bardo,
-                    "generate-script-info",
-                    SharedString::from(bardo.text_with(
-                        if view.template.body.kind() == TemplateKind::AdScript {
-                            Text::GenerateAdScriptHint
-                        } else {
-                            Text::GenerateScriptHint
-                        },
-                        &[("n", &view.template.number.to_string())],
-                    )),
-                    guide::refs::SCRIPT_WRITE,
+                    if running {
+                        Text::ScriptEmptyRunning
+                    } else {
+                        Text::ScriptEmptyWhy
+                    },
                 ))
-            }));
+                .controls(view.map(|view| {
+                    kit::paid(
+                        "generate-script",
+                        tr(bardo, Text::GenerateScript),
+                        kit::Lead::NextStep,
+                        self.script_price(&view.estimate, cx),
+                    )
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.generate(BudgetConsent::Ask, window, cx)
+                    }))
+                    .anchor(TourAnchor::Control(Control::ScriptEstimate), scroll)
+                    .mark(guide::info(
+                        bardo,
+                        "generate-script-info",
+                        SharedString::from(bardo.text_with(
+                            if view.template.body.kind() == TemplateKind::AdScript {
+                                Text::GenerateAdScriptHint
+                            } else {
+                                Text::GenerateScriptHint
+                            },
+                            &[("n", &view.template.number.to_string())],
+                        )),
+                        guide::refs::SCRIPT_WRITE,
+                    ))
+                }))
+                .controls(view.filter(|view| view.takes_own).map(|_| {
+                    kit::button(
+                        "write-own-script",
+                        tr(bardo, Text::ScriptWriteOwn),
+                        kit::Rank::Secondary,
+                    )
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| this.write_own_script(window, cx),
+                    ))
+                }));
         kit::anchor_in(
             TourAnchor::Control(Control::ScriptBody),
             kit::empty_state(empty, cx),

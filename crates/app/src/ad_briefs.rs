@@ -1008,7 +1008,7 @@ mod tests {
         // The script names the template it was written from.
         let script = app.script(project.id).unwrap().script.unwrap();
         assert_eq!(
-            script.source().generation().template.id,
+            script.generation().unwrap().template.id,
             app.current_template(TemplateKind::AdScript).unwrap().id
         );
 
@@ -1106,6 +1106,46 @@ mod tests {
         // After the rules of every ad, where no template edit reaches.
         let rules = format!("{}\n\n{}", crate::ads::AD_RULES, crate::ads::CONCEPT_RULES);
         assert!(request.instructions.ends_with(&rules));
+    }
+
+    #[test]
+    fn a_script_of_your_own_waits_for_the_brief_and_is_read_against_it() {
+        let h = Harness::new();
+        let app = start(&h);
+        let (_, _, project) = ad_project(&h, &app);
+        for refused in [
+            app.may_write_script(project.id).unwrap_err(),
+            app.save_script_text(project.id, "Mine.").unwrap_err(),
+        ] {
+            assert!(matches!(refused, ScriptError::BriefNotConfirmed));
+        }
+        assert_eq!(app.script(project.id).unwrap().script, None);
+
+        app.confirm_brief(project.id).unwrap();
+        tick();
+        app.save_script_text(project.id, "Mine.").unwrap();
+        let view = app.script(project.id).unwrap();
+        assert!(view.claims.unwrap().current.is_none(), "offered, not run");
+        assert!(!brief(&app, &project).standing.script_outdated);
+
+        // The brief changed: until it is saved again, or the user says that
+        // it holds. One put aside meanwhile reads nothing for the user.
+        tick();
+        app.save_brief_text(project.id, "30% off", "Get yours", "example.com/notebook")
+            .unwrap();
+        assert!(brief(&app, &project).standing.script_outdated);
+        tick();
+        h.answer(SCRIPT.to_owned());
+        done(
+            &app,
+            app.generate_script(project.id, BudgetConsent::Ask).unwrap(),
+        );
+        app.reject_script(project.id).unwrap();
+        assert!(brief(&app, &project).standing.script_outdated);
+        tick();
+        app.save_script_text(project.id, "Mine, at 30% off.")
+            .unwrap();
+        assert!(!brief(&app, &project).standing.script_outdated);
     }
 
     #[test]
