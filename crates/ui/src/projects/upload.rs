@@ -48,7 +48,7 @@ use gpui_kit::component::input::InputEvent;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClickEvent, ObjectFit, SharedString, Window, div, img};
+use gpui_kit::{AnyElement, App, ClickEvent, ObjectFit, SharedString, Window, div, img};
 
 use super::{ProjectsScreen, clock, muted};
 use crate::appearance::look;
@@ -687,6 +687,22 @@ impl ProjectsScreen {
             .collect()
     }
 
+    /// What keeps the shown network's upload, where that is its account and
+    /// no upload is on its way.
+    pub(super) fn upload_wants_account(&self, cx: &App) -> Option<UploadBlock> {
+        let now = self.upload_now.as_ref()?;
+        let state = (now.replaces.as_ref())
+            .and_then(|publication| self.bardo.read(cx).upload_state(publication));
+        now.block()
+            .filter(|_| !state.is_some_and(|state| state.is_active()))
+            .filter(|block| {
+                matches!(
+                    block,
+                    UploadBlock::NotConnected | UploadBlock::ReconnectNeeded
+                )
+            })
+    }
+
     /// What stands under those buttons: what keeps the upload, a change of
     /// its time, and how the last press went.
     pub(super) fn upload_said(&self, step: PostStep, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -697,6 +713,12 @@ impl ProjectsScreen {
         let scheduled = self.scheduled_upload(cx);
         let missed = self.missed_upload(cx);
         let mut said: Vec<AnyElement> = self.studio_note(now, cx).into_iter().collect();
+        // The line over them says it while the post is still to go.
+        if step == PostStep::Upload
+            && let Some(block) = self.upload_wants_account(cx)
+        {
+            said.push(muted(cx, tr(bardo, Text::UploadBlocked(block))));
+        }
         if step == PostStep::Export(ByHand::Held(UploadBlock::Specs)) {
             said.push(
                 v_flex()

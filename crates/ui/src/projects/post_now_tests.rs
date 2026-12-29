@@ -197,6 +197,12 @@ fn each_state_leads(videos: &Videos, ready: &Ready, what: &str, cx: &mut VisualT
             assert_eq!(leads(cx), lead, "{said}");
             in_view(lead, &said, cx);
         }
+        // Without its account it says so, with the way to connect it.
+        assert!(cx.debug_bounds("post-connect").is_none(), "{what}");
+        review.connection = ConnectionState::NotConnected;
+        show(videos, &target, Some(&review), cx);
+        assert_eq!(leads(cx), lead, "{what}");
+        in_view("post-connect", what, cx);
     }
 }
 

@@ -219,17 +219,6 @@ impl ProjectsScreen {
         actions.extend(self.upload_actions(step, cx));
         match step {
             PostStep::Review => actions.extend(self.export_one_button(view, network, false, cx)),
-            PostStep::Export(ByHand::NotConnected | ByHand::ReconnectNeeded) => {
-                let connect = tr(self.bardo.read(cx), Text::PostConnect);
-                actions.push(
-                    kit::button("post-connect", connect, kit::Rank::Secondary)
-                        .debug_selector(|| "post-connect".into())
-                        .on_click(|_, window, cx| {
-                            guide::go(GuidePlace::Screen(Destination::Accounts), window, cx)
-                        })
-                        .into_any_element(),
-                );
-            }
             PostStep::Link => {
                 actions.extend(self.show_folder(target, kit::Rank::Secondary, cx));
                 if target.render_outdated() {
@@ -237,6 +226,22 @@ impl ProjectsScreen {
                 }
             }
             _ => {}
+        }
+        // Beside a retry too: it would fail again without the account.
+        let connects = matches!(
+            step,
+            PostStep::Upload | PostStep::Export(ByHand::NotConnected | ByHand::ReconnectNeeded)
+        );
+        if connects && self.upload_wants_account(cx).is_some() {
+            let connect = tr(self.bardo.read(cx), Text::PostConnect);
+            actions.push(
+                kit::button("post-connect", connect, kit::Rank::Secondary)
+                    .debug_selector(|| "post-connect".into())
+                    .on_click(|_, window, cx| {
+                        guide::go(GuidePlace::Screen(Destination::Accounts), window, cx)
+                    })
+                    .into_any_element(),
+            );
         }
         actions
     }
