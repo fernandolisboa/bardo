@@ -1651,22 +1651,33 @@ impl HighlightsScreen {
             } else {
                 (Text::HighlightKeep, HighlightState::Kept)
             };
-            kit::icon_button(
-                ("keep-highlight", ix),
-                IconName::Check,
-                tr(bardo, says),
-                if leads {
+            let press = cx.listener(move |this, _: &ClickEvent, _, cx| {
+                cx.stop_propagation();
+                this.decide(id, state, cx);
+            });
+            // In a column of ticks, a filled one alone reads as already
+            // kept: the one that leads says its name where it has room.
+            if leads && !narrow {
+                kit::button(("keep-highlight", ix), tr(bardo, says), kit::Lead::Decision)
+                    .icon(IconName::Check)
+                    .on_click(press)
+                    .into_any_element()
+            } else {
+                let rank = if leads {
                     kit::Lead::Decision.into()
                 } else {
                     kit::Asked::from(kit::Rank::Quiet)
-                },
-            )
-            .with_button(|button| button.selected(kept))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                cx.stop_propagation();
-                this.decide(id, state, cx);
-            }))
-            .into_any_element()
+                };
+                kit::icon_button(
+                    ("keep-highlight", ix),
+                    IconName::Check,
+                    tr(bardo, says),
+                    rank,
+                )
+                .with_button(|button| button.selected(kept))
+                .on_click(press)
+                .into_any_element()
+            }
         };
         let keep = div()
             .when(leads, |keep| {

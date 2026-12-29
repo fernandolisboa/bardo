@@ -538,6 +538,8 @@ impl ProjectsScreen {
                 )
                 .debug_selector(|| "render-to-publish".into())
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    // From its top, where what leads there is.
+                    this.publish_scroll.set_offset(point(px(0.), px(0.)));
                     this.show_stage(Stage::Publish, window, cx);
                 })),
             );

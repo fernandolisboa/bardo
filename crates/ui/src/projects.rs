@@ -4928,6 +4928,11 @@ impl ProjectsScreen {
         self.shown_scene_index(&states)
     }
 
+    /// How far the list of scenes is scrolled.
+    pub(crate) fn scenes_scrolled_for_tests(&self) -> gpui_kit::Pixels {
+        -self.scene_scroll.offset().y
+    }
+
     pub(crate) fn pick_scene_for_tests(&mut self, index: usize, cx: &mut Context<Self>) {
         self.pick_scene(index, cx);
     }

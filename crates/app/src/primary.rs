@@ -156,12 +156,15 @@ pub enum ResearchLead {
 impl ResearchLead {
     /// With the numbers of every niche of `typed` on screen and recent,
     /// running the research again would bring nothing: the best niche's
-    /// ideas come next. A niche typed since, old numbers, or no niche with
-    /// a score to go by leave the run in the lead.
+    /// ideas come next. A niche typed since, numbers that are old or of
+    /// any length (a run never reuses those), or no niche with a score to
+    /// go by leave the run in the lead.
     pub fn of<S: AsRef<str>>(rows: &[NicheRow], typed: &[S]) -> Self {
         let recent = |niche: &Niche| {
             rows.iter().any(|row| {
-                row.niche == *niche && row.result.as_ref().is_some_and(|result| result.fresh)
+                row.niche == *niche
+                    && (row.result.as_ref())
+                        .is_some_and(|result| result.fresh && result.format.is_some())
             })
         };
         let measured =
@@ -206,7 +209,7 @@ impl EntriesLead {
 mod tests {
     use std::time::SystemTime;
 
-    use bardo_domain::{NicheScores, NicheStatistics, Score};
+    use bardo_domain::{NicheScores, NicheStatistics, Score, VideoFormat};
 
     use super::*;
     use crate::NicheResult;
@@ -217,7 +220,7 @@ mod tests {
         let row = |niche: &str, fresh: Option<bool>, scored: bool| NicheRow {
             niche: Niche::new(niche).unwrap(),
             result: fresh.map(|fresh| NicheResult {
-                format: None,
+                format: Some(VideoFormat::Short),
                 fetched_at: SystemTime::UNIX_EPOCH,
                 statistics: NicheStatistics::default(),
                 scores: scored.then(|| NicheScores {
@@ -253,6 +256,15 @@ mod tests {
         let new = [recent[0].clone(), row("deep sea", None, false)];
         assert_eq!(
             ResearchLead::of(&new, &["space", "deep sea"]),
+            ResearchLead::Run
+        );
+        // Numbers of any length are never reused: a run would fetch.
+        let mut any_length = recent.clone();
+        for row in &mut any_length {
+            row.result.as_mut().unwrap().format = None;
+        }
+        assert_eq!(
+            ResearchLead::of(&any_length, &["space", "deep sea"]),
             ResearchLead::Run
         );
         let nothing_found = [row("space", Some(true), false)];

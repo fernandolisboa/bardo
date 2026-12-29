@@ -684,7 +684,7 @@ impl ProjectsScreen {
                         Text::StageName(Stage::Brief),
                     ))),
             )
-            .child(muted(cx, tr(bardo, Text::BriefHint)));
+            .children((!view.standing.confirmed).then(|| muted(cx, tr(bardo, Text::BriefHint))));
         let after =
             (view.standing.confirmed).then(|| muted(cx, tr(bardo, Text::BriefAfterConfirm)));
         [

@@ -526,7 +526,6 @@ impl ProjectsScreen {
             return;
         }
         self.opened_scene.set(shown);
-        let shown = shown.filter(|index| *index > 0);
         let rows = self.shown_scenes(states);
         if let Some(row) = shown.and_then(|shown| rows.iter().position(|row| *row == shown)) {
             self.scene_scroll.scroll_to_item(row);
@@ -2489,12 +2488,16 @@ impl ProjectsScreen {
             .flatten()
             .map(|waiting| InspectorSection::of([waiting]));
         let notes = self.made_note_sections(Made::Clips, index, cx);
+        let picture = InspectorSection::of([picture]);
+        // Where the scenes are read the picture is as wide as the page: a
+        // decision under it would open out of sight (#968).
+        let over = crate::layout::scenes_form(cx) == ScenesForm::Reading;
+        let (first, second) = match waiting {
+            Some(waiting) if over => (waiting, Some(picture)),
+            waiting => (picture, waiting),
+        };
         (
-            [InspectorSection::of([picture])]
-                .into_iter()
-                .chain(waiting)
-                .chain(notes)
-                .collect(),
+            [first].into_iter().chain(second).chain(notes).collect(),
             vec![InspectorSection::of([clip]).ruled()],
         )
     }

@@ -531,10 +531,6 @@ fn waiting(bardo: &Bardo, shown: &StageVideo, cx: &App) -> AnyElement {
 }
 
 #[cfg(test)]
-#[path = "stage_video_tests.rs"]
-mod tests;
-
-#[cfg(test)]
 mod beside_tests {
     use gpui_kit::{Context, Render, TestAppContext, Window, px, size};
 
@@ -567,3 +563,7 @@ mod beside_tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "stage_video_tests.rs"]
+mod tests;

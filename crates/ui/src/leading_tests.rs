@@ -1,7 +1,7 @@
 //! What leads a stage is its next step, and it is in view without
 //! scrolling (#968), in the window Bardo opens in.
 
-use bardo_app::bardo_domain::{ScenesForm, UiStyle};
+use bardo_app::bardo_domain::{ScenesForm, UiStyle, VideoFormat};
 use bardo_app::{Destination, GuidePlace, ShowcasePlace, Stage};
 use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, point, px, size};
 
@@ -54,7 +54,7 @@ fn an_ads_brief_keeps_its_button_under_the_page(cx: &mut TestAppContext) {
     let (shell, cx) = shell_on(folder.path(), cx);
     open(&shell, GuidePlace::Stage(Stage::Brief), cx);
     for style in STYLES {
-        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        cx.update(|_, cx| layout::show(style, style.scenes(), cx));
         for (width, height) in [(1260., 780.), (640., 600.)] {
             let said = format!("{style:?} at {width}");
             cx.simulate_resize(size(kit::fixed(width), kit::fixed(height)));
@@ -87,7 +87,7 @@ fn once_everything_chosen_is_rendered_publish_leads(cx: &mut TestAppContext) {
     let videos = shell.read_with(cx, |shell, _| shell.videos().clone());
     videos.update(cx, |videos, cx| videos.all_rendered_for_tests(cx));
     for style in STYLES {
-        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        cx.update(|_, cx| layout::show(style, style.scenes(), cx));
         assert_eq!(leads(cx), "render-to-publish", "{style:?}");
         in_view("render-to-publish", &format!("{style:?}"), cx);
     }
@@ -113,17 +113,41 @@ fn clips_opens_on_the_first_new_clip(cx: &mut TestAppContext) {
     let shown = |cx: &mut VisualTestContext| {
         videos.read_with(cx, |videos, _| videos.scene_open_for_tests())
     };
-    for style in STYLES {
-        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
-        assert!(leads(cx).starts_with("accept-scene-clip"), "{style:?}");
-        assert_eq!(shown(cx), Some(1));
-        in_view("accept-scene-clip", &format!("{style:?}"), cx);
+    let video = videos.read_with(cx, |videos, _| videos.open_video());
+    let video = video.expect("a video is open");
+    // A wide picture takes the page's width where the scenes are read.
+    for format in [VideoFormat::Short, VideoFormat::Long] {
+        shell.update(cx, |shell, cx| {
+            let bardo = shell.bardo().read(cx);
+            bardo.set_project_format(video, Some(format)).unwrap();
+        });
+        open(&shell, GuidePlace::Stage(Stage::Clips), cx);
+        for style in STYLES {
+            let said = format!("{style:?}, {format:?}");
+            cx.update(|_, cx| layout::show(style, style.scenes(), cx));
+            assert!(leads(cx).starts_with("accept-scene-clip"), "{said}");
+            assert_eq!(shown(cx), Some(1), "{said}");
+            in_view("accept-scene-clip", &said, cx);
+            if style.scenes() == ScenesForm::Reading {
+                // With room left for the notices a video can have over it.
+                let button = cx.debug_bounds("accept-scene-clip").unwrap();
+                assert!(button.bottom() < kit::fixed(600.), "{said}: {button:?}");
+            }
+        }
     }
     // Used, the next that waits opens.
     let button = cx.debug_bounds("accept-scene-clip").unwrap();
     cx.simulate_click(button.center(), Modifiers::none());
     assert!(leads(cx).starts_with("accept-scene-clip"));
     assert_eq!(shown(cx), Some(3));
+    // With no clip left to review, the first scene without one opens, seen
+    // from its top.
+    let button = cx.debug_bounds("accept-scene-clip").unwrap();
+    cx.simulate_click(button.center(), Modifiers::none());
+    assert_eq!(leads(cx), "animate-missing-clips");
+    assert_eq!(shown(cx), Some(0));
+    let scrolled = videos.read_with(cx, |videos, _| videos.scenes_scrolled_for_tests());
+    assert!(scrolled <= kit::fixed(20.), "{scrolled:?}");
     // A scene the user picked stays, on this stage and back on it.
     videos.update(cx, |videos, cx| videos.pick_scene_for_tests(0, cx));
     assert_eq!(leads(cx), "animate-missing-clips");
@@ -149,7 +173,7 @@ fn a_source_with_moments_suggested_opens_on_them(cx: &mut TestAppContext) {
     };
     source(true, cx);
     for style in STYLES {
-        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        cx.update(|_, cx| layout::show(style, style.scenes(), cx));
         assert_eq!(tab(cx), 1);
         assert!(
             leads(cx).starts_with("keep-highlight"),
@@ -179,7 +203,7 @@ fn with_every_niche_measured_ideas_lead(cx: &mut TestAppContext) {
     let (shell, cx) = shell_on(folder.path(), cx);
     open(&shell, GuidePlace::Screen(Destination::Research), cx);
     for style in STYLES {
-        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        cx.update(|_, cx| layout::show(style, style.scenes(), cx));
         assert!(
             leads(cx).starts_with("niche-ideas"),
             "{style:?}: {}",
