@@ -25,7 +25,7 @@ use bardo_app::{
     Bardo, BudgetConsent, ClipsAsked, Control, CustomOrder, CustomSceneError, GuideOffer,
     GuidePlace, GuideUnavailable, PaidClips, SceneClipView, SceneError, SceneGuideError,
     SceneGuideView, SceneState, ScenesView, Stage, Step, Text, TourAnchor, scene_states,
-    step_selection,
+    step_selection, waiting_scene,
 };
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
@@ -473,6 +473,7 @@ impl ProjectsScreen {
         };
         let states = scene_states(view, stage);
         let selected = self.shown_scene(&states);
+        self.hold_opened_scene(selected, &states);
         let (mut tools, under) = self.scenes_tools(stage, view, &states, cx);
         // Before the first plan its action stands where the scenes will.
         let first_plan = view.plan.is_none().then(|| {
@@ -515,13 +516,34 @@ impl ProjectsScreen {
         }
     }
 
-    /// The scene in the inspector: the picked one, else the first with
-    /// something left, else the first.
+    /// Keeps the scene the stage opened on by itself, and brings it into
+    /// the list's sight as it opens.
+    fn hold_opened_scene(&self, shown: Option<usize>, states: &[SceneState]) {
+        let picked = self
+            .selected_scene
+            .is_some_and(|index| index < states.len());
+        if picked || self.opened_scene.get() == shown {
+            return;
+        }
+        self.opened_scene.set(shown);
+        let shown = shown.filter(|index| *index > 0);
+        let rows = self.shown_scenes(states);
+        if let Some(row) = shown.and_then(|shown| rows.iter().position(|row| *row == shown)) {
+            self.scene_scroll.scroll_to_item(row);
+        }
+    }
+
+    /// The scene in the inspector: the picked one, else the one the stage
+    /// opened on while it has something left, else the one that waits
+    /// ([`waiting_scene`]).
     fn shown_scene(&self, states: &[SceneState]) -> Option<usize> {
         self.selected_scene
             .filter(|index| *index < states.len())
-            .or_else(|| states.iter().position(|state| state.is_pending()))
-            .or((!states.is_empty()).then_some(0))
+            .or_else(|| {
+                let left = |index: &usize| states.get(*index).is_some_and(|s| s.is_pending());
+                self.opened_scene.get().filter(left)
+            })
+            .or_else(|| waiting_scene(states))
     }
 
     /// The scene in the inspector, as `shown_scene` picks it.
@@ -4713,6 +4735,7 @@ impl ProjectsScreen {
                             tr(bardo, Text::AcceptSceneClip),
                             kit::Lead::Decision,
                         )
+                        .debug_selector(|| "accept-scene-clip".into())
                         .on_click(cx.listener(
                             move |this, _: &ClickEvent, window, cx| {
                                 this.scene_action(window, cx, |bardo, id| {

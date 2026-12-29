@@ -687,6 +687,15 @@ impl SceneState {
     }
 }
 
+/// The scene a stage opens on (#968): the first with something new to
+/// decide on, else the first with something left, else the first.
+pub fn waiting_scene(states: &[SceneState]) -> Option<usize> {
+    let first = |waits: fn(&SceneState) -> bool| states.iter().position(waits);
+    first(|state| *state == SceneState::Review)
+        .or_else(|| first(|state| state.is_pending()))
+        .or((!states.is_empty()).then_some(0))
+}
+
 /// Every planned scene's state at `stage` (Scenes or Clips), in order;
 /// empty without a plan.
 pub fn scene_states(scenes: &ScenesView, stage: Stage) -> Vec<SceneState> {

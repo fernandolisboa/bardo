@@ -79,7 +79,7 @@ A network's state sums it up: **Ready**, **n to check** (warnings), **Blocked**,
 <a id="render"></a>
 ## Rendering
 
-**Render (n)** asks once more: how many files, that each replaces the network's last one, and how many warnings stay. **Render now** queues one job for all of them. The job runs in the background with its progress on the stage and in Jobs, so you can keep working; **Cancel** stops it, and **Resume** renders the files left, keeping those already done. A render waits while an export is copying the files, and the line says so.
+**Render (n)** asks once more: how many files, that each replaces the network's last one, and how many warnings stay. **Render now** queues one job for all of them. The job runs in the background with its progress on the stage and in Jobs, so you can keep working; **Cancel** stops it, and **Resume** renders the files left, keeping those already done. A render waits while an export is copying the files, and the line says so. With nothing chosen and a file rendered from the cut as it is, **Go to Publish** takes the button's place, until you tick a network again.
 
 <a id="last"></a>
 ## The last file

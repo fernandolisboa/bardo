@@ -1,0 +1,195 @@
+//! What leads a stage is its next step, and it is in view without
+//! scrolling (#968), in the window Bardo opens in.
+
+use bardo_app::bardo_domain::{ScenesForm, UiStyle};
+use bardo_app::{Destination, GuidePlace, ShowcasePlace, Stage};
+use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, point, px, size};
+
+use crate::attention_tests::shell_on;
+use crate::shell::Shell;
+use crate::{kit, layout};
+
+const STYLES: [UiStyle; 3] = [UiStyle::Bancada, UiStyle::Palco, UiStyle::Caderno];
+
+fn open(shell: &Entity<Shell>, place: GuidePlace, cx: &mut VisualTestContext) {
+    cx.simulate_resize(size(kit::fixed(1260.), kit::fixed(780.)));
+    shell.update_in(cx, |shell, window, cx| {
+        shell.show_place(ShowcasePlace::Place(place), window, cx);
+    });
+    cx.run_until_parked();
+}
+
+/// The name of the button that leads the window.
+fn leads(cx: &mut VisualTestContext) -> String {
+    // A lead that changed is granted in the frame after.
+    for _ in 0..2 {
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx);
+        });
+    }
+    let (lead, contested) = kit::lead::on_screen();
+    assert_eq!(contested, 0, "one button leads: {lead:?}");
+    kit::lead::holder().map_or_else(String::new, |id| id.to_string())
+}
+
+/// `selector` is whole inside the window.
+fn in_view(selector: &'static str, said: &str, cx: &mut VisualTestContext) {
+    let button = cx
+        .debug_bounds(selector)
+        .unwrap_or_else(|| panic!("no {selector}: {said}"));
+    let window = cx.update(|window, _| window.viewport_size());
+    assert!(
+        button.top() >= px(0.)
+            && button.bottom() <= window.height
+            && button.right() <= window.width,
+        "{button:?} out of {window:?}: {said}"
+    );
+}
+
+#[gpui_kit::test]
+fn an_ads_brief_keeps_its_button_under_the_page(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Stage(Stage::Brief), cx);
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        for (width, height) in [(1260., 780.), (640., 600.)] {
+            let said = format!("{style:?} at {width}");
+            cx.simulate_resize(size(kit::fixed(width), kit::fixed(height)));
+            assert_eq!(leads(cx), "confirm-brief", "{said}");
+            in_view("brief-lead", &said, cx);
+            let before = cx.debug_bounds("brief-lead").unwrap();
+            let scroll = shell.read_with(cx, |shell, cx| {
+                shell.videos().read(cx).page_scroll_for_leads().clone()
+            });
+            assert!(scroll.max_offset().y > px(0.), "the page scrolls: {said}");
+            scroll.set_offset(point(px(0.), -scroll.max_offset().y));
+            cx.update(|window, _| window.refresh());
+            cx.run_until_parked();
+            assert_eq!(cx.debug_bounds("brief-lead"), Some(before), "{said}");
+            scroll.set_offset(point(px(0.), px(0.)));
+        }
+    }
+    // Confirmed, the way on takes its place.
+    let button = cx.debug_bounds("brief-lead").unwrap();
+    cx.simulate_click(button.center(), Modifiers::none());
+    assert_eq!(leads(cx), "brief-to-script");
+    in_view("brief-lead", "confirmed", cx);
+}
+
+#[gpui_kit::test]
+fn once_everything_chosen_is_rendered_publish_leads(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Stage(Stage::Render), cx);
+    let videos = shell.read_with(cx, |shell, _| shell.videos().clone());
+    videos.update(cx, |videos, cx| videos.all_rendered_for_tests(cx));
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        assert_eq!(leads(cx), "render-to-publish", "{style:?}");
+        in_view("render-to-publish", &format!("{style:?}"), cx);
+    }
+    // Something chosen again takes the lead back.
+    videos.update(cx, |videos, cx| videos.tick_for_tests(cx));
+    assert_ne!(leads(cx), "render-to-publish");
+    assert!(cx.debug_bounds("render-to-publish").is_none());
+    videos.update(cx, |videos, cx| videos.all_rendered_for_tests(cx));
+    cx.run_until_parked();
+    let button = cx.debug_bounds("render-to-publish").unwrap();
+    cx.simulate_click(button.center(), Modifiers::none());
+    cx.run_until_parked();
+    let stage = videos.read_with(cx, |videos, _| videos.current_stage());
+    assert_eq!(stage, Some(Stage::Publish));
+}
+
+#[gpui_kit::test]
+fn clips_opens_on_the_first_new_clip(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Stage(Stage::Clips), cx);
+    let videos = shell.read_with(cx, |shell, _| shell.videos().clone());
+    let shown = |cx: &mut VisualTestContext| {
+        videos.read_with(cx, |videos, _| videos.scene_open_for_tests())
+    };
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        assert!(leads(cx).starts_with("accept-scene-clip"), "{style:?}");
+        assert_eq!(shown(cx), Some(1));
+        in_view("accept-scene-clip", &format!("{style:?}"), cx);
+    }
+    // Used, the next that waits opens.
+    let button = cx.debug_bounds("accept-scene-clip").unwrap();
+    cx.simulate_click(button.center(), Modifiers::none());
+    assert!(leads(cx).starts_with("accept-scene-clip"));
+    assert_eq!(shown(cx), Some(3));
+    // A scene the user picked stays, on this stage and back on it.
+    videos.update(cx, |videos, cx| videos.pick_scene_for_tests(0, cx));
+    assert_eq!(leads(cx), "animate-missing-clips");
+    open(&shell, GuidePlace::Stage(Stage::Scenes), cx);
+    open(&shell, GuidePlace::Stage(Stage::Clips), cx);
+    assert_eq!(shown(cx), Some(0));
+}
+
+#[gpui_kit::test]
+fn a_source_with_moments_suggested_opens_on_them(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Screen(Destination::Highlights), cx);
+    let sources = shell.read_with(cx, |shell, _| shell.sources().clone());
+    let tab = |cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        sources.read_with(cx, |sources, _| sources.tab_for_tests())
+    };
+    let source = |suggested, cx: &mut VisualTestContext| {
+        sources.update_in(cx, |sources, window, cx| {
+            sources.open_for_tests(suggested, window, cx)
+        })
+    };
+    source(true, cx);
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        assert_eq!(tab(cx), 1);
+        assert!(
+            leads(cx).starts_with("keep-highlight"),
+            "{style:?}: {}",
+            leads(cx)
+        );
+        in_view("keep-leads", &format!("{style:?}"), cx);
+    }
+    source(false, cx);
+    assert_eq!(tab(cx), 0);
+    // The tab the user picked wins, and nothing new is asked for there
+    // while moments wait.
+    source(true, cx);
+    sources.update_in(cx, |sources, window, cx| {
+        sources.press_tab_for_tests(0, window, cx)
+    });
+    source(true, cx);
+    assert_eq!(tab(cx), 0);
+    assert_eq!(leads(cx), "");
+    source(false, cx);
+    assert_eq!(leads(cx), "new-source");
+}
+
+#[gpui_kit::test]
+fn with_every_niche_measured_ideas_lead(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Screen(Destination::Research), cx);
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        assert!(
+            leads(cx).starts_with("niche-ideas"),
+            "{style:?}: {}",
+            leads(cx)
+        );
+        in_view("niche-ideas-0", &format!("{style:?}"), cx);
+    }
+    let niches = shell.read_with(cx, |shell, _| shell.niches().clone());
+    niches.update_in(cx, |niches, window, cx| {
+        niches.type_for_tests("lost satellites", window, cx)
+    });
+    assert_eq!(leads(cx), "run-research");
+}

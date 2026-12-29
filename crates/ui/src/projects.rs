@@ -392,6 +392,10 @@ pub struct ProjectsScreen {
     stage: Stage,
     /// The scene open in the inspector at the Scenes and Clips stages.
     selected_scene: Option<usize>,
+    /// The scene the stage opened on by itself, with none picked. It stays
+    /// open while it has something left: a clip that arrives elsewhere does
+    /// not change it under the pointer.
+    opened_scene: Cell<Option<usize>>,
     /// The cutouts of the photos the ad's product shots show (#300), by
     /// product and photo.
     cutouts: Vec<(ProductId, Entity<CutoutPanel>, Subscription)>,
@@ -1125,6 +1129,7 @@ impl ProjectsScreen {
             project: None,
             stage: Stage::Script,
             selected_scene: None,
+            opened_scene: Cell::new(None),
             cutouts: Vec::new(),
             scene_keys: cx.focus_handle(),
             scene_scroll: ScrollHandle::new(),
@@ -1311,6 +1316,8 @@ impl ProjectsScreen {
         self.post_retention = None;
         self.error = None;
         self.notice = None;
+        // Back on the place, a stage opens on what waits by now.
+        self.opened_scene.set(None);
         self.channels = self.bardo.read(cx).channels().unwrap_or_default();
         let loose = self.bardo.read(cx).loose_open();
         if loose != self.loose {
@@ -1574,6 +1581,7 @@ impl ProjectsScreen {
         self.brief_notice = None;
         self.reset_post(window, cx);
         self.selected_scene = None;
+        self.opened_scene.set(None);
         self.pending_only = false;
         self.load(window, cx);
         self.stage = self
@@ -1618,6 +1626,7 @@ impl ProjectsScreen {
             }
         } else if stage.is_page() {
             if self.stage != stage {
+                self.opened_scene.set(None);
                 // Another stage's page starts at its top.
                 self.page_scroll.set_offset(point(px(0.), px(0.)));
             }
@@ -4886,6 +4895,48 @@ fn muted(cx: &App, text: SharedString) -> AnyElement {
         .into_any_element()
 }
 
+#[cfg(test)]
+impl ProjectsScreen {
+    /// Render as it stands once everything chosen is rendered.
+    pub(crate) fn all_rendered_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.render_choices.clear();
+        if let Some(summary) = self.render_summary.as_mut() {
+            summary.job = None;
+        }
+        if let Some(summary) = self.export_summary.as_mut() {
+            // Publish opens once a file is rendered.
+            summary.rendered = 1;
+        }
+        let review = self.render_review.as_mut().expect("the review");
+        for target in &mut review.targets {
+            target.preselected = false;
+            target.last_current = true;
+        }
+        cx.notify();
+    }
+
+    pub(crate) fn tick_for_tests(&mut self, cx: &mut Context<Self>) {
+        let review = self.render_review.as_ref().expect("the review");
+        let account = (review.targets.iter())
+            .find(|target| target.can_render())
+            .map(|target| target.account);
+        self.toggle_target(account.expect("one to render"), true, cx);
+    }
+
+    pub(crate) fn scene_open_for_tests(&self) -> Option<usize> {
+        let states = bardo_app::scene_states(self.scenes.as_ref()?, self.stage);
+        self.shown_scene_index(&states)
+    }
+
+    pub(crate) fn pick_scene_for_tests(&mut self, index: usize, cx: &mut Context<Self>) {
+        self.pick_scene(index, cx);
+    }
+
+    pub(crate) fn page_scroll_for_leads(&self) -> &ScrollHandle {
+        &self.page_scroll
+    }
+}
+
 impl Render for ProjectsScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.advance_control(window, cx);
@@ -4973,6 +5024,7 @@ impl Render for ProjectsScreen {
             }
             Stage::Brief => {
                 parts.content = self.brief_page(cx);
+                parts.foot = self.brief_foot(cx);
                 parts.scroll = Some(self.page_scroll.clone());
             }
             Stage::Highlight => {

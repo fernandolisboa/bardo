@@ -998,7 +998,7 @@ impl HighlightsScreen {
                         1 => SourceTab::Highlights,
                         _ => SourceTab::Transcript,
                     };
-                    this.pick_tab(tab, window, cx);
+                    this.choose_tab(tab, window, cx);
                 });
             }),
             more: tr(bardo, Text::TabsMore),
@@ -1011,6 +1011,17 @@ impl HighlightsScreen {
             )
             .into_any_element(),
         )
+    }
+
+    /// The user picks a tab: it stays from one source to the next.
+    pub(super) fn choose_tab(
+        &mut self,
+        tab: SourceTab,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.tab_picked = true;
+        self.pick_tab(tab, window, cx);
     }
 
     pub(super) fn pick_tab(&mut self, tab: SourceTab, window: &mut Window, cx: &mut Context<Self>) {

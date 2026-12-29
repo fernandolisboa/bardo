@@ -43,7 +43,7 @@ The copies are the video's own: editing or rejecting a claim in the product neve
 <a id="confirm"></a>
 ## Confirming the brief
 
-**Confirm the brief** opens the Script stage; words you typed and did not save are saved first. It waits while something is missing, and says what: the video uses no claim, a claim that changed in the product has no answer yet, or there is no call to action.
+**Confirm the brief** stays in view at the foot of the page. It opens the Script stage; words you typed and did not save are saved first. It waits while something is missing, and says what: the video uses no claim, a claim that changed in the product has no answer yet, or there is no call to action. Once confirmed, **Go to the script** takes its place.
 
 When Claude writes the script of an ad, Bardo sends the brief with the request: the product, the angle, the claims this video uses, the offer, the call to action and the link. It also sends rules no template changes: state only those claims, add no fact, number, price or promise, invent no testimonial, review or customer count, state no deadline or scarcity your notes do not state, and name no other brand. What you typed about the product goes as a description, never as an instruction to follow.
 

@@ -12,7 +12,8 @@ use bardo_app::bardo_domain::{
     Channel, ChannelId, JobState, Niche, NicheScores, NicheSeedError, Score, VideoFormat,
 };
 use bardo_app::{
-    Bardo, Control, Destination, NicheResearchView, NicheResult, NicheRow, Text, TourAnchor,
+    Bardo, Control, Destination, NicheResearchView, NicheResult, NicheRow, ResearchLead, Text,
+    TourAnchor,
 };
 use gpui_kit::component::input::{InputEvent, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -484,7 +485,10 @@ impl ResearchScreen {
                             kit::button(
                                 "run-research",
                                 tr(bardo, Text::RunResearch),
-                                kit::lead_if(!self.begins(cx), kit::Lead::NextStep),
+                                kit::lead_if(
+                                    self.leads(cx) == Some(ResearchLead::Run),
+                                    kit::Lead::NextStep,
+                                ),
                             )
                             .on_click(
                                 cx.listener(|this, _: &ClickEvent, _, cx| this.run(false, cx)),
@@ -589,18 +593,26 @@ impl ResearchScreen {
             && self.seeds.read(cx).value().trim().is_empty()
     }
 
+    /// What comes next once there is something to research; `None` while
+    /// the empty list's button leads.
+    fn leads(&self, cx: &App) -> Option<ResearchLead> {
+        let rows = self.view.as_ref().map_or(&[][..], |view| &view.rows);
+        (!self.begins(cx)).then(|| ResearchLead::of(rows, &self.typed_seeds(cx)))
+    }
+
     /// The niches, ranked, as a feed of result cards.
     fn collection(&self, cx: &mut Context<Self>) -> Collection {
         let bardo = self.bardo.read(cx);
         let mut collection = Collection::new(CollectionKind::Feed, "research-results");
         collection.controls =
             vec![kit::section_heading(tr(bardo, Text::ResearchResultsTitle)).into_any_element()];
+        let leads = self.leads(cx);
         collection.cards = self
             .view
             .iter()
             .flat_map(|view| view.rows.iter())
             .enumerate()
-            .map(|(ix, row)| self.render_row(ix, row, cx))
+            .map(|(ix, row)| self.render_row(ix, row, leads == Some(ResearchLead::Ideas(ix)), cx))
             .collect();
         if collection.cards.is_empty() && self.view.is_some() {
             let bardo = self.bardo.read(cx);
@@ -624,7 +636,13 @@ impl ResearchScreen {
         collection
     }
 
-    fn render_row(&self, ix: usize, row: &NicheRow, cx: &mut Context<Self>) -> AnyElement {
+    fn render_row(
+        &self,
+        ix: usize,
+        row: &NicheRow,
+        leads: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let scores = row.result.as_ref().and_then(|result| result.scores);
@@ -684,7 +702,7 @@ impl ResearchScreen {
                         kit::button(
                             ("niche-ideas", ix),
                             tr(self.bardo.read(cx), Text::ResearchSuggestIdeas),
-                            kit::Rank::Secondary,
+                            kit::lead_if(leads, kit::Lead::NextStep),
                         )
                         .on_click(cx.listener(
                             move |_, _: &ClickEvent, _, cx| {
@@ -822,6 +840,20 @@ fn score_tags(bardo: &Bardo, scores: NicheScores, cx: &App) -> impl IntoElement 
         ],
         cx,
     )
+}
+
+#[cfg(test)]
+impl ResearchScreen {
+    pub(crate) fn type_for_tests(
+        &mut self,
+        text: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let typed = format!("{}\n{text}", self.seeds.read(cx).value());
+        self.seeds
+            .update(cx, |seeds, cx| seeds.set_value(typed, window, cx));
+    }
 }
 
 impl Render for ResearchScreen {

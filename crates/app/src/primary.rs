@@ -19,6 +19,10 @@
 //! changes (a dialog opens) draws its newcomer as secondary and asks to be
 //! drawn again.
 
+use bardo_domain::{Niche, NicheSeeds};
+
+use crate::NicheRow;
+
 /// What a button is for. The screen says it and a style only draws it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Rank {
@@ -127,6 +131,11 @@ impl<K: PartialEq> Leads<K> {
         self.holder.as_ref().and(self.granted)
     }
 
+    /// The button that took the granted lead in this frame.
+    pub fn holder(&self) -> Option<&K> {
+        self.holder.as_ref()
+    }
+
     /// How many buttons asked for the granted lead after it was taken: a
     /// screen that names two actions of the same lead. They are drawn
     /// secondary; the showcase walk reports them.
@@ -135,9 +144,97 @@ impl<K: PartialEq> Leads<K> {
     }
 }
 
+/// What leads *Research* once something was researched (#968).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResearchLead {
+    /// *Run research*.
+    Run,
+    /// *Suggest ideas* on the niche of the row at this place.
+    Ideas(usize),
+}
+
+impl ResearchLead {
+    /// With the numbers of every niche of `typed` on screen and recent,
+    /// running the research again would bring nothing: the best niche's
+    /// ideas come next. A niche typed since, old numbers, or no niche with
+    /// a score to go by leave the run in the lead.
+    pub fn of<S: AsRef<str>>(rows: &[NicheRow], typed: &[S]) -> Self {
+        let recent = |niche: &Niche| {
+            rows.iter().any(|row| {
+                row.niche == *niche && row.result.as_ref().is_some_and(|result| result.fresh)
+            })
+        };
+        let measured =
+            NicheSeeds::parse(typed).is_ok_and(|seeds| seeds.niches().iter().all(recent));
+        // The rows are ranked: the first with a score is the best.
+        let scored =
+            |row: &NicheRow| (row.result.as_ref()).is_some_and(|result| result.scores.is_some());
+        match rows.iter().position(scored) {
+            Some(best) if measured => Self::Ideas(best),
+            _ => Self::Run,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use std::time::SystemTime;
+
+    use bardo_domain::{NicheScores, NicheStatistics, Score};
+
     use super::*;
+    use crate::NicheResult;
+
+    #[test]
+    fn ideas_lead_once_every_niche_typed_has_recent_numbers() {
+        let score = |value| Score::new(value).unwrap();
+        let row = |niche: &str, fresh: Option<bool>, scored: bool| NicheRow {
+            niche: Niche::new(niche).unwrap(),
+            result: fresh.map(|fresh| NicheResult {
+                format: None,
+                fetched_at: SystemTime::UNIX_EPOCH,
+                statistics: NicheStatistics::default(),
+                scores: scored.then(|| NicheScores {
+                    competition: score(40),
+                    trend: score(60),
+                }),
+                fresh,
+            }),
+        };
+        let recent = [
+            row("space", Some(true), true),
+            row("deep sea", Some(true), true),
+        ];
+        assert_eq!(
+            ResearchLead::of(&recent, &["space", "deep sea"]),
+            ResearchLead::Ideas(0)
+        );
+        // One taken off the list leaves nothing to run.
+        assert_eq!(
+            ResearchLead::of(&recent, &["deep sea", ""]),
+            ResearchLead::Ideas(0)
+        );
+        assert_eq!(
+            ResearchLead::of(&recent, &["space", "caves"]),
+            ResearchLead::Run
+        );
+        assert_eq!(ResearchLead::of(&recent, &[""]), ResearchLead::Run);
+        let old = [recent[0].clone(), row("deep sea", Some(false), true)];
+        assert_eq!(
+            ResearchLead::of(&old, &["space", "deep sea"]),
+            ResearchLead::Run
+        );
+        let new = [recent[0].clone(), row("deep sea", None, false)];
+        assert_eq!(
+            ResearchLead::of(&new, &["space", "deep sea"]),
+            ResearchLead::Run
+        );
+        let nothing_found = [row("space", Some(true), false)];
+        assert_eq!(
+            ResearchLead::of(&nothing_found, &["space"]),
+            ResearchLead::Run
+        );
+    }
 
     /// Draws `frame` (the buttons that ask, in drawing order) and gives
     /// each one's rank.
