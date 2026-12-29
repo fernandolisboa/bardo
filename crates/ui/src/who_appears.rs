@@ -159,7 +159,8 @@ impl WhoAppearsPanel {
             .collect()
     }
 
-    fn dirty(&self, cx: &App) -> bool {
+    /// Whether an instruction is typed and not saved.
+    pub fn dirty(&self, cx: &App) -> bool {
         self.picked
             .iter()
             .any(|picked| picked.instruction.read(cx).value().trim() != picked.saved)
@@ -180,6 +181,17 @@ impl WhoAppearsPanel {
         self.show(Some(video), window, cx);
         self.notice = notice;
         cx.notify();
+    }
+
+    /// Saves the instructions typed and not saved. Says whether nothing is
+    /// left to save; the panel says why when something is.
+    pub fn save_typed(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if !self.dirty(cx) {
+            return true;
+        }
+        let picks = self.picks(cx);
+        self.set(picks, window, cx);
+        !matches!(self.notice, Some(Notice::Error(_)))
     }
 
     fn add(&mut self, character: WorldItemId, window: &mut Window, cx: &mut Context<Self>) {

@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use bardo_app::bardo_domain::{
     Channel, ChannelId, JobKind, JobState, LearnedStyleId, Niche, PerformanceEvidence, Reason,
-    Theme, ThemeFieldError, ThemeId, ThemeStatus, VideoFormat, VideoProjectId,
+    Theme, ThemeFieldError, ThemeId, ThemeStatus, VideoFormat, VideoProject, VideoProjectId,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, GuidePlace, NicheStanding, SUGGESTIONS_PER_RUN,
@@ -30,6 +30,7 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::kit::{self, Tone};
 use crate::kit::{TextRoles as _, Tipped as _};
+use crate::overview::OpenVideo;
 use crate::parts::{
     Action, Collection, CollectionKind, EmptyState, Header, Inspector, ScreenParts,
 };
@@ -55,6 +56,15 @@ pub struct OpenRunForm(pub VideoProjectId);
 pub struct OpenResearch {
     pub channel: ChannelId,
     pub format: VideoFormat,
+}
+
+/// The video the last approval started.
+struct Started {
+    video: VideoProjectId,
+    title: String,
+    /// *Open video* is the screen's leading button: until the user does
+    /// something else here.
+    leads: bool,
 }
 
 /// One option of a select.
@@ -126,8 +136,7 @@ pub struct ThemesScreen {
     angle: Entity<TextareaState>,
     first_line: Entity<TextareaState>,
     error: Option<Text>,
-    /// The title of the project the last approval started.
-    started: Option<String>,
+    started: Option<Started>,
     /// Who appears in the video the last approval started (#337), shown
     /// under its notice.
     who_appears: Entity<crate::who_appears::WhoAppearsPanel>,
@@ -140,8 +149,9 @@ pub struct ThemesScreen {
     in_line: Option<ChoiceSelect<LearnedStyleId>>,
     /// *Write my own idea*, while open.
     own_idea: Option<OwnIdea>,
-    /// The last idea the user wrote was added.
-    own_saved: bool,
+    /// The idea the user wrote last, while it waits for a ranking as it was
+    /// added.
+    own_saved: Option<ThemeId>,
     revision: u64,
     _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
@@ -149,6 +159,7 @@ pub struct ThemesScreen {
 
 impl EventEmitter<OpenRunForm> for ThemesScreen {}
 impl EventEmitter<OpenResearch> for ThemesScreen {}
+impl EventEmitter<OpenVideo> for ThemesScreen {}
 
 impl ThemesScreen {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -217,7 +228,7 @@ impl ThemesScreen {
             budget_ask: None,
             in_line: None,
             own_idea: None,
-            own_saved: false,
+            own_saved: None,
             revision,
             _poll: poll,
             _subscriptions: subscriptions,
@@ -312,6 +323,7 @@ impl ThemesScreen {
     /// The format ideas are asked for from now on. The channel's own is
     /// kept as no pick, so it follows the channel.
     fn pick_format(&mut self, format: VideoFormat, cx: &mut Context<Self>) {
+        self.leave_started();
         let own = self.view.as_ref().map(|view| view.channel_format);
         self.other_format = Some(format).filter(|format| Some(*format) != own);
         self.budget_ask = None;
@@ -336,6 +348,7 @@ impl ThemesScreen {
     }
 
     fn pick_niche(&mut self, label: String, cx: &mut Context<Self>) {
+        self.leave_started();
         self.niche = Some(label);
         self.editing = None;
         self.budget_ask = None;
@@ -348,7 +361,7 @@ impl ThemesScreen {
         self.budget_ask = None;
         self.in_line = None;
         self.own_idea = None;
-        self.own_saved = false;
+        self.own_saved = None;
         self.selected = Some(id);
         self.niche = None;
         self.other_format = None;
@@ -380,6 +393,14 @@ impl ThemesScreen {
                 {
                     self.editing = None;
                 }
+                // Ranked or approved, it no longer waits.
+                self.own_saved = self.own_saved.filter(|id| {
+                    view.themes.iter().all(|theme| {
+                        theme.id != *id
+                            || (theme.status() == ThemeStatus::Suggested
+                                && theme.ranking().is_none())
+                    })
+                });
                 self.view = Some(view);
                 self.without_video = self
                     .bardo
@@ -391,6 +412,14 @@ impl ThemesScreen {
                 self.view = None;
                 self.error = Some(Text::ThemesNotLoaded);
             }
+        }
+    }
+
+    /// The user went on to something else here: *Open video* stays, and
+    /// leads no more.
+    fn leave_started(&mut self) {
+        if let Some(started) = &mut self.started {
+            started.leads = false;
         }
     }
 
@@ -482,6 +511,7 @@ impl ThemesScreen {
             input.set_placeholder(placeholder, window, cx);
             input.set_value(first_line.to_owned(), window, cx)
         });
+        self.leave_started();
         self.editing = Some(Editing {
             id: theme.id,
             errors: Vec::new(),
@@ -507,6 +537,7 @@ impl ThemesScreen {
             .edit_theme(editing.id, &title, &angle, &first_line);
         match saved {
             Ok(_) => {
+                self.own_saved = self.own_saved.filter(|id| *id != editing.id);
                 self.editing = None;
                 self.error = None;
             }
@@ -523,15 +554,46 @@ impl ThemesScreen {
     }
 
     fn discard(&mut self, id: ThemeId, cx: &mut Context<Self>) {
-        self.error = self
-            .bardo
-            .read(cx)
-            .discard_theme(id)
-            .err()
-            .map(|error| error.message());
+        self.error = match self.bardo.read(cx).discard_theme(id) {
+            Ok(_) => {
+                self.own_saved = self.own_saved.filter(|own| *own != id);
+                None
+            }
+            Err(error) => Some(error.message()),
+        };
         self.started = None;
         self.load(cx);
         cx.notify();
+    }
+
+    /// Says that `video` started, with the way to it and who appears in it.
+    fn video_started(
+        &mut self,
+        video: VideoProject,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.error = None;
+        self.who_appears
+            .update(cx, |panel, cx| panel.show(Some(video.id), window, cx));
+        self.started = Some(Started {
+            video: video.id,
+            title: video.title,
+            leads: true,
+        });
+    }
+
+    /// Opens `video` on Videos. An instruction typed under *Who appears* is
+    /// saved first; one that cannot be keeps the user here, with the reason.
+    fn open_video(&mut self, video: VideoProjectId, window: &mut Window, cx: &mut Context<Self>) {
+        // With nothing started the panel is not on screen.
+        let saved = self.started.is_none()
+            || self
+                .who_appears
+                .update(cx, |panel, cx| panel.save_typed(window, cx));
+        if saved {
+            cx.emit(OpenVideo { video, stage: None });
+        }
     }
 
     /// Starts the idea's video, and returns it.
@@ -543,11 +605,9 @@ impl ThemesScreen {
     ) -> Option<VideoProjectId> {
         let video = match self.bardo.read(cx).approve_theme(id) {
             Ok(project) => {
-                self.error = None;
-                self.started = Some(project.title);
-                self.who_appears
-                    .update(cx, |panel, cx| panel.show(Some(project.id), window, cx));
-                Some(project.id)
+                let video = project.id;
+                self.video_started(project, window, cx);
+                Some(video)
             }
             Err(error) => {
                 self.error = Some(error.message());
@@ -570,12 +630,7 @@ impl ThemesScreen {
     /// Starts another video from an approved idea whose video was deleted.
     fn start_again(&mut self, id: ThemeId, window: &mut Window, cx: &mut Context<Self>) {
         match self.bardo.read(cx).restart_theme(id) {
-            Ok(project) => {
-                self.error = None;
-                self.started = Some(project.title);
-                self.who_appears
-                    .update(cx, |panel, cx| panel.show(Some(project.id), window, cx));
-            }
+            Ok(project) => self.video_started(project, window, cx),
             Err(error) => self.error = Some(error.message()),
         }
         self.load(cx);
@@ -613,7 +668,8 @@ impl ThemesScreen {
             select
         });
         title.update(cx, |title, cx| title.focus(window, cx));
-        self.own_saved = false;
+        self.leave_started();
+        self.own_saved = None;
         self.own_idea = Some(OwnIdea {
             title,
             angle,
@@ -653,15 +709,15 @@ impl ThemesScreen {
                 .read(cx)
                 .write_theme(channel, &niche, format, &title, &angle, &first_line);
         match written {
-            Ok(_) => {
+            Ok(idea) => {
                 self.own_idea = None;
-                self.own_saved = true;
+                self.own_saved = Some(idea.id);
                 if Some(channel) != self.selected {
                     self.channel_select.update(cx, |select, cx| {
                         select.set_selected_value(&channel, window, cx);
                     });
                     self.select(channel, window, cx);
-                    self.own_saved = true;
+                    self.own_saved = Some(idea.id);
                 } else {
                     self.load(cx);
                     self.sync_niches(window, cx);
@@ -755,6 +811,7 @@ impl ThemesScreen {
         let first = view
             .line_default
             .or_else(|| view.line_styles.first().map(|style| style.id));
+        self.leave_started();
         self.in_line = Some(cx.new(|cx| {
             let mut select = SelectState::new(choices, None, window, cx);
             if let Some(id) = first {
@@ -1080,7 +1137,7 @@ impl ThemesScreen {
                                 |this, _: &ClickEvent, window, cx| this.start_own_idea(window, cx),
                             )),
                         )
-                        .when(self.own_saved, |column| {
+                        .when(self.own_saved.is_some(), |column| {
                             let saved = tr(self.bardo.read(cx), Text::OwnIdeaSaved);
                             column.child(
                                 kit::notice(Tone::Success, saved, cx)
@@ -1345,7 +1402,9 @@ impl ThemesScreen {
                 })),
         );
 
-        let reasons: AnyElement = match idea.ranking() {
+        // What an approved idea was ranked by is history, and the lack of
+        // it nothing to act on.
+        let reasons: Option<AnyElement> = match idea.ranking() {
             Some(ranking) => {
                 let cell = |label, of| {
                     div()
@@ -1370,7 +1429,7 @@ impl ThemesScreen {
                         ))])
                         .collect(),
                 );
-                h_flex()
+                let row = h_flex()
                     .flex_wrap()
                     .gap_x_2()
                     .gap_y_2()
@@ -1383,12 +1442,15 @@ impl ThemesScreen {
                             .performance
                             .map(|past| cell(Text::ThemePerformance, past.reason)),
                     )
-                    .child(details.self_end())
-                    .into_any_element()
+                    .child(details.self_end());
+                Some(row.into_any_element())
             }
+            None if approved => None,
             // A sentence, so a line that wraps and not a chip.
             None => {
-                kit::notice(Tone::Warning, tr(bardo, Text::ThemeNotRanked), cx).into_any_element()
+                let waits = kit::notice(Tone::Warning, tr(bardo, Text::ThemeNotRanked), cx)
+                    .debug_selector(move || format!("theme-not-ranked-{ix}"));
+                Some(waits.into_any_element())
             }
         };
 
@@ -1420,7 +1482,29 @@ impl ThemesScreen {
                     )
                     .into_any_element()
             }
-            None if approved => div().into_any_element(),
+            None if approved => {
+                let video = self
+                    .view
+                    .iter()
+                    .flat_map(|view| &view.projects)
+                    .find(|video| video.theme == Some(idea.id))
+                    .map(|video| video.id);
+                h_flex()
+                    .children(video.map(|video| {
+                        kit::button(
+                            ("open-theme-video", ix),
+                            tr(bardo, Text::OverviewOpenVideo),
+                            kit::Rank::Secondary,
+                        )
+                        .debug_selector(move || format!("open-theme-video-{ix}"))
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.open_video(video, window, cx)
+                            },
+                        ))
+                    }))
+                    .into_any_element()
+            }
             None => {
                 let id = idea.id;
                 let edited = idea.clone();
@@ -1491,7 +1575,8 @@ impl ThemesScreen {
             TourAnchor::Control(Control::ThemeIdea),
             header.into_any_element(),
         );
-        let reasons = tagged(TourAnchor::Control(Control::ThemeReasons), reasons);
+        let reasons =
+            reasons.map(|reasons| tagged(TourAnchor::Control(Control::ThemeReasons), reasons));
         let body = if reviewable {
             kit::anchor(TourAnchor::Control(Control::ThemeActions), body)
                 .w_full()
@@ -1511,7 +1596,7 @@ impl ThemesScreen {
                 v_flex()
                     .pl(kit::scaled(40.))
                     .gap_3()
-                    .child(reasons)
+                    .children(reasons)
                     .child(body),
             )
             .into_any_element()
@@ -1588,40 +1673,75 @@ impl ThemesScreen {
             .into_any_element()
     }
 
-    fn render_projects(&self, cx: &App) -> impl IntoElement {
+    /// The video the last approval started, one press away.
+    fn render_started(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let started = self.started.as_ref()?;
         let bardo = self.bardo.read(cx);
-        let theme = cx.theme();
-        let projects = self.view.iter().flat_map(|view| view.projects.iter());
-        let rows: Vec<AnyElement> = projects
-            .map(|project| {
-                h_flex()
-                    .gap_3()
-                    .justify_between()
-                    .child(
-                        v_flex()
-                            .min_w_0()
-                            .child(
-                                div()
-                                    .text_body()
-                                    .child(SharedString::from(project.title.clone())),
-                            )
-                            .child(
-                                div()
-                                    .text_caption()
-                                    .text_color(theme.muted_foreground)
-                                    .child(SharedString::from(project.niche.label().to_owned())),
-                            ),
+        let video = started.video;
+        // An instruction typed and not saved has a *Save* that leads.
+        let leads = started.leads && !self.who_appears.read(cx).dirty(cx);
+        Some(
+            h_flex()
+                .w_full()
+                .flex_wrap()
+                .gap_3()
+                .items_center()
+                .child(
+                    kit::notice(
+                        Tone::Success,
+                        bardo.text_with(Text::ProjectStarted, &[("title", &started.title)]),
+                        cx,
                     )
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_caption()
-                            .text_color(theme.muted_foreground)
-                            .child(SharedString::from(bardo.time_ago(project.created_at))),
+                    .flex_1()
+                    .min_w(kit::scaled(IDEA_TITLE_MIN_WIDTH)),
+                )
+                .child(
+                    kit::button(
+                        "open-started-video",
+                        tr(bardo, Text::OverviewOpenVideo),
+                        kit::lead_if(leads, kit::Lead::Decision),
                     )
-                    .into_any_element()
+                    .debug_selector(|| "open-started-video".into())
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| this.open_video(video, window, cx),
+                    )),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// The channel's videos, each a row that opens it.
+    fn render_projects(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let videos: Vec<VideoProject> = self
+            .view
+            .iter()
+            .flat_map(|view| view.projects.iter().cloned())
+            .collect();
+        let count = videos.len();
+        let rows: Vec<AnyElement> = videos
+            .into_iter()
+            .enumerate()
+            .map(|(ix, video)| {
+                let id = video.id;
+                let started = SharedString::from(self.bardo.read(cx).time_ago(video.created_at));
+                let screen = cx.entity().downgrade();
+                let row = kit::choice_row(
+                    ("themes-video", ix),
+                    video.title,
+                    Some(SharedString::from(video.niche.label().to_owned())),
+                    Some(started),
+                    move |window, cx| {
+                        let _ = screen.update(cx, |this, cx| this.open_video(id, window, cx));
+                    },
+                    window,
+                    cx,
+                )
+                .debug_selector(move || format!("themes-video-{ix}"));
+                kit::in_group(row, ix, count).w_full().into_any_element()
             })
             .collect();
+        let bardo = self.bardo.read(cx);
+        let theme = cx.theme();
         let empty = rows.is_empty();
 
         let list = v_flex()
@@ -1630,7 +1750,7 @@ impl ThemesScreen {
             .when(empty, |list| {
                 list.child(muted(cx, tr(bardo, Text::ProjectsEmpty)))
             })
-            .children(rows);
+            .child(v_flex().w_full().gap_1().children(rows));
         v_flex()
             .pt_3()
             .border_t_1()
@@ -1789,7 +1909,7 @@ fn research_tags(
 }
 
 impl Render for ThemesScreen {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Themes, cx);
         // The mark beside the list's title went (#403): how ideas are
@@ -1804,14 +1924,7 @@ impl Render for ThemesScreen {
             parts.content = vec![empties::page(empty, cx)];
             return layout::screen(parts, cx);
         }
-        parts.notices.extend(self.started.as_ref().map(|title| {
-            kit::notice(
-                Tone::Success,
-                bardo.text_with(Text::ProjectStarted, &[("title", title)]),
-                cx,
-            )
-            .into_any_element()
-        }));
+        parts.notices.extend(self.render_started(cx));
         // The video just started: who appears in it, before its scenes.
         if self.started.is_some() {
             parts
@@ -1832,7 +1945,7 @@ impl Render for ThemesScreen {
         parts.scroll = Some(self.list_scroll.clone());
         let mut inspector = Inspector::new(vec![
             self.render_controls(cx).into_any_element(),
-            self.render_projects(cx).into_any_element(),
+            self.render_projects(window, cx).into_any_element(),
         ])
         .opened_by(opener);
         inspector.scroll = Some(self.panel_scroll.clone());

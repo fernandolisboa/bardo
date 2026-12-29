@@ -289,6 +289,14 @@ impl Shell {
                     });
                 },
             ),
+            // *Open video* on Themes (#964): the video an idea started.
+            cx.subscribe_in(
+                &themes,
+                window,
+                |this, _, event: &OpenVideo, window, cx| {
+                    this.open_video(event.video, event.stage, window, cx);
+                },
+            ),
             // *Approve and run ahead…* on Themes (#511): the new video with
             // its run form.
             cx.subscribe_in(
