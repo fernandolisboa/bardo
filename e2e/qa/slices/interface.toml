@@ -1457,7 +1457,7 @@ evidence = ["screen"]
 id = "Q968"
 title = "The highlighted button is the next step, and it is in view"
 built = true
-issues = [968, 994]
+issues = [968]
 
 [[check]]
 id = "Q968.01"
@@ -1499,8 +1499,14 @@ route = "journey"
 ticket = 533
 evidence = ["screen"]
 
+[[line]]
+id = "Q994"
+title = "The post stays inside its panel in a narrow window"
+built = true
+issues = [994]
+
 [[check]]
-id = "Q968.06"
+id = "Q994.01"
 text = "In Palco at 640 wide, open Publish on TikTok, Instagram Reels and YouTube: the texts, **Copy**, **As posted** and **Write this one again** end inside the panel, in both languages."
 place = "Publish"
 route = "journey"
