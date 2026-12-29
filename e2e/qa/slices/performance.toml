@@ -46,3 +46,41 @@ place = "Performance, Publish"
 route = "journey"
 ticket = 534
 evidence = ["screen"]
+
+[[line]]
+id = "Q974"
+title = "Performance and Costs: the channel first, and nothing said twice"
+issues = [974]
+built = true
+
+[[check]]
+id = "Q974.01"
+text = "On Performance, a channel with one post, then with many: its figures, where syncing stands and the chart of its views come first, then the open post, which says when it went up once, in its mark (**Posted 4 days ago**, **Publicado há 4 dias** in Portuguese). At 640 x 600 a post picked in the list, with the mouse or the keyboard, comes into view down to its numbers, and scrolling back up shows the channel's. A post **Not found** still says both that and when it went up."
+place = "Performance"
+route = "journey"
+ticket = 534
+evidence = ["screen"]
+
+[[check]]
+id = "Q974.02"
+text = "A channel with no post shows the empty place alone, across the page, with **Open Videos** (**Abrir Vídeos**): no figures, no **Sync now** and no list. Picking a channel with posts in the header brings them back."
+place = "Performance"
+route = "journey"
+ticket = 534
+evidence = ["screen"]
+
+[[check]]
+id = "Q974.03"
+text = "In Palco at 640 x 600, the four figures of Performance stand two by two, as in Bancada and Caderno, in both languages, with no word or number broken."
+place = "Performance"
+route = "journey"
+ticket = 534
+evidence = ["screen"]
+
+[[check]]
+id = "Q974.04"
+text = "On Costs, the header starts with the place's name, with nothing before it. At 1260 x 780 a long title under **Most expensive videos** (**Vídeos mais caros**) goes on in a second line before it is cut, its amount whole beside it, in the three interface styles."
+place = "Costs"
+route = "journey"
+ticket = 534
+evidence = ["screen"]

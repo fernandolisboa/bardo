@@ -539,31 +539,35 @@ pub fn sync_notices(bardo: &Bardo, status: &MetricsStatus, id: &'static str) -> 
     no_key.into_iter().chain(stopped).collect()
 }
 
-/// The post's state (posted, or not found on the last sync) and when it
-/// went up.
+/// The post's state: when it went up, or that the last sync did not find
+/// it, with that moment beside.
 pub fn post_state(bardo: &Bardo, post: &PublishedPost, id: &str, cx: &App) -> Div {
     let publication = &post.publication;
     if let Some(state) = bardo.upload_state(publication) {
         return upload_state(bardo, post, &state, id, cx);
     }
-    let chip = if publication.missing_since.is_some() {
-        kit::chip(Tone::Warning, tr(bardo, Text::PublicationMissing), cx)
-    } else {
-        kit::chip(Tone::Success, tr(bardo, Text::PublicationPosted), cx)
-    };
-    let row = h_flex()
-        .gap_2()
-        .items_center()
-        .flex_wrap()
-        .child(chip)
+    let missing = publication.missing_since.is_some();
+    let row = h_flex().gap_2().items_center().flex_wrap();
+    let row = if missing {
+        row.child(kit::chip(
+            Tone::Warning,
+            tr(bardo, Text::PublicationMissing),
+            cx,
+        ))
         .child(when_line(
             bardo,
             Text::PublicationPostedAt,
             publication.posted_at,
             cx,
-        ));
+        ))
+    } else {
+        // The moment says that it is posted: once, in the state itself.
+        let when = bardo.time_ago(publication.posted_at);
+        let posted = bardo.text_with(Text::PublicationPostedAt, &[("when", &when)]);
+        row.child(kit::chip(Tone::Success, SharedString::from(posted), cx))
+    };
     // Why it was not found shows under the state, where an ⓘ held it.
-    let why = publication.missing_since.is_some().then(|| {
+    let why = missing.then(|| {
         guide::note(
             bardo,
             ElementId::Name(format!("{id}-missing").into()),

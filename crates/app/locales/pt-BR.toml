@@ -2201,7 +2201,6 @@ cache_read_tokens = "por milhão de tokens"
 tracks = "por faixa"
 
 [costs]
-overview = "Visão geral"
 across_providers = "em {n} provedores · meses em UTC"
 across_providers_one = "em 1 provedor · meses em UTC"
 across_none = "nenhum gasto registrado · meses em UTC"
@@ -4301,7 +4300,7 @@ name = "Tour do Desempenho"
 
 [tour.performance.channel]
 title = "Um canal por vez"
-body = "Escolha o canal cujas publicações você acompanha. Os números dele somam os dados mais recentes de todas as publicações."
+body = "Escolha o canal cujas publicações você acompanha. Os números dele somam os dados mais recentes de todas as publicações, e o gráfico embaixo acompanha as visualizações."
 
 [tour.performance.posts]
 title = "Publicações vinculadas"

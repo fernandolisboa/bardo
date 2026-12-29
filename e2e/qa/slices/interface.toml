@@ -345,7 +345,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q873.03"
-text = "Providers with no spending and no budget are behind one line, **7 without use** (**7 sem uso**), that opens and closes with the mouse and the keyboard; a provider whose calls ran without a price stays out of it. **Set budget** on one of them takes it out of the line, and removing the budget puts it back. In a new profile the line starts open."
+text = "Providers with no spending and no budget are behind one line, **7 without use** (**7 sem uso**), that opens and closes with the mouse and the keyboard; a provider whose calls ran without a price stays out of it. **Set budget** on one of them takes it out of the line, and removing the budget puts it back. In a new profile, with nothing spent, the line holds every provider and starts closed; one click shows them, each with **Set budget** (**Definir orçamento**)."
 place = "Costs"
 route = "journey"
 ticket = 534

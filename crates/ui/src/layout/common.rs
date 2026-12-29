@@ -628,6 +628,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         fill,
         aside,
         summary,
+        mut under_summary,
         sections,
         scroll,
         dock: _,
@@ -659,10 +660,20 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
     // The figures as cards, the toolbar, then the sections as tabs over
     // the one shown.
     let mut lead: Vec<AnyElement> = Vec::new();
+    // Beside a list a narrow window leaves less than two cards at their
+    // usual padding, in a floating frame first (#974).
+    let tight = fit.class == WindowClass::Narrow
+        && collection
+            .as_ref()
+            .is_some_and(|collection| collection.kind == CollectionKind::List);
     if !summary.is_empty() {
         lead.push(
-            kit::anchor_in(TourAnchor::Summary, figures(summary, cx), scroll.as_ref())
-                .into_any_element(),
+            kit::anchor_in(
+                TourAnchor::Summary,
+                figures(summary, tight, cx),
+                scroll.as_ref(),
+            )
+            .into_any_element(),
         );
     }
     // In the scroll like the figures, so a tour scrolled down to the
@@ -737,6 +748,14 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         lead.push(tabs);
         content.extend(shown);
     }
+    // Over a list's open item it has a place of its own, as wide as the
+    // item; elsewhere it leads the content.
+    let beside_list = collection.as_ref().is_some_and(|collection| {
+        collection.kind == CollectionKind::List && collection.room != ListRoom::Page
+    });
+    if !beside_list {
+        content.splice(0..0, under_summary.drain(..));
+    }
 
     // In a narrow screen the aside goes under the content, in its column.
     let (aside, aside_under) = if fit.aside_under() && !aside.is_empty() {
@@ -807,6 +826,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                                             record.flex_1().min_h_0().pb_0()
                                         })
                                         .children(over)
+                                        .children(under_summary)
                                         .children(inspector.map(|inspector| {
                                             inspector_body(inspector, record, fit, cx)
                                         }))
@@ -1798,7 +1818,7 @@ fn inspector_body(inspector: Inspector, room: RecordRoom, fit: Fit, cx: &App) ->
             .children(wide)
             .children(pinned),
     }
-    .tour_anchor(TourAnchor::Inspector, Side::Below, None)
+    .tour_anchor(TourAnchor::Inspector, Side::Below, scroll)
     .into_any_element()
 }
 
@@ -2636,6 +2656,9 @@ const CARD_PICTURE: f32 = 4. / 3.;
 /// the width of a page (#641). A value its card does not hold at the
 /// display size steps down ([`figure_value`]).
 const FIGURE_AT_LEAST: f32 = 128.;
+/// The same for `tight` figures, and the padding at their sides.
+const FIGURE_TIGHT_LEAST: f32 = 112.;
+const FIGURE_TIGHT_PAD: f32 = 10.;
 /// The gap between the figures' cards, across and down.
 const FIGURE_GAP: f32 = 12.;
 
@@ -2644,11 +2667,11 @@ const FIGURE_GAP: f32 = 12.;
 /// where a column is narrower than two cards at their least. The cards go in pairs, so a row never holds three of four
 /// and leaves the fourth alone; every card in a row is as wide as the
 /// others. A figure with nothing to show ("—") is one cell like the rest.
-pub(super) fn figures(summary: Vec<Figure>, cx: &App) -> AnyElement {
+pub(super) fn figures(summary: Vec<Figure>, tight: bool, cx: &App) -> AnyElement {
     let gap = kit::scaled(FIGURE_GAP);
     let least: Vec<Rems> = summary
         .iter()
-        .map(|figure| figure_least(figure, cx))
+        .map(|figure| figure_least(figure, tight, cx))
         .collect();
     let widest = least.iter().copied().fold(Rems::ZERO, wider);
     let mut cards = summary.into_iter().zip(least);
@@ -2675,7 +2698,7 @@ pub(super) fn figures(summary: Vec<Figure>, cx: &App) -> AnyElement {
                 .min_w(least)
                 .children(
                     pair.into_iter()
-                        .map(|(figure, _)| figure_card(figure, least, cx)),
+                        .map(|(figure, _)| figure_card(figure, least, tight, cx)),
                 ),
         );
     }
@@ -2693,7 +2716,7 @@ fn wider(a: Rems, b: Rems) -> Rems {
 
 /// The least a figure's card takes: no word of its label, and no part of
 /// its value at the smallest size, breaks inside (#880).
-fn figure_least(figure: &Figure, cx: &App) -> Rems {
+fn figure_least(figure: &Figure, tight: bool, cx: &App) -> Rems {
     let t = look(cx).tokens;
     let theme = cx.theme();
     let widest = |text: &str, role, family: &SharedString, weight| {
@@ -2729,9 +2752,19 @@ fn figure_least(figure: &Figure, cx: &App) -> Rems {
     // Both sides' padding and outline, which high contrast draws thicker,
     // and a pixel for rounding.
     let outline = Rems((t.border_width * 2. + kit::fixed(1.)) / t.rem);
-    let around = t.panel * 2. + outline;
+    let pad = if tight {
+        kit::scaled(FIGURE_TIGHT_PAD)
+    } else {
+        t.panel
+    };
+    let around = pad * 2. + outline;
     let words = wider(label, wider(value, beside));
-    wider(kit::scaled(FIGURE_AT_LEAST), words + around)
+    let least = if tight {
+        FIGURE_TIGHT_LEAST
+    } else {
+        FIGURE_AT_LEAST
+    };
+    wider(kit::scaled(least), words + around)
 }
 
 /// How wide `word` is at `role`: its letters one after the other,
@@ -2763,11 +2796,15 @@ fn word_width(
 }
 
 /// A figure's card, `least` wide or more: its label over its value.
-fn figure_card(figure: Figure, least: Rems, cx: &App) -> AnyElement {
+fn figure_card(figure: Figure, least: Rems, tight: bool, cx: &App) -> AnyElement {
     let t = look(cx).tokens;
     let label = figure.label.clone();
     kit::panel(cx)
         .debug_selector(move || format!("figure-{label}"))
+        // A flat panel has no padding at its sides to take from.
+        .when(tight && !t.flat, |card| {
+            card.px(kit::scaled(FIGURE_TIGHT_PAD))
+        })
         .flex_1()
         .min_w(least)
         .gap_1()
