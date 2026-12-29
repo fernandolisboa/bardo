@@ -416,6 +416,12 @@ impl ExportTarget {
         self.render.is_some() && !self.file_gone && !self.render_current
     }
 
+    /// Whether its file is gone and still wanted (#962): one exported as it
+    /// is now, or whose post is up, is not.
+    pub fn misses_file(&self) -> bool {
+        self.file_gone && !self.last_current && self.posted.is_none()
+    }
+
     /// Whether the user may link a post: there is an export to have
     /// posted.
     pub fn can_mark_posted(&self) -> bool {
@@ -566,9 +572,7 @@ impl ExportView {
             outdated: rendered
                 .filter(|t| t.last.is_some() && !t.last_current)
                 .count(),
-            gone: (self.targets.iter())
-                .filter(|t| t.file_gone && !t.last_current)
-                .count(),
+            gone: self.targets.iter().filter(|t| t.misses_file()).count(),
             job: self.export_job.clone(),
         }
     }
@@ -591,8 +595,8 @@ pub struct ExportSummary {
     pub exported: usize,
     /// Exported from an earlier render or metadata.
     pub outdated: usize,
-    /// Networks whose rendered file is gone and is not in an export as it
-    /// is now: they cannot be exported (#962).
+    /// Networks that miss their rendered file (#962): it is gone, not in an
+    /// export as it is now, and no post of it is up.
     pub gone: usize,
     /// The project's latest export job.
     pub job: Option<Job>,
@@ -3281,6 +3285,26 @@ pub(crate) mod tests {
             "the package has it"
         );
         assert_eq!(s.app.render_summary(s.project.id).unwrap().gone, 1);
+
+        // Its texts change: the export is of the former ones, and misses
+        // the file, until its post is up.
+        s.app
+            .edit_metadata(
+                s.project.id,
+                Network::YouTube,
+                VideoMetadataDraft {
+                    title: "A better title".into(),
+                    description: "In 1969 a probe went silent.".into(),
+                    tags: vec!["nasa".into()],
+                },
+            )
+            .unwrap();
+        assert_eq!(s.app.export_summary(s.project.id).unwrap().gone, 1);
+        let link = "https://www.youtube.com/shorts/dQw4w9WgXcQ";
+        s.app
+            .mark_posted(s.project.id, Network::YouTube, link, false)
+            .unwrap();
+        assert_eq!(s.app.export_summary(s.project.id).unwrap().gone, 0);
     }
 
     #[test]

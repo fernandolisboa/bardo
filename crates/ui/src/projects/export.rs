@@ -224,6 +224,8 @@ impl ProjectsScreen {
                 self.export_load_error = Some(error.message());
             }
         }
+        // Nothing left to ask: a later change asks anew (#962).
+        self.confirm_export &= self.chosen_outdated() > 0;
         let placeholder = tr(self.bardo.read(cx), Text::MetadataTagsPlaceholder);
         self.metadata_tags.update(cx, |input, cx| {
             input.set_placeholder(placeholder, window, cx)
@@ -1088,7 +1090,7 @@ impl ProjectsScreen {
     /// them again (#962).
     fn gone_notice(&self, view: &ExportView, cx: &Context<Self>) -> Option<Notice> {
         let gone: Vec<&ExportTarget> = (view.targets.iter())
-            .filter(|target| target.file_gone)
+            .filter(|target| target.misses_file())
             .collect();
         let first = gone.first()?.account;
         let bardo = self.bardo.read(cx);
@@ -1375,10 +1377,11 @@ impl ProjectsScreen {
                 .into_iter()
                 .collect();
             tile.attention |= target.last.is_some() && !target.last_current;
-            tile.failed = matches!(
-                target.block(),
-                Some(ExportBlock::FileGone | ExportBlock::Problems | ExportBlock::Credits)
-            );
+            tile.failed = target.misses_file()
+                || matches!(
+                    target.block(),
+                    Some(ExportBlock::Problems | ExportBlock::Credits)
+                );
             tiles.push(tile);
         }
         let bardo = self.bardo.read(cx);
