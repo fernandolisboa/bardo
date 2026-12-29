@@ -103,6 +103,13 @@ fn no_screen_draws_a_refusal_without_its_way_out() {
                 "{name} takes the words of a refusal and draws no way out"
             );
         }
+        // A held button's tooltip repeats what the page says with a button.
+        if source.contains("kit::tip_words(") {
+            assert!(
+                source.contains("kit::said("),
+                "{name} says a refusal in a tooltip alone"
+            );
+        }
     }
     assert!(
         stray.is_empty(),

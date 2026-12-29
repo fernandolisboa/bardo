@@ -29,6 +29,12 @@ pub fn words(text: Text, bardo: &Bardo) -> SharedString {
     SharedString::from(bardo.text(text).into_owned())
 }
 
+/// The words of a text that may be a refusal, for the tooltip of a button it
+/// holds, where the same page says it with [`said`] and its button.
+pub fn tip_words(text: Text, bardo: &Bardo) -> SharedString {
+    words(text, bardo)
+}
+
 /// The button to `way`, for what stands beside words of its own.
 pub fn way_out(
     id: impl Into<gpui_kit::ElementId>,
