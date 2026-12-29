@@ -69,4 +69,4 @@ As notas comparam nichos do mesmo mercado e da mesma duração de vídeo. Elas n
 <a id="next"></a>
 ## Próximo passo
 
-**Sugerir ideias**, no cartão de um nicho, abre [Temas](bardo:go/themes) com o canal e esse nicho escolhidos. Nada começa sozinho: lá, **Sugerir temas** pede ideias de vídeo ao Claude, e o motor de decisão as ranqueia para o seu canal. Veja [Temas e ranqueamento](themes-ranking.md).
+**Sugerir ideias**, no cartão de um nicho, abre [Temas](bardo:go/themes) com o canal e esse nicho escolhidos. Nada começa sozinho: lá, **Sugerir temas** pede ideias de vídeo ao Claude, e o motor de decisão as ranqueia para o seu canal. Veja [Temas e ranqueamento](themes-ranking.md). Quando todos os nichos da lista têm números de menos de uma semana, ele fica em destaque no melhor deles, porque pesquisar de novo não traria nada.

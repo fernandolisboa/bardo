@@ -336,6 +336,14 @@ impl RenderReview {
             .collect()
     }
 
+    /// Whether posting comes next (#968): a file shows the cut as it is,
+    /// nothing is `ticked` to render and no scene is waited for.
+    pub fn leads_to_publish(&self, ticked: usize) -> bool {
+        ticked == 0
+            && self.scenes_waited_for() == 0
+            && self.targets.iter().any(|target| target.last_current)
+    }
+
     /// The targets the user may render now: checked, with nothing blocking.
     pub fn renderable(&self) -> Vec<NetworkAccountId> {
         // Nothing while a scene waits (#279, #281, #472, #741).

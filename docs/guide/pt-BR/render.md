@@ -79,7 +79,7 @@ A situação de cada rede resume tudo: **Pronta**, **n para conferir** (avisos),
 <a id="render"></a>
 ## Renderizar
 
-**Renderizar (n)** pergunta mais uma vez: quantos arquivos, que cada um substitui o último da rede, e quantos avisos ficam. **Renderizar agora** coloca um único job na fila para todos. O job roda em segundo plano, com o progresso na etapa e em Tarefas, então você pode continuar trabalhando; **Cancelar** para, e **Retomar** renderiza os arquivos que faltam e mantém os prontos. O render espera enquanto uma exportação está copiando os arquivos, e a linha diz isso.
+**Renderizar (n)** pergunta mais uma vez: quantos arquivos, que cada um substitui o último da rede, e quantos avisos ficam. **Renderizar agora** coloca um único job na fila para todos. O job roda em segundo plano, com o progresso na etapa e em Tarefas, então você pode continuar trabalhando; **Cancelar** para, e **Retomar** renderiza os arquivos que faltam e mantém os prontos. O render espera enquanto uma exportação está copiando os arquivos, e a linha diz isso. Sem nada escolhido e com um arquivo renderizado do corte como ele está, **Ir para a publicação** fica no lugar do botão, até você marcar uma rede de novo.
 
 <a id="last"></a>
 ## O último arquivo

@@ -43,7 +43,7 @@ As cópias são do vídeo: editar ou rejeitar uma afirmação no produto nunca m
 <a id="confirm"></a>
 ## Confirmar o briefing
 
-**Confirmar o briefing** abre a etapa Roteiro; o que você digitou e não salvou é salvo antes. O botão espera enquanto falta alguma coisa, e diz o quê: o vídeo não usa nenhuma afirmação, uma afirmação que mudou no produto ainda não tem resposta, ou falta a chamada para ação.
+**Confirmar o briefing** fica sempre à vista, no pé da página. Ele abre a etapa Roteiro; o que você digitou e não salvou é salvo antes. O botão espera enquanto falta alguma coisa, e diz o quê: o vídeo não usa nenhuma afirmação, uma afirmação que mudou no produto ainda não tem resposta, ou falta a chamada para ação. Depois de confirmado, **Ir para o roteiro** fica no lugar dele.
 
 Quando o Claude escreve o roteiro de um anúncio, o Bardo manda o briefing junto com o pedido: o produto, o ângulo, as afirmações que este vídeo usa, a oferta, a chamada para ação e o link. Manda também regras que nenhum modelo muda: dizer só essas afirmações, não acrescentar fato, número, preço nem promessa, não inventar depoimento, avaliação nem número de clientes, não dizer prazo nem escassez que as suas notas não dizem, e não citar outra marca. O que você digitou sobre o produto vai como descrição, nunca como instrução a seguir.
 

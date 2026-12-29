@@ -73,7 +73,7 @@ Cada cena usa o modelo padrão do vídeo, a menos que você escolha outro para e
 <a id="review"></a>
 ## Revisar um clipe
 
-Um novo clipe espera ao lado do atual como **Novo clipe para revisar**. **Reproduza-o** primeiro (**Reproduzir**), depois **Usar o novo clipe** ou **Descartar**. O clipe de uma cena mostra a duração e o modelo; **Usar a imagem parada** tira o clipe e volta à imagem. Quando a imagem da cena muda depois que o clipe foi feito, o clipe fica marcado como **Imagem mudou**.
+Um novo clipe espera ao lado do atual como **Novo clipe para revisar**. **Reproduza-o** primeiro (**Reproduzir**), depois **Usar o novo clipe** ou **Descartar**. O clipe de uma cena mostra a duração e o modelo; **Usar a imagem parada** tira o clipe e volta à imagem. Quando a imagem da cena muda depois que o clipe foi feito, o clipe fica marcado como **Imagem mudou**. Com clipes para revisar, a etapa abre no primeiro deles, e depois que você decide sobre um, o próximo se abre; uma cena que você mesmo escolheu continua aberta.
 
 A [revisão dos clipes](ai-reviews.md#clips) faz o modelo da sua revisão por IA olhar cinco quadros de cada clipe. Uma cena com nota mostra **Para olhar**, e as notas ficam embaixo da imagem, as do clipe novo logo abaixo de **Novo clipe para revisar**. É mais uma opinião: ela vê quadros, não o vídeo, e não faz nem muda nada.
 

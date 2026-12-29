@@ -529,6 +529,21 @@ impl ProjectsScreen {
                 })),
             );
         }
+        if review.leads_to_publish(chosen) {
+            row = row.child(
+                kit::button(
+                    "render-to-publish",
+                    tr(bardo, Text::RenderToPublish),
+                    kit::Lead::NextStep,
+                )
+                .debug_selector(|| "render-to-publish".into())
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    // From its top, where what leads there is.
+                    this.publish_scroll.set_offset(point(px(0.), px(0.)));
+                    this.show_stage(Stage::Publish, window, cx);
+                })),
+            );
+        }
         row.into_any_element()
     }
 

@@ -100,6 +100,12 @@ pub fn on_screen() -> (Option<Lead>, usize) {
     LEADS.with_borrow(|leads| (leads.leading(), leads.contested()))
 }
 
+/// The button the frame last drawn shows as primary.
+#[cfg(test)]
+pub fn holder() -> Option<ElementId> {
+    LEADS.with_borrow(|leads| leads.holder().cloned())
+}
+
 /// Forgets every claim: a test starts from a window nobody leads.
 #[cfg(test)]
 pub(super) fn reset() {

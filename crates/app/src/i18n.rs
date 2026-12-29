@@ -4548,6 +4548,7 @@ pub enum Text {
     RenderStopped,
     RenderCancelled,
     RenderResume,
+    RenderToPublish,
     StageRenderReady,
     StageRendered,
     StageRenderOutdated,
@@ -13488,6 +13489,7 @@ impl Text {
             Text::RenderStopped => "render.stopped",
             Text::RenderCancelled => "render.cancelled",
             Text::RenderResume => "render.resume",
+            Text::RenderToPublish => "render.to_publish",
             Text::StageRenderReady => "stage.note.render_ready",
             Text::StageRendered => "stage.note.rendered",
             Text::StageRenderOutdated => "stage.note.render_outdated",
@@ -21777,6 +21779,7 @@ mod tests {
         texts.push(Text::RenderStopped);
         texts.push(Text::RenderCancelled);
         texts.push(Text::RenderResume);
+        texts.push(Text::RenderToPublish);
         texts.push(Text::StageRenderReady);
         texts.push(Text::StageRendered);
         texts.push(Text::StageRenderOutdated);

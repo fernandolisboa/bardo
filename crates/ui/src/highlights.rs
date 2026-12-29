@@ -188,6 +188,8 @@ pub struct HighlightsScreen {
     link_length: usize,
     /// The tab a saved source is shown on.
     tab: SourceTab,
+    /// The user picked the tab: it stays from one source to the next.
+    tab_picked: bool,
     transcript: Transcript,
     finding: Finding,
     matching: Matching,
@@ -295,6 +297,7 @@ impl HighlightsScreen {
             resting: None,
             link_length: 0,
             tab: SourceTab::default(),
+            tab_picked: false,
             transcript,
             finding,
             matching: Matching::default(),
@@ -332,6 +335,10 @@ impl HighlightsScreen {
         match self.form.id() {
             Some(id) if !self.rows.iter().any(|row| row.id == id) => self.open_first(window, cx),
             _ => self.refresh_form(window, cx),
+        }
+        // Moments may have come since the place was last on screen.
+        if self.suggestions_wait() && !self.changed(cx) {
+            self.open_tab(window, cx);
         }
         self.show_tabs(window, cx);
         cx.notify();
@@ -483,6 +490,26 @@ impl HighlightsScreen {
         self.pick_tab(SourceTab::Highlights, window, cx);
     }
 
+    /// Whether the open source has suggested moments to go through.
+    fn suggestions_wait(&self) -> bool {
+        let open = self.form.id();
+        (self.rows.iter()).any(|row| Some(row.id) == open && row.suggested > 0)
+    }
+
+    /// The tab a source opens on (#968): the one the user picked, else
+    /// *Highlights* while its moments wait for a choice, else *Details*.
+    fn open_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.tab_picked || self.form.id().is_none() {
+            return;
+        }
+        let tab = if self.suggestions_wait() {
+            SourceTab::Highlights
+        } else {
+            SourceTab::Details
+        };
+        self.pick_tab(tab, window, cx);
+    }
+
     fn start_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.tab = SourceTab::Details;
         let form = self.bardo.read(cx).new_source_video();
@@ -494,6 +521,7 @@ impl HighlightsScreen {
     /// longer lands here.
     fn open_form(&mut self, form: SourceVideoForm, window: &mut Window, cx: &mut Context<Self>) {
         self.fill(form, window, cx);
+        self.open_tab(window, cx);
         self.show_tabs(window, cx);
         self.lookups.retain(|lookup| lookup.source.is_some());
         self.answered = None;
@@ -1484,6 +1512,41 @@ impl HighlightsScreen {
     }
 }
 
+#[cfg(test)]
+impl HighlightsScreen {
+    pub(crate) fn tab_for_tests(&self) -> usize {
+        self.tab as usize
+    }
+
+    /// Presses the tab at `ix`, as the user does.
+    pub(crate) fn press_tab_for_tests(
+        &mut self,
+        ix: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let tabs = [
+            SourceTab::Details,
+            SourceTab::Highlights,
+            SourceTab::Transcript,
+        ];
+        self.choose_tab(tabs[ix], window, cx);
+    }
+
+    /// Opens the first source with moments suggested, or without any.
+    pub(crate) fn open_for_tests(
+        &mut self,
+        suggested: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let id = (self.rows.iter())
+            .find(|row| (row.suggested > 0) == suggested)
+            .map(|row| row.id);
+        self.edit(id.expect("a source like it"), window, cx);
+    }
+}
+
 impl Render for HighlightsScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.check_files(cx);
@@ -1525,7 +1588,7 @@ impl Render for HighlightsScreen {
             Action::on(
                 "new-source",
                 tr(bardo, Text::SourceNew),
-                kit::Lead::Create,
+                kit::lead_if(!self.suggestions_wait(), kit::Lead::Create),
                 cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
             )
             .held(self.no_place),

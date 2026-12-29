@@ -1690,6 +1690,16 @@ impl Shell {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn sources(&self) -> &Entity<HighlightsScreen> {
+        &self.highlights
+    }
+
+    #[cfg(test)]
+    pub(crate) fn niches(&self) -> &Entity<ResearchScreen> {
+        &self.research
+    }
+
     /// The screen of the videos, for a test of what a tour shows on it.
     #[cfg(test)]
     pub(crate) fn videos(&self) -> &Entity<ProjectsScreen> {

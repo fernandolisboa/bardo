@@ -314,6 +314,10 @@ pub struct ScreenParts {
     /// inspector that goes [under](Inspector::under) it, as high as it
     /// says itself. With an inspector or a toolbar.
     pub fill: Option<AnyElement>,
+    /// What stays in sight under a page as it scrolls (#968): its leading
+    /// button and what holds it, as [`Inspector::footer`] keeps a form's
+    /// *Save*. A page's only: with no collection, inspector nor `fill`.
+    pub foot: Option<AnyElement>,
     /// Summaries beside the content (spend by channel).
     pub aside: Vec<AnyElement>,
     /// The page's figures (spent, budgets in alert), above its content.
@@ -369,6 +373,7 @@ impl ScreenParts {
             inspector: None,
             content: Vec::new(),
             fill: None,
+            foot: None,
             aside: Vec::new(),
             summary: Vec::new(),
             under_summary: Vec::new(),

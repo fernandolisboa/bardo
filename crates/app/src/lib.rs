@@ -444,7 +444,7 @@ pub use posting::{
     PostingChecks, PostingChoices, PostingDraft, PostingFound, PostingOffer, PostingReview,
     PostingTally, PostingVideo, planned_posts,
 };
-pub use primary::{EntriesLead, Lead, Leads, Rank};
+pub use primary::{EntriesLead, Lead, Leads, Rank, ResearchLead};
 pub use product_concepts::{ConceptError, ConceptView};
 pub use product_cutouts::{
     CUTOUT_DOWNLOAD_PERMILLE, CutoutError, CutoutGround, CutoutLook, CutoutPictures, CutoutStep,
@@ -513,7 +513,7 @@ pub use stage_help::{CaptureShown, PublishShown, RenderShown, StageHelp, StagePa
 pub use stage_videos::{Film, FilmOf, StageVideo};
 pub use stages::{
     SceneState, Stage, StageNote, StageState, StageStatus, highlight_stages, opening_stage,
-    project_stages, scene_states,
+    project_stages, scene_states, waiting_scene,
 };
 pub use style_in_use::{DefaultStyleView, StyleUseError, VideoStyleView};
 pub use style_learning::boards::{BoardView, MomentLink, StillView};

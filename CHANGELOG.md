@@ -954,6 +954,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   counts, such as what a project package holds or what deleting a project
   removes, give each count after its name: *Channels: 1 · Videos: 4*. A
   month of Costs with no spending says so, instead of counting providers.
+- **The highlighted button is the next step, and it is in view** (#968):
+  on an ad's Brief, **Confirm the brief** stays at the foot of the page
+  with what is missing beside it, and **Go to the script** takes its place
+  afterwards. Once everything chosen is rendered, Render leads with **Go
+  to Publish**. Clips opens on the first clip to review, as Scenes does,
+  and goes on to the next once you decide. A source video with moments
+  suggested opens on its **Highlights** tab, with **Keep** highlighted. On
+  Research, with every niche measured, **Suggest ideas** on the best one
+  leads instead of running it again. A tab or a scene you picked stays.
 
 ### Composed scenes
 
@@ -1408,6 +1417,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   The stages and Overview say the same, a run ahead renders a file that
   is gone again before it exports, and Publish's tour speaks of the file
   before the texts, which a narrow window shows without it.
+- **Publish keeps the post inside its panel in a narrow window** (#994):
+  in Palco at 640 px wide, the caption, the tags, **Copy** and **Write
+  this one again** ran past the right edge.
 
 ## 0.9.0
 

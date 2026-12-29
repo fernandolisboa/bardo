@@ -1077,7 +1077,7 @@ impl HighlightsScreen {
                     kit::lead_if(true, kit::Lead::Decision),
                 )
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.pick_tab(SourceTab::Transcript, window, cx)
+                    this.choose_tab(SourceTab::Transcript, window, cx)
                 }))
             }))
             .into_any_element()
@@ -1406,12 +1406,32 @@ impl HighlightsScreen {
         ]
     }
 
+    /// The suggested moment whose *Keep* leads (#968): the open one, else
+    /// the first; none while a form over them asks for something else.
+    fn keep_leads(&self) -> Option<HighlightId> {
+        if self.finding.asking || self.asks_batch() || self.finding.ask.is_some() {
+            return None;
+        }
+        let view = self.finding.view.as_ref()?;
+        let waits = || {
+            (view.highlights.iter())
+                .filter(|held| held.state == HighlightState::Suggested)
+                .filter(|held| self.video_of(held.id).is_none())
+                .map(|held| held.id)
+        };
+        let open = self.finding.opened_id();
+        waits()
+            .find(|id| Some(*id) == open)
+            .or_else(|| waits().next())
+    }
+
     /// The highlights: suggested, kept, and the discarded behind a link.
     fn groups(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let view = self.finding.view.as_ref()?;
         if view.highlights.is_empty() {
             return None;
         }
+        let leads = self.keep_leads();
         // From 1600 px they are cards that share the width of their row,
         // and the open one takes a row for itself (#901).
         let cards = layout::record_cards(HIGHLIGHT_LEAST, cx);
@@ -1463,7 +1483,10 @@ impl HighlightsScreen {
                 .filter(|(_, highlight)| highlight.state == state)
                 .filter(|_| !folds || self.finding.discarded)
                 .map(|(ix, highlight)| {
-                    let row = self.highlight_row(ix, highlight, is_narrow(window), cx);
+                    let row = {
+                        let leads = leads == Some(highlight.id);
+                        self.highlight_row(ix, highlight, leads, is_narrow(window), cx)
+                    };
                     if cards.is_none() {
                         return row.into_any_element();
                     }
@@ -1508,6 +1531,7 @@ impl HighlightsScreen {
         &self,
         ix: usize,
         highlight: &Highlight,
+        leads: bool,
         narrow: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -1627,19 +1651,39 @@ impl HighlightsScreen {
             } else {
                 (Text::HighlightKeep, HighlightState::Kept)
             };
-            kit::icon_button(
-                ("keep-highlight", ix),
-                IconName::Check,
-                tr(bardo, says),
-                kit::Rank::Quiet,
-            )
-            .with_button(|button| button.selected(kept))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            let press = cx.listener(move |this, _: &ClickEvent, _, cx| {
                 cx.stop_propagation();
                 this.decide(id, state, cx);
-            }))
-            .into_any_element()
+            });
+            // In a column of ticks, a filled one alone reads as already
+            // kept: the one that leads says its name where it has room.
+            if leads && !narrow {
+                kit::button(("keep-highlight", ix), tr(bardo, says), kit::Lead::Decision)
+                    .icon(IconName::Check)
+                    .on_click(press)
+                    .into_any_element()
+            } else {
+                let rank = if leads {
+                    kit::Lead::Decision.into()
+                } else {
+                    kit::Asked::from(kit::Rank::Quiet)
+                };
+                kit::icon_button(
+                    ("keep-highlight", ix),
+                    IconName::Check,
+                    tr(bardo, says),
+                    rank,
+                )
+                .with_button(|button| button.selected(kept))
+                .on_click(press)
+                .into_any_element()
+            }
         };
+        let keep = div()
+            .when(leads, |keep| {
+                keep.debug_selector(|| "keep-leads".to_owned())
+            })
+            .child(keep);
         let discard = if video.is_some() || highlight.state == HighlightState::Discarded {
             blank()
         } else {

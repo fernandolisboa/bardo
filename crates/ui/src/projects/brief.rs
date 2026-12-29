@@ -603,63 +603,49 @@ impl ProjectsScreen {
             .into_any_element()
     }
 
-    /// Confirming the brief, or what stands in the way.
-    fn render_brief_confirm(&self, view: &BriefView, cx: &mut Context<Self>) -> AnyElement {
+    /// The page's foot: confirming the brief with what stands in the way
+    /// beside it, or, once confirmed, the way to the script. It stays in
+    /// sight as the page scrolls (#968).
+    pub(super) fn brief_foot(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let view = self.brief.as_ref()?;
+        let confirmed = view.standing.confirmed;
         let typed = self.brief_waits_on_typed_words(view, cx);
+        let ready = view.not_ready.is_none() || typed;
         let bardo = self.bardo.read(cx);
-        let not_ready = view
-            .not_ready
-            .filter(|_| !typed)
-            .map(|reason| kit::notice(Tone::Warning, tr(bardo, Text::BriefNotReady(reason)), cx));
-        let notice = self
-            .brief_notice
-            .map(|notice| kit::notice(Tone::Success, tr(bardo, notice), cx));
-        let error = self
-            .brief_error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
-        let action = if view.standing.confirmed {
-            h_flex()
-                .flex_wrap()
-                .gap_3()
-                .items_center()
-                .child(kit::chip(
-                    Tone::Success,
-                    tr(bardo, Text::BriefConfirmed),
-                    cx,
-                ))
-                .child(
-                    kit::button(
-                        "brief-to-script",
-                        tr(bardo, Text::BriefToScript),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(cx.listener(
-                        |this, _: &ClickEvent, window, cx| this.brief_to_script(window, cx),
-                    )),
-                )
+        let mut said: Vec<AnyElement> = Vec::new();
+        if let Some(error) = self.brief_error {
+            said.push(kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
+        }
+        if let Some(reason) = view.not_ready.filter(|_| !typed) {
+            let missing = tr(bardo, Text::BriefNotReady(reason));
+            said.push(kit::notice(Tone::Warning, missing, cx).into_any_element());
+        }
+        if let Some(notice) = self.brief_notice {
+            said.push(kit::notice(Tone::Success, tr(bardo, notice), cx).into_any_element());
+        }
+        if said.is_empty() && confirmed {
+            let chip = kit::chip(Tone::Success, tr(bardo, Text::BriefConfirmed), cx);
+            said.push(h_flex().child(chip).into_any_element());
+        }
+        let lead = kit::lead_if(ready, kit::Lead::NextStep);
+        let button = if confirmed {
+            kit::button("brief-to-script", tr(bardo, Text::BriefToScript), lead).on_click(
+                cx.listener(|this, _: &ClickEvent, window, cx| this.brief_to_script(window, cx)),
+            )
         } else {
-            h_flex().gap_1().items_center().child(
-                kit::button(
-                    "confirm-brief",
-                    tr(bardo, Text::BriefConfirm),
-                    kit::lead_if(!(view.not_ready.is_some() && !typed), kit::Lead::NextStep),
-                )
-                .disabled(view.not_ready.is_some() && !typed)
+            kit::button("confirm-brief", tr(bardo, Text::BriefConfirm), lead)
+                .disabled(!ready)
                 .on_click(
                     cx.listener(|this, _: &ClickEvent, window, cx| this.confirm_brief(window, cx)),
-                ),
-            )
+                )
         };
-        v_flex()
-            .gap_3()
-            .children(not_ready)
-            .children(error)
-            .children(notice)
-            .child(action)
-            .when(view.standing.confirmed, |column| {
-                column.child(muted(cx, tr(bardo, Text::BriefAfterConfirm)))
-            })
-            .into_any_element()
+        let said = (!said.is_empty()).then(|| v_flex().gap_1().children(said).into_any_element());
+        let button = div()
+            .debug_selector(|| "brief-lead".to_owned())
+            .child(button);
+        let bar = kit::save_bar(Vec::new(), button, said, None);
+        let anchor = TourAnchor::Control(Control::BriefConfirm);
+        Some(kit::anchor(anchor, bar).into_any_element())
     }
 
     /// The Brief stage of an ad project.
@@ -686,7 +672,6 @@ impl ProjectsScreen {
         let angle = self.render_brief_angle(&view, cx);
         let claims = self.render_brief_claims(&view, cx);
         let words = self.render_brief_words(&view, cx);
-        let confirm = self.render_brief_confirm(&view, cx);
         let bardo = self.bardo.read(cx);
         let title = v_flex()
             .gap_1()
@@ -699,13 +684,17 @@ impl ProjectsScreen {
                         Text::StageName(Stage::Brief),
                     ))),
             )
-            .child(muted(cx, tr(bardo, Text::BriefHint)));
-        vec![
+            .children((!view.standing.confirmed).then(|| muted(cx, tr(bardo, Text::BriefHint))));
+        let after =
+            (view.standing.confirmed).then(|| muted(cx, tr(bardo, Text::BriefAfterConfirm)));
+        [
             title.into_any_element(),
             tagged(TourAnchor::Control(Control::BriefAngle), angle),
             tagged(TourAnchor::Control(Control::BriefClaims), claims),
             tagged(TourAnchor::Control(Control::BriefWords), words),
-            tagged(TourAnchor::Control(Control::BriefConfirm), confirm),
         ]
+        .into_iter()
+        .chain(after)
+        .collect()
     }
 }
