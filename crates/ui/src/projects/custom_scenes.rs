@@ -160,7 +160,8 @@ impl ProjectsScreen {
     }
 
     /// Has the frames that stand for the plan's clips made: those of scenes
-    /// that are only a clip, and those a custom scene has waiting. Once
+    /// that are only a clip, and both versions of a custom scene, which are
+    /// compared even while it shows something else. Once
     /// each time the scenes are read: a screen that asked as it draws would
     /// draw again for every answer, and ask again.
     pub(super) fn want_scene_frames(&mut self, cx: &mut Context<Self>) {
@@ -173,11 +174,13 @@ impl ProjectsScreen {
             .flat_map(|plan| plan.scenes())
             .flat_map(|scene| {
                 let standing = bardo.scene_miniature(project, scene);
-                let waiting = custom_frame(bardo, project, scene, ChangeOf::Waiting);
+                let versions = [ChangeOf::InUse, ChangeOf::Waiting]
+                    .into_iter()
+                    .filter_map(move |of| custom_frame(bardo, project, scene, of));
                 standing
                     .and_then(|(clip, at)| Some((clip, at?)))
                     .into_iter()
-                    .chain(waiting)
+                    .chain(versions)
             })
             .collect();
         let bardo = self.bardo.clone();

@@ -917,6 +917,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   cena é composta, na Visão geral e em Vídeos. No editor e nessas listas de
   vídeos, cenas livres e filmagens encontradas também passam a mostrar um
   quadro do clipe delas.
+- **Cenas e Clipes não se redesenham mais sem parar** (#967) enquanto o plano
+  tem uma cena livre com clipe, o que mantinha o processador ocupado.
 
 ### Cenas livres
 

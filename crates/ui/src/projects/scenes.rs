@@ -2345,14 +2345,8 @@ impl ProjectsScreen {
         }
         if scene.is_found() {
             let bardo = self.bardo.read(cx);
-            let preview = self.found_preview(scene);
-            let picture = picture_frame(
-                bardo,
-                preview,
-                ObjectFit::Contain,
-                self.frame(false, cx),
-                cx,
-            );
+            let picture = self.standing_picture(scene, cx);
+            let picture = shown_picture(bardo, scene, picture, self.frame(false, cx), cx);
             return (
                 vec![InspectorSection::of([picture])],
                 found

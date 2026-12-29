@@ -882,6 +882,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   of a missing picture. So does a video whose first scene is composed, on
   Overview and in Videos. In the editor and in those lists of videos,
   custom scenes and found footage now show a frame of their clip too.
+- **Scenes and Clips no longer draw themselves over and over** (#967) while
+  the plan has a custom scene with a clip, which kept the processor busy.
 
 ### Custom scenes
 
