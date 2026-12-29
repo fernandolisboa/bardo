@@ -5,9 +5,9 @@ use std::time::{Duration, SystemTime};
 
 use bardo_app::bardo_domain::{
     AnalysisPart, CaptureRepository as _, ChannelRepository, ClipModelRef, ControlVideo, Device,
-    JobKind, LookImage, PersonaLook, PersonaRepository as _, ScenesForm, Take, TakeAnalysis,
-    TakeChecks, TakePrompt, TakeResult, TakeSet, TakeStep, Takes, ThemeRepository as _, TourId,
-    VideoProjectId, control_fingerprint, needed_analyses,
+    JobKind, LookFaceMeasure, LookImage, PersonaLook, PersonaRepository as _, ScenesForm, Take,
+    TakeAnalysis, TakeChecks, TakePrompt, TakeResult, TakeSet, TakeStep, Takes,
+    ThemeRepository as _, TourId, VideoProjectId, control_fingerprint, needed_analyses,
 };
 use bardo_app::{
     Control, FilmOf, GuidePlace, ShowcasePlace, StageVideo, TakeStand, TourAnchor, look_print,
@@ -313,6 +313,14 @@ fn prompted(
     let now = SystemTime::now();
     db.save_look(&PersonaLook::imported(persona, look, now))
         .unwrap();
+    // Its face is measured: where the face models are there, as on the
+    // Windows CI, a job would find none in this plain picture, and the
+    // framing check would hold the takes.
+    let face = LookFaceMeasure {
+        image: print.clone(),
+        face_height: Some(0.3),
+    };
+    db.save_look_face(persona, &face).unwrap();
     for (index, take) in capture.takes.as_slice().iter().enumerate() {
         let position = index as u32;
         db.save_analysis(&TakeAnalysis {
