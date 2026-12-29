@@ -15,7 +15,7 @@ use super::{Area, Change, CustomForm};
 
 /// Whether something of `custom` was written, or is: what it must show is
 /// words from then on, and a field again to write it from scratch.
-pub(super) fn is_started(custom: &CustomScene) -> bool {
+pub(in super::super) fn is_started(custom: &CustomScene) -> bool {
     custom.has_page() || custom.writing().is_some()
 }
 

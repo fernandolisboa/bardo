@@ -12,8 +12,9 @@ use bardo_domain::{
 
 use super::cost::{WritingCalls, writing_calls};
 use super::writing::{Order, SceneOrder, WritingPayload, change_sent, orders_left};
-use super::{Wanted, scene_calls, to_film};
+use super::{Wanted, next_calls, scene_calls, to_film};
 use crate::costs::{BudgetConsent, PlannedCall, SpendEstimate};
+use crate::production::StepMakes;
 use crate::scenes::to_json;
 use crate::text_choice::{offered, writing_now};
 use crate::{Bardo, KeyState, SceneError};
@@ -353,11 +354,18 @@ impl Bardo {
             })
             .collect::<Result<Vec<_>, RepositoryError>>()?;
         let to_write = self.scenes_to_write(plan, true);
+        // One that starts over sends no lost call again.
+        let resent = |scenes: &[&Scene]| {
+            lost(
+                (scenes.iter().copied())
+                    .filter(|scene| scene.custom_scene().is_some_and(|of| !of.starts_over())),
+            )
+        };
         let estimate = match to_write.is_empty() {
             true => None,
             false => {
                 let of: Vec<&Scene> = to_write.iter().map(|&i| &plan.scenes()[i]).collect();
-                Some(self.writing_estimate(video.id, &calls_of(&of, apart), lost(of))?)
+                Some(self.writing_estimate(video.id, &calls_of(&of, apart), resent(&of))?)
             }
         };
         Ok(CustomScenesView {
@@ -549,7 +557,11 @@ impl Bardo {
         // With its clip alone left to film, nothing is asked of anybody.
         if !calls.is_empty() {
             self.scene_writing_ready(project, &calls)?;
-            self.check_video_budget(project, &calls, consent)?
+            let makes = StepMakes {
+                pages: orders.iter().map(|order| order.scene).collect(),
+                ..StepMakes::default()
+            };
+            self.check_step_budget(project, &calls, &makes, consent)?
                 .map_err(SceneError::OverBudget)?;
         }
         let payload = WritingPayload {
@@ -590,7 +602,7 @@ impl Bardo {
     pub(crate) fn writing_calls_left(
         &self,
         job: &Job,
-    ) -> Option<(VideoProjectId, Vec<PlannedCall>)> {
+    ) -> Option<(VideoProjectId, Vec<PlannedCall>, StepMakes)> {
         if job.kind() != JobKind::SceneWriting {
             return None;
         }
@@ -598,7 +610,11 @@ impl Bardo {
         let plan = self.plan_of_writing(job, project)?;
         let orders = orders_left(job.payload(), job.checkpoint())?;
         let calls = self.order_calls(&plan, &orders);
-        (!calls.is_empty()).then_some((project, calls))
+        let makes = StepMakes {
+            pages: orders.iter().map(|order| order.scene).collect(),
+            ..StepMakes::default()
+        };
+        (!calls.is_empty()).then_some((project, calls, makes))
     }
 
     /// Whether running `job` again would send again a call whose answer
@@ -839,9 +855,13 @@ impl Bardo {
         &self,
         project: VideoProjectId,
         plan: &ScenePlan,
+        but: &[usize],
     ) -> Vec<PlannedCall> {
         let _writing = self.writing_for(project);
-        super::usual_calls(plan.scenes(), self.scenes_checked_apart())
+        let left = (plan.scenes().iter().enumerate())
+            .filter(|(index, _)| !but.contains(index))
+            .map(|(_, scene)| scene);
+        super::usual_calls(left, self.scenes_checked_apart())
     }
 
     /// The most that writing the scenes of `project` *To write* pays for:
@@ -1036,18 +1056,19 @@ fn checked(scene: &Scene, order: CustomOrder) -> Result<Order, CustomSceneError>
 }
 
 /// The orders that write `scenes`: from the subject, or from where a
-/// writing stopped.
+/// writing stopped, unless what the scene must show changed since.
 fn orders_of(plan: &ScenePlan, scenes: &[usize]) -> Vec<SceneOrder> {
     scenes
         .iter()
         .map(|&scene| SceneOrder {
             scene,
-            order: match plan.scenes()[scene]
-                .custom_scene()
-                .and_then(CustomScene::writing)
-            {
-                Some(_) => Order::GoOn,
-                None => Order::Write,
+            order: match plan.scenes()[scene].custom_scene() {
+                Some(custom) if custom.starts_over() => match custom.has_page() {
+                    true => Order::Rewrite,
+                    false => Order::Write,
+                },
+                Some(custom) if custom.writing().is_some() => Order::GoOn,
+                _ => Order::Write,
             },
         })
         .collect()
@@ -1058,7 +1079,7 @@ fn calls_of(scenes: &[&Scene], apart: bool) -> WritingCalls {
         usual: Vec::new(),
         most: Vec::new(),
     };
-    for calls in scenes.iter().filter_map(|scene| scene_calls(scene, apart)) {
+    for calls in (scenes.iter()).filter_map(|scene| next_calls(scene, apart)) {
         all.usual.extend(calls.usual);
         all.most.extend(calls.most);
     }

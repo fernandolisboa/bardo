@@ -79,6 +79,7 @@ use serde::{Deserialize, Serialize};
 use crate::Text;
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::{JobContext, JobHandler};
+use crate::production::StepMakes;
 use crate::scenes::{id, parse, to_json, unexpected};
 use crate::video_models::OwnClip;
 use crate::{Bardo, KeyState, SceneError};
@@ -4238,7 +4239,10 @@ impl Bardo {
     /// out, is asked about and not paid for again; nor is one whose clip
     /// another stopped job holds paid for, which the retry fetches (#751).
     /// `None` when it is no clip job or nothing of it is left to pay for.
-    pub(crate) fn clips_left(&self, job: &Job) -> Option<(VideoProjectId, Vec<PlannedCall>)> {
+    pub(crate) fn clips_left(
+        &self,
+        job: &Job,
+    ) -> Option<(VideoProjectId, Vec<PlannedCall>, StepMakes)> {
         let left = self.retry_left(job)?;
         let paid = self.paid_for_retry(&left);
         let RetryLeft {
@@ -4248,6 +4252,7 @@ impl Bardo {
             ..
         } = &left;
         let models = self.clip_models();
+        let mut makes = StepMakes::default();
         let calls: Vec<PlannedCall> = orders
             .iter()
             .filter(|order| paid.iter().all(|held| held.scene() != order.scene))
@@ -4275,6 +4280,7 @@ impl Bardo {
                     let clip = scene.clip().filter(|clip| {
                         clip.generation.id.to_string() == *draft && clip.is_draft()
                     })?;
+                    makes.clips.push((order.scene, None));
                     return Some(
                         PlannedCall::new(provider, CostPurpose::ClipFinal, 1)
                             .with_model(order.priced_as())
@@ -4307,6 +4313,9 @@ impl Bardo {
                 } else {
                     CostPurpose::SceneClip
                 };
+                let owed = (model.draft.as_ref().filter(|_| order.draft))
+                    .map(|tier| draft_final_call(model, tier, seconds));
+                makes.clips.push((order.scene, owed));
                 Some(
                     PlannedCall::new(provider, purpose, 1)
                         .with_model(order.priced_as())
@@ -4320,7 +4329,7 @@ impl Bardo {
         // The review that follows it by itself (#792).
         let review = self.clip_review_after_retry(plan.project, job.id(), orders.len())?;
         let calls = calls.into_iter().chain(review).collect();
-        Some((plan.project, calls))
+        Some((plan.project, calls, makes))
     }
 
     /// Whether a clip job of the project is running or waiting.
@@ -4810,7 +4819,11 @@ impl Bardo {
         if orders.is_empty() {
             return Err(SceneError::NoDraftFinal);
         }
-        self.check_video_budget(project, &calls, consent)?
+        let makes = StepMakes {
+            clips: orders.iter().map(|order| (order.scene, None)).collect(),
+            ..StepMakes::default()
+        };
+        self.check_step_budget(project, &calls, &makes, consent)?
             .map_err(SceneError::OverBudget)?;
         let payload = ClipsPayload {
             project: plan.project.to_string(),
@@ -4848,6 +4861,17 @@ impl Bardo {
     ) -> Result<Option<PlannedCall>, SceneError> {
         let view = self.clips_view(project, Some(plan))?;
         Ok(clip_calls(&view.scenes, &[index], false).pop())
+    }
+
+    /// What a step that pays for [`Self::scene_clip_call`] makes.
+    pub(crate) fn scene_clip_made(
+        &self,
+        project: &VideoProject,
+        plan: &ScenePlan,
+        index: usize,
+    ) -> Result<StepMakes, SceneError> {
+        let view = self.clips_view(project, Some(plan))?;
+        Ok(clips_made(&view.scenes, &[index], false))
     }
 
     /// How scene `index`'s clip would be edited (#370): by the first
@@ -5157,7 +5181,8 @@ impl Bardo {
         if !to_pay.is_empty() {
             let mut calls = clip_calls(views, &to_pay, full);
             calls.extend(self.clip_review_ahead(&video, asked)?);
-            self.check_video_budget(plan.project, &calls, consent)?
+            let makes = clips_made(views, &to_pay, full);
+            self.check_step_budget(plan.project, &calls, &makes, consent)?
                 .map_err(SceneError::OverBudget)?;
         }
         let payload = ClipsPayload {
@@ -5494,6 +5519,19 @@ fn clip_calls(views: &[SceneClipView], scenes: &[usize], full: bool) -> Vec<Plan
             )
         })
         .collect()
+}
+
+/// What a step that pays for the calls of [`clip_calls`] makes of its
+/// video.
+fn clips_made(views: &[SceneClipView], scenes: &[usize], full: bool) -> StepMakes {
+    let owed = |index: usize| match full {
+        true => None,
+        false => final_calls(views, &[index]).pop(),
+    };
+    StepMakes {
+        clips: scenes.iter().map(|&index| (index, owed(index))).collect(),
+        ..StepMakes::default()
+    }
 }
 
 /// The paid call of a shot fix's clip (#645): `model` at its own

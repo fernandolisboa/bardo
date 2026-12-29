@@ -2,7 +2,7 @@
 //! change being asked for, each back in its field and in no other.
 
 use bardo_app::bardo_domain::{ChangeOf, JobId};
-use bardo_app::{ChangeSent, ChangeWent, DraftField, SpendEstimate, Text};
+use bardo_app::{ChangeSent, ChangeWent, ClipsAsked, DraftField, SpendEstimate, Text};
 
 use super::composed_form::AGAIN;
 use super::*;
@@ -614,4 +614,69 @@ fn a_subject_that_changes_under_the_edits_says_so(cx: &mut TestAppContext) {
     e.click("custom-cancel-0");
     assert_eq!(e.said(field).as_deref(), Some(SUBJECT));
     e.nothing_left(field);
+}
+
+/// The question stands over the list while another scene is picked (#978):
+/// it names its step and the scene that step is of.
+#[gpui_kit::test]
+fn the_question_names_its_scene_with_another_on_screen(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    e.video(e.video, Stage::Scenes);
+    e.custom(0, "custom", &record(Some("<p>1</p>"), None));
+    e.pick(1);
+    let mut names = |action: SceneAction| {
+        e.screen.update(e.cx, |screen, cx| {
+            screen.scenes_ask = Some((action, SpendEstimate::default()));
+            cx.notify();
+        });
+        e.cx.run_until_parked();
+        assert!(e.shows("scenes-budget-step"), "{action:?}");
+        (e.screen).read_with(e.cx, |screen, cx| screen.step_name(action, cx).unwrap())
+    };
+    let change = SceneAction::CustomChange(0, ChangeOf::InUse);
+    assert_eq!(names(change), "Scene 1 · Write the change");
+    assert_eq!(
+        names(SceneAction::CustomWrite(0)),
+        "Scene 1 · Write from scratch"
+    );
+    assert_eq!(
+        names(SceneAction::CustomGoOn(0)),
+        "Scene 1 · Go on with the writing"
+    );
+    assert_eq!(names(SceneAction::Redraw(1)), "Scene 2 · Draw again");
+    // Which clips it pays for is still said beside the scene.
+    let anew = SceneAction::AnimateNew(ClipsAsked::Scene(1), 1);
+    assert!(names(anew).starts_with("Scene 2 · Animate"));
+    // A batch says of how many scenes it is.
+    e.screen.update(e.cx, |screen, _| {
+        screen.scenes.as_mut().unwrap().custom.to_write = vec![0, 1];
+    });
+    let all = (e.screen).read_with(e.cx, |screen, cx| {
+        screen.step_name(SceneAction::WriteCustom, cx)
+    });
+    assert_eq!(all.as_deref(), Some("Write custom scenes (2)"));
+}
+
+/// *Go on* keeps to the words its writing started with, and says so once
+/// the scene has others (#978).
+#[gpui_kit::test]
+fn a_writing_that_stopped_says_the_words_it_goes_by(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    e.video(e.video, Stage::Scenes);
+    let stopped = |subject: &str| {
+        let kept = record(None, None);
+        format!(
+            r#"{},"writing":{{"subject":"{subject}","next":"write"}}}}"#,
+            kept.strip_suffix('}').unwrap()
+        )
+    };
+    for (subject, says) in [(SUBJECT, false), ("Two gears.", true)] {
+        e.custom(0, "custom", &stopped(subject));
+        e.pick(0);
+        let go_on = e.shows("custom-go-on-0") || e.shows("priced-custom-go-on-0");
+        assert!(go_on, "{subject}");
+        assert_eq!(e.shows("custom-former-subject"), says, "{subject}");
+    }
 }

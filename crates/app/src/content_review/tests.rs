@@ -451,6 +451,36 @@ fn a_script_accepted_without_a_review_does_not_keep_the_old_one() {
     assert_eq!(reviews_of(&app, &video).current.review, None);
 }
 
+/// On a plan it adds nothing to a video past its cap (#978).
+#[test]
+fn a_review_on_a_plan_is_not_held_by_the_cap() {
+    for plan in [false, true] {
+        let h = Harness::new();
+        let mut app = h.start();
+        let video = project(&app);
+        switch_on(&app, &video);
+        h.answer(SCRIPT.to_owned());
+        done(
+            &app,
+            app.generate_script(video.id, BudgetConsent::Ask).unwrap(),
+        );
+        app.set_spend_cap(video.id, "0.0001").unwrap();
+        if plan {
+            crate::scenes::tests::on_the_plan(&h, &mut app);
+        }
+        answer(&h.text, &faults());
+        app.start_due_reviews();
+        let held = reviews_of(&app, &video).held;
+        match plan {
+            true => {
+                assert_eq!(held, None);
+                assert_eq!(review_jobs(&app).len(), 1);
+            }
+            false => assert_eq!(held, Some((ReviewHeld::Cap, CheckedScript::Current))),
+        }
+    }
+}
+
 #[test]
 fn a_review_that_no_longer_fits_does_not_start_and_says_why() {
     let (h, app, openai) = checked_by_openai();

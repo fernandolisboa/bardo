@@ -335,28 +335,30 @@ impl Bardo {
 
     /// The video's cap, when the job would pass it, as one line.
     pub fn cap_reached_text(&self, estimate: &SpendEstimate) -> Option<String> {
-        // The highest a step may cost is no part of what usually is left.
-        let line = if estimate.total().is_zero() && !estimate.is_partial() {
-            // A plan pays for it: it has no amount to say.
-            Text::CapReachedFreeLine
-        } else if estimate.at_most() {
-            Text::CapReachedMostLine
-        } else {
-            Text::CapReachedLine
-        };
         estimate.cap.map(|cap| {
-            self.text_with(
+            let line = if cap.step.is_zero() {
+                // No call of it has a known price: no amount to say.
+                Text::CapReachedUnknownLine
+            } else if cap.one_of_several {
+                Text::CapReachedBatchLine
+            } else {
+                Text::CapReachedLine
+            };
+            let left = match (cap.rest.is_zero(), cap.one_of_several) {
+                (true, _) => Text::CapReachedRestNone,
+                (false, true) => Text::CapReachedRestBatch,
+                (false, false) => Text::CapReachedRest,
+            };
+            let line = self.text_with(
                 line,
                 &[
                     ("spent", &self.money(cap.spent)),
                     ("cap", &self.money(cap.cap)),
-                    (
-                        "amount",
-                        &self.amount_text(estimate.total(), estimate.at_most()),
-                    ),
-                    ("rest", &self.money(cap.rest)),
+                    ("amount", &self.amount_text(cap.step, estimate.at_most())),
                 ],
-            )
+            );
+            let left = self.text_with(left, &[("rest", &self.money(cap.rest))]);
+            format!("{line} {left}")
         })
     }
 

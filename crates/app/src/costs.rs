@@ -139,9 +139,13 @@ pub struct CapReached {
     pub cap: Money,
     /// What the video cost so far.
     pub spent: Money,
-    /// What the rest of the video would cost in its production mode, this
-    /// job included.
+    /// What this job adds to it: of a batch, this video's own part.
+    pub step: Money,
+    /// What the video would still cost in its production mode besides this
+    /// job, at the usual figures.
     pub rest: Money,
+    /// The job is a batch's, and this is one of its videos.
+    pub one_of_several: bool,
 }
 
 impl SpendEstimate {
@@ -163,6 +167,14 @@ impl SpendEstimate {
         self.providers
             .iter()
             .any(|provider| provider.amount.is_none())
+    }
+
+    /// Whether it takes a video that cost `spent` past `cap`. What adds
+    /// nothing does not, however far past the video is: a plan pays for it
+    /// (#978). A call with no known price may add something.
+    pub(crate) fn passes(&self, spent: Money, cap: Money) -> bool {
+        let total = self.total();
+        (!total.is_zero() || self.is_partial()) && spent.saturating_add(total) > cap
     }
 
     /// The worst budget level among the providers it calls.
@@ -1700,7 +1712,7 @@ impl CostBook {
                 .into_iter()
                 .map(|record| record.priced_with(&rates).cost.amount())
                 .sum();
-            if spent.saturating_add(estimate.total()) > cap {
+            if estimate.passes(spent, cap) {
                 return Err("it would pass the video's spending cap".to_owned());
             }
         }
