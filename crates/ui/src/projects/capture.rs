@@ -1687,9 +1687,8 @@ impl ProjectsScreen {
             // A tour that lights a part shows it.
             let open = self.capture.steps_open.contains(&index) || (index == 0 && lit);
             let shown = |part: TakePart| open || !done.contains(&part);
-            let anchored = |anchor: Control, element: AnyElement| {
+            let anchored = |anchor: TourAnchor, element: AnyElement| {
                 if index == 0 {
-                    let anchor = TourAnchor::Control(anchor);
                     kit::anchor_in(anchor, element, Some(&self.page_scroll)).into_any_element()
                 } else {
                     element
@@ -1705,13 +1704,18 @@ impl ProjectsScreen {
                         // The mode and the analysis it needs, lit together.
                         .map(|(mode, lines)| {
                             let both = v_flex().gap_1().child(mode).child(lines);
-                            anchored(Control::CaptureAnalysis, both.into_any_element())
+                            anchored(
+                                TourAnchor::Control(Control::CaptureAnalysis),
+                                both.into_any_element(),
+                            )
                         }),
                 )
                 .children(
                     (controls.get_mut(index).and_then(Option::take))
                         .filter(|_| shown(TakePart::Control))
-                        .map(|control| anchored(Control::CaptureControl, control)),
+                        .map(|control| {
+                            anchored(TourAnchor::Control(Control::CaptureControl), control)
+                        }),
                 )
                 .children(
                     (performed.get_mut(index).and_then(Option::take)).map(|clip| {
@@ -1727,7 +1731,10 @@ impl ProjectsScreen {
                             .children(shown(TakePart::Model).then_some(clip.model))
                             .children(clip.prompt.filter(|_| shown(TakePart::Prompt)))
                             .children(clip.making);
-                        anchored(Control::CapturePerformed, parts.into_any_element())
+                        anchored(
+                            TourAnchor::Control(Control::CapturePerformed),
+                            parts.into_any_element(),
+                        )
                     }),
                 );
             let row = kit::well(cx)
