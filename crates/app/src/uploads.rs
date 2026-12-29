@@ -100,6 +100,8 @@ pub enum UploadBlock {
     Rendering,
     /// Nothing rendered for the account yet.
     NoRender,
+    /// The rendered file was moved or deleted (#962).
+    FileGone,
     /// The cut or the preset changed since the render: render again.
     RenderOutdated,
     /// The rendered file falls short of the network's specs (a Reel's,
@@ -115,7 +117,7 @@ pub enum UploadBlock {
 }
 
 impl UploadBlock {
-    pub const ALL: [UploadBlock; 12] = [
+    pub const ALL: [UploadBlock; 13] = [
         UploadBlock::NotOffered,
         UploadBlock::NotConnected,
         UploadBlock::ReconnectNeeded,
@@ -123,6 +125,7 @@ impl UploadBlock {
         UploadBlock::DraftLimit,
         UploadBlock::Rendering,
         UploadBlock::NoRender,
+        UploadBlock::FileGone,
         UploadBlock::RenderOutdated,
         UploadBlock::Specs,
         UploadBlock::NoMetadata,
@@ -139,6 +142,7 @@ impl UploadBlock {
             UploadBlock::DraftLimit => "draft_limit",
             UploadBlock::Rendering => "rendering",
             UploadBlock::NoRender => "no_render",
+            UploadBlock::FileGone => "file_gone",
             UploadBlock::RenderOutdated => "render_outdated",
             UploadBlock::Specs => "specs",
             UploadBlock::NoMetadata => "no_metadata",
@@ -307,11 +311,10 @@ impl UploadReview {
                 UploadBlock::DraftLimit
             }
             ConnectionState::Connected { .. } if self.rendering => UploadBlock::Rendering,
-            ConnectionState::Connected { .. }
-                if self.render.is_none() || self.size.is_none_or(|size| size == 0) =>
-            {
+            ConnectionState::Connected { .. } if self.render.is_none() || self.size == Some(0) => {
                 UploadBlock::NoRender
             }
+            ConnectionState::Connected { .. } if self.size.is_none() => UploadBlock::FileGone,
             ConnectionState::Connected { .. } if !self.render_current => {
                 UploadBlock::RenderOutdated
             }
@@ -3668,6 +3671,20 @@ pub(crate) mod tests {
             s.app.start_upload(&seen, seen.choices()),
             Err(UploadReviewError::Changed)
         ));
+
+        // The file: it went after the review was read (#962).
+        let seen = review(&s);
+        let file = seen.render.clone().unwrap().file;
+        let mut bytes = Vec::new();
+        let mut there = s.h.files.open(s.project.id, &file).unwrap();
+        std::io::Read::read_to_end(&mut there, &mut bytes).unwrap();
+        s.h.files.remove(s.project.id, &file).unwrap();
+        assert_eq!(review(&s).block(), Some(UploadBlock::FileGone));
+        assert!(matches!(
+            s.app.start_upload(&seen, seen.choices()),
+            Err(UploadReviewError::Blocked(UploadBlock::FileGone))
+        ));
+        s.h.files.write(s.project.id, &file, &bytes).unwrap();
 
         // The cut: the render no longer matches it.
         let seen = review(&s);

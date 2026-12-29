@@ -121,6 +121,9 @@ fn state_chip(bardo: &Bardo, target: &ExportTarget, cx: &App) -> AnyElement {
         Some(ExportBlock::NoRender) => {
             kit::chip(Tone::Neutral, tr(bardo, Text::ExportStateNoRender), cx)
         }
+        Some(ExportBlock::FileGone) => {
+            kit::chip(Tone::Danger, tr(bardo, Text::ExportStateFileGone), cx)
+        }
         Some(ExportBlock::NoMetadata) => {
             kit::chip(Tone::Neutral, tr(bardo, Text::ExportStateNoMetadata), cx)
         }
@@ -135,6 +138,9 @@ fn state_chip(bardo: &Bardo, target: &ExportTarget, cx: &App) -> AnyElement {
             ),
             cx,
         ),
+        None if target.render_outdated() => {
+            kit::chip(Tone::Warning, tr(bardo, Text::ExportStateOutdated), cx)
+        }
         None => kit::chip(Tone::Success, tr(bardo, Text::ExportStateReady), cx),
     }
     .into_any_element()
@@ -209,7 +215,7 @@ impl ProjectsScreen {
                 let rendered = self
                     .render_summary
                     .as_ref()
-                    .map_or(0, |render| render.current + render.outdated);
+                    .map_or(0, |render| render.current + render.outdated + render.gone);
                 self.export_summary = Some(ExportSummary {
                     rendered,
                     ..ExportSummary::default()
@@ -627,7 +633,7 @@ impl ProjectsScreen {
     }
 
     /// The networks the export would write: the exportable ones chosen.
-    fn chosen_networks(&self) -> Vec<Network> {
+    pub(super) fn chosen_networks(&self) -> Vec<Network> {
         let Some(view) = self.export_view.as_ref() else {
             return Vec::new();
         };
@@ -638,13 +644,43 @@ impl ProjectsScreen {
             .collect()
     }
 
-    fn toggle_network(&mut self, network: Network, include: bool, cx: &mut Context<Self>) {
+    pub(super) fn toggle_network(
+        &mut self,
+        network: Network,
+        include: bool,
+        cx: &mut Context<Self>,
+    ) {
         self.export_choices.retain(|(n, _)| *n != network);
         self.export_choices.push((network, include));
+        self.confirm_export = false;
         cx.notify();
     }
 
+    /// How many of the networks chosen would export a file that shows an
+    /// earlier cut or preset (#962).
+    fn chosen_outdated(&self) -> usize {
+        let Some(view) = self.export_view.as_ref() else {
+            return 0;
+        };
+        let chosen = self.chosen_networks();
+        (view.targets.iter())
+            .filter(|target| chosen.contains(&target.network) && target.render_outdated())
+            .count()
+    }
+
+    /// Exports the networks chosen, or asks first when some of their files
+    /// show an earlier cut.
+    fn ask_export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.chosen_outdated() > 0 {
+            self.confirm_export = true;
+            cx.notify();
+        } else {
+            self.start_export(window, cx);
+        }
+    }
+
     fn start_export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.confirm_export = false;
         let Some(view) = self.export_view.as_ref() else {
             return;
         };
@@ -755,6 +791,10 @@ impl ProjectsScreen {
         let total = view.targets.len().to_string();
         let of =
             |text, n: usize| bardo.text_with(text, &[("n", &n.to_string()), ("total", &total)]);
+        // Those that are there: a file that is gone says so in its row.
+        let rendered = (view.targets.iter())
+            .filter(|target| target.render.is_some() && !target.file_gone)
+            .count();
         let edited = view
             .targets
             .iter()
@@ -765,7 +805,7 @@ impl ProjectsScreen {
             Some(_) => Text::MetadataStateGenerated,
         };
         let mut facts = vec![
-            Fact::new(of(Text::ExportFigureRendered, summary.rendered)),
+            Fact::new(of(Text::ExportFigureRendered, rendered)),
             Fact::new(tr(bardo, texts)),
             Fact::new(of(Text::ExportFigureExported, summary.exported)),
         ];
@@ -922,7 +962,9 @@ impl ProjectsScreen {
                 })),
             );
         }
-        if chosen > 0 && waits.is_none() {
+        // The question is asked: its own buttons answer it.
+        let asked = self.confirm_export && self.chosen_outdated() > 0;
+        if chosen > 0 && waits.is_none() && !asked {
             // An ad's items are acknowledged first, in its card below.
             let ad_left = view.ad.as_ref().map_or(0, |ad| self.ad_left(ad));
             if ad_left > 0 {
@@ -942,8 +984,9 @@ impl ProjectsScreen {
                     kit::lead_if(!(ad_left > 0), kit::Lead::NextStep),
                 )
                 .disabled(ad_left > 0)
+                .debug_selector(|| "export-start".into())
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.start_export(window, cx);
+                    this.ask_export(window, cx);
                 })),
             );
         }
@@ -956,6 +999,7 @@ impl ProjectsScreen {
         let mut notices = Vec::new();
         // One network's are asked beside its texts.
         notices.extend(self.rewrite_questions(view, Rewrite::All, cx));
+        notices.extend(self.export_question(view, cx));
         let bardo = self.bardo.read(cx);
         if let Some(notice) = self.export_notice {
             notices.push(kit::notice(Tone::Success, tr(bardo, notice), cx).into_any_element());
@@ -970,6 +1014,108 @@ impl ProjectsScreen {
             notices.push(muted(cx, tr(bardo, Text::MetadataEmpty)));
         }
         notices
+    }
+
+    /// Asks before files that show an earlier cut are exported (#962): how
+    /// many of those chosen do. Not while the export waits for something:
+    /// its button is not there either.
+    fn export_question(&self, view: &ExportView, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let outdated = self.chosen_outdated();
+        let rendering = is_running(self.render_summary.as_ref().and_then(|s| s.job.as_ref()));
+        if !self.confirm_export
+            || outdated == 0
+            || rendering
+            || is_running(view.export_job.as_ref())
+            || self.posts_unsaved(cx)
+        {
+            return None;
+        }
+        let bardo = self.bardo.read(cx);
+        let t = look(cx).tokens;
+        let chosen = self.chosen_networks().len();
+        let (title, body) = match chosen {
+            1 => (Text::ExportConfirmTitleOne, Text::ExportConfirmBodyOne),
+            _ => (Text::ExportConfirmTitle, Text::ExportConfirmBody),
+        };
+        let (n, outdated) = (chosen.to_string(), outdated.to_string());
+        let said =
+            |text| SharedString::from(bardo.text_with(text, &[("n", &n), ("outdated", &outdated)]));
+        let ad_left = view.ad.as_ref().is_some_and(|ad| self.ad_left(ad) > 0);
+        Some(
+            kit::card(cx)
+                .p_4()
+                .gap_2()
+                .border_color(t.accent_edge)
+                .debug_selector(|| "export-question".into())
+                .child(div().text_heading().font_semibold().child(said(title)))
+                .child(div().text_body().text_color(t.text2).child(said(body)))
+                .child(
+                    kit::buttons()
+                        .justify_end()
+                        .child(
+                            kit::button(
+                                "export-confirm-back",
+                                tr(bardo, Text::RenderConfirmBack),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
+                                    this.confirm_export = false;
+                                    cx.notify();
+                                },
+                            )),
+                        )
+                        .child(
+                            kit::button(
+                                "export-confirm",
+                                tr(bardo, Text::ExportConfirm),
+                                kit::lead_if(!ad_left, kit::Lead::Decision),
+                            )
+                            .disabled(ad_left)
+                            .debug_selector(|| "export-confirm".into())
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| {
+                                    this.start_export(window, cx);
+                                },
+                            )),
+                        ),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// The networks whose rendered file is gone, with the way to render
+    /// them again (#962).
+    fn gone_notice(&self, view: &ExportView, cx: &Context<Self>) -> Option<Notice> {
+        let gone: Vec<&ExportTarget> = (view.targets.iter())
+            .filter(|target| target.file_gone)
+            .collect();
+        let first = gone.first()?.account;
+        let bardo = self.bardo.read(cx);
+        let networks = (gone.iter())
+            .map(|target| bardo.text(Text::NetworkName(target.network)).into_owned())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let says = match gone.len() {
+            1 => Text::ExportGoneNoticeOne,
+            _ => Text::ExportGoneNotice,
+        };
+        Some(
+            Notice::new(
+                "export-file-gone",
+                Tone::Danger,
+                bardo.text_with(Text::AttentionFileGone, &[("n", &gone.len().to_string())]),
+                bardo.text_with(says, &[("networks", &networks)]),
+            )
+            .action(Action::on(
+                "export-file-gone",
+                tr(bardo, Text::EmptyOpenRender),
+                kit::Rank::Quiet,
+                cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.show_render_target(first, window, cx);
+                }),
+            )),
+        )
     }
 
     /// What the exports and the posts warn of, for the attention line
@@ -1006,6 +1152,7 @@ impl ProjectsScreen {
             )),
             _ => {}
         }
+        notices.extend(self.gone_notice(view, cx));
         notices.extend(self.lacks_notices("export", view.lacks_to_say(), cx));
         if view.voice_disclosure {
             notices.push(Notice::new(
@@ -1230,7 +1377,7 @@ impl ProjectsScreen {
             tile.attention |= target.last.is_some() && !target.last_current;
             tile.failed = matches!(
                 target.block(),
-                Some(ExportBlock::Problems | ExportBlock::Credits)
+                Some(ExportBlock::FileGone | ExportBlock::Problems | ExportBlock::Credits)
             );
             tiles.push(tile);
         }
@@ -1753,7 +1900,7 @@ impl ProjectsScreen {
         );
         // The post's texts beside the file they go with.
         let video = target.render.as_ref().and_then(|render| {
-            let outdated = (!target.render_current).then(|| {
+            let outdated = target.render_outdated().then(|| {
                 let says = tr(self.bardo.read(cx), Text::RenderLastOutdated);
                 kit::chip(Tone::Warning, says, cx).into_any_element()
             });
@@ -1799,7 +1946,10 @@ impl ProjectsScreen {
                         .items_center()
                         .flex_wrap()
                         .child(div().min_w_0().text_body().child(kit::dotted(line)))
-                        .when(!target.render_current, |row| {
+                        .when(target.file_gone, |row| {
+                            row.child(kit::chip(Tone::Danger, tr(bardo, Text::RenderLastGone), cx))
+                        })
+                        .when(target.render_outdated(), |row| {
                             row.child(kit::chip(
                                 Tone::Warning,
                                 tr(bardo, Text::RenderLastOutdated),
@@ -1810,7 +1960,28 @@ impl ProjectsScreen {
                 ]
                 .into_iter()
                 // What the state means and what to do, under it (#558).
-                .chain((!target.render_current).then(|| {
+                .chain(target.file_gone.then(|| {
+                    let account = target.account;
+                    v_flex()
+                        .gap_1()
+                        .items_start()
+                        .child(muted(cx, tr(bardo, Text::ExportFileGoneHint)))
+                        .child(
+                            kit::button(
+                                "export-render-again",
+                                tr(bardo, Text::EmptyOpenRender),
+                                kit::Rank::Secondary,
+                            )
+                            .debug_selector(|| "export-render-again".into())
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
+                                    this.show_render_target(account, window, cx);
+                                },
+                            )),
+                        )
+                        .into_any_element()
+                }))
+                .chain(target.render_outdated().then(|| {
                     guide::note(
                         bardo,
                         "export-render-outdated-more",

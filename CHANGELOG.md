@@ -1318,7 +1318,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - In a narrow window a video's stages draw closer together before the last
   one is cut, so its eye shows whole, and the month's spend on the Overview
   steps down in size to stay on one line (#934).
-
+- **Publish no longer says Ready for a file that is gone or out of
+  date** (#962): a network whose rendered file was moved or deleted says
+  **File gone**, cannot be exported or uploaded, and has **Open Render**
+  to render it again; on Render its box comes ticked. A file rendered
+  before the edit or the preset changed says **Out of date** and still
+  exports as it is, once you confirm how many of the chosen files are.
+  The stages and Overview say the same, a run ahead renders a file that
+  is gone again before it exports, and Publish's tour speaks of the file
+  before the texts, which a narrow window shows without it.
 
 ## 0.9.0
 

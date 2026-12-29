@@ -168,8 +168,11 @@ pub struct RenderTarget {
     /// The file last rendered for this account.
     pub last: Option<Render>,
     /// Whether `last` was rendered from the cut as it is now, in the
-    /// preset as it is now.
+    /// preset as it is now, and its file is there.
     pub last_current: bool,
+    /// The file of `last` was moved or deleted (#962); not while a render
+    /// is writing it again.
+    pub file_gone: bool,
     /// `last` shows the cut as it is, but a file it shows was changed to the
     /// basis of commentary, or from it, since (#479).
     pub basis_changed: bool,
@@ -575,6 +578,9 @@ pub struct RenderSummary {
     pub current: usize,
     /// Files rendered from an earlier cut or preset.
     pub outdated: usize,
+    /// Files moved or deleted since they were rendered (#962), whatever
+    /// they were rendered from.
+    pub gone: usize,
     /// The project's latest render job.
     pub job: Option<Job>,
 }
@@ -814,6 +820,7 @@ impl Bardo {
         let view = self.editor_view(project)?;
         let accounts = self.target_accounts(&view.project)?;
         let renders = self.renders.renders(project)?;
+        let render_job = self.latest_render_job(project);
         let format = self.video_format(&view.project)?;
         let settings = self.renders.render_settings(project)?;
         let settings_of = |network: Network| {
@@ -918,8 +925,11 @@ impl Bardo {
                     Some(last.cut.as_str()) == current_cut
                         && files_shown(last.excerpts.as_ref()) != commentary
                 });
+                let file_gone = (last.as_ref())
+                    .is_some_and(|last| self.render_file_gone(last, render_job.as_ref()));
                 let last_current = last.as_ref().is_some_and(|last| {
-                    !basis_changed
+                    !file_gone
+                        && !basis_changed
                         && Some(last.cut.as_str()) == current_cut
                         && last.preset == preset
                         && last.credits.files == credited
@@ -944,6 +954,7 @@ impl Bardo {
                     bare,
                     gates: Vec::new(),
                     last_current,
+                    file_gone,
                     basis_changed,
                     last,
                 }
@@ -1224,10 +1235,12 @@ impl Bardo {
             .clone()
             .filter(|target| target.last_current)
             .count();
+        let gone = rendered.clone().filter(|target| target.file_gone).count();
         Ok(RenderSummary {
             has_cut: true,
             current,
-            outdated: rendered.count() - current,
+            outdated: rendered.count() - current - gone,
+            gone,
             job,
         })
     }
@@ -2176,6 +2189,34 @@ pub(crate) mod tests {
         // The file is of this cut all the same.
         let again = app.render_review(project.id).unwrap();
         assert!(accounts_of(&again).iter().all(|target| target.last_current));
+    }
+
+    #[test]
+    fn a_file_that_is_gone_is_ticked_to_render_again() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, youtube, kick) = rendered_project(&h, &app);
+        let review = checked(&app, project.id);
+        done(
+            &app,
+            app.start_render(&review, &[youtube.id, kick.id]).unwrap(),
+        );
+        let review = checked(&app, project.id);
+        assert!(!target(&review, youtube.id).preselected);
+        let file = target(&review, youtube.id).last.clone().unwrap().file;
+        h.files.remove(project.id, &file).unwrap();
+
+        let review = checked(&app, project.id);
+        let gone = target(&review, youtube.id);
+        assert!(gone.file_gone && !gone.last_current && gone.preselected);
+        assert_eq!(review.ticked(&[]), [youtube.id], "Kick's is there");
+        let summary = app.render_summary(project.id).unwrap();
+        assert_eq!((summary.current, summary.outdated, summary.gone), (1, 0, 1));
+
+        done(&app, app.start_render(&review, &[youtube.id]).unwrap());
+        let review = app.render_review(project.id).unwrap();
+        let back = target(&review, youtube.id);
+        assert!(back.last_current && !back.file_gone);
     }
 
     #[test]

@@ -2822,6 +2822,7 @@ takes_flagged = "{n} to fix"
 render_ready = "Ready to review"
 rendered = "Files: {n}"
 render_outdated = "Out of date: {n}"
+file_gone = "Files gone: {n}"
 rendering = "Rendering…"
 render_stopped = "Stopped"
 script_missing = "Not written yet"
@@ -3182,9 +3183,11 @@ checking = "Checking"
 [render.last]
 current = "Rendered"
 outdated = "Out of date"
+gone = "File gone"
 none = "Not rendered"
 file = "{size} · {loudness} · {encoder}"
 outdated_hint = "The cut or the preset changed after this file was rendered."
+gone_hint = "This file was moved or deleted. Render again to make it."
 
 [render.column]
 preset = "Preset"
@@ -3202,6 +3205,7 @@ back = "Go back"
 no_accounts = "Nothing to export yet: render a file on the Render stage first."
 nothing_chosen = "Choose at least one network to export."
 blocked = "A chosen network can't be exported yet. See what it still needs."
+file_gone = "The rendered file of a chosen network is gone. Render that network again, then export."
 already_running = "This project is already exporting."
 while_rendering = "Wait for the render to finish before exporting."
 not_loaded = "Couldn't load the publishing stage. Try again."
@@ -3245,6 +3249,16 @@ column_render = "Render"
 column_last = "Last export"
 render_outdated_hint = "The cut or the preset changed after this file was rendered. It exports as it is; render again at the Render stage to include the changes."
 no_render_hint = "Render this network's file at the Render stage first."
+file_gone_hint = "This file was moved or deleted, so there is nothing to export or upload. Render this network again at the Render stage."
+gone_notice_one = "The rendered file of {networks} was moved or deleted. Render it again to export or upload it."
+gone_notice = "The rendered files of these networks were moved or deleted: {networks}. Render them again to export or upload them."
+
+[export.confirm]
+title = "Export {n} files now?"
+title_one = "Export 1 file now?"
+body = "Rendered before the cut or the preset changed: {outdated} of {n}. Those export as they are, without the changes. To include them, render again first."
+body_one = "It was rendered before the cut or the preset changed, and exports as it is, without the changes. To include them, render again first."
+go = "Export as they are"
 
 [export.figure]
 rendered = "{n} of {total} rendered"
@@ -3257,6 +3271,8 @@ cost = "texts cost {amount}"
 credits = "Credits don't fit"
 ready = "Ready"
 no_render = "Not rendered"
+file_gone = "File gone"
+outdated = "Out of date"
 no_metadata = "No metadata"
 problems = "{n} to fix"
 
@@ -4054,6 +4070,7 @@ reconnect_needed = "The network refused this account's sign-in. Reconnect it in 
 uploading = "An upload to this network is running."
 rendering = "A render is running. Upload once it ends."
 no_render = "Render this account's preset first."
+file_gone = "The rendered file was moved or deleted. Render this network again first."
 render_outdated = "The cut or the preset changed since the render. Render again before uploading."
 no_metadata = "Write the title, description and tags first."
 problems = "Fix the metadata problems above first."
@@ -4678,7 +4695,7 @@ body = "Check the cut as it will come out before anything renders: its length, f
 
 [tour.render.targets]
 title = "One file per network"
-body = "Every network can get its own file, in its preset: frame, size, codec, bitrate, length limit and loudness. A network the channel has an account for shows its handle; the others say File, to download and post yourself. Tick the ones to render, and the line over the list counts them; the accounts not rendered yet or out of date come ticked."
+body = "Every network can get its own file, in its preset: frame, size, codec, bitrate, length limit and loudness. A network the channel has an account for shows its handle; the others say File, to download and post yourself. Tick the ones to render, and the line over the list counts them; the accounts not rendered yet, out of date or whose file is gone come ticked."
 
 [tour.render.video]
 title = "Watch it before you render"
@@ -4698,7 +4715,7 @@ body = "Render asks once more, since it replaces each network's last file. One j
 
 [tour.render.last]
 title = "The last file"
-body = "Where the network's last file stands: rendered from this cut, out of date since the cut or preset changed, or not rendered yet. Show in folder opens it."
+body = "Where the network's last file stands: rendered from this cut, out of date since the cut or preset changed, gone since it was moved or deleted, or not rendered yet. Show in folder opens it."
 
 [tour.channels]
 name = "Channels tour"
@@ -4794,11 +4811,11 @@ name = "Publish tour"
 
 [tour.publish.networks]
 title = "One post per network"
-body = "Each network account of the channel gets its own post from its rendered file. Tick the networks to export, and pick one to see its post beside the list, starting with the thumbnail and the title as a phone first shows them. The line over the list says how many are rendered and exported."
+body = "Each network account of the channel gets its own post from its rendered file. Tick the networks to export, and pick one to see its post beside the list, starting with the thumbnail and the title as a phone first shows them, then the file itself: it is exactly what will be posted. A row says Out of date when its file is of an earlier edit, and File gone when it was moved or deleted: render that one again. The line over the list says how many are rendered and exported."
 
 [tour.publish.metadata]
 title = "Metadata and its limits"
-body = "The rendered file plays with these texts: it is exactly what will be posted. Write metadata has Claude write each network's title, description and tags from what the video says and the account's defaults. YouTube gets three titles: one is in the field, and the others are under it, with Use beside each. Edit the texts here: the counters show each network's limits, and a post over them can't go. Write this one again replaces this network's texts alone. Check the post texts, under the fields, has your AI checks read them all and leave notes, at the price in its button."
+body = "Write metadata has Claude write each network's title, description and tags from what the video says and the account's defaults. YouTube gets three titles: one is in the field, and the others are under it, with Use beside each. Edit the texts here: the counters show each network's limits, and a post over them can't go. Write this one again replaces this network's texts alone. Check the post texts, under the fields, has your AI checks read them all and leave notes, at the price in its button."
 
 [tour.publish.youtube]
 title = "Thumbnail and chapters"
@@ -5276,6 +5293,7 @@ archived = "Archived video, read-only"
 loose = "Loose video, export only"
 render_cancelled = "Render cancelled"
 export_cancelled = "Export cancelled"
+file_gone = "Rendered files gone: {n}"
 still = "Long still stretches: {n}"
 depth = "Stills without depth: {n}"
 mouths = "Mouths out of sync: {n}"

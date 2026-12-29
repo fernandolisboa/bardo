@@ -102,6 +102,9 @@ pub enum StageNote {
     Rendered(usize),
     /// Files rendered from an earlier cut or preset.
     RenderOutdated(usize),
+    /// Rendered files moved or deleted since (#962), on Render and on
+    /// Publish.
+    FileGone(usize),
     /// A render job is running.
     Rendering,
     /// The last render failed or was cancelled; it can resume.
@@ -440,6 +443,12 @@ fn render_stage(renders: &RenderSummary) -> StageStatus {
             StageState::Attention,
             StageNote::RenderStopped,
         )
+    } else if renders.gone > 0 {
+        StageStatus::new(
+            Stage::Render,
+            StageState::Attention,
+            StageNote::FileGone(renders.gone),
+        )
     } else if renders.outdated > 0 {
         StageStatus::new(
             Stage::Render,
@@ -474,6 +483,12 @@ fn publish_stage(exports: &ExportSummary) -> StageStatus {
             Stage::Publish,
             StageState::Attention,
             StageNote::ExportStopped,
+        )
+    } else if exports.gone > 0 {
+        StageStatus::new(
+            Stage::Publish,
+            StageState::Attention,
+            StageNote::FileGone(exports.gone),
         )
     } else if exports.outdated > 0 {
         StageStatus::new(
@@ -604,6 +619,7 @@ impl Bardo {
             StageNote::RenderReady => self.text(Text::StageRenderReady).into_owned(),
             StageNote::Rendered(files) => n(Text::StageRendered, files),
             StageNote::RenderOutdated(files) => n(Text::StageRenderOutdated, files),
+            StageNote::FileGone(files) => n(Text::StageFileGone, files),
             StageNote::Rendering => self.text(Text::StageRendering).into_owned(),
             StageNote::RenderStopped => self.text(Text::StageRenderStopped).into_owned(),
             StageNote::ExportReady => self.text(Text::StageExportReady).into_owned(),
@@ -1151,6 +1167,15 @@ mod tests {
         );
         assert_eq!(
             render_stage(RenderSummary {
+                current: 1,
+                outdated: 1,
+                gone: 1,
+                ..RenderSummary::default()
+            }),
+            (StageState::Attention, StageNote::FileGone(1))
+        );
+        assert_eq!(
+            render_stage(RenderSummary {
                 current: 2,
                 job: job(None),
                 ..RenderSummary::default()
@@ -1221,6 +1246,15 @@ mod tests {
                 ..ExportSummary::default()
             }),
             (StageState::Done, StageNote::Exported(2))
+        );
+        // Every file gone: it stays open, for the posts that are up.
+        assert_eq!(
+            publish_stage(ExportSummary {
+                rendered: 2,
+                gone: 2,
+                ..ExportSummary::default()
+            }),
+            (StageState::Attention, StageNote::FileGone(2))
         );
         assert_eq!(
             publish_stage(ExportSummary {

@@ -8,10 +8,10 @@ use std::time::Duration;
 use bardo_app::bardo_domain::{
     AspectRatio, NetworkAccountId, ProfileId, Render, RenderId, RenderRepository as _,
 };
-use bardo_app::{Film, FilmOf, StageVideo};
+use bardo_app::{ExportBlock, Film, FilmOf, StageVideo};
 use gpui_kit::{Entity, TestAppContext, VisualTestContext, size};
 
-use super::super::publish_tests::{STYLES, on_stage, render_ready};
+use super::super::publish_tests::{STYLES, on_stage, render_ready, shows};
 use super::super::{EditorAt, OpenEditor, ProjectsScreen, Stage};
 use crate::kit::{self, PlayerAct};
 use crate::layout;
@@ -299,4 +299,118 @@ fn the_picture_keeps_its_shape_and_fits(cx: &mut TestAppContext) {
             }
         }
     }
+}
+
+/// A rendered file moved or deleted is not ready to publish: its row, its
+/// box and the way back to Render say so (issue #962).
+#[gpui_kit::test]
+fn a_file_that_is_gone_leads_back_to_render(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Publish, cx);
+    let render = rendered(folder.path(), &screen, cx);
+    let bardo_export = |cx: &mut VisualTestContext| {
+        screen.update(cx, |screen, _| {
+            let view = screen.export_view.as_ref().unwrap();
+            let target = (view.targets.iter())
+                .find(|target| target.network == render.network)
+                .unwrap();
+            (target.file_gone, target.block())
+        })
+    };
+    assert_eq!(bardo_export(cx), (false, None));
+    assert!(screen.update(cx, |screen, _| screen.chosen_networks()) == [render.network]);
+
+    // Deleted while the stage is open: *Export* on what was read before
+    // starts nothing.
+    screen.update(cx, |screen, cx| {
+        std::fs::remove_file(screen.bardo.read(cx).render_path(&render)).unwrap();
+    });
+    assert!(shows("export-start", cx));
+    press("export-start", cx);
+    press("export-confirm", cx);
+    screen.update_in(cx, |screen, window, cx| {
+        assert!(screen.export_error.is_some());
+        screen.load(window, cx);
+        assert!(screen.export_view.as_ref().unwrap().export_job.is_none());
+        assert_eq!(screen.chosen_networks(), []);
+    });
+    assert_eq!(bardo_export(cx), (true, Some(ExportBlock::FileGone)));
+    assert!(!shows("export-start", cx));
+
+    // In every style, whole in a narrow window, with the way to Render.
+    for style in STYLES {
+        cx.update(|_, cx| {
+            layout::show(style, bardo_app::bardo_domain::ScenesForm::Table, cx);
+            layout::set_inspector_over("Close".into(), "Open".into(), Some(true), cx);
+        });
+        for width in [640., 1000., 1400.] {
+            cx.simulate_resize(size(kit::fixed(width), kit::fixed(4000.)));
+            assert!(shows("export-render-again", cx), "{style:?} at {width}");
+            let button = cx.debug_bounds("export-render-again").unwrap();
+            assert!(
+                button.right() <= kit::fixed(width),
+                "{button:?} in {style:?} at {width}"
+            );
+        }
+    }
+    press("export-render-again", cx);
+    screen.update(cx, |screen, _| {
+        assert_eq!(screen.stage, Stage::Render);
+        assert_eq!(screen.selected_target, Some(render.account));
+        assert!(screen.chosen_targets().contains(&render.account));
+    });
+}
+
+/// A file of an earlier cut exports, once the user has read how many of
+/// those chosen are (issue #962).
+#[gpui_kit::test]
+fn a_file_of_an_earlier_cut_asks_before_it_is_exported(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Publish, cx);
+    let render = rendered(folder.path(), &screen, cx);
+    let job = |cx: &mut VisualTestContext| {
+        screen.update_in(cx, |screen, window, cx| {
+            screen.load(window, cx);
+            screen.export_view.as_ref().unwrap().export_job.is_some()
+        })
+    };
+    assert!(!shows("export-question", cx));
+    press("export-start", cx);
+    assert!(!job(cx), "asked, not started");
+
+    // Its own buttons answer it, in every style and a narrow window.
+    for style in STYLES {
+        cx.update(|_, cx| {
+            layout::show(style, bardo_app::bardo_domain::ScenesForm::Table, cx);
+        });
+        for width in [640., 1000., 1400.] {
+            cx.simulate_resize(size(kit::fixed(width), kit::fixed(2000.)));
+            assert!(shows("export-question", cx), "{style:?} at {width}");
+            assert!(!shows("export-start", cx), "{style:?} at {width}");
+            let card = cx.debug_bounds("export-question").unwrap();
+            let yes = cx.debug_bounds("export-confirm").unwrap();
+            assert!(
+                yes.right() <= card.right() && card.right() <= kit::fixed(width),
+                "{yes:?} in {card:?}, {style:?} at {width}"
+            );
+        }
+    }
+
+    // Another choice of networks is another question.
+    screen.update(cx, |screen, cx| {
+        screen.toggle_network(render.network, false, cx);
+        screen.toggle_network(render.network, true, cx);
+    });
+    assert!(!shows("export-question", cx));
+    press("export-start", cx);
+    press("export-confirm", cx);
+    assert!(job(cx));
+    assert!(!shows("export-question", cx));
+}
+
+fn press(id: &'static str, cx: &mut VisualTestContext) {
+    assert!(shows(id, cx), "no {id}");
+    let at = cx.debug_bounds(id).unwrap().center();
+    cx.simulate_click(at, gpui_kit::Modifiers::default());
+    cx.run_until_parked();
 }
