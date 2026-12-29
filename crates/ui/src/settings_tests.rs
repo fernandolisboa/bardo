@@ -1,8 +1,11 @@
 //! What each tab of Settings holds, and its typed numbers (#878), on a
 //! real Bardo with nothing saved.
 
+use std::sync::Arc;
+
 use bardo_app::bardo_domain::{
-    ExcerptLimit, Network, Provider, SidebarMode, TourId, UiStyle, VideoFormat,
+    ApiKey, ExcerptLimit, Network, ProfileId, ProjectDraft, ProjectId, Provider, SecretStore,
+    SecretStoreError, SidebarMode, TourId, UiStyle, VideoFormat,
 };
 use bardo_app::{Bardo, Destination, SettingsHit, SettingsTab, Text};
 use gpui_kit::component::Root;
@@ -21,7 +24,17 @@ fn screen(
     Entity<Bardo>,
     &mut VisualTestContext,
 ) {
-    let bardo = headless::bardo();
+    screen_over(headless::bardo(), cx)
+}
+
+fn screen_over(
+    bardo: Bardo,
+    cx: &mut TestAppContext,
+) -> (
+    Entity<SettingsScreen>,
+    Entity<Bardo>,
+    &mut VisualTestContext,
+) {
     cx.update(|cx| {
         gpui_kit::init(cx);
         appearance::init(UiStyle::Bancada, appearance::Choices::of(&bardo), cx);
@@ -362,6 +375,107 @@ fn a_narrow_window_shows_the_list_a_tour_points_at(cx: &mut TestAppContext) {
     });
     cx.run_until_parked();
     assert_eq!(place_open(&screen, cx), Some(SettingsTab::Keys));
+}
+
+/// A credential store that gives nothing back.
+struct Locked;
+
+impl SecretStore for Locked {
+    fn get(&self, _: ProfileId, _: Provider) -> Result<Option<ApiKey>, SecretStoreError> {
+        Err(SecretStoreError("locked".into()))
+    }
+
+    fn set(&self, _: ProfileId, _: Provider, _: &ApiKey) -> Result<(), SecretStoreError> {
+        Err(SecretStoreError("locked".into()))
+    }
+
+    fn delete(&self, _: ProfileId, _: Provider) -> Result<(), SecretStoreError> {
+        Err(SecretStoreError("locked".into()))
+    }
+
+    fn project_key(
+        &self,
+        _: ProfileId,
+        _: ProjectId,
+        _: Provider,
+    ) -> Result<Option<ApiKey>, SecretStoreError> {
+        Err(SecretStoreError("locked".into()))
+    }
+
+    fn set_project_key(
+        &self,
+        _: ProfileId,
+        _: ProjectId,
+        _: Provider,
+        _: &ApiKey,
+    ) -> Result<(), SecretStoreError> {
+        Err(SecretStoreError("locked".into()))
+    }
+
+    fn delete_project_key(
+        &self,
+        _: ProfileId,
+        _: ProjectId,
+        _: Provider,
+    ) -> Result<(), SecretStoreError> {
+        Err(SecretStoreError("locked".into()))
+    }
+}
+
+/// The mark beside the provider's name cut the error (#970).
+#[gpui_kit::test]
+fn a_key_that_cannot_be_read_says_so_under_its_field(cx: &mut TestAppContext) {
+    let mut repositories = headless::repositories();
+    repositories.secrets = Arc::new(Locked);
+    let bardo = headless::over(repositories);
+    let provider = Provider::ElevenLabs;
+    let state = |bardo: &Bardo| {
+        let mut keys = bardo.provider_keys().into_iter();
+        keys.find(|key| key.provider == provider).unwrap().state
+    };
+    assert_eq!(state(&bardo), bardo_app::KeyState::Unreadable);
+    let (screen, _, cx) = screen_over(bardo, cx);
+    window(640., cx);
+    screen.update_in(cx, |screen, window, cx| {
+        screen.show_tab(SettingsTab::Keys, cx);
+        screen.open_key_row(provider, true, window, cx);
+    });
+    cx.run_until_parked();
+    let error = cx.debug_bounds("field-error").expect("the error");
+    assert!(error.right() <= kit::fixed(640.), "{error:?}");
+    // The row's own mark is the only one.
+    assert!(cx.debug_bounds("key-row-whole").is_none());
+}
+
+/// A project's key has its budget under it: the error stands between.
+#[gpui_kit::test]
+fn a_projects_key_that_cannot_be_read_says_so_over_its_budget(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let provider = Provider::Claude;
+    let project = {
+        let mut bardo = headless::over(headless::repositories_in(folder.path()));
+        let draft = ProjectDraft {
+            name: "Deep sea".into(),
+            ..ProjectDraft::default()
+        };
+        let project = bardo.create_project(draft).unwrap().id;
+        let key = "stand-in-key-0123456789";
+        bardo.save_project_key(project, provider, key).unwrap();
+        bardo.set_project_budget(project, provider, "8").unwrap();
+        project
+    };
+    let bardo = headless::over(headless::repositories_in(folder.path()));
+    let mut keys = bardo.project_keys(project).into_iter();
+    let status = keys.find(|key| key.key.provider == provider).unwrap();
+    assert_eq!(status.key.state, bardo_app::KeyState::Unreadable);
+    let (screen, _, cx) = screen_over(bardo, cx);
+    window(1260., cx);
+    screen.update(cx, |screen, cx| screen.show_tab(SettingsTab::Project, cx));
+    cx.run_until_parked();
+    let error = cx.debug_bounds("field-error").expect("the error");
+    let budget = format!("project-budget-{}", provider.code());
+    let budget = cx.debug_bounds(budget.leak()).expect("the budget");
+    assert!(error.bottom() <= budget.top(), "{error:?} {budget:?}");
 }
 
 #[gpui_kit::test]

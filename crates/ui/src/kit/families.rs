@@ -911,14 +911,15 @@ pub fn choice_row(
 
 /// An action as its icon alone (a plus when it has none), its label in
 /// the tooltip and to screen readers: what a header draws where the
-/// title needs the room. An action that says why it cannot run keeps its
-/// whole form, since its tooltip is the reason.
+/// title needs the room. One that cannot run gives up its words like any
+/// other (#970): its tooltip says its name, then why. A price stays with
+/// its button, so an action that has one keeps its whole form.
 pub fn action_icon(action: &Action, cx: &App) -> AnyElement {
-    if action.disabled.is_some() || action.price.is_some() {
+    if action.price.is_some() {
         return self::action(action, cx).into_any_element();
     }
     let asked = match action.asked {
-        Asked::Lead(_) if action.held => Asked::Rank(Rank::Secondary),
+        Asked::Lead(_) if action.disabled.is_some() || action.held => Asked::Rank(Rank::Secondary),
         asked => asked,
     };
     let on_click = action.on_click.clone();
@@ -928,8 +929,15 @@ pub fn action_icon(action: &Action, cx: &App) -> AnyElement {
         action.label.clone(),
         asked,
     )
-    .disabled(action.held)
+    .loading(action.loading)
+    .disabled(action.disabled.is_some() || action.held)
     .on_click(move |event, window, cx| on_click(event, window, cx));
+    let id = action.id.clone();
+    let button = button.with_button(|button| button.debug_selector(move || id.to_string()));
+    let button = match &action.disabled {
+        Some(why) => button.saying(format!("{} · {why}", action.label)),
+        None => button,
+    };
     match action.anchor {
         Some(anchor) => super::anchor(anchor, button).into_any_element(),
         None => button.into_any_element(),

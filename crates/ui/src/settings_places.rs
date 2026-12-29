@@ -392,17 +392,18 @@ impl SettingsScreen {
         }
         let place = tr(bardo, self.tab.label());
         let mut header = Header::new(place.clone());
-        header.trail = if layout::place_beside(cx) {
+        if layout::place_beside(cx) {
             // A group named as its place is said once.
             let group = Some(tr(bardo, self.tab.group().label())).filter(|group| *group != place);
-            std::iter::once(settings)
+            header.trail = std::iter::once(settings)
                 .chain(group)
                 .map(IntoElement::into_any_element)
-                .collect()
+                .collect();
         } else {
-            vec![
-                kit::line_start(
-                    kit::button_with_icon(
+            // An arrow alone, as in a video: the title has the room (#970).
+            header.back = Some(
+                kit::icon_line_start(
+                    kit::icon_button(
                         "settings-back",
                         IconName::ChevronLeft,
                         settings,
@@ -413,8 +414,8 @@ impl SettingsScreen {
                     ),
                 )
                 .into_any_element(),
-            ]
-        };
+            );
+        }
         header
     }
 

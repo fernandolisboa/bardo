@@ -17,7 +17,7 @@ A lista mostra cada canal com o nicho e o país. A tela abre no canal que você 
 
 Um canal novo pede primeiro o nome e, depois, o nicho, o idioma, o país e o narrador. Só o nome é obrigatório. Visual e temas, vídeos, produção, edição e gráficos ficam fechados embaixo, cada grupo com os valores iniciais em uma linha: clique no nome de um grupo, ou na linha embaixo dele, para abri-lo e mudar o que quiser, agora ou depois.
 
-**Criar canal** (ou **Salvar alterações**), no pé do formulário, acende quando há algo para salvar. Enquanto está apagado, a linha ao lado diz por quê: nada mudou, ou o canal ainda não tem nome. Um canal pertence a um [projeto](your-projects.md); **Mover para outro projeto…**, no menu **⋯** ao lado do título do formulário, passa o canal para outro ([O projeto dele](#project)).
+**Criar canal** (ou **Salvar alterações**), no pé do formulário, acende quando há algo para salvar. Enquanto está apagado, a linha ao lado diz por quê (numa janela estreita, a dica do botão): nada mudou, ou o canal ainda não tem nome. Um canal pertence a um [projeto](your-projects.md); **Mover para outro projeto…**, no menu **⋯** ao lado do título do formulário, passa o canal para outro ([O projeto dele](#project)).
 
 <a id="niche"></a>
 ## Nicho e temas

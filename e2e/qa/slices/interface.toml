@@ -534,6 +534,28 @@ ticket = 533
 evidence = ["screen"]
 
 [[line]]
+id = "Q970"
+title = "The title in a narrow window"
+built = true
+issues = [970]
+
+[[check]]
+id = "Q970.01"
+text = "A video that cannot run ahead (its narration is a performance capture you imported), at 640, 700 and 800 wide, in high contrast dark and in the three interface styles: **Run ahead…** is its icon alone, off, and its tooltip says its name and why; the title keeps at least 160 px in Bancada and 267 in Palco. At 1280 the button has its words again."
+place = "Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q970.02"
+text = "At 640 wide, in Palco and in Portuguese: each place of **Settings** opened from the list has its whole name after an arrow, and the arrow, clicked or reached with Tab and Enter, goes back to the list. The name over the form of a narrator, a product and a character is whole, on two lines if it must, and the bar under it is one line; the tooltip of **Save** says there is nothing to save."
+place = "Settings, Narrators, Products, World"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[line]]
 id = "Q875"
 title = "The price sits with its button"
 issues = [875]

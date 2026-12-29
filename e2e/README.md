@@ -113,7 +113,7 @@ asked for, or whose most common colour is not one of its theme's grounds; a
 navigation wider than its interface style gives it, in a base theme (an
 entry's name that no longer fits); a header or a stage strip taller than
 one line of its interface style; a header whose title is cut
-to less than 160 px (or what its interface style allows in a narrow window); a video's scenes that start more than
+to less than 160 px (in proportion for a style of larger titles); a video's scenes that start more than
 180 px from the top of a 1000 px wide window, plus the attention line where the
 video has notices, or an attention line taller than 40 px (46 at the spacious density); two
 places that look the same in one interface style, theme, language and size

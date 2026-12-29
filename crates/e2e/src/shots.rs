@@ -109,8 +109,8 @@ const ATTENTION_AT_MOST: u32 = 40;
 /// The same at the spacious density, whose buttons reach 44 px.
 const ATTENTION_AT_MOST_SPACIOUS: u32 = 46;
 /// The shortest a header's title may be cut to
-/// (`bardo_app::TITLE_AT_LEAST`), where a shot does not say (a style may
-/// let it be cut shorter in a narrow window).
+/// (`bardo_app::TITLE_AT_LEAST`), where a shot does not say (it is more
+/// in a style of larger titles).
 const TITLE_AT_LEAST: u32 = 160;
 
 impl Shot {
@@ -552,10 +552,11 @@ mod tests {
         assert_eq!(seen.crowded_header(), None);
         seen.header_title = Some((40, 62));
         assert_eq!(seen.crowded_header(), Some(40));
-        // A style that lets a narrow window cut it shorter says so.
-        seen.header_title = Some((96, 312));
-        seen.title_at_least = 72;
+        // The least is more px where a style's titles are larger.
+        seen.header_title = Some((200, 312));
         assert_eq!(seen.crowded_header(), None);
+        seen.title_at_least = 267;
+        assert_eq!(seen.crowded_header(), Some(200));
         // The editor has no header to crowd.
         seen.header_title = None;
         assert_eq!(seen.crowded_header(), None);
