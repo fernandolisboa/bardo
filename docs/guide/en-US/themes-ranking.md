@@ -45,7 +45,7 @@ When the Themes section holds a name the style keeps out (a newer reference vide
 <a id="own-idea"></a>
 ## Write my own idea
 
-**Write my own idea** ([show me](bardo:show/themes#own-idea)) adds an idea you type, a title with an optional angle and an optional first line, to the niche's ideas, for a video of the format picked above. When the project has more than one channel, it asks which channel the idea is for; an idea for another channel takes that channel's format. The idea starts unranked: **Rank again** ranks it like any other, and you approve, edit or discard it the same way ([Approve, edit or discard](#review)). For a quick try with no channel at all, start a [loose video](projects.md#loose-videos) instead.
+**Write my own idea** ([show me](bardo:show/themes#own-idea)) adds an idea you type, a title with an optional angle and an optional first line, to the niche's ideas, for a video of the format picked above. When the project has more than one channel, it asks which channel the idea is for; an idea for another channel takes that channel's format. The idea starts unranked: **Rank again** ranks it like any other (an idea you approve first needs no ranking), and you approve, edit or discard it the same way ([Approve, edit or discard](#review)). For a quick try with no channel at all, start a [loose video](projects.md#loose-videos) instead.
 
 <a id="ranking"></a>
 ## Priority and confidence
@@ -70,7 +70,7 @@ Ideas made in an earlier version have no first line and no format, and keep the 
 <a id="review"></a>
 ## Approve, edit or discard
 
-- **Approve** starts a video project from the idea, under the channel. The idea stays in the list, marked approved. Its first line goes to the [script](script.md#write) as the way to open.
+- **Approve** starts a video project from the idea, under the channel, and a line over the list says so: **Open video** there takes you to it. The idea stays in the list, marked approved, with its own **Open video**. Its first line goes to the [script](script.md#write) as the way to open.
 - **Approve and run ahead…** starts the same video and opens it with the [run ahead form](run-ahead.md#start) over it, to choose how far Bardo takes it by itself. Nothing runs until you press **Start** there. Closing the form keeps the video. To pick [who appears](scenes.md#who-appears) in it first, use **Approve**, pick under **Video started**, and then **Run ahead…** on the video. After this button, stop at Narration, pick on Scenes and run ahead again.
 - **Edit** changes the title, the angle or the first line. An edited idea loses its ranking, since the reasons were about the old text; use **Rank again**.
 - **Discard** takes the idea out of the list. The list counts how many were discarded.
@@ -83,9 +83,9 @@ Nothing is approved for you: an idea becomes a video only when you approve it.
 An approved idea whose video you [deleted](projects.md#archive) stays approved, marked **Its video was deleted**, with **Start a video**: it starts a new video project from the idea, as approving did.
 
 <a id="projects"></a>
-## Projects started here
+## Videos started here
 
-The **Projects** list under the controls shows the projects started from the channel's ideas. Open them on [Videos](bardo:go/videos) to write the script, then narration, scenes and the rest ([Your first video](first-video.md#project)).
+The **Videos** list under the controls shows the videos started from the channel's ideas, newest first. Press one, or go to it with Tab and press Enter, to open it on [Videos](bardo:go/videos): write the script, then narration, scenes and the rest ([Your first video](first-video.md#project)).
 
 <a id="next"></a>
 ## Next step

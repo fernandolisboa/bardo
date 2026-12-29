@@ -159,7 +159,8 @@ impl WhoAppearsPanel {
             .collect()
     }
 
-    fn dirty(&self, cx: &App) -> bool {
+    /// Whether an instruction is typed and not saved.
+    pub fn dirty(&self, cx: &App) -> bool {
         self.picked
             .iter()
             .any(|picked| picked.instruction.read(cx).value().trim() != picked.saved)
@@ -182,6 +183,17 @@ impl WhoAppearsPanel {
         cx.notify();
     }
 
+    /// Saves the instructions typed and not saved. Says whether nothing is
+    /// left to save; the panel says why when something is.
+    pub fn save_typed(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if !self.dirty(cx) {
+            return true;
+        }
+        let picks = self.picks(cx);
+        self.set(picks, window, cx);
+        !matches!(self.notice, Some(Notice::Error(_)))
+    }
+
     fn add(&mut self, character: WorldItemId, window: &mut Window, cx: &mut Context<Self>) {
         let mut picks = self.picks(cx);
         picks.push(WorldPick {
@@ -189,6 +201,23 @@ impl WhoAppearsPanel {
             instruction: String::new(),
         });
         self.set(picks, window, cx);
+    }
+
+    /// Picks `item` and types its instruction, not saved.
+    #[cfg(test)]
+    pub(crate) fn pick_and_type_for_tests(
+        &mut self,
+        item: WorldItemId,
+        instruction: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.add(item, window, cx);
+        let field = self.picked[0].instruction.clone();
+        field.update(cx, |field, cx| {
+            field.set_value(instruction.to_owned(), window, cx)
+        });
+        cx.notify();
     }
 
     fn remove(&mut self, character: WorldItemId, window: &mut Window, cx: &mut Context<Self>) {
