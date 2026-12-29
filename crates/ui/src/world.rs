@@ -58,8 +58,14 @@ const APPEARANCE_ERRORS: &[WorldItemFieldError] = &[
 ];
 const NOTES_ERRORS: &[WorldItemFieldError] = &[WorldItemFieldError::NotesTooLong];
 
-/// The side of a picture's thumbnail.
-const THUMBNAIL: f32 = 132.;
+/// The width and the height a reference picture shows in, in the shape it is
+/// drawn in: large enough to know a face (#971).
+fn picture_frame(kind: WorldKind) -> (f32, f32) {
+    match kind {
+        WorldKind::Place => (284., 160.),
+        WorldKind::Character | WorldKind::Object => (160., 240.),
+    }
+}
 
 /// How often a drawing in progress is checked.
 const POLL_EVERY: Duration = Duration::from_millis(250);
@@ -143,7 +149,6 @@ struct KindTexts {
     empty: Text,
     empty_why: Text,
     new_title: Text,
-    edit_title: Text,
     form_hint: Text,
     name_placeholder: Text,
     appearance: Text,
@@ -162,7 +167,6 @@ fn kind_texts(kind: WorldKind) -> KindTexts {
             empty: Text::WorldEmpty,
             empty_why: Text::WorldEmptyWhy,
             new_title: Text::CharacterNewTitle,
-            edit_title: Text::CharacterEditTitle,
             form_hint: Text::CharacterFormHint,
             name_placeholder: Text::CharacterNamePlaceholder,
             appearance: Text::CharacterAppearance,
@@ -178,7 +182,6 @@ fn kind_texts(kind: WorldKind) -> KindTexts {
             empty: Text::WorldEmptyPlaces,
             empty_why: Text::WorldEmptyPlacesWhy,
             new_title: Text::PlaceNewTitle,
-            edit_title: Text::PlaceEditTitle,
             form_hint: Text::PlaceFormHint,
             name_placeholder: Text::PlaceNamePlaceholder,
             appearance: Text::PlaceAppearance,
@@ -194,7 +197,6 @@ fn kind_texts(kind: WorldKind) -> KindTexts {
             empty: Text::WorldEmptyObjects,
             empty_why: Text::WorldEmptyObjectsWhy,
             new_title: Text::ObjectNewTitle,
-            edit_title: Text::ObjectEditTitle,
             form_hint: Text::ObjectFormHint,
             name_placeholder: Text::ObjectNamePlaceholder,
             appearance: Text::CharacterAppearance,
@@ -920,6 +922,10 @@ impl WorldScreen {
         };
         let saved = match result {
             Ok(saved) => {
+                if self.editing.is_none() {
+                    // Its pictures, the next step, open over the form.
+                    self.form_scroll.set_offset(Default::default());
+                }
                 self.editing = Some(saved.id);
                 self.reload_list(cx);
                 self.field_errors.clear();
@@ -1329,13 +1335,17 @@ impl WorldScreen {
                 )
                 .into_any_element()
         };
+        let (width, height) = picture_frame(self.kind);
         v_flex()
-            .w(kit::fixed(THUMBNAIL + 24.))
+            .w(kit::fixed(width))
+            .max_w_full()
             .gap_1()
             .child(
                 div()
+                    .debug_selector(move || format!("world-picture-{ix}"))
                     .flex_none()
-                    .size(kit::fixed(THUMBNAIL))
+                    .w_full()
+                    .aspect_ratio(width / height)
                     .rounded_md()
                     .overflow_hidden()
                     .border_1()
@@ -1742,6 +1752,20 @@ impl WorldScreen {
         }
     }
 
+    /// How many videos a saved item appears in: *Ties* names them.
+    fn uses_line(bardo: &Bardo, card: &WorldItemCard) -> SharedString {
+        let videos = card.uses.len();
+        if videos == 0 {
+            return tr(bardo, Text::CharacterUsesNone);
+        }
+        let text = Text::counted(
+            videos,
+            Text::CharacterUsesCountOne,
+            Text::CharacterUsesCount,
+        );
+        bardo.text_with(text, &[("n", &videos.to_string())]).into()
+    }
+
     /// The item's form in groups and the bar that keeps *Save* in sight;
     /// `None` on World with no open project, where the list already says
     /// to open one (#464).
@@ -1766,13 +1790,22 @@ impl WorldScreen {
             let error = self.field_errors.iter().find(|e| fields.contains(e))?;
             Some(tr(bardo, Text::WorldItemFieldError(*error)))
         };
-        let (title, action) = match self.editing {
-            Some(_) => (texts.edit_title, Text::CharacterSave),
-            None => (texts.new_title, texts.create),
+        let action = match self.editing {
+            Some(_) => Text::CharacterSave,
+            None => texts.create,
         };
-        let heading = FormHeading::new(tr(bardo, title))
-            .note(tr(bardo, texts.form_hint))
-            .more(Some(more), Some(TourAnchor::Control(Control::WorldActions)));
+        let card = self.editing_card();
+        let heading = FormHeading::of_record(
+            self.editing
+                .map(|_| card.map_or("", |card| card.character.name())),
+            &self.name.read(cx).value(),
+            tr(bardo, texts.new_title),
+        )
+        .note(match card {
+            Some(card) => Self::uses_line(bardo, card),
+            None => tr(bardo, texts.form_hint),
+        })
+        .more(Some(more), Some(TourAnchor::Control(Control::WorldActions)));
         let notice = self.notice.as_ref().map(|notice| {
             let (tone, text): (Tone, SharedString) = match notice {
                 Notice::Saved => (Tone::Success, tr(bardo, Text::CharacterSaved)),
@@ -1823,7 +1856,10 @@ impl WorldScreen {
                 .field(
                     FormField::new(
                         tr(bardo, texts.appearance),
-                        kit::text_area(&self.appearance),
+                        div()
+                            .w_full()
+                            .debug_selector(|| "world-appearance".into())
+                            .child(kit::text_area(&self.appearance)),
                     )
                     .error(error_for(APPEARANCE_ERRORS))
                     .hint(guide::hint(
@@ -1865,35 +1901,32 @@ impl WorldScreen {
                 )),
             );
         }
-        if let Some(card) = self.editing_card() {
-            if card.character.kind == WorldKind::Character {
-                let text: SharedString = match self.belongings.is_empty() {
-                    true => tr(bardo, Text::CharacterBelongingsNone),
-                    false => self.belongings.join(", ").into(),
-                };
-                ties = ties.field(FormField::new(
-                    tr(bardo, Text::CharacterBelongings),
-                    kit::field_note(text, cx),
-                ));
-            }
-            let text: SharedString = if card.uses.is_empty() {
-                tr(bardo, Text::CharacterUsesNone)
-            } else {
-                card.uses
-                    .iter()
-                    .map(|used| match used.archived {
-                        true => {
-                            bardo.text_with(Text::CharacterUseArchived, &[("title", &used.title)])
-                        }
-                        false => used.title.clone(),
-                    })
-                    .collect::<Vec<_>>()
-                    .join(", ")
-                    .into()
+        if let Some(card) = card
+            && card.character.kind == WorldKind::Character
+        {
+            let text: SharedString = match self.belongings.is_empty() {
+                true => tr(bardo, Text::CharacterBelongingsNone),
+                false => self.belongings.join(", ").into(),
             };
             ties = ties.field(FormField::new(
-                tr(bardo, Text::CharacterUses),
+                tr(bardo, Text::CharacterBelongings),
                 kit::field_note(text, cx),
+            ));
+        }
+        if let Some(card) = card
+            && !card.uses.is_empty()
+        {
+            let titles: Vec<String> = card
+                .uses
+                .iter()
+                .map(|used| match used.archived {
+                    true => bardo.text_with(Text::CharacterUseArchived, &[("title", &used.title)]),
+                    false => used.title.clone(),
+                })
+                .collect();
+            ties = ties.field(FormField::new(
+                tr(bardo, Text::CharacterUses),
+                kit::field_note(titles.join(", "), cx),
             ));
         }
         if !ties.fields.is_empty() {
@@ -1933,30 +1966,23 @@ impl Render for WorldScreen {
         let collection = self.collection(cx);
         let form = self.form(window, cx);
         let scroll = Some(&self.form_scroll);
-        // After the groups: the sharing panel while none of its forms is
-        // open (an open one shows at the top), then the pictures.
+        // A saved item opens on its pictures (#971); a new one, which has
+        // none yet, on its name. After the groups: the poses, then the
+        // sharing panel while none of its forms is open (an open one shows
+        // at the top).
+        let mut leads: Vec<AnyElement> = Vec::new();
         let mut body: Vec<AnyElement> = Vec::new();
         if form.is_some() {
-            let sharing = self.sharing.read(cx);
-            if sharing.has_card() && !sharing.form_open() {
-                body.push(
-                    kit::anchor_in(
-                        TourAnchor::Control(Control::LibrarySharing),
-                        self.sharing.clone(),
-                        scroll,
-                    )
-                    .into_any_element(),
-                );
+            let pictures = kit::anchor_in(
+                TourAnchor::Control(Control::WorldPictures),
+                self.render_pictures(cx),
+                scroll,
+            )
+            .into_any_element();
+            match self.editing {
+                Some(_) => leads.push(pictures),
+                None => body.push(pictures),
             }
-            let pictures = self.render_pictures(cx);
-            body.push(
-                kit::anchor_in(
-                    TourAnchor::Control(Control::WorldPictures),
-                    pictures,
-                    scroll,
-                )
-                .into_any_element(),
-            );
             if self.shows_poses() {
                 let unsaved = self.dirty(cx);
                 self.poses
@@ -1965,6 +1991,17 @@ impl Render for WorldScreen {
                     kit::anchor_in(
                         TourAnchor::Control(Control::WorldPoseSheet),
                         self.poses.clone(),
+                        scroll,
+                    )
+                    .into_any_element(),
+                );
+            }
+            let sharing = self.sharing.read(cx);
+            if sharing.has_card() && !sharing.form_open() {
+                body.push(
+                    kit::anchor_in(
+                        TourAnchor::Control(Control::LibrarySharing),
+                        self.sharing.clone(),
                         scroll,
                     )
                     .into_any_element(),
@@ -2052,7 +2089,9 @@ impl Render for WorldScreen {
             // What it is, then its pictures and its poses.
             Some((form, bar)) => {
                 let pictures = form.groups.len();
-                Inspector::of_form(form, body, Some(bar)).second_from(pictures)
+                Inspector::of_form(form, body, Some(bar))
+                    .leading_with(leads)
+                    .second_from(pictures)
             }
             None => Inspector::new(Vec::new()),
         };

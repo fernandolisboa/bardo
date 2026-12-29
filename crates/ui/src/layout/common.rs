@@ -1748,7 +1748,8 @@ fn inspector_body(inspector: Inspector, room: RecordRoom, fit: Fit, cx: &App) ->
         pinned,
         heading,
         sections,
-        form,
+        mut form,
+        mut leads,
         fill: _,
         second,
         wide,
@@ -1762,6 +1763,11 @@ fn inspector_body(inspector: Inspector, room: RecordRoom, fit: Fit, cx: &App) ->
         .map(|section| kit::inspector_section(section, scroll, cx));
     let whole = v_flex().w_full().gap_4().children(heading).children(title);
     let columns = |width| bardo_app::form_columns(width);
+    if !matches!((room, second), (RecordRoom::Columns(_), Some(_)))
+        && let Some(form) = form.as_mut()
+    {
+        form.notices.append(&mut leads);
+    }
     match (room, second) {
         (RecordRoom::Columns(width), Some(second)) => {
             let columns = columns(width);
@@ -1790,7 +1796,7 @@ fn inspector_body(inspector: Inspector, room: RecordRoom, fit: Fit, cx: &App) ->
                         .gap(kit::scaled(RECORD_GAP))
                         .child(column(groups, 0, notices).debug_selector(|| "record-first".into()))
                         .child(
-                            column(others, from, Vec::new())
+                            column(others, from, leads)
                                 .children(body)
                                 .children(sections)
                                 .children(footer)

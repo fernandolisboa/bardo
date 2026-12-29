@@ -201,7 +201,6 @@ new = "Novo canal"
 
 [channel]
 new_title = "Novo canal"
-edit_title = "Editar canal"
 name = "Nome"
 name_placeholder = "ex.: Arquivos do Espaço"
 niche = "Nicho"
@@ -1947,7 +1946,6 @@ import_dialog = "Importar narrador"
 
 [persona]
 new_title = "Novo narrador"
-edit_title = "Editar narrador"
 name = "Nome"
 name_placeholder = "ex.: Narrador Documental Calmo"
 voice = "Voz"
@@ -5792,7 +5790,6 @@ show_archived = "Mostrar arquivados ({n})"
 
 [product]
 new_title = "Novo produto"
-edit_title = "Editar produto"
 brief_hint = "O que você conta ao Bardo sobre o produto. Os anúncios feitos com ele dizem só o que você confirmar."
 name = "Nome"
 name_placeholder = "ex.: Caderno recarregável"
@@ -7409,7 +7406,6 @@ owner_global = "Biblioteca global"
 belongings_none = "Nenhum objeto pertence a este personagem ainda. Escolha o dono em um objeto."
 belongings = "Pertences"
 new_title = "Novo personagem"
-edit_title = "Editar personagem"
 form_hint = "O que todo vídeo que escolhe este personagem mantém igual."
 name = "Nome"
 name_placeholder = "ex.: Tia Rosa"
@@ -7444,6 +7440,8 @@ drops_hint_one = "As imagens de referência em {looks} são descartadas, assim c
 drops_none = "nenhum visual"
 drops_confirm = "Salvar e descartar"
 uses = "Usado por"
+uses_count = "Em {n} vídeos."
+uses_count_one = "Em {n} vídeo."
 uses_none = "Nenhum vídeo o escolheu ou mostra ainda."
 use_archived = "{title} (arquivado)"
 copy_suffix = "cópia"
@@ -7718,7 +7716,6 @@ appearance_placeholder = "Disposição, luz, materiais e os detalhes que o torna
 appearance = "Descrição"
 name_placeholder = "ex.: A padaria da esquina"
 form_hint = "O que todo vídeo que escolhe este lugar mantém igual."
-edit_title = "Editar lugar"
 new_title = "Novo lugar"
 
 [object]
@@ -7732,7 +7729,6 @@ appearance_hint = "Toda imagem de referência é desenhada a partir deste texto,
 appearance_placeholder = "Forma, tamanho, cores e materiais: o que fica igual em toda cena."
 name_placeholder = "ex.: O relógio de bolso do vovô"
 form_hint = "O que todo vídeo que escolhe este objeto mantém igual."
-edit_title = "Editar objeto"
 new_title = "Novo objeto"
 
 [scenes.place_world]

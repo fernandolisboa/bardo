@@ -1393,6 +1393,10 @@ pub struct Inspector {
     /// *more* menu, then its groups of fields, in the columns the style
     /// gives them.
     pub form: Option<Form>,
+    /// What tells the item apart (a character's portrait, #971): over the
+    /// form's groups where they stand in one column, at the top of the
+    /// second one where there are two. Only with a form.
+    pub leads: Vec<AnyElement>,
     /// What takes the room left under all of the above and scrolls on its
     /// own (#706): a transcript too long to draw whole. Only beside a list.
     pub fill: Option<AnyElement>,
@@ -1506,6 +1510,7 @@ impl Inspector {
             heading: None,
             sections: Vec::new(),
             form: None,
+            leads: Vec::new(),
             fill: None,
             second: None,
             wide: Vec::new(),
@@ -1536,6 +1541,12 @@ impl Inspector {
             pinned,
             ..Self::new(body)
         }
+    }
+
+    /// Puts `parts` before the form's groups ([`Inspector::leads`]).
+    pub fn leading_with(mut self, parts: Vec<AnyElement>) -> Self {
+        self.leads = parts;
+        self
     }
 
     /// An inspector of sections under a heading.

@@ -24,7 +24,7 @@ O nome é único por tipo: um lugar e um objeto podem se chamar *Da Rosa*.
 <a id="characters"></a>
 ## Seus personagens
 
-A lista guarda os itens da aba aberta, do projeto aberto (ou da biblioteca global, na aba dela). **Novo personagem**, **Novo lugar** ou **Novo objeto** abre um formulário vazio; escolher um item o abre para edição. Os arquivados ficam escondidos até você marcar **Mostrar arquivados**, no menu **⋯** do cabeçalho. O nome de um item é único entre os itens do mesmo tipo e do mesmo dono, arquivados incluídos, sem diferenciar maiúsculas: um projeto e a biblioteca global podem ter, cada um, uma Rosa.
+A lista guarda os itens da aba aberta, do projeto aberto (ou da biblioteca global, na aba dela). **Novo personagem**, **Novo lugar** ou **Novo objeto** abre um formulário vazio; escolher um item o abre para edição, com o nome dele no título e quantos vídeos o usam logo abaixo, e as [imagens de referência](#pictures) primeiro. Os arquivados ficam escondidos até você marcar **Mostrar arquivados**, no menu **⋯** do cabeçalho. O nome de um item é único entre os itens do mesmo tipo e do mesmo dono, arquivados incluídos, sem diferenciar maiúsculas: um projeto e a biblioteca global podem ter, cada um, uma Rosa.
 
 <a id="appearance"></a>
 ## Aparência e notas
@@ -45,7 +45,7 @@ Em [Quem aparece](scenes.md#who-appears), escolher um personagem oferece primeir
 <a id="pictures"></a>
 ## Imagens de referência
 
-Uma imagem de referência é o retrato do personagem, ou a imagem do lugar ou do objeto, em um **visual**: um estilo do catálogo (foto, desenho animado, mangá e assim por diante), **as notas de um canal**, identificadas pelo canal e pelo texto das notas de estética dele, ou o [visual aprendido](styles.md#learned-look) de um estilo aprendido, identificado pelo texto da linha de renderização dele. Cada imagem tem seu próprio registro de como foi feita (provedor, modelo, prompt, quando, e se um vídeo a desenhou, você a desenhou aqui, a salvou do elenco de um vídeo ou a importou), e fica na pasta `World` do projeto, ou em `Global\World` dentro da pasta base para a biblioteca global.
+Uma imagem de referência é o retrato do personagem, ou a imagem do lugar ou do objeto, em um **visual**: um estilo do catálogo (foto, desenho animado, mangá e assim por diante), **as notas de um canal**, identificadas pelo canal e pelo texto das notas de estética dele, ou o [visual aprendido](styles.md#learned-look) de um estilo aprendido, identificado pelo texto da linha de renderização dele. Cada imagem tem seu próprio registro de como foi feita (provedor, modelo, prompt, quando, e se um vídeo a desenhou, você a desenhou aqui, a salvou do elenco de um vídeo ou a importou), e fica na pasta `World` do projeto, ou em `Global\World` dentro da pasta base para a biblioteca global. Elas vêm primeiro num item salvo, acima do nome e da aparência, ou ao lado deles numa janela larga o bastante para duas colunas.
 
 - **Antes da primeira cena que precisa dela**: um vídeo que mostra o personagem em um visual sem imagem desenha uma antes dessa cena, como faz com qualquer [pessoa que volta](scenes.md#cast), paga nesse vídeo. A imagem então fica guardada no mundo.
 - **Sob demanda**: escolha um visual e clique em **Desenhar imagem**, que diz o preço. A nova imagem aguarda revisão: **Manter** faz dela a que os vídeos nesse visual usam, no lugar da anterior, e **Descartar** a joga fora. Ela é paga no projeto do personagem; a de um personagem global, em nenhum projeto.
@@ -63,7 +63,7 @@ Todo vídeo seguinte no mesmo visual recebe a imagem mantida de graça: a estima
 <a id="poses"></a>
 ## Folha de poses
 
-Um personagem também pode ter uma **folha de poses**: a mesma pessoa desenhada em algumas poses com fundo transparente, algumas de boca aberta. Ela é feita para as [cenas compostas](scenes.md#composed), para um personagem seu aparecer nelas com o mesmo rosto de uma cena para outra. O design **Personagem** [a mostra](scenes.md#composed-character), trocando de pose nas palavras que você escolhe, de graça, e o plano de cenas [pode propô-la](scenes.md#composed-proposed) quando há duas poses em uso e o personagem está em **Quem aparece**. Há uma folha por visual, escolhido em **Visual**, abaixo das imagens de referência de um personagem salvo.
+Um personagem também pode ter uma **folha de poses**: a mesma pessoa desenhada em algumas poses com fundo transparente, algumas de boca aberta. Ela é feita para as [cenas compostas](scenes.md#composed), para um personagem seu aparecer nelas com o mesmo rosto de uma cena para outra. O design **Personagem** [a mostra](scenes.md#composed-character), trocando de pose nas palavras que você escolhe, de graça, e o plano de cenas [pode propô-la](scenes.md#composed-proposed) quando há duas poses em uso e o personagem está em **Quem aparece**. Há uma folha por visual, escolhido em **Visual**, abaixo do formulário de um personagem salvo, ou abaixo das imagens de referência dele numa janela larga o bastante para duas colunas.
 
 Uma folha é desenhada em três passos. Cada botão mostra o preço antes, e cada imagem espera por você: **Manter** a coloca em uso, **Descartar** a joga fora.
 

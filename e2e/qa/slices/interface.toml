@@ -556,6 +556,28 @@ ticket = 533
 evidence = ["screen"]
 
 [[line]]
+id = "Q971"
+title = "A record under its name and its picture"
+built = true
+issues = [971]
+
+[[check]]
+id = "Q971.01"
+text = "In **World**, a saved character with a kept portrait: the title over the form is its name and follows the name as it is typed; at 1260 x 780 the portrait is whole in sight before the fields, at 1920 it is beside them, and at 640 nothing passes the column. **Sharing** is the last part. **New character** says so until it is created; then its reference pictures come first. In the three interface styles, in Paper, Graphite and high contrast dark, in both languages."
+place = "World"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q971.02"
+text = "A narrator with a look and a product with a photo show it beside their name, with where the narrator is used and with the product's kind and owner; at 640 the picture goes under the name, and the **⋯** menu stays at the end of the name's line. A channel is headed by its name. The same on the tabs of the **Global library**. In the three interface styles and in both languages."
+place = "Narrators, Products, Channels, Global library"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[line]]
 id = "Q875"
 title = "The price sits with its button"
 issues = [875]

@@ -24,7 +24,7 @@ A name is unique per kind: a place and an object may both be called *Rosa's*.
 <a id="characters"></a>
 ## Your characters
 
-The list holds the items of the open tab, of the open project (or of the global library, on its tab). **New character**, **New place** or **New object** opens an empty form; picking an item opens it for editing. Archived items are hidden until you tick **Show archived**, in the **⋯** menu of the header. An item's name is unique among the items of the same kind and the same owner, archived ones included, ignoring case: a project and the global library may each have a Rosa.
+The list holds the items of the open tab, of the open project (or of the global library, on its tab). **New character**, **New place** or **New object** opens an empty form; picking an item opens it for editing, under its own name and the number of videos that use it, with its [reference pictures](#pictures) first. Archived items are hidden until you tick **Show archived**, in the **⋯** menu of the header. An item's name is unique among the items of the same kind and the same owner, archived ones included, ignoring case: a project and the global library may each have a Rosa.
 
 <a id="appearance"></a>
 ## Appearance and notes
@@ -45,7 +45,7 @@ On [Who appears](scenes.md#who-appears), picking a character offers its belongin
 <a id="pictures"></a>
 ## Reference pictures
 
-A reference picture is the character's portrait, or the place's or object's picture, in one **look**: a style of the catalog (photo, cartoon, manga and so on), **a channel's notes**, kept by the channel and the text of its aesthetic notes, or a learned style's [learned look](styles.md#learned-look), kept by its render line's text. Each picture has its own record of how it was made (provider, model, prompt, when, and whether a video drew it, you drew it here, you saved it from a video's cast or you imported it), and lives in the project's `World` folder, or in `Global\World` under the base folder for the global library.
+A reference picture is the character's portrait, or the place's or object's picture, in one **look**: a style of the catalog (photo, cartoon, manga and so on), **a channel's notes**, kept by the channel and the text of its aesthetic notes, or a learned style's [learned look](styles.md#learned-look), kept by its render line's text. Each picture has its own record of how it was made (provider, model, prompt, when, and whether a video drew it, you drew it here, you saved it from a video's cast or you imported it), and lives in the project's `World` folder, or in `Global\World` under the base folder for the global library. They come first in a saved item, over its name and appearance, or beside them in a window wide enough for two columns.
 
 - **Before the first scene that needs it**: a video that shows the character in a look with no picture draws one before that scene, as it does for any [person who comes back](scenes.md#cast), paid under that video. The picture is then kept in the world.
 - **On demand**: pick a look and press **Draw picture**, which says its price. The new picture waits for review: **Keep** makes it the one videos in that look use, replacing the earlier one, and **Discard** throws it away. It is paid under the character's project; a global character's under no project.
@@ -63,7 +63,7 @@ Every later video in the same look gets the kept picture for free: the estimate 
 <a id="poses"></a>
 ## Pose sheet
 
-A character can also have a **pose sheet**: the same person drawn as a few poses on a see-through ground, some of them with the mouth open. It is made for [composed scenes](scenes.md#composed), so a character of yours can stand in them with one face from scene to scene. The **Character** design [shows it](scenes.md#composed-character), changing pose on the words you pick, for free, and the scene plan [can propose it](scenes.md#composed-proposed) once two poses are in use and the character is in **Who appears**. There is one sheet per look, chosen in **Look**, below the reference pictures of a saved character.
+A character can also have a **pose sheet**: the same person drawn as a few poses on a see-through ground, some of them with the mouth open. It is made for [composed scenes](scenes.md#composed), so a character of yours can stand in them with one face from scene to scene. The **Character** design [shows it](scenes.md#composed-character), changing pose on the words you pick, for free, and the scene plan [can propose it](scenes.md#composed-proposed) once two poses are in use and the character is in **Who appears**. There is one sheet per look, chosen in **Look**, below the form of a saved character, or below its reference pictures in a window wide enough for two columns.
 
 A sheet is drawn in three steps. Each button shows its price first, and each picture waits for you: **Keep** puts it in use, **Discard** throws it away.
 
