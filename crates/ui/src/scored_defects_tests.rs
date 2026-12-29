@@ -94,7 +94,7 @@ struct Said(&'static str, usize);
 
 impl Render for Said {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        let said = div().relative().w(kit::fixed(120.)).min_w_0();
+        let said = div().relative().w(kit::fixed(180.)).min_w_0();
         // The window stretches what it shows; the box is as high as its text.
         div().child(
             match self.1 {
