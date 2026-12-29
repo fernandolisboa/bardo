@@ -201,7 +201,6 @@ new = "New channel"
 
 [channel]
 new_title = "New channel"
-edit_title = "Edit channel"
 name = "Name"
 name_placeholder = "e.g. Space Archives"
 niche = "Niche"
@@ -1989,7 +1988,6 @@ import_dialog = "Import narrator"
 
 [persona]
 new_title = "New narrator"
-edit_title = "Edit narrator"
 name = "Name"
 name_placeholder = "e.g. Calm Documentary Narrator"
 voice = "Voice"
@@ -5860,7 +5858,6 @@ show_archived = "Show archived ({n})"
 
 [product]
 new_title = "New product"
-edit_title = "Edit product"
 brief_hint = "What you tell Bardo about the product. Ads made from it say only what you confirm."
 name = "Name"
 name_placeholder = "e.g. Refillable notebook"
@@ -7477,7 +7474,6 @@ owner_global = "Global library"
 belongings_none = "No object belongs to this character yet. Choose its owner on an object."
 belongings = "Belongings"
 new_title = "New character"
-edit_title = "Edit character"
 form_hint = "What every video that picks this character keeps the same."
 name = "Name"
 name_placeholder = "e.g. Aunt Rosa"
@@ -7512,11 +7508,15 @@ drops_hint_one = "The reference pictures in {looks} go, and so do its pictures i
 drops_none = "no look"
 drops_confirm = "Save and drop them"
 uses = "Used by"
+uses_count = "In {n} videos."
+uses_count_one = "In {n} video."
 uses_none = "No video picked or shows it yet."
 use_archived = "{title} (archived)"
 copy_suffix = "copy"
 
 [world.pictures]
+show_all = "Show all ({n})"
+show_fewer = "Show fewer"
 title = "Reference pictures"
 hint = "One reference picture per look, drawn before the first scene that needs it or here on demand. Every video in that look reuses it, with no new paid call."
 save_first = "Create it first to draw its pictures."
@@ -7717,9 +7717,9 @@ hint = "Keeps this person, with the portrait, as a character other videos can pi
 from_world = "From the world"
 
 [character.error]
-name_required = "Give the character a name."
+name_required = "Give it a name."
 name_too_long = "Use at most 60 characters."
-appearance_required = "Describe how the character looks."
+appearance_required = "Describe how it looks."
 appearance_too_long = "Use at most 1,500 characters."
 notes_too_long = "Use at most 1,000 characters."
 
@@ -7786,7 +7786,6 @@ appearance_placeholder = "Layout, light, materials and the details that make it 
 appearance = "Description"
 name_placeholder = "e.g. The corner bakery"
 form_hint = "What every video that picks this place keeps the same."
-edit_title = "Edit place"
 new_title = "New place"
 
 [object]
@@ -7800,7 +7799,6 @@ appearance_hint = "Every reference picture is drawn from this text, and scenes t
 appearance_placeholder = "Shape, size, colors and materials: what stays the same in every scene."
 name_placeholder = "e.g. Grandpa's pocket watch"
 form_hint = "What every video that picks this object keeps the same."
-edit_title = "Edit object"
 new_title = "New object"
 
 [scenes.place_world]

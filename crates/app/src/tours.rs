@@ -1471,9 +1471,9 @@ pub const PERSONAS: Tour = {
     }
 };
 
-/// World: the Characters, Places and Objects tabs, the list, one item's
-/// appearance and notes, keeping the world tidy, its reference pictures
-/// and a character's pose sheet, in the order the form shows them.
+/// World: the Characters, Places and Objects tabs, the list, then one item:
+/// keeping the world tidy, its reference pictures, its appearance and notes,
+/// a character's pose sheet and sharing, in the order the form shows them.
 pub const WORLD: Tour = {
     const AT: Destination = Destination::World;
     const PAGE: &str = "world";
@@ -1485,21 +1485,21 @@ pub const WORLD: Tour = {
         steps: &[
             on(AT, "kinds", control(Control::WorldKinds)).learn(PAGE, "kinds"),
             on(AT, "characters", TourAnchor::Collection).learn(PAGE, "characters"),
-            on(AT, "character", control(Control::WorldCharacter))
-                .missing(FORM)
-                .learn(PAGE, "appearance"),
             on(AT, "actions", control(Control::WorldActions))
                 .missing(FORM)
                 .learn(PAGE, "archive"),
-            on(AT, "sharing", control(Control::LibrarySharing))
-                .missing(FORM)
-                .learn(PAGE, "sharing"),
             on(AT, "pictures", control(Control::WorldPictures))
                 .missing(FORM)
                 .learn(PAGE, "pictures"),
+            on(AT, "character", control(Control::WorldCharacter))
+                .missing(FORM)
+                .learn(PAGE, "appearance"),
             on(AT, "poses", control(Control::WorldPoseSheet))
                 .missing(FORM)
                 .learn(PAGE, "poses"),
+            on(AT, "sharing", control(Control::LibrarySharing))
+                .missing(FORM)
+                .learn(PAGE, "sharing"),
         ],
     }
 };
