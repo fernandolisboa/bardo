@@ -249,6 +249,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   edições no prompt de música. Se o roteiro for trocado nesse meio-tempo, a
   página avisa e mostra os dois. Escrever o prompt de música de novo e
   **Gerar música** esperam você salvar ou descartar as edições dele.
+- **Ctrl+Z traz de volta as edições do roteiro que você descartou** (#955):
+  **Descartar alterações** as apagava de vez. O teclado fica no texto logo
+  depois, então desfazer funciona na hora, até você abrir outro vídeo.
+- **A pergunta de custo não sobra mais depois que o roteiro muda** (#955):
+  com uma nota em **O que deve mudar**, editar o roteiro deixava o botão
+  de continuar na tela, e ele não fazia nada. Agora a pergunta fecha quando
+  você edita, e a linha embaixo da nota pede para salvar antes. Numa janela
+  estreita ela também aparece na tela quando abre, em vez de ficar escondida
+  acima do roteiro.
+- **A página acompanha o cursor** (#955): com uma nova versão esperando
+  acima do roteiro, o que você digitava no fim ficava abaixo da borda da
+  janela.
 - **Um Short e um vídeo longo são escritos de jeitos diferentes** (#852):
   o roteiro de um Short abre já dentro da história, tem uma ideia só, uma
   virada, e para na frase que fecha. O de um vídeo longo faz uma promessa,
@@ -442,6 +454,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   alto contraste, um campo que não aceita digitação ficou mais fácil de
   ler, e numa janela estreita as abas da etapa Roteiro não são mais
   cortadas.
+- **O formulário de uma cena composta guarda o que você não salvou**
+  (#957): o que você digitava e escolhia nele se perdia quando você via
+  outra cena ou outro vídeo, ou fechava o Bardo. Agora ele está lá quando
+  você volta, marcado como **Não salvo**, mesmo que ainda não esteja
+  certo. Escolha outro tipo para a cena e o formulário espera por
+  **Composta**; planeje as cenas de novo e um aviso guarda os textos dele,
+  para copiar ou descartar. E mais: na Publicação, a linha de uma rede com
+  edições diz **Não salvo**, e *Escrever todos de novo* as conta;
+  **Adiantar** diz de quais etapas não vai ler as edições; uma linha da
+  câmera em edição mantém o nome; e uma edição em Clipes não segura mais
+  as edições de imagem do chat, nem uma em Cenas as de clipe.
 - **O Bardo pode dar sozinho os próximos passos de um vídeo** (#506):
   **Adiantar…**, no cabeçalho do vídeo, passa pelo dossiê e pelo roteiro
   enquanto você faz outra coisa. Você escolhe a última etapa, se ele
@@ -1301,6 +1324,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Render e Publicação
 
+- **Assista ao vídeo no Render, na Publicação e na página de um corte**
+  (#905): o Render toca o vídeo como está agora para a rede escolhida, no
+  formato dela e com as legendas e os créditos, sem renderizar nada; quando
+  o arquivo dessa rede está pronto e em dia, toca o arquivo, e o título diz
+  qual dos dois é. A Publicação toca o arquivo que vai ser publicado, junto
+  dos textos do post. Um corte toca ao lado dos ajustes dele e muda com
+  eles. **Abrir a edição** abre o editor no mesmo ponto.
 - **A contagem do Render é o que você marcou** (#874), seja o que for que
   segure a renderização. A linha diz o que ela espera ("4 de 5 escolhidas ·
   esperando 2 cenas") e traz o botão que resolve: **Compor agora (2)**

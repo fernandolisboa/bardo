@@ -245,6 +245,36 @@ route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
 
+[[line]]
+id = "Q955"
+title = "Script edits discarded, asked about and typed out of sight"
+built = true
+issues = [955]
+
+[[check]]
+id = "Q955.01"
+text = "Words typed in a saved script, then **Discard changes** and, with no click in the text, Ctrl+Z: the words are back, marked **Not saved**; Ctrl+Y takes them out again. The same with edits from before Bardo was closed. With a new script accepted over the edits, Ctrl+Z after **Discard changes** also brings back the notice that the script was replaced. After another video was opened, Ctrl+Z brings nothing back."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q955.02"
+text = "A video past its spending cap, a note under **What should change** and **Regenerate**: with the question about the cap open, a letter typed in the script closes it, and the line under the note says to save first. With no note, the question stays while the script is edited, and **Continue anyway** starts the job. At 640 wide, with **Regenerate** pressed below the checks, the question comes into view, in the three interface styles."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q955.03"
+text = "A new version waiting above a script of several screens, in the three interface styles, at 1260 by 780 and 640 by 780: words typed at the end of the current script are in sight at each letter, and so is the caret as the arrow keys and Page Up and Page Down move it. After the page is scrolled away with the wheel, and the text inside its own sheet too, the first letter typed brings the caret back into sight."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
 [[capture]]
 account = "anthropic"
 what = "The music prompt of a ten-minute video, from its narration's sentences and times"

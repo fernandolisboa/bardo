@@ -504,15 +504,12 @@ impl ProjectsScreen {
 
     /// How many networks' texts hold the user's words, saved or being
     /// typed, that writing `of` again would replace.
-    fn edits_replaced(&self, view: &ExportView, of: Rewrite, cx: &App) -> usize {
-        let typing = (self.metadata_dirty(cx))
-            .then(|| self.shown_network(view).map(|target| target.network))
-            .flatten();
+    pub(super) fn edits_replaced(&self, view: &ExportView, of: Rewrite, cx: &App) -> usize {
         view.targets
             .iter()
             .filter(|target| of == Rewrite::All || of == Rewrite::One(target.network))
             .filter(|target| {
-                typing == Some(target.network)
+                self.post_texts_unsaved(target.network, cx)
                     || target.metadata.as_ref().is_some_and(|m| m.is_edited())
             })
             .count()
@@ -1218,13 +1215,19 @@ impl ProjectsScreen {
                 .iter()
                 .any(|item| item.thing.kind == UnseenKind::PostText(network))
                 .then(|| tr(bardo, Text::UnseenLabel));
+            // Edits not saved come first: the row's text is the saved one.
+            if self.network_unsaved(network, cx) {
+                tile.time = Some(tr(bardo, Text::ScriptUnsaved));
+                tile.time_warns = true;
+                tile.attention = true;
+            }
             // The text is what is unseen, not the export the last line says.
             tile.unseen_by_title = true;
             tile.marks = include
                 .map(IntoElement::into_any_element)
                 .into_iter()
                 .collect();
-            tile.attention = target.last.is_some() && !target.last_current;
+            tile.attention |= target.last.is_some() && !target.last_current;
             tile.failed = matches!(
                 target.block(),
                 Some(ExportBlock::Problems | ExportBlock::Credits)
@@ -1743,11 +1746,24 @@ impl ProjectsScreen {
         body.push(
             kit::anchor_in(
                 TourAnchor::Control(Control::PublishMetadata),
-                v_flex().gap_4().children(metadata),
+                v_flex().w_full().gap_4().children(metadata),
                 scroll,
             )
             .into_any_element(),
         );
+        // The post's texts beside the file they go with.
+        let video = target.render.as_ref().and_then(|render| {
+            let outdated = (!target.render_current).then(|| {
+                let says = tr(self.bardo.read(cx), Text::RenderLastOutdated);
+                kit::chip(Tone::Warning, says, cx).into_any_element()
+            });
+            self.stage_video(render.preset.aspect, outdated, cx)
+        });
+        let mut body = vec![super::stage_video::beside(
+            video,
+            super::stage_video::TYPED,
+            body,
+        )];
         body.extend(self.render_post_review(network, cx));
 
         // A long video's YouTube post: its chapters and thumbnail.

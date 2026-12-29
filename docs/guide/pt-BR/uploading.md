@@ -23,6 +23,11 @@ Um vídeo longo cujo post do YouTube vai sem [miniatura](#thumbnail), por não t
 
 Uma rede precisa antes do arquivo da etapa [Render](render.md); até lá, a linha dela diz **Sem render**.
 
+<a id="video"></a>
+## O arquivo que vai sair
+
+Os textos do post ficam junto do arquivo renderizado que eles acompanham ([mostrar](bardo:show/videos/publish#publish-video)). Aperte play para ver e ouvir exatamente o que vai ser publicado, no formato da rede, antes de confirmar qualquer coisa. **Desatualizado** ao lado do título quer dizer que a edição mudou depois do render: o que toca continua sendo o arquivo que seria publicado. **Abrir a edição** abre o editor no mesmo ponto. Se o arquivo foi movido ou apagado, isso aparece no lugar do player: renderize a rede de novo.
+
 <a id="metadata"></a>
 ## Metadados e seus limites
 
@@ -38,7 +43,7 @@ Edite o post de cada rede no inspetor. O do YouTube traz [três títulos](#title
 | X | nenhum | 280 caracteres | como hashtags no post |
 | Kick | 100 caracteres | nenhuma | até 10 |
 
-O YouTube também não aceita < nem > no título nem na descrição. O rodapé da conta, os [créditos](#credits) quando vão no texto e as hashtags são adicionados do jeito que a rede os recebe, e a contagem os inclui; **Como será postado**, embaixo dos campos, mostra o resultado. **Salvar** guarda suas edições e **Reverter** volta ao que estava salvo. Edições que você deixa sem salvar [ficam com a rede delas](projects.md#unsaved); **Exportar** e o botão que confirma o envio esperam você salvar ou reverter. Os textos da miniatura e o nome de um capítulo fazem parte do post do YouTube, então edições deles também seguram os dois. Uma revisão de envio que está aberta mostra o post como você o salvou.
+O YouTube também não aceita < nem > no título nem na descrição. O rodapé da conta, os [créditos](#credits) quando vão no texto e as hashtags são adicionados do jeito que a rede os recebe, e a contagem os inclui; **Como será postado**, embaixo dos campos, mostra o resultado. **Salvar** guarda suas edições e **Reverter** volta ao que estava salvo. Edições que você deixa sem salvar [ficam com a rede delas](projects.md#unsaved); **Exportar** e o botão que confirma o envio esperam você salvar ou reverter. A linha de uma rede que tem edições assim diz **Não salvo**. Os textos da miniatura e o nome de um capítulo fazem parte do post do YouTube, então edições deles também seguram os dois. Uma revisão de envio que está aberta mostra o post como você o salvou.
 
 <a id="titles"></a>
 ## Três títulos para o YouTube

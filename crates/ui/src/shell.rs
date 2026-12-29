@@ -463,6 +463,7 @@ impl Shell {
                     };
                     editor.update(cx, |editor, cx| match event.at {
                         EditorAt::Cut => {}
+                        EditorAt::Moment(at) => editor.seek_into_view(at, cx),
                         EditorAt::Still(at) => editor.show_pacing(Some(at), cx),
                         EditorAt::Excerpts(excerpt) => editor.show_excerpts_at(excerpt, cx),
                         EditorAt::Map(asset) => editor.open_map_of(asset, window, cx),
@@ -2114,6 +2115,11 @@ impl Render for Shell {
         self.palette
             .update(cx, |palette, cx| palette.set_over_editor(over_editor, cx));
         self.settle_offers(cx);
+        // What a stage of a video plays is freed off the screen.
+        if self.editor.is_some() || self.screen != Destination::Videos {
+            self.projects
+                .update(cx, |projects, cx| projects.rest_stage_video(window, cx));
+        }
         // The screens draw after the shell, fitted to the window.
         layout::set_room(room, cx);
         // An inspector that lies over the collection (a narrow window) is

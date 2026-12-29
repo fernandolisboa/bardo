@@ -20,6 +20,8 @@ group: production
 - **Música e miniatura**: quando o vídeo não tem música e o Bardo vai passar por Render, **Compor a música**; quando um vídeo longo não tem miniatura salva e o Bardo vai até a Publicação, **Fazer a miniatura**. As duas vêm ligadas, a menos que você desligue. Quando uma não pode ser feita, por falta de chave, a escolha fica desligada e o formulário diz por quê. Veja [Música e miniatura](#extras).
 - **Dinheiro**: o **Teto do vídeo**, que vale para o vídeo inteiro e não só para esta vez, e que você pode mudar aqui, o que o vídeo já gastou e quanto custam os passos até a última etapa. Pesquisa e bíblia da história entram pelo máximo que podem custar. Quando já dá para saber onde o Bardo pararia, o formulário diz; você pode começar mesmo assim.
 
+Quando uma etapa tem texto que você digitou e [não salvou](projects.md#unsaved), uma linha no alto do formulário diz qual é: o Bardo segue o que está salvo. Você pode começar mesmo assim.
+
 Abaixo fica o que pode acontecer quando ninguém está olhando, e **Aceito estes riscos**. **Começar** só funciona com essa caixa marcada. O Bardo lembra as suas escolhas para o próximo vídeo do canal, nunca uma caixa de aceite. Com **Publicação** como última etapa, o formulário também pergunta [onde postar](#post).
 
 Um vídeo arquivado não pode ser adiantado, nem um narrado por uma [performance gravada](capture.md), nem um cuja pasta do projeto sumiu: o botão fica desligado, a dica dele diz qual é o caso, e uma linha sob as etapas também, com **Desarquivar** ou **Localizar…** quando isso resolve. Um vídeo postado, ou em que não resta nada para o Bardo fazer, não oferece o botão. Um [corte](highlight.md) pode ser adiantado até o render ou até a Publicação.

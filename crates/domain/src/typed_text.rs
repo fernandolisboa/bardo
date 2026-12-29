@@ -94,6 +94,8 @@ pub enum SceneText {
     Place(usize),
     /// One field of the scene's camera (#605).
     Camera(CameraField),
+    /// The whole form of a composed scene, written as one text (#957).
+    Composed,
 }
 
 /// The texts whose name says all of which one it is.
@@ -166,6 +168,7 @@ impl TypedText {
                     SceneText::Cast(member) => format!("cast:{member}"),
                     SceneText::Place(place) => format!("place:{place}"),
                     SceneText::Camera(field) => format!("camera:{}", code_of(&CAMERA, field)),
+                    SceneText::Composed => "composed".to_owned(),
                 };
                 format!("scene:{plan}:{scene}:{text}")
             }
@@ -200,6 +203,7 @@ impl TypedText {
                     ["cast", member] => SceneText::Cast(member.parse().ok()?),
                     ["place", place] => SceneText::Place(place.parse().ok()?),
                     ["camera", field] => SceneText::Camera(of_code(&CAMERA, field)?),
+                    ["composed"] => SceneText::Composed,
                     _ => return None,
                 },
             ),
@@ -231,6 +235,7 @@ mod tests {
                 SceneText::Motion,
                 SceneText::Cast(3),
                 SceneText::Place(0),
+                SceneText::Composed,
             ];
             let camera = CAMERA.map(|(field, _)| SceneText::Camera(field));
             all.extend(

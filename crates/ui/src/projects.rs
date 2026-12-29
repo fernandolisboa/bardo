@@ -18,9 +18,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    CaptureVoice, Channel, ChannelId, CommentaryExcerptId, Generation, HookModel, Job, JobId,
-    JobKind, JobState, MediaAssetId, Money, Narration, NarrationId, NarrationSource, Network,
-    NetworkAccountId, PersonaId, ProductId, ProductionMode, Provider, RenderSettingsDraft,
+    AspectRatio, CaptureVoice, Channel, ChannelId, CommentaryExcerptId, Generation, HookModel, Job,
+    JobId, JobKind, JobState, MediaAssetId, Money, Narration, NarrationId, NarrationSource,
+    Network, NetworkAccountId, PersonaId, ProductId, ProductionMode, Provider, RenderSettingsDraft,
     SceneFieldError, ScenePlanId, SceneText, ScriptFieldError, SourceVideoId, SpendCap,
     StyleChoice, TemplateKind, UnseenKind, VideoFormat, VideoLength, VideoMetadataDraft,
     VideoProject, VideoProjectId, lined_script,
@@ -56,8 +56,8 @@ use crate::icons::{self, Lucide};
 use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::parts::{
-    Action, EmptyState, Fact, Header, More, MoreItem, Notice, OnClick, PageRoom, ScreenParts,
-    Stages,
+    Action, EmptyState, Fact, Header, Inspector, More, MoreItem, Notice, OnClick, PageRoom,
+    ScreenParts, Stages,
 };
 use crate::product_cutout::CutoutPanel;
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
@@ -119,6 +119,7 @@ mod publish_tests;
 #[cfg(test)]
 mod settings_tests;
 mod stage_help;
+mod stage_video;
 #[cfg(test)]
 mod titles_tests;
 mod unsaved;
@@ -238,6 +239,8 @@ pub struct OpenEditor {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EditorAt {
     Cut,
+    /// The cut, with the playhead at this moment (#905).
+    Moment(Duration),
     /// The pacing check's list, with the playhead at the start of a still
     /// stretch (#475).
     Still(Duration),
@@ -424,6 +427,8 @@ pub struct ProjectsScreen {
     /// when it could not be.
     wave: Option<(NarrationId, Option<Rc<Wave>>)>,
     wave_making: Option<Task<()>>,
+    /// What Render, Publish and Highlight play (#905).
+    stage_player: stage_video::StagePlayer,
     /// The narration's words as they scroll, and the one spoken when they
     /// were last drawn.
     words_scroll: ScrollHandle,
@@ -1134,6 +1139,7 @@ impl ProjectsScreen {
             player: None,
             wave: None,
             wave_making: None,
+            stage_player: Default::default(),
             words_scroll: ScrollHandle::new(),
             word_shown: Cell::default(),
             was_playing: false,
@@ -2266,6 +2272,7 @@ impl ProjectsScreen {
 
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let video = self.project;
+        self.stage_player.read_again();
         self.run_ahead.update(cx, |panel, cx| panel.show(video, cx));
         self.enter_texts(video, cx);
         let Some(id) = self.project else {
@@ -2703,7 +2710,7 @@ impl ProjectsScreen {
                 None
             }
             Err(ScriptError::OverBudget(estimate)) => {
-                self.script_ask = Some(estimate);
+                self.ask_script_cost(estimate);
                 None
             }
             Err(error) => Some(error.message()),
@@ -2711,6 +2718,12 @@ impl ProjectsScreen {
         self.notice = None;
         self.load(window, cx);
         cx.notify();
+    }
+
+    /// Asks about the cost of writing the script, where it is seen.
+    fn ask_script_cost(&mut self, estimate: SpendEstimate) {
+        self.script_ask = Some(estimate);
+        self.page.to_ask.set(true);
     }
 
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -2727,6 +2740,7 @@ impl ProjectsScreen {
                 // typed on one line may take several (#903).
                 self.loaded = Some(script.text().as_str().to_owned());
                 self.edits_start_here();
+                self.page.forget_discarded();
                 self.line_script_again(window, cx);
             }
             Err(error) => {
@@ -2741,11 +2755,14 @@ impl ProjectsScreen {
     }
 
     fn revert(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.drop_script_edits();
+        self.drop_script_edits(cx);
         self.field_error = None;
         self.notice = None;
         self.load(window, cx);
         self.keep_unsaved(cx);
+        // The button is gone with the edits: the keyboard goes to the text,
+        // where undo brings them back.
+        self.editor.update(cx, |sheet, cx| sheet.focus(window, cx));
         cx.notify();
     }
 
@@ -2762,6 +2779,8 @@ impl ProjectsScreen {
         self.error = result.err().map(|error| error.message());
         self.notice = None;
         self.prompt_shown = None;
+        // It was about the cost of changing the script as it was.
+        self.script_ask = None;
         self.load(window, cx);
         cx.notify();
     }
@@ -2782,6 +2801,8 @@ impl ProjectsScreen {
             return;
         };
         let (id, name) = (project.id, project.title.clone());
+        // Its files go to the bin: nothing may be reading them.
+        self.stage_player.stop();
         let bardo = self.bardo.clone();
         let panel =
             cx.new(|cx| RemovalPanel::new(bardo, Removable::Video(id), mode, name, window, cx));
@@ -4864,6 +4885,7 @@ fn muted(cx: &App, text: SharedString) -> AnyElement {
 impl Render for ProjectsScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.advance_control(window, cx);
+        self.follow_stage_video(window, cx);
         let _writing = self.writing_shown();
         if self.channels.is_empty() && !self.loose {
             let bardo = self.bardo.read(cx);
@@ -4952,6 +4974,16 @@ impl Render for ProjectsScreen {
             Stage::Highlight => {
                 parts.content = self.highlight_page(cx);
                 parts.scroll = Some(self.page_scroll.clone());
+                // Beside its settings, in sight as they change it; with no
+                // room for that, over them.
+                if let Some(video) = self.stage_video(AspectRatio::Vertical, None, cx) {
+                    if layout::inspector_lies_over(cx) {
+                        let after_title = parts.content.len().min(1);
+                        parts.content.insert(after_title, video);
+                    } else {
+                        parts.inspector = Some(Inspector::new(vec![video]));
+                    }
+                }
             }
             Stage::Script => {
                 self.follow_script(cx);
@@ -5052,9 +5084,13 @@ impl Render for ProjectsScreen {
         if let Some(card) = self.loose_card(window, cx) {
             parts.notices.insert(0, card);
         }
-        let popup = self
-            .settings_popup(cx)
-            .or_else(|| self.run_ahead.update(cx, |panel, cx| panel.dialog(cx)));
+        let popup = self.settings_popup(cx).or_else(|| {
+            let unsaved = self.stages_to_save(cx);
+            self.run_ahead.update(cx, |panel, cx| {
+                panel.say_unsaved(unsaved);
+                panel.dialog(cx)
+            })
+        });
         let screen = layout::screen(parts, cx);
         match popup {
             Some(popup) => div()

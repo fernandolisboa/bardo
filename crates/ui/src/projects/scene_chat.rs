@@ -16,11 +16,11 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
     Applied, ChatOptionKind, ChatPlacement, ChatTarget, JobFailure, SceneChatMessageId,
-    ScenePlanId, VideoProjectId,
+    ScenePlanId, SceneText, VideoProjectId,
 };
 use bardo_app::{
     AppliedState, BudgetConsent, ChatAvailability, ChatLine, Control, SceneChatView, SceneError,
-    SpendEstimate, Text, TourAnchor,
+    SpendEstimate, Stage, Text, TourAnchor,
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::input::TextareaState;
@@ -34,6 +34,7 @@ use gpui_kit::{
 
 use super::ProjectsScreen;
 use super::scenes::{framed, picture_fit};
+use super::unsaved::scene_stage;
 use crate::appearance::look;
 use crate::guide;
 use crate::kit::{self, Tone};
@@ -406,7 +407,7 @@ impl ProjectsScreen {
                     .min_w_0()
                     .gap_2()
                     .children(narrow)
-                    .children(self.chat_body(index, editing, cx)),
+                    .children(self.chat_body(index, cx)),
             )
             .into_any_element(),
         )
@@ -487,17 +488,14 @@ impl ProjectsScreen {
                     .ok();
             });
         }
-        let editing = self
-            .editing_scene
-            .is_some_and(|(_, editing, _)| editing == index);
         match self.chat_shown(cx) {
             ChatPlacement::Beside => {}
-            ChatPlacement::Bottom => parts.dock = Some(self.chat_dock(index, editing, cx)),
+            ChatPlacement::Bottom => parts.dock = Some(self.chat_dock(index, cx)),
             // Never over the video's settings dialog: it would take
             // clicks the dialog holds back.
             ChatPlacement::Floating => {
                 if !self.bardo.read(cx).video_settings_open(self.project) {
-                    parts.overlay = Some(self.chat_float(index, editing, cx));
+                    parts.overlay = Some(self.chat_float(index, cx));
                 }
             }
         }
@@ -505,8 +503,8 @@ impl ProjectsScreen {
 
     /// The chat in a dock under the screen: its top edge resizes it; the
     /// scene's picture on its left, the chat beside it.
-    fn chat_dock(&self, index: usize, editing: bool, cx: &mut Context<Self>) -> AnyElement {
-        let body = self.chat_body(index, editing, cx);
+    fn chat_dock(&self, index: usize, cx: &mut Context<Self>) -> AnyElement {
+        let body = self.chat_body(index, cx);
         let bardo = self.bardo.read(cx);
         let tokens = &look(cx).tokens;
         let picture = self.chat_picture(index, cx);
@@ -618,8 +616,8 @@ impl ProjectsScreen {
 
     /// The chat in a box over the screen, beside the picked scene's
     /// picture until dragged by its bar; the window's edges keep it in.
-    fn chat_float(&self, index: usize, editing: bool, cx: &mut Context<Self>) -> AnyElement {
-        let body = self.chat_body(index, editing, cx);
+    fn chat_float(&self, index: usize, cx: &mut Context<Self>) -> AnyElement {
+        let body = self.chat_body(index, cx);
         let bardo = self.bardo.read(cx);
         let tokens = &look(cx).tokens;
         let at = self.scene_chat.float_at.unwrap_or_else(|| {
@@ -725,15 +723,38 @@ impl ProjectsScreen {
             .into_any_element()
     }
 
+    /// Why an option of the kind `kind` waits: the scene has a text not saved
+    /// that it would write over, or a form that would replace what it makes.
+    pub(super) fn chat_waits(
+        &self,
+        index: usize,
+        kind: ChatOptionKind,
+        cx: &App,
+    ) -> Option<SharedString> {
+        let clip = kind != ChatOptionKind::EditImage;
+        let image = !clip || kind == ChatOptionKind::EditImageThenClip;
+        self.waits_for(cx, |of, text| {
+            of == index
+                && (text == SceneText::Composed
+                    || match scene_stage(text) {
+                        Stage::Clips => clip,
+                        _ => image,
+                    })
+        })
+    }
+
     /// The chat itself: its header, the messages, what happened and the
     /// box to write in.
-    fn chat_body(&self, index: usize, editing: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    fn chat_body(&self, index: usize, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let placement_menu = self.placement_menu(index, cx);
         let target = self.scene_chat.target;
         // An option is not applied while the scenes are at work, the chat
-        // takes nothing (an out-of-date plan) or the prompt is being typed.
-        let blocked = editing
-            || self.scenes.as_ref().is_some_and(|view| view.is_busy())
+        // takes nothing (an out-of-date plan) or the text it would write
+        // over is being typed: one of the other stage holds nothing.
+        let typing = (self.editing_scene)
+            .filter(|(_, editing, _)| *editing == index)
+            .map(|(_, _, text)| scene_stage(text));
+        let blocked = self.scenes.as_ref().is_some_and(|view| view.is_busy())
             || self
                 .scene_chat
                 .view
@@ -744,7 +765,7 @@ impl ProjectsScreen {
                 .lines
                 .iter()
                 .enumerate()
-                .map(|(n, line)| self.render_chat_line(n, line, view, blocked, cx))
+                .map(|(n, line)| self.render_chat_line(n, line, view, (blocked, typing), cx))
                 .collect(),
             None => Vec::new(),
         };
@@ -977,7 +998,7 @@ impl ProjectsScreen {
         n: usize,
         line: &ChatLine,
         view: &SceneChatView,
-        blocked: bool,
+        (blocked, typing): (bool, Option<Stage>),
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
@@ -1031,6 +1052,13 @@ impl ProjectsScreen {
                                 }
                                 ChatOptionKind::ChangeGuide => Text::SceneChatOptionChangeGuide,
                             };
+                            let typed_over = typing.is_some_and(|stage| match choice.kind {
+                                ChatOptionKind::EditImage => stage == Stage::Scenes,
+                                ChatOptionKind::EditImageThenClip => true,
+                                ChatOptionKind::EditClip
+                                | ChatOptionKind::NewClip
+                                | ChatOptionKind::ChangeGuide => stage == Stage::Clips,
+                            });
                             // A guide checked by a model apart from the
                             // writer has a usual price and a most (#788).
                             let usual = view.option_usual(choice.kind);
@@ -1128,8 +1156,15 @@ impl ProjectsScreen {
                                             kit::Rank::Secondary,
                                             price,
                                         )
-                                        .disabled(!line.applies || blocked || estimate.is_none())
-                                        .held(self.held(cx))
+                                        .disabled(
+                                            !line.applies
+                                                || blocked
+                                                || typed_over
+                                                || estimate.is_none(),
+                                        )
+                                        .held(self.held(cx).or_else(|| {
+                                            self.chat_waits(view.scene, choice.kind, cx)
+                                        }))
                                         // One per option of every reply:
                                         // none leads the screen. The chip
                                         // says which is recommended.

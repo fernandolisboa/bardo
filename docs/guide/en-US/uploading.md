@@ -23,6 +23,11 @@ A long video whose YouTube post goes without a [thumbnail](#thumbnail), none sav
 
 A network needs its file from the [Render](render.md) stage first; until then its row says **Not rendered**.
 
+<a id="video"></a>
+## The file that goes out
+
+The post's texts stand with the rendered file they go with ([show me](bardo:show/videos/publish#publish-video)). Press play to watch and hear exactly what will be posted, in the network's shape, before you confirm anything. **Out of date** beside its title means the edit changed after it was rendered: what plays is still the file that would be posted. **Open the edit** opens the editor at the same moment. If the file was moved or deleted, it says so in the player's place: render the network again.
+
 <a id="metadata"></a>
 ## Metadata and its limits
 
@@ -38,7 +43,7 @@ Edit each network's post in the inspector. YouTube's brings [three titles](#titl
 | X | none | 280 characters | as hashtags in the post |
 | Kick | 100 characters | none | up to 10 |
 
-YouTube also takes no < or > in the title or description. The account's footer, the [credits](#credits) when they go in the text, and the hashtags are added as the network gets them, and the count includes them; **As posted**, under the fields, shows the result. **Save** keeps your edits and **Revert** goes back to what was saved. Edits you leave without saving [stay with their network](projects.md#unsaved); **Export** and the upload review's confirm button wait until you save or revert them. The thumbnail's texts and a chapter's name are part of YouTube's post, so edits of those wait too. An upload review that is open shows the post as you saved it.
+YouTube also takes no < or > in the title or description. The account's footer, the [credits](#credits) when they go in the text, and the hashtags are added as the network gets them, and the count includes them; **As posted**, under the fields, shows the result. **Save** keeps your edits and **Revert** goes back to what was saved. Edits you leave without saving [stay with their network](projects.md#unsaved); **Export** and the upload review's confirm button wait until you save or revert them. The row of a network that holds such edits says **Not saved**. The thumbnail's texts and a chapter's name are part of YouTube's post, so edits of those wait too. An upload review that is open shows the post as you saved it.
 
 <a id="titles"></a>
 ## Three titles for YouTube

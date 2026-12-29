@@ -44,6 +44,16 @@ Todas usam H.264 e miram −14 LUFS. O preset de uma conta (quadro, tamanho, cod
 
 Marque as redes que vão renderizar. As contas que ainda não têm arquivo, ou estão desatualizadas, já vêm marcadas, e um arquivo desatualizado também; os outros arquivos não, para o render ficar nas redes para as quais o canal existe. Um vídeo sem nenhuma conta, e ainda sem nada renderizado, começa com um arquivo marcado: a primeira rede no quadro do próprio corte. A linha acima da lista conta as marcadas, **4 de 5 escolhidas**, e o título do inspetor diz **Incluída** numa rede marcada. Clique numa rede para vê-la no inspetor: o preset, o codificador que este computador vai usar (na placa de vídeo quando dá), as verificações, os ajustes deste vídeo e o último arquivo.
 
+<a id="video"></a>
+## Assistir antes
+
+O inspetor toca o vídeo da rede escolhida ([mostrar](bardo:show/videos/render#render-video)): aperte play, clique na onda para ir a qualquer ponto, ou use o teclado na onda (Espaço toca, as setas andam 5 segundos). O título diz qual das duas coisas está tocando:
+
+- **O vídeo como está agora**: a edição como o arquivo desta rede a traria, no formato dela, com as legendas, os créditos e o cartão de créditos. Ele toca das cópias leves que o editor usa, então nada é renderizado e nada custa dinheiro. A imagem é menor e menos nítida que a do arquivo, e o loudness ainda é ajustado no render.
+- **O arquivo renderizado**: o próprio arquivo, depois de renderizado e enquanto está em dia.
+
+**Abrir a edição** abre o editor no mesmo ponto. Quando faltam as cópias leves, o Bardo as faz antes e diz quantas estão prontas; enquanto um render está rodando, elas esperam por ele. Se você cancelar essa tarefa, **Preparar o vídeo** a começa de novo. Um trecho cujo arquivo sumiu mostra o mesmo aviso de mídia offline do editor.
+
 <a id="settings"></a>
 ## Ajustes deste vídeo
 

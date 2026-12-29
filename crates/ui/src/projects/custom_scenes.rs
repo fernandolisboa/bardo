@@ -1558,7 +1558,10 @@ impl ProjectsScreen {
             )
             .price(self.writing_price(view.custom.estimate.as_ref(), cx))
             .anchor(TourAnchor::Control(Control::ScenesWriteCustom))
-            .disabled(self.writing_held(cx))
+            .disabled(
+                self.writing_held(cx)
+                    .or_else(|| self.waits_for_text(SceneAction::WriteCustom, cx)),
+            )
         });
         film.into_iter().chain(write).collect()
     }

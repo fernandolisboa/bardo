@@ -242,6 +242,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   music prompt. If the script is replaced meanwhile, the page says so and
   shows both. Writing the music prompt again and **Generate music** wait
   until its edits are saved or discarded.
+- **Ctrl+Z brings back script edits you discarded** (#955): **Discard
+  changes** dropped them for good. The keyboard is in the text right after
+  it, so undo works at once, until you open another video.
+- **The cost question no longer outlives the script it was about** (#955):
+  with a note in **What should change**, editing the script left
+  **Continue anyway** on screen, and pressing it did nothing. The question
+  now closes when you edit, and the line under the note says to save first.
+  In a narrow window it also comes into view when it opens, instead of
+  waiting out of sight above the script.
+- **The page follows the caret** (#955): with a new version waiting above
+  the script, what you typed at the end was below the window's edge.
 - **A Short and a long video are written differently** (#852): a Short's
   script opens inside the story, holds one idea, turns and stops on the
   line that lands. A long video's makes a promise, opens each question
@@ -428,6 +439,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   so does drawing or animating a scene whose prompt has edits. In high
   contrast a field that takes no typing is easier to read, and in a
   narrow window the Script stage's tabs are no longer cut.
+- **A composed scene's form keeps what you did not save** (#957): what
+  you typed and picked in it was lost when you looked at another scene or
+  video, or closed Bardo. It is now there when you come back, marked
+  **Not saved**, even when it does not read well yet. Pick another kind
+  for the scene and the form waits for **Composed**; plan the scenes again
+  and a notice keeps its texts, to copy or discard. Also: on Publish, the
+  row of a network with edits says **Not saved**, and *Write all again*
+  counts them; **Run ahead** names the stages whose edits it will not
+  read; a camera line you edit keeps its name; and an edit on Clips no
+  longer holds the chat's image edits, nor one on Scenes its clip edits.
 - **Bardo can take a video's next steps by itself** (#506): **Run
   ahead…**, in a video's header, goes through the dossier and the script
   while you do something else. You choose the last stage, whether to
@@ -1246,6 +1267,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Render and Publish
 
+- **Watch the video on Render, Publish and a highlight's page** (#905):
+  Render plays the video as it is now for the network picked, in its shape
+  and with its captions and credits, without rendering anything; once that
+  network's file is made and up to date, it plays the file, and the title
+  says which. Publish plays the file that will be posted, with the post's
+  texts. A highlight plays beside its settings and changes with them.
+  **Open the edit** opens the editor at the same moment.
 - **Render's count is what you ticked** (#874), whatever holds the render.
   The line says what it waits for ("4 of 5 chosen · waiting for 2 scenes")
   and has the button that settles it: **Compose now (2)** composes the

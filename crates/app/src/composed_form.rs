@@ -12,6 +12,8 @@ use bardo_domain::{
 };
 use serde_json::{Map, Value};
 
+pub use kept::KeptDraft;
+
 /// One item of a comparison, a ranked list or a timeline, as typed. Only
 /// the fields its design reads are used: a comparison's `label` and
 /// `value`, a list's `text`, a timeline's `when` and `text`. The others
@@ -242,6 +244,21 @@ impl ComposedDraft {
             item.value = shown(&item.value);
         }
         self.decimal = decimal;
+        self
+    }
+
+    /// The form as typed, whose numbers go from its decimal mark to
+    /// `decimal`.
+    pub fn typed_with(mut self, decimal: char) -> Self {
+        if self.decimal != decimal {
+            let from = self.decimal;
+            let shown = |value: &str| value.replace(from, &decimal.to_string());
+            self.value = shown(&self.value);
+            for item in &mut self.items {
+                item.value = shown(&item.value);
+            }
+            self.decimal = decimal;
+        }
         self
     }
 
@@ -537,6 +554,56 @@ impl ComposedDraft {
         }
         fields.push((DraftField::Footnote, limits::FOOTNOTE, false));
         fields
+    }
+
+    /// The text fields its design reads that hold something, with it.
+    pub fn filled(&self) -> Vec<(DraftField, &str)> {
+        (self.fields().into_iter())
+            .map(|(field, ..)| (field, self.text(field).trim()))
+            .filter(|(_, text)| !text.is_empty())
+            .collect()
+    }
+
+    /// The texts typed for designs other than the one picked, which
+    /// `other` does not hold: no composition keeps them.
+    pub fn filled_elsewhere(&self, other: &Self) -> Vec<(Design, DraftField, String)> {
+        let read = self.fields().into_iter().map(|(field, ..)| field);
+        let mut read: Vec<DraftField> = read.collect();
+        let mut texts = Vec::new();
+        for design in Design::ALL {
+            let draft = Self {
+                design,
+                ..self.clone()
+            };
+            for (field, text) in draft.filled() {
+                if !read.contains(&field) && text != other.text(field).trim() {
+                    texts.push((design, field, text.to_owned()));
+                    read.push(field);
+                }
+            }
+        }
+        texts
+    }
+
+    /// Whether the form holds more than `composition`, which it would be
+    /// kept as: another one, or what was typed or picked for another design.
+    pub fn holds_more_than(&self, composition: &Composition) -> bool {
+        self.to_composition().ok().as_ref() != Some(composition)
+            || !self.designs_elsewhere(composition).is_empty()
+    }
+
+    /// The designs, other than the one picked, that hold something typed or
+    /// picked which `composition` does not keep.
+    pub fn designs_elsewhere(&self, composition: &Composition) -> Vec<Design> {
+        let stored = Self::of(composition).with_decimal(self.decimal);
+        let filled = self.filled_elsewhere(&stored);
+        let character = self.design != Design::Character && self.character != stored.character;
+        (Design::ALL.into_iter())
+            .filter(|design| {
+                filled.iter().any(|(of, ..)| of == design)
+                    || (character && *design == Design::Character)
+            })
+            .collect()
     }
 
     /// The cue slots its design has, in the design's order: what the
@@ -910,5 +977,6 @@ fn cue(map: &mut Map<String, Value>, key: &str, cue: Option<&Cue>) {
     }
 }
 
+mod kept;
 #[cfg(test)]
 mod tests;

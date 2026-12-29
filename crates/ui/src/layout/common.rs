@@ -2514,10 +2514,10 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                 .gap_1()
                 .items_center()
                 .children(below.map(|says| kit::unseen_eye(says, cx)))
-                .children(
-                    tile.time
-                        .map(|time| div().text_caption().text_color(t.text2).child(time)),
-                )
+                .children(tile.time.map(|time| match tile.time_warns {
+                    true => kit::chip(kit::Tone::Warning, time, cx),
+                    false => div().text_caption().text_color(t.text2).child(time),
+                }))
         }));
     kit::row(tile.id, chosen, cx)
         .when(title_alone, |row| row.py(alone_pad(t)))

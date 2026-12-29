@@ -113,6 +113,9 @@ pub(super) struct ScriptPage {
     /// The breaks of the texts shown before, by the text: undo and redo
     /// bring a text back with the ones it had.
     past: VecDeque<(u64, Vec<usize>)>,
+    /// The texts whose edits were discarded, which undo brings back, each
+    /// with the saved script the edits were made on.
+    discarded: Vec<(u64, String)>,
     /// What a tour or a pointer lit last: its tab opens once.
     lit: Option<TourAnchor>,
     /// The notes that point at a sentence, and where each is in the text;
@@ -133,6 +136,26 @@ pub(super) struct ScriptPage {
     /// Set until the next frame scrolls the note, or the text, into view.
     to_note: Rc<Cell<bool>>,
     to_text: Rc<Cell<bool>>,
+    /// Set until the next frame scrolls the question about the cost of the
+    /// script into view: in a narrow window its button is far below it.
+    pub(super) to_ask: Rc<Cell<bool>>,
+    /// Set until the next frame has scrolled the page to the caret's line.
+    to_caret: Rc<Cell<Option<CaretMove>>>,
+    /// How many frames that has waited for the text to scroll in its sheet.
+    waited: Rc<Cell<u8>>,
+}
+
+/// How many frames the text may take to scroll to the caret in its sheet.
+const SHEET_FRAMES: u8 = 4;
+
+/// What the page goes to the line of the caret after.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CaretMove {
+    /// Something was typed there: the whole line comes into sight.
+    Typed,
+    /// It only moved. A line in sight in part stays where it is, or the
+    /// page would move under a press on it.
+    Moved,
 }
 
 impl ScriptPage {
@@ -142,8 +165,11 @@ impl ScriptPage {
         self.at = None;
         self.moved = false;
         self.past.clear();
+        self.discarded.clear();
         self.to_note.set(false);
         self.to_text.set(false);
+        self.to_ask.set(false);
+        self.to_caret.set(None);
     }
 
     /// The breaks of the page in `text`, which is the text shown or that
@@ -169,6 +195,31 @@ impl ScriptPage {
         self.past.push_back((hash(&text), breaks.clone()));
         self.shown = text;
         self.breaks = breaks;
+    }
+
+    /// Notes that the edits in `text`, made on the script `over`, are about
+    /// to be discarded.
+    pub(super) fn discards(&mut self, text: &str, over: String) {
+        let of = hash(text);
+        self.discarded.retain(|(past, _)| *past != of);
+        self.discarded.push((of, over));
+    }
+
+    /// The script the edits in `text` were made on, when it is a text that
+    /// was discarded.
+    fn discarded(&self, text: &str) -> Option<&String> {
+        if self.discarded.is_empty() {
+            return None;
+        }
+        let of = hash(text);
+        let found = self.discarded.iter().find(|(past, _)| *past == of);
+        found.map(|(_, over)| over)
+    }
+
+    /// The script was saved: edits brought back from here on are made on
+    /// that one.
+    pub(super) fn forget_discarded(&mut self) {
+        self.discarded.clear();
     }
 
     /// Where the sentence of note `key` is: `None` for a note that names
@@ -282,11 +333,19 @@ impl ProjectsScreen {
         text
     }
 
-    /// Fills the page with the stored script.
-    pub(super) fn show_script_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// Fills the page with the stored script; `undoable` when it takes the
+    /// place of edits the user may want back.
+    pub(super) fn show_script_text(
+        &mut self,
+        undoable: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let lined = self.note_stored();
-        self.editor
-            .update(cx, |sheet, cx| sheet.set_value(lined, window, cx));
+        self.editor.update(cx, |sheet, cx| match undoable {
+            true => sheet.replace_all(lined, window, cx),
+            false => sheet.set_value(lined, window, cx),
+        });
         // As the field holds it, so that only the user makes a difference.
         self.page.saved = self.typed_script(cx);
         self.page.at = None;
@@ -325,22 +384,29 @@ impl ProjectsScreen {
             sheet.set_scroll_offset(offset, cx);
         });
         self.page.drawn = None;
-        Self::reveal_caret(window, cx);
+        // Not a move of the user's: the page stays where they read it.
+        self.page.caret = self.editor.read(cx).cursor();
+        Self::reveal_caret(false, window, cx);
     }
 
     /// Brings the caret into sight once the text is laid out again: the
     /// library looks for it in the lines from before a change, and stops
-    /// short when that made the text longer.
-    fn reveal_caret(window: &mut Window, cx: &mut Context<Self>) {
+    /// short when that made the text longer. The page goes along when the
+    /// change was `typed`.
+    fn reveal_caret(typed: bool, window: &mut Window, cx: &mut Context<Self>) {
         // The first frame lays the text out.
-        cx.on_next_frame(window, |_, window, cx| {
-            cx.on_next_frame(window, |this, _, cx| {
+        cx.on_next_frame(window, move |_, window, cx| {
+            cx.on_next_frame(window, move |this, _, cx| {
                 this.editor.update(cx, |sheet, cx| {
                     let range = sheet.selected_range();
                     if range.is_empty() {
                         sheet.set_selected_range(range, cx);
                     }
                 });
+                if typed {
+                    this.page.to_caret.set(Some(CaretMove::Typed));
+                    cx.notify();
+                }
             });
         });
     }
@@ -365,17 +431,43 @@ impl ProjectsScreen {
         let (text, caret) = (sheet.value(), sheet.cursor());
         if text != self.page.shown {
             let breaks = self.page.breaks_in(&text);
+            let back = self.page.discarded(&text).cloned();
             // More than a letter: a paste, or an undo.
-            if text.len().abs_diff(self.page.shown.len()) > char::MAX.len_utf8() {
-                Self::reveal_caret(window, cx);
-            }
+            let much = text.len().abs_diff(self.page.shown.len()) > char::MAX.len_utf8();
             self.page.shows(text.clone(), breaks);
+            if much || back.is_some() {
+                Self::reveal_caret(true, window, cx);
+            }
+            self.page.to_caret.set(Some(CaretMove::Typed));
+            if !self.script_unsaved(cx) {
+                // As saved again, by undo or by hand.
+                if self.loaded.is_some() {
+                    self.edits_start_here();
+                }
+            } else {
+                if let Some(over) = back {
+                    self.edits_are_back(over);
+                }
+                // With a note the script is written again from the one
+                // saved, and waits for the edits: the question about its
+                // cost has no answer.
+                if self.script_ask.is_some() && !self.typed_script_note(cx).is_empty() {
+                    self.script_ask = None;
+                    cx.notify();
+                }
+            }
             self.unsaved.touched();
         }
         if caret == self.page.caret || !self.editor.focus_handle(cx).is_focused(window) {
             return;
         }
         self.page.caret = caret;
+        let sheet = self.editor.read(cx);
+        // Selecting all of it goes nowhere.
+        if sheet.selected_range() != (0..text.len()) && self.page.to_caret.get().is_none() {
+            self.page.to_caret.set(Some(CaretMove::Moved));
+            cx.notify();
+        }
         if self.page.read.as_ref() == Some(&text) {
             self.come_to_note(cx);
         } else {
@@ -713,20 +805,24 @@ impl ProjectsScreen {
             });
         let version_of = self.render_version_of(cx);
         let ask = self.script_ask.as_ref().map(|estimate| {
-            budget_question(
-                "script-budget",
-                self.bardo.read(cx),
-                estimate,
-                cx,
-                cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.generate(BudgetConsent::Confirmed, window, cx)
-                }),
-                cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.script_ask = None;
-                    cx.notify();
-                }),
-            )
-            .into_any_element()
+            div()
+                .debug_selector(|| "script-ask".into())
+                .relative()
+                .child(budget_question(
+                    "script-budget",
+                    self.bardo.read(cx),
+                    estimate,
+                    cx,
+                    cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.generate(BudgetConsent::Confirmed, window, cx)
+                    }),
+                    cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.script_ask = None;
+                        cx.notify();
+                    }),
+                ))
+                .child(kit::reveal_once(self.page.to_ask.clone(), Some(scroll)))
+                .into_any_element()
         });
         let over: Vec<AnyElement> = std::iter::empty()
             .chain(self.render_brief_changed(cx))
@@ -875,7 +971,76 @@ impl ProjectsScreen {
                 self.page.to_text.clone(),
                 Some(&self.page_scroll),
             ))
+            .child(self.reveal_caret_line())
             .into_any_element()
+    }
+
+    /// A layer that scrolls the page to the line of the caret after it
+    /// moved. The library scrolls the text inside its sheet only, and with
+    /// something over the sheet, such as a new version, part of the sheet
+    /// is below the window's edge.
+    fn reveal_caret_line(&self) -> impl IntoElement + use<> {
+        let (pending, sheet) = (self.page.to_caret.clone(), self.editor.clone());
+        let scroll = self.page_scroll.clone();
+        let waited = self.page.waited.clone();
+        gpui_kit::canvas(
+            |_, _, _| {},
+            // Painted after the text, whose lines are where they are now.
+            move |_, _, window, cx| {
+                let Some(after) = pending.take() else {
+                    return;
+                };
+                let shown = &sheet;
+                let sheet = shown.read(cx);
+                if !sheet.focus_handle(cx).is_focused(window) {
+                    return;
+                }
+                let caret = sheet.cursor();
+                // The library scrolls the text to the caret as it draws, and
+                // only the next frame has its line there. Until then it has
+                // no place, or one outside the sheet.
+                let room = sheet.input_bounds();
+                let slack = kit::fixed(1.);
+                let line = sheet.range_to_bounds(&(caret..caret)).filter(|line| {
+                    line.top() >= room.top() - slack && line.bottom() <= room.bottom() + slack
+                });
+                let Some(line) = line else {
+                    let frames = waited.get() + 1;
+                    if frames < SHEET_FRAMES {
+                        waited.set(frames);
+                        pending.set(Some(after));
+                        let again = frames > 1 && sheet.selected_range().is_empty();
+                        let sheet = shown.clone();
+                        window.defer(cx, move |window, cx| {
+                            // Its scroll stops short when the caret was out
+                            // of sight as the text changed.
+                            if again {
+                                sheet.update(cx, |sheet, cx| {
+                                    let at = sheet.selected_range();
+                                    sheet.set_selected_range(at, cx);
+                                });
+                            }
+                            window.refresh();
+                        });
+                    } else {
+                        waited.set(0);
+                    }
+                    return;
+                };
+                waited.set(0);
+                let view = scroll.bounds();
+                let hidden = match after {
+                    CaretMove::Typed => line.top() < view.top() || line.bottom() > view.bottom(),
+                    CaretMove::Moved => line.bottom() <= view.top() || line.top() >= view.bottom(),
+                };
+                if hidden && crate::tour::scroll_into_view(line, &scroll) {
+                    // A refresh asked for while a frame is drawn is dropped.
+                    window.on_next_frame(|window, _| window.refresh());
+                }
+            },
+        )
+        .absolute()
+        .size_0()
     }
 
     /// The note the user is at, in a few words.

@@ -1198,24 +1198,66 @@ impl Playing {
 /// Plays a control video with its sound, from the start, for its review:
 /// playing as soon as it is made. It also plays a take model's draft or
 /// final, with the control video's sound (the take's voice) in place of
-/// the provider's; and a source video (#706), from any moment of it.
+/// the provider's; a source video (#706), from any moment of it; and a cut
+/// or its rendered file on a video's stages (#905).
 pub struct ControlPlayer {
     media: Arc<dyn MediaEngine>,
     audio: Arc<dyn AudioOutput>,
     path: PathBuf,
-    /// Where the sound comes from, and how long the picture and the sound
-    /// are.
-    sound: PathBuf,
-    picture_duration: Duration,
-    sound_duration: Duration,
+    /// What is played: a file's picture and its sound, or a whole cut.
+    plan: RenderPlan,
     duration: Duration,
     size: FrameSize,
     playing: Option<Playing>,
+    /// The picture where it stands, on its way while nothing plays.
+    still: Option<FrameStream>,
     /// Where playing got to.
     position: Duration,
     /// Where playing starts, unless told otherwise.
     start: Duration,
     error: Option<Text>,
+}
+
+/// A file as a plan: its picture, whole, and the sound of `sound`.
+pub(crate) fn file_plan(
+    path: &Path,
+    picture_duration: Duration,
+    sound: PathBuf,
+    sound_duration: Duration,
+) -> RenderPlan {
+    RenderPlan {
+        video: vec![VideoClip {
+            source: ClipSource::Video(path.to_owned()),
+            start: Duration::ZERO,
+            duration: picture_duration,
+            framing: Framing::Fit,
+            transition: None,
+            motion: None,
+            depth: None,
+            slowed: None,
+            offset: std::time::Duration::ZERO,
+            finish: bardo_domain::Finish::None,
+        }],
+        audio: vec![AudioTrack {
+            clips: vec![AudioClip {
+                source: sound,
+                start: Duration::ZERO,
+                duration: sound_duration,
+                at: Duration::ZERO,
+                gain_db: 0.0,
+                fade_in: Duration::ZERO,
+                fade_out: Duration::ZERO,
+                skipped: Duration::ZERO,
+                clocked: false,
+            }],
+            gain_db: 0.0,
+            duck: None,
+        }],
+        captions: None,
+        skipped: Duration::ZERO,
+        credits: Vec::new(),
+        extras: Default::default(),
+    }
 }
 
 impl ControlPlayer {
@@ -1289,16 +1331,32 @@ impl ControlPlayer {
     ) -> ControlPlayer {
         let scale = (f64::from(PLAYER_LONG_SIDE) / f64::from(width.max(height).max(1))).min(1.0);
         let side = |side: u32| (((f64::from(side) * scale) as u32) & !1).max(2);
+        let size = FrameSize::new(side(width), side(height));
+        let duration = picture_duration.max(sound_duration);
+        let plan = file_plan(&path, picture_duration, sound, sound_duration);
+        ControlPlayer {
+            path,
+            ..Self::of_plan(media, audio, plan, duration, size)
+        }
+    }
+
+    /// Plays `plan`, `duration` long, in pictures of `size`, once told to.
+    pub(crate) fn of_plan(
+        media: Arc<dyn MediaEngine>,
+        audio: Arc<dyn AudioOutput>,
+        plan: RenderPlan,
+        duration: Duration,
+        size: FrameSize,
+    ) -> ControlPlayer {
         ControlPlayer {
             media,
             audio,
-            path,
-            sound,
-            picture_duration,
-            sound_duration,
-            duration: picture_duration.max(sound_duration),
-            size: FrameSize::new(side(width), side(height)),
+            path: PathBuf::new(),
+            plan,
+            duration,
+            size,
             playing: None,
+            still: None,
             position: Duration::ZERO,
             start: Duration::ZERO,
             error: None,
@@ -1329,46 +1387,9 @@ impl ControlPlayer {
         self.playing.is_some()
     }
 
-    /// Whether `tick` has work: playing.
+    /// Whether `tick` has work: playing, or a picture on its way.
     pub fn needs_ticks(&self) -> bool {
-        self.playing.is_some()
-    }
-
-    /// The control video as a plan: its picture, whole, and its sound.
-    fn plan(&self) -> RenderPlan {
-        RenderPlan {
-            video: vec![VideoClip {
-                source: ClipSource::Video(self.path.clone()),
-                start: Duration::ZERO,
-                duration: self.picture_duration,
-                framing: Framing::Fit,
-                transition: None,
-                motion: None,
-                depth: None,
-                slowed: None,
-                offset: std::time::Duration::ZERO,
-                finish: bardo_domain::Finish::None,
-            }],
-            audio: vec![AudioTrack {
-                clips: vec![AudioClip {
-                    source: self.sound.clone(),
-                    start: Duration::ZERO,
-                    duration: self.sound_duration,
-                    at: Duration::ZERO,
-                    gain_db: 0.0,
-                    fade_in: Duration::ZERO,
-                    fade_out: Duration::ZERO,
-                    skipped: Duration::ZERO,
-                    clocked: false,
-                }],
-                gain_db: 0.0,
-                duck: None,
-            }],
-            captions: None,
-            skipped: Duration::ZERO,
-            credits: Vec::new(),
-            extras: Default::default(),
-        }
+        self.playing.is_some() || self.still.is_some()
     }
 
     /// Plays from the start.
@@ -1387,12 +1408,12 @@ impl ControlPlayer {
     /// Plays from `at`, also while it plays from somewhere else.
     pub fn play_from(&mut self, at: Duration) {
         self.playing = None;
+        self.still = None;
         self.error = None;
         // Its last frame at least, so there is something to show.
         let at = at.min(self.duration.saturating_sub(LAST_FRAMES));
         self.position = at;
-        let plan = self.plan();
-        let frames = match self.media.preview(&plan, at, self.size, (FPS, 1)) {
+        let frames = match self.media.preview(&self.plan, at, self.size, (FPS, 1)) {
             Ok(frames) => frames,
             Err(_) => {
                 self.error = Some(Text::ControlCannotPlay);
@@ -1402,7 +1423,7 @@ impl ControlPlayer {
         // Without sound it still plays, on the wall clock.
         let audio = self
             .media
-            .preview_audio(&plan, at)
+            .preview_audio(&self.plan, at)
             .ok()
             .and_then(|stream| self.audio.stream(stream).ok());
         if audio.is_none() {
@@ -1416,6 +1437,24 @@ impl ControlPlayer {
             asked_at: Instant::now(),
             started_at: None,
         });
+    }
+
+    /// Goes to `at`: plays on from there, or shows the picture there while
+    /// nothing plays.
+    pub fn go(&mut self, at: Duration) {
+        if self.is_playing() {
+            return self.play_from(at);
+        }
+        self.position = at.min(self.duration);
+        self.error = None;
+        let shown = at.min(self.duration.saturating_sub(LAST_FRAMES));
+        match self.media.preview(&self.plan, shown, self.size, (FPS, 1)) {
+            Ok(still) => self.still = Some(still),
+            Err(_) => {
+                self.still = None;
+                self.error = Some(Text::ControlCannotPlay);
+            }
+        }
     }
 
     /// Stops playing; the sound and ffmpeg stop with it.
@@ -1434,6 +1473,18 @@ impl ControlPlayer {
     /// Moves playing on: call it every frame while `needs_ticks`. Returns
     /// a new picture to show, if there is one.
     pub fn tick(&mut self, now: Instant) -> Option<VideoFrame> {
+        if let Some(still) = &self.still {
+            let frame = match still.poll_frame() {
+                FramePoll::Waiting => return None,
+                FramePoll::Ready(frame) => Some(frame),
+                FramePoll::Ended => {
+                    self.error = Some(Text::ControlCannotPlay);
+                    None
+                }
+            };
+            self.still = None;
+            return frame;
+        }
         let duration = self.duration;
         // Something else started to play since: this one stops there.
         if self.playing.as_ref().is_some_and(Playing::is_silenced) {

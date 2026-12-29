@@ -1410,6 +1410,7 @@ pub enum Text {
     RunAheadNothingAhead,
     RunAheadNothingAsked,
     RunAheadNoMark,
+    RunAheadUnsaved,
     RunAheadNotAccepted,
     RunAheadNotSaved,
     RunHaltCap,
@@ -4478,6 +4479,18 @@ pub enum Text {
     RenderStateChecking,
     RenderLastCurrent,
     RenderLastOutdated,
+    /// What a stage plays: the cut (#905).
+    StageVideoCut,
+    /// What a stage plays: the file rendered.
+    StageVideoFile,
+    /// Takes `{ready}` and `{total}`.
+    StageVideoPreparing,
+    StageVideoAfterRender,
+    StageVideoStopped,
+    StageVideoGetReady,
+    StageVideoRendering,
+    StageVideoGone,
+    StageVideoOpenEdit,
     RenderLastNone,
     RenderLastFile,
     RenderLastOutdatedHint,
@@ -5910,6 +5923,12 @@ pub enum Text {
     /// A paid button waits for the user to save or discard a text.
     UnsavedPaidWaits,
     UnsavedDiscard,
+    UnsavedFormAway,
+    UnsavedFormReplaced,
+    UnsavedFormAside,
+    UnsavedFormGone,
+    UnsavedFormUnreadable,
+    UnsavedFormElsewhere,
     ScriptEditsOnEarlier,
     ScriptSavedShow,
     ScriptSavedHide,
@@ -9169,6 +9188,7 @@ impl Text {
             Text::RunAheadNothingAhead => "run_ahead.error.nothing",
             Text::RunAheadNothingAsked => "run_ahead.error.nothing_asked",
             Text::RunAheadNoMark => "run_ahead.error.no_mark",
+            Text::RunAheadUnsaved => "run_ahead.unsaved",
             Text::RunAheadNotAccepted => "run_ahead.error.not_accepted",
             Text::RunAheadNotSaved => "run_ahead.error.not_saved",
             Text::RunHaltCap => "run_ahead.halt.cap",
@@ -13327,6 +13347,15 @@ impl Text {
             Text::RenderStateChecking => "render.state.checking",
             Text::RenderLastCurrent => "render.last.current",
             Text::RenderLastOutdated => "render.last.outdated",
+            Text::StageVideoCut => "stage_video.cut",
+            Text::StageVideoFile => "stage_video.file",
+            Text::StageVideoPreparing => "stage_video.preparing",
+            Text::StageVideoAfterRender => "stage_video.after_render",
+            Text::StageVideoStopped => "stage_video.stopped",
+            Text::StageVideoGetReady => "stage_video.get_ready",
+            Text::StageVideoRendering => "stage_video.rendering",
+            Text::StageVideoGone => "stage_video.gone",
+            Text::StageVideoOpenEdit => "stage_video.open_edit",
             Text::RenderLastNone => "render.last.none",
             Text::RenderLastFile => "render.last.file",
             Text::RenderLastOutdatedHint => "render.last.outdated_hint",
@@ -14636,6 +14665,12 @@ impl Text {
             Text::UnsavedGone => "unsaved.gone",
             Text::UnsavedPaidWaits => "unsaved.paid_waits",
             Text::UnsavedDiscard => "unsaved.discard",
+            Text::UnsavedFormAway => "unsaved.form_away",
+            Text::UnsavedFormReplaced => "unsaved.form_replaced",
+            Text::UnsavedFormAside => "unsaved.form_aside",
+            Text::UnsavedFormGone => "unsaved.form_gone",
+            Text::UnsavedFormUnreadable => "unsaved.form_unreadable",
+            Text::UnsavedFormElsewhere => "unsaved.form_elsewhere",
             Text::ScriptEditsOnEarlier => "script.page.edits_on_earlier",
             Text::ScriptSavedShow => "script.page.saved_show",
             Text::ScriptSavedHide => "script.page.saved_hide",
@@ -16768,6 +16803,7 @@ mod tests {
             Text::RunAheadNothingAhead,
             Text::RunAheadNothingAsked,
             Text::RunAheadNoMark,
+            Text::RunAheadUnsaved,
             Text::RunAheadNotAccepted,
             Text::RunAheadNotSaved,
             Text::RunHaltCap,
@@ -20628,6 +20664,12 @@ mod tests {
             Text::UnsavedGone,
             Text::UnsavedPaidWaits,
             Text::UnsavedDiscard,
+            Text::UnsavedFormAway,
+            Text::UnsavedFormReplaced,
+            Text::UnsavedFormAside,
+            Text::UnsavedFormGone,
+            Text::UnsavedFormUnreadable,
+            Text::UnsavedFormElsewhere,
             Text::ScriptEditsOnEarlier,
             Text::ScriptSavedShow,
             Text::ScriptSavedHide,
@@ -21525,6 +21567,15 @@ mod tests {
         texts.push(Text::RenderStateChecking);
         texts.push(Text::RenderLastCurrent);
         texts.push(Text::RenderLastOutdated);
+        texts.push(Text::StageVideoCut);
+        texts.push(Text::StageVideoFile);
+        texts.push(Text::StageVideoPreparing);
+        texts.push(Text::StageVideoAfterRender);
+        texts.push(Text::StageVideoStopped);
+        texts.push(Text::StageVideoGetReady);
+        texts.push(Text::StageVideoRendering);
+        texts.push(Text::StageVideoGone);
+        texts.push(Text::StageVideoOpenEdit);
         texts.push(Text::RenderLastNone);
         texts.push(Text::RenderLastFile);
         texts.push(Text::RenderLastOutdatedHint);

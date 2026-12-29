@@ -44,6 +44,16 @@ All of them use H.264 and aim at −14 LUFS. An account's preset (frame, size, c
 
 Tick the networks to render. The accounts not rendered yet, or out of date, come ticked, and so does a file out of date; the other files do not, so the render stays on the networks the channel is for. A video with no account at all, and nothing rendered yet, starts with one file ticked: the first network in the cut's own frame. The line over the list counts the ticks, **4 of 5 chosen**, and the inspector's heading says **Included** for a network that is ticked. Click a network to see it in the inspector: its preset, the encoder this computer will use (on the graphics card when it can), its checks, this video's settings and its last file.
 
+<a id="video"></a>
+## Watching it first
+
+The inspector plays the video for the network picked ([show me](bardo:show/videos/render#render-video)): press play, click the wave to go anywhere in it, or use the keyboard on the wave (Space plays, the arrows move 5 seconds). Its title says which of two things it is:
+
+- **The video as it is now**: the edit as this network's file would hold it, in its shape, with its captions, credits and credits card. It plays from the light copies the editor uses, so nothing is rendered and nothing costs money. The picture is smaller and softer than the file's, and the render still sets the loudness.
+- **The rendered file**: the file itself, once it is rendered and up to date.
+
+**Open the edit** opens the editor at the same moment. When the light copies are missing, Bardo makes them first and says how many are ready; while a render is running they wait for it. If you cancel that job, **Get it ready** starts it again. A part whose file is missing reads **Media offline**, as in the editor.
+
 <a id="settings"></a>
 ## This video's settings
 
