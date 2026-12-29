@@ -380,6 +380,13 @@ fn a_script_of_your_own_is_typed_saved_and_narrated_with_no_key(cx: &mut TestApp
         let view = screen.bardo.read(cx).script(video).unwrap();
         assert_eq!(view.script, None);
     });
+    // Once there is text it is no longer said, and Save stays where it was.
+    let save = cx.debug_bounds("save-script").unwrap();
+    cx.simulate_input("A");
+    screen.read_with(cx, |screen, _| assert_eq!(screen.field_error, None));
+    assert!(shows("revert-script", cx));
+    assert_eq!(cx.debug_bounds("save-script").unwrap(), save);
+    cx.simulate_keystrokes("backspace");
     // Back goes to the two ways, and typing starts over from there.
     click("leave-own-script", cx);
     assert!(shows("empty-state", cx));

@@ -434,6 +434,8 @@ impl ProjectsScreen {
         let sheet = self.editor.read(cx);
         let (text, caret) = (sheet.value(), sheet.cursor());
         if text != self.page.shown {
+            // What the last save refused is not this text.
+            self.field_error = None;
             let breaks = self.page.breaks_in(&text);
             let back = self.page.discarded(&text).cloned();
             // More than a letter: a paste, or an undo.
@@ -867,7 +869,8 @@ impl ProjectsScreen {
             );
         }
         if self.script_unsaved(cx) {
-            tools.actions = vec![self.revert_action(cx), self.save_action(cx)];
+            // *Save* first, as over an empty page.
+            tools.actions = vec![self.save_action(cx), self.revert_action(cx)];
         }
         let edited = script.is_edited();
         parts.fill = Some(self.render_sheet(edited, cx));
@@ -896,6 +899,8 @@ impl ProjectsScreen {
 
     /// Over a script the user is writing: *Save* throughout, which says so
     /// when there is nothing to save, and the way back while there is not.
+    /// *Save* comes first: what follows it changes at the first letter, and
+    /// must not land where *Save* was.
     fn own_script_actions(&self, cx: &Context<Self>) -> Vec<Action> {
         let leave = match self.script_unsaved(cx) {
             true => self.revert_action(cx),
@@ -907,7 +912,7 @@ impl ProjectsScreen {
             )
             .icon(Lucide::ArrowLeft),
         };
-        vec![leave, self.save_action(cx)]
+        vec![self.save_action(cx), leave]
     }
 
     /// Opens the page, empty, for the user to write the script on (#983).
