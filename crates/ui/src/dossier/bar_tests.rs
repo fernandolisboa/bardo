@@ -2,7 +2,7 @@
 //! list starts high, confirming leads, and the AI review is a button of
 //! the bar.
 
-use bardo_app::bardo_domain::{EntryState, Stage, UiStyle};
+use bardo_app::bardo_domain::{EntryState, Stage, UiLanguage, UiStyle};
 use bardo_app::{Control, GuidePlace, TourAnchor};
 use gpui_kit::{Bounds, Entity, Modifiers, Pixels, TestAppContext, point};
 
@@ -183,4 +183,46 @@ fn the_review_opens_from_the_bar(cx: &mut TestAppContext) {
     let review = TourAnchor::Control(Control::DossierReview);
     let found = (screen.cx).update(|window, cx| tour::find(review, window, cx).is_some());
     assert!(!found);
+}
+
+#[gpui_kit::test]
+fn what_the_bar_opens_is_in_view_with_the_review_open(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    let mut screen = Screen { shell, cx };
+    let (width, height) = (crate::MIN_WIDTH, crate::MIN_HEIGHT);
+    for language in [UiLanguage::EnUs, UiLanguage::PtBr] {
+        let bardo = (screen.shell).read_with(screen.cx, |shell, _| shell.bardo());
+        bardo.update(screen.cx, |bardo, cx| {
+            bardo.set_ui_language(language).unwrap();
+            cx.notify();
+        });
+        for style in STYLES {
+            screen.open(style, DOSSIER, width, height);
+            let said = format!("{style:?} in {language:?}");
+            let review = control(Control::DossierReview, &mut screen);
+            for (of, opened) in [
+                (Control::DossierConfirmAll, "dossier-confirm-all-ask"),
+                (Control::DossierAdd, "dossier-form-name"),
+            ] {
+                press(review, &mut screen);
+                assert!(screen.cx.debug_bounds("dossier-review-card").is_some());
+                let button = control(of, &mut screen);
+                press(button, &mut screen);
+                // What scrolls into view is there a frame later.
+                led(&mut screen);
+                let at = screen.cx.debug_bounds(opened).expect(&said);
+                assert!(
+                    at.top() >= button.bottom() && at.bottom() <= kit::fixed(height),
+                    "{said}: {opened} {at:?}"
+                );
+                assert_eq!(screen.cx.debug_bounds("dossier-review-card"), None);
+            }
+            // One of them at a time.
+            assert_eq!(screen.cx.debug_bounds("dossier-confirm-all-ask"), None);
+            let panel = panel(&mut screen);
+            panel.update_in(screen.cx, |panel, window, cx| panel.close_form(window, cx));
+            screen.cx.run_until_parked();
+        }
+    }
 }

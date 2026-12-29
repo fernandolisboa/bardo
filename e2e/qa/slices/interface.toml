@@ -1431,7 +1431,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q969.02"
-text = "With the list scrolled to its end, **Confirm all waiting** brings its question into view, and pressed again takes it back; **Add an entry** brings the form into view with the cursor in **Name**; the **AI** button opens the check over the list and closes it. With the last waiting entries confirmed, **Add an entry** is the highlighted one. The same with the keyboard alone."
+text = "With the list scrolled to its end, **Confirm all waiting** brings its question into view, and pressed again takes it back; **Add an entry** brings the form into view with the cursor in **Name**; the **AI** button opens the check over the list and closes it, and with it open the other two close it and still bring what they open into view, at 640 x 600 too. With the last waiting entries confirmed, **Add an entry** is the highlighted one. The same with the keyboard alone."
 place = "Dossier, Entries"
 route = "journey"
 ticket = 535

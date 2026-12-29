@@ -16,6 +16,8 @@
 //! wrote them, and what is done to the whole list; on each row stands what
 //! the review says of that one.
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
@@ -199,6 +201,9 @@ pub struct DossierPanel {
     checker: Option<String>,
     /// The review of the entries shows, under the bar whose button opens it.
     review_open: bool,
+    /// The page *Add an entry* opened its form in: the name, which takes
+    /// the keyboard, is brought into view there once.
+    name_shown: Option<(Rc<Cell<bool>>, ScrollHandle)>,
     /// A review of the entries past a budget, asking first.
     review_ask: Option<SpendEstimate>,
     /// Why the review asked for did not start.
@@ -289,6 +294,7 @@ impl DossierPanel {
             question_edit,
             checker: None,
             review_open: false,
+            name_shown: None,
             review_ask: None,
             review_refused: None,
             dismissed: None,
@@ -1955,12 +1961,20 @@ impl DossierPanel {
                     .child(name_error.unwrap_or_else(|| hint(Text::DossierFieldNameHint)))
                     .children(link)
                     .into_any_element();
-                well.child(kit::field(
-                    tr(bardo, Text::DossierFieldName),
-                    None,
-                    kit::input(&self.name).into_any_element(),
-                    Some(below),
-                ))
+                let shown = (self.name_shown.as_ref())
+                    .map(|(pending, page)| kit::reveal_once(pending.clone(), Some(page)));
+                well.child(
+                    div()
+                        .debug_selector(|| "dossier-form-name".into())
+                        .relative()
+                        .child(kit::field(
+                            tr(bardo, Text::DossierFieldName),
+                            None,
+                            kit::input(&self.name).into_any_element(),
+                            Some(below),
+                        ))
+                        .children(shown),
+                )
             })
             .when(self.form_kind.has_when(), |well| {
                 well.child(kit::field(
@@ -2418,6 +2432,15 @@ impl DossierPanel {
         self.review_open || self.review_ask.is_some() || self.review_refused.is_some()
     }
 
+    /// Closes the review, which answers what waited there: nothing starts.
+    /// What else the bar opens closes it too: under the review it would be
+    /// out of a small window.
+    fn close_review(&mut self) {
+        self.review_open = false;
+        self.review_ask = None;
+        self.review_refused = None;
+    }
+
     /// The button of the entries' AI review, in the bar, as the other
     /// stages have theirs (#899). None while no entry a research wrote is
     /// there to look at.
@@ -2444,12 +2467,11 @@ impl DossierPanel {
             shown,
             short,
             cx.listener(move |this, _: &ClickEvent, _, cx| {
-                this.review_open = !shown;
                 if shown {
-                    // Closing answers what waited there: nothing starts.
-                    this.review_ask = None;
-                    this.review_refused = None;
+                    this.close_review();
                 } else {
+                    this.review_open = true;
+                    this.asking_confirm_all = false;
                     to_top(&page);
                 }
                 cx.notify();
@@ -2875,6 +2897,7 @@ impl DossierPanel {
                 // Asked again, it takes its question back.
                 cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.asking_confirm_all = !this.asking_confirm_all;
+                    this.close_review();
                     this.notice = None;
                     to_top(&page);
                     cx.notify();
@@ -2890,9 +2913,12 @@ impl DossierPanel {
             kit::lead_if(lead == Some(EntriesLead::Add), kit::Lead::Create),
             cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.open_form(Form::Add, window, cx);
+                this.asking_confirm_all = false;
+                this.close_review();
                 // The button goes off: the keyboard goes on in the form.
                 this.name.update(cx, |name, cx| name.focus(window, cx));
                 to_top(&page);
+                this.name_shown = Some((Rc::new(Cell::new(true)), page.clone()));
             }),
         )
         .icon(IconName::Plus)
