@@ -576,6 +576,10 @@ fn a_projects_key_and_its_budget_are_set_in_its_row(cx: &mut TestAppContext) {
         assert!(first.is_some() && !budget, "saved at {width} px");
         // Its last letters are in the open row.
         assert!(bounds("key-row-whole", cx).is_some());
+        // What the key is for is said of the key, over its budget.
+        let purpose = bounds("project-key-purpose", cx).expect("the purpose");
+        let budget = bounds(&format!("project-budget-{}", provider.code()), cx);
+        assert!(purpose.bottom() <= budget.expect("the budget").top());
 
         click(&format!("project-edit-budget-{id}"), cx);
         cx.simulate_input("8");
@@ -588,6 +592,16 @@ fn a_projects_key_and_its_budget_are_set_in_its_row(cx: &mut TestAppContext) {
         click(&format!("key-row-{}", Provider::Claude.code()), cx);
         assert!(bounds(&format!("project-save-key-{id}"), cx).is_none());
         click(&toggle, cx);
+        // An empty field is refused under the key, over its budget.
+        click(&format!("project-save-key-{id}"), cx);
+        let error = bounds("field-error", cx).expect("the refusal");
+        let budget = bounds(&format!("project-budget-{}", provider.code()), cx);
+        assert!(error.bottom() <= budget.expect("the budget").top());
+        assert_eq!(own(cx).0, first, "kept at {width} px");
+        let field = screen.read_with(cx, |screen, cx| {
+            screen.project_keys.read(cx).input(provider).clone()
+        });
+        field.update_in(cx, |field, window, cx| field.focus(window, cx));
         cx.simulate_input("stand-in-key-9876543210");
         click(&format!("project-save-key-{id}"), cx);
         let changed = own(cx).0;
