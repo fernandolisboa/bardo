@@ -1331,12 +1331,12 @@ pub const CAPTURE: Tour = {
     const PAGE_PART: WhenMissing = WhenMissing::LightPart(TourAnchor::Content);
     Tour {
         id: TourId::Capture,
-        version: 5,
+        version: 6,
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "recording", control(Control::CaptureSummary))
                 .missing(PAGE_PART)
-                .learn(PAGE, "voice"),
+                .learn(PAGE, "player"),
             at_stage(AT, "test", control(Control::CaptureTest))
                 .missing(PAGE_PART)
                 .learn(PAGE, "test"),

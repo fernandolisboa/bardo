@@ -1206,6 +1206,9 @@ confirm = "Replace the narration"
 cancel = "Keep the current narration"
 
 [capture]
+steps_done = "{n} steps done"
+steps_done_one = "1 step done"
+step_analysis = "Analysis"
 import = "Import capture"
 import_dialog = "Import capture"
 import_hint = "Recorded yourself reading the script on camera? Import the MP4 or MOV. Its speech becomes the narration, in the persona's voice or your own, and the recording is split into takes."
@@ -1242,6 +1245,7 @@ take_blocked = "Cannot go on"
 mode_label = "Mode"
 mode_hint = "What the take model receives for this take: the recording as it is, your face covered by its drawn mesh, or you as a depth figure over the set. Depth also analyzes the depth and the person mask."
 voice_persona_none = "The persona's voice"
+modes_not_taken = "{model} does not take the modes that are off. To use them, pick another take model below."
 
 [capture.mode]
 recording = "Recording"
@@ -1391,7 +1395,7 @@ no_video_host = "Kling reads the control video from a link, so Bardo stages it i
 [capture.spend]
 cap_reached = "This would take the video's performed takes over their cap."
 cap_invalid = "Type an amount of at least US$ 1.00, like 10 or 12.50."
-title = "Performed takes of this video"
+title = "Performed takes"
 hint = "What this video's performed takes cost so far (prompts, test, drafts and finals, from Costs) and about what is still to pay: each take's prompt, a draft where its model requires one, and its final. Before any paid take, Bardo asks if it would go over the cap."
 partial = "Some steps have no rate, so the total is short."
 over = "The projection is over the cap: Bardo asks before each paid take."
@@ -1403,6 +1407,7 @@ cap_saved = "Cap saved."
 question = "Make it anyway?"
 confirm = "Make it anyway"
 line = "{spent} spent, about {to_come} still to pay: {total} of the {cap} cap."
+fact = "{spent} of {cap}"
 
 [capture.test]
 title = "Test take"
@@ -1416,6 +1421,8 @@ play = "Play test"
 make_again = "Make another test"
 make = "Make test take (take {n})"
 ready = "Test: {seconds}. Watch it with the take's voice, then approve or discard it."
+show = "Show test"
+hide = "Hide test"
 
 [capture.preflight]
 title = "Preflight checks"
@@ -1457,7 +1464,37 @@ turned = "The head is turned more than 45° in {n} frames."
 turned_one = "The head is turned more than 45° in 1 frame."
 mask_jumps = "The person mask jumps by more than 20% in {n} frames."
 mask_jumps_one = "The person mask jumps by more than 20% in 1 frame."
-passed = "Checks passed: one face, big enough, facing the camera."
+passed = "Checks passed"
+passed_what = "One face, big enough, facing the camera."
+
+[capture.test.stand]
+waits = "Waits for a take"
+to_make = "To make"
+stopped = "Did not finish"
+to_review = "To review"
+approved = "Approved"
+
+[capture.stand]
+to_analyze = "To analyze"
+preparing = "Getting ready"
+to_build = "Control video to build"
+to_approve = "Control video to approve"
+waits = "On hold"
+held = "A check failed"
+to_prompt = "Prompt to write"
+to_test = "Waits for the test take"
+making = "Being made"
+to_check = "To check again"
+to_draft = "Ready for its draft"
+draft_to_review = "Draft to review"
+to_finish = "Ready for its final"
+to_use = "Final to review"
+used = "In the media"
+
+[capture.held]
+prompt = "Write the take's prompt first."
+editing = "Save or cancel the prompt first."
+running = "Another job of this video is at work. Wait for it to end."
 
 [capture.error]
 no_persona = "No persona voices this project: choose a narrator for it, or a default persona for its channel. Or use your own voice."
@@ -3163,6 +3200,9 @@ get_ready = "Get it ready"
 rendering = "This file is being rendered again. It plays here once it is done."
 gone = "The rendered file was moved or deleted. Render this network again to watch it."
 open_edit = "Open the edit"
+recording = "Your recording"
+recording_preparing = "Getting the recording ready to play."
+recording_gone = "The recording was moved or deleted from the video's folder. Its takes stay, but nothing new can be cut from it."
 
 [render.settings]
 title = "This video's settings"
@@ -4464,15 +4504,15 @@ name = "Capture tour"
 
 [tour.capture.recording]
 title = "Your recording"
-body = "The recording you imported, the voice its speech was given and the sentence you confirmed. Its speech is the project's narration."
+body = "Play the recording you imported; its speech is the video's narration. A mark over the wave shows where each take starts: select it to go to that take. Under it are the file, the voice and, in Details, what you confirmed."
 
 [tour.capture.test]
 title = "The cap and a test take"
-body = "What this video's performed takes cost so far and still need, against its cap (US$ 10 unless you change it): past the cap, Bardo asks before a paid take. Then a few seconds of a take that passed its checks, at its model's cheapest tier: drafts and finals wait until you approve a test for the persona's current look."
+body = "What this video's performed takes cost so far, against its cap (US$ 10 unless you change it): past the cap, Bardo asks before a paid take. Then a few seconds of a take that passed its checks, at its model's cheapest tier: drafts and finals wait until you approve a test for the persona's current look."
 
 [tour.capture.takes]
 title = "The takes"
-body = "The recording is split into takes of 4 to 30 seconds at sentence ends and pauses. Each becomes one performed clip; a take that cannot be one says why. Cut earlier or Cut later between two takes moves their cut."
+body = "The recording is split into takes of 4 to 30 seconds at sentence ends and pauses. Each becomes one performed clip. Beside its number it says where it stands, and its next step has the button that stands out. Cut earlier or Cut later between two takes moves their cut."
 
 [tour.capture.analysis]
 title = "Its mode and analysis"

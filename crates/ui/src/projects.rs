@@ -459,6 +459,8 @@ pub struct ProjectsScreen {
     custom_form: Option<custom_scenes::CustomForm>,
     /// The frames that stand for the scenes that are only a clip.
     scene_frames: crate::miniatures::MiniatureLoader,
+    /// The pictures of a capture's takes.
+    take_frames: crate::miniatures::MiniatureLoader,
     scene_editor: Entity<TextareaState>,
     scene_field_error: Option<SceneFieldError>,
     /// The picked scene's chat, while open (#368).
@@ -1161,6 +1163,7 @@ impl ProjectsScreen {
             found_slider: None,
             composed_form: None,
             custom_form: None,
+            take_frames: Default::default(),
             scene_frames: Default::default(),
             scene_editor,
             scene_field_error: None,
@@ -2379,6 +2382,7 @@ impl ProjectsScreen {
                 }
                 self.leave_take_prompt(&view, cx);
                 self.narration = Some(view);
+                self.want_take_frames(cx);
             }
             Err(error) => {
                 self.narration = None;
