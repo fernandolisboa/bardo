@@ -790,7 +790,13 @@ impl RunAheadPanel {
                     .text_color(t.text2)
                     .child(SharedString::from(line))
             });
-        let mut notice = notice.body(v_flex().min_w_0().children(lines));
+        let ways = kit::ways_to(bardo.run_ways_out(view), "run-ahead", bardo);
+        let mut notice = notice.body(
+            v_flex()
+                .min_w_0()
+                .children(lines)
+                .children(ways.map(|ways| ways.pt_2())),
+        );
         if going {
             return Some(
                 notice.at_hand(

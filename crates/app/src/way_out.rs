@@ -4,9 +4,14 @@
 //! the place. A refusal is over once what it lacks is there, so a screen
 //! that still holds one stops showing it ([`Bardo::is_over`]).
 
-use bardo_domain::{BankFailure, Provider, SignInFailureKind, VideoAnalysisProvider, VoiceFlag};
+use bardo_domain::{
+    BankFailure, HaltReason, MakingHalt, Provider, RunState, SignInFailureKind,
+    VideoAnalysisProvider, VoiceFlag,
+};
 
-use crate::{Bardo, Destination, GuidePlace, KeyState, PostBlock, SettingsTab, Text, UploadBlock};
+use crate::{
+    Bardo, Destination, GuidePlace, KeyState, PostBlock, RunView, SettingsTab, Text, UploadBlock,
+};
 
 /// Where the button beside a refusal goes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -253,6 +258,52 @@ impl Bardo {
         }
     }
 
+    /// The buttons that stand by how a run ahead ended: for the key its
+    /// next step lacks, and for the posts it left out. Each once, and none
+    /// for what is there by now.
+    pub fn run_ways_out(&self, view: &RunView) -> Vec<WayOut> {
+        let halt = match &view.run.state {
+            RunState::Halted(halt) => match &halt.reason {
+                HaltReason::MissingKey { provider } => vec![WayOut::Key(provider.0)],
+                HaltReason::CheckerNoKey { provider } => {
+                    vec![WayOut::Key(provider.0), WayOut::Work]
+                }
+                HaltReason::CheckerGone { .. } => vec![WayOut::Work],
+                _ => Vec::new(),
+            },
+            _ => Vec::new(),
+        };
+        let solved =
+            |way: &WayOut| matches!(way, WayOut::Key(provider) if self.app_key_saved(*provider));
+        let halt = if halt.iter().any(solved) {
+            Vec::new()
+        } else {
+            halt
+        };
+        let posts = self
+            .run_post_refusals(&view.run, view.job.as_deref())
+            .into_iter()
+            .filter(|text| !self.is_over(*text))
+            .flat_map(|text| self.ways_out(text));
+        let mut ways: Vec<WayOut> = Vec::new();
+        for way in halt.into_iter().chain(posts) {
+            if !ways.contains(&way) {
+                ways.push(way);
+            }
+        }
+        ways
+    }
+
+    /// The button that stands by why a batch's video stopped.
+    pub fn halt_way_out(&self, halt: &MakingHalt) -> Option<WayOut> {
+        match halt {
+            MakingHalt::MissingKey { provider, .. } if !self.app_key_saved(provider.0) => {
+                Some(WayOut::Key(provider.0))
+            }
+            _ => None,
+        }
+    }
+
     /// The row of who writes the text: the video's writer while a screen
     /// draws that video.
     pub fn writer_key(&self) -> WayOut {
@@ -317,6 +368,54 @@ mod tests {
             ],
         ),
     ];
+
+    fn names_a_place(language: UiLanguage, text: &str) -> bool {
+        let (_, places) = PLACES
+            .iter()
+            .find(|(of, _)| *of == language)
+            .expect("its places are listed");
+        let letter = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+        places.iter().any(|place| {
+            text.match_indices(place).any(|(at, _)| {
+                !letter(text[..at].chars().next_back())
+                    && !letter(text[at + place.len()..].chars().next())
+            })
+        })
+    }
+
+    #[test]
+    fn a_text_that_names_a_place_is_no_refusal() {
+        let mut used = BTreeSet::new();
+        let mut stray = Vec::new();
+        for language in UiLanguage::ALL {
+            let strings = Catalog::load(language).strings;
+            for (key, text) in strings.iter() {
+                if !names_a_place(language, text) {
+                    continue;
+                }
+                let line = NAMES_A_PLACE
+                    .iter()
+                    .flat_map(|(_, keys)| *keys)
+                    .find(|line| {
+                        key == *line || (line.ends_with(['.', '_']) && key.starts_with(**line))
+                    });
+                match line {
+                    Some(line) => {
+                        used.insert(*line);
+                    }
+                    None => stray.push(format!("{language} {key}: {text}")),
+                }
+            }
+        }
+        assert!(
+            stray.is_empty(),
+            "say what is missing and stop, and give the text its button in Text::lacks:\n{}",
+            stray.join("\n")
+        );
+        for line in NAMES_A_PLACE.iter().flat_map(|(_, keys)| *keys) {
+            assert!(used.contains(line), "{line} needs no line here");
+        }
+    }
 
     /// Texts that name a place of the app and take no button, each for its
     /// reason. A new refusal does not go here: it says what is missing and
@@ -409,52 +508,43 @@ mod tests {
         ),
     ];
 
-    fn names_a_place(language: UiLanguage, text: &str) -> bool {
-        let (_, places) = PLACES
-            .iter()
-            .find(|(of, _)| *of == language)
-            .expect("its places are listed");
-        let letter = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
-        places.iter().any(|place| {
-            text.match_indices(place).any(|(at, _)| {
-                !letter(text[..at].chars().next_back())
-                    && !letter(text[at + place.len()..].chars().next())
-            })
-        })
-    }
+    /// The sentences that ask for a key and are no refusal of their own,
+    /// for what stands around them brings the button.
+    const ASKS_WITH_ITS_OWN_BUTTON: &[(&str, &[&str])] = &[
+        (
+            "names a provider the text does not hold: `said_key`, `to_key`",
+            &[
+                "ai_providers.needs_key",
+                "highlight.batch.no_key_",
+                "run_ahead.extra_no_key",
+            ],
+        ),
+        (
+            "why a run ahead or a batch's video stopped: `run_ways_out`, `halt_way_out`",
+            &["highlight.batch.missing_key.", "run_ahead.advice."],
+        ),
+        (
+            "stands on the key's own row",
+            &["provider_keys.", "banks.key_save"],
+        ),
+    ];
 
     #[test]
-    fn a_text_that_names_a_place_is_no_refusal() {
-        let mut used = BTreeSet::new();
+    fn a_text_that_asks_for_a_key_has_a_button() {
+        let catalog = Catalog::load(UiLanguage::EnUs);
         let mut stray = Vec::new();
-        for language in UiLanguage::ALL {
-            let strings = Catalog::load(language).strings;
-            for (key, text) in strings.iter() {
-                if !names_a_place(language, text) {
-                    continue;
-                }
-                let line = NAMES_A_PLACE
-                    .iter()
-                    .flat_map(|(_, keys)| *keys)
-                    .find(|line| {
-                        key == *line || (line.ends_with(['.', '_']) && key.starts_with(**line))
-                    });
-                match line {
-                    Some(line) => {
-                        used.insert(*line);
-                    }
-                    None => stray.push(format!("{language} {key}: {text}")),
-                }
+        for text in all_texts().into_iter().filter(|text| !text.has_way_out()) {
+            let (key, says) = (text.key(), catalog.format(text, &[]));
+            let asks = says.contains("Save") && says.contains("key");
+            let known = (ASKS_WITH_ITS_OWN_BUTTON.iter())
+                .chain(NAMES_A_PLACE)
+                .flat_map(|(_, keys)| *keys)
+                .any(|line| key.starts_with(line));
+            if asks && !known {
+                stray.push(format!("{key}: {says}"));
             }
         }
-        assert!(
-            stray.is_empty(),
-            "say what is missing and stop, and give the text its button in Text::lacks:\n{}",
-            stray.join("\n")
-        );
-        for line in NAMES_A_PLACE.iter().flat_map(|(_, keys)| *keys) {
-            assert!(used.contains(line), "{line} needs no line here");
-        }
+        assert!(stray.is_empty(), "{}", stray.join("\n"));
     }
 
     #[test]

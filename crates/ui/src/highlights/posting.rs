@@ -9,7 +9,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use bardo_app::bardo_domain::{
     CalendarProblem, JobState, MOST_POSTS_A_DAY, Network, Placement, PostingOrder, SourceVideoId,
-    Stage, VideoProjectId,
+    Stage, UploadFailure, VideoProjectId,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, ExportError, MadePost, NetworkLimit, PlannedHighlight,
@@ -64,7 +64,8 @@ struct Went {
     posts: Vec<(VideoProjectId, Network)>,
     /// How many the review left out.
     left_out: usize,
-    refused: Vec<SharedString>,
+    /// The posts that did not start: why, and the whole sentence.
+    refused: Vec<(Text, SharedString)>,
 }
 
 /// The highlight whose day and time are being typed.
@@ -692,11 +693,9 @@ impl HighlightsScreen {
             v_flex()
                 .gap_2()
                 .children((!says.is_empty()).then(|| kit::notice(tone, says, cx)))
-                .children(
-                    went.refused
-                        .iter()
-                        .map(|why| kit::notice(Tone::Warning, why.clone(), cx)),
-                )
+                .children(went.refused.iter().map(|(why, says)| {
+                    kit::said_to(Tone::Warning, bardo.ways_out(*why), says.clone(), bardo, cx)
+                }))
         });
         Some(
             v_flex()
@@ -738,9 +737,14 @@ impl HighlightsScreen {
             };
             let tone = post.state.as_ref().map_or(Tone::Success, upload_tone);
             let why = match &post.state {
-                Some(UploadState::Failed { failure, .. }) => {
-                    Some(bardo.upload_failure_text(failure, post.network))
-                }
+                Some(UploadState::Failed {
+                    failure: UploadFailure::ReconnectNeeded,
+                    ..
+                }) => Some(kit::note_said(Text::UploadFailureReconnect, bardo, cx)),
+                Some(UploadState::Failed { failure, .. }) => Some(kit::field_note(
+                    bardo.upload_failure_text(failure, post.network),
+                    cx,
+                )),
                 _ => None,
             };
             h_flex()
@@ -761,7 +765,7 @@ impl HighlightsScreen {
                             Tone::Danger => kit::field_error(says, cx),
                             _ => kit::field_note(says, cx),
                         })
-                        .children(why.map(|why| kit::field_note(why, cx))),
+                        .children(why),
                 )
         });
         Some(v_flex().gap_1().children(lines).into_any_element())
@@ -1761,20 +1765,19 @@ impl HighlightsScreen {
 }
 
 /// A post that did not start, and why.
-fn refusal(bardo: &Bardo, post: &PostReview, error: &UploadReviewError) -> SharedString {
+fn refusal(bardo: &Bardo, post: &PostReview, error: &UploadReviewError) -> (Text, SharedString) {
     tracing::info!("a post of a batch did not start: {error}");
     let network = bardo.text(Text::NetworkName(post.post.network));
-    let reason = bardo.text(error.message());
-    bardo
-        .text_with(
-            Text::PostingRefused,
-            &[
-                ("title", &post.post.title),
-                ("network", &network),
-                ("reason", &reason),
-            ],
-        )
-        .into()
+    let why = error.message();
+    let says = bardo.text_with(
+        Text::PostingRefused,
+        &[
+            ("title", &post.post.title),
+            ("network", &network),
+            ("reason", &bardo.text(why)),
+        ],
+    );
+    (why, says.into())
 }
 
 /// The account a post goes to: its network and handle.

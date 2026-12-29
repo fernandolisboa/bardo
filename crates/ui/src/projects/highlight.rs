@@ -11,7 +11,7 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     Bardo, BudgetConsent, CaptionsPlan, Control, FollowingState, HighlightCaptions, HighlightError,
     HighlightStage, HighlightVoice, JobActionError, MakingState, PartView, Pictured, SpendEstimate,
-    Stage, Text, TourAnchor, VoicePlan, making_failure,
+    Stage, Text, TourAnchor, VoicePlan, WayOut, making_failure,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
@@ -412,7 +412,13 @@ impl ProjectsScreen {
     }
 
     /// Why the batch stopped at this one, and the way on.
-    fn halted(&self, says: &str, first: bool, cx: &mut Context<Self>) -> AnyElement {
+    fn halted(
+        &self,
+        says: &str,
+        way: Option<WayOut>,
+        first: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let asked = self.highlight_form.ask.is_some();
         let rank: kit::Asked = if first {
@@ -422,9 +428,11 @@ impl ProjectsScreen {
         };
         v_flex()
             .gap_2()
-            .child(kit::notice(
+            .child(kit::said_to(
                 Tone::Warning,
+                way,
                 SharedString::from(says.to_owned()),
+                bardo,
                 cx,
             ))
             .child(
@@ -771,7 +779,7 @@ impl ProjectsScreen {
                     let says = tr(self.bardo.read(cx), Text::PartWaitsBelow);
                     return kit::notice(Tone::Warning, says, cx).into_any_element();
                 }
-                self.halted(says, !ready, cx)
+                self.halted(says, stage.halted_way, !ready, cx)
             });
             let ways = (lost || ready).then(|| self.cut_stands(stage, cx));
             return v_flex()

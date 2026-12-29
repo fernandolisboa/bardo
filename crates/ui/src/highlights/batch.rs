@@ -1945,7 +1945,17 @@ impl HighlightsScreen {
             _ => None,
         };
         let why = match &made.state {
-            MadeState::Halted(halt) => Some(kit::field_note(bardo.halt_text(video, halt), cx)),
+            MadeState::Halted(halt) => Some(
+                v_flex()
+                    .min_w_0()
+                    .gap_1p5()
+                    .child(kit::field_note(bardo.halt_text(video, halt), cx))
+                    .children(kit::ways_to(
+                        bardo.halt_way_out(halt),
+                        ("halted", ix),
+                        bardo,
+                    )),
+            ),
             _ => retries.map(|says| kit::note_said(says, bardo, cx)),
         };
         let blocked = made.blocked.iter().map(|blocked| {

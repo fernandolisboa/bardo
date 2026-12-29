@@ -117,8 +117,21 @@ pub fn said_key(
     bardo: &Bardo,
     cx: &App,
 ) -> Div {
+    said_to(tone, [WayOut::Key(provider)], words, bardo, cx)
+}
+
+/// A sentence put together by the app, with the buttons it told to go with
+/// it; as [`super::notice`] when it told none.
+#[track_caller]
+pub fn said_to(
+    tone: Tone,
+    ways: impl IntoIterator<Item = WayOut>,
+    words: impl Into<SharedString>,
+    bardo: &Bardo,
+    cx: &App,
+) -> Div {
     let words = words.into();
-    let ways = ways_to([WayOut::Key(provider)], &words, bardo).map(|ways| ways.pt_1());
+    let ways = ways_to(ways, &words, bardo).map(|ways| ways.pt_1());
     super::notice_with(tone, words, ways, cx)
 }
 

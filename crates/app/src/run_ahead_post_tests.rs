@@ -13,6 +13,7 @@ use bardo_media::ffmpeg::{AudioStream, MediaInfo, VideoStream};
 use super::publish_tests::to_publish;
 use super::tests::{check, halt, halted_at, priced, state, to_the_end, wait_until};
 use super::*;
+use crate::WayOut;
 use crate::export::tests::{Setup, for_every_network, rendered_with};
 use crate::posting::PostBlock;
 use crate::render::tests::render_all;
@@ -360,6 +361,11 @@ fn with_every_account_blocked_it_halts_and_goes_on_once_fixed() {
     let halted = halt(to_the_end(app, video));
     assert_eq!(halted.at, Some(RunStepKind::Post));
     assert!(matches!(halted.reason, HaltReason::PostHeld { .. }));
+    assert_eq!(
+        app.run_ways_out(&app.run_ahead(video).unwrap().unwrap()),
+        [WayOut::Accounts],
+        "the account is signed out"
+    );
     assert_eq!(
         app.run_halt_reason(&halted),
         "no account you ticked can take the post"

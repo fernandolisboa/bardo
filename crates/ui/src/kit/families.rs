@@ -1175,7 +1175,7 @@ fn action_button(
 ) -> AnyElement {
     #[cfg(test)]
     if action.price.is_some() {
-        paid_drawn::record(action);
+        super::paid_drawn::record(action);
     }
     // An action that cannot run never leads the screen.
     let asked = match action.asked {
@@ -1312,36 +1312,10 @@ impl Paid {
     }
 }
 
-/// The paid buttons drawn, for a test that presses each of them wherever
-/// it stands.
-#[cfg(test)]
-pub(crate) mod paid_drawn {
-    use std::cell::RefCell;
-    use std::collections::BTreeMap;
-
-    use crate::parts::{Action, OnClick};
-
-    thread_local! {
-        static DRAWN: RefCell<BTreeMap<String, Option<OnClick>>> = RefCell::default();
-    }
-
-    pub(super) fn record(action: &Action) {
-        let off = action.held || action.disabled.is_some();
-        let press = (!off).then(|| action.on_click.clone());
-        DRAWN.with_borrow_mut(|drawn| drawn.insert(action.id.to_string(), press));
-    }
-
-    /// Those drawn since the last call, by id, each with its press while it
-    /// is on.
-    pub(crate) fn take() -> BTreeMap<String, Option<OnClick>> {
-        DRAWN.take()
-    }
-}
-
 impl RenderOnce for Paid {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         #[cfg(test)]
-        paid_drawn::record(&self.action);
+        super::paid_drawn::record(&self.action);
         let crossings = (self.action.price.iter())
             .flat_map(|price| price.crossings.iter().cloned())
             .map(|crossing| {
