@@ -2319,9 +2319,9 @@ impl ProjectsScreen {
         // Why what only waits for the take to be free is off.
         let busy_says = busy.then(|| tr(bardo, Text::PerformedBusy));
         let prompt_held = (busy_says.clone()).or_else(|| {
-            // Said with its button over the prompt; here it is a tooltip.
+            // Said with its button at the take model, which a block keeps open.
             view.block
-                .map(|block| kit::words(Text::PerformedBlocked(block), bardo))
+                .map(|block| kit::tip_words(Text::PerformedBlocked(block), bardo))
         });
         // The provider the take model runs on, as the texts name it.
         let provider = view.model.as_ref().map(|model| model.id.provider());
@@ -2711,7 +2711,7 @@ impl ProjectsScreen {
         };
         let editing = self.capture.editing_prompt == Some(index);
         let make_held =
-            making_held(view, performed.needs_test, editing).map(|why| kit::words(why, bardo));
+            making_held(view, performed.needs_test, editing).map(|why| kit::tip_words(why, bardo));
         let make = |id: &'static str, label: Text, step: TakeStep, next: bool| {
             // The step that comes next for the take stands out, another way
             // to it does not.

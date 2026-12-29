@@ -127,8 +127,8 @@ pub(crate) use player::tests::bars;
 pub use player::{Heard, Mark, Player, PlayerAct, player, player_height};
 pub use reach::{Button, Checkbox, Reached, Scrolls, follows, reached};
 pub use refusal::{
-    action_to, field_refusal, note_said, said, said_as, said_key, said_to, way_action, way_out,
-    ways_out, ways_to, words,
+    action_to, field_refusal, note_said, said, said_as, said_key, said_to, tip_words, way_action,
+    way_out, ways_out, ways_to, words,
 };
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
 pub use sheet::{SheetWords, reading_column, sheet, sheet_mark, sheet_state};
