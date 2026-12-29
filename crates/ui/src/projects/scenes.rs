@@ -173,6 +173,7 @@ impl ProjectsScreen {
                 self.leave_replanned_form(view.plan.as_ref().map(|plan| plan.id), cx);
                 self.leave_replanned_custom(view.plan.as_ref().map(|plan| plan.id), cx);
                 self.scenes = Some(view);
+                self.settle_change_sent();
                 self.scene_guides = self.bardo.read(cx).scene_guides(id).unwrap_or_default();
                 self.load_scene_chat(id, cx);
             }
@@ -275,8 +276,8 @@ impl ProjectsScreen {
         self.scenes_error = match result {
             Ok(_) => {
                 match action {
-                    SceneAction::CustomWrite(_) => self.custom_write_started(),
-                    SceneAction::CustomChange(index, of) => self.custom_change_sent(index, of),
+                    SceneAction::CustomWrite(index) => self.custom_write_started(index),
+                    SceneAction::CustomChange(..) => self.custom_change_sent(cx),
                     _ => {}
                 }
                 None

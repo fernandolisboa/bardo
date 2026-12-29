@@ -390,6 +390,7 @@ impl ProjectsScreen {
         (fields.into_iter())
             .filter_map(|(field, text)| Some((field, true, text?)))
             .chain(away)
+            .filter(|(field, _, unsaved)| !self.is_with_its_job(*field, &unsaved.text))
             .collect()
     }
 
@@ -1069,6 +1070,13 @@ impl ProjectsScreen {
     }
 
     fn out_of_sight(&self, field: TypedText, name: String, cx: &Context<Self>) -> Notice {
+        // Its fields are back when the writing ends: there is none to show.
+        if let TypedText::Scene(_, index, SceneText::Subject | SceneText::Change(_)) = field
+            && self.is_being_written(index)
+        {
+            let says = (Text::UnsavedAwayShort, Text::UnsavedWhileWritten);
+            return self.unsaved_notice(field, &name, says, cx);
+        }
         let says = match field {
             TypedText::Scene(_, _, SceneText::Composed) => Text::UnsavedFormAway,
             TypedText::Scene(_, _, SceneText::Change(_)) => Text::UnsavedChangeAway,
@@ -1155,9 +1163,17 @@ impl ProjectsScreen {
     /// kind now.
     fn subject_aside(&self, field: TypedText, unsaved: &UnsavedText, cx: &Context<Self>) -> Notice {
         let says = (Text::UnsavedAwayShort, Text::UnsavedCustomAside);
-        self.unsaved_notice(field, &self.name_of(field, unsaved, cx), says, cx)
-            .body(quoted(field, "left", &unsaved.text, cx))
-            .action(self.show_field(field, cx))
+        let notice = self
+            .unsaved_notice(field, &self.name_of(field, unsaved, cx), says, cx)
+            .body(quoted(field, "left", &unsaved.text, cx));
+        // On its scene already, *Show* would do nothing.
+        let shown = matches!(field, TypedText::Scene(_, index, _) if self.is_shown(index));
+        let notice = match shown {
+            true => notice,
+            false => notice.action(self.show_field(field, cx)),
+        };
+        notice
+            .action(self.copy_left_over(field, unsaved.text.clone(), cx))
             .action(self.discard_left_over(field, cx))
     }
 

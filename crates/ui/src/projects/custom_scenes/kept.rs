@@ -5,7 +5,7 @@
 use bardo_app::bardo_domain::{
     ChangeOf, CustomScene, Said, Scene, ScenePlanId, SceneText, StoredCustomScene, TypedText,
 };
-use bardo_app::{Stage, Text, scene_states};
+use bardo_app::{ChangeSent, ChangeWent, Stage, Text, scene_states};
 use gpui_kit::{App, Context, Window};
 
 use super::super::ProjectsScreen;
@@ -44,6 +44,12 @@ impl CustomForm {
 
     pub(super) fn change_field(&self, change: &Change) -> TypedText {
         TypedText::Scene(self.plan, self.index, SceneText::Change(change.page))
+    }
+
+    /// What is wrong with what `field` was last sent with.
+    pub(super) fn wrong_with(&self, field: TypedText) -> Option<Text> {
+        let (of, why) = self.wrong?;
+        (of == field).then_some(why)
     }
 
     fn is_of(&self, plan: ScenePlanId, index: usize) -> bool {
@@ -280,7 +286,7 @@ impl ProjectsScreen {
         (plan, index, text): (ScenePlanId, usize, SceneText),
         in_field: bool,
     ) -> Option<Stands> {
-        let view = self.scenes.as_ref()?;
+        self.scenes.as_ref()?;
         let Some(scene) = self.scene_of(plan, index) else {
             return Some(Stands::Gone);
         };
@@ -298,11 +304,11 @@ impl ProjectsScreen {
         if !has_place {
             return Some(Stands::Gone);
         }
-        let shown = self.shown_scene_index(&scene_states(view, Stage::Scenes)) == Some(index);
+        let shown = self.is_shown(index);
         // A new composed form lies over a custom scene, and one being
         // written shows none of its fields.
-        let covered = (scene.is_custom_scene() && self.composing(index))
-            || (view.custom.scene(index)).is_some_and(|state| state.being_written);
+        let covered =
+            (scene.is_custom_scene() && self.composing(index)) || self.is_being_written(index);
         let open = (self
             .custom_form
             .as_ref()
@@ -315,6 +321,21 @@ impl ProjectsScreen {
             true => Stands::InField,
             false => Stands::Away,
         })
+    }
+
+    /// Whether scene `index` is the one the Scenes stage shows.
+    pub(in super::super) fn is_shown(&self, index: usize) -> bool {
+        (self.scenes.as_ref()).is_some_and(|view| {
+            self.shown_scene_index(&scene_states(view, Stage::Scenes)) == Some(index)
+        })
+    }
+
+    /// Whether a job writes custom scene `index`, which has no fields until
+    /// it ends.
+    pub(in super::super) fn is_being_written(&self, index: usize) -> bool {
+        (self.scenes.as_ref())
+            .and_then(|view| view.custom.scene(index))
+            .is_some_and(|state| state.being_written)
     }
 
     /// Whether `field` waits for *Custom* to be picked on its scene, which
@@ -497,18 +518,54 @@ impl ProjectsScreen {
         Some(TypedText::Scene(plan, index, SceneText::Change(page)))
     }
 
-    /// The change of version `of` of scene `index` is with its job from here
-    /// on: its field closes, with nothing left to keep.
-    pub(in super::super) fn custom_change_sent(&mut self, index: usize, of: ChangeOf) {
-        let Some(field) = self.change_named(index, of) else {
-            return;
-        };
-        if let Some(form) = self.custom_form.as_mut()
-            && (form.change.as_ref()).is_some_and(|change| form.change_field(change) == field)
-        {
-            form.change = None;
+    /// The change on screen is with its job from here on. Its words stay
+    /// until the scene has them: the job may stop before that.
+    pub(in super::super) fn custom_change_sent(&mut self, cx: &App) {
+        self.keep_unsaved(cx);
+        if let Some(form) = self.custom_form.as_mut() {
             form.wrong = None;
         }
-        self.settle_text(field);
+    }
+
+    /// Whether `text`, typed for `field`, is with a job that has not come
+    /// to it yet: nothing of it is left to send.
+    pub(in super::super) fn is_with_its_job(&self, field: TypedText, text: &str) -> bool {
+        (self.scenes.as_ref())
+            .and_then(|view| view.custom.change_sent.as_ref())
+            .is_some_and(|sent| {
+                sent.went == ChangeWent::Waiting && self.was_sent(sent, field, text)
+            })
+    }
+
+    fn was_sent(&self, sent: &ChangeSent, field: TypedText, text: &str) -> bool {
+        matches!(field, TypedText::Scene(plan, index, SceneText::Change(_))
+            if Some(plan) == self.plan_now() && index == sent.scene)
+            && text.trim() == sent.note.trim()
+    }
+
+    /// Lets go of the words of a change once the scene has them. Once for
+    /// each job: the same words typed again are another change.
+    pub(in super::super) fn settle_change_sent(&mut self) {
+        let sent = (self.scenes.as_ref())
+            .and_then(|view| view.custom.change_sent.clone())
+            .filter(|sent| sent.went == ChangeWent::Used);
+        let Some(sent) = sent.filter(|sent| self.change_settled != Some(sent.job)) else {
+            return;
+        };
+        self.change_settled = Some(sent.job);
+        let used: Vec<TypedText> = (self.unsaved.fields())
+            .filter(|field| {
+                (self.unsaved.kept(*field))
+                    .is_some_and(|kept| self.was_sent(&sent, *field, &kept.text))
+            })
+            .collect();
+        for field in used {
+            if let Some(form) = self.custom_form.as_mut()
+                && (form.change.as_ref()).is_some_and(|change| form.change_field(change) == field)
+            {
+                form.change = None;
+            }
+            self.settle_text(field);
+        }
     }
 }

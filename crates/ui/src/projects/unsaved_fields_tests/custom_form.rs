@@ -1,8 +1,8 @@
 //! What is typed on a custom scene (issue #958): what it must show, and a
 //! change being asked for, each back in its field and in no other.
 
-use bardo_app::DraftField;
-use bardo_app::bardo_domain::ChangeOf;
+use bardo_app::bardo_domain::{ChangeOf, JobId};
+use bardo_app::{ChangeSent, ChangeWent, DraftField, SpendEstimate};
 
 use super::composed_form::AGAIN;
 use super::*;
@@ -274,18 +274,110 @@ fn a_change_stays_with_its_version(cx: &mut TestAppContext) {
     assert_eq!(copied, "Mais devagar");
     e.press_notice("discard", new);
     e.nothing_left(new);
+}
 
-    // Sent: it is the job's from there on.
-    let sent = e.change_named(0, "<p>3</p>");
+impl Open<'_> {
+    /// The job `job` writes the change `note` of scene 0, and this is what
+    /// came of it.
+    fn went(&mut self, job: JobId, note: &str, went: ChangeWent) {
+        self.reload();
+        self.screen.update(self.cx, |screen, cx| {
+            let custom = &mut screen.scenes.as_mut().unwrap().custom;
+            custom.scenes[0].as_mut().unwrap().being_written = went == ChangeWent::Waiting;
+            custom.change_sent = Some(ChangeSent {
+                job,
+                scene: 0,
+                note: note.to_owned(),
+                went,
+            });
+            screen.settle_change_sent();
+            cx.notify();
+        });
+        self.cx.run_until_parked();
+    }
+
+    fn sent(&mut self) {
+        self.screen
+            .update(self.cx, |screen, cx| screen.custom_change_sent(cx));
+    }
+}
+
+/// A change sent is not said as unsaved while its job comes to it, is back
+/// in its field when the job stops before that, and goes once the scene has
+/// it. The same words typed after that are another change.
+#[gpui_kit::test]
+fn a_change_sent_is_lost_only_to_its_scene(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    e.video(e.video, Stage::Scenes);
+    e.custom(0, "custom", &record(Some("<p>1</p>"), None));
+    e.pick(0);
+    let field = e.change_named(0, "<p>1</p>");
+    let [first, second] = [JobId::new(), JobId::new()];
     e.ask(ChangeOf::InUse);
     e.say("Maior");
-    e.screen.update(e.cx, |screen, cx| {
-        screen.keep_unsaved(cx);
-        screen.custom_change_sent(0, ChangeOf::InUse);
-        screen.keep_unsaved(cx);
+    e.sent();
+    e.went(first, "Maior", ChangeWent::Waiting);
+    assert!(!e.unsaved_at(Stage::Scenes) && !e.shows("custom-change-unsaved"));
+    assert_eq!(e.notices(Stage::Scenes), Vec::<String>::new());
+    assert!(e.kept(field).is_some());
+
+    e.went(first, "Maior", ChangeWent::Unused);
+    assert_eq!(e.said(field).as_deref(), Some("Maior"));
+    assert!(e.shows("custom-change-unsaved") && e.unsaved_at(Stage::Scenes));
+
+    // Another change typed while the scene is written says where it is,
+    // with nothing to show yet.
+    e.went(second, "Menor", ChangeWent::Waiting);
+    let away = format!("unsaved-{}", field.code());
+    assert_eq!(e.notices(Stage::Scenes), [away]);
+    assert!(!e.shows("custom-change-unsaved"));
+    assert!(!e.shows(&format!("show-{}", field.code())));
+    e.went(second, "Menor", ChangeWent::Used);
+    assert_eq!(e.said(field).as_deref(), Some("Maior"));
+
+    // Sent again and used, with another video open meanwhile.
+    e.sent();
+    let other = e.other();
+    e.video(other, Stage::Scenes);
+    e.video(e.video, Stage::Scenes);
+    e.pick(0);
+    e.went(first, "Maior", ChangeWent::Used);
+    e.screen.update(e.cx, |screen, cx| screen.keep_unsaved(cx));
+    e.nothing_left(field);
+    assert_eq!(e.said(field), None);
+    e.ask(ChangeOf::InUse);
+    e.say("Maior");
+    e.screen.update(e.cx, |screen, cx| screen.keep_unsaved(cx));
+    e.went(first, "Maior", ChangeWent::Used);
+    e.stays(0, field, "custom-change-unsaved");
+}
+
+/// A question to pay for a change goes when what it is of may be another
+/// version, and a job of one scene closes no field of another.
+#[gpui_kit::test]
+fn a_question_and_a_job_are_of_their_own_change_and_scene(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    e.video(e.video, Stage::Scenes);
+    e.custom(0, "custom", &record(Some("<p>1</p>"), Some("<p>2</p>")));
+    e.pick(0);
+    e.screen.update_in(e.cx, |screen, window, cx| {
+        let estimate = SpendEstimate {
+            providers: Vec::new(),
+            ..Default::default()
+        };
+        screen.scenes_ask = Some((SceneAction::CustomChange(0, ChangeOf::InUse), estimate));
+        screen.custom_action(window, cx, |bardo, id| bardo.use_new_page(id, 0));
+        assert!(screen.scenes_ask.is_none());
     });
-    assert_eq!(e.said(sent), None);
-    e.nothing_left(sent);
+    e.cx.run_until_parked();
+    e.scratch();
+    e.say("Agua. ");
+    e.screen
+        .update(e.cx, |screen, _| screen.custom_write_started(1));
+    e.cx.run_until_parked();
+    assert!(e.shows("custom-unsaved"));
 }
 
 /// Scenes planned again: neither text is on a new scene, and each is said.

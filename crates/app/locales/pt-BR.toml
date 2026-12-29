@@ -1094,6 +1094,7 @@ form_unreadable = "{name}: o formulário que você preencheu e não salvou foi g
 form_elsewhere = "Não salvo: o que você preencheu em {designs}. Escolha esse design para continuar, ou Cancelar para descartar."
 custom_aside = "{name}: você digitou este texto e não salvou, e agora a cena mostra outra coisa. Escolha Livre na cena para continuar de onde parou, ou descarte."
 change_away = "{name} tem um texto que você digitou e não enviou. A cena fica como está até você clicar em Escrever a mudança."
+while_written = "{name} tem um texto que você digitou e não enviou nem salvou. O campo volta quando a escrita desta cena terminar."
 rewrite_waits = "{name} tem edições que você não salvou. Escreva a cena do zero com elas ou cancele antes."
 
 [script.page]

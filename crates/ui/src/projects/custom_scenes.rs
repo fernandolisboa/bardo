@@ -55,7 +55,7 @@ pub(super) struct CustomForm {
     rewriting: bool,
     change: Option<Change>,
     /// What is wrong with the field last sent.
-    wrong: Option<Text>,
+    wrong: Option<(TypedText, Text)>,
     page_open: bool,
     copied: bool,
     /// The field just opened, still to be scrolled into view.
@@ -286,6 +286,8 @@ impl ProjectsScreen {
             return false;
         };
         self.stay_on_custom();
+        // What it asks to pay for may be of another version from here on.
+        self.scenes_ask = None;
         let result = action(self.bardo.read(cx), id);
         self.scenes_error = result.as_ref().err().map(CustomSceneError::message);
         self.load(window, cx);
@@ -321,10 +323,10 @@ impl ProjectsScreen {
         (self.bardo.read(cx)).write_custom_scene(id, index, order, consent)
     }
 
-    /// The scene is being written from what it must show, which is saved:
-    /// the field closes.
-    pub(super) fn custom_write_started(&mut self) {
-        if let Some(form) = self.custom_form.as_mut() {
+    /// Scene `index` is being written from what it must show, which is
+    /// saved: the field closes.
+    pub(super) fn custom_write_started(&mut self, index: usize) {
+        if let Some(form) = (self.custom_form.as_mut()).filter(|form| form.index == index) {
             form.rewriting = false;
             form.wrong = None;
         }
@@ -338,9 +340,13 @@ impl ProjectsScreen {
         };
         let index = form.index;
         let typed = form.subject.typed(cx);
-        form.wrong = SceneSubject::new(&typed).err().map(|error| match error {
-            SubjectError::Empty => Text::CustomSubjectEmpty,
-            SubjectError::TooLong(_) => Text::CustomTooLong,
+        let field = form.subject_field();
+        form.wrong = SceneSubject::new(&typed).err().map(|error| {
+            let why = match error {
+                SubjectError::Empty => Text::CustomSubjectEmpty,
+                SubjectError::TooLong(_) => Text::CustomTooLong,
+            };
+            (field, why)
         });
         if form.wrong.is_some() {
             cx.notify();
@@ -372,11 +378,15 @@ impl ProjectsScreen {
             return;
         };
         let (index, of) = (form.index, change.of);
+        let field = form.change_field(change);
         form.wrong = SceneSubject::new(&change.note.typed(cx))
             .err()
-            .map(|error| match error {
-                SubjectError::Empty => Text::CustomChangeEmpty,
-                SubjectError::TooLong(_) => Text::CustomTooLong,
+            .map(|error| {
+                let why = match error {
+                    SubjectError::Empty => Text::CustomChangeEmpty,
+                    SubjectError::TooLong(_) => Text::CustomTooLong,
+                };
+                (field, why)
             });
         if form.wrong.is_some() {
             cx.notify();
@@ -1080,7 +1090,7 @@ impl ProjectsScreen {
             .relative()
             .gap_2()
             .child(kit::text_area(&change.note.text))
-            .children((form.wrong).map(|wrong| kit::field_error(tr(bardo, wrong), cx)))
+            .children((form.wrong_with(field)).map(|wrong| kit::field_error(tr(bardo, wrong), cx)))
             .child(kit::field_note(tr(bardo, Text::CustomChangeHint), cx))
             .child(
                 kit::buttons()
@@ -1206,7 +1216,7 @@ impl ProjectsScreen {
             buttons = buttons.child(self.cancel_button(("custom-cancel", index), field, cx));
         }
         buttons = buttons.children(edited.then(|| self.unsaved_chip("custom-unsaved", cx)));
-        let wrong = form.wrong.filter(|_| form.change.is_none());
+        let wrong = form.wrong_with(form.subject_field());
         let after = match started {
             true => Some(Text::CustomFromScratchHint),
             false => saves.then_some(Text::CustomWriteLaterHint),
