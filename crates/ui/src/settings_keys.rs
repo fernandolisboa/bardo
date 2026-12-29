@@ -504,14 +504,18 @@ impl SettingsScreen {
     ) {
         // What is being filled in stays, should the window get narrower.
         self.open_over_list();
-        let input = if provider == Provider::BytePlus {
+        let input = self.key_input(provider).filter(|_| typing).cloned();
+        self.key_rows.open(provider, input, window, cx);
+        cx.notify();
+    }
+
+    /// The first field of `provider`'s key; a plan has none.
+    pub(super) fn key_input(&self, provider: Provider) -> Option<&Entity<InputState>> {
+        if provider == Provider::BytePlus {
             Some(self.byteplus.input(BytePlusField::ALL[0]))
         } else {
             self.rows.get(&provider).map(|row| &row.input)
-        };
-        let input = input.filter(|_| typing).cloned();
-        self.key_rows.open(provider, input, window, cx);
-        cx.notify();
+        }
     }
 
     /// Opens the row called `name`, as the search lists it.

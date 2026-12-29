@@ -1052,7 +1052,7 @@ impl SettingsScreen {
         cx.notify();
     }
 
-    fn remove(&mut self, provider: Provider, cx: &mut Context<Self>) {
+    fn remove(&mut self, provider: Provider, window: &mut Window, cx: &mut Context<Self>) {
         let result = self.bardo.update(cx, |bardo, cx| {
             let result = bardo.remove_provider_key(provider);
             cx.notify();
@@ -1061,6 +1061,10 @@ impl SettingsScreen {
         let row = self.row_mut(provider);
         row.testing = None;
         row.error = result.err().map(|error| error.message());
+        // Its button goes with the key: the keyboard stays in the row.
+        if let Some(input) = self.key_input(provider).cloned() {
+            input.update(cx, |input, cx| input.focus(window, cx));
+        }
         cx.notify();
     }
 
@@ -1804,9 +1808,9 @@ impl SettingsScreen {
                         tr(bardo, Text::RemoveKey),
                         kit::Rank::Quiet,
                     )
-                    .on_click(
-                        cx.listener(move |this, _: &ClickEvent, _, cx| this.remove(provider, cx)),
-                    ),
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| this.remove(provider, window, cx),
+                    )),
                 )
             })
             .children(steps.map(|steps| {

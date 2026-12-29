@@ -599,7 +599,7 @@ fn a_projects_key_and_its_budget_are_set_in_its_row(cx: &mut TestAppContext) {
         assert!(error.bottom() <= budget.expect("the budget").top());
         assert_eq!(own(cx).0, first, "kept at {width} px");
         let field = screen.read_with(cx, |screen, cx| {
-            screen.project_keys.read(cx).input(provider).clone()
+            screen.project_keys.read(cx).key_input(provider).clone()
         });
         field.update_in(cx, |field, window, cx| field.focus(window, cx));
         cx.simulate_input("stand-in-key-9876543210");
@@ -615,6 +615,88 @@ fn a_projects_key_and_its_budget_are_set_in_its_row(cx: &mut TestAppContext) {
         assert!(bounds(&format!("project-save-key-{id}"), cx).is_none());
         assert!(!screen.update_in(cx, |screen, window, cx| screen.close_row(window, cx)));
     }
+}
+
+fn press(key: &str, cx: &mut VisualTestContext) {
+    let keystroke = gpui_kit::Keystroke::parse(key).unwrap();
+    cx.simulate_keystrokes(key);
+    // A button is pressed as the key comes up.
+    cx.simulate_event(gpui_kit::KeyUpEvent { keystroke });
+    cx.run_until_parked();
+}
+
+/// A button that goes as it is pressed took the keyboard with it.
+#[gpui_kit::test]
+fn the_keyboard_stays_in_the_row_when_its_button_goes(cx: &mut TestAppContext) {
+    let (screen, bardo, project, cx) = project_screen(cx);
+    let provider = Provider::ElevenLabs;
+    let id = provider as usize;
+    bardo.update(cx, |bardo, cx| {
+        let key = "stand-in-key-0123456789";
+        bardo.save_project_key(project, provider, key).unwrap();
+        bardo.save_provider_key(provider, key).unwrap();
+        cx.notify();
+    });
+    let budget = |cx: &mut VisualTestContext| {
+        bardo.read_with(cx, |bardo, _| {
+            let mut keys = bardo.project_keys(project).into_iter();
+            keys.any(|status| status.budget.is_some())
+        })
+    };
+    let budget_field = format!("project-save-budget-{id}");
+    // On the budget, with its button next: Tab and Enter open its field.
+    let on_budget = |cx: &mut VisualTestContext| {
+        assert!(bounds(&budget_field, cx).is_none(), "still being typed");
+        let around = screen.read_with(cx, |screen, cx| {
+            screen.project_keys.read(cx).budget_focus().clone()
+        });
+        if cx.update(|window, _| around.is_focused(window)) {
+            press("tab", cx);
+        }
+        press("enter", cx);
+        assert!(bounds(&budget_field, cx).is_some(), "not on its button");
+    };
+    click(&format!("key-row-{}", provider.code()), cx);
+    click(&format!("project-edit-budget-{id}"), cx);
+    // Saved with Enter.
+    cx.simulate_input("8");
+    press("enter", cx);
+    assert!(budget(cx));
+    on_budget(cx);
+    // Esc puts the budget away, and leaves the row.
+    press("escape", cx);
+    assert!(bounds(&format!("project-save-key-{id}"), cx).is_some());
+    on_budget(cx);
+    click(&format!("project-cancel-budget-{id}"), cx);
+    on_budget(cx);
+    press("escape", cx);
+    click(&format!("project-remove-budget-{id}"), cx);
+    assert!(!budget(cx));
+    on_budget(cx);
+    press("escape", cx);
+
+    // After Remove, what is typed goes in the key's field, in both places.
+    click(&format!("project-remove-key-{id}"), cx);
+    let typed = |cx: &mut VisualTestContext| {
+        cx.simulate_input("typed");
+        screen.read_with(cx, |screen, cx| {
+            let field = match screen.tab() {
+                SettingsTab::Keys => screen.key_input(provider).unwrap(),
+                _ => screen.project_keys.read(cx).key_input(provider),
+            };
+            field.read(cx).value().to_string()
+        })
+    };
+    assert_eq!(typed(cx), "typed");
+    press("tab", cx);
+    press("escape", cx);
+    assert!(bounds(&format!("project-save-key-{id}"), cx).is_none());
+
+    screen.update(cx, |screen, cx| screen.show_tab(SettingsTab::Keys, cx));
+    cx.run_until_parked();
+    click(&format!("key-row-{}", provider.code()), cx);
+    click(&format!("remove-key-{id}"), cx);
+    assert_eq!(typed(cx), "typed");
 }
 
 /// A key typed for one project is not left open over another's.

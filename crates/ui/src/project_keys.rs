@@ -16,8 +16,8 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Task, Window,
-    div,
+    AnyElement, App, ClickEvent, Entity, FocusHandle, ScrollHandle, SharedString, Subscription,
+    Task, Window, div,
 };
 
 use crate::appearance::look;
@@ -54,6 +54,9 @@ pub struct ProjectKeysPanel {
     editing_budget: Option<Provider>,
     budget_input: Entity<InputState>,
     budget_error: Option<Text>,
+    /// Around what the open row says of the budget: takes the keyboard
+    /// when the button that had it goes.
+    budget_focus: FocusHandle,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -108,14 +111,18 @@ impl ProjectKeysPanel {
         let placeholder = tr(bardo.read(cx), Text::BudgetPlaceholder);
         let budget_input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         subscriptions.push(
-            cx.subscribe(&budget_input, |this, _, event, cx| match event {
-                InputEvent::Change => {
-                    this.budget_error = None;
-                    cx.notify();
-                }
-                InputEvent::PressEnter { .. } => this.save_budget(cx),
-                _ => {}
-            }),
+            cx.subscribe_in(
+                &budget_input,
+                window,
+                |this, _, event, window, cx| match event {
+                    InputEvent::Change => {
+                        this.budget_error = None;
+                        cx.notify();
+                    }
+                    InputEvent::PressEnter { .. } => this.save_budget(window, cx),
+                    _ => {}
+                },
+            ),
         );
         let project = bardo.read(cx).open_project().ok().flatten().map(|p| p.id);
         Self {
@@ -129,6 +136,7 @@ impl ProjectKeysPanel {
             editing_budget: None,
             budget_input,
             budget_error: None,
+            budget_focus: cx.focus_handle(),
             _subscriptions: subscriptions,
         }
     }
@@ -200,19 +208,24 @@ impl ProjectKeysPanel {
         if self.open_row(&statuses, cx) == Some(provider) {
             self.list.close();
         } else {
-            let input = if provider == Provider::BytePlus {
-                self.byteplus[0].1.clone()
-            } else {
-                self.rows[&provider].input.clone()
-            };
+            let input = self.key_input(provider).clone();
             self.list.open(provider, Some(input), window, cx);
         }
         cx.notify();
     }
 
+    /// The first field of `provider`'s key.
+    pub(crate) fn key_input(&self, provider: Provider) -> &Entity<InputState> {
+        if provider == Provider::BytePlus {
+            &self.byteplus[0].1
+        } else {
+            &self.rows[&provider].input
+        }
+    }
+
     #[cfg(test)]
-    pub(crate) fn input(&self, provider: Provider) -> &Entity<InputState> {
-        &self.rows[&provider].input
+    pub(crate) fn budget_focus(&self) -> &FocusHandle {
+        &self.budget_focus
     }
 
     /// Closes the row that is open, for another place.
@@ -221,9 +234,13 @@ impl ProjectKeysPanel {
         cx.notify();
     }
 
-    /// Closes the row that is open, with the keyboard on its button;
-    /// `false` when none is.
+    /// Closes what is open: the budget being typed, else the row, with the
+    /// keyboard on the button that opens it again; `false` when neither is.
     pub fn leave_row(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.editing_budget.is_some() && self.editing_budget == self.list.opened() {
+            self.close_budget(window, cx);
+            return true;
+        }
         let left = self.list.leave(window, cx);
         if left {
             cx.notify();
@@ -299,7 +316,13 @@ impl ProjectKeysPanel {
         cx.notify();
     }
 
-    fn remove(&mut self, project: ProjectId, provider: Provider, cx: &mut Context<Self>) {
+    fn remove(
+        &mut self,
+        project: ProjectId,
+        provider: Provider,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let result = self.bardo.update(cx, |bardo, cx| {
             let result = bardo.remove_project_key(project, provider);
             cx.notify();
@@ -313,6 +336,9 @@ impl ProjectKeysPanel {
         let row = self.row_mut(provider);
         row.testing = None;
         row.error = result.err().map(|error| error.message());
+        // Its button goes with the key: the keyboard stays in the row.
+        let input = self.key_input(provider).clone();
+        input.update(cx, |input, cx| input.focus(window, cx));
         cx.notify();
     }
 
@@ -364,7 +390,7 @@ impl ProjectKeysPanel {
         cx.notify();
     }
 
-    fn save_budget(&mut self, cx: &mut Context<Self>) {
+    fn save_budget(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (Some(project), Some(provider)) = (self.project, self.editing_budget) else {
             return;
         };
@@ -377,16 +403,19 @@ impl ProjectKeysPanel {
         // The budgets every screen names once follow at once (#462).
         crate::spend::refresh_budgets(&self.bardo, cx);
         match result {
-            Ok(()) => {
-                self.editing_budget = None;
-                self.budget_error = None;
-            }
+            Ok(()) => self.close_budget(window, cx),
             Err(error) => self.budget_error = Some(error.message()),
         }
         cx.notify();
     }
 
-    fn remove_budget(&mut self, project: ProjectId, provider: Provider, cx: &mut Context<Self>) {
+    fn remove_budget(
+        &mut self,
+        project: ProjectId,
+        provider: Provider,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let result = self.bardo.update(cx, |bardo, cx| {
             let result = bardo.remove_project_budget(project, provider);
             cx.notify();
@@ -394,8 +423,24 @@ impl ProjectKeysPanel {
         });
         // The budgets every screen names once follow at once (#462).
         crate::spend::refresh_budgets(&self.bardo, cx);
-        self.editing_budget = None;
+        self.close_budget(window, cx);
         self.budget_error = result.err().map(|error| error.message());
+    }
+
+    /// Puts the budget's field away, with the keyboard on the budget's
+    /// button.
+    fn close_budget(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.editing_budget = None;
+        self.budget_error = None;
+        self.budget_focus.focus(window, cx);
+        // The button is there once the row is drawn again.
+        cx.on_next_frame(window, |_, window, cx| {
+            cx.on_next_frame(window, |this, window, cx| {
+                if this.budget_focus.is_focused(window) {
+                    window.focus_next(cx);
+                }
+            });
+        });
         cx.notify();
     }
 
@@ -453,99 +498,96 @@ impl ProjectKeysPanel {
         let tokens = look(cx).tokens;
         let editing = self.editing_budget == Some(provider);
         let id = provider as usize;
-        let body: AnyElement =
-            if editing {
-                v_flex()
-                    .gap_1()
-                    .child(
-                        h_flex()
-                            .gap_2()
-                            .flex_wrap()
-                            .child(
-                                div()
-                                    .w(kit::scaled(220.))
-                                    .child(kit::input(&self.budget_input)),
-                            )
-                            .child(
-                                kit::button(
-                                    ("project-save-budget", id),
-                                    tr(bardo, Text::SaveBudget),
-                                    kit::Lead::Decision,
-                                )
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.save_budget(cx)),
-                                ),
-                            )
-                            .child(
-                                kit::button(
-                                    ("project-cancel-budget", id),
-                                    tr(bardo, Text::CancelBudget),
-                                    kit::Rank::Quiet,
-                                )
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, _, cx| {
-                                        this.editing_budget = None;
-                                        this.budget_error = None;
-                                        cx.notify();
-                                    },
-                                )),
-                            ),
-                    )
-                    .children(self.budget_error.map(|error| {
-                        kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()
-                    }))
-                    .into_any_element()
-            } else {
-                let typed = budget.map(|budget| bardo.amount_typed(budget));
-                let amount: SharedString = match budget {
-                    Some(budget) => bardo
-                        .text_with(
-                            Text::ProjectBudgetAmount,
-                            &[("budget", &bardo.money(budget))],
+        let body: AnyElement = if editing {
+            v_flex()
+                .gap_1()
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .flex_wrap()
+                        .child(
+                            div()
+                                .w(kit::scaled(220.))
+                                .child(kit::input(&self.budget_input)),
                         )
-                        .into(),
-                    None => tr(bardo, Text::ProjectBudgetNone),
-                };
-                h_flex()
-                    .gap_2()
-                    .flex_wrap()
-                    .items_center()
-                    .child(div().text_body().text_color(tokens.text2).child(amount))
-                    .child(
+                        .child(
+                            kit::button(
+                                ("project-save-budget", id),
+                                tr(bardo, Text::SaveBudget),
+                                kit::Lead::Decision,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| this.save_budget(window, cx),
+                            )),
+                        )
+                        .child(
+                            kit::button(
+                                ("project-cancel-budget", id),
+                                tr(bardo, Text::CancelBudget),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| this.close_budget(window, cx),
+                            )),
+                        ),
+                )
+                .children(
+                    self.budget_error.map(|error| {
+                        kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()
+                    }),
+                )
+                .into_any_element()
+        } else {
+            let typed = budget.map(|budget| bardo.amount_typed(budget));
+            let amount: SharedString = match budget {
+                Some(budget) => bardo
+                    .text_with(
+                        Text::ProjectBudgetAmount,
+                        &[("budget", &bardo.money(budget))],
+                    )
+                    .into(),
+                None => tr(bardo, Text::ProjectBudgetNone),
+            };
+            h_flex()
+                .gap_2()
+                .flex_wrap()
+                .items_center()
+                .child(div().text_body().text_color(tokens.text2).child(amount))
+                .child(
+                    kit::button(
+                        ("project-edit-budget", id),
+                        tr(
+                            bardo,
+                            if budget.is_some() {
+                                Text::ChangeBudget
+                            } else {
+                                Text::SetBudget
+                            },
+                        ),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
+                            this.edit_budget(provider, typed.clone(), window, cx)
+                        },
+                    )),
+                )
+                .when(budget.is_some(), |line| {
+                    line.child(
                         kit::button(
-                            ("project-edit-budget", id),
-                            tr(
-                                bardo,
-                                if budget.is_some() {
-                                    Text::ChangeBudget
-                                } else {
-                                    Text::SetBudget
-                                },
-                            ),
+                            ("project-remove-budget", id),
+                            tr(bardo, Text::ProjectBudgetRemove),
                             kit::Rank::Quiet,
                         )
                         .on_click(cx.listener(
                             move |this, _: &ClickEvent, window, cx| {
-                                this.edit_budget(provider, typed.clone(), window, cx)
+                                this.remove_budget(project, provider, window, cx)
                             },
                         )),
                     )
-                    .when(budget.is_some(), |line| {
-                        line.child(
-                            kit::button(
-                                ("project-remove-budget", id),
-                                tr(bardo, Text::RemoveBudget),
-                                kit::Rank::Quiet,
-                            )
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, _, cx| {
-                                    this.remove_budget(project, provider, cx)
-                                },
-                            )),
-                        )
-                    })
-                    .into_any_element()
-            };
+                })
+                .into_any_element()
+        };
         let line = v_flex()
             .gap_1()
             .pt_2()
@@ -568,7 +610,7 @@ impl ProjectKeysPanel {
                         guide::refs::PROJECT_BUDGETS,
                     )),
             )
-            .child(body);
+            .child(div().min_w_0().track_focus(&self.budget_focus).child(body));
         if anchored {
             kit::anchor_in(
                 TourAnchor::Control(Control::ProjectKeyBudget),
@@ -701,8 +743,13 @@ impl ProjectKeysPanel {
                         tr(bardo, Text::RemoveKey),
                         kit::Rank::Quiet,
                     )
+                    .when(status.budget.is_some(), |remove| {
+                        remove.tooltip(tr(bardo, Text::ProjectKeyRemoveTip))
+                    })
                     .on_click(cx.listener(
-                        move |this, _: &ClickEvent, _, cx| this.remove(project, provider, cx),
+                        move |this, _: &ClickEvent, window, cx| {
+                            this.remove(project, provider, window, cx)
+                        },
                     )),
                 )
             });
