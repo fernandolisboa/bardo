@@ -599,6 +599,8 @@ pub struct ProjectsScreen {
     render_settings_saved: bool,
     /// "Render" was clicked: the page asks before the job starts.
     confirm_render: bool,
+    /// Asks before files that show an earlier cut are exported (#962).
+    confirm_export: bool,
     render_error: Option<Text>,
     /// The Publish stage: every network's metadata and export.
     export_view: Option<ExportView>,
@@ -1232,6 +1234,7 @@ impl ProjectsScreen {
             render_settings_saved: false,
             selected_target: None,
             confirm_render: false,
+            confirm_export: false,
             render_error: None,
             export_view: None,
             post_retention: None,
@@ -1558,6 +1561,7 @@ impl ProjectsScreen {
         self.render_settings_errors.clear();
         self.render_settings_saved = false;
         self.confirm_render = false;
+        self.confirm_export = false;
         self.render_error = None;
         self.export_error = None;
         self.rewrite_error = None;

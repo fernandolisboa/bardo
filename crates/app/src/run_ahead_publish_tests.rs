@@ -445,3 +445,17 @@ fn a_highlight_runs_ahead_to_its_export() {
     assert!(list.cut_warnings.is_empty(), "{:?}", list.cut_warnings);
     assert!(!list.post_lacks.contains(&PostLack::Chapters));
 }
+
+#[test]
+fn a_file_that_is_gone_is_rendered_again_before_the_export() {
+    use bardo_domain::ProjectFiles as _;
+    let s = to_write();
+    let (app, video) = (&s.app, s.project.id);
+    generated(&s);
+    let renders = of_kind(app, JobKind::Render);
+    s.h.files.remove(video, "render-tiktok.mp4").unwrap();
+    app.start_run_ahead(video, &to_publish()).unwrap();
+    assert_eq!(to_the_end(app, video), RunState::Reached);
+    assert_eq!(of_kind(app, JobKind::Render), renders + 1);
+    assert_eq!(exported(app, video), [Network::YouTube, Network::TikTok]);
+}

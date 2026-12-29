@@ -212,6 +212,19 @@ impl ProjectsScreen {
         cx.notify();
     }
 
+    /// Opens Render on the network of `account`, to render it again (#962).
+    pub(super) fn show_render_target(
+        &mut self,
+        account: NetworkAccountId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.show_stage(Stage::Render, window, cx);
+        self.selected_target = Some(account);
+        self.fill_render_settings(false, window, cx);
+        cx.notify();
+    }
+
     pub(super) fn toggle_target(
         &mut self,
         account: NetworkAccountId,
@@ -751,7 +764,7 @@ impl ProjectsScreen {
                 div()
                     .text_heading()
                     .font_semibold()
-                    .child(SharedString::from(bardo.text_with(
+                    .child(kit::dotted(bardo.text_with(
                         Text::counted(
                             chosen.len(),
                             Text::RenderConfirmTitleOne,
@@ -881,6 +894,9 @@ impl ProjectsScreen {
                 .into_iter()
                 .collect();
             tile.attention = matches!(state, TargetState::Warnings(_));
+            // A file that went is why the box is ticked (#962).
+            tile.time_warns = target.file_gone;
+            tile.attention |= target.file_gone;
             tile.failed = state == TargetState::Blocked;
             tiles.push(tile);
         }
@@ -1048,6 +1064,10 @@ impl ProjectsScreen {
             h_flex()
                 .child(match (&target.last, target.last_current) {
                     (None, _) => kit::chip(Tone::Neutral, tr(bardo, Text::RenderLastNone), cx),
+                    // As in its row: the next render makes it again.
+                    (Some(_), _) if target.file_gone => {
+                        kit::chip(Tone::Warning, tr(bardo, Text::RenderLastGone), cx)
+                    }
                     (Some(_), true) => {
                         kit::chip(Tone::Success, tr(bardo, Text::RenderLastCurrent), cx)
                     }
@@ -1065,7 +1085,9 @@ impl ProjectsScreen {
                     "render-outdated-more",
                     tr(
                         bardo,
-                        if target.basis_changed {
+                        if target.file_gone {
+                            Text::RenderLastGoneHint
+                        } else if target.basis_changed {
                             Text::RenderBasisChanged
                         } else {
                             Text::RenderLastOutdatedHint
@@ -1159,6 +1181,7 @@ impl ProjectsScreen {
 fn last_state(target: &RenderTarget) -> Text {
     match (&target.last, target.last_current) {
         (None, _) => Text::RenderLastNone,
+        (Some(_), _) if target.file_gone => Text::RenderLastGone,
         (Some(_), true) => Text::RenderLastCurrent,
         (Some(_), false) => Text::RenderLastOutdated,
     }
