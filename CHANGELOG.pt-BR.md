@@ -1430,6 +1430,21 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - Anúncios e cortes continuam com um título. Um modelo de metadados que você
   editou mantém o texto dele, e um que traz um título só funciona como antes.
 
+### Captura
+
+- **Toque a sua gravação na Captura, com as tomadas na onda** (#972): a
+  gravação toca no alto da etapa, com imagem e som, a partir de uma cópia
+  leve feita uma vez. Cada tomada tem uma marca onde começa, e selecionar
+  a marca leva até a tomada. Os três cartões que ficavam ali viraram uma
+  linha: o arquivo, a voz, quanto as tomadas interpretadas custaram
+  comparado ao teto, e a tomada de teste.
+- **Cada tomada mostra uma imagem e em que ponto está** (#972): *Vídeo de
+  controle a aprovar*, *Prompt a escrever*, *Rascunho para revisar*. O
+  botão do próximo passo se destaca perto do texto, pois as etapas prontas
+  se recolhem em uma linha, e um botão apagado diz qual passo vem antes.
+  Se o arquivo da gravação sumiu, o player avisa e as tomadas
+  ficam.
+
 ### Render e Publicação
 
 - **Assista ao vídeo no Render, na Publicação e na página de um corte**

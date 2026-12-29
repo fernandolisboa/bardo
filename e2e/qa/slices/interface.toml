@@ -1386,6 +1386,60 @@ ticket = 533
 evidence = ["screen"]
 
 [[line]]
+id = "Q972"
+title = "The recording and its takes on Capture"
+built = true
+issues = [972]
+
+[[check]]
+id = "Q972.01"
+text = "On Capture, with a phone's recording imported: it gets ready by itself, then plays with picture and sound from the player at the top, pauses, and goes where the wave is clicked or dragged. The first take, with its picture and its state, shows with no scrolling at 1260 x 780 in the three interface styles."
+place = "Capture"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q972.02"
+text = "On Capture, with a recording of several takes: each has a mark on the wave where it starts, with its number and state in the tooltip. Clicking one moves the recording there and scrolls to that take, which has the accent's edge. Each take's picture is of that take."
+place = "Capture"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q972.03"
+text = "While the recording plays, **Remove capture** and confirm: no error shows, and the video's folder holds no `capture-` file, no `proxy-capture-` file and no `peaks-capture-` file. The same after removing it while its light copy is still being made (a recording of some minutes), once that job ends."
+place = "Capture"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q972.04"
+text = "With the recording's file renamed in the video's folder and the stage opened again: the player's place says it was moved or deleted, and the takes stay with their words and states. With the name put back, it plays again."
+place = "Capture"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q972.05"
+text = "On Capture, take by take: the button of the step the state names is the one that stands out, only one button on the page has the accent, and hovering one that is off says which step comes first. In Portuguese at 640 x 600 the line of facts wraps between facts and nothing runs past the edge."
+place = "Capture"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q972.06"
+text = "On Capture, with a take whose control video is approved and whose prompt is written: a line such as **4 steps done** stands under its words, and its next button shows right below. The line opens and closes those steps. Play the recording, then a take's control video or final: the recording pauses. Play the recording again: the take's video pauses, and only one voice is heard at any time."
+place = "Capture"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[line]]
 id = "Q947"
 title = "What is typed after New goes in the name"
 issues = [947]
