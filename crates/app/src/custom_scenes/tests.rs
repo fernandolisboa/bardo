@@ -2,16 +2,17 @@
 //! fake browser.
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    Checker, CodeFinding, CostPurpose, CostRepository, CustomState, JobFailureKind, JobState,
-    Money, NarrationRepository, Provider, ProviderFailure, ProviderFailureKind, Scene, SceneKind,
-    ScriptText, Stage, StepKind, TextModelRef, TextProvider, TextRequest, VideoProjectId,
-    VideoSource, WordTiming, WordTimings,
+    Checker, CodeFinding, CostPurpose, CostRepository, CustomState, Job, JobFailureKind, JobKind,
+    JobState, Money, NarrationRepository, Provider, ProviderFailure, ProviderFailureKind, Scene,
+    SceneKind, ScriptText, Stage, StepKind, TextModelRef, TextProvider, TextRequest,
+    VideoProjectId, VideoSource, WordTiming, WordTimings,
 };
 use serde_json::{Value, json};
 
+use super::ChangeWent;
 use super::testing::FakeFilmer;
 use crate::scenes::ReplanLoss;
 use crate::scenes::tests::{Harness, done, wait_done};
@@ -470,6 +471,61 @@ fn a_change_waits_for_review() {
     let used = scene.custom_scene().unwrap().in_use().unwrap();
     assert!(used.page.contains("Depois"));
     assert_ne!(used.clip.as_ref().unwrap().file, before.file);
+}
+
+/// A change its job never reached is still the user's, and one the scene
+/// has is not, however its writing ends.
+#[test]
+fn a_change_sent_says_whether_the_scene_has_it() {
+    let s = Set::new();
+    s.answers([written(&page("Antes")), right()]);
+    s.write();
+    let sent = || s.app.scenes(s.video).unwrap().custom.change_sent;
+    assert_eq!(sent(), None);
+    let change = |note: &str| CustomOrder::Change {
+        of: bardo_domain::ChangeOf::InUse,
+        note: note.into(),
+    };
+    s.h.text.hold();
+    s.answers([written(&page("Depois"))]);
+    let job = (s.app)
+        .write_custom_scene(s.video, 0, change(" Bigger "), BudgetConsent::Ask)
+        .unwrap();
+    wait_until("the call is out", || s.requests().len() == 3);
+    let used = sent().unwrap();
+    assert_eq!(
+        (used.job, used.scene, used.went),
+        (job, 0, ChangeWent::Used)
+    );
+    assert_eq!(used.note, "Bigger");
+    s.app.cancel_job(job).unwrap();
+    wait_done(&s.app, job);
+    wait_until("the scene stopped", || {
+        !s.app
+            .scenes(s.video)
+            .unwrap()
+            .custom
+            .scene(0)
+            .unwrap()
+            .being_written
+    });
+    s.h.text.let_go();
+    assert_eq!(sent().unwrap().went, ChangeWent::Used);
+    s.app.discard_writing(s.video, 0).unwrap();
+
+    // One whose job has not come to it, and then stops before it does.
+    let last = (s.app.jobs().into_iter().find(|of| of.id() == job)).unwrap();
+    let payload = last.payload().replace("Bigger", "Slower");
+    let later = SystemTime::now() + Duration::from_secs(3600);
+    let next = Job::scheduled(last.owner(), JobKind::SceneWriting, payload, later);
+    let next = s.app.jobs.enqueue(next).unwrap();
+    let waits = sent().unwrap();
+    assert_eq!(
+        (waits.job, waits.note.as_str(), waits.went),
+        (next, "Slower", ChangeWent::Waiting)
+    );
+    s.app.cancel_job(next).unwrap();
+    assert_eq!(sent().unwrap().went, ChangeWent::Unused);
 }
 
 /// New colours film the page again by itself, and pay nothing.

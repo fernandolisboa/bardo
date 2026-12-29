@@ -6,7 +6,7 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, AspectRatio, Attempt, AttemptFrame, ChangeBase, ChangeNote, ChangeOf, CodeAnswer,
-    CodeAuthor, CodeCall, CodeRequest, CodeWriting, CostPurpose, DossierEntry, FilmedClip,
+    CodeAuthor, CodeCall, CodeRequest, CodeWriting, CostPurpose, DossierEntry, FilmedClip, Job,
     JobFailure, JobFailureKind, LeftCode, PAGE_CONTRACT, PageNumber, PageVersion, Progress,
     Provider, ProviderFailure, ProviderFailureKind, RepositoryError, Scene, SceneCode, SceneModels,
     ScenePlan, ScenePlanId, SecretStore, SlotMap, TextGenerator, VideoProjectId, WritingEnd,
@@ -84,6 +84,19 @@ struct Place {
     next: usize,
     #[serde(default)]
     started: bool,
+}
+
+/// The change the job of `payload` asks for: its scene, its words, and
+/// whether the scene has them, for its writing started.
+pub(super) fn change_sent(payload: &WritingPayload, job: &Job) -> Option<(usize, String, bool)> {
+    let place = Place::read(job.checkpoint());
+    (payload.orders.iter().enumerate()).find_map(|(at, order)| match &order.order {
+        Order::Change { note, .. } => {
+            let used = at < place.next || (at == place.next && place.started);
+            Some((order.scene, note.clone(), used))
+        }
+        _ => None,
+    })
 }
 
 /// The orders of a writing job not done yet, for what running it again
