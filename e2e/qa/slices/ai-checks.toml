@@ -600,7 +600,7 @@ why = "The notes are the only thing the model may hold an entry against, and the
 
 [[check]]
 id = "Q794.01"
-text = "A Quick research on recordings, then *Check the entries*: the button says the price, with the model beside it, before anything is sent, one request goes, and each waiting entry shows *Matches the research* or its AI notes under it. No entry is confirmed, rejected or changed."
+text = "A Quick research on recordings, then *Check the entries*, behind the **AI** button of the bar: the button says the price, with the model beside it, before anything is sent, one request goes, and each waiting entry shows *Matches the research* or its AI notes under it. No entry is confirmed, rejected or changed."
 place = "Dossier, Entries"
 route = "journey"
 ticket = 535
@@ -640,7 +640,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q794.06"
-text = "The video exported as a package and opened on another profile, and a version of it in another language: the entries are there, the card says the research notes are not on this computer, and there is no button. What a check had said comes with the package, with when it was made and by which model. A video whose entries were all typed shows no card."
+text = "The video exported as a package and opened on another profile, and a version of it in another language: the entries are there, the card says the research notes are not on this computer, and there is no button. What a check had said comes with the package, with when it was made and by which model. A video whose entries were all typed has no **AI** button on its Entries tab."
 place = "Dossier, Entries"
 route = "journey"
 ticket = 535
@@ -648,7 +648,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q794.07"
-text = "The card with a serious note, a minor one, a contradiction and a dismissed one, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, and no button runs off. With every note dismissed the card says *No open notes*, not that there was nothing to point out."
+text = "The card behind the **AI** button, with a serious note, a minor one, a contradiction and a dismissed one, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, and no button runs off. With every note dismissed the card says *No open notes*, not that there was nothing to point out."
 place = "Dossier, Entries"
 route = "journey"
 ticket = 535

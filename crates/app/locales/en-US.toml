@@ -6286,7 +6286,7 @@ body = "Each research run and story bible, what it added and what it cost."
 
 [tour.dossier-research.check]
 title = "Check the entries"
-body = "The model of your AI checks reads each entry a research wrote beside the research notes it came from, and leaves an AI note where they part. It confirms and rejects nothing."
+body = "The AI button opens this check. The model of your AI checks reads each entry a research wrote beside the research notes it came from, and leaves an AI note where they part. It confirms and rejects nothing."
 
 [tour.dossier.add]
 title = "Add an entry"

@@ -554,4 +554,5 @@ fn what_a_run_ahead_confirmed_is_read_and_its_open_notes_are_counted() {
     // The contradiction stands on both and counts once.
     assert_eq!(view(&app, &video).said[&hums].open.len(), 1);
     assert_eq!(app.unseen_list(video.id).unwrap().entry_findings, 2);
+    assert_eq!(view(&app, &video).open_notes(), (2, 2));
 }
