@@ -372,7 +372,7 @@ fn with_every_account_blocked_it_halts_and_goes_on_once_fixed() {
     );
     assert_eq!(
         left_out(&s),
-        ["Not posted to YouTube. Connect this account in Accounts to upload from here."]
+        ["Not posted to YouTube. Connect this account to upload from here."]
     );
     assert_eq!(sent(&s), [0; 3]);
 

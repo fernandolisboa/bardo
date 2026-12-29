@@ -42,12 +42,17 @@ pub fn way_out(
 /// The same as an action of a notice of the attention line.
 pub fn way_action(id: &'static str, text: Text, bardo: &Bardo) -> Option<Action> {
     let way = bardo.ways_out(text).into_iter().next()?;
-    Some(Action::new(
+    Some(action_to(id, way, bardo))
+}
+
+/// The button to `way`, for a card that takes actions.
+pub fn action_to(id: impl Into<gpui_kit::ElementId>, way: WayOut, bardo: &Bardo) -> Action {
+    Action::new(
         id,
         words(way.label(), bardo),
         Rank::Secondary,
         Rc::new(follow(way)) as OnClick,
-    ))
+    )
 }
 
 /// The buttons `text` takes, in a row that wraps; `None` for a text that

@@ -80,6 +80,20 @@ fn no_screen_draws_a_refusal_without_its_way_out() {
                 .into_iter()
                 .map(|call| format!("{name}: {call}")),
         );
+        // Sentences the app puts together, and who tells their buttons.
+        for (says, ways) in [
+            ("run_halt_advice(", "step_ways_out("),
+            ("run_halt_detail(", "run_ways_out("),
+            ("run_posts_left_out(", "run_ways_out("),
+            (".halt_text(", "halt_way_out("),
+            (".upload_failure_text(", "Text::UploadFailureReconnect"),
+            (".extra_lack_text(", "to_key("),
+        ] {
+            assert!(
+                !source.contains(says) || source.contains(ways),
+                "{name} says {says}) with no button: {ways}) tells it"
+            );
+        }
         // Who takes the bare words of a refusal draws its buttons itself.
         if source.contains("kit::words(") {
             assert!(

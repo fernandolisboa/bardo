@@ -567,6 +567,13 @@ impl OverviewScreen {
         // While one runs ahead its next step is not the user's, and once it
         // halted the way on is to look at why, then to continue.
         if let Some(run) = run {
+            if let RunState::Halted(halt) = &run.state {
+                let ways = bardo.step_ways_out(halt).into_iter();
+                actions.extend(ways.map(|way| {
+                    let id = SharedString::from(format!("overview-way-{}", way.code()));
+                    kit::action_to(id, way, bardo)
+                }));
+            }
             if run.can_continue() {
                 actions.push(Action::new(
                     "overview-run-on",

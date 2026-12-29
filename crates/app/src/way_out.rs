@@ -5,7 +5,7 @@
 //! that still holds one stops showing it ([`Bardo::is_over`]).
 
 use bardo_domain::{
-    BankFailure, HaltReason, MakingHalt, Provider, RunState, SignInFailureKind,
+    BankFailure, HaltReason, MakingHalt, Provider, RunHalt, RunState, SignInFailureKind,
     VideoAnalysisProvider, VoiceFlag,
 };
 
@@ -263,22 +263,8 @@ impl Bardo {
     /// for what is there by now.
     pub fn run_ways_out(&self, view: &RunView) -> Vec<WayOut> {
         let halt = match &view.run.state {
-            RunState::Halted(halt) => match &halt.reason {
-                HaltReason::MissingKey { provider } => vec![WayOut::Key(provider.0)],
-                HaltReason::CheckerNoKey { provider } => {
-                    vec![WayOut::Key(provider.0), WayOut::Work]
-                }
-                HaltReason::CheckerGone { .. } => vec![WayOut::Work],
-                _ => Vec::new(),
-            },
+            RunState::Halted(halt) => self.step_ways_out(halt),
             _ => Vec::new(),
-        };
-        let solved =
-            |way: &WayOut| matches!(way, WayOut::Key(provider) if self.app_key_saved(*provider));
-        let halt = if halt.iter().any(solved) {
-            Vec::new()
-        } else {
-            halt
         };
         let posts = self
             .run_post_refusals(&view.run, view.job.as_deref())
@@ -290,6 +276,25 @@ impl Bardo {
             if !ways.contains(&way) {
                 ways.push(way);
             }
+        }
+        ways
+    }
+
+    /// The buttons to what the step a run ahead halted at lacks.
+    pub fn step_ways_out(&self, halt: &RunHalt) -> Vec<WayOut> {
+        let provider = match &halt.reason {
+            HaltReason::MissingKey { provider } | HaltReason::CheckerNoKey { provider } => {
+                provider.0
+            }
+            HaltReason::CheckerGone { .. } => return vec![WayOut::Work],
+            _ => return Vec::new(),
+        };
+        if self.app_key_saved(provider) {
+            return Vec::new();
+        }
+        let mut ways = vec![WayOut::Key(provider)];
+        if matches!(halt.reason, HaltReason::CheckerNoKey { .. }) {
+            ways.push(WayOut::Work);
         }
         ways
     }
