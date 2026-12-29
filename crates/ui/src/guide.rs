@@ -16,6 +16,7 @@ use bardo_app::bardo_domain::{HelpConversationId, ThemeFamily, TourId};
 use bardo_app::{
     Bardo, CatalogPlace, Destination, GuidePlace, GuideRef, OfferKind, PointerTarget, PointerView,
     SHORTCUTS, ScreenTour, SetupTarget, Side, Spot, Text, TourAnchor, TourPlace, TourStepView,
+    WayOut,
 };
 use gpui_kit::component::popover::Popover;
 use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
@@ -93,6 +94,8 @@ pub struct GuideHooks {
     pub section: OnPick<GuideRef>,
     pub setup: OnPick<SetupTarget>,
     pub go: OnPick<GuidePlace>,
+    /// The button beside a refusal: the place that solves it (#965).
+    pub follow: OnPick<WayOut>,
     pub begin: OnPick<Begin>,
 }
 
@@ -156,6 +159,17 @@ pub fn open_setup(target: SetupTarget, window: &mut Window, cx: &mut App) {
 pub fn go(place: GuidePlace, window: &mut Window, cx: &mut App) {
     if let Some(go) = cx.try_global::<GuideHooks>().map(|hooks| hooks.go.clone()) {
         go(place, window, cx);
+    }
+}
+
+/// Goes where a refusal is solved: a provider's row in Keys and plans opens
+/// with the keyboard in it.
+pub fn follow(way: WayOut, window: &mut Window, cx: &mut App) {
+    if let Some(follow) = cx
+        .try_global::<GuideHooks>()
+        .map(|hooks| hooks.follow.clone())
+    {
+        follow(way, window, cx);
     }
 }
 
@@ -1438,7 +1452,7 @@ impl Guide {
             });
         let body = match (pointer.blocked, bardo.pointer_step()) {
             (Some(_), _) => {
-                kit::notice(kit::Tone::Warning, tr(bardo, pointer.body), cx).into_any_element()
+                kit::said(kit::Tone::Warning, pointer.body, bardo, cx).into_any_element()
             }
             // An answer's step says what to do there, in its own words.
             (None, Some(step)) => div()
@@ -1663,7 +1677,7 @@ impl Guide {
         }
         let problem = self
             .problem
-            .map(|problem| kit::notice(kit::Tone::Danger, tr(bardo, problem), cx));
+            .map(|problem| kit::said(kit::Tone::Danger, problem, bardo, cx));
         kit::overlay(cx)
             .id("guide-menu")
             .track_focus(&self.focus)

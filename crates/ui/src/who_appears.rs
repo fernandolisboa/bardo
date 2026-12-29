@@ -462,7 +462,7 @@ impl Render for WhoAppearsPanel {
         let t = look(cx).tokens;
         let notice = self.notice.map(|notice| match notice {
             Notice::Saved => kit::notice(Tone::Success, tr(bardo, Text::WhoAppearsSaved), cx),
-            Notice::Error(text) => kit::notice(Tone::Danger, tr(bardo, text), cx),
+            Notice::Error(text) => kit::said(Tone::Danger, text, bardo, cx),
         });
         let card = kit::card(cx)
             .w_full()

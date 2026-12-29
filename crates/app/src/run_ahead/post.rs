@@ -18,7 +18,8 @@ use bardo_domain::{
     AcceptedRisks, AccountToPost, HaltReason, Job, JobKind, JobState, Network, NetworkAccountId,
     POSTING_NETWORKS, POSTING_STATEMENT, PostLeftOut, PostSettings, PostTo, PostingFacts,
     Publication, RepositoryError, RunAhead, RunAheadStep, RunPosting, RunState, RunStep,
-    RunStepKind, Stage, StepOutcome, UnseenThing, VideoProject, Visibility, check_publish_time,
+    RunStepKind, Stage, StepOutcome, UnseenThing, UploadFailure, VideoProject, Visibility,
+    check_publish_time,
 };
 
 use super::render::{RunChecks, RunFound};
@@ -862,17 +863,38 @@ impl Bardo {
             .collect()
     }
 
+    /// The refusals of a run ahead that ended: why each ticked account got
+    /// no post, and why the upload `job` failed, when another place of the
+    /// app solves it.
+    pub(crate) fn run_post_refusals(&self, run: &RunAhead, job: Option<&Job>) -> Vec<Text> {
+        let left_out = (run.posting.iter())
+            .filter(|_| run.state != RunState::Going)
+            .flat_map(|posting| &posting.left_out)
+            .map(|left| PostWhy::from_code(&left.why).text());
+        let failed = job.filter(|_| {
+            matches!(&run.state, RunState::Halted(halt) if halt.reason == HaltReason::JobFailed)
+        });
+        let failed = failed
+            .and_then(|job| self.failure_of_post(job))
+            .filter(|(_, failure)| *failure == UploadFailure::ReconnectNeeded)
+            .map(|_| Text::UploadFailureReconnect);
+        left_out.chain(failed).collect()
+    }
+
     /// Why the upload `job` of a run ahead failed, as the Publish stage says
     /// it.
     pub(super) fn failed_post_text(&self, job: &Job) -> Option<String> {
+        let (network, failure) = self.failure_of_post(job)?;
+        Some(self.upload_failure_text(&failure, network))
+    }
+
+    fn failure_of_post(&self, job: &Job) -> Option<(Network, UploadFailure)> {
         let publication = self
             .publications
             .publication(job_publication(job)?)
             .ok()??;
         match upload_state_in(&publication, std::slice::from_ref(job))? {
-            UploadState::Failed { failure, .. } => {
-                Some(self.upload_failure_text(&failure, publication.network()))
-            }
+            UploadState::Failed { failure, .. } => Some((publication.network(), failure)),
             _ => None,
         }
     }

@@ -1173,6 +1173,10 @@ fn action_button(
     bare: bool,
     pulled: bool,
 ) -> AnyElement {
+    #[cfg(test)]
+    if action.price.is_some() {
+        super::paid_drawn::record(action);
+    }
     // An action that cannot run never leads the screen.
     let asked = match action.asked {
         Asked::Lead(_) if action.disabled.is_some() || action.held => Asked::Rank(Rank::Secondary),
@@ -1310,6 +1314,8 @@ impl Paid {
 
 impl RenderOnce for Paid {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        #[cfg(test)]
+        super::paid_drawn::record(&self.action);
         let crossings = (self.action.price.iter())
             .flat_map(|price| price.crossings.iter().cloned())
             .map(|crossing| {

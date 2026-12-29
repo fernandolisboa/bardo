@@ -272,7 +272,7 @@ impl OverviewScreen {
                 )
                 .children(
                     self.locate_error
-                        .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                        .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
                 )
                 .into_any_element(),
         )
@@ -568,6 +568,13 @@ impl OverviewScreen {
         // While one runs ahead its next step is not the user's, and once it
         // halted the way on is to look at why, then to continue.
         if let Some(run) = run {
+            if let RunState::Halted(halt) = &run.state {
+                let ways = bardo.step_ways_out(halt).into_iter();
+                actions.extend(ways.map(|way| {
+                    let id = SharedString::from(format!("overview-way-{}", way.code()));
+                    kit::action_to(id, way, bardo)
+                }));
+            }
             if run.can_continue() {
                 actions.push(Action::new(
                     "overview-run-on",
@@ -1110,7 +1117,7 @@ impl Render for OverviewScreen {
         let bardo = self.bardo.read(cx);
         let run_error = self
             .run_error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element());
         let mut header = Header::place(bardo, Destination::Overview, cx);
         if first_steps.is_some() {
             header

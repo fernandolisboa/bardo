@@ -535,7 +535,7 @@ impl SharingPanel {
         };
         let bardo = self.bardo.read(cx);
         let tokens = &look(cx).tokens;
-        let (muted, danger) = (tokens.text2, tokens.danger);
+        let muted = tokens.text2;
         let own = self
             .item()
             .and_then(owner_of)
@@ -611,12 +611,7 @@ impl SharingPanel {
                         None,
                     ))
                 })
-                .children(error.map(|error| {
-                    div()
-                        .text_caption()
-                        .text_color(danger)
-                        .child(tr(bardo, error))
-                }))
+                .children(error.map(|error| kit::field_refusal(error, bardo, cx)))
                 .child(
                     kit::buttons()
                         .child(
@@ -642,7 +637,7 @@ impl SharingPanel {
         };
         let bardo = self.bardo.read(cx);
         let tokens = &look(cx).tokens;
-        let (muted, danger) = (tokens.text2, tokens.danger);
+        let muted = tokens.text2;
         let hint = if self.named() {
             Text::SharingMakeGlobalHint
         } else {
@@ -679,12 +674,7 @@ impl SharingPanel {
                             .child(SharedString::from(format!("• {user}")))
                     }))
                 })
-                .children(error.map(|error| {
-                    div()
-                        .text_caption()
-                        .text_color(danger)
-                        .child(tr(bardo, error))
-                }))
+                .children(error.map(|error| kit::field_refusal(error, bardo, cx)))
                 .child(
                     kit::buttons()
                         .child({
@@ -1244,7 +1234,6 @@ impl Render for ImportPanel {
         }
         let list = self.open.then(|| self.render_list(cx));
         let bardo = self.bardo.read(cx);
-        let danger = look(cx).tokens.danger;
         let id = self.id;
         let pending = self.pending.as_ref().map(|(_, users)| {
             let open = kit::long_button(
@@ -1309,9 +1298,7 @@ impl Render for ImportPanel {
                     .child(h_flex().child(open.warning())),
             }
         });
-        let error = self
-            .error
-            .map(|error| div().text_body().text_color(danger).child(tr(bardo, error)));
+        let error = self.error.map(|error| kit::field_refusal(error, bardo, cx));
         let notice = self
             .notice
             .clone()

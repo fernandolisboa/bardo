@@ -28,7 +28,7 @@ Cada provedor é uma linha: o nome, para que ele serve, se a chave está salva, 
 - **YouTube Data API** traz a pesquisa de nicho e as estatísticas públicas dos vídeos. Você precisa dela para a pesquisa e para os números públicos dos seus posts.
 - **Firecrawl** dá à pesquisa de um dossiê [pistas](dossier-settings.md#index-leads) dos seus dois índices gratuitos: artigos científicos e publicações do governo dos EUA. É opcional, o plano gratuito basta e as consultas não gastam créditos; sem a chave, a pesquisa funciona como sempre funcionou.
 
-Você não precisa de todas as chaves no primeiro dia. Uma tela que depende de uma chave que falta avisa. Clipes são opcionais: uma cena sem clipe fica com a imagem parada.
+Você não precisa de todas as chaves no primeiro dia. Uma tela que depende de uma chave que falta avisa, com **Abrir Chaves e planos** ao lado: a linha do provedor abre aqui, pronta para a chave, e o aviso some quando você volta. Clipes são opcionais: uma cena sem clipe fica com a imagem parada.
 
 <a id="plans"></a>
 ## Planos com login

@@ -317,9 +317,7 @@ impl EditorScreen {
             result
         });
         self.reload(cx);
-        if result.is_err() {
-            self.error = Some(Text::CutsFloorNotSaved);
-        }
+        self.error = (result.err().map(|_| Text::CutsFloorNotSaved)).or(self.unread);
         cx.notify();
     }
 
@@ -339,9 +337,7 @@ impl EditorScreen {
             bardo.cancel_job(job)
         };
         self.reload(cx);
-        if let Err(error) = result {
-            self.error = Some(error.message());
-        }
+        self.error = (result.err().map(|error| error.message())).or(self.unread);
         cx.notify();
     }
 

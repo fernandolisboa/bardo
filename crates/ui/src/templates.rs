@@ -608,10 +608,7 @@ impl TemplatesScreen {
 
         let scroll = Some(&self.scroll);
         let said = match (&self.notice, self.error) {
-            (_, Some(error)) => Some((
-                BarSaid::Failed,
-                kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element(),
-            )),
+            (_, Some(error)) => Some(library::bar_refused(error, bardo, cx)),
             // What a save said is over once something changes again.
             (Some(notice), None) if !changed => Some((
                 BarSaid::Done,

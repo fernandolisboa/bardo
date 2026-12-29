@@ -532,9 +532,8 @@ impl ProjectKeysPanel {
                         ),
                 )
                 .children(
-                    self.budget_error.map(|error| {
-                        kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()
-                    }),
+                    self.budget_error
+                        .map(|error| kit::said(Tone::Danger, error, bardo, cx).text_caption()),
                 )
                 .into_any_element()
         } else {
@@ -766,10 +765,7 @@ impl ProjectKeysPanel {
                 .children(unread)
                 .children(check)
                 // About the key, so over its budget.
-                .children(
-                    row.error
-                        .map(|error| kit::field_error(tr(bardo, error), cx)),
-                )
+                .children(row.error.map(|error| kit::field_refusal(error, bardo, cx)))
                 .child(div().debug_selector(|| "project-key-purpose".into()).child(
                     kit::field_note(tr(bardo, Text::ProviderPurpose(provider)), cx),
                 ))

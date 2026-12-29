@@ -138,7 +138,7 @@ impl ProjectsScreen {
                 .text_color(muted)
                 .child(SharedString::from(text))
         };
-        let warning = |text: Text| kit::notice(Tone::Warning, tr(bardo, text), cx).text_caption();
+        let warning = |text: Text| kit::said(Tone::Warning, text, bardo, cx).text_caption();
         // As wide as the menus of *Video* above, so the columns line up.
         let setting = |label: Text, control: AnyElement| {
             v_flex()
@@ -250,7 +250,10 @@ impl ProjectsScreen {
                         )
                         .child(clip)
                         .children(clip_gone)
-                        .children(no_clip_key.then(|| caption(bardo, Text::VideoModelsNoClipKey))),
+                        .children(
+                            no_clip_key
+                                .then(|| kit::note_said(Text::VideoModelsNoClipKey, bardo, cx)),
+                        ),
                 )
                 .children(guides.map(|guides| setting(Text::VideoModelsGuide, guides)))
                 .child(caption(bardo, Text::VideoModelsNext))

@@ -479,7 +479,7 @@ impl ProjectsScreen {
                 Some(
                     v_flex()
                         .gap_1()
-                        .child(kit::notice(Tone::Danger, tr(bardo, stopped), cx))
+                        .child(kit::said(Tone::Danger, stopped, bardo, cx))
                         .child(kit::failure(
                             id,
                             tr(bardo, Text::JobFailureKindName(failure.kind)),
@@ -751,7 +751,7 @@ impl ProjectsScreen {
         let refused = |button: ThumbnailButton| {
             self.thumbnail_refused
                 .filter(|(refused, _)| *refused == button)
-                .map(|(_, why)| kit::notice(Tone::Danger, tr(bardo, why), cx).into_any_element())
+                .map(|(_, why)| kit::said(Tone::Danger, why, bardo, cx).into_any_element())
         };
         let write_ask = write_ask.or_else(|| refused(ThumbnailButton::Call(ThumbnailCall::Write)));
         let draw_ask = draw_ask.or_else(|| refused(ThumbnailButton::Call(ThumbnailCall::Draw)));
@@ -813,11 +813,11 @@ impl ProjectsScreen {
                     .children(preview)
                     .children(
                         self.thumbnail_notice
-                            .map(|notice| kit::notice(Tone::Success, tr(bardo, notice), cx)),
+                            .map(|notice| kit::said(Tone::Success, notice, bardo, cx)),
                     )
                     .children(
                         self.thumbnail_error
-                            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                            .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
                     )
                     .children(write_job)
                     .children(draw_job)
@@ -898,7 +898,7 @@ impl ProjectsScreen {
             cx,
         );
         let write: Option<AnyElement> = if let Some(why) = view.why_not_written() {
-            Some(muted(cx, tr(bardo, why)).into_any_element())
+            Some(kit::note_said(why, bardo, cx).into_any_element())
         } else {
             (!running).then(|| {
                 let button = kit::paid(
@@ -946,8 +946,8 @@ impl ProjectsScreen {
             )
         });
         let ask = ask.or_else(|| {
-            let why = tr(bardo, self.chapters_refused?);
-            Some(kit::notice(Tone::Danger, why, cx).into_any_element())
+            let why = self.chapters_refused?;
+            Some(kit::said(Tone::Danger, why, bardo, cx).into_any_element())
         });
         let rows = view.rows.iter().enumerate().map(|(index, row)| {
             let time: SharedString = match row.at {
@@ -1156,7 +1156,7 @@ impl ProjectsScreen {
                     .child(heading)
                     .children(
                         self.chapters_error
-                            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                            .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
                     )
                     .children(job)
                     .when(!view.has_chapters() && view.has_narration, |card| {

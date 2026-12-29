@@ -73,7 +73,7 @@ impl SettingsScreen {
             (Some(_), BrowserStanding::NonePasses) => Some(Text::BrowsersNonePass),
             _ => None,
         };
-        let none = none.map(|none| kit::notice(Tone::Warning, tr(bardo, none), cx));
+        let none = none.map(|none| kit::said(Tone::Warning, none, bardo, cx));
         let fields: Vec<FormField> = tested
             .iter()
             .flatten()
@@ -165,7 +165,7 @@ impl SettingsScreen {
                         .child(picker)
                         .child(other),
                 )
-                .failed(self.browser_said.map(|said| tr(bardo, said)))
+                .refused(self.browser_said, bardo)
                 .hint(FieldHint::always(tr(bardo, hint)))
                 .wide(),
             )

@@ -7,11 +7,11 @@ use std::rc::Rc;
 use bardo_app::bardo_domain::{Channel, ChannelId};
 use bardo_app::{Bardo, Destination, Text};
 use gpui_kit::prelude::*;
-use gpui_kit::{App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Window};
+use gpui_kit::{App, ClickEvent, Entity, SharedString, Window};
 
 use crate::empties;
 use crate::kit::{self, Tone};
-use crate::network_accounts::{NetworkAccountsPanel, OpenNetworkSettings};
+use crate::network_accounts::NetworkAccountsPanel;
 use crate::parts::{Collection, CollectionKind, Header, Inspector, PageRoom, ScreenParts, Tile};
 use crate::shell::tr;
 use crate::{guide, layout};
@@ -22,25 +22,17 @@ pub struct AccountsScreen {
     load_failed: bool,
     channel: Option<ChannelId>,
     panel: Entity<NetworkAccountsPanel>,
-    _subscription: Subscription,
 }
-
-/// The panel's request to open Settings › Networks goes on to the shell.
-impl EventEmitter<OpenNetworkSettings> for AccountsScreen {}
 
 impl AccountsScreen {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let panel = cx.new(|cx| NetworkAccountsPanel::new(bardo.clone(), window, cx));
-        let subscription = cx.subscribe(&panel, |_, _, _: &OpenNetworkSettings, cx| {
-            cx.emit(OpenNetworkSettings)
-        });
         let mut screen = Self {
             bardo,
             channels: Vec::new(),
             load_failed: false,
             channel: None,
             panel,
-            _subscription: subscription,
         };
         screen.reload(window, cx);
         screen
@@ -64,6 +56,18 @@ impl AccountsScreen {
             .filter(|id| self.channels.iter().any(|channel| channel.id == *id));
         let pick = keep.or_else(|| self.channels.first().map(|channel| channel.id));
         self.pick(pick, window, cx);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn shown_for_tests(&self) -> Option<ChannelId> {
+        self.channel
+    }
+
+    /// Shows the accounts of `channel`, for a refusal about them.
+    pub fn show(&mut self, channel: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
+        if self.channels.iter().any(|known| known.id == channel) {
+            self.pick(Some(channel), window, cx);
+        }
     }
 
     fn pick(&mut self, id: Option<ChannelId>, window: &mut Window, cx: &mut Context<Self>) {

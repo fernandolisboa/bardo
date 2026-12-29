@@ -33,7 +33,7 @@
 mod attention;
 mod bars;
 #[cfg(test)]
-mod choice_tests;
+pub(crate) mod choice_tests;
 mod empty;
 mod families;
 mod fitting;
@@ -48,12 +48,15 @@ mod held;
 pub mod lead;
 mod line;
 mod miniature;
+#[cfg(test)]
+pub(crate) mod paid_drawn;
 mod player;
 #[cfg(test)]
 mod price_tests;
 pub mod reach;
 #[cfg(test)]
 mod reach_tests;
+mod refusal;
 mod sections;
 mod sheet;
 mod sought;
@@ -123,6 +126,10 @@ pub use miniature::{
 pub(crate) use player::tests::bars;
 pub use player::{Heard, Mark, Player, PlayerAct, player, player_height};
 pub use reach::{Button, Checkbox, Reached, Scrolls, follows, reached, ring_shows};
+pub use refusal::{
+    action_to, field_refusal, note_said, said, said_as, said_key, said_to, way_action, way_out,
+    ways_out, ways_to, words,
+};
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
 pub use sheet::{SheetWords, reading_column, sheet, sheet_mark, sheet_state};
 pub use sought::{seek, sought, stop_seeking};

@@ -654,7 +654,7 @@ impl ProjectsScreen {
             state.wave.clone(),
             move |what, window, cx| act(&what, window, cx),
         );
-        let says = says.map(|says| kit::notice(Tone::Warning, tr(bardo, says), cx));
+        let says = says.map(|says| kit::said(Tone::Warning, says, bardo, cx));
         (player, says)
     }
 }

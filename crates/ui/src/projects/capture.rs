@@ -1095,12 +1095,7 @@ impl ProjectsScreen {
                         }),
                         cx,
                     ))
-                    .children(persona_problem.map(|problem| {
-                        div()
-                            .text_caption()
-                            .text_color(theme.muted_foreground)
-                            .child(tr(bardo, problem))
-                    })),
+                    .children(persona_problem.map(|problem| kit::note_said(problem, bardo, cx))),
             )
             .child(
                 kit::checkbox(
@@ -1179,7 +1174,7 @@ impl ProjectsScreen {
         };
         let mut page = Vec::new();
         if let Some(error) = self.capture.error {
-            page.push(kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
+            page.push(kit::said(Tone::Danger, error, bardo, cx).into_any_element());
         }
         if view.stale {
             page.push(
@@ -2234,7 +2229,7 @@ impl ProjectsScreen {
             Some(ApprovalBlock::Uncovered) | None => None,
         };
         if let Some(blocked) = blocked {
-            section = section.child(kit::notice(Tone::Danger, tr(bardo, blocked), cx));
+            section = section.child(kit::said(Tone::Danger, blocked, bardo, cx));
         }
 
         if let ControlStatus::Ready { approved } = view.status {
@@ -2324,8 +2319,9 @@ impl ProjectsScreen {
         // Why what only waits for the take to be free is off.
         let busy_says = busy.then(|| tr(bardo, Text::PerformedBusy));
         let prompt_held = (busy_says.clone()).or_else(|| {
+            // Said with its button over the prompt; here it is a tooltip.
             view.block
-                .map(|block| tr(bardo, Text::PerformedBlocked(block)))
+                .map(|block| kit::words(Text::PerformedBlocked(block), bardo))
         });
         // The provider the take model runs on, as the texts name it.
         let provider = view.model.as_ref().map(|model| model.id.provider());
@@ -2377,11 +2373,8 @@ impl ProjectsScreen {
                 .children(channel),
         );
         if let Some(block) = view.block {
-            section = section.child(kit::notice(
-                Tone::Warning,
-                tr(bardo, Text::PerformedBlocked(block)),
-                cx,
-            ));
+            let text = Text::PerformedBlocked(block);
+            section = section.child(kit::said(Tone::Warning, text, bardo, cx));
         }
         if let Some(preflight) = view.preflight.as_ref().filter(|_| !blocked) {
             if index == 0 {
@@ -2717,7 +2710,8 @@ impl ProjectsScreen {
             lines
         };
         let editing = self.capture.editing_prompt == Some(index);
-        let make_held = making_held(view, performed.needs_test, editing).map(|why| tr(bardo, why));
+        let make_held =
+            making_held(view, performed.needs_test, editing).map(|why| kit::words(why, bardo));
         let make = |id: &'static str, label: Text, step: TakeStep, next: bool| {
             // The step that comes next for the take stands out, another way
             // to it does not.
@@ -3248,7 +3242,7 @@ impl ProjectsScreen {
             );
         }
         if let Some((tone, note)) = self.capture.cap_note {
-            said.push(kit::notice(tone, tr(bardo, note), cx).into_any_element());
+            said.push(kit::said(tone, note, bardo, cx).into_any_element());
         }
         said
     }

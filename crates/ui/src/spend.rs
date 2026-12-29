@@ -122,7 +122,7 @@ pub(crate) fn including(
 
 /// Why a check asked for by hand did not start, under its button.
 pub(crate) fn check_refusal(bardo: &Bardo, why: Text, cx: &App) -> AnyElement {
-    kit::notice(kit::Tone::Danger, tr(bardo, why), cx)
+    kit::said(kit::Tone::Danger, why, bardo, cx)
         .text_caption()
         .into_any_element()
 }
@@ -261,7 +261,7 @@ pub(crate) fn budget_question_about(
         .p_3()
         .gap_2()
         .border_color(theme.danger)
-        .child(kit::notice(Tone::Danger, tr(bardo, title), cx).font_semibold())
+        .child(kit::said(Tone::Danger, title, bardo, cx).font_semibold())
         .children(about.step.map(|step| {
             div()
                 .debug_selector(|| format!("{id}-step"))

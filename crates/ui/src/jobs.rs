@@ -832,7 +832,7 @@ impl Render for JobsPanel {
 
         let error = self
             .error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx));
         // The Claude plan near its limit or refusing runs (#549): said
         // where the jobs that write on it are, while it holds.
         let plan_limit = {

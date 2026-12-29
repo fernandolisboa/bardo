@@ -59,12 +59,19 @@ pub fn bar_said(tone: Tone, text: impl Into<SharedString>, cx: &App) -> (BarSaid
     (how, kit::notice(tone, text, cx).into_any_element())
 }
 
+/// [`bar_said`] for a save that was refused, with the way out of it.
+#[track_caller]
+pub fn bar_refused(text: Text, bardo: &Bardo, cx: &App) -> (BarSaid, AnyElement) {
+    let said = kit::said(Tone::Danger, text, bardo, cx);
+    (BarSaid::Failed, said.into_any_element())
+}
+
 /// At the top of a form whose main button creates in the global library
 /// because no project is open: where it goes, and how to create it in a
 /// project instead (#464).
 pub fn main_save_notice(bardo: &Bardo, main: MainSave, cx: &App) -> Option<AnyElement> {
     main.notice()
-        .map(|text| kit::notice(Tone::Info, tr(bardo, text), cx).into_any_element())
+        .map(|text| kit::said(Tone::Info, text, bardo, cx).into_any_element())
 }
 
 /// The open project's id and name, when one is open: where *Bring into

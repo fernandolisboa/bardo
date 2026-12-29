@@ -154,17 +154,15 @@ impl ProjectsScreen {
             .items_center()
             .child(kit::section_heading(tr(bardo, Text::VersionsTitle)));
         let blocked = view.blocked.map(|blocked| {
-            muted(
+            kit::note_said(
+                match blocked {
+                    VersionBlock::NoNarration => Text::VersionNoNarration,
+                    VersionBlock::NoPlan => Text::VersionNoPlan,
+                    VersionBlock::NoChannel => Text::VersionNoChannel,
+                    VersionBlock::Ad => Text::VersionAdProject,
+                },
+                bardo,
                 cx,
-                tr(
-                    bardo,
-                    match blocked {
-                        VersionBlock::NoNarration => Text::VersionNoNarration,
-                        VersionBlock::NoPlan => Text::VersionNoPlan,
-                        VersionBlock::NoChannel => Text::VersionNoChannel,
-                        VersionBlock::Ad => Text::VersionAdProject,
-                    },
-                ),
             )
         });
         let targets: Vec<AnyElement> = view
@@ -304,7 +302,7 @@ impl ProjectsScreen {
             .child(title_row)
             .children(
                 self.versions_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
             )
             .children(job)
             .children(ask)

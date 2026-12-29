@@ -422,13 +422,9 @@ impl ResearchScreen {
         let messages: Vec<AnyElement> = self
             .seed_errors
             .iter()
-            .map(|error| tr(bardo, Text::NicheSeedError(*error)))
-            .chain(
-                self.error
-                    .filter(|_| self.seed_errors.is_empty())
-                    .map(|error| tr(bardo, error)),
-            )
-            .map(|text| kit::notice(Tone::Danger, text, cx).into_any_element())
+            .map(|error| Text::NicheSeedError(*error))
+            .chain(self.error.filter(|_| self.seed_errors.is_empty()))
+            .map(|text| kit::said(Tone::Danger, text, bardo, cx).into_any_element())
             .collect();
 
         v_flex()

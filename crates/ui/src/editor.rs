@@ -156,6 +156,9 @@ pub struct EditorScreen {
     bardo: Entity<Bardo>,
     editor: Option<Editor>,
     error: Option<Text>,
+    /// What the last reading of the editor failed with: it goes once a
+    /// reading works, and nothing else said in `error` does (#965).
+    unread: Option<Text>,
     /// The picture shown in the preview.
     frame: Option<Arc<RenderImage>>,
     /// The whole picture under the playhead, for the shot in hand (#710).
@@ -262,6 +265,7 @@ impl EditorScreen {
             bardo,
             editor,
             error,
+            unread: None,
             frame: None,
             whole: None,
             focus,
@@ -427,11 +431,15 @@ impl EditorScreen {
     fn reload(&mut self, cx: &mut Context<Self>) {
         let Self { bardo, editor, .. } = self;
         if let Some(editor) = editor.as_mut() {
-            self.error = bardo
+            let unread = bardo
                 .read(cx)
                 .refresh_editor(editor)
                 .err()
                 .map(|error| error.message());
+            if unread.is_some() || self.error == self.unread {
+                self.error = unread;
+            }
+            self.unread = unread;
         }
         self.want_scene_frames(cx);
         self.load_retention(cx);
@@ -487,6 +495,7 @@ impl EditorScreen {
             prompt: Some(tr(bardo, Text::EditorMediaImport)),
         });
         self.import_errors.clear();
+        self.error = None;
         self.import_task = Some(cx.spawn(async move |this, cx| {
             let paths = match chosen.await {
                 Ok(Ok(Some(paths))) => paths,
@@ -554,6 +563,7 @@ impl EditorScreen {
             }
         };
         self.import_errors.clear();
+        self.error = None;
         self.importing = 1;
         self.import_task = Some(cx.spawn(async move |this, cx| {
             let BinRecording { name, path, .. } = recording;
@@ -906,6 +916,37 @@ pub(crate) fn label(text: impl Into<SharedString>, ink: EditorColor) -> gpui_kit
         .text_color(color(ink))
         .whitespace_nowrap()
         .child(text.into())
+}
+
+/// The buttons to where `text`'s lack is solved, as the editor draws its
+/// own: [`crate::kit::ways_out`] here.
+pub(crate) fn ways_out(text: Text, bardo: &Bardo) -> Option<gpui_kit::Div> {
+    let ways = bardo.ways_out(text);
+    (!ways.is_empty()).then(|| {
+        h_flex()
+            .flex_wrap()
+            .gap_1p5()
+            .children(ways.into_iter().map(|way| {
+                let code = way.code();
+                tool_button(SharedString::from(format!("way-out-{code}")), true, false)
+                    .border_1()
+                    .border_color(color(OUTLINE))
+                    .debug_selector(|| format!("way-out-{code}"))
+                    .child(crate::kit::words(way.label(), bardo))
+                    .on_click(move |_, window, cx| guide::follow(way, window, cx))
+            }))
+    })
+}
+
+/// A refusal of the editor: its words and its way out, gone once it is
+/// over.
+pub(crate) fn refusal(text: Text, ink: EditorColor, bardo: &Bardo) -> gpui_kit::Div {
+    v_flex()
+        .gap_1p5()
+        .items_start()
+        .child(label(crate::kit::words(text, bardo), ink).whitespace_normal())
+        .children(ways_out(text, bardo))
+        .when(bardo.is_over(text), |line| line.hidden())
 }
 
 /// A piece drawn as the rest of the app is, on its ground and in its ink:
@@ -3370,6 +3411,12 @@ impl EditorScreen {
             .into_any_element()
     }
 
+    #[cfg(test)]
+    pub(crate) fn say_for_tests(&mut self, text: Text, cx: &mut Context<Self>) {
+        self.error = Some(text);
+        cx.notify();
+    }
+
     /// The banner above the timeline: clips needing attention, and a plan
     /// older than the narration.
     fn render_banners(&self, view: &EditorView, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -3443,7 +3490,7 @@ impl EditorScreen {
             .into_iter()
             .chain(cut_reset.then_some(Text::EditorCutReset))
             .chain(self.footage_pushed.then_some(Text::EditorFootagePushed))
-            .chain(error)
+            .chain(error.filter(|error| !bardo.is_over(*error)))
             .map(|text| {
                 h_flex()
                     .px_3()
@@ -3453,7 +3500,16 @@ impl EditorScreen {
                     .border_b_1()
                     .border_color(color(HAIRLINE))
                     .child(icon(IconName::Info, TEXT_2))
-                    .child(label(tr(bardo, text), TEXT_2))
+                    .child(
+                        v_flex()
+                            .min_w_0()
+                            .gap_1p5()
+                            .items_start()
+                            .child(
+                                label(crate::kit::words(text, bardo), TEXT_2).whitespace_normal(),
+                            )
+                            .children(ways_out(text, bardo)),
+                    )
             });
         Some(
             v_flex()
@@ -3738,7 +3794,7 @@ impl Render for EditorScreen {
                         .flex()
                         .items_center()
                         .justify_center()
-                        .children(self.error.map(|error| label(tr(bardo, error), ERROR))),
+                        .children(self.error.map(|error| refusal(error, ERROR, bardo))),
                 )
                 .into_any_element();
         };

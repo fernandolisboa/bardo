@@ -354,7 +354,7 @@ impl ProjectsScreen {
                     .child(kit::input(&self.ad_sponsors))
                     .children(
                         self.sponsor_problem
-                            .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
+                            .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
                     )
                     // What to type, while the field holds the focus
                     // (#558).

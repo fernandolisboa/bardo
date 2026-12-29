@@ -11,8 +11,8 @@ use bardo_app::bardo_domain::{
     VideoProjectId,
 };
 use bardo_app::{
-    Bardo, ExtraLack, GuidePlace, RunAheadError, RunEstimate, RunExtra, RunForm, RunNow, RunOrder,
-    RunRefusal, RunView, SettingsTab, Stage, Text, UnseenItem, UnseenList,
+    Bardo, ExtraLack, RunAheadError, RunEstimate, RunExtra, RunForm, RunNow, RunOrder, RunRefusal,
+    RunView, Stage, Text, UnseenItem, UnseenList, WayOut,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
@@ -23,7 +23,6 @@ use gpui_kit::{
 };
 
 use crate::appearance::look;
-use crate::guide;
 use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::miniatures::MiniatureLoader;
@@ -229,17 +228,13 @@ fn ticked(checkbox: impl IntoElement, hint: Option<SharedString>, cx: &App) -> g
         .children(hint.map(|hint| kit::field_note(hint, cx).pl_6()))
 }
 
-/// To the keys, under a choice that is off for want of one.
-fn to_keys(id: &'static str, extra: RunExtra, bardo: &Bardo) -> Option<impl IntoElement> {
-    matches!(extra.lacks, Some(ExtraLack::Key(_))).then(|| {
-        h_flex()
-            .pl_6()
-            .child(
-                kit::link(id, tr(bardo, Text::ReadingOpenKeys)).on_click(|_, window, cx| {
-                    guide::go(GuidePlace::Settings(SettingsTab::Keys), window, cx)
-                }),
-            )
-    })
+/// To the key a choice is off for want of, under it.
+fn to_key(id: &'static str, extra: RunExtra, bardo: &Bardo) -> Option<impl IntoElement> {
+    let Some(ExtraLack::Key(provider)) = extra.lacks else {
+        return None;
+    };
+    let ways = kit::ways_to([WayOut::Key(provider)], id, bardo)?;
+    Some(ways.pl_6())
 }
 
 impl RunAheadPanel {
@@ -613,9 +608,8 @@ impl RunAheadPanel {
 
     /// Why the last thing done about the run ahead did not work.
     pub fn refusal(&self, cx: &App) -> Option<AnyElement> {
-        self.error.map(|error| {
-            kit::notice(Tone::Danger, tr(self.bardo.read(cx), error), cx).into_any_element()
-        })
+        self.error
+            .map(|error| kit::said(Tone::Danger, error, self.bardo.read(cx), cx).into_any_element())
     }
 
     /// What the video's attention line starts with: what its run ahead
@@ -796,7 +790,13 @@ impl RunAheadPanel {
                     .text_color(t.text2)
                     .child(SharedString::from(line))
             });
-        let mut notice = notice.body(v_flex().min_w_0().children(lines));
+        let ways = bardo.run_ways_out(view).into_iter().map(|way| {
+            let id = SharedString::from(format!("run-ahead-way-{}", way.code()));
+            kit::action_to(id, way, bardo)
+        });
+        let mut notice = notice
+            .body(v_flex().min_w_0().children(lines))
+            .actions(ways);
         if going {
             return Some(
                 notice.at_hand(
@@ -874,7 +874,7 @@ impl RunAheadPanel {
                         .on_click(close),
                     ),
             )
-            .child(kit::field_note(tr(bardo, intro), cx));
+            .child(kit::note_said(intro, bardo, cx));
         let card = kit::overlay(cx)
             .debug_selector(|| "run-ahead-card".into())
             .w(kit::scaled(600.))
@@ -1005,11 +1005,11 @@ impl RunAheadPanel {
             .gap_2()
             .child(part(tr(bardo, Text::RunAheadLast), cx))
             .child(kit::segmented("run-ahead-last", names, chosen, pick, cx))
-            .child(kit::field_note(tr(bardo, hint), cx))
+            .child(kit::note_said(hint, bardo, cx))
             .children(
                 open.form
                     .who_appears_note(open.choices.last)
-                    .map(|note| kit::notice(Tone::Info, tr(bardo, note), cx)),
+                    .map(|note| kit::said(Tone::Info, note, bardo, cx)),
             )
             .into_any_element()
     }
@@ -1125,6 +1125,14 @@ impl RunAheadPanel {
                                 Some(tr(bardo, found_hint)),
                                 cx,
                             )
+                            .children(
+                                (!open.form.banks_on)
+                                    .then(|| {
+                                        kit::ways_to([WayOut::Banks], "run-ahead-banks", bardo)
+                                    })
+                                    .flatten()
+                                    .map(|ways| ways.pl_6()),
+                            )
                             .pt_1(),
                         ),
                 )
@@ -1194,7 +1202,7 @@ impl RunAheadPanel {
                 pick,
                 cx,
             ))
-            .child(kit::field_note(tr(bardo, hint), cx))
+            .child(kit::note_said(hint, bardo, cx))
             .into_any_element()
     }
 
@@ -1243,7 +1251,7 @@ impl RunAheadPanel {
                         Some(hint(extra, Text::RunAheadMusicHint)),
                         cx,
                     )
-                    .children(to_keys("run-ahead-music-key", extra, bardo))
+                    .children(to_key("run-ahead-music-key", extra, bardo))
                 }))
                 .children(thumbnail.map(|extra| {
                     ticked(
@@ -1257,7 +1265,7 @@ impl RunAheadPanel {
                         Some(hint(extra, Text::RunAheadThumbnailHint)),
                         cx,
                     )
-                    .children(to_keys("run-ahead-thumbnail-key", extra, bardo))
+                    .children(to_key("run-ahead-thumbnail-key", extra, bardo))
                 }))
                 .into_any_element(),
         )
@@ -1329,7 +1337,7 @@ impl RunAheadPanel {
                     .gap_1()
                     .child(kit::field_note(tr(bardo, Text::RunAheadCap), cx))
                     .child(div().w(kit::scaled(110.)).child(kit::input(&self.cap)))
-                    .children(wrong.map(|error| kit::field_error(tr(bardo, error), cx)))
+                    .children(wrong.map(|error| kit::field_refusal(error, bardo, cx)))
                     .child(kit::field_note(tr(bardo, Text::RunAheadCapHint), cx)),
             )
             .child(figure(Text::RunAheadSpent, bardo.money(open.form.spent)))
@@ -1376,7 +1384,7 @@ impl RunAheadPanel {
         // Why it cannot start: the form scrolls, so what is missing may be
         // out of sight.
         let missing = match &open.estimate {
-            Err(error) => Some(kit::field_error(tr(bardo, *error), cx).into_any_element()),
+            Err(error) => Some(kit::field_refusal(*error, bardo, cx).into_any_element()),
             Ok(_) if !open.accepted => {
                 Some(kit::field_note(tr(bardo, Text::RunAheadNotAccepted), cx).into_any_element())
             }
@@ -1391,9 +1399,8 @@ impl RunAheadPanel {
                 .flex_none()
                 .gap_2()
                 .children(
-                    open.error.map(|error| {
-                        kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()
-                    }),
+                    open.error
+                        .map(|error| kit::said(Tone::Danger, error, bardo, cx).text_caption()),
                 )
                 .child(
                     h_flex()
@@ -1529,8 +1536,7 @@ impl RunAheadPanel {
                             .into_iter()
                             .flatten()
                             .map(|lack| {
-                                kit::notice(Tone::Warning, tr(bardo, lack.text()), cx)
-                                    .text_caption()
+                                kit::said(Tone::Warning, lack.text(), bardo, cx).text_caption()
                             }),
                     )
                     // Over the rows, which may be forty.
@@ -1604,7 +1610,7 @@ impl RunAheadPanel {
         .map(|(title, lines)| {
             v_flex()
                 .gap_1()
-                .child(kit::notice(Tone::Info, tr(bardo, title), cx).text_caption())
+                .child(kit::said(Tone::Info, title, bardo, cx).text_caption())
                 .children(lines.iter().map(|line| {
                     // Under the notice's words, not its icon.
                     div()

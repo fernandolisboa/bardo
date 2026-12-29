@@ -328,7 +328,7 @@ impl AppearanceButton {
             .child(Self::row(tr(bardo, Text::AppearanceDensity), densities, cx))
             .children(
                 self.problem
-                    .map(|problem| kit::field_error(tr(bardo, problem), cx)),
+                    .map(|problem| kit::field_refusal(problem, bardo, cx)),
             )
             .child(
                 div()
