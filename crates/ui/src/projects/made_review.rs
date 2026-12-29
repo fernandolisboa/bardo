@@ -14,10 +14,7 @@ use bardo_app::{
     Bardo, BudgetConsent, Control, FindingView, MadeReview, MadeReviews, ReviewView, SceneError,
     ScenesView, SpendEstimate, Stage, Text, TourAnchor,
 };
-use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{
-    ActiveTheme as _, Icon, Selectable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Div, ScrollAnchor, ScrollHandle, SharedString, Window, div,
@@ -25,9 +22,10 @@ use gpui_kit::{
 
 use super::ProjectsScreen;
 use super::script_review::{checked_at, held_notice, running, status, stopped_notice};
-use crate::findings::{Note, dismissed_said, fold, folded, folded_said, note_well};
+use crate::findings::{
+    ChecksStand, Note, checks_button, dismissed_said, fold, folded, folded_said, note_well,
+};
 use crate::guide;
-use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::InspectorSection;
@@ -299,66 +297,34 @@ impl ProjectsScreen {
         let serious: usize = reviews()
             .map(|reviews| reviews.scenes_serious() + reviews.bridges_serious())
             .sum();
-        let counts = [("n", open.to_string()), ("s", serious.to_string())];
-        let counts = counts.each_ref().map(|(name, n)| (*name, n.as_str()));
-        let says = if working {
-            tr(bardo, Text::ChecksButtonRunning)
-        } else if stopped {
-            tr(bardo, Text::ChecksButtonStopped)
-        } else if serious > 0 {
-            bardo.text_with(Text::ChecksButtonSerious, &counts).into()
-        } else if open > 0 {
-            bardo.text_with(Text::ChecksButtonOpen, &counts[..1]).into()
-        } else {
-            tr(bardo, Text::ChecksButtonHint)
-        };
         let shown = self.checks_shown();
-        let mark = if working {
-            Some(Spinner::new().small().into_any_element())
-        } else if stopped {
-            Some(
-                Icon::new(Tone::Danger.icon())
-                    .size(kit::scaled(14.))
-                    .text_color(Tone::Danger.ink(cx))
-                    .into_any_element(),
-            )
-        } else {
-            (open > 0).then(|| {
-                let tone = if serious > 0 {
-                    Tone::Warning
-                } else {
-                    Tone::Info
-                };
-                kit::count(tone, open, cx).into_any_element()
-            })
-        };
-        let (icon, name) = (Lucide::ScanEye, tr(bardo, Text::ChecksButton));
-        let button = if short {
-            kit::unnamed_button_with_icon("stage-checks", icon, name, kit::Rank::Secondary)
-                .px(kit::scaled(6.))
-        } else {
-            kit::button_with_icon("stage-checks", icon, name, kit::Rank::Secondary)
-        }
-        .children(mark)
-        .selected(shown)
-        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-            this.made_review.open = !shown;
-            if shown {
-                // Closing answers what waited there: nothing starts.
-                this.made_review.ask = None;
-                this.made_review.refused = None;
-            }
-            cx.notify();
-        }))
-        .tooltip(says);
+        let button = checks_button(
+            bardo,
+            ChecksStand {
+                open,
+                serious,
+                working,
+                stopped,
+            },
+            shown,
+            short,
+            cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.made_review.open = !shown;
+                if shown {
+                    // Closing answers what waited there: nothing starts.
+                    this.made_review.ask = None;
+                    this.made_review.refused = None;
+                }
+                cx.notify();
+            }),
+            cx,
+        );
         // Closed, the button stands for the checks a tour or the guide
         // points at; open, each has its own line.
         let checks = if shown { Vec::new() } else { offered };
-        Some(
-            (checks.into_iter()).fold(button.into_any_element(), |button, of| {
-                kit::anchor(of.anchor(), button).into_any_element()
-            }),
-        )
+        Some((checks.into_iter()).fold(button, |button, of| {
+            kit::anchor(of.anchor(), button).into_any_element()
+        }))
     }
 
     /// The card over the scenes, with a line for each of `checks` that has

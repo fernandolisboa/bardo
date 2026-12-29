@@ -691,6 +691,10 @@ fn uploads_past_youtubes_day_go_up_the_next_or_are_left_out() {
         job.complete().unwrap();
         bardo_domain::JobRepository::save(&*s.h.db, &job).unwrap();
     }
+    // The queue reads what others wrote on its own clock.
+    wait_until("the queue has them all", || {
+        s.app.youtube_uploads(now).len() == 99
+    });
     let mut draft = s.draft();
     let ids: Vec<_> = draft
         .offer
