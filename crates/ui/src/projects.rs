@@ -319,6 +319,13 @@ impl LedTo {
     }
 }
 
+/// Why a link, an unlink or a sync did not happen.
+enum PostSaid {
+    Refused(Text),
+    /// What is wrong with the link typed.
+    Link(SharedString),
+}
+
 pub struct ProjectsScreen {
     bardo: Entity<Bardo>,
     /// The video whose render review lists every still stretch (#475).
@@ -632,7 +639,7 @@ pub struct ProjectsScreen {
     /// "Unlink" was clicked: the inspector asks first.
     post_confirm_remove: bool,
     /// Why the last link, unlink or sync did not happen, as said.
-    post_error: Option<SharedString>,
+    post_error: Option<PostSaid>,
     /// Linking a post was refused because it replaces an upload: the
     /// inspector asks first.
     post_confirm_replace: bool,
@@ -3557,7 +3564,7 @@ impl ProjectsScreen {
             .spend_cap_note
             .filter(|_| !bardo.video_settings_open(self.project))
             .map(|(tone, text)| {
-                kit::notice(tone, tr(bardo, text), cx)
+                kit::said(tone, text, bardo, cx)
                     .text_caption()
                     .into_any_element()
             });
@@ -3585,7 +3592,7 @@ impl ProjectsScreen {
         // A change that failed says so here, not only behind the popup.
         let error = self
             .error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption());
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx).text_caption());
         let setting = |label: Text, width: f32, control: AnyElement| {
             v_flex()
                 .gap_1()
@@ -3837,7 +3844,7 @@ impl ProjectsScreen {
         });
         let note = self
             .spend_cap_note
-            .map(|(tone, text)| kit::notice(tone, tr(bardo, text), cx).text_caption());
+            .map(|(tone, text)| kit::said(tone, text, bardo, cx).text_caption());
         let field = |label: Text, control: AnyElement| {
             v_flex()
                 .w_full()
@@ -4385,7 +4392,7 @@ impl ProjectsScreen {
                 ))
                 .children(
                     self.narration_error
-                        .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                        .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
                 )
                 .children(job)
                 .children(heard)
@@ -4914,7 +4921,7 @@ impl Render for ProjectsScreen {
             match self.error {
                 Some(error) => parts
                     .notices
-                    .push(kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element()),
+                    .push(kit::said(Tone::Danger, error, bardo, cx).into_any_element()),
                 None if self.project.is_none() => parts.content.push(self.no_videos(cx)),
                 None => {}
             }
@@ -5059,15 +5066,16 @@ impl Render for ProjectsScreen {
         );
         // What happened to the project as a whole leads.
         let said_there = current == Stage::Script && self.saved_unsaid(cx);
-        let general: Vec<AnyElement> =
-            self.notice
-                .filter(|_| !said_there)
-                .map(|notice| kit::notice(Tone::Success, tr(bardo, notice), cx).into_any_element())
-                .into_iter()
-                .chain(self.error.map(|error| {
-                    kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element()
-                }))
-                .collect();
+        let general: Vec<AnyElement> = self
+            .notice
+            .filter(|_| !said_there)
+            .map(|notice| kit::said(Tone::Success, notice, bardo, cx).into_any_element())
+            .into_iter()
+            .chain(
+                self.error
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element()),
+            )
+            .collect();
         parts.notices.splice(0..0, general);
         parts.notices.splice(0..0, spend);
         // The question a click on *Animate* waits for leads: what leads a

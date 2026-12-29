@@ -859,9 +859,10 @@ impl HighlightsScreen {
         self.advance_results(window, cx);
         self.want_pictures(cx);
         let mut inspector = Inspector::new(Vec::new());
-        let problem = self.finding.problem.map(|text| {
-            kit::notice(Tone::Danger, tr(self.bardo.read(cx), text), cx).into_any_element()
-        });
+        let problem = self
+            .finding
+            .problem
+            .map(|text| kit::said(Tone::Danger, text, self.bardo.read(cx), cx).into_any_element());
         // What a highlight's video would pass is asked in its card.
         let ask = self.budget_ask(cx).filter(|_| {
             !matches!(
@@ -1067,7 +1068,7 @@ impl HighlightsScreen {
         v_flex()
             .gap_2()
             .children(hint)
-            .child(kit::notice(Tone::Neutral, tr(bardo, why), cx))
+            .child(kit::said(Tone::Neutral, why, bardo, cx))
             .child(h_flex().child(if missing {
                 self.locate_button("locate-to-find", cx)
             } else {
@@ -1145,7 +1146,7 @@ impl HighlightsScreen {
         });
         let keys = failure
             .filter(|failure| failure.kind == JobFailureKind::MissingKey)
-            .map(|_| open_keys("open-keys-to-continue", kit::Rank::Secondary, bardo));
+            .map(|_| open_keys("open-keys-to-continue", bardo));
         v_flex()
             .gap_2()
             .child(kit::notice(tone, SharedString::from(said), cx))
@@ -1298,9 +1299,7 @@ impl HighlightsScreen {
             // The field says it.
             Some(Err(_)) if tab.request(cx).is_err() => None,
             Some(Err(problem)) => {
-                return vec![
-                    kit::notice(Tone::Warning, tr(bardo, *problem), cx).into_any_element(),
-                ];
+                return vec![kit::said(Tone::Warning, *problem, bardo, cx).into_any_element()];
             }
             None => None,
         };
@@ -1330,7 +1329,7 @@ impl HighlightsScreen {
                 FoundIn::Speech => Text::HighlightKeeps,
                 FoundIn::Picture => Text::HighlightKeepsSeen,
             };
-            said.push(kit::field_note(tr(bardo, keeps), cx).into_any_element());
+            said.push(kit::note_said(keeps, bardo, cx).into_any_element());
         }
         let sends = plan.map(|plan| {
             let scores = if plan.scores {
@@ -1360,14 +1359,7 @@ impl HighlightsScreen {
         let missing = plan.and_then(|plan| plan.missing_key);
         let held = missing.map(|provider| {
             let why = HighlightError::MissingKey(provider).message();
-            kit::notice(Tone::Warning, tr(bardo, why), cx)
-        });
-        let keys = missing.map(|_| {
-            open_keys(
-                "open-keys-to-find",
-                kit::lead_if(true, kit::Lead::Decision),
-                bardo,
-            )
+            kit::said(Tone::Warning, why, bardo, cx)
         });
         let ready = plan.is_some() && missing.is_none() && tab.ask.is_none();
         let start = kit::paid(
@@ -1386,7 +1378,6 @@ impl HighlightsScreen {
             .flex_wrap()
             .gap_2()
             .items_center()
-            .children(keys)
             .child(start)
             .children(close)
             .into_any_element();
@@ -1813,11 +1804,8 @@ impl HighlightsScreen {
         };
         let held = plan.missing_key.then(|| {
             let why = HighlightError::MissingVoiceKey(plan.provider).message();
-            kit::notice(Tone::Warning, tr(bardo, why), cx)
+            kit::said(Tone::Warning, why, bardo, cx)
         });
-        let keys = plan
-            .missing_key
-            .then(|| open_keys("open-keys-to-make", kit::Rank::Secondary, bardo));
         let make = |name: &'static str, text: Text, rank: kit::Rank, hear: bool| {
             let price = hear.then(|| usual_price(bardo, &plan.estimate)).flatten();
             kit::paid(name, tr(bardo, text), rank, price)
@@ -1829,7 +1817,7 @@ impl HighlightsScreen {
 
         let failed = (self.finding.not_made)
             .filter(|(of, _)| *of == id)
-            .map(|(_, text)| kit::notice(Tone::Danger, tr(bardo, text), cx));
+            .map(|(_, text)| kit::said(Tone::Danger, text, bardo, cx));
         let buttons = ask.is_none().then(|| {
             h_flex()
                 .flex_wrap()
@@ -1849,7 +1837,6 @@ impl HighlightsScreen {
                         false,
                     )
                 }))
-                .children(keys)
         });
 
         kit::well(cx)

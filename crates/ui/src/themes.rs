@@ -23,8 +23,8 @@ use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{ActiveTheme as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, MouseButton, ScrollHandle, SharedString,
-    Subscription, Task, Window, div,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, FocusHandle, MouseButton, ScrollHandle,
+    SharedString, Subscription, Task, Window, div,
 };
 
 use crate::appearance::look;
@@ -137,6 +137,9 @@ pub struct ThemesScreen {
     first_line: Entity<TextareaState>,
     error: Option<Text>,
     started: Option<Started>,
+    /// The line of [`Self::started`], where the keyboard waits for *Open
+    /// video* to be drawn.
+    started_keys: FocusHandle,
     /// Who appears in the video the last approval started (#337), shown
     /// under its notice.
     who_appears: Entity<crate::who_appears::WhoAppearsPanel>,
@@ -223,6 +226,7 @@ impl ThemesScreen {
             first_line,
             error: None,
             started: None,
+            started_keys: cx.focus_handle(),
             who_appears,
             without_video: Default::default(),
             budget_ask: None,
@@ -581,6 +585,9 @@ impl ThemesScreen {
         // down: from further down the list, neither way to the video would
         // be in view.
         self.list_scroll.set_offset(gpui_kit::Point::default());
+        // The button pressed is gone, and the keyboard would go with it: it
+        // goes on from *Open video*, the first stop after its line.
+        self.started_keys.focus(window, cx);
     }
 
     /// Saves an instruction typed under *Who appears*, before that panel
@@ -755,7 +762,7 @@ impl ThemesScreen {
         let bardo = self.bardo.read(cx);
         let error = form
             .error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element());
         v_flex()
             .gap_2()
             .p_3()
@@ -1136,7 +1143,7 @@ impl ThemesScreen {
             }))
             .children(
                 self.error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
             )
             .children(self.render_job(cx))
             .child(kit::anchor(
@@ -1708,6 +1715,7 @@ impl ThemesScreen {
         let leads = started.leads && !form && !self.who_appears.read(cx).dirty(cx);
         Some(
             h_flex()
+                .track_focus(&self.started_keys)
                 .w_full()
                 .flex_wrap()
                 .gap_3()
@@ -1936,6 +1944,16 @@ fn research_tags(
 
 impl Render for ThemesScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // An idea was just approved: on to *Open video*, once this frame is
+        // drawn and the button is a stop.
+        if self.started_keys.is_focused(window) {
+            let keys = self.started_keys.clone();
+            window.defer(cx, move |window, cx| {
+                if keys.is_focused(window) {
+                    window.focus_next(cx);
+                }
+            });
+        }
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Themes, cx);
         // The mark beside the list's title went (#403): how ideas are
@@ -1962,7 +1980,7 @@ impl Render for ThemesScreen {
         if layout::inspector_lies_over(cx) && layout::inspector_closed(cx) {
             parts.notices.extend(
                 self.error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx))
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx))
                     .map(IntoElement::into_any_element),
             );
         }

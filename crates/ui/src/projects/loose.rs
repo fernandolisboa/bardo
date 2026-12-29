@@ -383,7 +383,7 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let error = form
             .error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element());
         kit::card(cx)
             .p_4()
             .child(
@@ -470,7 +470,7 @@ impl ProjectsScreen {
             .collect();
         let error = form
             .error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element());
         let pick: AnyElement = if form.none {
             muted_line(cx, tr(bardo, Text::LooseMoveNoChannels)).into_any_element()
         } else {

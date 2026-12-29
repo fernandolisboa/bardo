@@ -38,7 +38,7 @@ const PRESSED: [(&str, usize, &str); 8] = [
 ];
 
 /// Every Rust file under `folder`.
-pub(super) fn sources(folder: &Path, into: &mut Vec<PathBuf>) {
+pub(crate) fn sources(folder: &Path, into: &mut Vec<PathBuf>) {
     for entry in std::fs::read_dir(folder).unwrap() {
         let path = entry.unwrap().path();
         if path.is_dir() {

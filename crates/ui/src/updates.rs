@@ -448,7 +448,7 @@ impl UpdateCard {
         let error = self
             .error
             .filter(|_| !(self.review && update.ready))
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx));
         let heading = v_flex()
             .gap_1()
             .when(!popup, |heading| {
@@ -558,7 +558,7 @@ impl UpdateCard {
             // What stopped the install shows where it was asked for.
             .children(
                 self.error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
             )
             .child(
                 h_flex()
@@ -778,7 +778,7 @@ impl Render for UpdatePanel {
         }
         let error = self
             .error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx));
         let available = self.view.available.is_some().then(|| self.card.clone());
         layout::page_group(
             section

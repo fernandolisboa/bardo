@@ -408,99 +408,99 @@ impl ProjectKeysPanel {
         let tokens = look(cx).tokens;
         let editing = self.editing_budget == Some(provider);
         let id = provider as usize;
-        let body: AnyElement =
-            if editing {
-                v_flex()
-                    .gap_1()
-                    .child(
-                        h_flex()
-                            .gap_2()
-                            .flex_wrap()
-                            .child(
-                                div()
-                                    .w(kit::scaled(220.))
-                                    .child(kit::input(&self.budget_input)),
-                            )
-                            .child(
-                                kit::button(
-                                    ("project-save-budget", id),
-                                    tr(bardo, Text::SaveBudget),
-                                    kit::Lead::Decision,
-                                )
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.save_budget(cx)),
-                                ),
-                            )
-                            .child(
-                                kit::button(
-                                    ("project-cancel-budget", id),
-                                    tr(bardo, Text::CancelBudget),
-                                    kit::Rank::Quiet,
-                                )
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, _, cx| {
-                                        this.editing_budget = None;
-                                        this.budget_error = None;
-                                        cx.notify();
-                                    },
-                                )),
-                            ),
-                    )
-                    .children(self.budget_error.map(|error| {
-                        kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()
-                    }))
-                    .into_any_element()
-            } else {
-                let typed = budget.map(|budget| bardo.amount_typed(budget));
-                let amount: SharedString = match budget {
-                    Some(budget) => bardo
-                        .text_with(
-                            Text::ProjectBudgetAmount,
-                            &[("budget", &bardo.money(budget))],
+        let body: AnyElement = if editing {
+            v_flex()
+                .gap_1()
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .flex_wrap()
+                        .child(
+                            div()
+                                .w(kit::scaled(220.))
+                                .child(kit::input(&self.budget_input)),
                         )
-                        .into(),
-                    None => tr(bardo, Text::ProjectBudgetNone),
-                };
-                h_flex()
-                    .gap_2()
-                    .flex_wrap()
-                    .items_center()
-                    .child(div().text_body().text_color(tokens.text2).child(amount))
-                    .child(
-                        kit::button(
-                            ("project-edit-budget", id),
-                            tr(
-                                bardo,
-                                if budget.is_some() {
-                                    Text::ChangeBudget
-                                } else {
-                                    Text::SetBudget
-                                },
-                            ),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| {
-                                this.edit_budget(provider, typed.clone(), window, cx)
-                            },
-                        )),
-                    )
-                    .when(budget.is_some(), |line| {
-                        line.child(
+                        .child(
                             kit::button(
-                                ("project-remove-budget", id),
-                                tr(bardo, Text::RemoveBudget),
+                                ("project-save-budget", id),
+                                tr(bardo, Text::SaveBudget),
+                                kit::Lead::Decision,
+                            )
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.save_budget(cx)),
+                            ),
+                        )
+                        .child(
+                            kit::button(
+                                ("project-cancel-budget", id),
+                                tr(bardo, Text::CancelBudget),
                                 kit::Rank::Quiet,
                             )
                             .on_click(cx.listener(
-                                move |this, _: &ClickEvent, _, cx| {
-                                    this.remove_budget(project, provider, cx)
+                                |this, _: &ClickEvent, _, cx| {
+                                    this.editing_budget = None;
+                                    this.budget_error = None;
+                                    cx.notify();
                                 },
                             )),
-                        )
-                    })
-                    .into_any_element()
+                        ),
+                )
+                .children(
+                    self.budget_error
+                        .map(|error| kit::said(Tone::Danger, error, bardo, cx).text_caption()),
+                )
+                .into_any_element()
+        } else {
+            let typed = budget.map(|budget| bardo.amount_typed(budget));
+            let amount: SharedString = match budget {
+                Some(budget) => bardo
+                    .text_with(
+                        Text::ProjectBudgetAmount,
+                        &[("budget", &bardo.money(budget))],
+                    )
+                    .into(),
+                None => tr(bardo, Text::ProjectBudgetNone),
             };
+            h_flex()
+                .gap_2()
+                .flex_wrap()
+                .items_center()
+                .child(div().text_body().text_color(tokens.text2).child(amount))
+                .child(
+                    kit::button(
+                        ("project-edit-budget", id),
+                        tr(
+                            bardo,
+                            if budget.is_some() {
+                                Text::ChangeBudget
+                            } else {
+                                Text::SetBudget
+                            },
+                        ),
+                        kit::Rank::Quiet,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
+                            this.edit_budget(provider, typed.clone(), window, cx)
+                        },
+                    )),
+                )
+                .when(budget.is_some(), |line| {
+                    line.child(
+                        kit::button(
+                            ("project-remove-budget", id),
+                            tr(bardo, Text::RemoveBudget),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
+                                this.remove_budget(project, provider, cx)
+                            },
+                        )),
+                    )
+                })
+                .into_any_element()
+        };
         let line = v_flex()
             .gap_1()
             .pt_2()
@@ -679,7 +679,7 @@ impl ProjectKeysPanel {
             }));
         let mut field = FormField::new(tr(bardo, Text::ProviderName(provider)), control)
             .info(state)
-            .failed(row.error.map(|error| tr(bardo, error)))
+            .refused(row.error, bardo)
             .hint(FieldHint::always(tr(
                 bardo,
                 Text::ProviderPurpose(provider),

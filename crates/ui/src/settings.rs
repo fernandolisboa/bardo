@@ -682,11 +682,6 @@ impl SettingsScreen {
         });
     }
 
-    /// Opens the Networks tab, where a connection's app credentials live.
-    pub fn show_networks(&mut self, cx: &mut Context<Self>) {
-        self.show_tab(SettingsTab::Networks, cx);
-    }
-
     /// Opens the setup screen for a key or a network's app, at its top.
     pub fn open_setup(&mut self, target: SetupTarget, cx: &mut Context<Self>) {
         self.tab = target.tab();
@@ -1583,7 +1578,7 @@ impl SettingsScreen {
         let save = save.disabled(consent.is_some());
         let error = row
             .error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx));
         let lit = |anchor, button: Option<Button>| {
             button.map(|button| {
                 if first {
@@ -1829,7 +1824,7 @@ impl SettingsScreen {
 
         let mut field = FormField::new(tr(bardo, Text::ProviderName(provider)), control)
             .info(state)
-            .failed(row.error.map(|error| tr(bardo, error)))
+            .refused(row.error, bardo)
             .hint(FieldHint::always(tr(
                 bardo,
                 Text::ProviderPurpose(provider),
@@ -2200,7 +2195,7 @@ impl SettingsScreen {
         let mut research_notice = None;
         match bardo.claude_plan_research_line() {
             Some(Text::ClaudePlanResearchNeedsKey) => {
-                research_notice = Some(tr(bardo, Text::ClaudePlanResearchNeedsKey));
+                research_notice = Some(Text::ClaudePlanResearchNeedsKey);
             }
             Some(research) => lines.push(tr(bardo, research)),
             None => {}
@@ -2305,7 +2300,7 @@ impl SettingsScreen {
             .child(actions)
             .children(notice.map(|(tone, text)| kit::notice(tone, text, cx)))
             .children(limit_notice.map(|(tone, said)| kit::notice(tone, said.join(" "), cx)))
-            .children(research_notice.map(|said| kit::notice(Tone::Warning, said, cx)));
+            .children(research_notice.map(|text| kit::said(Tone::Warning, text, bardo, cx)));
         FormField::new(tr(bardo, Text::ProviderName(Provider::ClaudePlan)), control)
             .info(state)
             .hint(FieldHint::always(tr(
@@ -2602,21 +2597,15 @@ impl SettingsScreen {
             cx,
         );
         // Why the plan cannot be picked yet, said where the choice is.
-        let note = (!can_plan).then(|| tr(bardo, Text::ClaudeRoutePlanNeedsCheck));
+        let note = (!can_plan).then(|| kit::note_said(Text::ClaudeRoutePlanNeedsCheck, bardo, cx));
         let control = v_flex()
             .min_w_0()
             .gap_1()
             .child(h_flex().child(picker))
-            .children(note.map(|note| {
-                div()
-                    .min_w_0()
-                    .text_caption()
-                    .text_color(look(cx).tokens.text2)
-                    .child(note)
-            }));
+            .children(note);
         FormField::new(tr(bardo, Text::ClaudeRouteLabel), control)
             .tip(tr(bardo, Text::ClaudeRouteHint))
-            .failed(self.route_said.map(|said| tr(bardo, said)))
+            .refused(self.route_said, bardo)
             .hint(FieldHint::always(tr(
                 bardo,
                 match route {
@@ -2625,19 +2614,6 @@ impl SettingsScreen {
                 },
             )))
             .anchor(TourAnchor::Control(Control::ClaudeRoute))
-    }
-
-    /// What a refused choice of who does the AI work says (#570).
-    fn choice_message(said: Option<AiChoiceError>, bardo: &Bardo) -> Option<SharedString> {
-        said.map(|error| match error {
-            AiChoiceError::NeedsKey(provider) => bardo
-                .text_with(
-                    error.message(),
-                    &[("provider", &bardo.text(Text::ProviderName(provider)))],
-                )
-                .into(),
-            _ => tr(bardo, error.message()),
-        })
     }
 
     /// Who writes Bardo's text (#570): Claude, OpenAI or Gemini. Another
@@ -2670,7 +2646,7 @@ impl SettingsScreen {
             cx,
         );
         FormField::new(tr(bardo, Text::TextProviderLabel), h_flex().child(picker))
-            .failed(Self::choice_message(self.choice_said, bardo))
+            .choice(self.choice_said, bardo)
             .hint(FieldHint::always(tr(
                 bardo,
                 match chosen {
@@ -2729,7 +2705,7 @@ impl SettingsScreen {
         let options = bardo.checker_options();
         let held = bardo
             .checker_held(&chosen, &options)
-            .map(|held| tr(bardo, held.message()));
+            .map(|held| held.message());
         let picker = crate::priced_picker::checker_picker(
             bardo,
             "checker",
@@ -2754,7 +2730,8 @@ impl SettingsScreen {
         );
         FormField::new(tr(bardo, Text::CheckerLabel), picker)
             .tip(tr(bardo, Text::CheckerAbout))
-            .failed(Self::choice_message(self.checker_said, bardo).or(held))
+            .refused(held.filter(|_| self.checker_said.is_none()), bardo)
+            .choice(self.checker_said, bardo)
             .hint(FieldHint::always(tr(bardo, Text::CheckerHint)))
             .anchor(TourAnchor::Control(Control::AiChecks))
     }
@@ -2781,7 +2758,7 @@ impl SettingsScreen {
             }),
         );
         FormField::new(tr(bardo, Text::SceneWritingLabel), picker)
-            .failed(Self::choice_message(self.scene_writing_said, bardo))
+            .choice(self.scene_writing_said, bardo)
             .hint(FieldHint::always(tr(bardo, Text::SceneWritingHint)))
             .anchor(TourAnchor::Control(Control::SceneWriting))
     }
@@ -2820,7 +2797,7 @@ impl SettingsScreen {
             tr(bardo, Text::PictureReviewModelHint),
             guide::refs::AI_REVIEWS_PICTURES,
         ))
-        .failed(self.picture_check_error.map(|error| tr(bardo, error)))
+        .refused(self.picture_check_error, bardo)
         .hint(FieldHint::always(tr(
             bardo,
             Text::PictureReviewModelDescription(chosen),
@@ -2861,7 +2838,7 @@ impl SettingsScreen {
             tr(bardo, Text::ResearchProviderLabel),
             h_flex().child(picker),
         )
-        .failed(Self::choice_message(self.research_said, bardo))
+        .choice(self.research_said, bardo)
         // Why Gemini is never offered stays in sight: a tooltip would hide
         // the reason of a choice that is always gray.
         .hint(FieldHint::always(format!(
@@ -2905,7 +2882,7 @@ impl SettingsScreen {
             tr(bardo, Text::TranscriptionProviderLabel),
             h_flex().child(picker),
         )
-        .failed(Self::choice_message(self.transcription_said, bardo))
+        .choice(self.transcription_said, bardo)
         .hint(FieldHint::always(tr(
             bardo,
             Text::TranscriptionProviderHint,
@@ -2941,7 +2918,7 @@ impl SettingsScreen {
             cx,
         );
         FormField::new(tr(bardo, Text::NarrationModelLabel), h_flex().child(picker))
-            .failed(Self::choice_message(self.narration_said, bardo))
+            .choice(self.narration_said, bardo)
             .hint(FieldHint::always(tr(
                 bardo,
                 match chosen {
@@ -2986,7 +2963,7 @@ impl SettingsScreen {
             tr(bardo, Text::VideoAnalysisProviderLabel),
             h_flex().child(picker),
         )
-        .failed(Self::choice_message(self.video_analysis_said, bardo))
+        .choice(self.video_analysis_said, bardo)
         .hint(FieldHint::always(tr(
             bardo,
             Text::VideoAnalysisProviderHint,
@@ -3028,7 +3005,7 @@ impl SettingsScreen {
         )
         .render(bardo);
         FormField::new(tr(bardo, Text::PictureModelLabel), picker)
-            .failed(Self::choice_message(self.picture_said, bardo))
+            .choice(self.picture_said, bardo)
             .hint(FieldHint::always(tr(bardo, Text::PictureModelHint)))
             .anchor(TourAnchor::Control(Control::PictureModel))
     }
@@ -3055,7 +3032,7 @@ impl SettingsScreen {
             cx,
         );
         FormField::new(tr(bardo, Text::ModelsPerVideoLabel), h_flex().child(picker))
-            .failed(Self::choice_message(self.per_video_said, bardo))
+            .choice(self.per_video_said, bardo)
             .hint(FieldHint::always(tr(
                 bardo,
                 if bardo.models_per_video() {
@@ -3110,7 +3087,7 @@ impl SettingsScreen {
             ));
         FormField::new(tr(bardo, Text::ClaudeSwitchesLabel), control)
             .tip(tr(bardo, Text::ClaudeSwitchesAbout))
-            .failed(self.switches_said.map(|said| tr(bardo, said)))
+            .refused(self.switches_said, bardo)
             .hint(FieldHint::always(tr(bardo, Text::ClaudeSwitchesHint)))
             .wide()
     }
@@ -3151,18 +3128,13 @@ impl SettingsScreen {
         );
         // Why the plan cannot be picked, or (picked, then its sign-in
         // asked to be made again) why its jobs fail until it is.
-        let note = (!view.plan_ready).then(|| tr(bardo, Text::OpenAiRoutePlanNeedsSignIn));
+        let note =
+            (!view.plan_ready).then(|| kit::note_said(Text::OpenAiRoutePlanNeedsSignIn, bardo, cx));
         let route = v_flex()
             .min_w_0()
             .gap_1()
             .child(h_flex().child(picker))
-            .children(note.map(|note| {
-                div()
-                    .min_w_0()
-                    .text_caption()
-                    .text_color(look(cx).tokens.text2)
-                    .child(note)
-            }));
+            .children(note);
         let switch = |id: &'static str, label: Text, on: bool, to_key: bool| {
             kit::checkbox(id, tr(bardo, label), on).on_click(cx.listener(
                 move |this, checked: &bool, _, cx| {
@@ -3204,7 +3176,7 @@ impl SettingsScreen {
         vec![
             FormField::new(tr(bardo, Text::OpenAiRouteLabel), route)
                 .tip(tr(bardo, Text::OpenAiRouteHint))
-                .failed(self.openai_route_said.map(|said| tr(bardo, said)))
+                .refused(self.openai_route_said, bardo)
                 .hint(FieldHint::always(tr(
                     bardo,
                     match view.first {
@@ -3215,7 +3187,7 @@ impl SettingsScreen {
                 .anchor(TourAnchor::Control(Control::OpenAiRoute)),
             FormField::new(tr(bardo, Text::ClaudeSwitchesLabel), switches)
                 .tip(tr(bardo, Text::ClaudeSwitchesAbout))
-                .failed(self.openai_switches_said.map(|said| tr(bardo, said)))
+                .refused(self.openai_switches_said, bardo)
                 .hint(FieldHint::always(tr(bardo, Text::ClaudeSwitchesHint)))
                 .wide(),
         ]
@@ -3254,18 +3226,13 @@ impl SettingsScreen {
         );
         // Why the plan cannot be picked, or (picked, then unready) why its
         // jobs are checked again before they run.
-        let note = (!view.plan_ready).then(|| tr(bardo, Text::GoogleRoutePlanNotReady));
+        let note =
+            (!view.plan_ready).then(|| kit::note_said(Text::GoogleRoutePlanNotReady, bardo, cx));
         let route = v_flex()
             .min_w_0()
             .gap_1()
             .child(h_flex().child(picker))
-            .children(note.map(|note| {
-                div()
-                    .min_w_0()
-                    .text_caption()
-                    .text_color(look(cx).tokens.text2)
-                    .child(note)
-            }));
+            .children(note);
         let switch = |id: &'static str, label: Text, on: bool, to_key: bool| {
             kit::checkbox(id, tr(bardo, label), on).on_click(cx.listener(
                 move |this, checked: &bool, _, cx| {
@@ -3304,7 +3271,7 @@ impl SettingsScreen {
         vec![
             FormField::new(tr(bardo, Text::GoogleRouteLabel), route)
                 .tip(tr(bardo, Text::GoogleRouteHint))
-                .failed(self.google_route_said.map(|said| tr(bardo, said)))
+                .refused(self.google_route_said, bardo)
                 .hint(FieldHint::always(tr(
                     bardo,
                     match view.first {
@@ -3315,7 +3282,7 @@ impl SettingsScreen {
                 .anchor(TourAnchor::Control(Control::GoogleRoute)),
             FormField::new(tr(bardo, Text::ClaudeSwitchesLabel), switches)
                 .tip(tr(bardo, Text::ClaudeSwitchesAbout))
-                .failed(self.google_switches_said.map(|said| tr(bardo, said)))
+                .refused(self.google_switches_said, bardo)
                 .hint(FieldHint::always(tr(bardo, Text::ClaudeSwitchesHint)))
                 .wide(),
         ]
@@ -3330,7 +3297,7 @@ impl SettingsScreen {
                 tr(bardo, Text::DecisionEngineLabel),
                 kit::select(&self.decision_engine),
             )
-            .failed(self.engine_error.map(|error| tr(bardo, error)))
+            .refused(self.engine_error, bardo)
             .hint(guide::hint(
                 bardo,
                 tr(bardo, Text::DecisionEngineHint),
@@ -3355,7 +3322,7 @@ impl SettingsScreen {
                     ),
             )
             .tip(tr(bardo, Text::SettingsAnalysisLimitAbout))
-            .failed(self.limit_error.map(|error| tr(bardo, error)))
+            .refused(self.limit_error, bardo)
             .hint(FieldHint::always(tr(
                 bardo,
                 Text::SettingsAnalysisLimitHint,
@@ -3976,7 +3943,7 @@ impl SettingsScreen {
             .gap_3()
             .children(
                 self.appearance_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
             )
             .child(form)
             .into_any_element()
@@ -4078,7 +4045,7 @@ impl SettingsScreen {
             .gap_3()
             .children(
                 self.appearance_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
             )
             .child(form)
             .into_any_element()
@@ -4106,14 +4073,14 @@ impl SettingsScreen {
                 this.set_background_agent(*checked, cx);
             })),
         )
-        .failed(self.agent_error.map(|error| tr(bardo, error)))
+        .refused(self.agent_error, bardo)
         .hint(FieldHint::always(tr(bardo, Text::AgentExplanation)))
         .wide()
         .anchor(TourAnchor::Control(Control::AgentSwitch));
         let state = if working {
             kit::notice(Tone::Info, tr(bardo, Text::AgentWorking), cx)
         } else {
-            kit::notice(tone, tr(bardo, label), cx)
+            kit::said(tone, label, bardo, cx)
         };
         let status_field = FormField::unlabeled(
             h_flex()
@@ -4470,7 +4437,7 @@ impl SettingsScreen {
         );
         let research = FormGroup::unnamed().field(
             FormField::new(tr(bardo, Text::SettingsResearchDepth), depths)
-                .failed(self.depth_error.map(|error| tr(bardo, error)))
+                .refused(self.depth_error, bardo)
                 // More passes cost more: the mark stays, as on a channel.
                 .info(guide::info(
                     bardo,
@@ -4576,7 +4543,7 @@ impl SettingsScreen {
             );
         }
         if let Some(error) = self.index_lead_error {
-            group = group.body(kit::field_note(tr(bardo, error), cx));
+            group = group.body(kit::note_said(error, bardo, cx));
         }
         if !has_key {
             group = group
@@ -4635,7 +4602,7 @@ impl SettingsScreen {
             ))
             .field(
                 FormField::unlabeled(h_flex().flex_wrap().child(segments))
-                    .failed(self.review_model_error.map(|error| tr(bardo, error)))
+                    .refused(self.review_model_error, bardo)
                     .hint(FieldHint::always(tr(
                         bardo,
                         Text::ReviewModelDescription(chosen),
@@ -4657,7 +4624,7 @@ impl SettingsScreen {
                 tr(bardo, Text::MetricsSettingLabel),
                 kit::select(&self.metrics_sync),
             )
-            .failed(self.metrics_error.map(|error| tr(bardo, error)))
+            .refused(self.metrics_error, bardo)
             // What a sync spends of a quota: the mark stays.
             .info(guide::info(
                 bardo,

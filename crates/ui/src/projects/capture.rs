@@ -1002,12 +1002,7 @@ impl ProjectsScreen {
                         }),
                         cx,
                     ))
-                    .children(persona_problem.map(|problem| {
-                        div()
-                            .text_caption()
-                            .text_color(theme.muted_foreground)
-                            .child(tr(bardo, problem))
-                    })),
+                    .children(persona_problem.map(|problem| kit::note_said(problem, bardo, cx))),
             )
             .child(
                 kit::checkbox(
@@ -1086,7 +1081,7 @@ impl ProjectsScreen {
         };
         let mut page = Vec::new();
         if let Some(error) = self.capture.error {
-            page.push(kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
+            page.push(kit::said(Tone::Danger, error, bardo, cx).into_any_element());
         }
         if view.stale {
             page.push(
@@ -1765,7 +1760,7 @@ impl ProjectsScreen {
             Some(ApprovalBlock::Uncovered) | None => None,
         };
         if let Some(blocked) = blocked {
-            section = section.child(kit::notice(Tone::Danger, tr(bardo, blocked), cx));
+            section = section.child(kit::said(Tone::Danger, blocked, bardo, cx));
         }
 
         if let ControlStatus::Ready { approved } = view.status {
@@ -1905,11 +1900,8 @@ impl ProjectsScreen {
                 .children(channel),
         );
         if let Some(block) = view.block {
-            section = section.child(kit::notice(
-                Tone::Warning,
-                tr(bardo, Text::PerformedBlocked(block)),
-                cx,
-            ));
+            let text = Text::PerformedBlocked(block);
+            section = section.child(kit::said(Tone::Warning, text, bardo, cx));
         }
         if let Some(preflight) = view.preflight.as_ref().filter(|_| !blocked) {
             if index == 0 {
@@ -2765,7 +2757,7 @@ impl ProjectsScreen {
             );
         }
         if let Some((tone, note)) = self.capture.cap_note {
-            card = card.child(kit::notice(tone, tr(bardo, note), cx));
+            card = card.child(kit::said(tone, note, bardo, cx));
         }
         card.into_any_element()
     }

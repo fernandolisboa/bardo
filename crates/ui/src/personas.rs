@@ -1257,7 +1257,10 @@ impl PersonasScreen {
         };
 
         if let Some(error) = self.picker_error {
-            return message(tr(bardo, error), theme.danger);
+            return div()
+                .p_3()
+                .child(kit::field_refusal(error, bardo, cx))
+                .into_any_element();
         }
         if self.listing.is_some() {
             return message(tr(bardo, Text::LoadingVoices), theme.muted_foreground);
@@ -1537,6 +1540,9 @@ impl PersonasScreen {
         let theme = cx.theme();
         self.sample_note.as_ref().map(|note| {
             let (color, text, detail): (_, SharedString, Option<&String>) = match note {
+                SampleNote::Error(text, None) => {
+                    return kit::field_refusal(*text, bardo, cx).into_any_element();
+                }
                 SampleNote::Preview(voice) => (
                     theme.muted_foreground,
                     bardo
@@ -1557,12 +1563,16 @@ impl PersonasScreen {
                     None,
                 ),
                 SampleNote::Error(text, detail) => {
-                    (theme.danger, tr(bardo, *text), detail.as_ref())
+                    (theme.danger, kit::words(*text, bardo), detail.as_ref())
                 }
             };
             v_flex()
                 .gap(kit::scaled(2.))
                 .child(div().text_caption().text_color(color).child(text))
+                .children(match note {
+                    SampleNote::Error(text, _) => kit::ways_out(*text, bardo),
+                    _ => None,
+                })
                 .children(detail.map(|detail| {
                     div()
                         .text_caption()
@@ -1772,8 +1782,9 @@ impl PersonasScreen {
             .child(
                 div()
                     .text_body()
-                    .child(tr(bardo, Text::VoiceFlagExplanation(flag))),
+                    .child(kit::words(Text::VoiceFlagExplanation(flag), bardo)),
             )
+            .children(kit::ways_out(Text::VoiceFlagExplanation(flag), bardo))
             .children(
                 self.picker_error
                     .or_else(|| {
@@ -1784,12 +1795,7 @@ impl PersonasScreen {
                             .then_some(Text::VoicesFailed)
                     })
                     .filter(|_| !loading)
-                    .map(|error| {
-                        div()
-                            .text_caption()
-                            .text_color(theme.danger)
-                            .child(tr(bardo, error))
-                    }),
+                    .map(|error| kit::field_refusal(error, bardo, cx)),
             )
             .child(
                 h_flex().child(
@@ -1887,7 +1893,7 @@ impl PersonasScreen {
                         )
                         .into(),
                 ),
-                Notice::Error(text) => (Tone::Danger, tr(bardo, *text)),
+                Notice::Error(text) => return library::bar_refused(*text, bardo, cx),
             };
             library::bar_said(tone, text, cx)
         });
@@ -1947,6 +1953,11 @@ impl PersonasScreen {
                 )
                 .anchor(TourAnchor::Control(Control::PersonaStyle)),
             FormGroup::new(tr(bardo, Text::PersonaPresets))
+                .besides(
+                    self.on_v4(bardo)
+                        .then(|| kit::ways_out(Text::PresetsOnV4, bardo))
+                        .flatten(),
+                )
                 .note(guide::hint(
                     bardo,
                     tr(

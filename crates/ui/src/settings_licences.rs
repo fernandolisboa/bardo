@@ -113,7 +113,7 @@ impl SettingsScreen {
             cx.notify();
         }));
         let head = |text: Text| {
-            kit::field_note(tr(bardo, text), cx)
+            kit::note_said(text, bardo, cx)
                 .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                 .into_any_element()
         };
@@ -137,7 +137,7 @@ impl SettingsScreen {
             .note(FieldHint::always(tr(bardo, Text::SettingsLicencesHint)))
             .field(
                 FormField::unlabeled(share_alike)
-                    .failed(self.share_alike_error.map(|error| tr(bardo, error)))
+                    .refused(self.share_alike_error, bardo)
                     .hint(FieldHint::always(tr(bardo, Text::SettingsShareAlikeHint)))
                     .wide(),
             )

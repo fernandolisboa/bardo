@@ -81,6 +81,8 @@ enum Notice {
     Restored,
     Deleted(String),
     Error(SharedString),
+    /// The same, with its way out when it has one.
+    Refused(Text),
 }
 
 /// What the pictures section says after the last action.
@@ -904,7 +906,7 @@ impl WorldScreen {
                     .text_with(Text::CharacterInUse, &[("videos", &videos.join(", "))]);
                 self.notice = Some(Notice::Error(text.into()));
             }
-            other => self.notice = Some(Notice::Error(tr(self.bardo.read(cx), other.message()))),
+            other => self.notice = Some(Notice::Refused(other.message())),
         }
     }
 
@@ -1467,7 +1469,7 @@ impl WorldScreen {
             PictureNotice::Removed => (Tone::Neutral, Text::WorldPictureRemoved),
             PictureNotice::Error(text) => (Tone::Danger, *text),
         };
-        Some(kit::notice(tone, tr(bardo, text), cx).into_any_element())
+        Some(kit::said(tone, text, bardo, cx).into_any_element())
     }
 
     fn render_pictures(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -1791,6 +1793,7 @@ impl WorldScreen {
                         .into(),
                 ),
                 Notice::Error(text) => (Tone::Danger, text.clone()),
+                Notice::Refused(text) => return library::bar_refused(*text, bardo, cx),
             };
             library::bar_said(tone, text, cx)
         });

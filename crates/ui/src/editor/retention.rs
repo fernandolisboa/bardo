@@ -443,9 +443,9 @@ impl EditorScreen {
         let small = |text: String, ink| div().text_size(px(12.)).text_color(color(ink)).child(text);
         let mut body: Vec<AnyElement> = Vec::new();
         match self.retention.over() {
-            None => body.push(
-                small(bardo.text(Text::RetentionNone).into_owned(), TEXT_2).into_any_element(),
-            ),
+            None => {
+                body.push(super::refusal(Text::RetentionNone, TEXT_2, bardo).into_any_element())
+            }
             Some(over) => {
                 body.push(
                     small(

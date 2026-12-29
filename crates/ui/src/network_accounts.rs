@@ -29,8 +29,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString, Subscription,
-    Task, Window, div,
+    AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Task, Window,
+    div,
 };
 
 use crate::appearance::look;
@@ -157,10 +157,6 @@ enum Notice {
     Error(Text),
 }
 
-/// Asks the shell to open Settings › Networks, where a connection's app
-/// credentials are saved.
-pub struct OpenNetworkSettings;
-
 /// Where the user generates a token to paste, for networks that sign in
 /// with one.
 fn token_tool(network: Network) -> Option<&'static str> {
@@ -190,9 +186,9 @@ enum Work {
 struct ConnectionNotice {
     tone: Tone,
     text: SharedString,
-    /// Offer to open Settings › Networks: the app credentials are missing
-    /// or the network rejected them.
-    settings: bool,
+    /// What it refuses, which gives it the button to where that is solved:
+    /// the network's app, or the privacy policy.
+    refusal: Option<Text>,
 }
 
 /// The channel whose accounts are shown.
@@ -241,8 +237,6 @@ pub struct NetworkAccountsPanel {
     pristine: NetworkAccountDraft,
     _subscriptions: Vec<Subscription>,
 }
-
-impl EventEmitter<OpenNetworkSettings> for NetworkAccountsPanel {}
 
 impl NetworkAccountsPanel {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -866,7 +860,7 @@ impl NetworkAccountsPanel {
                             ConnectionNotice {
                                 tone: Tone::Success,
                                 text: SharedString::from(text),
-                                settings: false,
+                                refusal: None,
                             },
                         );
                     }
@@ -943,7 +937,7 @@ impl NetworkAccountsPanel {
                             ConnectionNotice {
                                 tone,
                                 text,
-                                settings: false,
+                                refusal: None,
                             },
                         );
                     }
@@ -979,17 +973,12 @@ impl NetworkAccountsPanel {
             }
             _ => Tone::Danger,
         };
-        let settings = matches!(error, ConnectionError::NoAppCredentials(_))
-            || matches!(
-                error,
-                ConnectionError::SignIn(_, failure) if failure.kind == SignInFailureKind::ClientRejected
-            );
         self.connection_notices.insert(
             id,
             ConnectionNotice {
                 tone,
-                text: tr(self.bardo.read(cx), text),
-                settings,
+                text: kit::words(text, self.bardo.read(cx)),
+                refusal: Some(text),
             },
         );
     }
@@ -1008,7 +997,7 @@ impl NetworkAccountsPanel {
             Ok(state) => state,
             Err(error) => {
                 let text = error.message().unwrap_or(Text::ConnectionNotSaved);
-                return Some(kit::notice(Tone::Danger, tr(bardo, text), cx).into_any_element());
+                return Some(kit::said(Tone::Danger, text, bardo, cx).into_any_element());
             }
         };
         let work = self.work.get(&id).map(|(work, _)| *work);
@@ -1142,22 +1131,13 @@ impl NetworkAccountsPanel {
                 .child(tr(bardo, Text::ConnectionReconnectHint(network)))
         });
         let notice = self.connection_notices.get(&id).map(|notice| {
-            h_flex()
-                .flex_wrap()
-                .gap_2()
-                .child(kit::notice(notice.tone, notice.text.clone(), cx))
-                .when(notice.settings, |row| {
-                    row.child(
-                        kit::long_button_with_icon(
-                            ("open-network-settings", ix),
-                            IconName::Settings2,
-                            tr(bardo, Text::OpenNetworkSettings),
-                            kit::Rank::Secondary,
-                        )
-                        .on_click(
-                            cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(OpenNetworkSettings)),
-                        ),
-                    )
+            let (tone, text) = (notice.tone, notice.text.clone());
+            // Its own scope: two accounts may lack the same thing.
+            div()
+                .id(("connection-notice", ix))
+                .child(match notice.refusal {
+                    Some(refusal) => kit::said_as(tone, refusal, text, bardo, cx),
+                    None => kit::notice(tone, text, cx),
                 })
         });
         Some(
@@ -1193,12 +1173,9 @@ impl NetworkAccountsPanel {
         let bardo = self.bardo.read(cx);
         let tokens = look(cx).tokens;
         let ix = network as usize;
-        let error = self.token_error.map(|error| {
-            div()
-                .text_caption()
-                .text_color(tokens.danger)
-                .child(tr(bardo, error))
-        });
+        let error = self
+            .token_error
+            .map(|error| kit::field_refusal(error, bardo, cx));
         let working = self.work.contains_key(&id);
         kit::well(cx)
             .gap_2()
@@ -1602,7 +1579,7 @@ impl NetworkAccountsPanel {
             Notice::Removed => (Text::NetworkAccountRemoved, Tone::Success),
             Notice::Error(text) => (*text, Tone::Danger),
         };
-        Some(kit::notice(tone, tr(bardo, text), cx).into_any_element())
+        Some(kit::said(tone, text, bardo, cx).into_any_element())
     }
 
     fn render_form(&self, editing: Editing, cx: &mut Context<Self>) -> AnyElement {

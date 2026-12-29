@@ -9,7 +9,7 @@ use bardo_app::{
 use bardo_app::{
     Bardo, CatalogPlace, CommandTarget, Destination, GuidePlace, GuideRef, HelpPointer, NavCounts,
     PointerMove, PointerTarget, ScreenTour, SettingsTab, SetupTarget, SpendSummary, Stage, Text,
-    TourMove, TourPlace,
+    TourMove, TourPlace, WayOut,
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::input::Escape as InputEscape;
@@ -38,7 +38,6 @@ use crate::kit::{self, TextRoles as _, Tone};
 use crate::layout;
 use crate::library::{LibraryScope, ShowGlobal};
 use crate::missed::{MissedChanged, MissedPosts};
-use crate::network_accounts::OpenNetworkSettings;
 use crate::overview::{
     OpenCosts, OpenIdeas, OpenLooseVideos, OpenVarietyPlace, OpenVideo, OverviewScreen,
 };
@@ -60,7 +59,17 @@ use crate::title_bar::{self, TitleBar};
 use crate::world::{WorldScope, WorldScreen};
 
 /// A UI string in the active language.
+///
+/// A text that lacks something of another place is no plain text: it is
+/// drawn with its button ([`crate::kit::said`]), which the tests hold every
+/// screen to.
+#[cfg_attr(test, track_caller)]
 pub(crate) fn tr(bardo: &Bardo, text: Text) -> SharedString {
+    #[cfg(test)]
+    assert!(
+        !text.has_way_out(),
+        "{text:?} is drawn without its way out: say it with kit::said"
+    );
     SharedString::from(bardo.text(text).into_owned())
 }
 
@@ -449,15 +458,6 @@ impl Shell {
                 appearance_choices::show(&this.bardo, window, cx);
             }),
             cx.subscribe_in(
-                &accounts,
-                window,
-                |this, _, _: &OpenNetworkSettings, window, cx| {
-                    this.settings
-                        .update(cx, |settings, cx| settings.show_networks(cx));
-                    this.pick(Destination::Settings, window, cx);
-                },
-            ),
-            cx.subscribe_in(
                 &projects,
                 window,
                 |this, _, event: &OpenEditor, window, cx| {
@@ -606,6 +606,7 @@ impl Shell {
         let go_shell = cx.entity().downgrade();
         let help_shell = cx.entity().downgrade();
         let begin_shell = cx.entity().downgrade();
+        let follow_shell = cx.entity().downgrade();
         cx.set_global(GuideHooks {
             help: Rc::new(move |lines, _, cx| {
                 let _ = help_shell.update(cx, |shell, cx| shell.toggle_help(lines, cx));
@@ -623,6 +624,9 @@ impl Shell {
             }),
             go: Rc::new(move |place, window, cx| {
                 let _ = go_shell.update(cx, |shell, cx| shell.go(place, window, cx));
+            }),
+            follow: Rc::new(move |way, window, cx| {
+                let _ = follow_shell.update(cx, |shell, cx| shell.follow(way, window, cx));
             }),
             begin: Rc::new(move |what, window, cx| {
                 let _ = begin_shell.update(cx, |shell, cx| shell.begin(what, window, cx));
@@ -1925,6 +1929,17 @@ impl Shell {
         }
     }
 
+    /// The button beside a refusal: the place that solves it, at the
+    /// provider's row when it lacks a key.
+    fn follow(&mut self, way: WayOut, window: &mut Window, cx: &mut Context<Self>) {
+        self.go(way.place(), window, cx);
+        if let WayOut::Key(provider) = way {
+            self.settings.update(cx, |settings, cx| {
+                settings.open_key_row(provider, true, window, cx);
+            });
+        }
+    }
+
     fn open_editor(
         &mut self,
         project: VideoProjectId,
@@ -2751,6 +2766,15 @@ impl Shell {
     #[cfg(test)]
     pub(crate) fn themes_for_tests(&self) -> Entity<ThemesScreen> {
         self.themes.clone()
+    }
+
+    /// The key row open in Settings, and the place shown there.
+    #[cfg(test)]
+    pub(crate) fn settings_for_tests(
+        &self,
+        cx: &App,
+    ) -> (SettingsTab, Option<bardo_app::bardo_domain::Provider>) {
+        self.settings.read(cx).shown_for_tests()
     }
 
     /// Shows `place` the way a guide link does, with the jobs panel, the

@@ -888,7 +888,7 @@ impl StyleUsePanel {
             Notice::Error(text) => (Tone::Danger, text),
         };
         Some(
-            kit::notice(tone, tr(bardo, text), cx)
+            kit::said(tone, text, bardo, cx)
                 .text_caption()
                 .into_any_element(),
         )
@@ -1223,12 +1223,7 @@ impl Render for StyleUsePanel {
                 .w_full()
                 .gap_2()
                 .child(title)
-                .child(
-                    div()
-                        .text_caption()
-                        .text_color(cx.theme().muted_foreground)
-                        .child(tr(bardo, why)),
-                )
+                .child(kit::note_said(why, bardo, cx))
                 .into_any_element();
         }
         // A channel's card shows the choice at once; a video's settings

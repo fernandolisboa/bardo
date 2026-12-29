@@ -272,7 +272,7 @@ impl OverviewScreen {
                 )
                 .children(
                     self.locate_error
-                        .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                        .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
                 )
                 .into_any_element(),
         )
@@ -1109,7 +1109,7 @@ impl Render for OverviewScreen {
         let bardo = self.bardo.read(cx);
         let run_error = self
             .run_error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element());
         let mut header = Header::place(bardo, Destination::Overview, cx);
         if first_steps.is_some() {
             header

@@ -1414,3 +1414,33 @@ place = "Costs, Projects"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[line]]
+id = "Q965"
+title = "What is missing has the button that goes there"
+built = true
+issues = [965]
+
+[[check]]
+id = "Q965.01"
+text = "In a fresh install with no key, on a channel and a video: press each paid button of Research, Themes, Script, Narration, Scenes, Clips, Publish and Dossier. Each ends in a line that says which key is missing and names no place, with **Open Keys and plans** by it. The button opens Settings on that provider's row, open and with its field ready to type in. Save a key there and go back: the line is gone, and the same button works or asks for the next key."
+place = "Research, Themes, Script, Narration, Scenes, Clips, Publish, Dossier"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q965.02"
+text = "The other buttons: with the privacy policy not accepted, a refused YouTube upload has **Open About**; an account not connected, on Publish, has **Open Accounts**; a transcription with no key, on Capture, has **Open Keys and plans** and **Open Who does the work**. Each lands on its place, and is whole in the three interface styles, in Paper, Graphite and high contrast dark, at 1280 and 640 wide, in both languages."
+place = "Publish, Capture, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q965.03"
+text = "On Themes, with the keyboard alone: Enter on **Approve**. The line that says the video started shows, and its **Open video** has the focus ring; Enter again opens the video."
+place = "Themes"
+route = "journey"
+ticket = 535
+evidence = ["screen"]

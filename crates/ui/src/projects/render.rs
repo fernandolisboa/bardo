@@ -296,9 +296,8 @@ impl ProjectsScreen {
         let Some(review) = self.render_review.as_ref() else {
             let bardo = self.bardo.read(cx);
             parts.notices.extend(
-                self.render_error.map(|error| {
-                    kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element()
-                }),
+                self.render_error
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element()),
             );
             return;
         };
@@ -530,7 +529,7 @@ impl ProjectsScreen {
         }
         let bardo = self.bardo.read(cx);
         if let Some(error) = self.render_error {
-            notices.push(kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
+            notices.push(kit::said(Tone::Danger, error, bardo, cx).into_any_element());
         }
         // The product in use waits for its check (#279), a picture is gone
         // (#826), a custom scene waits for its page or its clip (#741):

@@ -474,6 +474,7 @@ impl MediaBanksPanel {
                     .children(lines)
                     .into_any_element()
             }
+            // Its key is in this very field: no button goes elsewhere.
             Test::Failed(why) => kit::notice(
                 Tone::Warning,
                 bardo.text_with(Text::PoolBankFailed(*why), &[("bank", &name)]),
@@ -546,7 +547,7 @@ impl MediaBanksPanel {
             .children(test);
         FormField::new(bank.name(), control)
             .info(state)
-            .failed(self.errors.get(&bank).map(|error| tr(bardo, *error)))
+            .refused(self.errors.get(&bank).copied(), bardo)
             .hint(FieldHint::always(tr(bardo, Text::BankAbout(bank))))
     }
 
@@ -692,7 +693,7 @@ impl MediaBanksPanel {
             .children(test);
         FormField::new(description.name.clone(), control)
             .info(state)
-            .failed(self.errors.get(&bank).map(|error| tr(bardo, *error)))
+            .refused(self.errors.get(&bank).copied(), bardo)
             .hint(FieldHint::always(tr(bardo, Text::CustomBankClaim)))
     }
 

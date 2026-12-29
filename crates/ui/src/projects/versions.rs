@@ -304,7 +304,7 @@ impl ProjectsScreen {
             .child(title_row)
             .children(
                 self.versions_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
             )
             .children(job)
             .children(ask)

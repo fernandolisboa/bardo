@@ -997,7 +997,7 @@ impl DossierPanel {
         let bardo = self.bardo.read(cx);
         self.notice.as_ref().map(|notice| {
             match notice {
-                Notice::Done(text) => kit::notice(Tone::Success, tr(bardo, *text), cx),
+                Notice::Done(text) => kit::said(Tone::Success, *text, bardo, cx),
                 Notice::ConfirmedAll(done) => {
                     let mut said = bardo.text_with(
                         if done.skipped == 0 {
@@ -1029,7 +1029,7 @@ impl DossierPanel {
                         cx,
                     )
                 }
-                Notice::Error(text) => kit::notice(Tone::Danger, tr(bardo, *text), cx),
+                Notice::Error(text) => kit::said(Tone::Danger, *text, bardo, cx),
             }
             .into_any_element()
         })
@@ -1093,45 +1093,45 @@ impl DossierPanel {
             cx,
         );
         let bardo = self.bardo.read(cx);
-        let card =
-            kit::card(cx)
-                .p_4()
-                .gap_3()
-                .child(kit::section_heading(tr(bardo, Text::DossierStartTitle)))
-                .child(muted(cx, tr(bardo, Text::DossierStartHint)))
-                .child(boxes)
-                .child(
-                    h_flex()
-                        .flex_wrap()
-                        .gap_2()
-                        .child(
+        let card = kit::card(cx)
+            .p_4()
+            .gap_3()
+            .child(kit::section_heading(tr(bardo, Text::DossierStartTitle)))
+            .child(muted(cx, tr(bardo, Text::DossierStartHint)))
+            .child(boxes)
+            .child(
+                h_flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .child(
+                        kit::button(
+                            "dossier-start",
+                            tr(bardo, Text::DossierStart),
+                            kit::lead_if(!self.start_marks.is_empty(), kit::Lead::NextStep),
+                        )
+                        .disabled(self.start_marks.is_empty())
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.start(false, window, cx),
+                        )),
+                    )
+                    .when(researched(self.start_marks), |row| {
+                        row.child(
                             kit::button(
-                                "dossier-start",
-                                tr(bardo, Text::DossierStart),
-                                kit::lead_if(!self.start_marks.is_empty(), kit::Lead::NextStep),
+                                "dossier-start-research",
+                                tr(bardo, Text::DossierStartAndResearch),
+                                kit::Rank::Secondary,
                             )
-                            .disabled(self.start_marks.is_empty())
                             .on_click(cx.listener(
-                                |this, _: &ClickEvent, window, cx| this.start(false, window, cx),
+                                |this, _: &ClickEvent, window, cx| this.start(true, window, cx),
                             )),
                         )
-                        .when(researched(self.start_marks), |row| {
-                            row.child(
-                                kit::button(
-                                    "dossier-start-research",
-                                    tr(bardo, Text::DossierStartAndResearch),
-                                    kit::Rank::Secondary,
-                                )
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, window, cx| this.start(true, window, cx),
-                                )),
-                            )
-                        }),
-                )
-                // A disabled start says what is missing.
-                .children(start_refusal(self.start_marks).map(|missing| {
-                    kit::notice(Tone::Neutral, tr(bardo, missing), cx).text_caption()
-                }));
+                    }),
+            )
+            // A disabled start says what is missing.
+            .children(
+                start_refusal(self.start_marks)
+                    .map(|missing| kit::said(Tone::Neutral, missing, bardo, cx).text_caption()),
+            );
         kit::anchor(TourAnchor::Control(Control::DossierStart), card).into_any_element()
     }
 
@@ -2951,7 +2951,7 @@ impl Render for DossierPanel {
         let Some(view) = self.view.clone() else {
             let error = self
                 .unavailable
-                .map(|text| kit::notice(Tone::Danger, tr(bardo, text), cx));
+                .map(|text| kit::said(Tone::Danger, text, bardo, cx));
             return v_flex()
                 .gap_4()
                 .child(heading)

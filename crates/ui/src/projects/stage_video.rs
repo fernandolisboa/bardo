@@ -486,7 +486,7 @@ impl ProjectsScreen {
                 )
                 .child(h_flex().w_full().justify_center().child(screen)),
             )
-            .children(says.map(|says| kit::notice(Tone::Warning, tr(bardo, says), cx)))
+            .children(says.map(|says| kit::said(Tone::Warning, says, bardo, cx)))
             .into_any_element()
     }
 }

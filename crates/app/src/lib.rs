@@ -176,6 +176,7 @@ mod video_summary;
 mod views_chart;
 mod voice_samples;
 mod waves;
+mod way_out;
 mod world;
 mod youtube_policy;
 
@@ -561,6 +562,7 @@ pub use video_summary::VideoSummary;
 pub use views_chart::{CHART_FROM, ChartPoint, ChartStep, ViewsChart, ViewsReading};
 pub use voice_samples::{SampleAudio, SamplePlayer, VoiceSample, VoiceSampleError, VoiceSampling};
 pub use waves::{Wave, WaveMaker};
+pub use way_out::WayOut;
 pub use world::{PictureView, SavedToWorld, WhoAppears, WorldError, WorldItemCard};
 pub use youtube_policy::{
     GOOGLE_PERMISSIONS_URL, GOOGLE_PRIVACY_URL, PRIVACY_PAGE, YOUTUBE_TERMS_URL, privacy_policy_url,

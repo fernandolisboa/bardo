@@ -7,7 +7,8 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use bardo_app::{GuideRef, TourAnchor};
+use bardo_app::bardo_domain::Provider;
+use bardo_app::{AiChoiceError, Bardo, GuideRef, Text, TourAnchor, WayOut};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, SharedString};
 
@@ -116,6 +117,13 @@ impl FormGroup {
 
     pub fn beside(mut self, element: impl IntoElement) -> Self {
         self.beside.push(element.into_any_element());
+        self
+    }
+
+    /// [`Self::beside`] for one there may not be.
+    pub fn besides<E: IntoElement>(mut self, elements: impl IntoIterator<Item = E>) -> Self {
+        self.beside
+            .extend(elements.into_iter().map(IntoElement::into_any_element));
         self
     }
 
@@ -252,6 +260,41 @@ impl FormField {
     pub fn failed(mut self, why: Option<SharedString>) -> Self {
         self.failed = why;
         self
+    }
+
+    /// [`Self::failed`] with the button that goes where it is solved.
+    #[track_caller]
+    pub fn refused(self, why: Option<Text>, bardo: &Bardo) -> Self {
+        let Some(why) = why.filter(|why| !bardo.is_over(*why)) else {
+            return self;
+        };
+        self.failed(Some(crate::kit::words(why, bardo)))
+            .after(crate::kit::ways_out(why, bardo))
+    }
+
+    /// [`Self::refused`] for a choice of who does the AI work (#570), with
+    /// the way to the key it takes.
+    #[track_caller]
+    pub fn choice(self, said: Option<AiChoiceError>, bardo: &Bardo) -> Self {
+        match said {
+            // Saved since: the choice can be made.
+            Some(AiChoiceError::NeedsKey(provider)) if bardo.app_key_saved(provider) => self,
+            Some(error @ AiChoiceError::NeedsKey(provider)) => {
+                let name = bardo.text(Text::ProviderName(provider));
+                let says = bardo.text_with(error.message(), &[("provider", &name)]);
+                self.refused_key(says.into(), provider, bardo)
+            }
+            None => self,
+            Some(error) => self.refused(Some(error.message()), bardo),
+        }
+    }
+
+    /// [`Self::refused`] for a sentence that names the provider whose key
+    /// is missing.
+    #[track_caller]
+    pub fn refused_key(self, words: SharedString, provider: Provider, bardo: &Bardo) -> Self {
+        let ways = crate::kit::ways_to([WayOut::Key(provider)], &words, bardo);
+        self.failed(Some(words)).after(ways)
     }
 
     pub fn error(mut self, error: Option<SharedString>) -> Self {

@@ -908,6 +908,37 @@ pub(crate) fn label(text: impl Into<SharedString>, ink: EditorColor) -> gpui_kit
         .child(text.into())
 }
 
+/// The buttons to where `text`'s lack is solved, as the editor draws its
+/// own: [`crate::kit::ways_out`] here.
+pub(crate) fn ways_out(text: Text, bardo: &Bardo) -> Option<gpui_kit::Div> {
+    let ways = bardo.ways_out(text);
+    (!ways.is_empty()).then(|| {
+        h_flex()
+            .flex_wrap()
+            .gap_1p5()
+            .children(ways.into_iter().map(|way| {
+                let code = way.code();
+                tool_button(SharedString::from(format!("way-out-{code}")), true, false)
+                    .border_1()
+                    .border_color(color(OUTLINE))
+                    .debug_selector(|| format!("way-out-{code}"))
+                    .child(crate::kit::words(way.label(), bardo))
+                    .on_click(move |_, window, cx| guide::follow(way, window, cx))
+            }))
+    })
+}
+
+/// A refusal of the editor: its words and its way out, gone once it is
+/// over.
+pub(crate) fn refusal(text: Text, ink: EditorColor, bardo: &Bardo) -> gpui_kit::Div {
+    v_flex()
+        .gap_1p5()
+        .items_start()
+        .child(label(crate::kit::words(text, bardo), ink).whitespace_normal())
+        .children(ways_out(text, bardo))
+        .when(bardo.is_over(text), |line| line.hidden())
+}
+
 /// A piece drawn as the rest of the app is, on its ground and in its ink:
 /// the editor stays dark under a light theme.
 fn on_app_ground(piece: impl IntoElement, cx: &App) -> AnyElement {
@@ -3754,7 +3785,7 @@ impl Render for EditorScreen {
                         .flex()
                         .items_center()
                         .justify_center()
-                        .children(self.error.map(|error| label(tr(bardo, error), ERROR))),
+                        .children(self.error.map(|error| refusal(error, ERROR, bardo))),
                 )
                 .into_any_element();
         };

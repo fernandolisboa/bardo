@@ -18,9 +18,8 @@ use bardo_app::bardo_domain::{
     MediaTerm, UnseenThing, VideoProjectId, Warning, is_https, on_a_network,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, Download, GuidePlace, MediaPool, MediaPoolError,
-    MediaReviewError, MediaReviewPlan, PoolItem, SettingsTab, SpendEstimate, Standing, Text,
-    TourAnchor, UnseenList,
+    Bardo, BudgetConsent, Control, Download, MediaPool, MediaPoolError, MediaReviewError,
+    MediaReviewPlan, PoolItem, SpendEstimate, Standing, Text, TourAnchor, UnseenList,
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::input::InputState;
@@ -553,8 +552,8 @@ impl MediaPoolPanel {
             // A missing key is the one of who writes for this video.
             let _writing = self.video.map(|video| bardo.writing_for(video));
             match said {
-                Said::Done(text) => kit::notice(Tone::Success, tr(bardo, text), cx),
-                Said::Error(text) => kit::notice(Tone::Danger, tr(bardo, text), cx),
+                Said::Done(text) => kit::said(Tone::Success, text, bardo, cx),
+                Said::Error(text) => kit::said(Tone::Danger, text, bardo, cx),
             }
             .into_any_element()
         })
@@ -750,21 +749,7 @@ impl MediaPoolPanel {
         let group = h_flex().flex_wrap().gap(kit::scaled(6.)).items_center();
         if banks.is_empty() {
             return group
-                .child(kit::notice(
-                    Tone::Warning,
-                    tr(bardo, Text::PoolNoBanksOn),
-                    cx,
-                ))
-                .child(
-                    kit::button(
-                        "pool-open-banks",
-                        tr(bardo, Text::PoolOpenBanks),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(|_, window, cx| {
-                        guide::go(GuidePlace::Settings(SettingsTab::MediaBanks), window, cx)
-                    }),
-                )
+                .child(kit::said(Tone::Warning, Text::PoolNoBanksOn, bardo, cx))
                 .into_any_element();
         }
         let has_terms = self.terms.as_ref().is_some_and(|terms| !terms.is_empty());
@@ -892,16 +877,15 @@ impl MediaPoolPanel {
             );
         }
         lines.extend(tally.failed.iter().map(|(bank, why)| {
-            kit::notice(
-                Tone::Warning,
-                bardo.text_with(
-                    Text::PoolBankFailed(*why),
-                    &[("bank", &bardo.bank_name(*bank))],
-                ),
-                cx,
-            )
-            .text_caption()
-            .into_any_element()
+            let text = Text::PoolBankFailed(*why);
+            let name = bardo.bank_name(*bank);
+            let says = bardo.text_with(text, &[("bank", &name)]);
+            // Its own scope: two banks may fail alike.
+            div()
+                .id(SharedString::from(format!("pool-failed-{name}")))
+                .text_caption()
+                .child(kit::said_as(Tone::Warning, text, says, bardo, cx))
+                .into_any_element()
         }));
         let plan = self.review_plan.as_ref();
         if let Some(plan) = plan.filter(|plan| plan.left > 0) {
@@ -1076,7 +1060,7 @@ impl MediaPoolPanel {
                 } else {
                     Tone::Warning
                 };
-                reason = Some(kit::notice(tone, tr(bardo, why), cx).text_caption());
+                reason = Some(kit::said(tone, why, bardo, cx).text_caption());
                 None
             }
             Standing::File(Download::Running) => Some(
@@ -1094,7 +1078,7 @@ impl MediaPoolPanel {
                     _ => (Tone::Info, Text::PoolApprovedState),
                 };
                 Some(
-                    kit::notice(tone, tr(bardo, text), cx)
+                    kit::said(tone, text, bardo, cx)
                         .text_caption()
                         .into_any_element(),
                 )
@@ -1334,23 +1318,18 @@ impl MediaPoolPanel {
                         .object_fit(ObjectFit::Contain),
                 )
                 .into_any_element(),
-            Preview::Failed(why) => kit::notice(
-                Tone::Warning,
-                match why {
+            Preview::Failed(why) => {
+                let text = match why {
                     // The key and the limit read the same as for a search.
-                    BankFailure::NoKey | BankFailure::KeyRefused | BankFailure::Limit => bardo
-                        .text_with(
-                            Text::PoolBankFailed(*why),
-                            &[("bank", &bardo.bank_name(item.candidate.bank))],
-                        ),
-                    BankFailure::Unreachable | BankFailure::Answer => bardo.text_with(
-                        Text::PoolPreviewFailed,
-                        &[("bank", &bardo.bank_name(item.candidate.bank))],
-                    ),
-                },
-                cx,
-            )
-            .into_any_element(),
+                    BankFailure::NoKey | BankFailure::KeyRefused | BankFailure::Limit => {
+                        Text::PoolBankFailed(*why)
+                    }
+                    BankFailure::Unreachable | BankFailure::Answer => Text::PoolPreviewFailed,
+                };
+                let bank = bardo.bank_name(item.candidate.bank);
+                let says = bardo.text_with(text, &[("bank", &bank)]);
+                kit::said_as(Tone::Warning, text, says, bardo, cx).into_any_element()
+            }
         };
         Some(
             kit::well(cx)
@@ -1474,14 +1453,11 @@ impl MediaPoolPanel {
                 column.child(Self::small(tr(bardo, Text::PoolNone), cx))
             })
             .when(pool.hidden > 0, |column| {
-                column.child(Self::small(
-                    if pool.hidden == 1 {
-                        bardo.text(Text::PoolHiddenOne).into_owned()
-                    } else {
-                        bardo.text_with(Text::PoolHidden, &[("count", &pool.hidden.to_string())])
-                    },
-                    cx,
-                ))
+                let text = Text::counted(pool.hidden, Text::PoolHiddenOne, Text::PoolHidden);
+                let says = bardo.text_with(text, &[("count", &pool.hidden.to_string())]);
+                column
+                    .child(Self::small(says, cx))
+                    .children(kit::ways_out(text, bardo))
             })
             .children(preview)
             .when(!shown.is_empty(), |column| column.child(Self::grid(shown)))

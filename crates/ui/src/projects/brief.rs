@@ -613,10 +613,10 @@ impl ProjectsScreen {
             .map(|reason| kit::notice(Tone::Warning, tr(bardo, Text::BriefNotReady(reason)), cx));
         let notice = self
             .brief_notice
-            .map(|notice| kit::notice(Tone::Success, tr(bardo, notice), cx));
+            .map(|notice| kit::said(Tone::Success, notice, bardo, cx));
         let error = self
             .brief_error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx));
         let action = if view.standing.confirmed {
             h_flex()
                 .flex_wrap()

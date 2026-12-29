@@ -870,7 +870,7 @@ impl ProjectsScreen {
                     v_flex()
                         .gap_1()
                         .child(kit::chip(Tone::Warning, tr(bardo, title), cx))
-                        .child(kit::field_note(tr(bardo, hint), cx))
+                        .child(kit::note_said(hint, bardo, cx))
                         .into_any_element(),
                 );
             }
@@ -1355,7 +1355,7 @@ impl ProjectsScreen {
                 false => Text::ComposedPickPrompt,
             };
             row = row
-                .child(kit::field_note(tr(bardo, prompt), cx))
+                .child(kit::note_said(prompt, bardo, cx))
                 .child(kit::choices(
                     format!("composed-word-{index}-{id}"),
                     words.iter().enumerate().map(|(at, word)| {

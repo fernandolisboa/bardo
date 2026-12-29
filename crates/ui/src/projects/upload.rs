@@ -688,7 +688,7 @@ impl ProjectsScreen {
         section = section.child(actions);
         section = section.children(self.studio_note(now, cx));
         if let Some(block) = block.filter(|_| !active) {
-            section = section.child(muted(cx, tr(bardo, Text::UploadBlocked(block))));
+            section = section.child(kit::note_said(Text::UploadBlocked(block), bardo, cx));
         }
         if block == Some(UploadBlock::Specs) && !active {
             section =
@@ -739,7 +739,7 @@ impl ProjectsScreen {
         );
         section = section.children(
             self.upload_error
-                .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
         );
         Some(section.into_any_element())
     }
@@ -767,7 +767,7 @@ impl ProjectsScreen {
             .child(muted(cx, SharedString::from(zone)))
             .children(
                 self.schedule_problem
-                    .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
+                    .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
             )
             .into_any_element()
     }
@@ -1419,7 +1419,7 @@ impl ProjectsScreen {
             )
             .children(
                 self.cover_problem
-                    .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
+                    .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
             )
             // What to type, while the field holds the focus (#558).
             .children(self.on_field.cover.then(|| {

@@ -892,12 +892,12 @@ impl ProjectsScreen {
             ChatAvailability::OutOfDate => Some(SceneError::PlanOutOfDate.message()),
         }
         .map(|text| {
-            kit::notice(Tone::Info, tr(bardo, text), cx)
+            kit::said(Tone::Info, text, bardo, cx)
                 .text_caption()
                 .into_any_element()
         });
         let error = self.scene_chat.error.map(|error| {
-            kit::notice(Tone::Danger, tr(bardo, error), cx)
+            kit::said(Tone::Danger, error, bardo, cx)
                 .text_caption()
                 .into_any_element()
         });

@@ -945,7 +945,7 @@ impl Render for GraphicsForm {
         let bardo = self.bardo.read(cx);
         let notice = self
             .notice
-            .map(|(tone, text)| kit::notice(tone, tr(bardo, text), cx).text_caption());
+            .map(|(tone, text)| kit::said(tone, text, bardo, cx).text_caption());
         v_flex()
             .w_full()
             .gap_3()

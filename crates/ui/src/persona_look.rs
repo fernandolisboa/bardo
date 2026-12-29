@@ -669,12 +669,9 @@ impl LookSection {
                 }),
             )
         });
-        let error = self.description_error.map(|error| {
-            div()
-                .text_caption()
-                .text_color(theme.danger)
-                .child(tr(bardo, error))
-        });
+        let error = self
+            .description_error
+            .map(|error| kit::field_refusal(error, bardo, cx));
         v_flex()
             .gap_2()
             .child(kit::field(
@@ -1016,7 +1013,7 @@ impl LookSection {
         Some(
             v_flex()
                 .gap(kit::scaled(2.))
-                .child(kit::notice(tone, tr(bardo, text), cx))
+                .child(kit::said(tone, text, bardo, cx))
                 .children(reason)
                 .into_any_element(),
         )

@@ -33,7 +33,7 @@
 mod attention;
 mod bars;
 #[cfg(test)]
-mod choice_tests;
+pub(crate) mod choice_tests;
 mod empty;
 mod families;
 mod fitting;
@@ -54,6 +54,7 @@ mod price_tests;
 pub mod reach;
 #[cfg(test)]
 mod reach_tests;
+mod refusal;
 mod sections;
 mod sheet;
 mod sought;
@@ -83,6 +84,8 @@ pub use bars::{
 #[cfg(feature = "showcase")]
 pub use bars::{toolbar_cut_on_screen, toolbar_cut_reset};
 pub use empty::empty_state;
+#[cfg(test)]
+pub(crate) use families::paid_drawn;
 pub use families::{
     RowLook, Segment, action, action_at_start, action_icon, chip, chip_with, choice, choice_row,
     choice_select, choices, choices_in_columns, chosen_mark, count, fact, facts, facts_line,
@@ -121,6 +124,10 @@ pub use miniature::{
 pub(crate) use player::tests::bars;
 pub use player::{Heard, Mark, PlayerAct, player, player_height};
 pub use reach::{Button, Checkbox, Reached, Scrolls, follows, reached};
+pub use refusal::{
+    field_refusal, note_said, said, said_as, said_key, way_action, way_out, ways_out, ways_to,
+    words,
+};
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
 pub use sheet::{SheetWords, reading_column, sheet, sheet_mark, sheet_state};
 pub use sought::{seek, sought, stop_seeking};

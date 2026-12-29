@@ -1460,7 +1460,7 @@ impl HighlightsScreen {
                 Notice::Quiet(text) => (Tone::Neutral, *text),
                 Notice::Problem(text) => (Tone::Danger, *text),
             };
-            kit::notice(tone, tr(bardo, text), cx).into_any_element()
+            kit::said(tone, text, bardo, cx).into_any_element()
         });
         let save = kit::button(
             "save-source",
