@@ -399,3 +399,57 @@ fn an_instruction_too_long_is_said_before_the_video_opens(cx: &mut TestAppContex
         .read_with(screen.cx, |shell, _| shell.screen_for_tests());
     assert_eq!(place, Destination::Themes);
 }
+
+#[gpui_kit::test]
+fn approving_down_the_list_brings_the_way_to_the_video_into_view(cx: &mut TestAppContext) {
+    let (themes, mut screen) = on_themes(cx);
+    let screen = &mut screen;
+    let ideas: Vec<ThemeId> = (0..8)
+        .map(|ix| write(&themes, &format!("Idea number {ix}"), screen))
+        .collect();
+    let down = |screen: &mut Screen| {
+        themes.update(screen.cx, |themes, cx| {
+            let end = themes.list_scroll.max_offset();
+            assert!(end.y > Pixels::ZERO, "the list does not scroll");
+            themes.list_scroll.set_offset(-end);
+            cx.notify();
+        });
+        screen.cx.run_until_parked();
+    };
+    let in_view = |said: &str, height: f32, screen: &mut Screen| {
+        screen.cx.run_until_parked();
+        let at = find("open-started-video".into(), screen).expect("Open video");
+        assert!(
+            at.top() >= Pixels::ZERO && at.bottom() <= kit::fixed(height),
+            "{said}: {at:?}"
+        );
+    };
+    let mut ideas = ideas.into_iter();
+    for style in UiStyle::ALL {
+        for (width, height) in WIDTHS {
+            let said = format!("{style:?} at {width}");
+            screen.open(*style, THEMES, width, height);
+            down(screen);
+            let idea = ideas.next().unwrap();
+            themes.update_in(screen.cx, |themes, window, cx| {
+                themes.approve(idea, window, cx);
+            });
+            in_view(&said, height, screen);
+
+            let gone = video(&themes, idea, screen);
+            let title = themes.read_with(screen.cx, |themes, _| {
+                themes.started.as_ref().unwrap().title.clone()
+            });
+            let bardo = themes.read_with(screen.cx, |themes, _| themes.bardo.clone());
+            bardo.update(screen.cx, |bardo, _| {
+                let deletion = bardo.deletion(Removable::Video(gone), &title, true);
+                deletion.unwrap().run().unwrap();
+            });
+            down(screen);
+            themes.update_in(screen.cx, |themes, window, cx| {
+                themes.start_again(idea, window, cx)
+            });
+            in_view(&format!("{said}, another"), height, screen);
+        }
+    }
+}

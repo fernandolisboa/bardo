@@ -577,6 +577,10 @@ impl ThemesScreen {
             title: video.title,
             leads: true,
         });
+        // The line and *Who appears* open above the ideas and push them
+        // down: from further down the list, neither way to the video would
+        // be in view.
+        self.list_scroll.set_offset(gpui_kit::Point::default());
     }
 
     /// Saves an instruction typed under *Who appears*, before that panel
