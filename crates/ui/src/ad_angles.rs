@@ -680,9 +680,9 @@ impl AnglesSection {
         let picker = self.render_for(view, running, window, cx);
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
-        let missing = view.missing.map(|missing| {
-            kit::notice(Tone::Warning, tr(bardo, Text::AdAnglesMissing(missing)), cx)
-        });
+        let missing = view
+            .missing
+            .map(|missing| kit::said(Tone::Warning, Text::AdAnglesMissing(missing), bardo, cx));
         let ready = view.missing.is_none();
         // An error about an angle on show is told on that angle's card.
         let on_card = self

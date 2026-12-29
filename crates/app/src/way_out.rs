@@ -10,7 +10,8 @@ use bardo_domain::{
 };
 
 use crate::{
-    Bardo, Destination, GuidePlace, KeyState, PostBlock, RunView, SettingsTab, Text, UploadBlock,
+    AdAnglesMissing, Bardo, Destination, GuidePlace, KeyState, PerformedBlock, PostBlock, RunView,
+    SettingsTab, Text, UploadBlock,
 };
 
 /// Where the button beside a refusal goes.
@@ -25,6 +26,8 @@ pub enum WayOut {
     /// Settings › About, which holds the privacy policy.
     About,
     Accounts,
+    Narrators,
+    Channels,
     /// Settings › Networks, which holds the apps accounts connect with.
     Networks,
     /// Settings › Media banks.
@@ -41,6 +44,8 @@ impl WayOut {
             WayOut::Work => Text::OpenWhoDoesTheWork,
             WayOut::About => Text::OpenAbout,
             WayOut::Accounts => Text::OpenAccounts,
+            WayOut::Narrators => Text::OpenNarrators,
+            WayOut::Channels => Text::OpenChannels,
             WayOut::Networks => Text::OpenNetworkSettings,
             WayOut::Banks => Text::PoolOpenBanks,
             WayOut::Dossier => Text::OpenDossierSettings,
@@ -56,6 +61,8 @@ impl WayOut {
             WayOut::Banks => SettingsTab::MediaBanks,
             WayOut::Dossier => SettingsTab::Dossier,
             WayOut::Accounts => return GuidePlace::Screen(Destination::Accounts),
+            WayOut::Narrators => return GuidePlace::Screen(Destination::Narrators),
+            WayOut::Channels => return GuidePlace::Screen(Destination::Channels),
         })
     }
 
@@ -66,6 +73,8 @@ impl WayOut {
             WayOut::Work => "work",
             WayOut::About => "about",
             WayOut::Accounts => "accounts",
+            WayOut::Narrators => "narrators",
+            WayOut::Channels => "channels",
             WayOut::Networks => "networks",
             WayOut::Banks => "banks",
             WayOut::Dossier => "dossier",
@@ -90,6 +99,10 @@ enum Lack {
     Privacy,
     /// An account that is connected.
     Account,
+    /// A narrator with the voice or the look the work asks for.
+    Narrator,
+    /// A channel, or what one says of its videos.
+    Channel,
     /// A network's app.
     App,
     /// A media bank that is on and answers.
@@ -195,7 +208,7 @@ impl Text {
             Text::ClaudeRoutePlanNeedsCheck => Lack::Key(Provider::ClaudePlan),
             Text::OpenAiRoutePlanNeedsSignIn => Lack::Key(Provider::ChatGptPlan),
             Text::GoogleRoutePlanNotReady => Lack::Key(Provider::GooglePlan),
-            Text::PerformedBlocked(crate::PerformedBlock::NoVideoHost) => Lack::OneOf(VIDEO_HOSTS),
+            Text::PerformedBlocked(PerformedBlock::NoVideoHost) => Lack::OneOf(VIDEO_HOSTS),
             Text::VoicesMissingKey | Text::VoiceFlagExplanation(VoiceFlag::Unchecked) => {
                 Lack::OneOf(VOICES)
             }
@@ -207,7 +220,17 @@ impl Text {
             Text::UploadBlocked(block) | Text::PostingBlock(PostBlock::Upload(block)) => {
                 return block_lacks(block);
             }
+            Text::NarrationVoiceFlagged(_)
+            | Text::SoundNarratorsNone
+            | Text::PerformedBlocked(PerformedBlock::NoLook | PerformedBlock::NoVerifiedLikeness) => {
+                Lack::Narrator
+            }
+            Text::NarrationNoPersona
+            | Text::VersionNoChannel
+            | Text::AdAnglesMissing(AdAnglesMissing::Channel) => Lack::Channel,
             Text::PostingNoAccounts
+            | Text::RenderFileOnly
+            | Text::ExportFileOnly
             | Text::RetentionNone
             | Text::PublicationConnectForMetrics
             | Text::PublicationReconnectForMetrics
@@ -252,6 +275,8 @@ impl Bardo {
             Some(Lack::Choice) => vec![WayOut::Work],
             Some(Lack::Privacy) => vec![WayOut::About],
             Some(Lack::Account) => vec![WayOut::Accounts],
+            Some(Lack::Narrator) => vec![WayOut::Narrators],
+            Some(Lack::Channel) => vec![WayOut::Channels],
             Some(Lack::App) => vec![WayOut::Networks],
             Some(Lack::Bank) => vec![WayOut::Banks],
             Some(Lack::ShareAlike) => vec![WayOut::Dossier],
@@ -335,7 +360,15 @@ impl Bardo {
                 self.app_key_saved(self.ai_choice().research.provider()) && writes()
             }
             Some(Lack::Privacy) => self.profile.accepted_privacy(),
-            Some(Lack::Choice | Lack::Account | Lack::App | Lack::Bank | Lack::ShareAlike)
+            Some(
+                Lack::Choice
+                | Lack::Account
+                | Lack::Narrator
+                | Lack::Channel
+                | Lack::App
+                | Lack::Bank
+                | Lack::ShareAlike,
+            )
             | None => false,
         }
     }
@@ -353,23 +386,33 @@ mod tests {
     use crate::scenes::tests::Harness;
 
     /// The places a refusal used to name, in each language.
-    const PLACES: [(UiLanguage, [&str; 4]); 2] = [
+    const PLACES: [(UiLanguage, &[&str]); 2] = [
         (
             UiLanguage::EnUs,
-            [
+            &[
                 "Settings",
                 "Accounts",
                 "Who does the work",
                 "Keys and plans",
+                "Narrators screen",
+                "in Narrators",
+                "Channels screen",
+                "under Channels",
+                "Channels and accounts",
             ],
         ),
         (
             UiLanguage::PtBr,
-            [
+            &[
                 "Configurações",
                 "Contas",
                 "Quem faz o trabalho",
                 "Chaves e planos",
+                "tela Narradores",
+                "em Narradores",
+                "tela Canais",
+                "em Canais",
+                "Canais e contas",
             ],
         ),
     ];
@@ -468,6 +511,7 @@ mod tests {
                 "about.dev_copy",
                 "capture.steps",
                 "channels.research_depth_as_settings",
+                "channel.persona_hint",
                 "channel.picture_model_default",
                 "channel.picture_model_hint",
                 "channel.text_model_hint",

@@ -1532,6 +1532,13 @@ impl ChannelsScreen {
         cx.notify();
     }
 
+    /// Shows `id`, for a refusal about it. What is typed in another stays.
+    pub fn show(&mut self, id: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
+        if self.editing != Some(id) && !self.changed(cx) {
+            self.edit(id, window, cx);
+        }
+    }
+
     fn edit(&mut self, id: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
         let Some(channel) = self.channels.iter().find(|c| c.id == id) else {
             return;

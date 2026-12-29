@@ -698,6 +698,19 @@ impl PersonasScreen {
         self.edit(id, window, cx);
     }
 
+    /// [`Self::show`] for one this screen lists: one of another project
+    /// is not edited here. What is typed in another stays.
+    pub fn show_listed(&mut self, id: PersonaId, window: &mut Window, cx: &mut Context<Self>) {
+        self.reload_list(cx);
+        let typed = self.changed(cx);
+        if self.editing != Some(id)
+            && !typed
+            && self.personas.iter().any(|persona| persona.id == id)
+        {
+            self.edit(id, window, cx);
+        }
+    }
+
     /// With no project open, saves the new narrator the form holds in the
     /// global library instead, so nothing typed is lost, and asks for it
     /// on the Global library's tab (#411).

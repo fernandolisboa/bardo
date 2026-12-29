@@ -3417,6 +3417,12 @@ impl EditorScreen {
             .into_any_element()
     }
 
+    #[cfg(test)]
+    pub(crate) fn say_for_tests(&mut self, text: Text, cx: &mut Context<Self>) {
+        self.error = Some(text);
+        cx.notify();
+    }
+
     /// The banner above the timeline: clips needing attention, and a plan
     /// older than the narration.
     fn render_banners(&self, view: &EditorView, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -3490,7 +3496,7 @@ impl EditorScreen {
             .into_iter()
             .chain(cut_reset.then_some(Text::EditorCutReset))
             .chain(self.footage_pushed.then_some(Text::EditorFootagePushed))
-            .chain(error)
+            .chain(error.filter(|error| !bardo.is_over(*error)))
             .map(|text| {
                 h_flex()
                     .px_3()
@@ -3500,7 +3506,16 @@ impl EditorScreen {
                     .border_b_1()
                     .border_color(color(HAIRLINE))
                     .child(icon(IconName::Info, TEXT_2))
-                    .child(label(tr(bardo, text), TEXT_2))
+                    .child(
+                        v_flex()
+                            .min_w_0()
+                            .gap_1p5()
+                            .items_start()
+                            .child(
+                                label(crate::kit::words(text, bardo), TEXT_2).whitespace_normal(),
+                            )
+                            .children(ways_out(text, bardo)),
+                    )
             });
         Some(
             v_flex()

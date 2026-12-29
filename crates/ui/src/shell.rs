@@ -1,7 +1,8 @@
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
-    BudgetLevel, HelpConversationId, LibraryItem, ProjectId, TourId, VideoProjectId,
+    BudgetLevel, ChannelId, HelpConversationId, LibraryItem, PersonaId, ProjectId, TourId,
+    VideoProjectId,
 };
 use bardo_app::{
     AskGround, AskPanelView, BarEdge, Following, LibraryTab, NavEntry, WindowClass, folded_bar_edge,
@@ -1932,11 +1933,41 @@ impl Shell {
     /// The button beside a refusal: the place that solves it, at the
     /// provider's row when it lacks a key.
     fn follow(&mut self, way: WayOut, window: &mut Window, cx: &mut Context<Self>) {
+        let (channel, narrator) = self.spoken_of(cx);
         self.go(way.place(), window, cx);
-        if let WayOut::Key(provider) = way {
-            self.settings.update(cx, |settings, cx| {
+        match way {
+            WayOut::Key(provider) => self.settings.update(cx, |settings, cx| {
                 settings.open_key_row(provider, true, window, cx);
-            });
+            }),
+            WayOut::Accounts => {
+                if let Some(channel) = channel {
+                    self.accounts
+                        .update(cx, |accounts, cx| accounts.show(channel, window, cx));
+                }
+            }
+            WayOut::Channels => {
+                if let Some(channel) = channel {
+                    self.channels
+                        .update(cx, |channels, cx| channels.show(channel, window, cx));
+                }
+            }
+            WayOut::Narrators => {
+                if let Some(narrator) = narrator {
+                    self.personas.update(cx, |personas, cx| {
+                        personas.show_listed(narrator, window, cx)
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The channel and the narrator the screen on display is about.
+    fn spoken_of(&self, cx: &App) -> (Option<ChannelId>, Option<PersonaId>) {
+        match self.screen {
+            Destination::Videos => self.projects.read(cx).who_makes_it(),
+            Destination::Performance => (self.performance.read(cx).channel(), None),
+            _ => (None, None),
         }
     }
 
@@ -2766,6 +2797,19 @@ impl Shell {
     #[cfg(test)]
     pub(crate) fn themes_for_tests(&self) -> Entity<ThemesScreen> {
         self.themes.clone()
+    }
+
+    /// The channel whose accounts are shown.
+    #[cfg(test)]
+    pub(crate) fn accounts_for_tests(&self) -> Entity<AccountsScreen> {
+        self.accounts.clone()
+    }
+
+    /// Has the open editor say `text` as why something did not happen.
+    #[cfg(test)]
+    pub(crate) fn say_in_editor_for_tests(&self, text: Text, cx: &mut Context<Self>) {
+        let (editor, _) = self.editor.as_ref().expect("the editor is open");
+        editor.update(cx, |editor, cx| editor.say_for_tests(text, cx));
     }
 
     /// The key row open in Settings, and the place shown there.

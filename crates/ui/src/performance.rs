@@ -106,6 +106,11 @@ pub struct PerformanceScreen {
 }
 
 impl PerformanceScreen {
+    /// The channel whose posts are shown.
+    pub fn channel(&self) -> Option<ChannelId> {
+        self.selected
+    }
+
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let channel_select =
             cx.new(|cx| SelectState::new(SearchableVec::new(Vec::new()), None, window, cx));

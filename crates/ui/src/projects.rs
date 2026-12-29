@@ -300,6 +300,8 @@ struct LedTo {
     music: Rc<Cell<bool>>,
     thumbnail: Rc<Cell<bool>>,
     chapters: Rc<Cell<bool>>,
+    /// Why a button did nothing, said away from it (#965).
+    refusal: Rc<Cell<bool>>,
 }
 
 impl LedTo {
@@ -316,6 +318,7 @@ impl LedTo {
         self.music.set(false);
         self.thumbnail.set(false);
         self.chapters.set(false);
+        self.refusal.set(false);
     }
 }
 
@@ -1660,6 +1663,15 @@ impl ProjectsScreen {
         self.project
     }
 
+    /// The channel and the narrator of the open video, for the screens a
+    /// refusal leads to.
+    pub fn who_makes_it(&self) -> (Option<ChannelId>, Option<PersonaId>) {
+        self.view.as_ref().map_or((None, None), |view| {
+            let persona = view.project.persona;
+            (view.project.channel, persona)
+        })
+    }
+
     /// The stages the open video shows, a locked one with what it waits
     /// on, for the command palette (#407); none while no video is open.
     pub fn stages_offered(&self, cx: &App) -> Vec<bardo_app::StageOffered> {
@@ -2443,7 +2455,10 @@ impl ProjectsScreen {
                 self.narration_ask = Some(NarrationAsk::Budget(pictures, estimate));
                 None
             }
-            Err(error) => Some(error.message()),
+            Err(error) => {
+                self.led_to.refusal.set(true);
+                Some(error.message())
+            }
         };
         self.load(window, cx);
         cx.notify();
@@ -2703,6 +2718,18 @@ impl ProjectsScreen {
         generation.is_some_and(|generation| generation.job == Some(job.id()))
     }
 
+    /// Why a button of the page did nothing, brought into view: it is said
+    /// above, and the button may be a screen below.
+    fn refused_in_view(&self, error: Text, cx: &App) -> gpui_kit::Div {
+        div()
+            .relative()
+            .child(kit::said(Tone::Danger, error, self.bardo.read(cx), cx))
+            .child(kit::reveal_once(
+                self.led_to.refusal.clone(),
+                Some(&self.page_scroll),
+            ))
+    }
+
     fn generate(&mut self, consent: BudgetConsent, window: &mut Window, cx: &mut Context<Self>) {
         self.script_ask = None;
         let Some(id) = self.project else {
@@ -2724,7 +2751,10 @@ impl ProjectsScreen {
                 self.ask_script_cost(estimate);
                 None
             }
-            Err(error) => Some(error.message()),
+            Err(error) => {
+                self.led_to.refusal.set(true);
+                Some(error.message())
+            }
         };
         self.notice = None;
         self.load(window, cx);
@@ -4282,10 +4312,13 @@ impl ProjectsScreen {
         // Why narration can't be generated is a state; how it will be
         // generated is an explanation behind the ⓘ.
         let (blocked, hint) = match (&view.persona, flag) {
-            _ if view.script.is_none() => (Some(Tone::Info), tr(bardo, Text::NarrationNoScript)),
+            _ if view.script.is_none() => (
+                Some((Tone::Info, Text::NarrationNoScript)),
+                SharedString::default(),
+            ),
             (Some(_), Some(flag)) => (
-                Some(Tone::Warning),
-                tr(bardo, Text::NarrationVoiceFlagged(flag)),
+                Some((Tone::Warning, Text::NarrationVoiceFlagged(flag))),
+                SharedString::default(),
             ),
             (Some(persona), None) => (
                 None,
@@ -4302,7 +4335,10 @@ impl ProjectsScreen {
                     ],
                 )),
             ),
-            (None, _) => (Some(Tone::Info), tr(bardo, Text::NarrationNoPersona)),
+            (None, _) => (
+                Some((Tone::Info, Text::NarrationNoPersona)),
+                SharedString::default(),
+            ),
         };
         let can_generate =
             !running && view.script.is_some() && view.persona.is_some() && flag.is_none();
@@ -4396,7 +4432,7 @@ impl ProjectsScreen {
                 ))
                 .children(
                     self.narration_error
-                        .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
+                        .map(|error| self.refused_in_view(error, cx)),
                 )
                 .children(job)
                 .children(heard)
@@ -4405,7 +4441,7 @@ impl ProjectsScreen {
                 .child(
                     v_flex()
                         .gap_1()
-                        .children(blocked.map(|tone| kit::notice(tone, hint.clone(), cx)))
+                        .children(blocked.map(|(tone, why)| kit::said(tone, why, bardo, cx)))
                         .when(can_generate, |panel| {
                             // An ad's script may state what no claim of
                             // its brief backs: said here, it locks nothing.
@@ -5090,7 +5126,7 @@ impl Render for ProjectsScreen {
             .into_iter()
             .chain(
                 self.error
-                    .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element()),
+                    .map(|error| self.refused_in_view(error, cx).into_any_element()),
             )
             .collect();
         parts.notices.splice(0..0, general);

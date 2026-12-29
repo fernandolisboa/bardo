@@ -58,6 +58,18 @@ impl AccountsScreen {
         self.pick(pick, window, cx);
     }
 
+    #[cfg(test)]
+    pub(crate) fn shown_for_tests(&self) -> Option<ChannelId> {
+        self.channel
+    }
+
+    /// Shows the accounts of `channel`, for a refusal about them.
+    pub fn show(&mut self, channel: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
+        if self.channels.iter().any(|known| known.id == channel) {
+            self.pick(Some(channel), window, cx);
+        }
+    }
+
     fn pick(&mut self, id: Option<ChannelId>, window: &mut Window, cx: &mut Context<Self>) {
         self.channel = id;
         let channel = id

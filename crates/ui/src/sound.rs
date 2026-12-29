@@ -273,8 +273,7 @@ impl Render for VoiceFields {
         // into whose.
         let narrator = (treatment == VoiceTreatment::Change).then(|| {
             let control = if self.narrators.is_empty() {
-                kit::notice(Tone::Warning, tr(bardo, Text::SoundNarratorsNone), cx)
-                    .into_any_element()
+                kit::said(Tone::Warning, Text::SoundNarratorsNone, bardo, cx).into_any_element()
             } else {
                 kit::select(&self.narrator)
                     .placeholder(tr(bardo, Text::SoundNarratorPick))

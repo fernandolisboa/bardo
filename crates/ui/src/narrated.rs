@@ -211,8 +211,7 @@ impl Render for PartOptions {
         let choice = self.choice;
         let more = choice.any().then(|| {
             let narrator = if self.narrators.is_empty() {
-                kit::notice(Tone::Warning, tr(bardo, Text::SoundNarratorsNone), cx)
-                    .into_any_element()
+                kit::said(Tone::Warning, Text::SoundNarratorsNone, bardo, cx).into_any_element()
             } else {
                 kit::select(&self.narrator)
                     .placeholder(tr(bardo, Text::PartNarratorPick))
@@ -543,7 +542,7 @@ impl PartFields {
     fn narrator_field(&self, cx: &Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let control = if self.narrators.is_empty() {
-            kit::notice(Tone::Warning, tr(bardo, Text::SoundNarratorsNone), cx).into_any_element()
+            kit::said(Tone::Warning, Text::SoundNarratorsNone, bardo, cx).into_any_element()
         } else {
             kit::select(&self.narrator)
                 .placeholder(tr(bardo, Text::PartNarratorPick))

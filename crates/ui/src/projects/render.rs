@@ -978,15 +978,14 @@ impl ProjectsScreen {
 
         let mut body: Vec<AnyElement> = Vec::new();
         if target.file_only {
-            let text = if review.loose {
-                bardo.text(Text::LooseExportOnly).into_owned()
+            let why = if review.loose {
+                Text::LooseExportOnly
             } else {
-                bardo.text_with(
-                    Text::RenderFileOnly,
-                    &[("network", &bardo.text(Text::NetworkName(target.network)))],
-                )
+                Text::RenderFileOnly
             };
-            body.push(kit::notice(Tone::Info, text, cx).into_any_element());
+            let network = bardo.text(Text::NetworkName(target.network));
+            let says = bardo.text_with(why, &[("network", &network)]);
+            body.push(kit::said_as(Tone::Info, why, says, bardo, cx).into_any_element());
         }
         // What the file will be, beside the video it is of.
         let facts_from = body.len();
