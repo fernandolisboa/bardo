@@ -226,6 +226,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Script
 
+- **Write the script yourself** (#983): beside **Generate script**, **Write
+  it myself** opens the page empty to type or paste a text of your own. It
+  needs no key and costs nothing. The first **Save** makes the script, and
+  from there it is one like any other: how long it runs, the checks when you
+  ask for them, the narration, running ahead. A script generated later
+  waits beside yours until you accept it. An ad still needs its brief
+  confirmed first.
 - **The script is a page to read** (#903): at a reading size, one sentence
   of the narration to a line, with the checks beside it. What a note points
   at is marked in the text; click the note to go to the sentence, or the
@@ -1376,7 +1383,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - In a narrow window a video's stages draw closer together before the last
   one is cut, so its eye shows whole, and the month's spend on the Overview
   steps down in size to stay on one line (#934).
-
+- **Publish no longer says Ready for a file that is gone or out of
+  date** (#962): a network whose rendered file was moved or deleted says
+  **File gone**, cannot be exported or uploaded, and has **Open Render**
+  to render it again; on Render its box comes ticked. A file rendered
+  before the edit or the preset changed says **Out of date** and still
+  exports as it is, once you confirm how many of the chosen files are.
+  The stages and Overview say the same, a run ahead renders a file that
+  is gone again before it exports, and Publish's tour speaks of the file
+  before the texts, which a narrow window shows without it.
 
 ## 0.9.0
 

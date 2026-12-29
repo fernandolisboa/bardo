@@ -1,6 +1,6 @@
 # Study: the app scored, before, now and after
 
-- Status: Reviewed. Twelve fixes are filed under #851, #964 to #975. Four proposals wait for the owner.
+- Status: Reviewed. Twelve fixes are filed under #851, #964 to #975. The owner chose the four proposals on 2026-12-29: A is #983, B #984, C #985, and D a section of #879.
 - Date: 2026-12-29
 - Kind: a review of the whole app for bugs and for the look, with a score that a second reviewer can repeat.
 - Scored: `main` at `a096084` with four open pull requests merged on top: #959 (`89c45a8`), #960 (`9698f7a`), #961 (`f421333`) and #963 (`df254b9`).
@@ -178,15 +178,15 @@ Last, alone: #879 (words), then the final score. #962 comes before #968.
 
 ## Proposals
 
-Each changes how a screen works or a name the owner knows, so each waits for the owner. All four are recommended. A and B are needed for 9 in every stage; without C and D the average loses about 0.1.
+Each changes how a screen works or a name the owner knows, so each was put to the owner, who chose all four on 2026-12-29. A and B are needed for 9 in every stage; without C and D the average loses about 0.1.
 
-### A. A script of your own
+### A. A script of your own (#983)
 
 - **Today:** *Script* with no script has one button, **Generate script · about $0.16**. Someone who has a text, or has no key, stops there, and so does everything after.
-- **Proposed:** **Write it myself** beside it opens the same page, empty, to type or paste. The first **Save** makes the script; the checks, the length and the narration work on it as on any other. **Generate** stays, and asks before it replaces a text of your own. An ad's brief still comes first.
-- **Moves:** Script 9.0 to 10; the stage 8.75 to 9.75, and it stays under 9 without this. **Size:** S. After #961.
+- **Proposed:** **Write it myself** beside it opens the same page, empty, to type or paste. The first **Save** makes the script; the checks, the length and the narration work on it as on any other. **Generate** stays, and the new script waits beside a text of your own until it is accepted. An ad's brief still comes first.
+- **Moves:** Script 9.0 to 10; the stage 8.75 to 9.75, and it stays under 9 without this. **Size:** M, not the S first said here: the table of scripts has to change. After #961.
 
-### B. Publish starts with publishing
+### B. Publish starts with publishing (#984)
 
 ![The foot of Publish, where uploading is](score-review/2-publish-foot.png)
 
@@ -194,13 +194,13 @@ Each changes how a screen works or a name the owner knows, so each waits for the
 - **Proposed:** a block *Post* right under the network's name with the one thing to do next: **Review upload** when its account is connected, **Export** when it is not, then **Show in folder** and the field for the link. What the network must be told (synthetic content) sits there too. Texts, check, chapters and thumbnail follow.
 - **Moves:** Publish 8.4 to 9.8; the stage 8 to 9.5, and it stays under 9 without this. **Size:** M. After #962 and #968.
 
-### C. Windows from 1200 to 1599 px are used
+### C. Windows from 1200 to 1599 px are used (#985)
 
 - **Today:** #901 gave windows from 1600 px their own layout. Between 1200 and 1599, the default window among them, a page stops at 920 px (680 in Caderno) while the header, the notices and the figures go to the edge: two right edges, and in Palco the money of *Overview* and the side of *Costs* fall below the fold. In Caderno, *Scenes* and *Clips* leave half of a 1920 px window blank.
 - **Proposed:** pages with lists, tables and cards fill the window from 1200 px; texts and forms keep their measure. In Caderno the scenes take the width of the page and the script keeps its column.
 - **Moves:** 0.2 on about ten places, *Widths* 8 to 9.5. **Size:** M. After #971. Changes *Narrower windows* in `docs/spec/interface-styles.md`.
 
-### D. One name for each thing
+### D. One name for each thing (#879)
 
 - **Today:** the place, its count and its buttons say *Ideas*; its tab, **Suggest themes** and the messages say *Themes*, which is also a field of the channel. In Portuguese, *Modelos* is the place of the prompt templates and also the AI models in Settings and Costs.
 - **Proposed:** *Ideas* everywhere, *Themes* only for the channel's recurring subjects. In Portuguese the place becomes *Modelos de prompt*. Built inside #879.

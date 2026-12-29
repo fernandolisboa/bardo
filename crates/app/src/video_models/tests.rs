@@ -90,7 +90,7 @@ fn a_video_with_its_own_text_model_is_priced_written_and_recorded_with_it() {
     assert_eq!(costs[0].provider, Provider::OpenAi);
     assert_eq!(costs[0].model, ASTRA);
     let script = app.script(video.id).unwrap().script.unwrap();
-    let generation = script.source().generation();
+    let generation = script.generation().unwrap();
     assert_eq!(generation.provider, Provider::OpenAi);
     assert_eq!(generation.model, ASTRA);
 
@@ -359,8 +359,8 @@ fn what_is_already_made_stays_when_a_model_changes() {
             .unwrap()
             .script
             .unwrap()
-            .source()
             .generation()
+            .unwrap()
             .provider,
         Provider::Claude
     );

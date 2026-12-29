@@ -254,7 +254,9 @@ impl VideoTraits {
             None => script.is_some().then_some(look),
         };
         VideoTraits {
-            template: script.map(|script| script.source().generation().template.id),
+            template: script
+                .and_then(Script::generation)
+                .map(|generation| generation.template.id),
             words: script.map(|script| script.text().word_count()),
             scenes: scenes.map(<[Scene]>::len),
             look,

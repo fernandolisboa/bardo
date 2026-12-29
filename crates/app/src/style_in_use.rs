@@ -901,7 +901,7 @@ mod tests {
         );
         assert!(sent.prompt.contains(&block("style_script", SCRIPT_NOTES)));
         let written = app.scripts.script(video.id).unwrap().unwrap();
-        assert_eq!(written.source().generation().prompt, sent.prompt);
+        assert_eq!(written.generation().unwrap().prompt, sent.prompt);
 
         let mut edited = draft("Quiet explainer");
         *edited.section_mut(StyleSection::Script) = "Opens on a number.".into();

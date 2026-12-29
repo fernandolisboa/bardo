@@ -2363,6 +2363,11 @@ pub enum Text {
     ScriptEmpty,
     ScriptEmptyWhy,
     ScriptEmptyRunning,
+    ScriptWriteOwn,
+    ScriptWriteOwnBack,
+    ScriptWriteOwnPlaceholder,
+    ScriptOwn,
+    ScriptEditsBesideFirst,
     GenerateScript,
     /// Placeholder: `{n}`, the template version.
     GenerateScriptHint,
@@ -4504,6 +4509,7 @@ pub enum Text {
     RenderStateChecking,
     RenderLastCurrent,
     RenderLastOutdated,
+    RenderLastGone,
     /// What a stage plays: the cut (#905).
     StageVideoCut,
     /// What a stage plays: the file rendered.
@@ -4519,6 +4525,7 @@ pub enum Text {
     RenderLastNone,
     RenderLastFile,
     RenderLastOutdatedHint,
+    RenderLastGoneHint,
     RenderLoudnessOnTarget,
     RenderLoudnessOffTarget,
     RenderShowFile,
@@ -4545,11 +4552,13 @@ pub enum Text {
     StageRenderReady,
     StageRendered,
     StageRenderOutdated,
+    StageFileGone,
     StageRendering,
     StageRenderStopped,
     ExportNoAccounts,
     ExportNothingChosen,
     ExportBlocked,
+    ExportFileGone,
     ExportAlreadyRunning,
     ExportWhileRendering,
     ExportNotLoaded,
@@ -4657,8 +4666,19 @@ pub enum Text {
     ExportColumnLast,
     ExportRenderOutdatedHint,
     ExportNoRenderHint,
+    ExportFileGoneHint,
+    ExportGoneNotice,
+    ExportGoneNoticeOne,
+    ExportConfirmTitle,
+    ExportConfirmTitleOne,
+    ExportConfirmBody,
+    ExportConfirmBodyOne,
+    ExportConfirm,
     ExportStateReady,
     ExportStateNoRender,
+    ExportStateFileGone,
+    ExportStateRendering,
+    ExportStateOutdated,
     ExportStateNoMetadata,
     ExportStateProblems,
     ExportLastCurrent,
@@ -5395,6 +5415,7 @@ pub enum Text {
     AttentionLoose,
     AttentionRenderCancelled,
     AttentionExportCancelled,
+    AttentionFileGone,
     AttentionStill,
     AttentionDepth,
     AttentionMouths,
@@ -10379,6 +10400,7 @@ impl Text {
             Text::AttentionLoose => "attention.loose",
             Text::AttentionRenderCancelled => "attention.render_cancelled",
             Text::AttentionExportCancelled => "attention.export_cancelled",
+            Text::AttentionFileGone => "attention.file_gone",
             Text::AttentionStill => "attention.still",
             Text::AttentionDepth => "attention.depth",
             Text::AttentionMouths => "attention.mouths",
@@ -11555,6 +11577,11 @@ impl Text {
             Text::ScriptEmpty => "script.empty",
             Text::ScriptEmptyWhy => "script.empty_why",
             Text::ScriptEmptyRunning => "script.empty_running",
+            Text::ScriptWriteOwn => "script.write_own",
+            Text::ScriptWriteOwnBack => "script.write_own_back",
+            Text::ScriptWriteOwnPlaceholder => "script.write_own_placeholder",
+            Text::ScriptOwn => "script.own",
+            Text::ScriptEditsBesideFirst => "script.page.edits_beside_first",
             Text::GenerateScript => "script.generate",
             Text::GenerateScriptHint => "script.generate_hint",
             Text::RegenerateScript => "script.regenerate",
@@ -13427,6 +13454,7 @@ impl Text {
             Text::RenderStateChecking => "render.state.checking",
             Text::RenderLastCurrent => "render.last.current",
             Text::RenderLastOutdated => "render.last.outdated",
+            Text::RenderLastGone => "render.last.gone",
             Text::StageVideoCut => "stage_video.cut",
             Text::StageVideoFile => "stage_video.file",
             Text::StageVideoPreparing => "stage_video.preparing",
@@ -13439,6 +13467,7 @@ impl Text {
             Text::RenderLastNone => "render.last.none",
             Text::RenderLastFile => "render.last.file",
             Text::RenderLastOutdatedHint => "render.last.outdated_hint",
+            Text::RenderLastGoneHint => "render.last.gone_hint",
             Text::RenderLoudnessOnTarget => "render.loudness_on_target",
             Text::RenderLoudnessOffTarget => "render.loudness_off_target",
             Text::RenderShowFile => "render.show_file",
@@ -13465,11 +13494,13 @@ impl Text {
             Text::StageRenderReady => "stage.note.render_ready",
             Text::StageRendered => "stage.note.rendered",
             Text::StageRenderOutdated => "stage.note.render_outdated",
+            Text::StageFileGone => "stage.note.file_gone",
             Text::StageRendering => "stage.note.rendering",
             Text::StageRenderStopped => "stage.note.render_stopped",
             Text::ExportNoAccounts => "export.error.no_accounts",
             Text::ExportNothingChosen => "export.error.nothing_chosen",
             Text::ExportBlocked => "export.error.blocked",
+            Text::ExportFileGone => "export.error.file_gone",
             Text::ExportAlreadyRunning => "export.error.already_running",
             Text::ExportWhileRendering => "export.error.while_rendering",
             Text::ExportNotLoaded => "export.error.not_loaded",
@@ -13591,8 +13622,19 @@ impl Text {
             Text::ExportColumnLast => "export.column_last",
             Text::ExportRenderOutdatedHint => "export.render_outdated_hint",
             Text::ExportNoRenderHint => "export.no_render_hint",
+            Text::ExportFileGoneHint => "export.file_gone_hint",
+            Text::ExportGoneNotice => "export.gone_notice",
+            Text::ExportGoneNoticeOne => "export.gone_notice_one",
+            Text::ExportConfirmTitle => "export.confirm.title",
+            Text::ExportConfirmTitleOne => "export.confirm.title_one",
+            Text::ExportConfirmBody => "export.confirm.body",
+            Text::ExportConfirmBodyOne => "export.confirm.body_one",
+            Text::ExportConfirm => "export.confirm.go",
             Text::ExportStateReady => "export.state.ready",
             Text::ExportStateNoRender => "export.state.no_render",
+            Text::ExportStateFileGone => "export.state.file_gone",
+            Text::ExportStateRendering => "export.state.rendering",
+            Text::ExportStateOutdated => "export.state.outdated",
             Text::ExportStateNoMetadata => "export.state.no_metadata",
             Text::ExportStateProblems => "export.state.problems",
             Text::ExportLastCurrent => "export.last.current",
@@ -18243,6 +18285,11 @@ mod tests {
             Text::ScriptEmpty,
             Text::ScriptEmptyWhy,
             Text::ScriptEmptyRunning,
+            Text::ScriptWriteOwn,
+            Text::ScriptWriteOwnBack,
+            Text::ScriptWriteOwnPlaceholder,
+            Text::ScriptOwn,
+            Text::ScriptEditsBesideFirst,
             Text::GenerateScript,
             Text::GenerateScriptHint,
             Text::RegenerateScript,
@@ -21699,6 +21746,7 @@ mod tests {
         texts.push(Text::RenderStateChecking);
         texts.push(Text::RenderLastCurrent);
         texts.push(Text::RenderLastOutdated);
+        texts.push(Text::RenderLastGone);
         texts.push(Text::StageVideoCut);
         texts.push(Text::StageVideoFile);
         texts.push(Text::StageVideoPreparing);
@@ -21711,6 +21759,7 @@ mod tests {
         texts.push(Text::RenderLastNone);
         texts.push(Text::RenderLastFile);
         texts.push(Text::RenderLastOutdatedHint);
+        texts.push(Text::RenderLastGoneHint);
         texts.push(Text::RenderLoudnessOnTarget);
         texts.push(Text::RenderLoudnessOffTarget);
         texts.push(Text::RenderShowFile);
@@ -21737,11 +21786,13 @@ mod tests {
         texts.push(Text::StageRenderReady);
         texts.push(Text::StageRendered);
         texts.push(Text::StageRenderOutdated);
+        texts.push(Text::StageFileGone);
         texts.push(Text::StageRendering);
         texts.push(Text::StageRenderStopped);
         texts.push(Text::ExportNoAccounts);
         texts.push(Text::ExportNothingChosen);
         texts.push(Text::ExportBlocked);
+        texts.push(Text::ExportFileGone);
         texts.push(Text::ExportAlreadyRunning);
         texts.push(Text::ExportWhileRendering);
         texts.push(Text::ExportNotLoaded);
@@ -21885,8 +21936,19 @@ mod tests {
         texts.push(Text::ExportColumnLast);
         texts.push(Text::ExportRenderOutdatedHint);
         texts.push(Text::ExportNoRenderHint);
+        texts.push(Text::ExportFileGoneHint);
+        texts.push(Text::ExportGoneNotice);
+        texts.push(Text::ExportGoneNoticeOne);
+        texts.push(Text::ExportConfirmTitle);
+        texts.push(Text::ExportConfirmTitleOne);
+        texts.push(Text::ExportConfirmBody);
+        texts.push(Text::ExportConfirmBodyOne);
+        texts.push(Text::ExportConfirm);
         texts.push(Text::ExportStateReady);
         texts.push(Text::ExportStateNoRender);
+        texts.push(Text::ExportStateFileGone);
+        texts.push(Text::ExportStateRendering);
+        texts.push(Text::ExportStateOutdated);
         texts.push(Text::ExportStateNoMetadata);
         texts.push(Text::ExportStateProblems);
         texts.push(Text::ExportLastCurrent);
@@ -22547,6 +22609,7 @@ mod tests {
             Text::AttentionLoose,
             Text::AttentionRenderCancelled,
             Text::AttentionExportCancelled,
+            Text::AttentionFileGone,
             Text::AttentionStill,
             Text::AttentionDepth,
             Text::AttentionMouths,

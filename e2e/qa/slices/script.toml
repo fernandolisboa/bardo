@@ -275,6 +275,52 @@ route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
 
+[[line]]
+id = "Q983"
+title = "A script of your own"
+built = true
+issues = [983]
+
+[[check]]
+id = "Q983.01"
+text = "With no key saved, on a video with no script: **Write it myself** opens an empty page with the caret in it. **Save** at once says that the script cannot be empty. A text pasted from Notepad, with accents and blank lines, keeps its breaks; **Save** makes the script, Narration opens, Details says that you wrote it, and Costs shows nothing for the video."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q983.02"
+text = "Half a script typed there and Bardo closed: it is on the page when the video opens again, marked **Not saved**, and the stage is still not written. **Discard changes** empties the page, Ctrl+Z brings the words back, and with nothing typed **Back** shows the two ways again."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q983.03"
+text = "With a script of your own saved, **Regenerate** on recordings: the new script waits above yours, **Keep current** leaves yours as it was and still said to be yours, and **Accept new script** takes the other, whose details name its model."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q983.04"
+text = "The empty stage and the empty page, in the three interface styles, light, dark and high contrast, at 1260 by 780 and 640 by 780, in both languages: **Generate script** leads, **Write it myself** is beside or under it whole, and the words in the empty page can be read."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q983.05"
+text = "A database from the last release, with scripts edited, one waiting for review and an ad's: opened by this version, each script, its details and the one waiting are as they were."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["state"]
+
 [[capture]]
 account = "anthropic"
 what = "The music prompt of a ten-minute video, from its narration's sentences and times"

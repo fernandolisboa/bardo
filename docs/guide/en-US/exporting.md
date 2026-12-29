@@ -11,10 +11,12 @@ An export is a ready-to-post package: for each network, the rendered file and a 
 <a id="choose"></a>
 ## Choosing the networks
 
-The networks listed are the channel's accounts, and every network with no account that has a rendered file ([Networks and presets](render.md#targets)): a file you post yourself, so its row says it is never uploaded. Each network's row has a box: tick the networks to export. Networks not exported yet, or whose last export is out of date, come ticked. A network can be exported once it has a rendered file, its metadata is written and within the network's limits ([Metadata and its limits](uploading.md#metadata)), and its [credits](uploading.md#credits) fit in the text or on the card the file ends on; until then its row says what it still needs, and saving or reverting unsaved edits comes first.
+The networks listed are the channel's accounts, and every network with no account that has a rendered file ([Networks and presets](render.md#targets)): a file you post yourself, so its row says it is never uploaded. Each network's row has a box: tick the networks to export. Networks not exported yet, or whose last export is out of date, come ticked. A network can be exported once it has a rendered file that is still in its place, its metadata is written and within the network's limits ([Metadata and its limits](uploading.md#metadata)), and its [credits](uploading.md#credits) fit in the text or on the card the file ends on; until then its row says what it still needs, and saving or reverting unsaved edits comes first.
 
 <a id="export"></a>
 ## Exporting
+
+When some of the chosen files were rendered before the edit or the preset changed, **Export (n)** first says how many: **Export as they are** goes on, and **Go back** leaves you time to render again.
 
 **Export (n)** runs one job for the chosen networks, with its progress on the stage and in Jobs, so you can keep working. **Cancel** stops it; **Resume** exports the networks left and keeps the finished ones. An export can't start until a render of the project ends, since the render rewrites the files it copies. When the video is much like its channel's last ones, a [variety notice](uploading.md#variety) says what repeats; the export goes on all the same. So does what a [run ahead](run-ahead.md#unseen) left unseen, which the video's [attention line](projects.md#attention) counts.
 
@@ -33,7 +35,7 @@ Each project's export has a folder, with one folder per network inside, named af
 <a id="outdated"></a>
 ## Out of date
 
-A network's last export reads **Exported** while it matches the render, the metadata and the YouTube thumbnail, **Out of date** once one of them changed after it, and **Not exported** before the first one. Export again to bring the folder up to date. A file whose render is out of date exports as it is; render again at the [Render](render.md) stage to include the changes.
+A network's last export reads **Exported** while it matches the render, the metadata and the YouTube thumbnail, **Out of date** once one of them changed after it, and **Not exported** before the first one. Export again to bring the folder up to date. A file whose render is out of date exports as it is, once you confirm it; render again at the [Render](render.md) stage to include the changes.
 
 <a id="ads"></a>
 ## Export for ads

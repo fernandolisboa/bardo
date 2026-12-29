@@ -234,7 +234,7 @@ pub fn next_step(stages: &[StageStatus], posts: Posts, estimates: &StepEstimates
             StageNote::ClipsToReview(n) => StepKind::ReviewClips(n),
             StageNote::Clips { done, total } => StepKind::AnimateClips(total.saturating_sub(done)),
             StageNote::RenderReady => StepKind::Render,
-            StageNote::RenderOutdated(_) => StepKind::RenderAgain,
+            StageNote::RenderOutdated(_) | StageNote::FileGone(_) => StepKind::RenderAgain,
             StageNote::RenderStopped => StepKind::ResumeRender,
             StageNote::ExportReady => StepKind::Export,
             StageNote::ExportOutdated(_) => StepKind::ExportAgain,
@@ -1310,6 +1310,10 @@ mod tests {
         );
         assert_eq!(
             at(StageState::Attention, StageNote::RenderOutdated(1)),
+            doing(Stage::Render, StepKind::RenderAgain)
+        );
+        assert_eq!(
+            at(StageState::Attention, StageNote::FileGone(1)),
             doing(Stage::Render, StepKind::RenderAgain)
         );
         assert_eq!(

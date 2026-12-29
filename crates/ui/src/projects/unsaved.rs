@@ -1247,6 +1247,18 @@ impl ProjectsScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // With no script, an empty page to write on (#983) once the user
+        // asked for one, or left words on it.
+        if stored.is_some() {
+            self.page.writing = false;
+        } else if self.unsaved.kept(TypedText::Script).is_some() {
+            self.page.writing = true;
+        }
+        let stored = stored.or_else(|| self.page.writing.then(String::new));
+        let placeholder = tr(self.bardo.read(cx), Text::ScriptWriteOwnPlaceholder);
+        (self.editor).update(cx, |sheet, cx| {
+            sheet.set_placeholder(placeholder, window, cx)
+        });
         if stored == self.loaded {
             return;
         }
@@ -1291,6 +1303,11 @@ impl ProjectsScreen {
             return None;
         }
         let bardo = self.bardo.read(cx);
+        let says = match self.unsaved.over(TypedText::Script) {
+            // Typed before there was one.
+            Some("") => Text::ScriptEditsBesideFirst,
+            _ => Text::ScriptEditsOnEarlier,
+        };
         let comparing = self.unsaved.comparing;
         let label = match comparing {
             true => Text::ScriptSavedHide,
@@ -1326,7 +1343,7 @@ impl ProjectsScreen {
                         .gap_3()
                         .items_center()
                         .child(
-                            kit::notice(Tone::Warning, tr(bardo, Text::ScriptEditsOnEarlier), cx)
+                            kit::notice(Tone::Warning, tr(bardo, says), cx)
                                 .flex_1()
                                 .min_w(kit::scaled(260.)),
                         )

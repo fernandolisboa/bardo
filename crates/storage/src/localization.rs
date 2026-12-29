@@ -501,11 +501,9 @@ impl LocalizationRepository for Database {
         let tx = conn.transaction().map_err(boxed)?;
         insert_project(&tx, &version.theme, &version.project)?;
         write_script(&tx, &version.script)?;
-        insert_starts(
-            &tx,
-            version.script.source().generation().id,
-            &version.starts,
-        )?;
+        if let Some(adaptation) = version.script.generation() {
+            insert_starts(&tx, adaptation.id, &version.starts)?;
+        }
         write_scene_plan(&tx, &version.plan)?;
         for asset in &version.media {
             insert_asset(&tx, asset)?;
@@ -849,7 +847,7 @@ mod tests {
             Some(&version.localization)
         );
         assert_eq!(
-            db.adapted_starts(version.script.source().generation().id)
+            db.adapted_starts(version.script.generation().unwrap().id)
                 .unwrap(),
             Some(vec![0, 4])
         );
@@ -896,10 +894,7 @@ mod tests {
         setup.db.start_version(&version).unwrap();
         let mut script = version.script.clone();
         let again = generation(&setup, &version.project, "Um! Dois!");
-        script.offer(
-            GeneratedScript::new(again.clone()).unwrap(),
-            time(1_800_000_020),
-        );
+        script.offer(GeneratedScript::new(again.clone()).unwrap());
         setup
             .db
             .save_adaptation(&script, again.id, &[0, 4])

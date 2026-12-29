@@ -21,12 +21,12 @@ The post starts with what people see first: its thumbnail (a scene of the video 
 
 A long video whose YouTube post goes without a [thumbnail](#thumbnail), none saved or changed since it was, or without [chapters](#chapters) in its description, says so on the line under the stages and in the upload review, each with a button that goes to its card. Nothing waits for them, and the notice goes once the video is posted.
 
-A network needs its file from the [Render](render.md) stage first; until then its row says **Not rendered**.
+A network needs its file from the [Render](render.md) stage first; until then its row says **Not rendered**. **Ready** means that the file is there, shows the video as it is now, and its post can go. **Out of date** means that the edit or the preset changed after the file was rendered: it can still be [exported](exporting.md#export) as it is, and an upload waits for a new render. **File gone** means that the file was moved or deleted: the network can be neither exported nor uploaded until you render it again, and **Open Render**, on the line under the stages and beside the network's file, takes you there. While a render has the file to write, the row says **Rendering**.
 
 <a id="video"></a>
 ## The file that goes out
 
-The post's texts stand with the rendered file they go with ([show me](bardo:show/videos/publish#publish-video)). Press play to watch and hear exactly what will be posted, in the network's shape, before you confirm anything. **Out of date** beside its title means the edit changed after it was rendered: what plays is still the file that would be posted. **Open the edit** opens the editor at the same moment. If the file was moved or deleted, it says so in the player's place: render the network again.
+The post's texts stand with the rendered file they go with ([show me](bardo:show/videos/publish#publish-video)). Press play to watch and hear exactly what will be posted, in the network's shape, before you confirm anything. **Out of date** beside its title means the edit changed after it was rendered: what plays is still the file that would be posted. **Open the edit** opens the editor at the same moment. If the file was moved or deleted, it says so in the player's place: [render the network again](render.md#last).
 
 <a id="metadata"></a>
 ## Metadata and its limits

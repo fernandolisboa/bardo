@@ -160,6 +160,21 @@ fn a_run_ahead_goes_from_the_script_to_the_clips() {
 }
 
 #[test]
+fn it_goes_on_from_a_script_of_your_own_which_is_never_unseen() {
+    let (_h, app, video) = ready();
+    app.save_script_text(video.id, SCRIPT).unwrap();
+    app.start_run_ahead(video.id, &through(Stage::Narration))
+        .unwrap();
+    assert_eq!(to_the_end(&app, video.id), RunState::Reached);
+    assert_eq!(steps(&app, &video), [RunStepKind::RecordNarration]);
+    assert_eq!(unseen(&app, &video, UnseenKind::Script), 0);
+    assert_eq!(unseen(&app, &video, UnseenKind::Narration), 1);
+    // Nor by an edit after it.
+    app.save_script_text(video.id, "Another end.").unwrap();
+    assert_eq!(unseen(&app, &video, UnseenKind::Script), 0);
+}
+
+#[test]
 fn it_stops_at_the_stage_asked_for() {
     let (h, app, video) = ready();
     answers(&h);
