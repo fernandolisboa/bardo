@@ -36,7 +36,7 @@ use crate::kit::{self, Tone};
 use crate::metrics;
 use crate::miniatures::MiniatureLoader;
 use crate::parts::{
-    Collection, CollectionKind, EmptyState, Figure, Header, Inspector, Measure, Notice,
+    Collection, CollectionKind, EmptyState, Figure, Header, Inspector, Measure, Notice, PageRoom,
     ScreenParts, Tile,
 };
 use crate::shell::tr;
@@ -614,8 +614,7 @@ impl PerformanceScreen {
                 Rc::clone(&self.reveal_post),
                 Some(&self.record_scroll),
             ));
-        let mut body = vec![head.into_any_element()];
-        body.extend(numbers);
+        let mut body: Vec<AnyElement> = numbers.collect();
         if let Some(over) = over {
             let screen = cx.entity().downgrade();
             let project = over.project;
@@ -635,7 +634,8 @@ impl PerformanceScreen {
             );
         }
         body.extend(metrics::history(bardo, &post.post, cx).map(IntoElement::into_any_element));
-        let mut inspector = Inspector::new(body);
+        let mut inspector = Inspector::new(Vec::new());
+        inspector.wide = vec![layout::record_halves(head.into_any_element(), body, cx)];
         // Under the channel's figures and chart: a tour scrolls to it.
         inspector.scroll = Some(self.record_scroll.clone());
         inspector
@@ -731,6 +731,8 @@ impl Render for PerformanceScreen {
             parts.content = vec![self.no_posts(cx)];
             return layout::screen(parts, cx);
         }
+        // The figures and the chart under them fill the window (#985).
+        parts.room = PageRoom::Filled;
         parts.summary = self.figures(&view, cx);
         parts.toolbar = Some(self.toolbar(&view, cx));
         parts.collection = Some(self.collection(&view, cx));

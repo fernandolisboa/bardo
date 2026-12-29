@@ -37,7 +37,7 @@
       "spacious": { "control": 44, "control_pad": 18, "row": 40, "row_miniature": 80, "panel": 24 }
     },
     "corners": { "control": 10, "panel": 18, "buttons": "round" },
-    "columns": { "navigation": 212, "rail": 56, "inspector": 330, "inspector_narrow": 300, "aside": 0 },
+    "columns": { "navigation": 212, "rail": 56, "inspector": 330, "inspector_narrow": 300, "aside": 0, "aside_filled": 280 },
     "bars": { "header": 48, "tabs": 40, "strip": 44, "toolbar": 44 },
     "miniatures": { "featured": 216, "inset": 6, "gallery_upright": 222, "gallery_wide": 124, "card": 300 },
     "outline": 1,
