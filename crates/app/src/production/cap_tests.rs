@@ -172,7 +172,12 @@ fn a_step_on_a_plan_does_not_ask_past_the_cap() {
         .with_model("nameless-9")
         .with_video_seconds(5);
     let estimate = app
-        .check_step_budget(video.id, &[nameless.clone()], &StepMakes::default(), ASK)
+        .check_step_budget(
+            video.id,
+            std::slice::from_ref(&nameless),
+            &StepMakes::default(),
+            ASK,
+        )
         .unwrap()
         .unwrap_err();
     assert!(estimate.is_partial());

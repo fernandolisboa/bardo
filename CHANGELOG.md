@@ -257,7 +257,7 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   same way for every step. On Scenes and Clips it also names its step and
   its scene, so another scene on screen does not mislead you.
 - **A step that costs nothing no longer asks because of the cap** (#978),
-  such as a plan written on your Claude plan. It does not stop a run ahead
+  such as scenes planned on your Claude plan. It does not stop a run ahead
   or hold an AI check either. A step whose price is not known still asks.
 - **The page follows the caret** (#955): with a new version waiting above
   the script, what you typed at the end was below the window's edge.

@@ -266,7 +266,7 @@ pub(crate) fn budget_question_about(
             div()
                 .debug_selector(|| format!("{id}-step"))
                 .text_body()
-                .font_medium()
+                .font_semibold()
                 .child(step)
         }))
         .children(lines)

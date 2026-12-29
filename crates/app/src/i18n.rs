@@ -792,7 +792,7 @@ pub enum Text {
     CapReachedTitle,
     /// Placeholders: `{spent}`, `{cap}`, `{amount}`, `{rest}`.
     CapReachedLine,
-    CapReachedOneLine,
+    CapReachedBatchLine,
     CapReachedUnknownLine,
     ClipsEconomy,
     /// Placeholder: `{n}`.
@@ -10949,7 +10949,7 @@ impl Text {
             Text::SpendCapKept => "projects.cap.kept",
             Text::CapReachedTitle => "budget.cap_title",
             Text::CapReachedLine => "budget.cap_line",
-            Text::CapReachedOneLine => "budget.cap_line_one",
+            Text::CapReachedBatchLine => "budget.cap_line_batch",
             Text::CapReachedUnknownLine => "budget.cap_line_unknown",
             Text::ClipsEconomy => "scenes.clip.economy",
             Text::AnimateHookClips => "scenes.clip.animate_hook",
@@ -18056,7 +18056,7 @@ mod tests {
             Text::SpendCapKept,
             Text::CapReachedTitle,
             Text::CapReachedLine,
-            Text::CapReachedOneLine,
+            Text::CapReachedBatchLine,
             Text::CapReachedUnknownLine,
             Text::ClipsEconomy,
             Text::AnimateHookClips,
@@ -24195,7 +24195,7 @@ mod tests {
                     &[("spent", "$4"), ("cap", "$5"), ("rest", "$3")][..],
                 ),
                 (
-                    Text::CapReachedOneLine,
+                    Text::CapReachedBatchLine,
                     &[
                         ("spent", "$4"),
                         ("cap", "$5"),

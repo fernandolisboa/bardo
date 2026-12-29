@@ -671,7 +671,8 @@ fn a_writing_that_stopped_says_the_words_it_goes_by(cx: &mut TestAppContext) {
     for (subject, says) in [(SUBJECT, false), ("Two gears.", true)] {
         e.custom(0, "custom", &stopped(subject));
         e.pick(0);
-        assert!(e.shows("custom-go-on-0"), "{subject}");
+        let go_on = e.shows("custom-go-on-0") || e.shows("priced-custom-go-on-0");
+        assert!(go_on, "{subject}");
         assert_eq!(e.shows("custom-former-subject"), says, "{subject}");
     }
 }

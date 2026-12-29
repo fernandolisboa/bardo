@@ -1730,10 +1730,17 @@ impl ProjectsScreen {
                 Some(_) => Text::ReplanScenes,
                 None => Text::PlanScenes,
             }),
-            SceneAction::DrawMissing => many(
-                Text::GenerateSceneImages,
-                plan.map_or(0, |plan| plan.missing_images().len()),
-            ),
+            SceneAction::DrawMissing => {
+                let missing = plan.map_or(0, |plan| plan.missing_images().len());
+                many(
+                    Text::counted(
+                        missing,
+                        Text::GenerateSceneImagesOne,
+                        Text::GenerateSceneImages,
+                    ),
+                    missing,
+                )
+            }
             // Free: it never asks.
             SceneAction::ComposeMissing => return None,
             SceneAction::DrawBackdrop => say(Text::DrawShotBackdrop),

@@ -340,7 +340,7 @@ impl Bardo {
                 // No call of it has a known price: no amount to say.
                 Text::CapReachedUnknownLine
             } else if cap.one_of_several {
-                Text::CapReachedOneLine
+                Text::CapReachedBatchLine
             } else {
                 Text::CapReachedLine
             };

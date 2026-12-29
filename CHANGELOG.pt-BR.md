@@ -264,8 +264,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   vídeo fora ele, do mesmo jeito para todo passo. Em Cenas e Clipes ela
   também diz qual é o passo e a cena, então outra cena na tela não engana.
 - **Um passo que não custa nada não pergunta mais por causa do teto**
-  (#978), como um plano escrito no seu plano do Claude. Ele também não para
-  o avanço automático nem segura uma conferência por IA. Um passo de preço
+  (#978), como as cenas planejadas no seu plano Claude. Ele também não para o
+  **Adiantar** nem segura uma conferência por IA. Um passo de preço
   desconhecido continua perguntando.
 - **A página acompanha o cursor** (#955): com uma nova versão esperando
   acima do roteiro, o que você digitava no fim ficava abaixo da borda da
