@@ -345,7 +345,8 @@ fn a_highlights_and_an_ads_post_lead_with_their_next_step(cx: &mut TestAppContex
     open(&shell, GuidePlace::Stage(Stage::Publish), cx);
     let videos = shell.read_with(cx, |shell, _| shell.videos().clone());
     let ready = ready(folder.path(), &videos, cx);
-    let kinds: [(&str, fn(&VideoProject) -> bool); 2] = [
+    type Kind = fn(&VideoProject) -> bool;
+    let kinds: [(&str, Kind); 2] = [
         ("a highlight", VideoProject::is_highlight),
         ("an ad", VideoProject::is_ad),
     ];
