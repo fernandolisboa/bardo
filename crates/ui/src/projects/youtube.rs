@@ -528,7 +528,8 @@ impl ProjectsScreen {
         let unseen = self
             .run_ahead
             .update(cx, |panel, cx| panel.unseen_mark(UnseenKind::Thumbnail, cx));
-        let view = self.thumbnail.as_ref()?;
+        // A Short has none: one line says so (#975).
+        let view = self.thumbnail.as_ref().filter(|view| view.long)?;
         self.drawn.publish(|shown| shown.thumbnail = true);
         let bardo = self.bardo.read(cx);
         let heading = h_flex()
@@ -537,15 +538,6 @@ impl ProjectsScreen {
             .items_center()
             .child(kit::section_heading(tr(bardo, Text::ThumbnailTitle)))
             .children(unseen);
-        if !view.long {
-            return Some(
-                v_flex()
-                    .gap_2()
-                    .child(heading)
-                    .child(muted(cx, tr(bardo, Text::ThumbnailShortNote)))
-                    .into_any_element(),
-            );
-        }
         let thumbnail = &view.thumbnail;
         let running = view.is_busy();
         let saving = self.thumbnail_saving.is_some();
@@ -871,9 +863,22 @@ impl ProjectsScreen {
         )
     }
 
+    /// That a Short has neither chapters nor a thumbnail of its own, where a
+    /// long video has the cards of both.
+    pub(super) fn render_short_note(&self, cx: &App) -> Option<AnyElement> {
+        let short = self.thumbnail.as_ref().is_some_and(|view| !view.long)
+            || self.chapters.as_ref().is_some_and(|view| !view.long);
+        short.then(|| {
+            div()
+                .debug_selector(|| "post-short-note".into())
+                .child(muted(cx, tr(self.bardo.read(cx), Text::PostShortNote)))
+                .into_any_element()
+        })
+    }
+
     /// The chapters card of a long video's YouTube post.
     pub(super) fn render_chapters(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let view = self.chapters.as_ref()?;
+        let view = self.chapters.as_ref().filter(|view| view.long)?;
         self.drawn.publish(|shown| shown.chapters = true);
         let bardo = self.bardo.read(cx);
         let heading = h_flex()
@@ -884,15 +889,6 @@ impl ProjectsScreen {
             .when(view.edited, |row| {
                 row.child(kit::chip(Tone::Info, tr(bardo, Text::ChaptersEdited), cx))
             });
-        if !view.long {
-            return Some(
-                v_flex()
-                    .gap_2()
-                    .child(heading)
-                    .child(muted(cx, tr(bardo, Text::ChaptersShortNote)))
-                    .into_any_element(),
-            );
-        }
         let running = self.chapters_running();
         let job = self.youtube_job(
             view.job.as_ref(),

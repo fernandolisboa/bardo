@@ -15,9 +15,9 @@ F1 abre este guia sobre o editor, e **Voltar ao editor** devolve você a ele com
 <a id="preview"></a>
 ## Prévia e reprodução
 
-A prévia, no meio, toca o corte a partir de cópias leves das suas imagens, clipes e narração (**Proxy**), então começa na hora; o render usa os arquivos completos. O Bardo gera essas cópias em segundo plano quando o editor abre; dá para editar enquanto isso, e a prévia toca quando elas ficam prontas. **Espaço** toca e pausa, **←** e **→** andam um quadro, e **Home** e **End** vão para o início e o fim.
+A prévia, no meio, toca o corte a partir de cópias leves das suas imagens, clipes e narração (**Cópia leve**), então começa na hora; o render usa os arquivos completos. O Bardo gera essas cópias em segundo plano quando o editor abre; dá para editar enquanto isso, e a prévia toca quando elas ficam prontas. **Espaço** toca e pausa, **←** e **→** andam um quadro, e **Home** e **End** vão para o início e o fim.
 
-Um clipe cujo arquivo sumiu, ou cuja cópia falhou, aparece em vermelho com o motivo acima da linha do tempo; **Tentar o proxy de novo** gera a cópia outra vez.
+Um clipe cujo arquivo sumiu, ou cuja cópia falhou, aparece em vermelho com o motivo acima da linha do tempo; **Fazer a cópia de novo** gera a cópia outra vez.
 
 <a id="timeline"></a>
 ## Linha do tempo e faixas
@@ -293,7 +293,7 @@ O cartão de teste mostra cada acabamento num quadro 16:9 e num 9:16. **Neutro**
 
 Para deixar um clipe de fora, selecione-o e ligue **Manter como está** no inspetor, que aparece enquanto o acabamento trata a cor ou o clipe está mantido: esse clipe só é padronizado, como em **Neutro**. Cada pedaço de um clipe dividido mantém a chave, e dois pedaços só se juntam de novo quando os dois estão iguais. O preto depois do último clipe, o cartão final de um anúncio e o cartão de créditos nunca são tratados.
 
-A prévia toca a partir de proxies, que são sempre desentrelaçados; por isso, em **Nenhum**, um arquivo entrelaçado só mostra o serrilhado no render.
+A prévia toca a partir de cópias leves, que são sempre desentrelaçadas; por isso, em **Nenhum**, um arquivo entrelaçado só mostra o serrilhado no render.
 
 <a id="motion"></a>
 ## Movimento nas imagens

@@ -84,7 +84,7 @@ fn navigation_card(nav: Navigation, fit: Fit, cx: &App) -> AnyElement {
         .w(kit::scaled(fit.nav))
         .h_full()
         .overflow_hidden()
-        .child(
+        .child(common::fading(
             v_flex()
                 .id("nav-groups")
                 .flex_1()
@@ -94,7 +94,9 @@ fn navigation_card(nav: Navigation, fit: Fit, cx: &App) -> AnyElement {
                 .px_2()
                 .pb_2()
                 .children(groups),
-        )
+            &nav.scroll,
+            t.surface,
+        ))
         .child(
             v_flex()
                 .p_2()

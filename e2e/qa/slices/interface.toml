@@ -1273,7 +1273,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q905.04"
-text = "Pause at a moment well into the video on each of the three stages, then *Open the edit*: the editor opens with the playhead at that moment, in view, with nothing playing. Back on the stage, the player is where it was left."
+text = "Pause at a moment well into the video on each of the three stages, then *Open the edit* (*Open in the editor* on a highlight): the editor opens with the playhead at that moment, in view, with nothing playing. Back on the stage, the player is where it was left."
 place = "Render, Publish, Highlight, Editor"
 route = "journey"
 ticket = 533
@@ -1302,6 +1302,52 @@ place = "Render, Publish, Highlight"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[line]]
+id = "Q975"
+title = "Eleven small defects of the second review"
+built = true
+issues = [975]
+
+[[check]]
+id = "Q975.01"
+text = "On Templates, with nothing changed: **Save as new version** is off with **No changes to save.** beside it, and **Discard changes** is not there. Type a letter: the first is the highlighted button and the second shows. Discard: both are as before. Open an older version: it can be saved. The same on the Global library's tab, with the keyboard alone, in the three interface styles."
+place = "Templates"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q975.02"
+text = "Open the editor on a video whose light copies are not made: how many are ready shows in the top bar's jobs button alone, no text says proxy, in both languages, and with the playhead at 0:00 the ruler's first label is whole beside it."
+place = "Editor"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q975.03"
+text = "In Jobs, one that failed at 100% shows no bar, and one that failed partway shows it where it stopped, in the failure color. Under **All projects** a row says video, channel and project, under one project the video and the channel; a line that is cut says the whole in its tooltip. A dossier's research and its story bible each say their own name."
+place = "Jobs"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q975.04"
+text = "In both languages: the names in the guide's index and the values of a new channel's closed groups take a second line before they are cut, at 1260 px. On the Overview in Bancada no video in progress has a dash under **Stage**. At 1260 x 600 in the three interface styles, light, dark and high contrast, the navigation fades at its lower end where there are more places, at its upper end once scrolled, and nowhere when all of them fit."
+place = "Guide, Channels, Overview, Navigation"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q975.05"
+text = "A highlight's page has one button that opens the editor, **Open in the editor**, at the moment its player is at. On Research, which videos were measured is said once, in the panel, and on a card only where its result is of videos of any length. A Short's YouTube post has one line that says it has no chapters or thumbnail, with no heading of either; the post of a long video has both cards."
+place = "Highlight, Research, Publish"
+route = "journey"
+ticket = 534
+evidence = ["screen", "state"]
 
 [[line]]
 id = "Q947"

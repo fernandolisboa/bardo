@@ -309,6 +309,71 @@ pub(super) fn walked(column: Div, nav: &Navigation) -> Div {
     })
 }
 
+/// How high the edge of the navigation that fades is.
+const NAV_FADE: f32 = 28.;
+
+/// Whether what scrolls hides something over its top and under its end;
+/// `scrolled` counts down from 0, as GPUI's.
+fn hides(scrolled: Pixels, most: Pixels) -> (bool, bool) {
+    let past = px(1.);
+    (-scrolled > past, most + scrolled > past)
+}
+
+/// `places`, the navigation's rows as they scroll by `scroll`, on `ground`:
+/// its edge fades where there are more than it shows (#975).
+pub(super) fn fading(
+    places: impl IntoElement,
+    scroll: &ScrollHandle,
+    ground: gpui_kit::Hsla,
+) -> Div {
+    let scroll = scroll.clone();
+    // Laid out after the rows, it knows how they stand in this frame.
+    let edges = gpui_kit::canvas(
+        move |bounds, window, cx| {
+            let (over, under) = hides(scroll.offset().y, scroll.max_offset().y);
+            let height = kit::scaled_px(NAV_FADE).min(bounds.size.height);
+            [
+                (over, 0., bounds.top(), "nav-more-over"),
+                (under, 180., bounds.bottom() - height, "nav-more-under"),
+            ]
+            .into_iter()
+            .filter(|(more, ..)| *more)
+            .map(|(_, angle, top, name)| {
+                let mut edge = div()
+                    .debug_selector(|| name.into())
+                    .size_full()
+                    .bg(gpui_kit::linear_gradient(
+                        angle,
+                        gpui_kit::linear_color_stop(ground.opacity(0.), 0.),
+                        gpui_kit::linear_color_stop(ground, 1.),
+                    ))
+                    .into_any_element();
+                edge.prepaint_as_root(
+                    gpui_kit::point(bounds.left(), top),
+                    gpui_kit::size(bounds.size.width, height).into(),
+                    window,
+                    cx,
+                );
+                edge
+            })
+            .collect::<Vec<_>>()
+        },
+        |_, edges, window, cx| {
+            for mut edge in edges {
+                edge.paint(window, cx);
+            }
+        },
+    )
+    .absolute()
+    .inset_0();
+    v_flex()
+        .relative()
+        .flex_1()
+        .min_h_0()
+        .child(places)
+        .child(edges)
+}
+
 /// How a style draws a row of the navigation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum NavRows {
@@ -2421,7 +2486,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
     let t = &look(cx).tokens;
     let on_click = tile.on_click;
     let chosen = kit::RowLook::on_screen(tile.selected, false, cx);
-    let one_line = tile.title_one_line;
+    let lines_most = tile.title_lines;
     let measured = tile.measure.is_some();
     let (by_title, below) = if tile.unseen_by_title {
         (tile.unseen, None)
@@ -2488,11 +2553,15 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                                 .min_w_0()
                                 .max_w_full()
                                 .text_body()
-                                .when(one_line, |title| {
-                                    title.overflow_hidden().whitespace_nowrap().text_ellipsis()
+                                .map(|title| match lines_most {
+                                    None => title,
+                                    Some(1) => {
+                                        title.overflow_hidden().whitespace_nowrap().text_ellipsis()
+                                    }
+                                    Some(most) => title.line_clamp(most).text_ellipsis(),
                                 })
                                 .when(chosen.marked, |title| title.font_semibold())
-                                .map(|holds| match title.contains('?') && !one_line {
+                                .map(|holds| match title.contains('?') && lines_most.is_none() {
                                     // Its last word keeps its mark.
                                     true => holds.child(kit::dotted(title)),
                                     false => holds.child(title),

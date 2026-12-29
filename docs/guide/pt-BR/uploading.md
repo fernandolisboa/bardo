@@ -59,7 +59,7 @@ Sem a chave da TypeSafe, ou quando o motor não responde, o primeiro título esc
 <a id="thumbnail"></a>
 ## Miniatura
 
-O post do YouTube de um vídeo longo tem um cartão **Miniatura** ([mostrar](bardo:show/videos/publish#publish-thumbnail)) no inspetor: a imagem que o YouTube mostra antes do vídeo tocar, em 1280 × 720. Um Short não tem, porque o YouTube tira a miniatura de um Short do próprio vídeo.
+O post do YouTube de um vídeo longo tem um cartão **Miniatura** ([mostrar](bardo:show/videos/publish#publish-thumbnail)) no inspetor: a imagem que o YouTube mostra antes do vídeo tocar, em 1280 × 720. Um Short não tem, porque o YouTube tira a miniatura de um Short do próprio vídeo; uma linha diz isso, e que ele também não tem [capítulos](#chapters).
 
 - **Escrever com o Claude** escreve o texto da miniatura (um gancho curto que acrescenta ao título) e um prompt para o fundo, a partir do roteiro e do [template](templates.md) Miniatura. Ele procura no roteiro a imagem ou o fato concreto mais forte e não entrega o final. Um [corte](highlights.md) não tem roteiro, então a miniatura dele é escrita a partir do título. O botão mostra quanto a chamada custa, já com o roteiro.
 - O **Texto** sai em letras grandes, com até 40 caracteres; deixe vazio para só a imagem. Escolha a **Posição do texto** (em cima ou embaixo, à esquerda, no meio ou à direita) e o **Estilo**: Forte (branco com contorno preto), Amarelo (amarelo com contorno preto) ou Faixa (branco sobre faixa escura). Cada canal tem um estilo padrão no [formulário](channels.md#defaults).

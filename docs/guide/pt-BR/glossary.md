@@ -167,7 +167,7 @@ As palavras que o Bardo usa, em termos simples.
 
 **Mapa da gravação**: um arquivo de vídeo que você importou ou declarou, lido como texto: uma lista de momentos com tempos, imagens e palavras, de onde você tira um trecho para o corte ([Mapa da gravação](editor.md#footage-map)).
 
-**Proxy**: uma cópia leve de um clipe que a prévia reproduz, para a edição ficar fluida. O render sempre usa os originais.
+**Cópia leve**: uma cópia menor de um clipe que a prévia reproduz, para a edição ficar fluida. O render sempre usa os originais.
 
 **Preset de render**: o formato de saída de uma rede: proporção, resolução, codec, bitrate, duração máxima e volume.
 

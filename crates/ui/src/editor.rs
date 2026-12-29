@@ -1814,15 +1814,8 @@ impl EditorScreen {
                     .border_1()
                     .border_color(color(OUTLINE))
                     .child(label(
-                        match editor.map(Editor::view) {
-                            Some(view) if view.is_building() => format!(
-                                "{} {}/{}",
-                                bardo.text(Text::EditorProxyBadge),
-                                view.proxies_ready,
-                                view.proxies_total
-                            ),
-                            _ => bardo.text(Text::EditorProxyBadge).into_owned(),
-                        },
+                        // The top bar counts those that are ready (#975).
+                        tr(bardo, Text::EditorProxyBadge),
                         TEXT_2,
                     )),
             );
@@ -1977,16 +1970,7 @@ impl EditorScreen {
             };
             return Some(
                 centered()
-                    .child(line(
-                        SharedString::from(bardo.text_with(
-                            Text::EditorBuildingProxies,
-                            &[
-                                ("ready", &view.proxies_ready.to_string()),
-                                ("total", &view.proxies_total.to_string()),
-                            ],
-                        )),
-                        TEXT,
-                    ))
+                    .child(line(tr(bardo, Text::EditorBuildingProxies), TEXT))
                     .child(
                         div()
                             .w(px(220.))

@@ -16,6 +16,26 @@ use super::super::{EditorAt, OpenEditor, ProjectsScreen, Stage};
 use crate::kit::{self, PlayerAct};
 use crate::layout;
 
+/// A highlight's page had two buttons that open the editor (issue #975).
+#[gpui_kit::test]
+fn a_highlight_opens_the_editor_from_one_button(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Highlight, cx);
+    assert!(shows("edit-highlight-video", cx));
+    assert!(!shows("stage-video-edit", cx));
+    let asked = Rc::new(RefCell::new(None));
+    let heard = Rc::clone(&asked);
+    let _listening = cx.update(|_, cx| {
+        cx.subscribe(&screen, move |_, event: &OpenEditor, _| {
+            *heard.borrow_mut() = Some(event.project);
+        })
+    });
+    let open = cx.debug_bounds("edit-highlight-video").unwrap();
+    cx.simulate_click(open.center(), gpui_kit::Modifiers::default());
+    cx.run_until_parked();
+    assert_eq!(asked.take(), screen.update(cx, |screen, _| screen.project));
+}
+
 /// Waits for real work: the proxies' job, a picture from ffmpeg.
 fn until(
     what: &str,

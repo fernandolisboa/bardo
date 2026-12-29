@@ -24,7 +24,7 @@ Top to bottom, filling the window:
 1. **Top bar** (44 px), under the window's title bar (which carries the app name, in the editor's palette): back to projects, breadcrumb `Channel › Video title`, save state and duration (`Saved · 01:04 · 30 fps`), jobs indicator (opens the jobs panel, #8), undo/redo, primary button **Review & render** (opens the review screen, #27; disabled when the timeline is empty).
 2. **Middle row**: three columns `260 px | 1fr | 320 px`, separated by 1 px hairlines.
    - **Bin** (left): tabs Scenes · Media; scene rows (thumbnail, `Scene N`, duration, prompt summary). A scene with no picture shows a film icon in the thumbnail's place, with *To compose* or *No clip* when that is what it waits for. Dragging a scene or media item onto a track inserts it.
-   - **Preview** (center): header with aspect switch `16:9 | 9:16`, fit menu and a `Proxy` quality badge; the frame; transport row (previous frame, play/pause, next frame, loop, volume, full screen) with timecode `HH:MM:SS:FF / duration`.
+   - **Preview** (center): header with aspect switch `16:9 | 9:16`, fit menu and a `Light copy` quality badge; the frame; transport row (previous frame, play/pause, next frame, loop, volume, full screen) with timecode `HH:MM:SS:FF / duration`.
    - **Inspector** (right): properties of the current selection, or, with nothing selected, *The cut*: length, excerpts and checks, finish, and the captions' style.
 3. **Timeline** (bottom, about 40% of the height, and at least what its tracks need). Dragging its top edge changes the height until Bardo closes, always leaving the middle row its least; a double-click brings the usual height back. Where notices leave no room to give either way, the edge offers no drag. Above it, notices about the cut:
    - Toolbar: playhead timecode (in the 200 px header column), Select (V) and Split (S) tools, toggles **Snap to words**, **AI cut suggestions** (with pending count) and **Duck music under narration**, zoom out and in at the end. One line at every width: the tools that do not fit go, last first, into a **⋯** menu before the zoom. Zooming keeps the playhead where it is on the screen (the pointer with Ctrl and the wheel, or the middle, when the playhead is out of view).
@@ -78,8 +78,8 @@ Track colors differ in lightness as well as hue, so they stay distinguishable fo
 | State | Timeline | Preview | Other |
 | --- | --- | --- | --- |
 | Empty | "Nothing to cut yet. The rough cut is built from your scenes and narration. Generate narration to start." with **Go to narration** and **Import media** | neutral empty frame, timecode `00:00:00:00` | render disabled, inspector shows *The cut* |
-| Proxies building | fully editable; clips without proxy hatched with a spinner | "Building preview proxies… 7 of 18 clips", progress bar, "You can keep editing while this runs" | jobs indicator `Proxies 7/18`, preview badge `Proxy 7/18` |
-| Error | banner: "2 clips need attention" naming each file and cause, with **Relink…**, **Retry proxy**, **Show details**; missing clip: solid red outline, darker fill, "Media missing"; failed proxy: dashed red outline, hatched, "Proxy failed" | "Media offline" with path and **Relink…** / **Regenerate** | jobs indicator "1 job failed" |
+| Proxies building | fully editable; clips without proxy hatched with a spinner | "Making light copies for the preview…", progress bar, "You can keep editing while this runs" | jobs indicator `Light copies 7/18`, the only count |
+| Error | banner: "2 clips need attention" naming each file and cause, with **Relink…**, **Make the copy again**, **Show details**; missing clip: solid red outline, darker fill, "Media missing"; failed proxy: dashed red outline, hatched, "Proxy failed" | "Media offline" with path and **Relink…** / **Regenerate** | jobs indicator "1 job failed" |
 
 Editing never waits on proxies or jobs (story 69).
 

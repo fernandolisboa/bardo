@@ -15,9 +15,9 @@ F1 opens this guide over the editor, and **Back to the editor** returns to it as
 <a id="preview"></a>
 ## Preview and playback
 
-The preview in the middle plays the cut from light copies of your images, clips and narration (**Proxy**), so it starts at once while the render uses the full files. Bardo builds those copies in the background when the editor opens; you can edit meanwhile, and the preview plays once they are ready. **Space** plays and pauses, **←** and **→** step one frame, and **Home** and **End** jump to the start and the end.
+The preview in the middle plays the cut from light copies of your images, clips and narration (**Light copy**), so it starts at once while the render uses the full files. Bardo builds those copies in the background when the editor opens; you can edit meanwhile, and the preview plays once they are ready. **Space** plays and pauses, **←** and **→** step one frame, and **Home** and **End** jump to the start and the end.
 
-A clip whose file is gone, or whose copy failed, shows in red with the reason above the timeline; **Retry proxy** builds the copy again.
+A clip whose file is gone, or whose copy failed, shows in red with the reason above the timeline; **Make the copy again** builds it again.
 
 <a id="timeline"></a>
 ## Timeline and tracks
@@ -293,7 +293,7 @@ The test card shows each finish in a 16:9 and a 9:16 frame. **Neutral** looks li
 
 To leave one clip out, select it and turn on **Keep as it is** in the inspector, shown while the finish grades or the clip is kept: that clip is conformed only, as under **Neutral**. Each piece of a split clip keeps the switch, and two pieces join again only when both have it the same way. The black after the last clip, an ad's end card and the credits card are never graded.
 
-The preview plays from proxies, which are always deinterlaced; so under **None** an interlaced file shows its combing only in the render.
+The preview plays from light copies, which are always deinterlaced; so under **None** an interlaced file shows its combing only in the render.
 
 <a id="motion"></a>
 ## Motion on stills

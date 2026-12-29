@@ -807,9 +807,8 @@ impl ProjectsScreen {
                             // What its narrator says comes first.
                             kit::lead_if(!stage.waits_for_text, kit::Lead::NextStep),
                         )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| this.pick_stage(Stage::Edit, cx),
-                        )),
+                        .debug_selector(|| "edit-highlight-video".into())
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.open_edit(cx))),
                     )
                     // The cut is ready to render as it is.
                     .child(

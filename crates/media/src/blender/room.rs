@@ -38,13 +38,22 @@ const MOST_FILES: usize = 20_000;
 /// Folders in folders beyond this are not counted either.
 const DEEPEST: usize = 32;
 
-/// What has no more room.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// How often what a run wrote is looked at before what cannot be read
+/// counts against it, and how long between two looks. Windows refuses a
+/// file for a moment while it is being deleted.
+const LOOKS: usize = 5;
+const BETWEEN_LOOKS: Duration = Duration::from_millis(100);
+
+/// Why a run may write no more.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Full {
-    /// The run's share.
+    /// It wrote its share.
     Room,
-    /// The disk itself.
+    /// The disk itself has little left.
     Disk,
+    /// What it wrote cannot be counted, and why: nobody knows how much it
+    /// is.
+    Uncounted(String),
 }
 
 pub(super) struct Room {
@@ -148,7 +157,7 @@ impl Room {
     pub fn full(&self) -> Option<Full> {
         match self.gauge() {
             Ok(gauge) => gauge.full(),
-            Err(_) => Some(Full::Room),
+            Err(error) => Some(Full::Uncounted(error.to_string())),
         }
     }
 
@@ -172,29 +181,52 @@ pub(super) struct Gauge {
 
 impl Gauge {
     pub fn full(&self) -> Option<Full> {
-        let mut left = Left {
-            bytes: MOST_ON_DISK,
-            files: MOST_FILES,
-        };
-        let holds = ["out", "tmp"]
-            .iter()
-            .all(|name| left.holds(&self.room, Path::new(name), 0))
-            && self.container.as_ref().is_none_or(|folder| {
-                let (Some(all), Some(name)) = (folder.parent(), folder.file_name()) else {
-                    return false;
-                };
-                match results::folder(all) {
-                    Ok(all) => left.holds(&all, Path::new(name), 0),
-                    Err(error) => error.kind() == ErrorKind::NotFound,
+        let mut looks = 1;
+        let counted = loop {
+            match self.count() {
+                Err(Full::Uncounted(_)) if looks < LOOKS => {
+                    looks += 1;
+                    std::thread::sleep(BETWEEN_LOOKS);
                 }
-            });
-        if !holds {
-            return Some(Full::Room);
+                counted => break counted,
+            }
+        };
+        if let Err(full) = counted {
+            return Some(full);
         }
         free(&self.disk)
             .is_some_and(|free| free < LEAST_FREE)
             .then_some(Full::Disk)
     }
+
+    /// Whether what the run wrote is within its share.
+    fn count(&self) -> Result<(), Full> {
+        let mut left = Left {
+            bytes: MOST_ON_DISK,
+            files: MOST_FILES,
+        };
+        for name in ["out", "tmp"] {
+            left.take(&self.room, Path::new(name), 0)?;
+        }
+        let Some(folder) = &self.container else {
+            return Ok(());
+        };
+        let (Some(all), Some(name)) = (folder.parent(), folder.file_name()) else {
+            return Err(Full::Uncounted(format!(
+                "{} is no folder",
+                folder.display()
+            )));
+        };
+        match results::folder(all) {
+            Ok(all) => left.take(&all, Path::new(name), 0),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(uncounted(all, &error)),
+        }
+    }
+}
+
+fn uncounted(what: &Path, error: &std::io::Error) -> Full {
+    Full::Uncounted(format!("{}: {error}", what.display()))
 }
 
 impl Drop for Room {
@@ -263,48 +295,48 @@ struct Left {
 
 impl Left {
     /// Takes what is in `parent`'s folder `name` from what is left. No link
-    /// is gone into, and what cannot be looked at, or is there under a name
-    /// that is read as another, counts as too much: nobody knows what it
-    /// holds.
-    fn holds(&mut self, parent: &Dir, name: &Path, deep: usize) -> bool {
+    /// is gone into, and what is there under a name that is read as another
+    /// counts as too much.
+    fn take(&mut self, parent: &Dir, name: &Path, deep: usize) -> Result<(), Full> {
         // What ended between the look and the opening holds nothing.
         let gone = |error: &std::io::Error| error.kind() == ErrorKind::NotFound;
-        let folder = match parent.open_dir_nofollow(name) {
-            Ok(folder) => folder,
-            Err(error) => return gone(&error),
-        };
-        let entries = match folder.entries() {
-            Ok(entries) => entries,
-            Err(error) => return gone(&error),
+        let (entries, folder) = match parent
+            .open_dir_nofollow(name)
+            .and_then(|folder| Ok((folder.entries()?, folder)))
+        {
+            Ok(opened) => opened,
+            Err(error) if gone(&error) => return Ok(()),
+            Err(error) => return Err(uncounted(name, &error)),
         };
         for entry in entries {
-            let Ok(entry) = entry else { return false };
+            let entry = entry.map_err(|error| uncounted(name, &error))?;
             let name = entry.file_name();
             // Windows drops these from the end of a name it opens.
             if cfg!(windows) && name.to_string_lossy().ends_with(['.', ' ']) {
-                return false;
+                return Err(Full::Room);
             }
             // Asked of the file itself: a folder on Windows still lists the
             // old size of a file that is being written.
             let held = match folder.symlink_metadata(&name) {
                 Ok(held) => held,
                 Err(error) if gone(&error) => continue,
-                Err(_) => return false,
+                Err(error) => return Err(uncounted(Path::new(&name), &error)),
             };
             let (Some(bytes), Some(files)) = (
                 self.bytes.checked_sub(held.len()),
                 self.files.checked_sub(1),
             ) else {
-                return false;
+                return Err(Full::Room);
             };
             (self.bytes, self.files) = (bytes, files);
-            if held.is_dir()
-                && (deep == DEEPEST || !self.holds(&folder, Path::new(&name), deep + 1))
-            {
-                return false;
+            if held.is_dir() {
+                if deep == DEEPEST {
+                    return Err(Full::Room);
+                }
+                self.take(&folder, Path::new(&name), deep + 1)?;
             }
         }
-        true
+        Ok(())
     }
 }
 
@@ -408,7 +440,9 @@ mod tests {
 
     fn left(folder: &Path, bytes: u64, files: usize) -> bool {
         let parent = results::folder(folder.parent().unwrap()).unwrap();
-        Left { bytes, files }.holds(&parent, Path::new(folder.file_name().unwrap()), 0)
+        Left { bytes, files }
+            .take(&parent, Path::new(folder.file_name().unwrap()), 0)
+            .is_ok()
     }
 
     #[test]
@@ -453,7 +487,38 @@ mod tests {
         std::os::unix::fs::symlink("/usr", room.path().join("tmp")).unwrap();
         #[cfg(windows)]
         junction(&std::env::temp_dir(), &room.path().join("tmp"));
-        assert_eq!(room.full(), Some(Full::Room));
+        assert!(matches!(room.full(), Some(Full::Uncounted(_))));
+    }
+
+    /// CI once said "the disk is full" of a disk that was not: a folder that
+    /// could not be read for a moment.
+    #[test]
+    fn what_cannot_be_read_for_a_moment_is_looked_at_again() {
+        let rooms = tempfile::tempdir().unwrap();
+        let room = Room::new(rooms.path(), &[]).unwrap();
+        let out = room.path().join("out");
+        // A file where a folder is expected is refused as one in use is.
+        std::fs::remove_dir(&out).unwrap();
+        std::fs::write(&out, b"").unwrap();
+        let gauge = room.gauge().unwrap();
+        assert!(matches!(gauge.count(), Err(Full::Uncounted(_))));
+        let back = std::thread::spawn({
+            let out = out.clone();
+            move || {
+                std::thread::sleep(BETWEEN_LOOKS);
+                std::fs::remove_file(&out).unwrap();
+                std::fs::create_dir(&out).unwrap();
+            }
+        });
+        assert_eq!(gauge.full(), None);
+        back.join().unwrap();
+        // One that stays so ends the run, and says what it was.
+        std::fs::remove_dir(&out).unwrap();
+        std::fs::write(&out, b"").unwrap();
+        let Some(Full::Uncounted(why)) = gauge.full() else {
+            panic!("nobody knows what it holds");
+        };
+        assert!(why.starts_with("out: "), "{why}");
     }
 
     #[cfg(windows)]

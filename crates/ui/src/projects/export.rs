@@ -1946,6 +1946,7 @@ impl ProjectsScreen {
         if network == Network::YouTube {
             body.extend(self.render_chapters(cx));
             body.extend(self.render_thumbnail(cx));
+            body.extend(self.render_short_note(cx));
         }
         let bardo = self.bardo.read(cx);
         if view.disclosure {

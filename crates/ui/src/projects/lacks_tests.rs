@@ -39,6 +39,12 @@ fn what_the_youtube_post_lacks_leads_to_its_card(cx: &mut TestAppContext) {
     screen.update_in(cx, |screen, window, cx| {
         // A Short's post takes neither, and says nothing.
         assert!(lacks(screen).is_empty());
+        screen.pick_network(Network::YouTube, window, cx);
+    });
+    // One line says so, with no card of either (#975).
+    assert!(shows("post-short-note", cx));
+    assert!(!shows("chapters-card", cx) && !shows("thumbnail-card", cx));
+    screen.update_in(cx, |screen, window, cx| {
         let id = screen.project.unwrap();
         screen.bardo.update(cx, |bardo, _| {
             bardo
@@ -49,7 +55,10 @@ fn what_the_youtube_post_lacks_leads_to_its_card(cx: &mut TestAppContext) {
         assert_eq!(lacks(screen), [PostLack::Thumbnail, PostLack::Chapters]);
         let notices = screen.lacks_notices("publish", &lacks(screen), cx);
         assert!(notices.iter().all(|notice| notice.actions.len() == 1));
+        screen.pick_network(Network::YouTube, window, cx);
     });
+    assert!(!shows("post-short-note", cx));
+    assert!(shows("chapters-card", cx) && shows("thumbnail-card", cx));
     for style in STYLES {
         cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
         for width in [640., 1400.] {

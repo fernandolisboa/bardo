@@ -287,6 +287,21 @@ impl ProjectsScreen {
         }));
     }
 
+    /// Opens the editor at the moment the stage's player is at.
+    pub(super) fn open_edit(&mut self, cx: &mut Context<Self>) {
+        let Some(project) = self.project else {
+            return;
+        };
+        self.pause_control();
+        cx.emit(OpenEditor {
+            project,
+            at: match self.stage_player.player {
+                Some(_) => EditorAt::Moment(self.stage_player.position()),
+                None => EditorAt::Cut,
+            },
+        });
+    }
+
     fn act_on_stage_video(&mut self, act: PlayerAct, cx: &mut Context<Self>) {
         let playing = self.stage_player.is_playing();
         let Some(player) = self.stage_player.player.as_mut() else {
@@ -377,22 +392,27 @@ impl ProjectsScreen {
                 })),
             )
         });
-        let open = kit::line_start_if(
-            again.is_none(),
-            kit::button(
-                "stage-video-edit",
-                tr(bardo, Text::StageVideoOpenEdit),
-                kit::Rank::Quiet,
+        // A highlight's cut has that button in its card (#975).
+        let open = (stage != Stage::Highlight).then(|| {
+            kit::line_start_if(
+                again.is_none(),
+                kit::button(
+                    "stage-video-edit",
+                    tr(bardo, Text::StageVideoOpenEdit),
+                    kit::Rank::Quiet,
+                )
+                .debug_selector(|| "stage-video-edit".into())
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.open_edit(cx))),
             )
-            .debug_selector(|| "stage-video-edit".into())
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                this.pause_control();
-                cx.emit(OpenEditor {
-                    project,
-                    at: EditorAt::Moment(this.stage_player.position()),
-                });
-            })),
-        );
+        });
+        let under = (again.is_some() || open.is_some()).then(|| {
+            h_flex()
+                .w_full()
+                .flex_wrap()
+                .gap_2()
+                .children(again)
+                .children(open)
+        });
         let (anchor, scroll) = match stage {
             Stage::Render => (
                 TourAnchor::Control(Control::RenderVideo),
@@ -407,14 +427,12 @@ impl ProjectsScreen {
                 Some(&self.page_scroll),
             ),
         };
-        let column = v_flex().w_full().gap_2().child(head).child(body).child(
-            h_flex()
-                .w_full()
-                .flex_wrap()
-                .gap_2()
-                .children(again)
-                .child(open),
-        );
+        let column = v_flex()
+            .w_full()
+            .gap_2()
+            .child(head)
+            .child(body)
+            .children(under);
         // The width is said by what lies in the row: a share of the row's own
         // says nothing further in.
         Some(

@@ -1068,9 +1068,9 @@ pub struct Tile {
     /// A time span: the scene's start and end.
     pub time: Option<SharedString>,
     pub title: Option<SharedString>,
-    /// Whether the title is a name in a long list (the guide's pages): on
-    /// one line, cut with "…" (#643).
-    pub title_one_line: bool,
+    /// The most lines of a title that is a name in a long list (the guide's
+    /// pages), cut with "…" after them (#643); `None` for all it takes.
+    pub title_lines: Option<usize>,
     /// A line or two about it.
     pub text: Option<SharedString>,
     /// The number a row is compared by, on a line of its own over a bar
@@ -1120,7 +1120,7 @@ impl Tile {
             number: None,
             time: None,
             title: None,
-            title_one_line: false,
+            title_lines: None,
             text: None,
             measure: None,
             status: None,

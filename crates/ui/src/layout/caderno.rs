@@ -225,7 +225,7 @@ fn column(nav: Navigation, width: f32, over: bool, cx: &App) -> AnyElement {
             }
         })
         .when(over, |column| column.shadow(kit::overlay_shadow()))
-        .child(
+        .child(common::fading(
             v_flex()
                 .id("nav-groups")
                 .flex_1()
@@ -235,7 +235,9 @@ fn column(nav: Navigation, width: f32, over: bool, cx: &App) -> AnyElement {
                 .px_3()
                 .pb_3()
                 .children(groups),
-        )
+            &nav.scroll,
+            t.app,
+        ))
         .child(v_flex().px_3().pb_3().children(pinned))
         .into_any_element()
 }

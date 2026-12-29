@@ -506,7 +506,7 @@ impl OverviewScreen {
 
     /// Where the stage of a video's next step stands, and what nobody
     /// looked at: "Clips: 7 of 14 · Unseen: 9". What the step beside it
-    /// says already is left out.
+    /// says already is left out, and the stage keeps its name.
     fn stage_line(&self, video: &VideoInProgress, cx: &App) -> Option<SharedString> {
         let bardo = self.bardo.read(cx);
         // A step to take that says as much is beside it (#880).
@@ -515,12 +515,12 @@ impl OverviewScreen {
                 && !self.runs.contains_key(&video.id)
                 && status.note.told_by_its_step()
         };
-        let stage = video.status.filter(|status| !told(status)).map(|status| {
-            format!(
-                "{}: {}",
-                bardo.text(Text::StageName(status.stage)),
-                bardo.stage_note(status.note)
-            )
+        let stage = video.status.map(|status| {
+            let name = bardo.text(Text::StageName(status.stage));
+            if told(&status) {
+                return name.into_owned();
+            }
+            format!("{name}: {}", bardo.stage_note(status.note))
         });
         let unseen = self
             .unseen
@@ -1151,5 +1151,41 @@ impl Render for OverviewScreen {
         }
         parts.aside = aside;
         layout::screen(parts, cx)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::TestAppContext;
+
+    use super::*;
+    use crate::form_tests::screen;
+    use crate::headless;
+
+    /// The *Stage* column had a dash where the step beside it said how the
+    /// stage stands (issue #975).
+    #[gpui_kit::test]
+    fn every_video_says_its_stage(cx: &mut TestAppContext) {
+        let folder = tempfile::tempdir().unwrap();
+        let make = |bardo, _: &mut Window, cx: &mut Context<OverviewScreen>| {
+            let mut screen = OverviewScreen::new(bardo, cx);
+            screen.reload(cx);
+            screen
+        };
+        let (screen, cx) = screen(headless::showcase(folder.path()), make, cx);
+        screen.read_with(cx, |screen, cx| {
+            let videos = &screen.view.as_ref().unwrap().videos;
+            let staged: Vec<_> = videos.iter().filter_map(|v| Some((v, v.status?))).collect();
+            assert!(
+                staged
+                    .iter()
+                    .any(|(_, status)| status.note.told_by_its_step())
+            );
+            for (video, status) in staged {
+                let name = screen.bardo.read(cx).text(Text::StageName(status.stage));
+                let line = screen.stage_line(video, cx).expect("a stage");
+                assert!(line.starts_with(name.as_ref()), "{line}");
+            }
+        });
     }
 }
