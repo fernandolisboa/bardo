@@ -4,7 +4,7 @@
 
 use bardo_app::bardo_domain::{EntryState, Stage, UiStyle};
 use bardo_app::{Control, GuidePlace, TourAnchor};
-use gpui_kit::{Bounds, Entity, Modifiers, Pixels, TestAppContext, point, px};
+use gpui_kit::{Bounds, Entity, Modifiers, Pixels, TestAppContext, point};
 
 use super::{DossierPanel, DossierTab};
 use crate::attention_tests::shell_on;
@@ -101,7 +101,7 @@ fn confirming_leads_while_entries_wait_then_adding(cx: &mut TestAppContext) {
     let page = (screen.shell)
         .read_with(screen.cx, |shell, _| shell.projects_for_tests())
         .read_with(screen.cx, |projects, _| projects.page_scroll_for_tests());
-    page.set_offset(point(px(0.), px(-200.)));
+    page.set_offset(point(kit::fixed(0.), kit::fixed(-200.)));
     let confirm = control(Control::DossierConfirmAll, &mut screen);
     press(confirm, &mut screen);
     let ask = screen.cx.debug_bounds("dossier-confirm-all-ask");
@@ -122,7 +122,15 @@ fn confirming_leads_while_entries_wait_then_adding(cx: &mut TestAppContext) {
     panel.update_in(screen.cx, |panel, window, cx| {
         assert!(kit::holds_focus(&panel.name, window, cx));
         panel.close_form(window, cx);
-        cx.notify();
+        panel.confirm_all(window, cx);
+    });
+    screen.cx.run_until_parked();
+    // The one that holds a number is confirmed on its row: pressing again
+    // would do nothing, so the button does not lead to it.
+    assert_eq!(waiting(&mut screen), 1);
+    assert_eq!(led(&mut screen), (None, 0));
+
+    panel.update_in(screen.cx, |panel, window, cx| {
         let entries = panel.dossier().unwrap().entries();
         let left: Vec<_> = (entries.iter())
             .filter(|entry| entry.state == EntryState::Suggested)

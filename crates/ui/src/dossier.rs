@@ -678,7 +678,7 @@ impl DossierPanel {
                     (
                         DossierPage::Entries,
                         DossierShown {
-                            confirm_all: dossier.waiting() > 0 && !self.asking_confirm_all,
+                            confirm_all: dossier.waiting() > 0,
                             save_to_world,
                             ..DossierShown::default()
                         },
@@ -2859,7 +2859,13 @@ impl DossierPanel {
             tools.controls.push(review);
         }
         let bardo = self.bardo.read(cx);
-        let lead = EntriesLead::of(waiting, self.form.is_some(), full);
+        let (flagged, _) = self.waiting_with_notes(dossier);
+        let numbers = (dossier.entries().iter())
+            .filter(|entry| entry.state == EntryState::Suggested && entry.checks_numbers())
+            .filter(|entry| !self.held_by_a_note(entry))
+            .count();
+        let ready = waiting.saturating_sub(flagged + numbers);
+        let lead = EntriesLead::of(waiting, ready, self.form.is_some(), full);
         let confirm = (waiting > 0).then(|| {
             let page = page.clone();
             Action::on(
@@ -2900,6 +2906,37 @@ impl DossierPanel {
             vec![add]
         };
         Some(tools)
+    }
+
+    /// Whether a serious note is open on `entry`: *Confirm all waiting*
+    /// leaves it.
+    fn held_by_a_note(&self, entry: &DossierEntry) -> bool {
+        self.review()
+            .and_then(|review| review.said.get(&entry.id))
+            .is_some_and(|said| {
+                (said.open.iter()).any(|note| note.weight == FindingWeight::Serious)
+            })
+    }
+
+    /// Of the waiting entries with an open note: those a serious one holds
+    /// back, and those that go with the rest.
+    fn waiting_with_notes(&self, dossier: &Dossier) -> (usize, usize) {
+        let (mut flagged, mut minor) = (0, 0);
+        let Some(review) = self.review() else {
+            return (0, 0);
+        };
+        for entry in dossier.entries() {
+            let noted = (review.said.get(&entry.id)).is_some_and(|said| !said.open.is_empty());
+            if entry.state != EntryState::Suggested || !noted {
+                continue;
+            }
+            if self.held_by_a_note(entry) {
+                flagged += 1;
+            } else if !entry.checks_numbers() {
+                minor += 1;
+            }
+        }
+        (flagged, minor)
     }
 
     /// The Entries tab: the filters and the list, grouped by mark. What is
@@ -2961,28 +2998,7 @@ impl DossierPanel {
         }
         let bardo = self.bardo.read(cx);
         let waiting = dossier.waiting();
-        // Of the waiting ones with an open note: those a serious one holds
-        // back, and those that go with the rest.
-        let (mut flagged, mut minor) = (0, 0);
-        if let Some(review) = self.review() {
-            for entry in dossier.entries() {
-                let Some(said) = review.said.get(&entry.id) else {
-                    continue;
-                };
-                if entry.state != EntryState::Suggested || said.open.is_empty() {
-                    continue;
-                }
-                if said
-                    .open
-                    .iter()
-                    .any(|note| note.weight == FindingWeight::Serious)
-                {
-                    flagged += 1;
-                } else if !entry.checks_numbers() {
-                    minor += 1;
-                }
-            }
-        }
+        let (flagged, minor) = self.waiting_with_notes(dossier);
         let mut ask = bardo.text_with(Text::DossierConfirmAllAsk, &[("n", &waiting.to_string())]);
         if flagged > 0 {
             ask = format!(
