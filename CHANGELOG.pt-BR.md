@@ -657,6 +657,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Chaves e planos em linhas** (#906): cada provedor diz para que serve e
   se a chave está salva, com um botão que abre o campo na própria linha. O
   lugar se chamava **Chaves de API**.
+- **As chaves de um projeto nas mesmas linhas** (#973): **Este projeto**
+  mostrava o campo de todos os provedores de uma vez. Agora são listados
+  como em **Chaves e planos**, cada um dizendo se o projeto usa a chave do
+  app ou uma própria; a linha abre no campo, no teste e no orçamento da
+  chave. Uma chave que não pode ser lida avisa embaixo da linha, com o que
+  fazer.
 - **Quem faz o trabalho e Idioma e ajuda são lugares próprios** (#906):
   qual provedor ou modelo faz cada parte do trabalho de IA, e se quem paga
   é a chave ou o plano, saíram da página das chaves; o idioma da

@@ -7,7 +7,7 @@ use bardo_app::bardo_domain::{
     ApiKey, ExcerptLimit, Network, ProfileId, ProjectDraft, ProjectId, Provider, SecretStore,
     SecretStoreError, SidebarMode, TourId, UiStyle, VideoFormat,
 };
-use bardo_app::{Bardo, Destination, SettingsHit, SettingsTab, Text};
+use bardo_app::{Bardo, Destination, KeyState, SettingsHit, SettingsTab, Text};
 use gpui_kit::component::Root;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::{AppContext as _, Entity, TestAppContext, VisualTestContext};
@@ -433,7 +433,7 @@ fn a_key_that_cannot_be_read_says_so_under_its_field(cx: &mut TestAppContext) {
         let mut keys = bardo.provider_keys().into_iter();
         keys.find(|key| key.provider == provider).unwrap().state
     };
-    assert_eq!(state(&bardo), bardo_app::KeyState::Unreadable);
+    assert_eq!(state(&bardo), KeyState::Unreadable);
     let (screen, _, cx) = screen_over(bardo, cx);
     window(640., cx);
     screen.update_in(cx, |screen, window, cx| {
@@ -447,9 +447,10 @@ fn a_key_that_cannot_be_read_says_so_under_its_field(cx: &mut TestAppContext) {
     assert!(cx.debug_bounds("key-row-whole").is_none());
 }
 
-/// A project's key has its budget under it: the error stands between.
+/// The closed row says it whole, with what to do. Open, the key has its
+/// budget under it, and the error stands between.
 #[gpui_kit::test]
-fn a_projects_key_that_cannot_be_read_says_so_over_its_budget(cx: &mut TestAppContext) {
+fn a_projects_key_that_cannot_be_read_says_so_in_its_row(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
     let provider = Provider::Claude;
     let project = {
@@ -467,15 +468,199 @@ fn a_projects_key_that_cannot_be_read_says_so_over_its_budget(cx: &mut TestAppCo
     let bardo = headless::over(headless::repositories_in(folder.path()));
     let mut keys = bardo.project_keys(project).into_iter();
     let status = keys.find(|key| key.key.provider == provider).unwrap();
-    assert_eq!(status.key.state, bardo_app::KeyState::Unreadable);
+    assert_eq!(status.key.state, KeyState::Unreadable);
     let (screen, _, cx) = screen_over(bardo, cx);
+    for width in [1260., 640.] {
+        window(width, cx);
+        screen.update(cx, |screen, cx| screen.show_tab(SettingsTab::Project, cx));
+        cx.run_until_parked();
+        let toggle = format!("key-row-{}", provider.code());
+        let row = bounds(&toggle, cx).expect("the row's button");
+        let error = bounds("field-error", cx).expect("the error");
+        assert!(error.top() >= row.bottom(), "{error:?} {row:?}");
+        assert!(error.right() <= kit::fixed(width), "{error:?}");
+        let budget = format!("project-budget-{}", provider.code());
+        assert!(bounds(&budget, cx).is_none(), "closed at {width} px");
+        click(&toggle, cx);
+        let error = bounds("field-error", cx).expect("the error");
+        let budget = bounds(&budget, cx).expect("the budget");
+        assert!(error.bottom() <= budget.top(), "{error:?} {budget:?}");
+    }
+}
+
+/// Where what is called `name` was drawn.
+fn bounds(name: &str, cx: &mut VisualTestContext) -> Option<gpui_kit::Bounds<gpui_kit::Pixels>> {
+    cx.debug_bounds(name.to_owned().leak())
+}
+
+fn click(name: &str, cx: &mut VisualTestContext) {
+    let at = bounds(name, cx).unwrap_or_else(|| panic!("no {name:?} on screen"));
+    cx.simulate_click(at.center(), gpui_kit::Modifiers::none());
+    cx.run_until_parked();
+}
+
+/// A Bardo with a project open, on Settings › This project.
+fn project_screen(
+    cx: &mut TestAppContext,
+) -> (
+    Entity<SettingsScreen>,
+    Entity<Bardo>,
+    ProjectId,
+    &mut VisualTestContext,
+) {
+    let bardo = headless::bardo();
+    let draft = ProjectDraft {
+        name: "Deep sea".into(),
+        ..ProjectDraft::default()
+    };
+    let project = bardo.create_project(draft).unwrap().id;
+    let (screen, bardo, cx) = screen_over(bardo, cx);
     window(1260., cx);
     screen.update(cx, |screen, cx| screen.show_tab(SettingsTab::Project, cx));
     cx.run_until_parked();
-    let error = cx.debug_bounds("field-error").expect("the error");
+    (screen, bardo, project, cx)
+}
+
+/// The fifteen fields it was a wall of (#973).
+#[gpui_kit::test]
+fn a_projects_keys_are_the_rows_of_keys_and_plans(cx: &mut TestAppContext) {
+    let (screen, bardo, project, cx) = project_screen(cx);
+    let providers: Vec<Provider> = bardo.read_with(cx, |bardo, _| {
+        let keys = bardo.project_keys(project).into_iter();
+        keys.map(|status| status.key.provider).collect()
+    });
+    for width in [1260., 640.] {
+        window(width, cx);
+        let drawn = [SettingsTab::Project, SettingsTab::Keys].map(|tab| {
+            screen.update(cx, |screen, cx| screen.show_tab(tab, cx));
+            cx.run_until_parked();
+            let rows = providers.iter().map(|provider| {
+                let id = *provider as usize;
+                for field in ["save-key", "project-save-key"] {
+                    let field = bounds(&format!("{field}-{id}"), cx);
+                    assert!(field.is_none(), "{provider:?} shows its field in {tab:?}");
+                }
+                let row = bounds(&format!("key-row-{}", provider.code()), cx);
+                row.unwrap_or_else(|| panic!("no row of {provider:?} in {tab:?}"))
+            });
+            rows.map(|row| (row.left(), row.size)).collect::<Vec<_>>()
+        });
+        assert_eq!(drawn[0], drawn[1], "at {width} px");
+    }
+}
+
+#[gpui_kit::test]
+fn a_projects_key_and_its_budget_are_set_in_its_row(cx: &mut TestAppContext) {
+    let (screen, bardo, project, cx) = project_screen(cx);
+    let provider = Provider::ElevenLabs;
+    let id = provider as usize;
+    let own = |cx: &mut VisualTestContext| {
+        bardo.read_with(cx, |bardo, _| {
+            let mut keys = bardo.project_keys(project).into_iter();
+            let status = keys.find(|status| status.key.provider == provider).unwrap();
+            let hint = match status.key.state {
+                KeyState::Saved { hint } => Some(hint),
+                _ => None,
+            };
+            (hint, status.budget.is_some())
+        })
+    };
+    for width in [1260., 640.] {
+        window(width, cx);
+        let toggle = format!("key-row-{}", provider.code());
+        // The keyboard is in the field as the row opens.
+        click(&toggle, cx);
+        cx.simulate_input("stand-in-key-0123456789");
+        click(&format!("project-save-key-{id}"), cx);
+        let (first, budget) = own(cx);
+        assert!(first.is_some() && !budget, "saved at {width} px");
+        // Its last letters are in the open row.
+        assert!(bounds("key-row-whole", cx).is_some());
+
+        click(&format!("project-edit-budget-{id}"), cx);
+        cx.simulate_input("8");
+        click(&format!("project-save-budget-{id}"), cx);
+        assert!(own(cx).1, "a budget at {width} px");
+        click(&format!("project-remove-budget-{id}"), cx);
+        assert!(!own(cx).1, "no budget at {width} px");
+
+        // Another row closes this one.
+        click(&format!("key-row-{}", Provider::Claude.code()), cx);
+        assert!(bounds(&format!("project-save-key-{id}"), cx).is_none());
+        click(&toggle, cx);
+        cx.simulate_input("stand-in-key-9876543210");
+        click(&format!("project-save-key-{id}"), cx);
+        let changed = own(cx).0;
+        assert!(changed.is_some() && changed != first, "at {width} px");
+
+        click(&format!("project-remove-key-{id}"), cx);
+        assert_eq!(own(cx), (None, false), "removed at {width} px");
+        // Esc closes the row, then the place.
+        assert!(screen.update_in(cx, |screen, window, cx| screen.close_row(window, cx)));
+        cx.run_until_parked();
+        assert!(bounds(&format!("project-save-key-{id}"), cx).is_none());
+        assert!(!screen.update_in(cx, |screen, window, cx| screen.close_row(window, cx)));
+    }
+}
+
+/// A key typed for one project is not left open over another's.
+#[gpui_kit::test]
+fn another_project_opens_with_its_rows_closed(cx: &mut TestAppContext) {
+    let (_, bardo, _, cx) = project_screen(cx);
+    let provider = Provider::ElevenLabs;
+    click(&format!("key-row-{}", provider.code()), cx);
+    cx.simulate_input("stand-in-key-0123456789");
+    bardo.update(cx, |bardo, cx| {
+        let draft = ProjectDraft {
+            name: "Volcanoes".into(),
+            ..ProjectDraft::default()
+        };
+        bardo.create_project(draft).unwrap();
+        cx.notify();
+    });
+    cx.run_until_parked();
+    let field = format!("project-save-key-{}", provider as usize);
+    assert!(bounds(&field, cx).is_none());
+    click(&format!("key-row-{}", provider.code()), cx);
+    click(&field, cx);
+    // Nothing was typed for this one.
+    let saved = bardo.read_with(cx, |bardo, _| {
+        let open = bardo.open_project().unwrap().unwrap().id;
+        let mut keys = bardo.project_keys(open).into_iter();
+        keys.any(|status| status.key.state != KeyState::NotSet)
+    });
+    assert!(!saved);
+}
+
+#[gpui_kit::test]
+fn the_projects_tour_opens_the_row_it_talks_about(cx: &mut TestAppContext) {
+    let (_, bardo, project, cx) = project_screen(cx);
+    let provider = Provider::ElevenLabs;
+    bardo.update(cx, |bardo, cx| {
+        let key = "stand-in-key-0123456789";
+        bardo.save_project_key(project, provider, key).unwrap();
+        bardo
+            .start_tour(TourId::ProjectKeys, Destination::Settings, false)
+            .expect("started");
+        cx.notify();
+    });
+    cx.run_until_parked();
     let budget = format!("project-budget-{}", provider.code());
-    let budget = cx.debug_bounds(budget.leak()).expect("the budget");
-    assert!(error.bottom() <= budget.top(), "{error:?} {budget:?}");
+    let first = bardo.read_with(cx, |bardo, _| {
+        bardo.project_keys(project)[0].key.provider as usize
+    });
+    let first = format!("project-save-key-{first}");
+    assert!(bounds(&first, cx).is_none(), "the first step opens no row");
+    assert!(bounds(&budget, cx).is_none(), "the first step opens no row");
+    for (step, shown) in [(1, false), (2, true)] {
+        bardo.update(cx, |bardo, cx| {
+            bardo.tour_next();
+            cx.notify();
+        });
+        cx.run_until_parked();
+        assert_eq!(bounds(&first, cx).is_some(), !shown, "step {step}");
+        assert_eq!(bounds(&budget, cx).is_some(), shown, "step {step}");
+    }
 }
 
 #[gpui_kit::test]
@@ -498,8 +683,7 @@ fn a_key_is_added_in_its_row(cx: &mut TestAppContext) {
         cx.run_until_parked();
         let saved = bardo.read_with(cx, |bardo, _| {
             bardo.provider_keys().into_iter().any(|key| {
-                key.provider == Provider::ElevenLabs
-                    && matches!(key.state, bardo_app::KeyState::Saved { .. })
+                key.provider == Provider::ElevenLabs && matches!(key.state, KeyState::Saved { .. })
             })
         });
         assert!(saved, "at {width} px");

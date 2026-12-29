@@ -1,6 +1,7 @@
 //! Settings › This project (issue #343): the open project's own API key
 //! per provider, which pays for the project's work in place of the app's,
-//! and the monthly budget for what each own key pays.
+//! and the monthly budget for what each own key pays. They are the rows of
+//! Settings › Keys and plans (#973): one opens at a time, on its field.
 //!
 //! The rules live in `bardo_app` (`project_keys`, `save_project_key`,
 //! `set_project_budget`); this file draws them and maps clicks to them.
@@ -25,15 +26,11 @@ use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::layout;
 use crate::parts::{FieldHint, Form, FormField, FormGroup};
+use crate::settings::keys::{Row, Rows, button_width};
 use crate::shell::tr;
 
-/// The least a key's input is wide beside *Save key*, in px at 100%:
-/// a half-width field keeps the two on one line in every interface style
-/// (#643).
-const KEY_INPUT_AT_LEAST: f32 = 140.;
-
 /// What the panel holds for one provider besides what `Bardo` knows.
-struct Row {
+struct Typed {
     input: Entity<InputState>,
     /// Why the last save, removal or test did not happen.
     error: Option<Text>,
@@ -47,7 +44,9 @@ pub struct ProjectKeysPanel {
     scroll: ScrollHandle,
     /// The project the inputs were typed for; another one clears them.
     project: Option<ProjectId>,
-    rows: HashMap<Provider, Row>,
+    /// The list of keys, of which one row is open.
+    list: Rows,
+    rows: HashMap<Provider, Typed>,
     /// BytePlus's five fields, saved together as its one key (ADR-0025).
     byteplus: Vec<(BytePlusField, Entity<InputState>)>,
     byteplus_errors: Vec<BytePlusFieldError>,
@@ -78,7 +77,7 @@ impl ProjectKeysPanel {
                         cx.notify();
                     }
                 }));
-                let row = Row {
+                let row = Typed {
                     input,
                     error: None,
                     testing: None,
@@ -123,6 +122,7 @@ impl ProjectKeysPanel {
             bardo,
             scroll,
             project,
+            list: Rows::new(cx),
             rows,
             byteplus,
             byteplus_errors: Vec::new(),
@@ -133,7 +133,7 @@ impl ProjectKeysPanel {
         }
     }
 
-    fn row_mut(&mut self, provider: Provider) -> &mut Row {
+    fn row_mut(&mut self, provider: Provider) -> &mut Typed {
         self.rows.get_mut(&provider).expect("a row per provider")
     }
 
@@ -169,10 +169,61 @@ impl ProjectKeysPanel {
                 row.testing = None;
             }
             self.byteplus_errors.clear();
+            self.list.close();
             self.editing_budget = None;
             self.budget_error = None;
         }
         cx.notify();
+    }
+
+    /// The row that is open: the one the tour needs, else the one the user
+    /// opened.
+    fn open_row(&self, statuses: &[ProjectKeyStatus], cx: &App) -> Option<Provider> {
+        let lit = match self.bardo.read(cx).lit_anchor() {
+            Some(TourAnchor::Control(Control::ProjectKeyCard)) => statuses.first(),
+            Some(TourAnchor::Control(Control::ProjectKeyBudget)) => first_budget(statuses),
+            _ => None,
+        };
+        lit.map(|status| status.key.provider).or(self.list.opened())
+    }
+
+    /// Opens the row of `provider` with the keyboard in its field, or
+    /// closes it.
+    fn toggle_row(
+        &mut self,
+        project: ProjectId,
+        provider: Provider,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let statuses = self.bardo.read(cx).project_keys(project);
+        if self.open_row(&statuses, cx) == Some(provider) {
+            self.list.close();
+        } else {
+            let input = if provider == Provider::BytePlus {
+                self.byteplus[0].1.clone()
+            } else {
+                self.rows[&provider].input.clone()
+            };
+            self.list.open(provider, Some(input), window, cx);
+        }
+        cx.notify();
+    }
+
+    /// Closes the row that is open, for another place.
+    pub fn close_row(&mut self, cx: &mut Context<Self>) {
+        self.list.close();
+        cx.notify();
+    }
+
+    /// Closes the row that is open, with the keyboard on its button;
+    /// `false` when none is.
+    pub fn leave_row(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let left = self.list.leave(window, cx);
+        if left {
+            cx.notify();
+        }
+        left
     }
 
     fn save(
@@ -346,7 +397,6 @@ impl ProjectKeysPanel {
     /// BytePlus's five fields, each with what is wrong with it.
     fn render_byteplus_fields(&self, cx: &App) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        let tokens = look(cx).tokens;
         let field = |field: BytePlusField| {
             let input = &self
                 .byteplus
@@ -358,12 +408,7 @@ impl ProjectKeysPanel {
                 .byteplus_errors
                 .iter()
                 .find(|error| error.field() == field)
-                .map(|error| {
-                    div()
-                        .text_caption()
-                        .text_color(tokens.danger)
-                        .child(tr(bardo, Text::BytePlusFieldError(*error)))
-                });
+                .map(|error| kit::field_error(tr(bardo, Text::BytePlusFieldError(*error)), cx));
             v_flex()
                 .flex_1()
                 .min_w(kit::scaled(220.))
@@ -386,12 +431,7 @@ impl ProjectKeysPanel {
                     .gap_3()
                     .children(BytePlusField::ALL.map(field)),
             )
-            .child(
-                div()
-                    .text_caption()
-                    .text_color(tokens.text2)
-                    .child(tr(bardo, Text::BytePlusCardNote)),
-            )
+            .child(kit::field_note(tr(bardo, Text::BytePlusCardNote), cx))
             .into_any_element()
     }
 
@@ -620,7 +660,7 @@ impl ProjectKeysPanel {
                 actions.child(
                     div()
                         .flex_1()
-                        .min_w(kit::scaled(KEY_INPUT_AT_LEAST))
+                        .min_w(kit::scaled(200.))
                         .child(kit::input(&row.input)),
                 )
             })
@@ -663,7 +703,7 @@ impl ProjectKeysPanel {
             });
         // Right under the key: the budget has a row of its own below.
         let unread = (status.key.state == KeyState::Unreadable)
-            .then(|| kit::field_error(tr(bardo, Text::KeyUnreadable), cx));
+            .then(|| kit::field_error(tr(bardo, Text::ProjectKeyUnreadable), cx));
         let control = v_flex()
             .min_w_0()
             .gap_2()
@@ -695,8 +735,15 @@ impl ProjectKeysPanel {
     }
 }
 
+/// The first own key that can have a budget: the one the tour lights.
+fn first_budget(statuses: &[ProjectKeyStatus]) -> Option<&ProjectKeyStatus> {
+    statuses
+        .iter()
+        .find(|status| status.key.state != KeyState::NotSet && status.key.provider.is_paid())
+}
+
 impl Render for ProjectKeysPanel {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let open = self.bardo.read(cx).open_project().ok().flatten();
         let Some(project) = open else {
             let bardo = self.bardo.read(cx);
@@ -711,15 +758,34 @@ impl Render for ProjectKeysPanel {
         };
         let id = project.id;
         let statuses = self.bardo.read(cx).project_keys(id);
-        // The tour lights the budget of the first provider that has one.
-        let budget_at = statuses.iter().position(|status| {
-            status.key.state != KeyState::NotSet && status.key.provider.is_paid()
-        });
-        let keys: Vec<FormField> = statuses
+        let open = self.open_row(&statuses, cx);
+        let budget_of = first_budget(&statuses).map(|status| status.key.provider);
+        let button = button_width(self.bardo.read(cx), window, cx);
+        let keys: Vec<AnyElement> = statuses
             .into_iter()
             .enumerate()
             .map(|(index, status)| {
-                self.key_field(id, status, index == 0, Some(index) == budget_at, cx)
+                let key = status.key.clone();
+                let provider = key.provider;
+                let first = index == 0;
+                let field = self.key_field(id, status, first, budget_of == Some(provider), cx);
+                let toggle = cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.toggle_row(id, provider, window, cx)
+                });
+                let bardo = self.bardo.read(cx);
+                let wrong = (key.state == KeyState::Unreadable)
+                    .then(|| tr(bardo, Text::ProjectKeyUnreadable));
+                let row = Row::of_key(
+                    &key,
+                    Text::ProjectKeyUsesApp,
+                    Text::ProjectKeyOwn,
+                    field,
+                    bardo,
+                    cx,
+                )
+                .wrong(wrong);
+                self.list
+                    .draw(row, first, open, button, &self.scroll, toggle, bardo, cx)
             })
             .collect();
         let bardo = self.bardo.read(cx);
@@ -729,7 +795,7 @@ impl Render for ProjectKeysPanel {
         let group = FormGroup::new(title)
             .more(guide::more(bardo, guide::refs::PROJECT_KEYS))
             .note(FieldHint::always(tr(bardo, Text::ProjectKeysHint)))
-            .fields(keys)
+            .body(v_flex().min_w_0().children(keys))
             .head_anchor(TourAnchor::Control(Control::ProjectKeysKept));
         kit::form(
             Form {

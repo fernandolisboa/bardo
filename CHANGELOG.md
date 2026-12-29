@@ -632,6 +632,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Keys and plans in rows** (#906): each provider says what it is for and
   whether its key is saved, with one button that opens its field in the
   row. The place was called **API keys**.
+- **A project's keys in the same rows** (#973): **This project** showed
+  every provider's field at once. It now lists them as **Keys and plans**
+  does, each saying whether the project uses the app's key or its own; the
+  row opens on the field, the test and the key's budget. A key that cannot
+  be read says so under its row, with what to do.
 - **Who does the work and Language and help are places of their own**
   (#906): which provider or model does each part of the AI work, and
   which of a key and a plan pays, left the keys' page; the interface
