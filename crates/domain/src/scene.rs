@@ -1844,6 +1844,42 @@ impl Scene {
         custom.clip().map(|clip| clip.file.as_str())
     }
 
+    /// What stands for the scene wherever it is listed, by its file in the
+    /// project folder: its picture ([`Self::picture`]), or for a scene that
+    /// is only a clip the moment of it that stands for it
+    /// ([`Self::standing_frame`]). A picture waiting for review never
+    /// counts.
+    pub fn miniature(&self) -> Option<(&str, Option<Duration>)> {
+        match self.picture() {
+            Some(file) => Some((file, None)),
+            None => (self.standing_frame()).map(|(file, at)| (file, Some(at))),
+        }
+    }
+
+    /// The frame that stands for a scene that plays a clip and has no
+    /// picture of its own ([`Self::picture`]): the clip's file and the
+    /// moment of it, in the file's own time. The last frame of a composed
+    /// scene, where every element is in place, a frame of a custom scene
+    /// where what it draws has arrived, and the first one found footage
+    /// plays. `None` while there is no clip, and for every other scene.
+    pub fn standing_frame(&self) -> Option<(&str, Duration)> {
+        if self.is_found() {
+            let found = self.found.as_ref().filter(|found| found.is_footage())?;
+            return Some((&found.file, found.in_point));
+        }
+        if self.is_composed_scene() {
+            let clip = self.composed_clip.as_ref()?;
+            // Half a frame early: the frame shown from there on is the
+            // last, and a time rounded on its way never falls after it.
+            let last = crate::nearest_frame(clip.length).saturating_sub(1);
+            let at = crate::frame_time(last).saturating_sub(crate::frame_time(1) / 2);
+            return Some((&clip.file, at));
+        }
+        let custom = self.custom.as_ref().filter(|_| self.is_custom_scene())?;
+        let clip = custom.clip()?;
+        Some((&clip.file, clip.settled_at()))
+    }
+
     /// The scene with whether it matches a found neighbour's look and is a
     /// reconstruction (#444), as an adapter rebuilds it.
     pub fn with_found_marks(mut self, matches_neighbour: bool, reconstruction: bool) -> Self {
@@ -3345,10 +3381,9 @@ impl ScenePlan {
 
     /// The picture that stands for the video wherever it is listed (its
     /// miniature, docs/spec/interface-styles.md *Miniatures*): that of
-    /// the first scene that has one ([`Scene::picture`]), by its file in
-    /// the project folder. A picture waiting for review never counts.
-    pub fn miniature(&self) -> Option<&str> {
-        self.scenes.iter().find_map(Scene::picture)
+    /// the first scene that has one ([`Scene::miniature`]).
+    pub fn miniature(&self) -> Option<(&str, Option<Duration>)> {
+        self.scenes.iter().find_map(Scene::miniature)
     }
 
     pub fn scene(&self, index: usize) -> Result<&Scene, NoSuchScene> {
@@ -6454,11 +6489,11 @@ mod tests {
         plan.scene_mut(2, now)
             .unwrap()
             .add_image(image(&n, "third.png"));
-        assert_eq!(plan.miniature(), Some("second.png"));
+        assert_eq!(plan.miniature(), Some(("second.png", None)));
         plan.scene_mut(0, now)
             .unwrap()
             .add_image(image(&n, "first.png"));
-        assert_eq!(plan.miniature(), Some("first.png"));
+        assert_eq!(plan.miniature(), Some(("first.png", None)));
     }
 
     #[test]
@@ -6474,9 +6509,9 @@ mod tests {
             scene.pending().map(|image| image.file.as_str()),
             Some("new.png")
         );
-        assert_eq!(plan.miniature(), Some("kept.png"));
+        assert_eq!(plan.miniature(), Some(("kept.png", None)));
         plan.scene_mut(0, now).unwrap().accept_image().unwrap();
-        assert_eq!(plan.miniature(), Some("new.png"));
+        assert_eq!(plan.miniature(), Some(("new.png", None)));
     }
 
     #[test]
@@ -6494,11 +6529,11 @@ mod tests {
             .unwrap()
             .add_image(image(&n, "drawn.png"));
         // The shot is not composed yet: the drawn scene's picture stands.
-        assert_eq!(plan.miniature(), Some("drawn.png"));
+        assert_eq!(plan.miniature(), Some(("drawn.png", None)));
         plan.scene_mut(0, now)
             .unwrap()
             .add_shot(shot(image_id, "shot.png"));
-        assert_eq!(plan.miniature(), Some("shot.png"));
+        assert_eq!(plan.miniature(), Some(("shot.png", None)));
     }
 
     #[test]
@@ -7789,6 +7824,7 @@ mod tests {
         assert!(!scene.can_animate(), "never animated");
         assert!(!scene.needs_drawing());
         assert_eq!(scene.picture(), None, "never the drawing it keeps");
+        assert_eq!(scene.miniature(), None, "nothing stands for it yet");
         assert_eq!(crate::VideoSource::of(scene), crate::VideoSource::Missing);
         assert!(plan.missing_images().is_empty());
         assert!(plan.missing_clips().is_empty());
@@ -7815,6 +7851,13 @@ mod tests {
                 from: Duration::ZERO,
             }
         );
+        // The last of its 120 frames stands for it: the first at or after
+        // half a frame before that one.
+        let (file, at) = scene.miniature().unwrap();
+        assert_eq!(file, "c1.mp4");
+        let at = at.unwrap();
+        assert!(crate::frame_time(118) < at && at < crate::frame_time(119));
+        assert_eq!(plan.miniature(), Some(("c1.mp4", Some(at))));
         assert!(scene.files().any(|file| file == "c1.mp4"));
         assert!(scene.files().any(|file| file == "drawn.png"));
         assert_eq!(
@@ -7829,6 +7872,7 @@ mod tests {
         assert!(plan.set_scene_drawn(0, now).unwrap());
         let scene = &plan.scenes()[0];
         assert_eq!(scene.picture(), Some("drawn.png"));
+        assert_eq!(scene.miniature(), Some(("drawn.png", None)));
         assert!(scene.can_animate());
         assert!(scene.files().any(|file| file == "moving.mp4"));
         assert!(!scene.needs_composing(Some("x")), "not composed now");

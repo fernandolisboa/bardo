@@ -951,6 +951,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   dossiê escreve; qualquer outra cena volta desenhada. Planejar de novo
   também pergunta pelas cenas compostas que você fez ou editou à mão. Com a
   opção desligada, e nos anúncios, o plano é pedido como antes.
+- **Uma cena composta mostra a imagem dela em toda lista** (#967): Cenas e
+  Clipes, a conversa da cena e a lista de cenas e a linha do tempo do editor
+  mostram o último quadro do clipe dela, com todos os elementos no lugar, em
+  vez do ícone de imagem que falta. O mesmo vale para um vídeo cuja primeira
+  cena é composta, na Visão geral e em Vídeos. No editor e nessas listas de
+  vídeos, cenas livres e filmagens encontradas também passam a mostrar um
+  quadro do clipe delas. A lista de cenas do editor diz o design de uma
+  cena composta em vez do prompt de imagem que ela tinha antes.
+- **Cenas e Clipes não se redesenham mais sem parar** (#967) enquanto o plano
+  tem uma cena livre com clipe, o que mantinha o processador ocupado.
 
 ### Cenas livres
 

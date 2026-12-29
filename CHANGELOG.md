@@ -913,6 +913,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   comes back drawn. Planning again also asks about the composed scenes you
   made or edited by hand. With the setting off, and in ads, the plan is asked
   for as before.
+- **A composed scene shows its picture in every list** (#967): Scenes and
+  Clips, the scene chat, and the editor's scene list and timeline show the
+  last frame of its clip, with every element in place, instead of the icon
+  of a missing picture. So does a video whose first scene is composed, on
+  Overview and in Videos. In the editor and in those lists of videos,
+  custom scenes and found footage now show a frame of their clip too. The
+  editor's scene list says a composed scene's design instead of the image
+  prompt it had as a drawing.
+- **Scenes and Clips no longer draw themselves over and over** (#967) while
+  the plan has a custom scene with a clip, which kept the processor busy.
 
 ### Custom scenes
 
