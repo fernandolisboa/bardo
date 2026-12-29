@@ -366,7 +366,7 @@ fn products(
             "lavfi",
             "-i",
             "color=c=black@0.0:s=800x800,format=rgba,\
-             drawbox=x=200:y=200:w=400:h=400:color=orange@1:t=fill",
+             drawbox=x=200:y=200:w=400:h=400:color=orange@1:t=fill:replace=1",
             "-frames:v",
             "1",
         ],
@@ -386,7 +386,7 @@ fn products(
             "lavfi",
             "-i",
             "color=c=black@0.0:s=400x160,format=rgba,\
-             drawbox=x=20:y=40:w=360:h=80:color=gold@1:t=fill",
+             drawbox=x=20:y=40:w=360:h=80:color=gold@1:t=fill:replace=1",
             "-frames:v",
             "1",
         ],

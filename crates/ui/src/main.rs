@@ -82,6 +82,8 @@ mod project_switcher;
 mod projects;
 #[cfg(test)]
 mod reach_tests;
+#[cfg(test)]
+mod record_head_tests;
 mod removal;
 mod research;
 mod run_ahead;

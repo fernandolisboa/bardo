@@ -221,6 +221,15 @@ impl Fit {
         }
     }
 
+    /// The room of a record in one column beside a list of cards, in px at
+    /// 100%; `None` where it has two columns.
+    pub(super) fn record_beside_cards(self) -> Option<f32> {
+        match self.record_columns(self.list_of(ListRoom::Cards)) {
+            Some(_) => None,
+            None => Some(self.record()),
+        }
+    }
+
     /// The room a record's form has beside its list, in px at 100%: the
     /// screen less the list and the ground around it, no wider than a
     /// page, less the record's padding on each side.
@@ -1783,7 +1792,8 @@ fn inspector_body(inspector: Inspector, room: RecordRoom, fit: Fit, cx: &App) ->
         pinned,
         heading,
         sections,
-        form,
+        mut form,
+        mut leads,
         fill: _,
         second,
         wide,
@@ -1797,6 +1807,11 @@ fn inspector_body(inspector: Inspector, room: RecordRoom, fit: Fit, cx: &App) ->
         .map(|section| kit::inspector_section(section, scroll, cx));
     let whole = v_flex().w_full().gap_4().children(heading).children(title);
     let columns = |width| bardo_app::form_columns(width);
+    if !matches!((room, second), (RecordRoom::Columns(_), Some(_)))
+        && let Some(form) = form.as_mut()
+    {
+        form.notices.append(&mut leads);
+    }
     match (room, second) {
         (RecordRoom::Columns(width), Some(second)) => {
             let columns = columns(width);
@@ -1825,7 +1840,7 @@ fn inspector_body(inspector: Inspector, room: RecordRoom, fit: Fit, cx: &App) ->
                         .gap(kit::scaled(RECORD_GAP))
                         .child(column(groups, 0, notices).debug_selector(|| "record-first".into()))
                         .child(
-                            column(others, from, Vec::new())
+                            column(others, from, leads)
                                 .children(body)
                                 .children(sections)
                                 .children(footer)
