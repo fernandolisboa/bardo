@@ -87,7 +87,8 @@ pub(in crate::layout) fn featured_video(video: FeaturedVideo, cx: &App) -> AnyEl
         });
     // Beside the project's panels in a window just wide enough for them
     // the picture leaves the title its lines (#985).
-    let height = if !narrow && super::fit(cx).filled_page() < FEATURED_WHOLE_FROM {
+    let fit = super::fit(cx);
+    let height = if fit.class.pages_fill() && fit.filled_page() < FEATURED_WHOLE_FROM {
         FEATURED_SMALLER.min(t.miniatures.featured)
     } else {
         t.miniatures.featured

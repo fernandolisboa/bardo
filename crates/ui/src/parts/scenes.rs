@@ -390,7 +390,7 @@ const ROWS_PADDING: f32 = 16.;
 /// The gap between two columns of an open scene, as `gap_6` draws it.
 const OPEN_GAP: f32 = 24.;
 /// The least the column beside the pictures of a wide video's scene is.
-const OPEN_REST_LEAST: f32 = 360.;
+const OPEN_REST_LEAST: f32 = 440.;
 /// The least each of two columns beside an open scene's pictures is.
 const OPEN_COLUMN_LEAST: f32 = 400.;
 /// The least a row's narration and its prompt have each, where they stand
@@ -605,14 +605,28 @@ pub fn reading(
                         texts.child(said.children(detail))
                     }
                 })
-                .children(state.map(|state| {
-                    div()
-                        .flex_none()
-                        .max_w(kit::scaled(STATE_WIDTH))
-                        .overflow_hidden()
-                        .child(kit::state(&state, cx))
-                        .children(noted.map(|noted| note_line(noted, cx)))
-                }))
+                .map(|row| {
+                    let state = state.map(|state| {
+                        div()
+                            .flex_none()
+                            .max_w(kit::scaled(STATE_WIDTH))
+                            .overflow_hidden()
+                            .child(kit::state(&state, cx))
+                            .children(noted.map(|noted| note_line(noted, cx)))
+                    });
+                    if beside {
+                        // One width in every row, so the prompts line up.
+                        row.child(
+                            h_flex()
+                                .flex_none()
+                                .w(kit::scaled(STATE_WIDTH))
+                                .justify_end()
+                                .children(state),
+                        )
+                    } else {
+                        row.children(state)
+                    }
+                })
                 .child(slot(picture, slot_width, slot_height, edge, cx))
                 .on_click({
                     // The scene that was open closes as this one opens,
@@ -712,7 +726,22 @@ fn open_item(
         .iter()
         .position(|section| section.ruled)
         .unwrap_or(sections.len());
-    let seconds: Vec<bool> = sections.iter().map(|section| section.second).collect();
+    let beside = columns.pictures.is_some() && lead > 0 && lead < sections.len();
+    let seconds: Vec<bool> = sections[lead..]
+        .iter()
+        .map(|section| section.second)
+        .collect();
+    let seconds = second_column(&seconds);
+    // The first section of a column has nothing over it to stand apart from.
+    let mut sections = sections;
+    if beside {
+        sections[lead].ruled = false;
+        if columns.two
+            && let Some(first) = seconds.iter().position(|second| *second)
+        {
+            sections[lead + first].ruled = false;
+        }
+    }
     let mut sections: Vec<AnyElement> = sections
         .into_iter()
         .map(|section| kit::inspector_section(section, scroll, cx))
@@ -721,11 +750,9 @@ fn open_item(
     let measure = kit::scaled(READING_WIDTH);
     let column = || v_flex().flex_1().min_w_0().max_w(measure).gap_4();
     let sections = if let Some(pictures) = columns.pictures
-        && lead > 0
-        && lead < sections.len()
+        && beside
     {
         let rest = sections.split_off(lead);
-        let seconds = second_column(&seconds[lead..]);
         let (others, rest): (Vec<_>, Vec<_>) = rest
             .into_iter()
             .zip(seconds)
@@ -1048,8 +1075,8 @@ mod tests {
             assert_eq!(of(Some(room), true), (Some(OPEN_PICTURES_WIDTH), two));
         }
         // A wide picture grows to the size it had over the rest.
-        assert_eq!(of(Some(964.), false), (Some(516.), false));
-        assert_eq!(of(Some(1024.), false), (Some(576.), false));
+        assert_eq!(of(Some(964.), false), (Some(436.), false));
+        assert_eq!(of(Some(1024.), false), (Some(496.), false));
         assert_eq!(of(Some(1363.), false), (Some(648.), false));
         assert_eq!(of(Some(1684.), false), (Some(648.), true));
     }

@@ -43,7 +43,8 @@ use crate::tour::Anchored as _;
 use crate::{guide, layout};
 
 /// The least an account's card is where they share a row, in px at 100%:
-/// its name, handle and preset on one line with *Edit* and ⋯.
+/// its name, handle and preset on one line with *Edit* and ⋯. The longest
+/// network and preset in Portuguese may take a second line.
 const ACCOUNT_LEAST: f32 = 490.;
 
 /// The most accounts on a row: a network's notice and its buttons need the

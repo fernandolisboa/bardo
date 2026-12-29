@@ -211,6 +211,7 @@ fn scenes_take_the_page(style: UiStyle, shell: &Entity<Shell>, cx: &mut VisualTe
             } else {
                 ends_with_the_header(open, width, &said);
             }
+            let mut prompts = Vec::new();
             for row in 0..5 {
                 let Some(whole) = cx.debug_bounds(format!("reading-row-{row}").leak()) else {
                     continue;
@@ -226,8 +227,13 @@ fn scenes_take_the_page(style: UiStyle, shell: &Entity<Shell>, cx: &mut VisualTe
                 if let Some(prompt) = prompt {
                     assert!(prompt.left() > text.right(), "{said} at {width}");
                     assert!(prompt.size.width <= measure, "{said} at {width}");
+                    prompts.push(prompt.left());
                 }
             }
+            // Whatever a row's state says, its prompt starts where the
+            // others do.
+            prompts.dedup();
+            assert!(prompts.len() <= 1, "{said} at {width}: {prompts:?}");
         }
     }
     cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
