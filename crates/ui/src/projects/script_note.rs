@@ -75,10 +75,11 @@ impl ProjectsScreen {
         let typed = self.script_note.read(cx).value().trim().to_owned();
         let wrote = |job: JobId| {
             view.script.as_ref().is_some_and(|script| {
-                script.source().generation().job == Some(job)
-                    || script
-                        .pending()
-                        .is_some_and(|new| new.generation().job == Some(job))
+                let pending = script.pending().map(|new| new.generation());
+                [script.generation(), pending]
+                    .into_iter()
+                    .flatten()
+                    .any(|written| written.job == Some(job))
             })
         };
         let sent = self.note_sent.take();

@@ -8,7 +8,7 @@ tour: script
 
 # Roteiro
 
-O roteiro é o que o narrador vai dizer. O Claude escreve, você edita, e todas as etapas seguintes partem dele. Ele fica na etapa [Roteiro](bardo:go/videos/script) de um projeto, numa página só dele. Três abas dividem a etapa: **Roteiro**, **Música** (o prompt dela e as faixas feitas a partir dele) e **Outros idiomas**. Uma aba com algo esperando por você diz isso no nome, como **Música · para revisar**, ou com um ponto depois dele onde a janela é estreita demais para as palavras. [Mostre a etapa para mim](bardo:tour/script).
+O roteiro é o que o narrador vai dizer. O Claude escreve, ou você mesmo; depois você edita, e todas as etapas seguintes partem dele. Ele fica na etapa [Roteiro](bardo:go/videos/script) de um projeto, numa página só dele. Três abas dividem a etapa: **Roteiro**, **Música** (o prompt dela e as faixas feitas a partir dele) e **Outros idiomas**. Uma aba com algo esperando por você diz isso no nome, como **Música · para revisar**, ou com um ponto depois dele onde a janela é estreita demais para as palavras. [Mostre a etapa para mim](bardo:tour/script).
 
 Um ⓘ continua ao lado do que custa dinheiro (**Gerar roteiro** e escrever de novo, as checagens, o prompt da música e as faixas, **Fazer versão**) e ao lado da nova versão que aguarda, porque aceitá-la substitui o seu roteiro. O que é uma versão e o que **Versões em outros idiomas** faz são frases do menu de ajuda, atrás do **?** do cabeçalho, enquanto estão na tela; o que **Usar esta faixa** faz aparece embaixo de uma faixa que aguarda a sua resposta.
 
@@ -22,6 +22,15 @@ Um [anúncio](brief.md) é escrito a partir do **modelo de roteiro de anúncio**
 Depois que o roteiro chega aqui, ele é seu: digite direto nele e use **Salvar** ([Salvar as suas edições](#save)). Cabem até 60.000 caracteres. Embaixo do texto, uma linha que acompanha o que você digita diz quantas palavras ele tem, [cerca de quanto ele dura](#runs) e a duração que o vídeo busca.
 
 Um roteiro escrito enquanto o Bardo [adiantava](run-ahead.md#unseen) o vídeo fica marcado como **Não visto** embaixo do texto, com **Marcar como visto**. Editar também marca como visto.
+
+<a id="own"></a>
+## Escrever o seu
+
+Se você já tem um texto, ou não tem uma chave do Claude, **Escrever o meu**, ao lado de **Gerar roteiro**, abre a página vazia para você digitar ou colar. Nada existe até você **Salvar**: o que você digitou até ali fica marcado como **Não salvo** e [continua com o vídeo](#unsaved), e **Voltar** leva de novo às duas opções enquanto a página está vazia. O primeiro **Salvar** cria o roteiro, sem custo, e a [narração](narration.md) abre.
+
+A partir daí é um roteiro como qualquer outro: a mesma linha diz quanto ele dura, cada checagem é um botão com o preço e nenhuma começa sozinha, e [adiantar](run-ahead.md) segue a partir da narração. Você ainda pode pedir um roteiro: **Gerar de novo** coloca o do Claude [ao lado do seu](#review), e o seu continua até você aceitar o novo.
+
+Um [anúncio](brief.md) precisa do briefing confirmado antes, seja quem for que escreva o roteiro, e a [checagem de afirmações](#claims) espera você pedir. Uma [versão em outro idioma](#versions) é adaptada do original, então não oferece isto.
 
 <a id="page"></a>
 ## Ler e corrigir na página
@@ -72,7 +81,7 @@ Até você decidir, a etapa Roteiro mostra **Nova versão para revisar**.
 <a id="save"></a>
 ## Salvar as suas edições
 
-**Salvar** guarda o que você digitou, e o roteiro fica marcado como **Editado**. **Descartar alterações** volta ao roteiro salvo por último; **Ctrl+Z** traz as edições de volta, até você abrir outro vídeo ou fechar o Bardo. O que foi feito a partir de um roteiro anterior, como a narração, passa a aparecer como **Desatualizada** ([Narração](narration.md#stale)).
+**Salvar** guarda o que você digitou, e um roteiro que o Claude escreveu fica marcado como **Editado**. **Descartar alterações** volta ao roteiro salvo por último; **Ctrl+Z** traz as edições de volta, até você abrir outro vídeo ou fechar o Bardo. O que foi feito a partir de um roteiro anterior, como a narração, passa a aparecer como **Desatualizada** ([Narração](narration.md#stale)).
 
 <a id="unsaved"></a>
 ## O que você ainda não salvou
@@ -98,7 +107,7 @@ Só um anúncio tem; um vídeo é checado contra o dossiê ([A checagem do dossi
 
 Um ponto sem base não trava nada: você decide se a frase fica, muda ou sai. A etapa Narração avisa, acima do botão, quando o roteiro que ela vai ler tem pontos sem base ou não foi conferido como está agora ([Narração](narration.md#generate)).
 
-A checagem vale para o roteiro e o briefing que ela leu. Salve uma edição, mude o briefing ou mude o que o próprio produto diz que precisa ser dito, e o cartão mostra **Desatualizada**; **Conferir de novo** confere o roteiro salvo e substitui a checagem anterior. É uma chamada paga pequena, pelo preço que está no botão. A checagem lê o roteiro como está salvo: enquanto o editor tiver edições que você não salvou, o botão espera e uma linha pede para salvar antes. Um roteiro que ainda não tem checagem (um anúncio escrito antes de a checagem existir, ou uma checagem que falhou) mostra **Este roteiro ainda não foi conferido**, e o botão é **Conferir afirmações**.
+A checagem vale para o roteiro e o briefing que ela leu. Salve uma edição, mude o briefing ou mude o que o próprio produto diz que precisa ser dito, e o cartão mostra **Desatualizada**; **Conferir de novo** confere o roteiro salvo e substitui a checagem anterior. É uma chamada paga pequena, pelo preço que está no botão. A checagem lê o roteiro como está salvo: enquanto o editor tiver edições que você não salvou, o botão espera e uma linha pede para salvar antes. Um roteiro que ainda não tem checagem (um que você escreveu, um anúncio escrito antes de a checagem existir, ou uma checagem que falhou) mostra **Este roteiro ainda não foi conferido**, e o botão é **Conferir afirmações**.
 
 Um roteiro novo à espera de revisão mostra a própria checagem dentro do cartão dele, acima de **Aceitar o novo roteiro**, e aceitar o roteiro mantém essa checagem com ele. A checagem acompanha o texto que ela leu: ao aceitar um roteiro novo, a checagem do roteiro atual vai embora com o roteiro a que pertencia.
 
@@ -132,7 +141,7 @@ A **Revisão do roteiro**, ao lado do texto, faz o modelo da sua revisão por IA
 <a id="details"></a>
 ## De onde ele veio
 
-**Detalhes** lista o provedor, o modelo de IA, o modelo de roteiro e a versão dele, os tokens usados e quando o roteiro foi gerado. **Mostrar prompt** mostra as instruções e o prompt exatamente como foram enviados. Um novo roteiro à espera de revisão tem os próprios detalhes.
+**Detalhes** lista o provedor, o modelo de IA, o modelo de roteiro e a versão dele, os tokens usados e quando o roteiro foi gerado. **Mostrar prompt** mostra as instruções e o prompt exatamente como foram enviados. Um novo roteiro à espera de revisão tem os próprios detalhes. Um roteiro que [você escreveu](#own) diz isso no lugar deles: nenhum modelo de IA foi usado.
 
 <a id="music"></a>
 ## O prompt de música

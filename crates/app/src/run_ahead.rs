@@ -2246,7 +2246,10 @@ impl Bardo {
     /// The things of the video that jobs make, as they are now.
     fn made(&self, video: VideoProjectId) -> Result<Vec<Made>, RepositoryError> {
         let mut made = Vec::new();
-        if let Some(script) = self.scripts.script(video)? {
+        // One the user wrote was made by no job, and is theirs to know.
+        if let Some(script) = self.scripts.script(video)?
+            && let Some(generation) = script.generation()
+        {
             let first = script
                 .text()
                 .sentences()
@@ -2254,7 +2257,7 @@ impl Bardo {
                 .map(|first| (*first).to_owned());
             made.push(Made::of(
                 UnseenKind::Script,
-                script.source().generation(),
+                generation,
                 MadeLabel::Said(first.unwrap_or_default()),
             ));
         }
@@ -2526,9 +2529,13 @@ impl Bardo {
         Ok(made)
     }
 
-    /// The user did something with `script` themselves.
+    /// The user did something with `script` themselves. One they wrote was
+    /// never unseen.
     pub(crate) fn saw_script(&self, script: &Script, how: SeenHow) -> Result<(), RepositoryError> {
-        self.saw_made(UnseenKind::Script, script.source().generation(), how)
+        match script.generation() {
+            Some(generation) => self.saw_made(UnseenKind::Script, generation, how),
+            None => Ok(()),
+        }
     }
 
     /// The user changed the video's scene plan.

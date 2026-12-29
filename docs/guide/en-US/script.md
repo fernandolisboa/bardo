@@ -8,7 +8,7 @@ tour: script
 
 # Script
 
-The script is what the narrator will say. Claude writes it, you edit it, and every later stage builds on it. It lives at the [Script](bardo:go/videos/script) stage of a project, on a page of its own. Three tabs divide the stage: **Script**, **Music** (its prompt and the tracks made from it) and **Other languages**. A tab with something waiting says so in its name, such as **Music · to review**, or with a dot after it where the window is too narrow for the words. [Show me the stage](bardo:tour/script).
+The script is what the narrator will say. Claude writes it or you do, you edit it, and every later stage builds on it. It lives at the [Script](bardo:go/videos/script) stage of a project, on a page of its own. Three tabs divide the stage: **Script**, **Music** (its prompt and the tracks made from it) and **Other languages**. A tab with something waiting says so in its name, such as **Music · to review**, or with a dot after it where the window is too narrow for the words. [Show me the stage](bardo:tour/script).
 
 An ⓘ stays beside what costs money (**Generate script** and writing it again, the checks, the music prompt and its tracks, **Make version**) and beside the new version waiting, since accepting it replaces your script. What a version is and what **Versions in other languages** does are sentences of the help menu, behind the **?** in the header, while they are on screen; what **Use this track** does shows under a track that waits for your answer.
 
@@ -22,6 +22,15 @@ An [ad](brief.md) is written from the **ad script template** instead, with what 
 Once the script is here, it is yours: type straight into it and **Save** ([Saving your edits](#save)). It holds up to 60,000 characters. Under the text, a line that follows what you type says how many words it has, [about how long it will run](#runs) and what the video aims at.
 
 A script written while the video [ran ahead](run-ahead.md#unseen) is marked **Unseen** under the text, with **Mark seen**. Editing it marks it seen too.
+
+<a id="own"></a>
+## Write it yourself
+
+If you have a text of your own, or no Claude key, **Write it myself**, beside **Generate script**, opens the page empty for you to type or paste. Nothing exists until you **Save**: what you typed so far is marked **Not saved** and [stays with the video](#unsaved), and **Back** returns to the two ways while the page is empty. The first **Save** makes the script, at no cost, and the [narration](narration.md) opens.
+
+From there it is a script like any other: the same line says how long it runs, each check is a button with its price and none starts by itself, and [running ahead](run-ahead.md) goes on from the narration. You can still have one written: **Regenerate** puts Claude's script [beside yours](#review), and yours stays until you accept the new one.
+
+An [ad](brief.md) needs its brief confirmed first, whoever writes the script, and its [claims check](#claims) waits for you to ask for it. A [version in another language](#versions) is adapted from its original, so it does not offer this.
 
 <a id="page"></a>
 ## Reading and correcting on the page
@@ -72,7 +81,7 @@ Until you choose, the Script stage reads **New version to review**.
 <a id="save"></a>
 ## Saving your edits
 
-**Save** keeps what you typed, and the script is marked **Edited**. **Discard changes** goes back to the script as last saved; **Ctrl+Z** brings the edits back, until you open another video or close Bardo. Anything made from an earlier script, such as the narration, then shows as **Out of date** ([Narration](narration.md#stale)).
+**Save** keeps what you typed, and a script Claude wrote is marked **Edited**. **Discard changes** goes back to the script as last saved; **Ctrl+Z** brings the edits back, until you open another video or close Bardo. Anything made from an earlier script, such as the narration, then shows as **Out of date** ([Narration](narration.md#stale)).
 
 <a id="unsaved"></a>
 ## What you have not saved
@@ -98,7 +107,7 @@ Only an ad has one; a video is checked against its dossier instead ([The dossier
 
 A statement without backing locks nothing: you decide whether the sentence stays, changes or goes. The Narration stage says above its button when the script it is about to read has such statements, or was not checked as it reads now ([Narration](narration.md#generate)).
 
-A check belongs to the script and the brief it read. Save an edit, change the brief, or change the product's own must-say words, and the card reads **Out of date**; **Check again** checks the saved script and replaces the earlier check. It is a small paid call, at the price in the button. The check reads the script as saved: while the editor holds edits you have not saved, the button waits and a line asks you to save first. A script that has no check yet (an ad written before the check existed, or a check that failed) reads **This script was not checked yet**, and the button is **Check claims**.
+A check belongs to the script and the brief it read. Save an edit, change the brief, or change the product's own must-say words, and the card reads **Out of date**; **Check again** checks the saved script and replaces the earlier check. It is a small paid call, at the price in the button. The check reads the script as saved: while the editor holds edits you have not saved, the button waits and a line asks you to save first. A script that has no check yet (one you wrote yourself, an ad written before the check existed, or a check that failed) reads **This script was not checked yet**, and the button is **Check claims**.
 
 A new script waiting for review shows its own check inside its card, above **Accept new script**, and accepting the script keeps that check with it. A check follows the text it read: accept a new script and the current one's check goes with the script it belonged to.
 
@@ -132,7 +141,7 @@ The check is not a template: its instructions are fixed, so no edit makes it loo
 <a id="details"></a>
 ## Where it came from
 
-**Details** lists the provider, the model, the template and its version, the tokens used and when the script was generated. **Show prompt** shows the instructions and the prompt exactly as they were sent. A new script waiting for review has its own details.
+**Details** lists the provider, the model, the template and its version, the tokens used and when the script was generated. **Show prompt** shows the instructions and the prompt exactly as they were sent. A new script waiting for review has its own details. A script [you wrote](#own) says so in their place: no model was used for it.
 
 <a id="music"></a>
 ## The music prompt

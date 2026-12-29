@@ -226,6 +226,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Script
 
+- **Write the script yourself** (#983): beside **Generate script**, **Write
+  it myself** opens the page empty to type or paste a text of your own. It
+  needs no key and costs nothing. The first **Save** makes the script, and
+  from there it is one like any other: how long it runs, the checks when you
+  ask for them, the narration, running ahead. A script generated later
+  waits beside yours until you accept it. An ad still needs its brief
+  confirmed first.
 - **The script is a page to read** (#903): at a reading size, one sentence
   of the narration to a line, with the checks beside it. What a note points
   at is marked in the text; click the note to go to the sentence, or the

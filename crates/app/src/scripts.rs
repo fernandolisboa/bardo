@@ -1,10 +1,12 @@
 //! Script use cases (PRD stories 29-30, 43): Claude writes a video
 //! project's script from the script template, filled with the channel,
-//! niche, theme and the channel's default persona; the user edits it
-//! freely. An ad project's script is written from the ad script template
-//! instead, filled with its product, its angle and its brief, and the job
-//! that writes it checks its claims (`claims_check`). Regenerating puts the new script up for review next to the
-//! current one, which stays until the user accepts the new one. Every generation records its provenance.
+//! niche, theme and the channel's default persona, or the user writes it
+//! (#983); the user edits it freely. An ad project's script is written from
+//! the ad script template instead, filled with its product, its angle and
+//! its brief, and the job that writes it checks its claims
+//! (`claims_check`). Regenerating puts the new script up for review next to
+//! the current one, which stays until the user accepts the new one. Every
+//! generation records its provenance.
 //!
 //! Generating calls Claude, so it runs as a job. The template is rendered
 //! when the job starts: the job sends exactly the prompt it records, even if
@@ -57,7 +59,7 @@ pub enum ScriptError {
     ChannelNotFound,
     #[error("video project not found")]
     ProjectNotFound,
-    /// The project has no script yet: generate one first.
+    /// The project has no script yet: generate or write one first.
     #[error("the project has no script yet")]
     NoScript,
     #[error(transparent)]
@@ -157,8 +159,11 @@ impl ScriptError {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScriptView {
     pub project: VideoProject,
-    /// `None` until the first script is generated.
+    /// `None` until the first script is generated or written.
     pub script: Option<Script>,
+    /// Whether the user may write its first script themselves (#983); an
+    /// ad's still waits for its brief.
+    pub takes_own: bool,
     /// The project's latest script job: writing it, or checking its
     /// claims.
     pub job: Option<Job>,
@@ -309,10 +314,11 @@ fn written_by(
     Ok(scripts.script(project)?.and_then(|script| {
         if let Some(pending) = script.pending().filter(|pending| by_job(pending)) {
             Some(pending.text().clone())
-        } else if by_job(script.source()) {
-            Some(script.source().text().clone())
         } else {
-            None
+            script
+                .source()
+                .filter(|source| by_job(source))
+                .map(|source| source.text().clone())
         }
     }))
 }
@@ -471,7 +477,7 @@ impl ScriptHandler {
         // their text must survive.
         let script = match self.scripts.script(project).map_err(unexpected)? {
             Some(mut script) => {
-                script.offer(generated, now);
+                script.offer(generated);
                 script
             }
             None => Script::first(generated, now),
@@ -510,7 +516,7 @@ fn unused_note(
     let wrote = job.checkpoint() == Some(WRITTEN)
         || script.is_some_and(|script| {
             let by = |written: &GeneratedScript| written.generation().job == Some(job.id());
-            script.pending().is_some_and(by) || by(script.source())
+            script.pending().is_some_and(by) || script.source().is_some_and(by)
         });
     let stopped = matches!(job.state(), JobState::Failed | JobState::Cancelled);
     (stopped && !wrote)
@@ -837,6 +843,7 @@ impl Bardo {
             .and_then(|script| script.pending()?.generation().job)
             .and_then(|id| note_of(jobs.iter().find(|job| job.id() == id)?));
         Ok(ScriptView {
+            takes_own: self.takes_own_script(&project)?,
             noted_estimate,
             pending_note,
             unused_note: unused_note(&jobs, project.id, script.as_ref()),
@@ -970,9 +977,12 @@ impl Bardo {
     }
 
     /// When the request that wrote `script` read its project's brief: the
-    /// time its job kept, else when the answer arrived.
+    /// time its job kept, else when the answer arrived. The user read it for
+    /// a script they wrote, up to when they last saved it.
     pub(crate) fn script_read_brief_at(&self, script: &Script) -> SystemTime {
-        let generation = script.source().generation();
+        let Some(generation) = script.generation() else {
+            return script.updated_at;
+        };
         generation
             .job
             .and_then(|id| self.jobs().into_iter().find(|job| job.id() == id))
@@ -1032,16 +1042,7 @@ impl Bardo {
         if let Some(localization) = self.localizations.localization(project.id)? {
             return self.adapt_version_again(&project, &localization, notes, consent);
         }
-        if let Some(brief) = self.brief_standing(&project, None)? {
-            if !brief.confirmed {
-                return Err(ScriptError::BriefNotConfirmed);
-            }
-            // Confirmed once is not ready now: a claim the product
-            // rejected since waits for an answer before a script reads it.
-            if !brief.ready {
-                return Err(ScriptError::BriefNotReady);
-            }
-        }
+        self.brief_allows_script(&project)?;
         let template = self.script_template(&project)?;
         let (rendered, brief) = self.render_script(&project, &template, notes)?;
         let mut calls = vec![script_call(&rendered)];
@@ -1083,6 +1084,21 @@ impl Bardo {
         Ok(self.jobs.enqueue(job)?)
     }
 
+    /// An ad's first script waits for its brief, whoever writes it.
+    fn brief_allows_script(&self, project: &VideoProject) -> Result<(), ScriptError> {
+        if let Some(brief) = self.brief_standing(project, None)? {
+            if !brief.confirmed {
+                return Err(ScriptError::BriefNotConfirmed);
+            }
+            // Confirmed once is not ready now: a claim the product
+            // rejected since waits for an answer before a script reads it.
+            if !brief.ready {
+                return Err(ScriptError::BriefNotReady);
+            }
+        }
+        Ok(())
+    }
+
     fn own_script(&self, project: VideoProjectId) -> Result<Script, ScriptError> {
         let project = self.own_project(project)?;
         self.scripts
@@ -1098,6 +1114,40 @@ impl Bardo {
             self.saw_script(&script, SeenHow::Edited)?;
             self.scripts.save_script(&script)?;
         }
+        Ok(script)
+    }
+
+    /// A version is adapted from its original, and a video made of a
+    /// highlight has no script.
+    fn takes_own_script(&self, project: &VideoProject) -> Result<bool, ScriptError> {
+        Ok(!project.is_highlight() && self.localizations.localization(project.id)?.is_none())
+    }
+
+    /// Whether the user may write the first script of `project` themselves
+    /// as things stand (#983): an ad waits for its brief.
+    pub fn may_write_script(&self, project: VideoProjectId) -> Result<(), ScriptError> {
+        let project = self.own_project(project)?;
+        if !self.takes_own_script(&project)? {
+            return Err(ScriptError::NoScript);
+        }
+        self.brief_allows_script(&project)
+    }
+
+    /// Saves the text the user has for the script: over the one there is, or
+    /// as the project's first, which then has no generation behind it (#983).
+    pub fn save_script_text(
+        &self,
+        project: VideoProjectId,
+        text: &str,
+    ) -> Result<Script, ScriptError> {
+        let video = self.own_project(project)?;
+        if self.scripts.script(video.id)?.is_some() {
+            return self.edit_script(project, text);
+        }
+        let text = ScriptText::new(text).map_err(ScriptError::Invalid)?;
+        self.may_write_script(project)?;
+        let script = Script::written(video.id, video.owner, text, SystemTime::now());
+        self.scripts.save_script(&script)?;
         Ok(script)
     }
 
@@ -1170,7 +1220,7 @@ impl Bardo {
     /// claims check.
     pub fn reject_script(&self, project: VideoProjectId) -> Result<Script, ScriptError> {
         let mut script = self.own_script(project)?;
-        script.reject(SystemTime::now())?;
+        script.reject()?;
         self.scripts.save_script(&script)?;
         settle_checks(&*self.ads, project, &script)?;
         settle_dossier_checks(&*self.dossiers, project, &script)?;
@@ -1370,7 +1420,7 @@ mod tests {
         let script = view.script.unwrap();
         assert_eq!(script.text().as_str(), "Era uma vez uma sonda.");
         assert_eq!(script.pending(), None);
-        let generation = script.source().generation();
+        let generation = script.generation().unwrap();
         let request = &h.text.requests()[0];
         assert_eq!(h.text.unstoppable(), 0, "the job hands over its stop");
         assert_eq!(
@@ -1597,7 +1647,7 @@ mod tests {
             request.prompt,
             "One line about The probe that never came home."
         );
-        let generation = script(&app, &project).source().generation().clone();
+        let generation = script(&app, &project).generation().unwrap().clone();
         assert_eq!(generation.template.id, version.id);
         assert_eq!(generation.template.number, 2);
     }
@@ -1609,7 +1659,7 @@ mod tests {
         let app = h.start_with_key();
         let project = project(&app);
         generate(&app, &project);
-        let source = script(&app, &project).source().clone();
+        let source = script(&app, &project).source().cloned();
 
         let edited = app
             .edit_script(project.id, "  Draft one, tightened by hand.\n")
@@ -1618,7 +1668,7 @@ mod tests {
         let stored = script(&app, &project);
         assert_eq!(stored.text(), edited.text());
         assert!(stored.is_edited());
-        assert_eq!(stored.source(), &source);
+        assert_eq!(stored.source(), source.as_ref());
 
         let error = app.edit_script(project.id, " ").unwrap_err();
         assert_eq!(error.field_error(), Some(ScriptFieldError::TextRequired));
@@ -1748,6 +1798,88 @@ mod tests {
         h.text.let_go();
         wait_done(&app, id);
         assert!(app.generate_script(project.id, BudgetConsent::Ask).is_ok());
+    }
+
+    fn stage(app: &Bardo, project: &VideoProject, stage: crate::Stage) -> crate::StageStatus {
+        let stages = crate::project_stages(
+            &app.script(project.id).unwrap(),
+            &app.narration(project.id).unwrap(),
+            &app.scenes(project.id).unwrap(),
+            &app.render_summary(project.id).unwrap(),
+            &app.export_summary(project.id).unwrap(),
+        );
+        stages.into_iter().find(|of| of.stage == stage).unwrap()
+    }
+
+    #[test]
+    fn a_script_of_your_own_needs_no_key_and_comes_from_no_generation() {
+        let h = Harness::new();
+        let app = h.start();
+        let project = project(&app);
+        assert!(app.script(project.id).unwrap().takes_own);
+        assert_eq!(
+            stage(&app, &project, crate::Stage::Narration).state,
+            crate::StageState::Locked
+        );
+        for (text, error) in [
+            (" \n", ScriptFieldError::TextRequired),
+            (
+                "é".repeat(ScriptText::MAX_CHARS + 1).as_str(),
+                ScriptFieldError::TextTooLong,
+            ),
+        ] {
+            let refused = app.save_script_text(project.id, text).unwrap_err();
+            assert_eq!(refused.field_error(), Some(error));
+        }
+        assert_eq!(app.script(project.id).unwrap().script, None);
+
+        app.save_script_text(project.id, " Mine. All of it.\n")
+            .unwrap();
+        let view = app.script(project.id).unwrap();
+        let mine = view.script.unwrap();
+        assert_eq!(mine.text().as_str(), "Mine. All of it.");
+        assert_eq!(mine.generation(), None);
+        assert_eq!(view.job, None, "nothing starts by itself");
+        assert!(view.noted_estimate.is_some(), "it can be rewritten");
+        assert_ne!(
+            stage(&app, &project, crate::Stage::Narration).state,
+            crate::StageState::Locked
+        );
+        assert!(app.jobs().is_empty());
+        assert_eq!(view.spent, Money::ZERO);
+        let costs = app.costs(app.current_month()).unwrap();
+        assert!(costs.providers.iter().all(|of| of.spent == Money::ZERO));
+
+        // Saved again, it is still the user's and not an edited one.
+        app.save_script_text(project.id, "Mine. Tightened.")
+            .unwrap();
+        let mine = script(&app, &project);
+        assert_eq!(mine.text().as_str(), "Mine. Tightened.");
+        assert!(!mine.is_edited() && mine.generation().is_none());
+    }
+
+    #[test]
+    fn one_generated_after_a_script_of_your_own_waits_beside_it() {
+        let h = Harness::new();
+        h.answer(&["Claude's one.", "Claude's two."]);
+        let app = h.start_with_key();
+        let project = project(&app);
+        app.save_script_text(project.id, "Mine.").unwrap();
+
+        assert_eq!(generate(&app, &project).state(), JobState::Done);
+        let waiting = script(&app, &project);
+        assert_eq!(waiting.text().as_str(), "Mine.");
+        assert_eq!(waiting.pending().unwrap().text().as_str(), "Claude's one.");
+        app.reject_script(project.id).unwrap();
+        let kept = script(&app, &project);
+        assert_eq!(kept.text().as_str(), "Mine.");
+        assert_eq!((kept.pending(), kept.generation()), (None, None));
+
+        assert_eq!(generate(&app, &project).state(), JobState::Done);
+        app.accept_script(project.id).unwrap();
+        let taken = script(&app, &project);
+        assert_eq!(taken.text().as_str(), "Claude's two.");
+        assert_eq!(taken.generation().unwrap().output, "Claude's two.");
     }
 
     #[test]

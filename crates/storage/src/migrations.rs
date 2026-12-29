@@ -183,6 +183,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0179_title_choice.sql"),
     include_str!("../migrations/0180_first_steps.sql"),
     include_str!("../migrations/0181_unsaved_text.sql"),
+    include_str!("../migrations/0182_script_of_your_own.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's
@@ -1703,6 +1704,70 @@ mod tests {
             })
             .unwrap();
         assert_eq!(uploads, 0);
+    }
+
+    #[test]
+    fn scripts_from_before_one_could_be_typed_keep_their_source_and_the_one_waiting() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        let before = MIGRATIONS
+            .iter()
+            .position(|sql| sql.contains("script_new"))
+            .unwrap();
+        for sql in &MIGRATIONS[..before] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", before as i64)
+            .unwrap();
+        conn.execute_batch(
+            "INSERT INTO user_profile (id, ui_language) VALUES ('p', 'en-US');
+             INSERT INTO project (id, profile_id, name, color, created_at)
+             VALUES ('space', 'p', 'Space', 'gold', 1);
+             INSERT INTO channel (id, profile_id, owner_project_id, name, niche,
+                 aesthetic_notes, language, country)
+             VALUES ('c', 'p', 'space', 'Space', '', '', 'en', 'US');
+             INSERT INTO video_project (id, profile_id, channel_id, niche, title, created_at)
+             VALUES ('v', 'p', 'c', 'space', 'One', 1), ('w', 'p', 'c', 'space', 'Two', 2);
+             INSERT INTO template_version (id, profile_id, kind, number, instructions, prompt,
+                 created_at)
+             VALUES ('t', 'p', 'script', 1, '', '', 1);
+             INSERT INTO generation (id, profile_id, project_id, provider, model,
+                 template_version_id, instructions, prompt, output, input_tokens, output_tokens,
+                 generated_at)
+             VALUES ('g1', 'p', 'v', 'claude', 'm', 't', '', '', 'One.', 1, 1, 1),
+                    ('g2', 'p', 'v', 'claude', 'm', 't', '', '', 'Two.', 1, 1, 2),
+                    ('g3', 'p', 'w', 'claude', 'm', 't', '', '', 'Three.', 1, 1, 3);
+             INSERT INTO script VALUES ('v', 'p', 'One, edited.', 'g1', 'g2', 5),
+                                       ('w', 'p', 'Three.', 'g3', NULL, 6);",
+        )
+        .unwrap();
+        conn.pragma_update(None, "foreign_keys", true).unwrap();
+
+        run(&mut conn).unwrap();
+
+        let rows: Vec<String> = conn
+            .prepare(
+                "SELECT project_id || ' ' || profile_id || ' ' || text || ' ' ||
+                        source_generation_id || ' ' || ifnull(pending_generation_id, '-') ||
+                        ' ' || updated_at
+                 FROM script ORDER BY project_id",
+            )
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(rows, ["v p One, edited. g1 g2 5", "w p Three. g3 - 6"]);
+
+        // One with no source is taken now, and a script still goes with its
+        // video.
+        conn.execute("UPDATE script SET source_generation_id = NULL", [])
+            .unwrap();
+        conn.execute("DELETE FROM video_project WHERE id = 'v'", [])
+            .unwrap();
+        let left: i64 = conn
+            .query_row("SELECT count(*) FROM script", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(left, 1);
     }
 
     #[test]
