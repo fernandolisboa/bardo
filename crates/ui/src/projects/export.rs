@@ -1746,11 +1746,24 @@ impl ProjectsScreen {
         body.push(
             kit::anchor_in(
                 TourAnchor::Control(Control::PublishMetadata),
-                v_flex().gap_4().children(metadata),
+                v_flex().w_full().gap_4().children(metadata),
                 scroll,
             )
             .into_any_element(),
         );
+        // The post's texts beside the file they go with.
+        let video = target.render.as_ref().and_then(|render| {
+            let outdated = (!target.render_current).then(|| {
+                let says = tr(self.bardo.read(cx), Text::RenderLastOutdated);
+                kit::chip(Tone::Warning, says, cx).into_any_element()
+            });
+            self.stage_video(render.preset.aspect, outdated, cx)
+        });
+        let mut body = vec![super::stage_video::beside(
+            video,
+            super::stage_video::TYPED,
+            body,
+        )];
         body.extend(self.render_post_review(network, cx));
 
         // A long video's YouTube post: its chapters and thumbnail.

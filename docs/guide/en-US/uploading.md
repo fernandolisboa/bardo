@@ -23,6 +23,11 @@ A long video whose YouTube post goes without a [thumbnail](#thumbnail), none sav
 
 A network needs its file from the [Render](render.md) stage first; until then its row says **Not rendered**.
 
+<a id="video"></a>
+## The file that goes out
+
+The post's texts stand with the rendered file they go with ([show me](bardo:show/videos/publish#publish-video)). Press play to watch and hear exactly what will be posted, in the network's shape, before you confirm anything. **Out of date** beside its title means the edit changed after it was rendered: what plays is still the file that would be posted. **Open the edit** opens the editor at the same moment. If the file was moved or deleted, it says so in the player's place: render the network again.
+
 <a id="metadata"></a>
 ## Metadata and its limits
 

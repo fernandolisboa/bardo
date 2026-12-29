@@ -17,6 +17,7 @@ use crate::readings::tests::Listener;
 use crate::render::tests::{account, checked, render_all};
 use crate::scenes::tests::{Harness, done};
 use crate::source_videos::tests::{Videos, add, project, secs};
+use crate::stage_videos::tests::{own_plan, plays_what_was_rendered};
 use crate::testing::arriving;
 use crate::{ExportTarget, NextStep, Removable, Stage, StageState, StepKind};
 
@@ -556,6 +557,8 @@ fn every_place_of_the_credit_is_the_users_to_switch() {
     s.places(video, |places| places.on_screen = OnScreenCredit::Off);
     render_all(&s.app, video);
     s.write_posts(video);
+    plays_what_was_rendered(&s.app, video, |network| s.rendered(network));
+    assert!(!ends_on_a_card(&own_plan(&s.app, video)));
     assert!(over(&s.rendered(Network::YouTube)).is_empty());
     assert!(!ends_on_a_card(&s.rendered(Network::YouTube)));
     assert!(ends_on_a_card(&s.rendered(Network::TikTok)));
@@ -574,6 +577,9 @@ fn every_place_of_the_credit_is_the_users_to_switch() {
     let card = checked(&s.app, video).targets[0].card.unwrap();
     assert_eq!(over(&plan)[0].1 + card.length, plan.duration());
     assert!(ends_on_a_card(&plan));
+    // Its own stage plays it so (#905).
+    plays_what_was_rendered(&s.app, video, |network| s.rendered(network));
+    assert_eq!(own_plan(&s.app, video).credits, plan.credits);
     assert!(s.post(video, Network::YouTube).contains(CREDIT));
 
     // Nowhere: nothing asks for it and nothing is refused.
