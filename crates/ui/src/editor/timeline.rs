@@ -1403,7 +1403,18 @@ impl EditorScreen {
         let thumbnail = self
             .thumbnail(clip.thumbnail.as_ref())
             .filter(|_| width > 96. && clip.media != ClipMedia::Missing)
-            .map(|picture| picture.h_full().w(px(96.)).flex_none().opacity(0.85));
+            .map(|picture| match clip.thumbnail {
+                // The frame of a clip is shown whole, so its slot takes its
+                // width: that follows only a height in pixels, the lane's
+                // less its line, the clip's insets and its borders.
+                Some((_, Some(_))) => {
+                    let border = if selected { 2. } else { 1. };
+                    let height = self.timeline.height(Track::Video) - 1. - 2. * (4. + border);
+                    picture.h(px(height)).max_w(px(96.))
+                }
+                _ => picture.h_full().w(px(96.)),
+            })
+            .map(|picture| picture.flex_none().opacity(0.85));
         let name = clip_name(bardo, clip);
         let off_sync = clip
             .performance

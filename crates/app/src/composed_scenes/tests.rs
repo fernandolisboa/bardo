@@ -708,6 +708,12 @@ fn a_composed_scene_is_listed_with_the_last_frame_of_its_clip() {
         (None, Some(crate::SceneWaits::Composing)),
         "the editor says what it waits for"
     );
+    let bin = app.editor_view(project.id).unwrap().scenes;
+    assert!(
+        bin[0].design.is_some(),
+        "said by its design, not its prompt"
+    );
+    assert_eq!(bin[1].design, None);
 
     add_clip(&app, &project, 0, "made".into());
     let made = listed(&app).expect("its clip was made");

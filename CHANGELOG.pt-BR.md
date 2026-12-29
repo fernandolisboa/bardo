@@ -939,7 +939,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   vez do ícone de imagem que falta. O mesmo vale para um vídeo cuja primeira
   cena é composta, na Visão geral e em Vídeos. No editor e nessas listas de
   vídeos, cenas livres e filmagens encontradas também passam a mostrar um
-  quadro do clipe delas.
+  quadro do clipe delas. A lista de cenas do editor diz o design de uma
+  cena composta em vez do prompt de imagem que ela tinha antes.
 - **Cenas e Clipes não se redesenham mais sem parar** (#967) enquanto o plano
   tem uma cena livre com clipe, o que mantinha o processador ocupado.
 

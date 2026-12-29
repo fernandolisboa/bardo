@@ -1781,9 +1781,12 @@ impl ProjectsScreen {
                 tile.selected = selected == Some(index);
                 let fit = picture_fit(scene);
                 tile.picture = self.standing_picture(scene, cx).map(|path| {
-                    // The picture takes its slot's corners.
+                    // The picture takes its slot's corners, unless it was
+                    // composed in the other shape and leaves them empty.
+                    let fills = (scene.composed_clip().filter(|_| scene.is_composed_scene()))
+                        .is_none_or(|clip| (clip.aspect == AspectRatio::Vertical) == upright);
                     framed(path, fit, upright)
-                        .rounded(corner)
+                        .when(fills, |picture| picture.rounded(corner))
                         .into_any_element()
                 });
                 // The floating chat sits beside the picked scene's picture.

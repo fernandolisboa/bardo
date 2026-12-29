@@ -51,18 +51,19 @@ use std::time::{Duration, Instant, SystemTime};
 
 use bardo_domain::{
     AspectRatio, AudioLane, CROP_STEPS, CaptionHighlight, CaptionLanguage, CaptionSources,
-    CaptionSpan, CaptionStyle, CommentaryExcerptId, ContentLanguage, CropPosition, CutBasis,
-    DepthFit, DuckEnvelope, Ducking, Edge, Edit, EditError, ExcerptMix, ExcerptSound, FPS, Finish,
-    FramedPicture, Framing, Generation, Graphics, HighlightPiece, HighlightVideo, History, ItemRef,
-    Job, JobKind, JobState, LaneMix, MediaAsset, MediaAssetId, MediaKind, Motion, MotionDefault,
-    MotionKind, MotionPattern, MotionStrength, MotionView, NarratedPart, Narration,
-    NarrationRepository, Pane, PaneView, PartPlace, PerformedClip, PerformedPlace, PerformedSync,
-    Picture, PictureSize, PieceFaces, PlayedTransition, ProjectFiles, Region, RepositoryError,
-    SMALLEST_WINDOW, Scene, ScenePlanRepository, Shift, ShotWindow, SourceRange, ThemeRepository,
-    Timeline, TimelineRepository, Touches, Track, Transition, TranslationShown, TwoKind,
-    TwoWindows, VideoFormat, VideoItem, VideoProject, VideoProjectId, VideoSource, WINDOW_STEPS,
-    WindowPoint, WindowWay, frame_at, frame_time, min_length, nearest_frame, position_on, snap,
-    source_on_end_card, window_centred, window_region, window_share,
+    CaptionSpan, CaptionStyle, CommentaryExcerptId, Composition, ContentLanguage, CropPosition,
+    CutBasis, DepthFit, Design, DuckEnvelope, Ducking, Edge, Edit, EditError, ExcerptMix,
+    ExcerptSound, FPS, Finish, FramedPicture, Framing, Generation, Graphics, HighlightPiece,
+    HighlightVideo, History, ItemRef, Job, JobKind, JobState, LaneMix, MediaAsset, MediaAssetId,
+    MediaKind, Motion, MotionDefault, MotionKind, MotionPattern, MotionStrength, MotionView,
+    NarratedPart, Narration, NarrationRepository, Pane, PaneView, PartPlace, PerformedClip,
+    PerformedPlace, PerformedSync, Picture, PictureSize, PieceFaces, PlayedTransition,
+    ProjectFiles, Region, RepositoryError, SMALLEST_WINDOW, Scene, ScenePlanRepository, Shift,
+    ShotWindow, SourceRange, StoredComposition, ThemeRepository, Timeline, TimelineRepository,
+    Touches, Track, Transition, TranslationShown, TwoKind, TwoWindows, VideoFormat, VideoItem,
+    VideoProject, VideoProjectId, VideoSource, WINDOW_STEPS, WindowPoint, WindowWay, frame_at,
+    frame_time, min_length, nearest_frame, position_on, snap, source_on_end_card, window_centred,
+    window_region, window_share,
 };
 use bardo_media::ffmpeg::{
     self, AudioClip, AudioTrack, CaptionLine, CaptionTrack, ClipSource, CreditPlace, CreditText,
@@ -348,6 +349,9 @@ pub struct BinScene {
     pub source: VideoSource,
     /// The prompt of its picture, or what a custom scene must show.
     pub prompt: String,
+    /// The design of a composed scene, said in place of the prompt it kept
+    /// from before.
+    pub design: Option<Design>,
     pub thumbnail: Option<Pictured>,
     /// What it still waits for, with nothing to show on the cut.
     pub waits: Option<SceneWaits>,
@@ -3019,6 +3023,10 @@ impl Bardo {
                             .filter(|_| scene.is_custom_scene())
                             .map_or(scene.prompt().as_str(), |custom| custom.subject())
                             .to_owned(),
+                        design: (scene.composition())
+                            .filter(|_| scene.is_composed_scene())
+                            .and_then(StoredComposition::composition)
+                            .map(Composition::design),
                         thumbnail: thumbnail(scene),
                         waits: SceneWaits::of(scene, &shown[index]),
                     })

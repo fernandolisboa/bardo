@@ -164,7 +164,7 @@ built = true
 
 [[check]]
 id = "Q967.01"
-text = "A composed scene that is **Ready** shows its last frame, whole and with every element in place, in the table, the gallery and the reading view of **Scenes** and **Clips**, in the editor's scene list and on its timeline, in the three interface styles and at 640 x 600. In a 9:16 video no text of it is cut at the sides."
+text = "A composed scene that is **Ready** shows its last frame, whole and with every element in place, in the table, the gallery and the reading view of **Scenes** and **Clips**, in the editor's scene list and on its timeline, in the three interface styles and at 640 x 600. On the timeline the frame starts where its clip starts and the name follows it. The editor's scene list describes the scene by its design. In a 9:16 video no text of it is cut at the sides."
 place = "Scenes, Clips, Edit"
 route = "journey"
 ticket = 533

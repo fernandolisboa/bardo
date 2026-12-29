@@ -100,7 +100,7 @@ mod script_page;
 mod script_page_tests;
 mod script_review;
 
-pub(crate) use composed_scenes::render_image;
+pub(crate) use composed_scenes::{design_line, render_image};
 pub(crate) use found_scenes::synthetic_reasons;
 pub(crate) use highlight::on_screen_name;
 pub(crate) use post_review::open_notes;

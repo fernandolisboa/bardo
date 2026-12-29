@@ -61,6 +61,7 @@ use crate::icons::Lucide;
 use crate::kit::{self, Scrolls as _};
 use crate::miniatures::MiniatureLoader;
 use crate::narrated::place_name;
+use crate::projects::design_line;
 use crate::shell::tr;
 use crate::tour::Anchored as _;
 
@@ -1304,8 +1305,14 @@ impl EditorScreen {
                             .w(px(64.))
                             .h(px(36.))
                             .rounded(px(3.))
+                            // Behind a frame of another shape.
+                            .bg(color(APP))
                             .into_any_element(),
                         None => no_picture(bardo, scene.waits).into_any_element(),
+                    };
+                    let shows = match scene.design {
+                        Some(design) => design_line(bardo, design),
+                        None => SharedString::from(scene.prompt.clone()),
                     };
                     h_flex()
                         .id(("bin-scene", index))
@@ -1346,7 +1353,7 @@ impl EditorScreen {
                                         .text_color(color(TEXT_3))
                                         .line_clamp(2)
                                         .text_ellipsis()
-                                        .child(SharedString::from(scene.prompt.clone())),
+                                        .child(shows),
                                 ),
                         )
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
