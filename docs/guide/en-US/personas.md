@@ -13,7 +13,7 @@ A persona is a narrator: a voice from your ElevenLabs account or one of Google's
 <a id="library"></a>
 ## Your narrators
 
-On a project's **Narrators** entry, the list holds the project's own personas and the global ones its channels and videos use, tagged **Global**; the **Narrators** tab of the Global library holds the global ones. Bardo comes with four global personas, two in English and two in Portuguese. **New narrator** adds one where you are: to the project on its entry, to the global library on its tab. Picking one opens it for editing. A channel or video of a project can use the project's personas and the global ones.
+On a project's **Narrators** entry, the list holds the project's own personas and the global ones its channels and videos use, tagged **Global**; the **Narrators** tab of the Global library holds the global ones. Bardo comes with four global personas, two in English and two in Portuguese. **New narrator** adds one where you are: to the project on its entry, to the global library on its tab. Picking one opens it for editing, under its name, with its [look](#look) when it has one and where it is used. A channel or video of a project can use the project's personas and the global ones.
 
 With no project open, a project's **Narrators** entry creates in the global library: **New narrator** opens an empty form, a notice at its top says where it goes and that a project opened in the [project switcher](bardo:show/app#open-project) takes it instead, and the form's button reads **Create in the global library**. It saves the persona as a global one and opens it on the Global library's **Narrators** tab.
 

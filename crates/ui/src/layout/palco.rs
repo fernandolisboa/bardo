@@ -122,6 +122,11 @@ pub(super) fn page_form_columns(cx: &App) -> usize {
     bardo_app::form_columns(fit(cx).place(super::place_split(cx)))
 }
 
+/// The room of a record in one column beside a list of cards.
+pub(super) fn record_beside_cards(cx: &App) -> Option<f32> {
+    fit(cx).record_beside_cards()
+}
+
 /// What an item that fills the width beside its list has, in px at 100%.
 pub(super) fn filled_record(cx: &App) -> f32 {
     fit(cx).filled_record()

@@ -91,9 +91,11 @@ pub use families::{
 };
 pub use fitting::{first_fitting, whole_or_none};
 pub use flow::{Flow, SEPARATOR, dotted, flow};
+#[cfg(test)]
+pub use forms::HEAD_PICTURE;
 pub use forms::{
     Save, field_error, field_note, form, form_field, form_group, form_groups, form_heading,
-    guide_note, holds_focus, record_bar, save_bar,
+    guide_note, head_picture, holds_focus, record_bar, save_bar,
 };
 use gpui_kit::component::IndexPath;
 use gpui_kit::component::StyledExt as _;
@@ -1413,6 +1415,8 @@ pub(crate) mod tests {
         static SHEET: RefCell<BTreeMap<String, f32>> = const { RefCell::new(BTreeMap::new()) };
         /// The rank each button was last built with, by its id.
         static RANKS: RefCell<BTreeMap<String, Rank>> = const { RefCell::new(BTreeMap::new()) };
+        /// The titles over the forms built, in order.
+        static TITLES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
         /// What each tooltip shown so far said, in order.
         static TIPS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
         /// What [`name_by_key`] last said.
@@ -1446,6 +1450,16 @@ pub(crate) mod tests {
     /// The tooltips that came on screen since it was last asked.
     pub(crate) fn told() -> Vec<String> {
         TIPS.take()
+    }
+
+    /// Notes the title over a form as it is built.
+    pub(super) fn note_title(title: &SharedString) {
+        TITLES.with_borrow_mut(|titles| titles.push(title.to_string()));
+    }
+
+    /// The titles over the forms built since the last call.
+    pub(crate) fn take_titles() -> Vec<String> {
+        TITLES.with_borrow_mut(std::mem::take)
     }
 
     /// Notes a form's group as it is built.

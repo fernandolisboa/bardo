@@ -3,11 +3,14 @@
 //! of fields under their names, two columns when the width allows and one
 //! below. A field shows what is wrong with it, else its hint.
 
+use std::sync::Arc;
+
 use bardo_app::{BarSaid, REM, SaveBar, Side, form_rows};
 use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, Focusable, ScrollHandle, SharedString, Stateful, Window, div,
+    AnyElement, App, ClickEvent, Div, Focusable, Image, ObjectFit, ScrollHandle, SharedString,
+    Stateful, Window, div, img,
 };
 
 use super::families::RING_OUT;
@@ -55,17 +58,56 @@ pub fn form_groups(
         .collect()
 }
 
+/// The side of the picture at the head of a record: a face is known at it
+/// (#971).
+pub const HEAD_PICTURE: f32 = 160.;
+
+/// The least the name has beside the picture; with less, the picture goes
+/// under it.
+const BESIDE_PICTURE: f32 = 200.;
+
+/// The picture at the head of a record, in a square. One taller than wide
+/// (`width`, `height`) shows from its top, where the face is; any other shows
+/// whole.
+pub fn head_picture(picture: Arc<Image>, (width, height): (u32, u32), cx: &App) -> AnyElement {
+    let t = &look(cx).tokens;
+    let shown = img(picture).w_full();
+    let tall = height > width && width > 0;
+    div()
+        .debug_selector(|| "form-picture".into())
+        .flex_none()
+        .size(super::fixed(HEAD_PICTURE))
+        .rounded_md()
+        .overflow_hidden()
+        .border_1()
+        .border_color(t.border)
+        .bg(t.raised)
+        .child(if tall {
+            shown
+                .h(super::fixed(HEAD_PICTURE * height as f32 / width as f32))
+                .object_fit(ObjectFit::Cover)
+        } else {
+            shown.h_full().object_fit(ObjectFit::Contain)
+        })
+        .into_any_element()
+}
+
 /// The item's heading: its name in the heading's role, its marks, and
-/// the *more* menu at the line's end; quiet lines under it.
+/// the *more* menu at the line's end; quiet lines under it. Its picture, when
+/// it has one, stands before them, or under them in a narrow column: the
+/// name and the menu stay where they are.
 pub fn form_heading(heading: FormHeading, scroll: Option<&ScrollHandle>, cx: &App) -> Div {
     let t = &look(cx).tokens;
     let FormHeading {
         title,
+        picture,
         marks,
         notes,
         more,
         more_anchor,
     } = heading;
+    #[cfg(test)]
+    super::tests::note_title(&title);
     // A menu with nothing in it (a new item no import can reach) is not
     // drawn.
     let more = more.filter(|more| !more.items.is_empty()).map(|more| {
@@ -75,7 +117,7 @@ pub fn form_heading(heading: FormHeading, scroll: Option<&ScrollHandle>, cx: &Ap
             None => menu,
         }
     });
-    v_flex()
+    let said = v_flex()
         .w_full()
         .min_w_0()
         .gap_1()
@@ -123,7 +165,22 @@ pub fn form_heading(heading: FormHeading, scroll: Option<&ScrollHandle>, cx: &Ap
                         .text_color(t.text2)
                         .child(note)
                 }),
-        )
+        );
+    let Some(picture) = picture else {
+        return said;
+    };
+    // Reversed, the second line of a wrapped row stands over the first, and
+    // the end of a line is its top.
+    div()
+        .w_full()
+        .min_w_0()
+        .flex()
+        .flex_wrap_reverse()
+        .items_end()
+        .gap_x_4()
+        .gap_y_3()
+        .child(picture)
+        .child(said.flex_1().flex_basis(scaled(BESIDE_PICTURE)))
 }
 
 /// A group: its name as a small caption with what stands beside it, the

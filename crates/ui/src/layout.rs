@@ -749,6 +749,17 @@ pub fn is_large(cx: &App) -> bool {
     room.columns_class(room.nav) == WindowClass::Large
 }
 
+/// The room, in px at 100%, of a record in one column beside a list of
+/// cards ([`crate::parts::ListRoom::Cards`]) in the style on screen; `None`
+/// where the record has two columns.
+pub fn record_beside_cards(cx: &App) -> Option<f32> {
+    match current(cx) {
+        UiStyle::Bancada => bancada::record_beside_cards(cx),
+        UiStyle::Palco => palco::record_beside_cards(cx),
+        UiStyle::Caderno => caderno::record_beside_cards(cx),
+    }
+}
+
 /// How many cards of `least` px at 100% share a row of an open item that
 /// fills the width beside its list ([`crate::parts::Inspector::wide`]);
 /// `None` where it keeps to the measure.
