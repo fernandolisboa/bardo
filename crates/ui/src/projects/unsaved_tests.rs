@@ -323,6 +323,262 @@ fn another_place_or_project_leaves_them_too(cx: &mut TestAppContext) {
     e.holds_edits("unarchived");
 }
 
+/// Discarding is one click on what may be days of edits (#955).
+#[gpui_kit::test]
+fn undo_brings_discarded_edits_back(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Edited::new(folder.path(), cx);
+    let (other, _) = e.other();
+    let discarded = |e: &mut Edited<'_>, says: &str| {
+        assert_eq!(e.page(), e.stored(), "{says}");
+        assert!(!shows("save-script", e.cx), "{says}");
+        assert_eq!(e.kept(), None, "{says}");
+    };
+    e.click("revert-script");
+    discarded(&mut e, "just typed");
+    // With the keyboard, and nothing pressed in the text first.
+    e.cx.simulate_keystrokes("ctrl-z");
+    e.cx.run_until_parked();
+    e.holds_edits("undone");
+    e.screen
+        .update_in(e.cx, |screen, _, cx| screen.keep_unsaved(cx));
+    assert_eq!(e.kept().map(|kept| kept.text), Some(e.typed()));
+    e.cx.simulate_keystrokes("ctrl-y");
+    e.cx.run_until_parked();
+    assert_eq!(e.page(), e.stored());
+    e.cx.simulate_keystrokes("ctrl-z");
+    e.cx.run_until_parked();
+
+    // Edits of another day, with no history of their own.
+    e.open(other);
+    e.open(e.video);
+    e.holds_edits("opened again");
+    e.click("revert-script");
+    discarded(&mut e, "opened again");
+    e.cx.simulate_keystrokes("ctrl-z");
+    e.cx.run_until_parked();
+    e.holds_edits("opened again, undone");
+
+    // On a script replaced since, they come back saying so.
+    const NEW: &str = "The storm came first. Nobody had a radio.";
+    e.offer(NEW);
+    e.review(true);
+    assert!(shows("edits-on-earlier", e.cx));
+    e.click("revert-script");
+    assert_eq!(e.page(), NEW);
+    assert!(!shows("edits-on-earlier", e.cx));
+    e.cx.simulate_keystrokes("ctrl-z");
+    e.cx.run_until_parked();
+    e.holds_edits("on an earlier script");
+    assert!(shows("edits-on-earlier", e.cx));
+
+    // Redone at once, what is typed next is on the script as saved.
+    e.cx.simulate_keystrokes("ctrl-y");
+    e.type_at_start("X");
+    assert_eq!(e.page(), format!("X{NEW}"));
+    assert!(!shows("edits-on-earlier", e.cx));
+
+    // A new version accepted after them leaves them within reach.
+    e.click("revert-script");
+    e.offer("A third one. It is short.");
+    e.review(true);
+    assert_eq!(e.page(), e.stored());
+    e.type_at_start("");
+    e.cx.simulate_keystrokes("ctrl-z ctrl-z");
+    e.cx.run_until_parked();
+    assert_eq!(e.page(), format!("X{NEW}"));
+    assert!(shows("edits-on-earlier", e.cx));
+
+    // Nothing of them crosses to another video, nor comes back in theirs
+    // once it was left.
+    e.click("revert-script");
+    e.open(other);
+    let page = e.page();
+    e.type_at_start("");
+    e.cx.simulate_keystrokes("ctrl-z");
+    assert_eq!(e.page(), page);
+    e.open(e.video);
+    e.type_at_start("");
+    e.cx.simulate_keystrokes("ctrl-z");
+    assert_eq!(e.page(), e.stored());
+}
+
+/// With a note, the script is written again from the one saved: once it
+/// has edits, the question about the cost of that goes (#955).
+#[gpui_kit::test]
+fn the_cost_question_of_a_note_goes_once_the_script_is_edited(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Edited::new(folder.path(), cx);
+    e.click("revert-script");
+    let ask = |e: &mut Edited<'_>, note: &'static str| {
+        e.screen.update_in(e.cx, |screen, window, cx| {
+            screen
+                .script_note
+                .update(cx, |input, cx| input.set_value(note, window, cx));
+            screen.script_ask = Some(screen.view.as_ref().unwrap().estimate.clone());
+            cx.notify();
+        });
+        e.cx.run_until_parked();
+        assert!(asked(e), "{note}");
+    };
+    fn asked(e: &mut Edited<'_>) -> bool {
+        shows("script-ask", e.cx)
+    }
+    ask(&mut e, "Shorter.");
+    e.type_at_start("Oh. ");
+    assert!(!asked(&mut e));
+    // Settled, it does not come back with the price of another script.
+    e.click("revert-script");
+    assert!(!asked(&mut e));
+    // Nor is there one left once a new version took the script's place.
+    ask(&mut e, "Shorter.");
+    e.offer("The storm came first. Nobody had a radio.");
+    e.review(true);
+    assert!(!asked(&mut e));
+    // Without a note the edits do not matter, and the question stays.
+    ask(&mut e, "");
+    e.type_at_start("Oh. ");
+    assert!(asked(&mut e));
+}
+
+/// In a narrow window the button is under the checks, and its question over
+/// the script: it comes into sight (#955).
+#[gpui_kit::test]
+fn the_cost_question_comes_into_sight(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Edited::new(folder.path(), cx);
+    e.click("revert-script");
+    for style in STYLES {
+        e.cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        e.cx.simulate_resize(size(kit::fixed(640.), kit::fixed(780.)));
+        e.screen.update(e.cx, |screen, cx| {
+            screen.script_ask = None;
+            let end = screen.page_scroll.max_offset().y;
+            screen
+                .page_scroll
+                .set_offset(gpui_kit::point(gpui_kit::px(0.), -end));
+            assert!(f32::from(end) > 300., "{style:?}: {end:?}");
+            let estimate = screen.view.as_ref().unwrap().estimate.clone();
+            screen.ask_script_cost(estimate);
+            cx.notify();
+        });
+        e.cx.run_until_parked();
+        e.screen.update(e.cx, |_, cx| cx.notify());
+        e.cx.run_until_parked();
+        let ask = e.cx.debug_bounds("script-ask").unwrap();
+        let view = e
+            .screen
+            .read_with(e.cx, |screen, _| screen.page_scroll.bounds());
+        assert!(
+            ask.top() >= view.top() && ask.bottom() <= view.bottom(),
+            "{style:?}: {ask:?} in {view:?}"
+        );
+    }
+}
+
+/// A new version over the script pushes part of it below the window's edge:
+/// the page follows the caret there (#955).
+#[gpui_kit::test]
+fn the_page_follows_the_caret_under_a_new_version(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Edited::new(folder.path(), cx);
+    e.offer(&"The storm came first. Nobody had a radio. ".repeat(40));
+    // Longer than its sheet.
+    e.type_at_start(&"The storm came first. ".repeat(30));
+    let place = |e: &mut Edited<'_>, end: bool| {
+        e.screen.update_in(e.cx, |screen, window, cx| {
+            screen
+                .page_scroll
+                .set_offset(gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(0.)));
+            screen.editor.update(cx, |sheet, cx| {
+                sheet.focus(window, cx);
+                let at = if end { sheet.value().len() } else { 0 };
+                sheet.set_selected_range(at..at, cx);
+            });
+        });
+        e.cx.run_until_parked();
+    };
+    let caret = |e: &mut Edited<'_>| {
+        // The text scrolls in its sheet, then the page, each a frame later.
+        for _ in 0..3 {
+            e.screen.update(e.cx, |_, cx| cx.notify());
+            e.cx.run_until_parked();
+        }
+        e.screen.read_with(e.cx, |screen, cx| {
+            let sheet = screen.editor.read(cx);
+            let line = sheet.range_to_bounds(&(sheet.cursor()..sheet.cursor()));
+            // One with no place in the text as drawn is out of sight.
+            let (line, view) = (line.unwrap_or_default(), screen.page_scroll.bounds());
+            let offset = screen.page_scroll.offset().y;
+            (
+                line.top() >= view.top() && line.bottom() <= view.bottom(),
+                offset,
+            )
+        })
+    };
+    for style in STYLES {
+        e.cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        for (width, height) in [(1260., 780.), (640., 780.)] {
+            let at = format!("{style:?} at {width}");
+            e.cx.simulate_resize(size(kit::fixed(width), kit::fixed(height)));
+            place(&mut e, false);
+            place(&mut e, true);
+            for letter in ["M", "a", "i", "s"] {
+                e.cx.simulate_input(letter);
+                assert!(caret(&mut e).0, "{at}");
+            }
+            // Scrolled away by hand, the next letter comes back to it.
+            e.screen.update(e.cx, |screen, cx| {
+                screen
+                    .page_scroll
+                    .set_offset(gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(0.)));
+                cx.notify();
+            });
+            e.cx.run_until_parked();
+            assert!(!caret(&mut e).0, "{at}: the new version is over it");
+            e.cx.simulate_input(".");
+            let (seen, offset) = caret(&mut e);
+            assert!(seen, "{at}");
+            // In sight, the page stays where it is.
+            e.cx.simulate_keystrokes("left");
+            assert_eq!(caret(&mut e), (true, offset), "{at}");
+            // Scrolled away in its sheet too: the first letter, a line
+            // taken out and an undo each come back to it.
+            for keys in ["x", "backspace", "enter", "ctrl-z"] {
+                e.screen.update(e.cx, |screen, cx| {
+                    let zero = gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(0.));
+                    screen.page_scroll.set_offset(zero);
+                    screen
+                        .editor
+                        .update(cx, |sheet, cx| sheet.set_scroll_offset(zero, cx));
+                    cx.notify();
+                });
+                e.cx.run_until_parked();
+                match keys {
+                    "x" => e.cx.simulate_input(keys),
+                    _ => e.cx.simulate_keystrokes(keys),
+                }
+                assert!(caret(&mut e).0, "{at}: {keys}");
+            }
+            // Nor does it move for all of it selected, or for a save.
+            let top = |e: &mut Edited<'_>| {
+                e.screen.update(e.cx, |screen, cx| {
+                    screen
+                        .page_scroll
+                        .set_offset(gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(0.)));
+                    cx.notify();
+                });
+                e.cx.run_until_parked();
+            };
+            top(&mut e);
+            e.cx.simulate_keystrokes("ctrl-a");
+            assert_eq!(caret(&mut e).1, gpui_kit::px(0.), "{at}");
+            e.click("save-script");
+            assert_eq!(caret(&mut e).1, gpui_kit::px(0.), "{at}");
+        }
+    }
+}
+
 #[gpui_kit::test]
 fn a_script_that_changes_under_them_says_so(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
