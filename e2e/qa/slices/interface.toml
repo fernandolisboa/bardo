@@ -1395,7 +1395,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q962.03"
-text = "Change the captions' style after a render: the rows on Publish say **Out of date**, and **Export** asks first, with how many of the chosen files are. **Go back** exports nothing; **Export as they are** writes the folders. While a file is rendered again, its row says neither **File gone** nor **Out of date**."
+text = "Change the captions' style after a render: the rows on Publish say **Out of date**, and **Export** asks first, with how many of the chosen files are. **Go back** exports nothing; **Export as they are** writes the folders. While a file is rendered again, its row says **Rendering**, with no box, whatever the file was before."
 place = "Publish"
 route = "journey"
 ticket = 535

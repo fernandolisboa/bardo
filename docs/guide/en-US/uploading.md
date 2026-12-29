@@ -21,7 +21,7 @@ The post starts with what people see first: its thumbnail (a scene of the video 
 
 A long video whose YouTube post goes without a [thumbnail](#thumbnail), none saved or changed since it was, or without [chapters](#chapters) in its description, says so on the line under the stages and in the upload review, each with a button that goes to its card. Nothing waits for them, and the notice goes once the video is posted.
 
-A network needs its file from the [Render](render.md) stage first; until then its row says **Not rendered**. **Ready** means that the file is there, shows the video as it is now, and its post can go. **Out of date** means that the edit or the preset changed after the file was rendered: it can still be [exported](exporting.md#export) as it is, and an upload waits for a new render. **File gone** means that the file was moved or deleted: the network can be neither exported nor uploaded until you render it again, and **Open Render**, on the line under the stages and beside the network's file, takes you there.
+A network needs its file from the [Render](render.md) stage first; until then its row says **Not rendered**. **Ready** means that the file is there, shows the video as it is now, and its post can go. **Out of date** means that the edit or the preset changed after the file was rendered: it can still be [exported](exporting.md#export) as it is, and an upload waits for a new render. **File gone** means that the file was moved or deleted: the network can be neither exported nor uploaded until you render it again, and **Open Render**, on the line under the stages and beside the network's file, takes you there. While a render has the file to write, the row says **Rendering**.
 
 <a id="video"></a>
 ## The file that goes out

@@ -21,7 +21,7 @@ O post começa pelo que as pessoas veem primeiro: a miniatura (uma cena do víde
 
 Um vídeo longo cujo post do YouTube vai sem [miniatura](#thumbnail), por não ter uma salva ou porque ela mudou depois, ou sem [capítulos](#chapters) na descrição, avisa isso na linha sob as etapas e na revisão do envio, cada aviso com um botão que leva ao cartão. Nada espera por eles, e o aviso some depois que o vídeo é publicado.
 
-Uma rede precisa antes do arquivo da etapa [Render](render.md); até lá, a linha dela diz **Sem render**. **Pronta** quer dizer que o arquivo está lá, mostra o vídeo como está agora, e o post pode sair. **Desatualizada** quer dizer que a edição ou o preset mudou depois do render: o arquivo ainda pode ser [exportado](exporting.md#export) como está, e um envio espera um render novo. **Arquivo sumiu** quer dizer que o arquivo foi movido ou apagado: a rede não pode ser exportada nem enviada até você renderizar de novo, e **Abrir Renderização**, na linha sob as etapas e junto do arquivo da rede, leva você até lá.
+Uma rede precisa antes do arquivo da etapa [Render](render.md); até lá, a linha dela diz **Sem render**. **Pronta** quer dizer que o arquivo está lá, mostra o vídeo como está agora, e o post pode sair. **Desatualizada** quer dizer que a edição ou o preset mudou depois do render: o arquivo ainda pode ser [exportado](exporting.md#export) como está, e um envio espera um render novo. **Arquivo sumiu** quer dizer que o arquivo foi movido ou apagado: a rede não pode ser exportada nem enviada até você renderizar de novo, e **Abrir Renderização**, na linha sob as etapas e junto do arquivo da rede, leva você até lá. Enquanto um render ainda vai escrever o arquivo, a linha diz **Renderizando**.
 
 <a id="video"></a>
 ## O arquivo que vai sair

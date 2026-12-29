@@ -138,6 +138,9 @@ fn state_chip(bardo: &Bardo, target: &ExportTarget, cx: &App) -> AnyElement {
             ),
             cx,
         ),
+        Some(ExportBlock::Rendering) => {
+            kit::chip(Tone::Neutral, tr(bardo, Text::ExportStateRendering), cx)
+        }
         None if target.render_outdated() => {
             kit::chip(Tone::Warning, tr(bardo, Text::ExportStateOutdated), cx)
         }
@@ -902,7 +905,10 @@ impl ProjectsScreen {
         } else {
             None
         };
-        if !view.exportable().is_empty() && !exporting {
+        // While they are all being rendered none can go, and it says so.
+        let writing =
+            (view.targets.iter()).any(|target| target.block() == Some(ExportBlock::Rendering));
+        if (writing || !view.exportable().is_empty()) && !exporting {
             let mut says = bardo.text_with(
                 Text::ExportChosen,
                 &[
@@ -1049,7 +1055,12 @@ impl ProjectsScreen {
                 .gap_2()
                 .border_color(t.accent_edge)
                 .debug_selector(|| "export-question".into())
-                .child(div().text_heading().font_semibold().child(said(title)))
+                .child(
+                    div()
+                        .text_heading()
+                        .font_semibold()
+                        .child(kit::dotted(said(title))),
+                )
                 .child(div().text_body().text_color(t.text2).child(said(body)))
                 .child(
                     kit::buttons()
@@ -1951,6 +1962,13 @@ impl ProjectsScreen {
                         .child(div().min_w_0().text_body().child(kit::dotted(line)))
                         .when(target.file_gone, |row| {
                             row.child(kit::chip(Tone::Danger, tr(bardo, Text::RenderLastGone), cx))
+                        })
+                        .when(target.rendering, |row| {
+                            row.child(kit::chip(
+                                Tone::Neutral,
+                                tr(bardo, Text::ExportStateRendering),
+                                cx,
+                            ))
                         })
                         .when(target.render_outdated(), |row| {
                             row.child(kit::chip(

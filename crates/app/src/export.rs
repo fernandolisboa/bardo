@@ -45,7 +45,7 @@ use crate::decision_engines::DecisionEngines;
 use crate::excerpts::Record;
 use crate::highlight_videos::with_post_rules;
 use crate::jobs::{JobContext, JobHandler, Work};
-use crate::render::RenderError;
+use crate::render::{RenderError, render_job_writes};
 use crate::scenes::{id, parse, to_json};
 use crate::scripts::NO_SCRIPT;
 use crate::title_pick::{self, TitleOrder};
@@ -235,6 +235,8 @@ pub enum ExportBlock {
     /// attribution card for it nor has room in the text (#442): the text is
     /// shortened, or the network rendered again.
     Credits,
+    /// A render is writing its file again, or has it ahead (#962).
+    Rendering,
 }
 
 /// One network account of the channel at the Publishing stage.
@@ -267,6 +269,9 @@ pub struct ExportTarget {
     /// The file of `render` was moved or deleted (#962); not while a render
     /// is writing it again.
     pub file_gone: bool,
+    /// A render is writing its file again, or has it ahead: what the file
+    /// is now says nothing of what will be exported (#962).
+    pub rendering: bool,
     pub metadata: Option<VideoMetadata>,
     /// What in the metadata breaks the network's rules.
     pub problems: Vec<MetadataProblem>,
@@ -401,6 +406,8 @@ impl ExportTarget {
             Some(ExportBlock::Problems)
         } else if self.placement() == Placement::Missing {
             Some(ExportBlock::Credits)
+        } else if self.rendering {
+            Some(ExportBlock::Rendering)
         } else {
             None
         }
@@ -413,7 +420,7 @@ impl ExportTarget {
     /// Whether its file is there to export and shows an earlier cut or
     /// preset: it exports as it is, once the user saw that (#962).
     pub fn render_outdated(&self) -> bool {
-        self.render.is_some() && !self.file_gone && !self.render_current
+        self.render.is_some() && !self.file_gone && !self.rendering && !self.render_current
     }
 
     /// Whether its file is gone and still wanted (#962): one exported as it
@@ -1865,6 +1872,8 @@ impl Bardo {
                     render_current: current.contains(&account.id),
                     file_gone: (render.as_ref())
                         .is_some_and(|render| self.render_file_gone(render, render_job.as_ref())),
+                    rendering: (render_job.as_ref())
+                        .is_some_and(|job| render_job_writes(job, account.id)),
                     render,
                     metadata,
                     problems,
@@ -3343,6 +3352,14 @@ pub(crate) mod tests {
     fn a_file_being_rendered_again_is_neither_gone_nor_out_of_date() {
         let s = rendered();
         generated(&s);
+        // YouTube's shows an earlier cut, and is gone too.
+        let mut editor = s.app.open_editor(s.project.id).unwrap();
+        s.app
+            .edit(
+                &mut editor,
+                crate::EditAction::SetCaptionStyle(bardo_domain::CaptionStyle::Punch),
+            )
+            .unwrap();
         let review = checked(&s.app, s.project.id);
         let youtube = (review.targets.iter())
             .find(|target| target.network == Network::YouTube)
@@ -3350,12 +3367,18 @@ pub(crate) mod tests {
             .account;
         s.h.media.render_hold.store(true, Ordering::SeqCst);
         let render = s.app.start_render(&review, &[youtube]).unwrap();
+        let of_youtube = || {
+            let view = s.app.export_view(s.project.id).unwrap();
+            let again = target(&view, Network::YouTube);
+            (again.block(), again.file_gone, again.render_outdated())
+        };
+        let writing = (Some(ExportBlock::Rendering), false, false);
+        assert_eq!(of_youtube(), writing, "of an earlier cut");
         for file in ["render-youtube.mp4", "render-tiktok.mp4"] {
             s.h.files.remove(s.project.id, file).unwrap();
         }
+        assert_eq!(of_youtube(), writing, "gone");
         let view = s.app.export_view(s.project.id).unwrap();
-        let again = target(&view, Network::YouTube);
-        assert!(!again.file_gone && again.render_current && !again.render_outdated());
         // The render leaves TikTok's file alone, and that one is gone.
         assert!(target(&view, Network::TikTok).file_gone);
         let review = s.app.render_review(s.project.id).unwrap();

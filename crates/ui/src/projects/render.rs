@@ -765,7 +765,7 @@ impl ProjectsScreen {
                 div()
                     .text_heading()
                     .font_semibold()
-                    .child(SharedString::from(bardo.text_with(
+                    .child(kit::dotted(bardo.text_with(
                         Text::RenderConfirmTitle,
                         &[("n", &chosen.len().to_string())],
                     ))),
@@ -1054,8 +1054,9 @@ impl ProjectsScreen {
             h_flex()
                 .child(match (&target.last, target.last_current) {
                     (None, _) => kit::chip(Tone::Neutral, tr(bardo, Text::RenderLastNone), cx),
+                    // As in its row: the next render makes it again.
                     (Some(_), _) if target.file_gone => {
-                        kit::chip(Tone::Danger, tr(bardo, Text::RenderLastGone), cx)
+                        kit::chip(Tone::Warning, tr(bardo, Text::RenderLastGone), cx)
                     }
                     (Some(_), true) => {
                         kit::chip(Tone::Success, tr(bardo, Text::RenderLastCurrent), cx)

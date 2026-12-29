@@ -4645,6 +4645,7 @@ pub enum Text {
     ExportStateReady,
     ExportStateNoRender,
     ExportStateFileGone,
+    ExportStateRendering,
     ExportStateOutdated,
     ExportStateNoMetadata,
     ExportStateProblems,
@@ -13545,6 +13546,7 @@ impl Text {
             Text::ExportStateReady => "export.state.ready",
             Text::ExportStateNoRender => "export.state.no_render",
             Text::ExportStateFileGone => "export.state.file_gone",
+            Text::ExportStateRendering => "export.state.rendering",
             Text::ExportStateOutdated => "export.state.outdated",
             Text::ExportStateNoMetadata => "export.state.no_metadata",
             Text::ExportStateProblems => "export.state.problems",
@@ -21811,6 +21813,7 @@ mod tests {
         texts.push(Text::ExportStateReady);
         texts.push(Text::ExportStateNoRender);
         texts.push(Text::ExportStateFileGone);
+        texts.push(Text::ExportStateRendering);
         texts.push(Text::ExportStateOutdated);
         texts.push(Text::ExportStateNoMetadata);
         texts.push(Text::ExportStateProblems);
