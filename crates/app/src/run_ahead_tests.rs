@@ -12,7 +12,7 @@ use bardo_domain::{
 use super::*;
 use crate::product_sheets::testing::FakeResearcher;
 use crate::scenes::tests::{Harness, done, project, wait_done};
-use crate::{BudgetConsent, Repositories};
+use crate::{BudgetConsent, Repositories, WayOut};
 
 const WIKI: &str = "https://en.wikipedia.org/wiki/Probe";
 const SCRIPT: &str = "Where did the probe go? It launched in 1977. It carried a golden record.";
@@ -710,6 +710,13 @@ fn it_halts_at_a_budget_an_unpriced_model_and_a_missing_key() {
     app.start_run_ahead(video.id, &script_only()).unwrap();
     assert_eq!(halt(state(&app, video.id)), expected);
     assert!(h.text.requests().is_empty() && app.jobs().is_empty());
+
+    // The button to its row stands until the key is saved (#965).
+    let ways = |app: &Bardo| app.run_ways_out(&app.run_ahead(video.id).unwrap().unwrap());
+    assert_eq!(ways(&app), [WayOut::Key(Provider::Claude)]);
+    app.save_provider_key(Provider::Claude, "sk-ant-test-0001")
+        .unwrap();
+    assert!(ways(&app).is_empty());
 }
 
 #[test]

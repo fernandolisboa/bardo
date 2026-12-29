@@ -15,9 +15,9 @@ use bardo_app::bardo_domain::{
     SourceVideoId, may_be_highlight,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, ControlPlayer, Destination, GuidePlace, ReadingError,
-    ReadingPlan, ReadingStatus, SettingsTab, SourceReadingState, SourceTranscript, SpendEstimate,
-    Text, TourAnchor, reading_failure, sound_name,
+    Bardo, BudgetConsent, Control, ControlPlayer, Destination, ReadingError, ReadingPlan,
+    ReadingStatus, SourceReadingState, SourceTranscript, SpendEstimate, Text, TourAnchor, WayOut,
+    reading_failure, sound_name,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
@@ -87,15 +87,10 @@ pub(crate) fn how_it_goes(job: &Job, usual: Text) -> Text {
     }
 }
 
-/// The way to the keys, for what a missing one holds back.
-pub(crate) fn open_keys(
-    id: &'static str,
-    rank: impl Into<kit::Asked>,
-    bardo: &bardo_app::Bardo,
-) -> Button {
-    kit::button(id, tr(bardo, Text::ReadingOpenKeys), rank).on_click(|_, window, cx| {
-        guide::go(GuidePlace::Settings(SettingsTab::Keys), window, cx);
-    })
+/// The way to the keys, by the other buttons of a job that failed for want
+/// of one. What it lacked is in its details: a job keeps no provider.
+pub(crate) fn open_keys(id: &'static str, bardo: &bardo_app::Bardo) -> Button {
+    kit::way_out(id, WayOut::Keys, kit::Rank::Secondary, bardo)
 }
 
 /// The source's tabs.
@@ -1057,9 +1052,10 @@ impl HighlightsScreen {
         self.advance_player(window, cx);
         let has_text = self.transcript.has_text();
         let search = has_text.then(|| self.search_row(cx));
-        let problem = self.transcript.problem.map(|text| {
-            kit::notice(Tone::Danger, tr(self.bardo.read(cx), text), cx).into_any_element()
-        });
+        let problem = self
+            .transcript
+            .problem
+            .map(|text| kit::said(Tone::Danger, text, self.bardo.read(cx), cx).into_any_element());
         let mut inspector = Inspector::new(problem.into_iter().chain(search).collect());
         if has_text {
             // The head scrolls away with the words.
@@ -1323,17 +1319,7 @@ impl HighlightsScreen {
             plan.missing_key
                 .map(|provider| ReadingError::MissingKey(provider).message())
         };
-        let way_out = held.map(|_| {
-            if missing_file {
-                self.locate_button("locate-to-read", cx)
-            } else {
-                open_keys(
-                    "open-keys-to-read",
-                    kit::lead_if(true, kit::Lead::Decision),
-                    bardo,
-                )
-            }
-        });
+        let locate = missing_file.then(|| self.locate_button("locate-to-read", cx));
         let sends = if plan.silent {
             bardo.text(Text::ReadingSilent).into_owned()
         } else if plan.sound.is_zero() {
@@ -1431,13 +1417,13 @@ impl HighlightsScreen {
             .gap_2()
             .children(hint)
             .children(said)
-            .children(held.map(|text| kit::notice(Tone::Warning, tr(bardo, text), cx)))
+            .children(held.map(|text| kit::said(Tone::Warning, text, bardo, cx)))
             .child(
                 h_flex()
                     .flex_wrap()
                     .gap_2()
                     .items_center()
-                    .children(way_out)
+                    .children(locate)
                     .child(start),
             )
             .into_any_element()

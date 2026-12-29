@@ -26,7 +26,7 @@ Uma rede precisa antes do arquivo da etapa [Render](render.md); até lá, a linh
 <a id="next"></a>
 ## O que fazer agora
 
-Logo abaixo do nome da rede escolhida, **Publicação** diz em que pé o post está e põe em destaque a única coisa a fazer agora ([mostrar](bardo:show/videos/publish#publish-post)):
+Logo abaixo do nome da rede escolhida, **Publicação** diz em que pé o post está e põe em destaque a única coisa a fazer agora ([mostrar](bardo:show/videos/publish#publish-upload)):
 
 | A rede | O que vem em destaque | Ao lado |
 | --- | --- | --- |
@@ -35,11 +35,12 @@ Logo abaixo do nome da rede escolhida, **Publicação** diz em que pé o post es
 | Está pronta, com a conta conectada | **Revisar envio** | **Exportar** |
 | Está pronta, sem conta conectada | **Exportar** | **Conectar a conta** |
 | Está pronta, e o Bardo não envia para ela (Kick) | **Exportar** | |
+| É um anúncio com itens a confirmar, publicado à mão | **Ir para os itens do anúncio** | **Exportar**, desativado até lá |
 | Foi exportada e ainda não publicada | o campo do link do post, com **Marcar como publicado** | **Mostrar na pasta**, e **Revisar envio** quando ele pode ir |
 | Tem um envio agendado, parado, com falha ou que perdeu o horário | **Mudar horário**, **Retomar**, **Tentar de novo** ou **Postar agora** | o que mais [o estado dele](#states) oferece |
 | Está publicada | **Abrir publicação** | **Trocar link**, **Desvincular** |
 
-O que a rede pede que você diga sobre [conteúdo sintético](#disclosure), e a miniatura ou os capítulos que ainda faltam num post do YouTube, também aparecem ali. Os textos vêm depois, seguidos dos capítulos e da miniatura de um vídeo longo e, por fim, do arquivo que vai sair com os créditos dele.
+Um envio cuja conta não está conectada começa por **Conectar a conta**. O que a rede pede que você diga sobre [conteúdo sintético](#disclosure), e a miniatura ou os capítulos que ainda faltam num post do YouTube, também aparecem ali, até o post ser enviado. Os textos vêm depois, seguidos dos capítulos e da miniatura de um vídeo longo e, por fim, do arquivo que vai sair com os créditos dele.
 
 <a id="video"></a>
 ## O arquivo que vai sair
@@ -77,7 +78,7 @@ Sem a chave da TypeSafe, ou quando o motor não responde, o primeiro título esc
 <a id="thumbnail"></a>
 ## Miniatura
 
-O post do YouTube de um vídeo longo tem um cartão **Miniatura** ([mostrar](bardo:show/videos/publish#publish-thumbnail)) no inspetor: a imagem que o YouTube mostra antes do vídeo tocar, em 1280 × 720. Um Short não tem, porque o YouTube tira a miniatura de um Short do próprio vídeo.
+O post do YouTube de um vídeo longo tem um cartão **Miniatura** ([mostrar](bardo:show/videos/publish#publish-thumbnail)) no inspetor: a imagem que o YouTube mostra antes do vídeo tocar, em 1280 × 720. Um Short não tem, porque o YouTube tira a miniatura de um Short do próprio vídeo; uma linha diz isso, e que ele também não tem [capítulos](#chapters).
 
 - **Escrever com o Claude** escreve o texto da miniatura (um gancho curto que acrescenta ao título) e um prompt para o fundo, a partir do roteiro e do [template](templates.md) Miniatura. Ele procura no roteiro a imagem ou o fato concreto mais forte e não entrega o final. Um [corte](highlights.md) não tem roteiro, então a miniatura dele é escrita a partir do título. O botão mostra quanto a chamada custa, já com o roteiro.
 - O **Texto** sai em letras grandes, com até 40 caracteres; deixe vazio para só a imagem. Escolha a **Posição do texto** (em cima ou embaixo, à esquerda, no meio ou à direita) e o **Estilo**: Forte (branco com contorno preto), Amarelo (amarelo com contorno preto) ou Faixa (branco sobre faixa escura). Cada canal tem um estilo padrão no [formulário](channels.md#defaults).

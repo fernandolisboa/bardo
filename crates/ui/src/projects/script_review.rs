@@ -174,7 +174,7 @@ pub(super) fn stopped_notice(
 ) -> AnyElement {
     v_flex()
         .gap_1()
-        .child(kit::notice(Tone::Danger, tr(bardo, title), cx))
+        .child(kit::said(Tone::Danger, title, bardo, cx))
         .child(kit::failure(
             id,
             tr(bardo, Text::JobFailureKindName(failure.kind)),

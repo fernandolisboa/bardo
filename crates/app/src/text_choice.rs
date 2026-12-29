@@ -544,7 +544,7 @@ impl crate::Bardo {
             && (provider == ResearchProvider::Claude || self.app_key_saved(provider.provider()))
     }
 
-    pub(crate) fn app_key_saved(&self, provider: Provider) -> bool {
+    pub fn app_key_saved(&self, provider: Provider) -> bool {
         matches!(
             self.provider_key(provider).state,
             crate::KeyState::Saved { .. }

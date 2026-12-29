@@ -211,8 +211,7 @@ impl Render for PartOptions {
         let choice = self.choice;
         let more = choice.any().then(|| {
             let narrator = if self.narrators.is_empty() {
-                kit::notice(Tone::Warning, tr(bardo, Text::SoundNarratorsNone), cx)
-                    .into_any_element()
+                kit::said(Tone::Warning, Text::SoundNarratorsNone, bardo, cx).into_any_element()
             } else {
                 kit::select(&self.narrator)
                     .placeholder(tr(bardo, Text::PartNarratorPick))
@@ -257,7 +256,7 @@ impl Render for PartOptions {
                     v_flex()
                         .gap_1()
                         .child(straight_on)
-                        .child(kit::field_note(tr(bardo, waits), cx)),
+                        .child(kit::note_said(waits, bardo, cx)),
                 )
         });
         v_flex()
@@ -543,7 +542,7 @@ impl PartFields {
     fn narrator_field(&self, cx: &Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let control = if self.narrators.is_empty() {
-            kit::notice(Tone::Warning, tr(bardo, Text::SoundNarratorsNone), cx).into_any_element()
+            kit::said(Tone::Warning, Text::SoundNarratorsNone, bardo, cx).into_any_element()
         } else {
             kit::select(&self.narrator)
                 .placeholder(tr(bardo, Text::PartNarratorPick))
@@ -619,19 +618,23 @@ impl PartFields {
             Some(Err(problem)) => {
                 return v_flex()
                     .gap_2()
-                    .child(kit::notice(Tone::Warning, tr(bardo, *problem), cx))
+                    .child(kit::said(Tone::Warning, *problem, bardo, cx))
                     .child(row.children(beside))
                     .into_any_element();
             }
             None => return row.children(beside).into_any_element(),
         };
-        let (id, keys, no_key) = match step {
-            PartStep::Write => ("write-part", "open-keys-to-write", Text::PartNoWriterKey),
-            PartStep::Read => ("read-part", "open-keys-to-read", Text::PartNoVoiceKey),
+        let id = match step {
+            PartStep::Write => "write-part",
+            PartStep::Read => "read-part",
         };
-        let missing = plan.missing_key.is_some();
+        let no_key = plan.missing_key.map(|provider| match step {
+            PartStep::Write => Text::PartNoWriterKey,
+            PartStep::Read => Text::PartNoVoiceKey(provider),
+        });
+        let missing = no_key.is_some();
         let (says, rank) = button;
-        // What is to be done first leads: the key, while there is none.
+        // The key comes first, while there is none.
         let act_rank = if missing {
             kit::Rank::Secondary.into()
         } else {
@@ -646,12 +649,8 @@ impl PartFields {
         v_flex()
             .gap_2()
             .child(kit::field_note(sends, cx))
-            .children(missing.then(|| kit::notice(Tone::Warning, tr(bardo, no_key), cx)))
-            .child(
-                row.children(missing.then(|| open_keys(keys, rank, bardo)))
-                    .child(act)
-                    .children(beside),
-            )
+            .children(no_key.map(|text| kit::said(Tone::Warning, text, bardo, cx)))
+            .child(row.child(act).children(beside))
             .into_any_element()
     }
 
@@ -732,7 +731,7 @@ impl PartFields {
             bardo.text(making_failure(failure))
         );
         let keys = (failure.kind == JobFailureKind::MissingKey)
-            .then(|| open_keys("open-keys-to-part-again", kit::Rank::Secondary, bardo));
+            .then(|| open_keys("open-keys-to-part-again", bardo));
         v_flex()
             .gap_1()
             .child(kit::notice(Tone::Danger, says, cx))
@@ -1105,7 +1104,7 @@ impl Render for PartFields {
             )
             .children(
                 self.problem
-                    .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
+                    .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
             )
             .children(how)
             .children(body)

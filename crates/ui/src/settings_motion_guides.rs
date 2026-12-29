@@ -82,10 +82,11 @@ impl SettingsScreen {
         FormField::new(tr(bardo, name), control)
             .anchor(anchor)
             .info(state)
-            .failed(
+            .refused(
                 self.guides_error
                     .filter(|(failed, _)| *failed == renderer)
-                    .map(|(_, error)| tr(bardo, error)),
+                    .map(|(_, error)| error),
+                bardo,
             )
             .hint(FieldHint::always(tr(bardo, about)))
     }
@@ -150,7 +151,7 @@ impl SettingsScreen {
                 // The well holds its segments, not the row's width.
                 h_flex().child(picker),
             )
-            .failed(self.guide_default_error.map(|error| tr(bardo, error)))
+            .refused(self.guide_default_error, bardo)
             .after(
                 missing
                     .then(|| kit::notice(Tone::Warning, tr(bardo, Text::GuideDefaultMissing), cx)),

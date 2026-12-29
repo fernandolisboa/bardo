@@ -72,6 +72,10 @@ const REVEAL_STEADY: u8 = 4;
 /// How often the screen looks whether a help job moved.
 const POLL_EVERY: Duration = Duration::from_millis(250);
 
+/// The lines a page's name takes in the index: the longest are whole in two
+/// (#975).
+const TITLE_LINES: usize = 2;
+
 /// The most of a question a header or a list row shows.
 const TITLE_CHARS: usize = 80;
 
@@ -1196,7 +1200,7 @@ impl GuideScreen {
                     );
                     tile.group = (ix == 0).then(|| tr(bardo, Text::GuideGroupName(group)));
                     tile.title = Some(SharedString::from(entry.title.clone()));
-                    tile.title_one_line = true;
+                    tile.title_lines = Some(TITLE_LINES);
                     tile.selected = self.view == View::Page && entry.id == page.id;
                     collection.tiles.push(tile);
                 }
@@ -1213,7 +1217,7 @@ impl GuideScreen {
                 );
                 tile.group = (ix == 0).then(|| tr(bardo, Text::GuideYourQuestions));
                 tile.title = Some(SharedString::from(one_line(&summary.question, TITLE_CHARS)));
-                tile.title_one_line = true;
+                tile.title_lines = Some(TITLE_LINES);
                 tile.text = Some(SharedString::from(bardo.time_ago(summary.last_asked)));
                 tile.selected = self.view == View::Answer(id);
                 collection.tiles.push(tile);
@@ -1439,7 +1443,7 @@ impl GuideScreen {
             Some(AnswerKind::Answer) => None,
         };
         if let Some((tone, text)) = kind_line {
-            body.push(kit::notice(tone, tr(bardo, text), cx).into_any_element());
+            body.push(kit::said(tone, text, bardo, cx).into_any_element());
         }
         if turn.older_version && turn.kind.is_some() {
             body.push(
@@ -1939,7 +1943,7 @@ impl GuideScreen {
         }
         if let Some(problem) = self.problem {
             let bardo = self.bardo.read(cx);
-            notices.push(kit::notice(Tone::Warning, tr(bardo, problem), cx).into_any_element());
+            notices.push(kit::said(Tone::Warning, problem, bardo, cx).into_any_element());
         }
         notices
     }
@@ -2166,7 +2170,7 @@ impl GuideScreen {
                 );
                 let bardo = self.bardo.read(cx);
                 tile.title = Some(SharedString::from(one_line(&summary.question, TITLE_CHARS)));
-                tile.title_one_line = true;
+                tile.title_lines = Some(TITLE_LINES);
                 tile.text = Some(SharedString::from(bardo.time_ago(summary.last_asked)));
                 body.push(layout::tile_row(tile, cx));
             }

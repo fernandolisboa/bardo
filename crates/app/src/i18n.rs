@@ -463,7 +463,7 @@ pub enum Text {
     VideoModelsOffNote,
     VideoModelsOff,
     VideoModelsNotSaved,
-    VideoModelsNeedsKey,
+    VideoModelsNeedsKey(Provider),
     VideoModelsFact,
     VideoModelsOverMode,
     ModelsPerVideoLabel,
@@ -601,7 +601,7 @@ pub enum Text {
     /// Placeholder: `{n}`.
     VoiceSampleBilled,
     VoiceSampleNoVoice,
-    VoiceSampleMissingKey,
+    VoiceSampleMissingKey(Provider),
     VoiceSampleTooLong,
     VoiceSampleFailed,
     VoiceSampleNotKept,
@@ -1163,7 +1163,6 @@ pub enum Text {
     ReadingTryingAgain,
     ReadingLimit,
     ReadingSendsRest,
-    ReadingOpenKeys,
     ReadingLaughter,
     ReadingApplause,
     ReadingMusic,
@@ -1791,7 +1790,7 @@ pub enum Text {
     PartBusy,
     PartTextRefused,
     PartNoWriterKey,
-    PartNoVoiceKey,
+    PartNoVoiceKey(Provider),
     BatchTextToRead,
     BatchNarrationSends,
     BatchNarrationSendsUnpriced,
@@ -1898,8 +1897,6 @@ pub enum Text {
     PostingWhenOn,
     PostingBardoPosts,
     PostingBardoPostsAgent,
-    PostingOpenAccounts,
-    PostingOpenPrivacy,
     PostingCostScheduled,
     PostingTallyComing,
     PostingTallySent,
@@ -3743,7 +3740,7 @@ pub enum Text {
     MetadataChaptersNote,
     ThumbnailTitle,
     ThumbnailHint,
-    ThumbnailShortNote,
+    PostShortNote,
     ThumbnailWrite,
     ThumbnailWriteHint,
     ThumbnailWriteHintNoScript,
@@ -3780,7 +3777,6 @@ pub enum Text {
     ThumbnailNotSaved,
     ChaptersTitle,
     ChaptersHint,
-    ChaptersShortNote,
     ChaptersHighlightNote,
     ChaptersWrite,
     ChaptersWriteHint,
@@ -4789,6 +4785,8 @@ pub enum Text {
     PostNextLink,
     PostNextFolder,
     PostConnect,
+    /// The way to an ad's items, while they hold its export.
+    PostAdItems,
     PostExport,
     PostExportSaveFirst,
     PublicationLinkPlaceholder,
@@ -6825,6 +6823,15 @@ pub enum Text {
     CustomNothing,
     CustomNewer,
     CustomWriterGone,
+    /// The model that writes scenes is this provider's, and has no key.
+    CustomMissingKey(bardo_domain::TextProvider),
+    OpenKeysAndPlans,
+    OpenWhoDoesTheWork,
+    OpenAbout,
+    OpenAccounts,
+    OpenNarrators,
+    OpenChannels,
+    OpenDossierSettings,
     CustomStateToWrite,
     CustomStateWriting,
     CustomStateStopped,
@@ -7661,6 +7668,9 @@ pub enum Text {
     DossierRunUnpriced,
     DossierBibleNoFiction,
     DossierWorldRealPerson,
+    /// The job that researches; the one that writes the story bible has
+    /// [`Text::DossierBibleTitle`].
+    DossierResearchJob,
     DossierBibleTitle,
     DossierBibleInfo,
     DossierBibleHint,
@@ -7907,7 +7917,7 @@ impl Text {
         if n == N::from(1) { one } else { many }
     }
 
-    fn key(self) -> Cow<'static, str> {
+    pub(crate) fn key(self) -> Cow<'static, str> {
         let key = match self {
             Text::AppName => "app.name",
             Text::StylesHint => "styles.hint",
@@ -8453,6 +8463,7 @@ impl Text {
             Text::DossierRunUnpriced => "dossier.runs.unpriced",
             Text::DossierBibleNoFiction => "dossier.error.no_fiction",
             Text::DossierWorldRealPerson => "dossier.error.world_real_person",
+            Text::DossierResearchJob => "dossier.research.job",
             Text::DossierBibleTitle => "dossier.bible.title",
             Text::DossierBibleInfo => "dossier.bible.info",
             Text::DossierBibleHint => "dossier.bible.hint",
@@ -9071,7 +9082,6 @@ impl Text {
             Text::ReadingTryingAgain => "reading.trying_again",
             Text::ReadingLimit => "reading.limit",
             Text::ReadingSendsRest => "reading.sends_rest",
-            Text::ReadingOpenKeys => "reading.open_keys",
             Text::ReadingLaughter => "reading.laughter",
             Text::ReadingApplause => "reading.applause",
             Text::ReadingMusic => "reading.music",
@@ -9628,7 +9638,7 @@ impl Text {
             Text::PartBusy => "highlight.part.busy",
             Text::PartTextRefused => "highlight.part.text_refused",
             Text::PartNoWriterKey => "highlight.part.no_writer_key",
-            Text::PartNoVoiceKey => "highlight.part.no_voice_key",
+            Text::PartNoVoiceKey(_) => "highlight.part.no_voice_key",
             Text::BatchTextToRead => "highlight.batch.text_to_read",
             Text::BatchNarrationSends => "highlight.batch.narration_sends",
             Text::BatchNarrationSendsUnpriced => "highlight.batch.narration_sends_unpriced",
@@ -9734,8 +9744,6 @@ impl Text {
             Text::PostingWhenOn => "highlight.post.when_on",
             Text::PostingBardoPosts => "highlight.post.bardo_posts",
             Text::PostingBardoPostsAgent => "highlight.post.bardo_posts_agent",
-            Text::PostingOpenAccounts => "highlight.post.open_accounts",
-            Text::PostingOpenPrivacy => "highlight.post.open_privacy",
             Text::PostingCostScheduled => "highlight.post.cost_scheduled",
             Text::PostingTallyComing => "highlight.post.tally_coming",
             Text::PostingTallySent => "highlight.post.tally_sent",
@@ -10622,7 +10630,7 @@ impl Text {
             Text::VideoModelsOffNote => "video_models.off_note",
             Text::VideoModelsOff => "video_models.off",
             Text::VideoModelsNotSaved => "video_models.not_saved",
-            Text::VideoModelsNeedsKey => "video_models.needs_key",
+            Text::VideoModelsNeedsKey(_) => "video_models.needs_key",
             Text::VideoModelsFact => "video_models.fact",
             Text::VideoModelsOverMode => "video_models.over_mode",
             Text::ModelsPerVideoLabel => "ai_providers.per_video_label",
@@ -10831,7 +10839,7 @@ impl Text {
             Text::VoiceSampleFree => "voices.sample.free",
             Text::VoiceSampleBilled => "voices.sample.billed",
             Text::VoiceSampleNoVoice => "voices.sample.no_voice",
-            Text::VoiceSampleMissingKey => "voices.sample.missing_key",
+            Text::VoiceSampleMissingKey(_) => "voices.sample.missing_key",
             Text::VoiceSampleTooLong => "voices.sample.too_long",
             Text::VoiceSampleFailed => "voices.sample.failed",
             Text::VoiceSampleNotKept => "voices.sample.not_kept",
@@ -12883,7 +12891,7 @@ impl Text {
             Text::MetadataChaptersNote => "metadata.chapters_note",
             Text::ThumbnailTitle => "thumbnail.title",
             Text::ThumbnailHint => "thumbnail.hint",
-            Text::ThumbnailShortNote => "thumbnail.short_note",
+            Text::PostShortNote => "thumbnail.short_note",
             Text::ThumbnailWrite => "thumbnail.write",
             Text::ThumbnailWriteHint => "thumbnail.write_hint",
             Text::ThumbnailWriteHintNoScript => "thumbnail.write_hint_no_script",
@@ -12920,7 +12928,6 @@ impl Text {
             Text::ThumbnailNotSaved => "thumbnail.error.not_saved",
             Text::ChaptersTitle => "chapters.title",
             Text::ChaptersHint => "chapters.hint",
-            Text::ChaptersShortNote => "chapters.short_note",
             Text::ChaptersHighlightNote => "chapters.highlight_note",
             Text::ChaptersWrite => "chapters.write",
             Text::ChaptersWriteHint => "chapters.write_hint",
@@ -13788,6 +13795,7 @@ impl Text {
             Text::PostNextLink => "publication.next.link",
             Text::PostNextFolder => "publication.next.folder",
             Text::PostConnect => "publication.next.connect",
+            Text::PostAdItems => "publication.next.ad_items",
             Text::PostExport => "publication.next.export_one",
             Text::PostExportSaveFirst => "publication.next.save_first",
             Text::PublicationLinkPlaceholder => "publication.link_placeholder",
@@ -15601,6 +15609,16 @@ impl Text {
             Text::CustomNothing => "scenes.custom.nothing",
             Text::CustomNewer => "scenes.custom.newer",
             Text::CustomWriterGone => "scenes.custom.writer_gone",
+            Text::CustomMissingKey(provider) => {
+                return format!("scenes.custom.missing_key.{}", provider.code()).into();
+            }
+            Text::OpenKeysAndPlans => "way_out.keys",
+            Text::OpenWhoDoesTheWork => "way_out.work",
+            Text::OpenAbout => "way_out.about",
+            Text::OpenAccounts => "way_out.accounts",
+            Text::OpenNarrators => "way_out.narrators",
+            Text::OpenChannels => "way_out.channels",
+            Text::OpenDossierSettings => "way_out.dossier",
             Text::CustomStateToWrite => "scenes.custom.state.to_write",
             Text::CustomStateWriting => "scenes.custom.state.writing",
             Text::CustomStateStopped => "scenes.custom.state.stopped",
@@ -15979,7 +15997,7 @@ pub fn text_provider_name(provider: bardo_domain::TextProvider) -> &'static str 
 #[derive(Debug, Clone)]
 pub struct Catalog {
     language: UiLanguage,
-    strings: Arc<BTreeMap<String, String>>,
+    pub(crate) strings: Arc<BTreeMap<String, String>>,
     /// The name `{text_provider}` stands for in a text that names who
     /// writes (#570): Claude until the user picks another.
     text_provider: &'static str,
@@ -16403,10 +16421,10 @@ fn job_failure_key(kind: JobFailureKind, chatgpt_plan_route_on: bool) -> String 
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
-    fn all_texts() -> Vec<Text> {
+    pub(crate) fn all_texts() -> Vec<Text> {
         let mut texts = vec![
             Text::AppName,
             Text::OverviewHint,
@@ -16797,7 +16815,6 @@ mod tests {
             Text::ReadingTryingAgain,
             Text::ReadingLimit,
             Text::ReadingSendsRest,
-            Text::ReadingOpenKeys,
             Text::ReadingLaughter,
             Text::ReadingApplause,
             Text::ReadingMusic,
@@ -17354,7 +17371,7 @@ mod tests {
             Text::PartBusy,
             Text::PartTextRefused,
             Text::PartNoWriterKey,
-            Text::PartNoVoiceKey,
+            Text::PartNoVoiceKey(Provider::ElevenLabs),
             Text::BatchTextToRead,
             Text::BatchNarrationSends,
             Text::BatchNarrationSendsUnpriced,
@@ -17460,8 +17477,6 @@ mod tests {
             Text::PostingWhenOn,
             Text::PostingBardoPosts,
             Text::PostingBardoPostsAgent,
-            Text::PostingOpenAccounts,
-            Text::PostingOpenPrivacy,
             Text::PostingCostScheduled,
             Text::PostingTallyComing,
             Text::PostingTallySent,
@@ -18013,7 +18028,7 @@ mod tests {
             Text::VideoModelsOffNote,
             Text::VideoModelsOff,
             Text::VideoModelsNotSaved,
-            Text::VideoModelsNeedsKey,
+            Text::VideoModelsNeedsKey(Provider::Kling),
             Text::VideoModelsFact,
             Text::VideoModelsOverMode,
             Text::ModelsPerVideoLabel,
@@ -18114,7 +18129,7 @@ mod tests {
             Text::VoiceSampleFree,
             Text::VoiceSampleBilled,
             Text::VoiceSampleNoVoice,
-            Text::VoiceSampleMissingKey,
+            Text::VoiceSampleMissingKey(Provider::ElevenLabs),
             Text::VoiceSampleTooLong,
             Text::VoiceSampleFailed,
             Text::VoiceSampleNotKept,
@@ -19382,7 +19397,7 @@ mod tests {
             Text::MetadataChaptersNote,
             Text::ThumbnailTitle,
             Text::ThumbnailHint,
-            Text::ThumbnailShortNote,
+            Text::PostShortNote,
             Text::ThumbnailWrite,
             Text::ThumbnailWriteHint,
             Text::ThumbnailWriteHintNoScript,
@@ -19419,7 +19434,6 @@ mod tests {
             Text::ThumbnailNotSaved,
             Text::ChaptersTitle,
             Text::ChaptersHint,
-            Text::ChaptersShortNote,
             Text::ChaptersHighlightNote,
             Text::ChaptersWrite,
             Text::ChaptersWriteHint,
@@ -21465,6 +21479,16 @@ mod tests {
             Text::CustomNothing,
             Text::CustomNewer,
             Text::CustomWriterGone,
+            Text::CustomMissingKey(bardo_domain::TextProvider::Claude),
+            Text::CustomMissingKey(bardo_domain::TextProvider::OpenAi),
+            Text::CustomMissingKey(bardo_domain::TextProvider::Google),
+            Text::OpenKeysAndPlans,
+            Text::OpenWhoDoesTheWork,
+            Text::OpenAbout,
+            Text::OpenAccounts,
+            Text::OpenNarrators,
+            Text::OpenChannels,
+            Text::OpenDossierSettings,
             Text::CustomStateToWrite,
             Text::CustomStateWriting,
             Text::CustomStateStopped,
@@ -22146,6 +22170,7 @@ mod tests {
         texts.push(Text::PostNextLink);
         texts.push(Text::PostNextFolder);
         texts.push(Text::PostConnect);
+        texts.push(Text::PostAdItems);
         texts.push(Text::PostExport);
         texts.push(Text::PostExportSaveFirst);
         texts.push(Text::PublicationLinkPlaceholder);
@@ -23361,6 +23386,7 @@ mod tests {
             Text::DossierRunUnpriced,
             Text::DossierBibleNoFiction,
             Text::DossierWorldRealPerson,
+            Text::DossierResearchJob,
             Text::DossierBibleTitle,
             Text::DossierBibleInfo,
             Text::DossierBibleHint,

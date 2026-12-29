@@ -1916,8 +1916,8 @@ pub const PUBLISH: Tour = {
         place: Some(TourPlace::Stage(AT)),
         steps: &[
             at_stage(AT, "networks", TourAnchor::Collection).learn(PAGE, "networks"),
-            // What to do next, under the network's name (#984). Kick: exported
-            // only, so the inspector, where its export leads.
+            // What to do next, under the network's name (#984): the block, on
+            // every network. None to show: the inspector.
             at_stage(AT, "upload", control(Control::PublishUpload))
                 .missing(NETWORK)
                 .learn(PAGE, "next"),
@@ -4199,7 +4199,7 @@ mod tests {
         let mut run = TourRun::new(&PUBLISH, 1, Destination::Videos);
         let inspector = TourAnchor::Inspector;
         let only_the_inspector = |anchor| anchor == inspector;
-        // Kick: nothing to upload, and nothing exported to link yet.
+        // No network to show a post of.
         assert_eq!(run.spot(only_the_inspector), Spot::Lit(inspector));
         run.next();
         assert_eq!(run.spot(only_the_inspector), Spot::Lit(inspector));

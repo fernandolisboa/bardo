@@ -36,7 +36,7 @@
 use std::time::SystemTime;
 
 use bardo_app::bardo_domain::{
-    JobId, Placement, PublicationId, ScheduleProblem, Visibility, format_cover_time,
+    JobId, Placement, PublicationId, ScheduleProblem, UploadFailure, Visibility, format_cover_time,
     parse_cover_time,
 };
 use bardo_app::{
@@ -213,6 +213,8 @@ impl ProjectsScreen {
                 .update(cx, |input, cx| input.set_value(cover, window, cx));
             let at = self.bardo.read(cx).default_publish_time();
             self.fill_schedule(at, window, cx);
+            // The button pressed is gone: Tab goes on in the review.
+            window.focus(&self.post_focus, cx);
         }
         cx.notify();
     }
@@ -452,6 +454,7 @@ impl ProjectsScreen {
                     self.upload_draft = None;
                 }
                 self.upload_error = Some(error.message());
+                self.led_to.refusal.set(true);
             }
         }
         self.load(window, cx);
@@ -521,12 +524,24 @@ impl ProjectsScreen {
     pub(super) fn open_upload_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         self.upload_now.as_ref()?;
         let (review, choices) = self.upload_draft.as_ref()?;
-        Some(self.upload_card(review, *choices, cx))
+        Some(
+            v_flex()
+                .gap_2()
+                .child(self.upload_card(review, *choices, cx))
+                .children(self.upload_refused(cx))
+                .into_any_element(),
+        )
     }
 
     /// What the shown network's upload offers now, what leads first: what
     /// its state asks for, and the review of an upload where one may go.
-    pub(super) fn upload_actions(&self, step: PostStep, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    /// Nothing `leads` while the account comes first.
+    pub(super) fn upload_actions(
+        &self,
+        step: PostStep,
+        leads: bool,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
         let Some(now) = self.upload_now.as_ref() else {
             return Vec::new();
         };
@@ -558,7 +573,7 @@ impl ProjectsScreen {
                     kit::button(
                         "upload-resume",
                         tr(bardo, Text::UploadResume),
-                        kit::Lead::NextStep,
+                        kit::lead_if(leads, kit::Lead::NextStep),
                     )
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, window, cx| {
@@ -577,7 +592,7 @@ impl ProjectsScreen {
                     kit::button(
                         "upload-retry",
                         tr(bardo, Text::UploadRetry),
-                        kit::Lead::NextStep,
+                        kit::lead_if(leads, kit::Lead::NextStep),
                     )
                     .debug_selector(|| "upload-retry".into())
                     .on_click(cx.listener(
@@ -592,7 +607,7 @@ impl ProjectsScreen {
                     kit::button(
                         "upload-check",
                         tr(bardo, Text::UploadCheckAgain),
-                        kit::Lead::NextStep,
+                        kit::lead_if(leads, kit::Lead::NextStep),
                     )
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, window, cx| {
@@ -613,7 +628,7 @@ impl ProjectsScreen {
                 kit::button(
                     "schedule-change",
                     tr(bardo, Text::ScheduleChange),
-                    kit::Lead::NextStep,
+                    kit::lead_if(leads, kit::Lead::NextStep),
                 )
                 .debug_selector(|| "schedule-change".into())
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
@@ -639,7 +654,7 @@ impl ProjectsScreen {
                 kit::button(
                     "missed-send",
                     tr(bardo, Text::MissedSendNow),
-                    kit::Lead::Decision,
+                    kit::lead_if(leads, kit::Lead::Decision),
                 )
                 .debug_selector(|| "missed-send".into())
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
@@ -688,13 +703,18 @@ impl ProjectsScreen {
     }
 
     /// What keeps the shown network's upload, where that is its account and
-    /// no upload is on its way.
+    /// what is next for it needs one.
     pub(super) fn upload_wants_account(&self, cx: &App) -> Option<UploadBlock> {
         let now = self.upload_now.as_ref()?;
         let state = (now.replaces.as_ref())
             .and_then(|publication| self.bardo.read(cx).upload_state(publication));
         now.block()
-            .filter(|_| !state.is_some_and(|state| state.is_active()))
+            // A draft in the inbox is posted in the app.
+            .filter(|_| {
+                !state
+                    .as_ref()
+                    .is_some_and(|state| state.is_active() || *state == UploadState::DraftSent)
+            })
             .filter(|block| {
                 matches!(
                     block,
@@ -713,11 +733,26 @@ impl ProjectsScreen {
         let scheduled = self.scheduled_upload(cx);
         let missed = self.missed_upload(cx);
         let mut said: Vec<AnyElement> = self.studio_note(now, cx).into_iter().collect();
-        // The line over them says it while the post is still to go.
+        // The line over them says it while the post is still to go, and the
+        // upload's state where that is why it failed. *Connect the account*
+        // leads beside it, so it takes no button of its own.
+        let refused = (now.replaces.as_ref())
+            .and_then(|publication| bardo.upload_state(publication))
+            .is_some_and(|state| {
+                matches!(
+                    state,
+                    UploadState::Failed {
+                        failure: UploadFailure::ReconnectNeeded,
+                        ..
+                    }
+                )
+            });
         if step == PostStep::Upload
+            && !refused
             && let Some(block) = self.upload_wants_account(cx)
         {
-            said.push(muted(cx, tr(bardo, Text::UploadBlocked(block))));
+            let says = kit::words(Text::UploadBlocked(block), bardo);
+            said.push(muted(cx, says).into_any_element());
         }
         if step == PostStep::Export(ByHand::Held(UploadBlock::Specs)) {
             said.push(
@@ -769,11 +804,23 @@ impl ProjectsScreen {
             self.schedule_notice
                 .map(|(tone, text)| kit::notice(tone, with_network(text), cx).into_any_element()),
         );
-        said.extend(
-            self.upload_error
-                .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element()),
-        );
+        said.extend(self.upload_refused(cx).map(IntoElement::into_any_element));
         said
+    }
+
+    /// Why the last press did not upload: under the open review too, right
+    /// below the button that was pressed.
+    fn upload_refused(&self, cx: &gpui_kit::App) -> Option<gpui_kit::Div> {
+        let bardo = self.bardo.read(cx);
+        Some(
+            div()
+                .relative()
+                .child(kit::said(Tone::Danger, self.upload_error?, bardo, cx))
+                .child(kit::reveal_once(
+                    self.led_to.refusal.clone(),
+                    Some(&self.publish_scroll),
+                )),
+        )
     }
 
     /// The date and time fields with the zone they are read in, and why the
@@ -799,7 +846,7 @@ impl ProjectsScreen {
             .child(muted(cx, SharedString::from(zone)))
             .children(
                 self.schedule_problem
-                    .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
+                    .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
             )
             .into_any_element()
     }
@@ -1451,7 +1498,7 @@ impl ProjectsScreen {
             )
             .children(
                 self.cover_problem
-                    .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
+                    .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
             )
             // What to type, while the field holds the focus (#558).
             .children(self.on_field.cover.then(|| {

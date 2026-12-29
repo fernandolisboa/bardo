@@ -882,7 +882,7 @@ fn failure(bardo: &Bardo, job: &Job, title: Text, cx: &App) -> AnyElement {
     let t = look(cx).tokens;
     v_flex()
         .gap_1()
-        .child(kit::notice(Tone::Danger, tr(bardo, title), cx))
+        .child(kit::said(Tone::Danger, title, bardo, cx))
         .children(job.failure().map(|failure| {
             div()
                 .pl(kit::scaled(20.))
@@ -906,7 +906,7 @@ impl Render for BackupPanel {
             .map(|outcome| self.render_after_restore(&outcome, cx));
         let error = self
             .error
-            .map(|error| kit::notice(Tone::Danger, tr(self.bardo.read(cx), error), cx));
+            .map(|error| kit::said(Tone::Danger, error, self.bardo.read(cx), cx));
         v_flex()
             .min_w_0()
             .gap_4()

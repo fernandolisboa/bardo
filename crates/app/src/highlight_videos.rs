@@ -36,7 +36,7 @@ use crate::readings::{
     HEARING_SHARE, ReadingHandler, ReadingPayload, StretchMonitor, Unfinished, hearing_calls,
     reading_failure,
 };
-use crate::{Bardo, JobActionError, KeyState, Text};
+use crate::{Bardo, JobActionError, KeyState, Text, WayOut};
 
 /// What a making job works on. The video holds what is cut, and the words
 /// come from what is read by then.
@@ -315,6 +315,8 @@ pub struct HighlightStage {
     /// Why the batch that made it stopped short of where it was to go, in
     /// the user's language.
     pub halted: Option<String>,
+    /// The button that solves it, when another place of the app does.
+    pub halted_way: Option<WayOut>,
     /// It halted for the user to read what its narrator says (#715).
     pub waits_for_text: bool,
     /// Which text and rhythm its cut has (#713).
@@ -736,10 +738,12 @@ impl Bardo {
         let channel_language = (self.video_details(&project)?)
             .map(|details| details.language())
             .unwrap_or_default();
+        let halt = self.batch_halted(id)?;
         Ok(Some(HighlightStage {
             following: self.following(id, piece.as_ref())?,
             making: self.making_state(id)?,
-            halted: self.batch_halt(id)?,
+            halted: halt.as_ref().map(|halt| self.halt_text(id, halt)),
+            halted_way: halt.as_ref().and_then(|halt| self.halt_way_out(halt)),
             waits_for_text: self.waits_for_text(id)?,
             touches: self.highlight_touches(id)?.choice(),
             source_there: source.is_some(),

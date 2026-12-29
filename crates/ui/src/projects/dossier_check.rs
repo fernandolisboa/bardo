@@ -96,7 +96,7 @@ fn check_findings(
     v_flex()
         .gap_2()
         .when(check.outdated, |findings| {
-            findings.child(kit::notice(Tone::Warning, tr(bardo, outdated_hint), cx).text_caption())
+            findings.child(kit::said(Tone::Warning, outdated_hint, bardo, cx).text_caption())
         })
         .when(!check.flags.is_empty(), |findings| {
             findings

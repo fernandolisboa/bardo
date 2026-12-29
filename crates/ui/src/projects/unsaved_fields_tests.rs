@@ -980,6 +980,23 @@ fn a_network_that_goes_and_comes_back_has_its_texts(cx: &mut TestAppContext) {
     assert_eq!(e.holds(title), Some(typed));
 }
 
+/// An upload refused with the review open says so there, with its button
+/// (#965).
+#[gpui_kit::test]
+fn the_open_upload_review_says_why_it_did_not_start(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    e.video(e.video, Stage::Publish);
+    e.screen.update_in(e.cx, |screen, window, cx| {
+        screen.open_upload_review(window, cx);
+        screen.upload_error = Some(bardo_app::Text::PublicationConnectForMetrics);
+        cx.notify();
+        assert!(screen.upload_draft.is_some());
+    });
+    e.cx.run_until_parked();
+    assert!(e.shows("way-out-accounts"));
+}
+
 /// The upload review takes nothing while the post has edits, whichever
 /// button asks, and shows them once saved, with the choices made on it.
 #[gpui_kit::test]

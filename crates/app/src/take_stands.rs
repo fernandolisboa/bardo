@@ -662,6 +662,15 @@ mod tests {
             ..prompted(TakeStep::Final)
         };
         assert_eq!(done(&analyzed(), &approved(), &held), [Analysis, Control]);
+        // What blocks it is said there with its button (#965).
+        let blocked = PerformedTakeView {
+            block: Some(PerformedBlock::NoLook),
+            ..prompted(TakeStep::Final)
+        };
+        assert_eq!(
+            done(&analyzed(), &approved(), &blocked),
+            [Analysis, Control]
+        );
         let short = TakePart::done(&take(1), Some(&analyzed()), Some(&approved()), Some(&ready));
         assert_eq!(short, []);
     }

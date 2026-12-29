@@ -84,10 +84,14 @@ mod projects;
 mod reach_tests;
 #[cfg(test)]
 mod record_head_tests;
+#[cfg(test)]
+mod refusal_tests;
 mod removal;
 mod research;
 mod run_ahead;
 mod runs_ahead;
+#[cfg(test)]
+mod scored_defects_tests;
 mod settings;
 mod settings_transfer;
 mod sharing;

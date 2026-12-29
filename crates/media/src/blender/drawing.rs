@@ -151,10 +151,12 @@ fn refused(ended: &Ended) -> Option<SceneFault> {
     }
 }
 
-fn full(room: &Room) -> DrawError {
-    match room.full() {
-        Some(Full::Disk) => Failure::DiskFull.into(),
-        _ => SceneFault::TooMuch.into(),
+/// What a scene leaves that cannot be counted is its fault as much as what
+/// is too much.
+fn full(full: Full) -> DrawError {
+    match full {
+        Full::Disk => Failure::DiskFull.into(),
+        Full::Room | Full::Uncounted(_) => SceneFault::TooMuch.into(),
     }
 }
 
@@ -246,7 +248,7 @@ impl Bench<'_> {
             .map_err(|cut| match cut {
                 Cut::Stopped => DrawError::Cancelled,
                 Cut::TimeUp => SceneFault::TooLong(allowed).into(),
-                Cut::Full => full(&room),
+                Cut::Full(why) => full(why),
                 Cut::Failure(failure) => failure.into(),
                 Cut::By(error) => error,
             })?;
@@ -342,7 +344,7 @@ impl Bench<'_> {
             (Err(Cut::TimeUp), None) => {
                 Err(Failure::DoesNotDraw("it did not end after its last frame".to_owned()).into())
             }
-            (Err(Cut::Full), _) => Err(full(&room).into()),
+            (Err(Cut::Full(why)), _) => Err(full(why).into()),
             (Err(Cut::Failure(failure)), _) => Err(failure.into()),
             (Err(Cut::By(error)), _) => Err(error.into()),
         }

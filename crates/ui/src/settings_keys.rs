@@ -493,9 +493,14 @@ impl SettingsScreen {
             .draw(row, first, open, button, &self.scroll, toggle, bardo, cx)
     }
 
+    #[cfg(test)]
+    pub(crate) fn shown_for_tests(&self) -> (SettingsTab, Option<Provider>) {
+        (self.tab, self.key_rows.open)
+    }
+
     /// Opens the row of `provider`, with the keyboard in its field when
     /// `typing`, else on the row.
-    pub(super) fn open_key_row(
+    pub(crate) fn open_key_row(
         &mut self,
         provider: Provider,
         typing: bool,

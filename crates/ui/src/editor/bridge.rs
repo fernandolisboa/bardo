@@ -437,7 +437,7 @@ impl EditorScreen {
         if let Some(refusal) = refusal {
             return v_flex()
                 .gap_1p5()
-                .child(label(tr(bardo, refusal), TEXT_2).whitespace_normal())
+                .child(super::refusal(refusal, TEXT_2, bardo))
                 .child(h_flex().child(cancel))
                 .into_any_element();
         }

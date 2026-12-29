@@ -128,7 +128,7 @@ impl Render for StoragePanel {
                     ))
                 }),
         )
-        .failed(self.error.map(|error| tr(bardo, error)))
+        .refused(self.error, bardo)
         .hint(FieldHint::always(tr(bardo, Text::BaseFolderHint)))
         .wide()
         .anchor(TourAnchor::Control(Control::StorageBaseFolder));

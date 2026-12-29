@@ -1186,7 +1186,7 @@ impl ProjectSwitcher {
         };
         let problem = self
             .problem
-            .map(|problem| kit::notice(kit::Tone::Danger, tr(bardo, problem), cx));
+            .map(|problem| kit::said(kit::Tone::Danger, problem, bardo, cx));
         let notice = self
             .notice
             .clone()
@@ -1333,7 +1333,7 @@ impl ProjectSwitcher {
         });
         let problem = self
             .problem
-            .map(|problem| kit::notice(kit::Tone::Info, tr(bardo, problem), cx));
+            .map(|problem| kit::said(kit::Tone::Info, problem, bardo, cx));
         v_flex()
             .gap_2()
             .child(
@@ -1467,13 +1467,9 @@ impl ProjectSwitcher {
                     .into_any_element()
             })
             .collect();
-        let error = form.error.map(|error| {
-            div()
-                .text_caption()
-                .text_color(t.danger)
-                .child(tr(bardo, error))
-                .into_any_element()
-        });
+        let error = form
+            .error
+            .map(|error| kit::field_refusal(error, bardo, cx).into_any_element());
         let folder = self.preview_folder();
         let folder_field = kit::field(
             tr(bardo, Text::ProjectFolderLabel),
@@ -1582,13 +1578,9 @@ impl ProjectSwitcher {
         let t = look(cx).tokens;
         let bardo = self.bardo.read(cx);
         let manifest = &form.offer.manifest;
-        let error = form.error.map(|error| {
-            div()
-                .text_caption()
-                .text_color(t.danger)
-                .child(tr(bardo, error))
-                .into_any_element()
-        });
+        let error = form
+            .error
+            .map(|error| kit::field_refusal(error, bardo, cx).into_any_element());
         let folder = self.preview_folder();
         let swatches: Vec<AnyElement> = ProjectColor::ALL
             .into_iter()

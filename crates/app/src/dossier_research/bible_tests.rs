@@ -130,7 +130,9 @@ fn a_story_bible_writes_fiction_that_waits_and_keeps_the_confirmed_facts() {
             BudgetConsent::Ask,
         )
         .unwrap();
-    done(&app, job);
+    let ran = done(&app, job);
+    // Jobs says which of the two it was (#975).
+    assert_eq!(app.job_name(&ran), Text::DossierBibleTitle);
 
     // One call with no tools: no web research.
     assert!(h.researcher.requests().is_empty());

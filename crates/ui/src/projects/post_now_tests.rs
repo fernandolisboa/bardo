@@ -196,14 +196,43 @@ fn each_state_leads(videos: &Videos, ready: &Ready, what: &str, cx: &mut VisualT
             let said = format!("{what}, {style:?}");
             assert_eq!(leads(cx), lead, "{said}");
             in_view(lead, &said, cx);
+            assert!(cx.debug_bounds("post-line").is_none(), "{said}");
+            // What is rarely needed comes after it.
+            let at = cx.debug_bounds(lead).unwrap();
+            let change = cx.debug_bounds("post-change").unwrap();
+            assert!(at.bottom() <= change.top(), "{said}");
         }
-        // Without its account it says so, with the way to connect it.
+        // Without its account it says so, and connecting it comes first.
         assert!(cx.debug_bounds("post-connect").is_none(), "{what}");
         review.connection = ConnectionState::NotConnected;
         show(videos, &target, Some(&review), cx);
-        assert_eq!(leads(cx), lead, "{what}");
-        in_view("post-connect", what, cx);
+        assert_eq!(leads(cx), "post-connect", "{what}");
+        in_view(lead, what, cx);
+        assert!(cx.debug_bounds("way-out-accounts").is_none(), "{what}");
     }
+    // One whose account was refused says so with its own state, once.
+    let mut target = posted(&ready.target);
+    let post = target.posted.as_mut().unwrap();
+    let signed_out = UploadStatus::Failed(UploadFailure::ReconnectNeeded);
+    post.publication.kind = PublicationKind::Uploaded(upload(signed_out, None));
+    post.publication.link = None;
+    let mut review = ready.review.clone();
+    review.replaces = Some(post.publication.clone());
+    review.connection = ConnectionState::ReconnectNeeded {
+        channel: String::new(),
+    };
+    show(videos, &target, Some(&review), cx);
+    assert_eq!(leads(cx), "post-connect", "{what}");
+    assert!(cx.debug_bounds("way-out-accounts").is_none(), "{what}");
+    // One the network rejected starts over, and is not called ready.
+    let rejected = UploadStatus::Failed(UploadFailure::Rejected("copyright".into()));
+    let post = target.posted.as_mut().unwrap();
+    post.publication.kind = PublicationKind::Uploaded(upload(rejected, None));
+    let mut review = ready.review.clone();
+    review.replaces = Some(post.publication.clone());
+    show(videos, &target, Some(&review), cx);
+    assert_eq!(leads(cx), "upload-review", "{what}");
+    assert!(cx.debug_bounds("post-line").is_none(), "{what}");
 }
 
 /// Every row of the issue's table that a post made by hand goes through,
@@ -240,8 +269,12 @@ fn each_step_leads(videos: &Videos, ready: &Ready, what: &str, cx: &mut VisualTe
         &'a [&'static str],
         &'a [&'static str],
     );
+    let alone = ExportTarget {
+        file_only: true,
+        ..target.clone()
+    };
     let (exported, posted) = (exported(target), posted(target));
-    let rows: [Row; 8] = [
+    let rows: [Row; 9] = [
         (
             "never rendered",
             &never,
@@ -288,6 +321,14 @@ fn each_step_leads(videos: &Videos, ready: &Ready, what: &str, cx: &mut VisualTe
             None,
             "post-export",
             &[],
+            &["post-connect", "upload-review"],
+        ),
+        (
+            "no account",
+            &alone,
+            None,
+            "post-export",
+            &["post-accounts"],
             &["post-connect", "upload-review"],
         ),
         (
@@ -366,6 +407,35 @@ fn a_highlights_and_an_ads_post_lead_with_their_next_step(cx: &mut TestAppContex
         each_step_leads(&videos, &ready, what, cx);
         each_state_leads(&videos, &ready, what, cx);
     }
+    // An ad's items hold its export: the way to them leads.
+    let mut unconnected = ready.review.clone();
+    unconnected.connection = ConnectionState::NotConnected;
+    show(&videos, &ready.target, Some(&unconnected), cx);
+    videos.update(cx, |screen, cx| {
+        let view = screen.export_view.as_ref().unwrap();
+        assert!(!view.ad.as_ref().unwrap().items.is_empty());
+        screen.ad_acknowledged.clear();
+        cx.notify();
+    });
+    assert_eq!(leads(cx), "post-ad-items");
+    held_says_why_on_its_own_line(cx);
+    let at = cx.debug_bounds("post-ad-items").unwrap();
+    cx.simulate_click(at.center(), Modifiers::none());
+    cx.run_until_parked();
+    in_view("ad-review", "after the button", cx);
+    videos.update_in(cx, |screen, window, _| {
+        assert!(screen.ad_focus.is_focused(window), "Tab goes on from there");
+    });
+}
+
+/// Under the buttons, as wide as the block, not as the button it is about.
+fn held_says_why_on_its_own_line(cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    let why = cx.debug_bounds("post-export-held").unwrap();
+    let export = cx.debug_bounds("post-export").unwrap();
+    let block = cx.debug_bounds("post-now").unwrap();
+    assert!(why.top() >= export.bottom(), "{why:?} {export:?}");
+    assert!(why.size.width > block.size.width * 0.9, "{why:?} {block:?}");
 }
 
 /// What the network must be told and what the post lacks stand with the
@@ -443,6 +513,7 @@ fn one_networks_export_waits_for_what_is_typed(cx: &mut TestAppContext) {
     });
     show(&videos, &ready.target, Some(&ready.review), cx);
     assert_eq!(leads(cx), "save-metadata");
+    held_says_why_on_its_own_line(cx);
     click("post-export", cx);
     assert!(!queued(cx), "it would send the texts as they were");
 
@@ -461,7 +532,7 @@ fn one_networks_export_waits_for_what_is_typed(cx: &mut TestAppContext) {
     click("post-export", cx);
     assert!(queued(cx));
     videos.read_with(cx, |screen, _| {
-        assert_eq!(screen.post_error, None);
+        assert!(screen.post_error.is_none());
         assert_eq!(screen.export_choices, [(other, false)]);
     });
 }
@@ -480,6 +551,9 @@ fn the_review_opens_under_the_networks_name(cx: &mut TestAppContext) {
     let at = cx.debug_bounds("upload-review").unwrap();
     cx.simulate_click(at.center(), Modifiers::none());
     assert_eq!(leads(cx), "upload-confirm");
+    videos.update_in(cx, |screen, window, _| {
+        assert!(screen.post_focus.is_focused(window), "Tab goes on in it");
+    });
     let block = cx.debug_bounds("post-now").unwrap();
     assert!(block.top() < kit::fixed(780.));
     assert!(cx.debug_bounds("upload-review").is_none());

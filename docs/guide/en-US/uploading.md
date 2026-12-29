@@ -26,7 +26,7 @@ A network needs its file from the [Render](render.md) stage first; until then it
 <a id="next"></a>
 ## What to do next
 
-Right under the picked network's name, **Post** says where the post stands and leads with the one thing to do next ([show me](bardo:show/videos/publish#publish-post)):
+Right under the picked network's name, **Post** says where the post stands and leads with the one thing to do next ([show me](bardo:show/videos/publish#publish-upload)):
 
 | The network | What leads | Beside it |
 | --- | --- | --- |
@@ -35,11 +35,12 @@ Right under the picked network's name, **Post** says where the post stands and l
 | Is ready, with its account connected | **Review upload** | **Export** |
 | Is ready, with no account connected | **Export** | **Connect the account** |
 | Is ready, and Bardo doesn't upload to it (Kick) | **Export** | |
+| Is an ad with items to acknowledge, posted by hand | **Go to the ad's items** | **Export**, off until then |
 | Was exported and is not posted | the field for the post's link, with **Mark as posted** | **Show in folder**, and **Review upload** when it can go |
 | Has an upload that is scheduled, stopped, failed or missed | **Change time**, **Resume**, **Retry** or **Post now** | what else [its state](#states) offers |
 | Is posted | **Open post** | **Change link**, **Unlink** |
 
-What the network asks you to say about [synthetic content](#disclosure), and the thumbnail or chapters a YouTube post still goes without, are said there too. The texts come after it, then a long video's chapters and thumbnail, then the file that goes out with its credits.
+An upload whose account is not connected leads with **Connect the account** first. What the network asks you to say about [synthetic content](#disclosure), and the thumbnail or chapters a YouTube post still goes without, are said there too, until the post is sent. The texts come after it, then a long video's chapters and thumbnail, then the file that goes out with its credits.
 
 <a id="video"></a>
 ## The file that goes out
@@ -77,7 +78,7 @@ Without a TypeSafe key, or when the engine does not answer, the first title writ
 <a id="thumbnail"></a>
 ## Thumbnail
 
-A long video's YouTube post has a **Thumbnail** ([show me](bardo:show/videos/publish#publish-thumbnail)) card in the inspector: the picture YouTube shows before the video plays, 1280 × 720. A Short has none, because YouTube takes a Short's thumbnail from the video.
+A long video's YouTube post has a **Thumbnail** ([show me](bardo:show/videos/publish#publish-thumbnail)) card in the inspector: the picture YouTube shows before the video plays, 1280 × 720. A Short has none, because YouTube takes a Short's thumbnail from the video; one line says so, and that it has no [chapters](#chapters) either.
 
 - **Write with Claude** writes the thumbnail's text (a short hook that adds to the title) and a prompt for its background, from the script and the Thumbnail [template](templates.md). It looks for the strongest concrete image or fact in the script and keeps the ending to itself. A [highlight](highlights.md) has no script, so its thumbnail is written from its title. The button shows what the call costs, the script included.
 - **Text** is drawn in big letters, up to 40 characters; leave it empty for the picture alone. Pick its **Text position** (top or bottom, left, middle or right) and its **Look**: Bold (white with a black outline), Yellow (yellow with a black outline) or Banner (white on a dark band). Each channel has a default look in its [form](channels.md#defaults).

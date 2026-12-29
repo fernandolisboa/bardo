@@ -6,14 +6,13 @@
 use bardo_app::bardo_domain::{
     Network, PostSettings, ScheduleProblem, Visibility, format_cover_time, parse_cover_time,
 };
-use bardo_app::{PostBlock, RunPostRow, Stage, Text};
+use bardo_app::{RunPostRow, Stage, Text};
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, Entity, SharedString, Subscription, Window, div};
 
 use super::{Dialog, OpenForm, RunAheadPanel, part, statement, ticked};
-use crate::highlights::posting::{open_accounts, open_privacy};
 use crate::kit;
 use crate::shell::tr;
 
@@ -220,7 +219,7 @@ impl RunAheadPanel {
                 .child(part(tr(bardo, Text::RunPostPart), cx))
                 .child(kit::field_note(tr(bardo, Text::RunPostHint), cx))
                 .children(rows)
-                .children(by_hand.map(|says| kit::field_note(tr(bardo, says), cx)))
+                .children(by_hand.map(|says| kit::note_said(says, bardo, cx)))
                 .into_any_element(),
         )
     }
@@ -260,18 +259,10 @@ impl RunAheadPanel {
             ],
         );
         let blocked = row.block.map(|block| {
-            v_flex()
+            div()
+                .id(("run-ahead-block", network as usize))
                 .pl_6()
-                .items_start()
-                .child(kit::field_note(tr(bardo, Text::PostingBlock(block)), cx))
-                .children(match block {
-                    PostBlock::Posted => None,
-                    PostBlock::Privacy => Some(open_privacy(bardo).into_any_element()),
-                    _ => Some(open_accounts(
-                        ("run-ahead-connect", network as usize),
-                        bardo,
-                    )),
-                })
+                .child(kit::note_said(Text::PostingBlock(block), bardo, cx))
         });
         v_flex()
             .gap_1()

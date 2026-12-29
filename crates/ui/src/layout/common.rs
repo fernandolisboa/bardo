@@ -11,7 +11,7 @@ use bardo_app::bardo_domain::ScenesForm;
 use bardo_app::{
     Columns, Destination, NavSection, Side, StageState, TextRole, TourAnchor, WindowClass,
 };
-use gpui_kit::component::{ActiveTheme as _, Icon, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, h_flex, v_flex};
 use gpui_kit::component::{Selectable as _, StyledExt as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -27,8 +27,8 @@ use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _, Tipped as _};
 use crate::parts::{
     Attention, Collection, CollectionKind, Figure, Form, Header, Help, Inspector, ListRoom,
-    NavItem, Navigation, PageRoom, ScreenParts, Sections, Stages, Tile, VideoTable, VideoTile,
-    scenes,
+    NavItem, Navigation, OpenRow, PageRoom, ScreenParts, Sections, Stages, Tile, VideoTable,
+    VideoTile, scenes,
 };
 use crate::tour::Anchored as _;
 
@@ -348,6 +348,153 @@ pub(super) fn walked(column: Div, nav: &Navigation) -> Div {
     })
 }
 
+/// How high the edge of the navigation that fades is: under half a row, so
+/// that a name in view is read.
+const NAV_FADE: f32 = 16.;
+/// The mark on that edge that says there is more.
+const NAV_MORE: f32 = 10.;
+/// A navigation narrower than this is a rail of icons.
+const NAV_NAMED: f32 = 100.;
+
+/// How much of what scrolls is over its top and under its end; `scrolled`
+/// counts down from 0, as GPUI's, and `pad` is the room left empty at the
+/// end.
+fn hidden(scrolled: Pixels, most: Pixels, pad: Pixels) -> (Pixels, Pixels) {
+    let none = kit::fixed(0.);
+    ((-scrolled).max(none), (most + scrolled - pad).max(none))
+}
+
+/// Brings the row of the open place clear of the edges of `nav` when that
+/// place opens or the height changes.
+fn keep_open_row(nav_scroll: &ScrollHandle, open: Destination, row: &OpenRow, window: &Window) {
+    let view = nav_scroll.bounds();
+    let at = row.at.take();
+    let now = Some((open, view.size.height));
+    if row.kept.replace(now) == now {
+        return;
+    }
+    let Some(at) = at else {
+        return;
+    };
+    let edge = kit::scaled_px(NAV_FADE);
+    let from = nav_scroll.offset();
+    let down = if at.top() < view.top() + edge {
+        view.top() + edge - at.top()
+    } else if at.bottom() > view.bottom() - edge {
+        view.bottom() - edge - at.bottom()
+    } else {
+        return;
+    };
+    let y = (from.y + down).clamp(-nav_scroll.max_offset().y, kit::fixed(0.));
+    if y != from.y {
+        nav_scroll.set_offset(gpui_kit::point(from.x, y));
+        // A refresh asked for while a frame is drawn is dropped.
+        window.on_next_frame(|window, _| window.refresh());
+    }
+}
+
+/// `places`, the rows of `nav` that scroll, over `pad` left empty, on
+/// `ground`: their edge fades, with a mark, where there are more than it
+/// shows (#975).
+pub(super) fn fading(
+    places: impl IntoElement,
+    nav: &Navigation,
+    pad: f32,
+    ground: gpui_kit::Hsla,
+) -> Div {
+    let scroll = nav.scroll.clone();
+    let stops = nav.stops_in_order();
+    let (open, row) = (nav.current, Rc::clone(&nav.open_row));
+    // Laid out after the rows, it knows how they stand in this frame.
+    let edges = gpui_kit::canvas(
+        move |bounds, window, cx| {
+            keep_open_row(&scroll, open, &row, window);
+            let pad = kit::scaled_px(pad);
+            let (over, under) = hidden(scroll.offset().y, scroll.max_offset().y, pad);
+            // The row the keyboard is on may stand at the edge, and must be
+            // seen: no mark over it.
+            let by_key = kit::ring_shows() && stops.iter().any(|stop| stop.is_focused(window));
+            let most = kit::scaled_px(NAV_FADE);
+            let ink = look(cx).tokens.text2;
+            [
+                (over, 0., true, "nav-more-over", IconName::ChevronUp),
+                (under, 180., false, "nav-more-under", IconName::ChevronDown),
+            ]
+            .into_iter()
+            .filter(|(more, ..)| *more > kit::fixed(1.))
+            .map(|(more, angle, first, name, mark)| {
+                let height = more.min(most);
+                let top = if first {
+                    bounds.top()
+                } else {
+                    bounds.bottom() - height
+                };
+                let marked = height == most && !by_key;
+                let mut edge = div()
+                    .debug_selector(|| name.into())
+                    .size_full()
+                    .flex()
+                    // Clear of the names, which start at the left.
+                    .map(|edge| match bounds.size.width < kit::scaled_px(NAV_NAMED) {
+                        true => edge.justify_center(),
+                        // And of the counts, which end before the padding.
+                        false => edge.justify_end().pr(kit::scaled(3.)),
+                    })
+                    .map(|edge| match first {
+                        true => edge.items_start(),
+                        false => edge.items_end(),
+                    })
+                    .bg(gpui_kit::linear_gradient(
+                        angle,
+                        gpui_kit::linear_color_stop(ground.opacity(0.), 0.),
+                        gpui_kit::linear_color_stop(ground, 1.),
+                    ))
+                    .children(marked.then(|| {
+                        div()
+                            .debug_selector(|| format!("{name}-mark"))
+                            .child(Icon::new(mark).size(kit::scaled(NAV_MORE)).text_color(ink))
+                    }))
+                    .into_any_element();
+                edge.prepaint_as_root(
+                    gpui_kit::point(bounds.left(), top),
+                    gpui_kit::size(bounds.size.width, height).into(),
+                    window,
+                    cx,
+                );
+                edge
+            })
+            .collect::<Vec<_>>()
+        },
+        |_, edges, window, cx| {
+            for mut edge in edges {
+                edge.paint(window, cx);
+            }
+        },
+    )
+    .absolute()
+    .inset_0();
+    v_flex()
+        .relative()
+        .flex_1()
+        .min_h_0()
+        .child(places)
+        .child(edges)
+}
+
+/// Notes where the row it lies in is drawn.
+fn noted(row: &Rc<OpenRow>) -> impl IntoElement {
+    let row = Rc::clone(row);
+    let note = gpui_kit::canvas(
+        move |bounds, _, _| row.at.set(Some(bounds)),
+        |_, (), _, _| {},
+    );
+    div()
+        .absolute()
+        .inset_0()
+        .debug_selector(|| "nav-open-row".into())
+        .child(note.size_full())
+}
+
 /// How a style draws a row of the navigation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum NavRows {
@@ -510,7 +657,10 @@ pub(super) fn nav_rows_as(
                 // An entry stands for every place under its tabs: a tour
                 // names Themes or Accounts, and this is the way there.
                 item.places.iter().fold(
-                    row(item, item.holds(nav.current), count_tip(item), None, None),
+                    row(item, item.holds(nav.current), count_tip(item), None, None)
+                        .when(item.holds(nav.current), |row| {
+                            row.relative().child(noted(&nav.open_row))
+                        }),
                     |row, place| {
                         row.tour_anchor(
                             TourAnchor::NavPlace(*place),
@@ -2527,7 +2677,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
     let t = &look(cx).tokens;
     let on_click = tile.on_click;
     let chosen = kit::RowLook::on_screen(tile.selected, false, cx);
-    let one_line = tile.title_one_line;
+    let lines_most = tile.title_lines;
     let measured = tile.measure.is_some();
     let (by_title, below) = if tile.unseen_by_title {
         (tile.unseen, None)
@@ -2594,11 +2744,15 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
                                 .min_w_0()
                                 .max_w_full()
                                 .text_body()
-                                .when(one_line, |title| {
-                                    title.overflow_hidden().whitespace_nowrap().text_ellipsis()
+                                .map(|title| match lines_most {
+                                    None => title,
+                                    Some(1) => {
+                                        title.overflow_hidden().whitespace_nowrap().text_ellipsis()
+                                    }
+                                    Some(most) => title.line_clamp(most).text_ellipsis(),
                                 })
                                 .when(chosen.marked, |title| title.font_semibold())
-                                .map(|holds| match title.contains('?') && !one_line {
+                                .map(|holds| match title.contains('?') && lines_most.is_none() {
                                     // Its last word keeps its mark.
                                     true => holds.child(kit::dotted(title)),
                                     false => holds.child(title),

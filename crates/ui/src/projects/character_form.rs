@@ -238,7 +238,7 @@ impl ProjectsScreen {
                 None => Text::SceneCharacterNoneAtAll,
             };
             return group
-                .body(kit::field_note(tr(bardo, note), cx))
+                .body(kit::note_said(note, bardo, cx))
                 .body(h_flex().child(self.open_world_button(
                     "scene-character-draw",
                     view,
@@ -325,7 +325,7 @@ impl ProjectsScreen {
                         tr(bardo, Text::SceneCharacterOtherStyle),
                         cx,
                     )))
-                    .child(kit::field_note(tr(bardo, note), cx))
+                    .child(kit::note_said(note, bardo, cx))
                     .child(h_flex().child(way)),
             );
         }

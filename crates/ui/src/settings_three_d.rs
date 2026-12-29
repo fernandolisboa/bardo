@@ -94,7 +94,7 @@ impl SettingsScreen {
                     .child(note)
                     .children(
                         self.blender_said
-                            .map(|said| kit::notice(Tone::Danger, tr(bardo, said), cx)),
+                            .map(|said| kit::said(Tone::Danger, said, bardo, cx)),
                     ),
             );
         }
@@ -152,7 +152,7 @@ impl SettingsScreen {
                 .child(picker)
                 .child(other),
         )
-        .failed(self.blender_said.map(|said| tr(bardo, said)))
+        .refused(self.blender_said, bardo)
         .hint(FieldHint::always(SharedString::from(
             program.path.display().to_string(),
         )))
@@ -214,7 +214,7 @@ impl SettingsScreen {
             let at = step.map_or(Text::BlenderTestStarting, Text::BlenderStepNow);
             row.child(stop)
                 .child(Spinner::new().small())
-                .child(kit::field_note(tr(bardo, at), cx))
+                .child(kit::note_said(at, bardo, cx))
         } else {
             let label = match report {
                 Some(_) => Text::BlenderTestAgain,
@@ -350,7 +350,7 @@ impl SettingsScreen {
                         } else {
                             Text::BlenderNoCard
                         };
-                        kit::notice(Tone::Neutral, tr(bardo, said), cx)
+                        kit::said(Tone::Neutral, said, bardo, cx)
                     })),
             )
     }

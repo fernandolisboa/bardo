@@ -469,11 +469,11 @@ impl ProjectsScreen {
                 .child(title_row)
                 .children(
                     self.music_notice
-                        .map(|notice| kit::notice(Tone::Success, tr(bardo, notice), cx)),
+                        .map(|notice| kit::said(Tone::Success, notice, bardo, cx)),
                 )
                 .children(
                     self.music_error
-                        .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                        .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
                 )
                 .children(job)
                 .children(ask)
@@ -578,7 +578,7 @@ impl ProjectsScreen {
                         }
                         MusicUnavailable::NeedsKey(_) => Text::MusicTrackMissingKey,
                     };
-                    Some(muted(cx, tr(bardo, reason)))
+                    Some(kit::note_said(reason, bardo, cx))
                 });
 
                 v_flex()
@@ -641,11 +641,11 @@ impl ProjectsScreen {
             )
             .children(
                 self.track_notice
-                    .map(|notice| kit::notice(Tone::Success, tr(bardo, notice), cx)),
+                    .map(|notice| kit::said(Tone::Success, notice, bardo, cx)),
             )
             .children(
                 self.track_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
             )
             .children(job)
             .children(ask)

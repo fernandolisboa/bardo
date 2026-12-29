@@ -734,6 +734,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Aparência
 
+- **Um aviso em que falta algo tem o botão que leva até lá** (#965): onde
+  uma tela dizia "salve uma chave nas Configurações", agora ela diz o que
+  falta e tem **Abrir Chaves e planos**, que abre a linha daquele provedor,
+  pronta para a chave. Uma conta a conectar tem **Abrir Contas**, a política
+  de privacidade, **Abrir Sobre**, uma etapa que outro provedor pode fazer,
+  **Abrir Quem faz o trabalho**, e um narrador ou canal a completar, **Abrir
+  Narradores** ou **Abrir Canais**, já no do vídeo. Com a chave salva,
+  o aviso some quando você volta. Em Temas, aprovar uma ideia pelo teclado
+  deixa o foco em **Abrir vídeo**.
 - **Um menu aberto nunca fica coberto, e uma pergunta serve para todo
   passo pago** (#748): a dica do botão ⋯ aparecia por cima da primeira
   linha do próprio menu; agora ela some enquanto o menu está aberto, e o
@@ -1006,6 +1015,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   que sai ao excluir um projeto, dão cada número depois do nome:
   *Canais: 1 · Vídeos: 4*. Um mês sem gastos em Custos diz isso, em vez de
   contar provedores.
+- **Onze defeitos pequenos da segunda revisão** (#975): *Salvar como nova
+  versão* em Modelos fica desligado até algo mudar, e *Descartar
+  alterações* só aparece aí. O editor conta uma vez só as cópias leves que
+  faz, não as chama mais de proxies, e o primeiro número da régua fica
+  livre da agulha. Uma tarefa que falhou não mostra mais a barra cheia,
+  diz qual das duas tarefas do dossiê ela era e começa pelo vídeo. O
+  índice do guia e os grupos fechados de um canal novo ocupam mais linhas
+  antes de serem cortados, a Visão geral diz a etapa de todo vídeo, e a
+  navegação avisa onde uma janela baixa esconde lugares. Um corte tem um
+  botão só que abre o editor, a Pesquisa diz uma vez quais vídeos mediu, e
+  o post de um Short no YouTube diz em uma linha que ele não tem capítulos
+  nem miniatura.
 - **O botão em destaque é o próximo passo, e fica à vista** (#968): no
   Briefing de um anúncio, **Confirmar o briefing** fica no pé da página
   com o que falta ao lado, e depois **Ir para o roteiro** toma o lugar
@@ -1070,6 +1091,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   cada placa de vídeo. Ela diz qual etapa não passou, e o relatório pode
   ser copiado sem o seu nome de usuário nele. A aba ainda não está no Bardo
   instalado: ela vem com as primeiras cenas que ele souber desenhar.
+- **O teste do Blender não culpa mais o disco cheio por engano** (#975):
+  um arquivo que não pôde ser lido por um instante, enquanto o Bardo contava
+  o que um desenho gravou, aparecia como disco cheio. O Bardo agora olha de
+  novo antes e, se ainda não conseguir, diz o que não pôde ler.
 
 ### Estratégia
 

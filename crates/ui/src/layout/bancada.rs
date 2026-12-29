@@ -82,7 +82,7 @@ fn sidebar(nav: Navigation, fit: Fit, cx: &App) -> AnyElement {
         .bg(t.surface)
         .border_r(t.border_width)
         .border_color(t.border)
-        .child(
+        .child(common::fading(
             v_flex()
                 .id("nav-groups")
                 .flex_1()
@@ -92,7 +92,10 @@ fn sidebar(nav: Navigation, fit: Fit, cx: &App) -> AnyElement {
                 .px_2()
                 .pb_2()
                 .children(groups),
-        )
+            &nav,
+            8.,
+            t.surface,
+        ))
         .child(
             v_flex()
                 .p_2()

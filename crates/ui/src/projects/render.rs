@@ -309,9 +309,8 @@ impl ProjectsScreen {
         let Some(review) = self.render_review.as_ref() else {
             let bardo = self.bardo.read(cx);
             parts.notices.extend(
-                self.render_error.map(|error| {
-                    kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element()
-                }),
+                self.render_error
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element()),
             );
             return;
         };
@@ -558,7 +557,7 @@ impl ProjectsScreen {
         }
         let bardo = self.bardo.read(cx);
         if let Some(error) = self.render_error {
-            notices.push(kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
+            notices.push(kit::said(Tone::Danger, error, bardo, cx).into_any_element());
         }
         // The product in use waits for its check (#279), a picture is gone
         // (#826), a custom scene waits for its page or its clip (#741):
@@ -994,15 +993,14 @@ impl ProjectsScreen {
 
         let mut body: Vec<AnyElement> = Vec::new();
         if target.file_only {
-            let text = if review.loose {
-                bardo.text(Text::LooseExportOnly).into_owned()
+            let why = if review.loose {
+                Text::LooseExportOnly
             } else {
-                bardo.text_with(
-                    Text::RenderFileOnly,
-                    &[("network", &bardo.text(Text::NetworkName(target.network)))],
-                )
+                Text::RenderFileOnly
             };
-            body.push(kit::notice(Tone::Info, text, cx).into_any_element());
+            let network = bardo.text(Text::NetworkName(target.network));
+            let says = bardo.text_with(why, &[("network", &network)]);
+            body.push(kit::said_as(Tone::Info, why, says, bardo, cx).into_any_element());
         }
         // What the file will be, beside the video it is of.
         let facts_from = body.len();

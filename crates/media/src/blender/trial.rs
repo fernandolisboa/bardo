@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
 use super::drawing::{self, Broken, Clock, Part, Saved};
-use super::room::Room;
+use super::room::{Full, Room};
 use super::wall::{Cut, Ended};
 use super::{
     Bench, BlenderProgram, Blenders, Device, DrawError, DrawsWith, Failure, Scene, Version, results,
@@ -258,7 +258,13 @@ impl Bench<'_> {
                 Cut::TimeUp => {
                     Failure::DidNotStart(format!("no answer in {:?}", self.patience.start)).into()
                 }
-                Cut::Full => Failure::DiskFull.into(),
+                Cut::Full(Full::Disk) => Failure::DiskFull.into(),
+                // Nothing of Bardo's writes that much: Blender does not
+                // work here as it should.
+                Cut::Full(Full::Room) => {
+                    Failure::DidNotStart("it wrote too much".to_owned()).into()
+                }
+                Cut::Full(Full::Uncounted(why)) => Failure::Wall(why).into(),
                 Cut::Failure(failure) | Cut::By(failure) => failure.into(),
             })?;
         drawing::started(&ended)?;

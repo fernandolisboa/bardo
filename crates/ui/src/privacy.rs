@@ -267,7 +267,7 @@ impl PrivacyPanel {
                 )
                 .children(
                     self.note
-                        .map(|(tone, text)| kit::notice(tone, tr(bardo, text), cx)),
+                        .map(|(tone, text)| kit::said(tone, text, bardo, cx)),
                 )
                 .into_any_element();
         }

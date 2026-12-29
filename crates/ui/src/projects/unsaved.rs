@@ -1343,7 +1343,7 @@ impl ProjectsScreen {
                         .gap_3()
                         .items_center()
                         .child(
-                            kit::notice(Tone::Warning, tr(bardo, says), cx)
+                            kit::said(Tone::Warning, says, bardo, cx)
                                 .flex_1()
                                 .min_w(kit::scaled(260.)),
                         )

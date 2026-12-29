@@ -303,6 +303,10 @@ struct LedTo {
     music: Rc<Cell<bool>>,
     thumbnail: Rc<Cell<bool>>,
     chapters: Rc<Cell<bool>>,
+    /// The items of an ad, from beside its held export (#984).
+    ad: Rc<Cell<bool>>,
+    /// Why a button did nothing, said away from it (#965).
+    refusal: Rc<Cell<bool>>,
 }
 
 impl LedTo {
@@ -319,7 +323,16 @@ impl LedTo {
         self.music.set(false);
         self.thumbnail.set(false);
         self.chapters.set(false);
+        self.ad.set(false);
+        self.refusal.set(false);
     }
+}
+
+/// Why a link, an unlink or a sync did not happen.
+enum PostSaid {
+    Refused(Text),
+    /// What is wrong with the link typed.
+    Link(SharedString),
 }
 
 pub struct ProjectsScreen {
@@ -353,6 +366,10 @@ pub struct ProjectsScreen {
     models: Option<bardo_app::VideoModelsView>,
     /// Given the keyboard as the settings popup opens, so Esc closes it.
     settings_focus: FocusHandle,
+    /// The block *Post* and an ad's items, where Tab goes on from after a
+    /// button that is gone or that led there.
+    post_focus: FocusHandle,
+    ad_focus: FocusHandle,
     channel: Option<ChannelId>,
     /// *No project* is open: the list is the loose videos (#341).
     loose: bool,
@@ -643,7 +660,7 @@ pub struct ProjectsScreen {
     /// "Unlink" was clicked: the inspector asks first.
     post_confirm_remove: bool,
     /// Why the last link, unlink or sync did not happen, as said.
-    post_error: Option<SharedString>,
+    post_error: Option<PostSaid>,
     /// Linking a post was refused because it replaces an upload: the
     /// inspector asks first.
     post_confirm_replace: bool,
@@ -1113,6 +1130,8 @@ impl ProjectsScreen {
             summary: None,
             models: None,
             settings_focus: cx.focus_handle(),
+            post_focus: cx.focus_handle(),
+            ad_focus: cx.focus_handle(),
             channel: None,
             loose: false,
             loose_form: None,
@@ -1650,6 +1669,9 @@ impl ProjectsScreen {
             }
             if self.stage != stage {
                 self.page.tab = ScriptTab::default();
+                // Why a button of the other stage did nothing stays there.
+                let bardo = self.bardo.read(cx);
+                self.error = (self.error).filter(|error| bardo.ways_out(*error).is_empty());
             }
             let opened = self.stage != stage && stage == Stage::Publish;
             self.led_to.forget();
@@ -1666,6 +1688,15 @@ impl ProjectsScreen {
     /// The video open on Videos, whatever screen is on display.
     pub fn open_video(&self) -> Option<VideoProjectId> {
         self.project
+    }
+
+    /// The channel and the narrator of the open video, for the screens a
+    /// refusal leads to.
+    pub fn who_makes_it(&self) -> (Option<ChannelId>, Option<PersonaId>) {
+        self.view.as_ref().map_or((None, None), |view| {
+            let persona = view.project.persona;
+            (view.project.channel, persona)
+        })
     }
 
     /// The stages the open video shows, a locked one with what it waits
@@ -2452,7 +2483,10 @@ impl ProjectsScreen {
                 self.narration_ask = Some(NarrationAsk::Budget(pictures, estimate));
                 None
             }
-            Err(error) => Some(error.message()),
+            Err(error) => {
+                self.led_to.refusal.set(true);
+                Some(error.message())
+            }
         };
         self.load(window, cx);
         cx.notify();
@@ -2712,6 +2746,18 @@ impl ProjectsScreen {
         generation.is_some_and(|generation| generation.job == Some(job.id()))
     }
 
+    /// Why a button of the page did nothing, brought into view: it is said
+    /// above, and the button may be a screen below.
+    fn refused_in_view(&self, error: Text, cx: &App) -> gpui_kit::Div {
+        div()
+            .relative()
+            .child(kit::said(Tone::Danger, error, self.bardo.read(cx), cx))
+            .child(kit::reveal_once(
+                self.led_to.refusal.clone(),
+                Some(&self.page_scroll),
+            ))
+    }
+
     fn generate(&mut self, consent: BudgetConsent, window: &mut Window, cx: &mut Context<Self>) {
         self.script_ask = None;
         let Some(id) = self.project else {
@@ -2733,7 +2779,10 @@ impl ProjectsScreen {
                 self.ask_script_cost(estimate);
                 None
             }
-            Err(error) => Some(error.message()),
+            Err(error) => {
+                self.led_to.refusal.set(true);
+                Some(error.message())
+            }
         };
         self.notice = None;
         self.load(window, cx);
@@ -3577,7 +3626,7 @@ impl ProjectsScreen {
             .spend_cap_note
             .filter(|_| !bardo.video_settings_open(self.project))
             .map(|(tone, text)| {
-                kit::notice(tone, tr(bardo, text), cx)
+                kit::said(tone, text, bardo, cx)
                     .text_caption()
                     .into_any_element()
             });
@@ -3605,7 +3654,7 @@ impl ProjectsScreen {
         // A change that failed says so here, not only behind the popup.
         let error = self
             .error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption());
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx).text_caption());
         let setting = |label: Text, width: f32, control: AnyElement| {
             v_flex()
                 .gap_1()
@@ -3857,7 +3906,7 @@ impl ProjectsScreen {
         });
         let note = self
             .spend_cap_note
-            .map(|(tone, text)| kit::notice(tone, tr(bardo, text), cx).text_caption());
+            .map(|(tone, text)| kit::said(tone, text, bardo, cx).text_caption());
         let field = |label: Text, control: AnyElement| {
             v_flex()
                 .w_full()
@@ -4291,10 +4340,13 @@ impl ProjectsScreen {
         // Why narration can't be generated is a state; how it will be
         // generated is an explanation behind the ⓘ.
         let (blocked, hint) = match (&view.persona, flag) {
-            _ if view.script.is_none() => (Some(Tone::Info), tr(bardo, Text::NarrationNoScript)),
+            _ if view.script.is_none() => (
+                Some((Tone::Info, Text::NarrationNoScript)),
+                SharedString::default(),
+            ),
             (Some(_), Some(flag)) => (
-                Some(Tone::Warning),
-                tr(bardo, Text::NarrationVoiceFlagged(flag)),
+                Some((Tone::Warning, Text::NarrationVoiceFlagged(flag))),
+                SharedString::default(),
             ),
             (Some(persona), None) => (
                 None,
@@ -4311,7 +4363,10 @@ impl ProjectsScreen {
                     ],
                 )),
             ),
-            (None, _) => (Some(Tone::Info), tr(bardo, Text::NarrationNoPersona)),
+            (None, _) => (
+                Some((Tone::Info, Text::NarrationNoPersona)),
+                SharedString::default(),
+            ),
         };
         let can_generate =
             !running && view.script.is_some() && view.persona.is_some() && flag.is_none();
@@ -4405,7 +4460,7 @@ impl ProjectsScreen {
                 ))
                 .children(
                     self.narration_error
-                        .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                        .map(|error| self.refused_in_view(error, cx)),
                 )
                 .children(job)
                 .children(heard)
@@ -4414,7 +4469,7 @@ impl ProjectsScreen {
                 .child(
                     v_flex()
                         .gap_1()
-                        .children(blocked.map(|tone| kit::notice(tone, hint.clone(), cx)))
+                        .children(blocked.map(|(tone, why)| kit::said(tone, why, bardo, cx)))
                         .when(can_generate, |panel| {
                             // An ad's script may state what no claim of
                             // its brief backs: said here, it locks nothing.
@@ -4985,7 +5040,7 @@ impl Render for ProjectsScreen {
             match self.error {
                 Some(error) => parts
                     .notices
-                    .push(kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element()),
+                    .push(kit::said(Tone::Danger, error, bardo, cx).into_any_element()),
                 None if self.project.is_none() => parts.content.push(self.no_videos(cx)),
                 None => {}
             }
@@ -5133,15 +5188,16 @@ impl Render for ProjectsScreen {
         );
         // What happened to the project as a whole leads.
         let said_there = current == Stage::Script && self.saved_unsaid(cx);
-        let general: Vec<AnyElement> =
-            self.notice
-                .filter(|_| !said_there)
-                .map(|notice| kit::notice(Tone::Success, tr(bardo, notice), cx).into_any_element())
-                .into_iter()
-                .chain(self.error.map(|error| {
-                    kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element()
-                }))
-                .collect();
+        let general: Vec<AnyElement> = self
+            .notice
+            .filter(|_| !said_there)
+            .map(|notice| kit::said(Tone::Success, notice, bardo, cx).into_any_element())
+            .into_iter()
+            .chain(
+                self.error
+                    .map(|error| self.refused_in_view(error, cx).into_any_element()),
+            )
+            .collect();
         parts.notices.splice(0..0, general);
         parts.notices.splice(0..0, spend);
         // The question a click on *Animate* waits for leads: what leads a

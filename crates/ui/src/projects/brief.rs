@@ -614,14 +614,14 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let mut said: Vec<AnyElement> = Vec::new();
         if let Some(error) = self.brief_error {
-            said.push(kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
+            said.push(kit::said(Tone::Danger, error, bardo, cx).into_any_element());
         }
         if let Some(reason) = view.not_ready.filter(|_| !typed) {
             let missing = tr(bardo, Text::BriefNotReady(reason));
             said.push(kit::notice(Tone::Warning, missing, cx).into_any_element());
         }
         if let Some(notice) = self.brief_notice {
-            said.push(kit::notice(Tone::Success, tr(bardo, notice), cx).into_any_element());
+            said.push(kit::said(Tone::Success, notice, bardo, cx).into_any_element());
         }
         if said.is_empty() && confirmed {
             let chip = kit::chip(Tone::Success, tr(bardo, Text::BriefConfirmed), cx);

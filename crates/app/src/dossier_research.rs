@@ -1783,6 +1783,17 @@ fn job_of(job: &Job) -> Option<(VideoProjectId, ResearchPayload)> {
     Some((VideoProjectId::from(video), payload))
 }
 
+/// What a run of the dossier's job does: it researches, or it writes the
+/// story bible.
+pub(crate) fn job_name(job: &Job) -> Option<Text> {
+    let (_, payload) = job_of(job)?;
+    Some(if payload.bible {
+        Text::DossierBibleTitle
+    } else {
+        Text::DossierResearchJob
+    })
+}
+
 /// What a job's checkpoint holds; empty when it holds nothing readable.
 fn held(job: &Job) -> Checkpoint {
     job.checkpoint()

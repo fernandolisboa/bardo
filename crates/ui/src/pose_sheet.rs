@@ -1637,7 +1637,7 @@ impl PoseSheetPanel {
             PoseState::Lost(why) => (Text::PoseLostNote, Text::PoseDrawAgain, why),
             PoseState::Waiting(_) | PoseState::Kept(_) => return div().into_any_element(),
         };
-        let said = kit::notice(Tone::Danger, tr(bardo, note), cx);
+        let said = kit::said(Tone::Danger, note, bardo, cx);
         let details = (!detail.is_empty()).then(|| {
             h_flex().child(kit::details(
                 ("pose-why", ix),
