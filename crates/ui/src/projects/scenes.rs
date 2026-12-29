@@ -174,6 +174,7 @@ impl ProjectsScreen {
                 self.leave_replanned_form(view.plan.as_ref().map(|plan| plan.id), cx);
                 self.leave_replanned_custom(view.plan.as_ref().map(|plan| plan.id), cx);
                 self.scenes = Some(view);
+                self.want_scene_frames(cx);
                 self.settle_change_sent(cx);
                 self.scene_guides = self.bardo.read(cx).scene_guides(id).unwrap_or_default();
                 self.load_scene_chat(id, cx);
@@ -1807,29 +1808,16 @@ impl ProjectsScreen {
                     })),
                 );
                 tile.selected = selected == Some(index);
-                // A composed picture is shown whole: its product is the
-                // point of it.
-                let fit = if scene.shows_composed_shot() || scene.is_custom_scene() {
-                    ObjectFit::Contain
-                } else {
-                    ObjectFit::Cover
-                };
-                tile.picture = bardo
-                    .scene_picture_path(view.project.id, scene)
-                    .filter(|_| !scene.is_custom_scene())
-                    .or_else(|| self.found_preview(scene))
-                    .or_else(|| {
-                        scene
-                            .is_custom_scene()
-                            .then(|| self.custom_picture(scene, ChangeOf::InUse, cx))
-                            .flatten()
-                    })
-                    .map(|path| {
-                        // The picture takes its slot's corners.
-                        framed(path, fit, upright)
-                            .rounded(corner)
-                            .into_any_element()
-                    });
+                let fit = picture_fit(scene);
+                tile.picture = self.standing_picture(scene, cx).map(|path| {
+                    // The picture takes its slot's corners, unless it was
+                    // composed in the other shape and leaves them empty.
+                    let fills = (scene.composed_clip().filter(|_| scene.is_composed_scene()))
+                        .is_none_or(|clip| (clip.aspect == AspectRatio::Vertical) == upright);
+                    framed(path, fit, upright)
+                        .when(fills, |picture| picture.rounded(corner))
+                        .into_any_element()
+                });
                 // The floating chat sits beside the picked scene's picture.
                 if tile.selected && floating {
                     let recorder = self.scene_chat.picked_recorder();
@@ -2345,10 +2333,8 @@ impl ProjectsScreen {
         };
         let picture = shown_picture(
             bardo,
-            view.project.id,
             scene,
-            self.found_preview(scene)
-                .or_else(|| self.custom_picture(scene, ChangeOf::InUse, cx)),
+            self.standing_picture(scene, cx),
             self.frame(false, cx),
             cx,
         );
@@ -2401,14 +2387,8 @@ impl ProjectsScreen {
         }
         if scene.is_found() {
             let bardo = self.bardo.read(cx);
-            let preview = self.found_preview(scene);
-            let picture = picture_frame(
-                bardo,
-                preview,
-                ObjectFit::Contain,
-                self.frame(false, cx),
-                cx,
-            );
+            let picture = self.standing_picture(scene, cx);
+            let picture = shown_picture(bardo, scene, picture, self.frame(false, cx), cx);
             return (
                 vec![InspectorSection::of([picture])],
                 found
@@ -2935,18 +2915,12 @@ impl ProjectsScreen {
             )
             .into_any_element()])
         });
-        let project = self.scenes.as_ref().map(|view| view.project.id);
         let waits = self
             .scenes
             .as_ref()
             .is_some_and(|view| view.missing_shots.contains(&index));
         let frame = self.frame(false, cx);
-        let picture = match project {
-            Some(project) => {
-                shown_picture(bardo, project, scene, self.found_preview(scene), frame, cx)
-            }
-            None => picture_frame(bardo, None, ObjectFit::Contain, frame, cx),
-        };
+        let picture = shown_picture(bardo, scene, self.standing_picture(scene, cx), frame, cx);
         let mut media = InspectorSection::of([picture]);
         // Its picture waits to be composed (the video changed shape, or
         // composing failed): made here, for free.
@@ -5424,24 +5398,31 @@ fn scene_picture(bardo: &Bardo, image: Option<&SceneImage>, frame: Frame, cx: &A
     )
 }
 
-/// The picture a scene shows: the one Bardo composed, whole, for a
-/// composed scene (#278), else its drawn image.
-/// A found scene's footage has no picture of its own: `found` is its
-/// preview (#444).
-fn shown_picture(
-    bardo: &Bardo,
-    project: VideoProjectId,
-    scene: &Scene,
-    found: Option<PathBuf>,
-    frame: Frame,
-    cx: &App,
-) -> AnyElement {
-    let fit = if scene.is_undrawn() {
+/// How the picture of `scene` fills its slot in a list: what Bardo made is
+/// shown whole, since its product or its text is the point of it.
+pub(super) fn picture_fit(scene: &Scene) -> ObjectFit {
+    if scene.is_undrawn() && !scene.is_found() {
         ObjectFit::Contain
     } else {
         ObjectFit::Cover
+    }
+}
+
+/// The picture a scene shows (`ProjectsScreen::standing_picture`), or the
+/// frame saying what it lacks.
+fn shown_picture(
+    bardo: &Bardo,
+    scene: &Scene,
+    path: Option<PathBuf>,
+    frame: Frame,
+    cx: &App,
+) -> AnyElement {
+    // Found media is shown whole too, where it is looked at.
+    let fit = if scene.is_found() {
+        ObjectFit::Contain
+    } else {
+        picture_fit(scene)
     };
-    let path = bardo.scene_picture_path(project, scene).or(found);
     if scene.is_custom_scene() {
         // What it lacks is a clip.
         let picture = path.map(|path| framed(path, fit, frame.upright).into_any_element());

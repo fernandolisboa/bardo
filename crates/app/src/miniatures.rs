@@ -140,9 +140,10 @@ impl MiniatureBook {
 
 impl Bardo {
     /// The picture that stands for `video` (`ScenePlan::miniature`), as a
-    /// path in its folder; `None` before its plan has a picture. A
-    /// highlight's is the moment its piece starts on (#709). Reads the plan
-    /// or the piece's record, never the file.
+    /// path in its folder, with the moment of it for a scene that is only a
+    /// clip; `None` before its plan has a picture. A highlight's is the
+    /// moment its piece starts on (#709). Reads the plan or the piece's
+    /// record, never the file.
     pub fn video_picture(&self, video: VideoProjectId) -> Option<Pictured> {
         let plan = match self.scene_plans.scene_plan(video) {
             Ok(Some(plan)) => plan,
@@ -152,7 +153,8 @@ impl Bardo {
                 return None;
             }
         };
-        Some((self.files.path(video, plan.miniature()?), None))
+        let (file, at) = plan.miniature()?;
+        Some((self.files.path(video, file), at))
     }
 
     fn highlight_picture(&self, video: VideoProjectId) -> Option<Pictured> {
