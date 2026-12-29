@@ -445,7 +445,7 @@ impl ProjectsScreen {
     fn get_ready_button(&self, cx: &Context<Self>) -> Option<Div> {
         let (project, stage, ..) = self.stage_player.asked?;
         (self.stage_player.shown == Some(StageVideo::Stopped)).then(|| {
-            div().child(
+            h_flex().child(
                 kit::button(
                     "stage-video-get-ready",
                     tr(self.bardo.read(cx), Text::StageVideoGetReady),
@@ -533,7 +533,7 @@ impl ProjectsScreen {
                     };
                     // Where a recording is imported.
                     let again = (*other == StageVideo::RecordingGone).then(|| {
-                        div().child(
+                        h_flex().child(
                             kit::button(
                                 "recording-gone-narration",
                                 tr(bardo, Text::ScenesOpenNarration),

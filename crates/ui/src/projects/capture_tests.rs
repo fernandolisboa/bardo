@@ -221,6 +221,7 @@ fn a_recording_that_is_gone_leaves_its_takes(cx: &mut TestAppContext) {
 
     // The way out: another one is imported on Narration.
     let narration = cx.debug_bounds("recording-gone-narration").unwrap();
+    assert!(narration.size.width < kit::fixed(240.), "{narration:?}");
     cx.simulate_click(narration.center(), Modifiers::default());
     cx.run_until_parked();
     screen.update(cx, |screen, _| {
