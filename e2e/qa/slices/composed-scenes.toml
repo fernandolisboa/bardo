@@ -155,3 +155,33 @@ estimate_usd = [0.1, 0.4]
 account = "google"
 what = "One one-minute scene plan that may propose composed scenes"
 estimate_usd = [0.1, 0.3]
+
+[[line]]
+id = "Q967"
+title = "A composed scene shows its picture"
+issues = [967]
+built = true
+
+[[check]]
+id = "Q967.01"
+text = "A composed scene that is **Ready** shows its last frame, whole and with every element in place, in the table, the gallery and the reading view of **Scenes** and **Clips**, in the editor's scene list and on its timeline, in the three interface styles and at 640 x 600. In a 9:16 video no text of it is cut at the sides."
+place = "Scenes, Clips, Edit"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q967.02"
+text = "With a composed scene first in the plan, the video shows that frame on **Overview** and in **Videos**. After its text is changed and saved, both show the new text once the clip is made, and never the old one again."
+place = "Overview, Videos, Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q967.03"
+text = "With Bardo closed, the clip of a composed scene is removed from the project's folder: after reopening, the scene shows the icon of a missing picture, and nothing else on the screen breaks. Standing still on **Scenes** with a custom scene in the plan, Bardo uses next to no processor."
+place = "Scenes"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]

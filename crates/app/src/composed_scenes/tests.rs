@@ -684,3 +684,63 @@ fn the_editor_says_what_a_scene_with_nothing_to_show_waits_for() {
     assert_eq!(wanted[0], None);
     assert_eq!(wanted[1], Some(SceneWaits::Composing));
 }
+
+/// Issue #967: a composed scene is listed with a frame of its clip, and
+/// stands for its video as any other scene does.
+#[test]
+fn a_composed_scene_is_listed_with_the_last_frame_of_its_clip() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.planned_project(&app);
+    compose(&app, &project, 0, title());
+    let listed = |app: &Bardo| {
+        let plan = plan(app, &project);
+        app.scene_miniature(project.id, &plan.scenes()[0])
+    };
+    let in_editor = |app: &Bardo| {
+        let view = app.editor_view(project.id).unwrap();
+        (view.scenes[0].thumbnail.clone(), view.scenes[0].waits)
+    };
+    assert_eq!(listed(&app), None, "to compose: nothing made yet");
+    assert_eq!(app.video_picture(project.id), None);
+    assert_eq!(
+        in_editor(&app),
+        (None, Some(crate::SceneWaits::Composing)),
+        "the editor says what it waits for"
+    );
+
+    add_clip(&app, &project, 0, "made".into());
+    let made = listed(&app).expect("its clip was made");
+    assert_eq!(made.0, app.files.path(project.id, "composed-0.mp4"));
+    let length = plan(&app, &project).scenes()[0]
+        .composed_clip()
+        .unwrap()
+        .length;
+    let left = length - made.1.expect("a moment of the clip");
+    assert!(left > bardo_domain::frame_time(1) && left < bardo_domain::frame_time(2));
+    assert_eq!(app.video_picture(project.id), Some(made.clone()));
+    assert_eq!(in_editor(&app), (Some(made), None));
+}
+
+/// A scene composed again keeps nothing of the clip before: another file,
+/// so another miniature.
+#[test]
+fn a_scene_composed_again_is_listed_with_its_new_clip() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let listed = || {
+        let plan = plan(&app, &project);
+        let scene = &plan.scenes()[2];
+        let (file, at) = app.scene_miniature(project.id, scene).unwrap();
+        assert!(at.is_some(), "a moment of a clip, never the drawing");
+        file
+    };
+    app.save_composition(project.id, 2, title()).unwrap();
+    settle(&app);
+    let first = listed();
+    let again = Composition::read(r#"{"format": 1, "design": "title", "title": "Pioneer"}"#);
+    app.save_composition(project.id, 2, again.unwrap()).unwrap();
+    settle(&app);
+    assert_ne!(listed(), first);
+}

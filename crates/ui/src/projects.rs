@@ -446,8 +446,8 @@ pub struct ProjectsScreen {
     composed_form: Option<composed_scenes::ComposedForm>,
     /// What the inspector holds open of a custom scene (#742).
     custom_form: Option<custom_scenes::CustomForm>,
-    /// The frames that stand for the custom scenes' clips.
-    custom_frames: crate::miniatures::MiniatureLoader,
+    /// The frames that stand for the scenes that are only a clip.
+    scene_frames: crate::miniatures::MiniatureLoader,
     scene_editor: Entity<TextareaState>,
     scene_field_error: Option<SceneFieldError>,
     /// The picked scene's chat, while open (#368).
@@ -1145,7 +1145,7 @@ impl ProjectsScreen {
             found_slider: None,
             composed_form: None,
             custom_form: None,
-            custom_frames: Default::default(),
+            scene_frames: Default::default(),
             scene_editor,
             scene_field_error: None,
             scene_chat: scene_chat::SceneChat::new(),

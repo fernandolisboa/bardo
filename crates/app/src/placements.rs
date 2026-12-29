@@ -543,7 +543,10 @@ impl Bardo {
             let (x, y) = position.fractions();
             clip.framing = bardo_media::ffmpeg::Framing::Crop { x, y };
             let shown = view.clips.get(index);
-            let thumbnail = shown.and_then(|shown| shown.thumbnail.clone());
+            // A picture, never a clip's file.
+            let thumbnail = shown
+                .and_then(|shown| shown.thumbnail.clone())
+                .and_then(|(path, at)| at.is_none().then_some(path));
             let source = match &item.picture {
                 Picture::Footage(file) => sizes
                     .iter()
@@ -552,7 +555,7 @@ impl Bardo {
                 Picture::Scene(_) | Picture::Piece | Picture::Narrated(_) => None,
             }
             .or_else(|| {
-                let path = shown.and_then(|shown| shown.thumbnail.as_ref())?;
+                let path = thumbnail.as_ref()?;
                 // The size is in the header: no need to read the picture.
                 let mut bytes = Vec::new();
                 std::io::Read::read_to_end(

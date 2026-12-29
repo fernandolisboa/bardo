@@ -3,7 +3,6 @@
 //! highlight's piece the window follows who speaks (#710), and what it
 //! holds is picked shot by shot: the shot under the playhead.
 
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -164,7 +163,9 @@ impl EditorScreen {
         }
         let index = editor.framed_clip()?;
         let item = editor.view().timeline.as_ref()?.video().get(index)?;
-        let thumbnail: PathBuf = editor.view().clips.get(index)?.thumbnail.clone()?;
+        let (thumbnail, None) = editor.view().clips.get(index)?.thumbnail.clone()? else {
+            return None;
+        };
         let Framing::Crop(position) = item.framing else {
             return None;
         };

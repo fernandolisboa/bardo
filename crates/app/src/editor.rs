@@ -77,7 +77,7 @@ use crate::proxies::{Peaks, ProxiesCheckpoint, ProxiesPayload, ProxyKind, ProxyO
 use crate::publications::whole_millis;
 use crate::scenes::to_json;
 use crate::still_depths::{DepthsPayload, depth_name};
-use crate::{Bardo, Text};
+use crate::{Bardo, Pictured, Text};
 
 /// Preview pictures at the proxies' 540 lines.
 pub const PREVIEW_LANDSCAPE: (u32, u32) = (960, 540);
@@ -212,8 +212,9 @@ pub struct ClipView {
     /// Where in the clip it starts (zero for a still).
     pub start: Duration,
     pub media: ClipMedia,
-    /// The scene's image, for thumbnails.
-    pub thumbnail: Option<PathBuf>,
+    /// What stands for the scene: its image, or the moment of its clip
+    /// when it is only a clip.
+    pub thumbnail: Option<Pictured>,
     /// Where the file is.
     pub path: Option<PathBuf>,
     /// The generation of the scene's image, and of its clip when it plays
@@ -347,7 +348,7 @@ pub struct BinScene {
     pub source: VideoSource,
     /// The prompt of its picture, or what a custom scene must show.
     pub prompt: String,
-    pub thumbnail: Option<PathBuf>,
+    pub thumbnail: Option<Pictured>,
     /// What it still waits for, with nothing to show on the cut.
     pub waits: Option<SceneWaits>,
 }
@@ -1511,7 +1512,8 @@ impl Editor {
 
     /// The clip whose window the preview shows over its whole picture: the
     /// selected clip, while the playhead is on it, in a 9:16 cut that crops
-    /// it, when it has a picture to show around the window.
+    /// it, when it has a picture to show around the window: a clip Bardo
+    /// made has only the frame that stands for it.
     pub fn framed_clip(&self) -> Option<usize> {
         let index = self.selected_clip()?;
         let timeline = self.view.timeline.as_ref()?;
@@ -1520,7 +1522,7 @@ impl Editor {
         let on_it = item.at <= self.playhead && self.playhead < item.end();
         (on_it
             && matches!(item.framing_in(self.aspect()), Framing::Crop(_))
-            && clip.thumbnail.is_some()
+            && matches!(clip.thumbnail, Some((_, None)))
             && clip.media == ClipMedia::Ready)
             .then_some(index)
     }
@@ -2718,9 +2720,8 @@ impl Bardo {
         let undepthed = depths_held_back(depth_job.as_ref());
         let has = |name: &str| self.files.exists(project.id, name);
         let thumbnail = |scene: &Scene| {
-            scene
-                .picture()
-                .map(|file| self.files.path(project.id, file))
+            let (file, at) = scene.miniature()?;
+            Some((self.files.path(project.id, file), at))
         };
 
         // A generated track waiting for review is not in the media bin yet;
