@@ -40,7 +40,7 @@ Até o Bardo ter o primeiro vídeo, a Visão geral mostra três passos no lugar 
 
 1. **Crie o primeiro canal** abre [Canais](channels.md) no formulário de um canal novo. Sem nenhum projeto ainda, o canal também cria um. Depois de feito, o passo mostra o nome do canal.
 2. **Conecte a IA que vai trabalhar** diz o que ainda falta para o Bardo sugerir ideias: quem escreve (uma [chave](api-keys.md) do Claude, da OpenAI ou do Gemini, ou um [plano](claude-plan.md) seu já testado) e a chave da TypeSafe, que ranqueia. Se o que você conectou ainda não é quem escreve o texto, o botão abre **Quem faz o trabalho**, onde você escolhe. As chaves de voz e imagem podem esperar a vez delas.
-3. **Escolha a primeira ideia** abre [Temas](themes-ranking.md), para pedir ideias ou escrever a sua, o que não precisa de chave. Aprovar uma abre o vídeo.
+3. **Escolha a primeira ideia** abre [Temas](themes-ranking.md), para pedir ideias ou escrever a sua, o que não precisa de chave. Aprovar uma começa o vídeo dela, e **Abrir vídeo** leva você até ele.
 
 Você pode seguir em qualquer ordem, e um passo feito em outra tela conta aqui. Embaixo ficam o tour de 2 minutos, trazer suas configurações [de outra cópia do Bardo](backup.md#settings-file) e **Pular**, que guarda os passos de vez. Eles também somem sozinhos com o primeiro vídeo, e não aparecem com **Sem projeto** aberto. Se você pulou e ainda não tem vídeo, [traga os passos de volta](bardo:show/overview#overview-first-steps).
 

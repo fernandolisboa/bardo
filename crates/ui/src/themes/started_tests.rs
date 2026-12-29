@@ -3,7 +3,8 @@
 //! from the list of videos.
 
 use bardo_app::bardo_domain::{
-    ChannelDraft, Stage, ThemeId, ThemeStatus, UiStyle, VideoProjectId, WorldItemDraft, WorldKind,
+    ChannelDraft, Stage, ThemeId, ThemeStatus, UiStyle, VideoProjectId, WorldItemDraft,
+    WorldItemId, WorldKind, WorldPick,
 };
 use bardo_app::{Destination, GuidePlace, Removable};
 use gpui_kit::{Bounds, Entity, Modifiers, Pixels, TestAppContext};
@@ -11,7 +12,7 @@ use gpui_kit::{Bounds, Entity, Modifiers, Pixels, TestAppContext};
 use super::ThemesScreen;
 use crate::attention_tests::shell_over;
 use crate::covered_tests::Screen;
-use crate::{headless, kit};
+use crate::{headless, kit, layout};
 
 const THEMES: GuidePlace = GuidePlace::Screen(Destination::Themes);
 const WIDTHS: [(f32, f32); 2] = [(1260., 780.), (crate::MIN_WIDTH, crate::MIN_HEIGHT)];
@@ -46,6 +47,21 @@ fn write(themes: &Entity<ThemesScreen>, title: &str, screen: &mut Screen) -> The
         let view = themes.view.as_ref().unwrap();
         let idea = view.themes.iter().find(|idea| idea.idea().title() == title);
         idea.expect("the idea").id
+    })
+}
+
+/// A place of the open project's World.
+fn harbour(themes: &Entity<ThemesScreen>, screen: &mut Screen) -> WorldItemId {
+    let bardo = themes.read_with(screen.cx, |themes, _| themes.bardo.clone());
+    bardo.read_with(screen.cx, |bardo, _| {
+        let project = bardo.open_project().unwrap().unwrap().id;
+        let draft = WorldItemDraft {
+            name: "Harbour".into(),
+            appearance: "A harbour at dawn, wooden boats".into(),
+            ..WorldItemDraft::default()
+        };
+        let item = bardo.create_world_item(Some(project), WorldKind::Place, draft);
+        item.unwrap().id
     })
 }
 
@@ -231,6 +247,51 @@ fn open_video_leads_until_something_else_is_done(cx: &mut TestAppContext) {
     assert!(find("open-started-video".into(), screen).is_some());
 }
 
+/// A form left open holds the lead when another idea is approved.
+#[gpui_kit::test]
+fn an_open_form_keeps_the_lead_over_open_video(cx: &mut TestAppContext) {
+    let (themes, mut screen) = on_themes(cx);
+    let screen = &mut screen;
+    screen.open(UiStyle::Bancada, THEMES, 1260., 1600.);
+    let ideas = ["The squid", "The whale", "The crab"].map(|title| write(&themes, title, screen));
+    let edited = ideas[2];
+    themes.update_in(screen.cx, |themes, window, cx| {
+        themes.start_own_idea(window, cx);
+        themes.approve(ideas[0], window, cx);
+    });
+    assert_eq!(led(screen), (Some(kit::Lead::Decision), 0), "own idea");
+    themes.update_in(screen.cx, |themes, window, cx| {
+        themes.own_idea = None;
+        let view = themes.view.as_ref().unwrap();
+        let idea = view.themes.iter().find(|idea| idea.id == edited);
+        let idea = idea.unwrap().clone();
+        themes.start_edit(&idea, window, cx);
+        themes.approve(ideas[1], window, cx);
+    });
+    assert_eq!(led(screen), (Some(kit::Lead::Decision), 0), "edit");
+}
+
+/// Approve with the keyboard, then Tab: *Open video* is in reach.
+#[gpui_kit::test]
+fn the_keyboard_goes_from_approve_to_open_video(cx: &mut TestAppContext) {
+    let (themes, mut screen) = on_themes(cx);
+    let screen = &mut screen;
+    for style in UiStyle::ALL {
+        for (width, height) in WIDTHS {
+            let said = format!("{style:?} at {width}");
+            screen.open(*style, THEMES, width, height);
+            let idea = write(&themes, &said, screen);
+            let ix = place(&themes, idea, screen);
+            screen.reach(&said, |screen| find(format!("approve-theme-{ix}"), screen));
+            screen.enter();
+            let video = video(&themes, idea, screen);
+            screen.reach(&said, |screen| find("open-started-video".into(), screen));
+            screen.enter();
+            opened(video, &said, screen);
+        }
+    }
+}
+
 /// "Idea added. Rank the ideas…" is about an idea that waits for a ranking.
 #[gpui_kit::test]
 fn the_added_line_goes_with_what_was_added(cx: &mut TestAppContext) {
@@ -278,17 +339,7 @@ fn the_added_line_goes_with_what_was_added(cx: &mut TestAppContext) {
 fn open_video_keeps_an_instruction_typed_under_who_appears(cx: &mut TestAppContext) {
     let (themes, mut screen) = on_themes(cx);
     let screen = &mut screen;
-    let bardo = themes.read_with(screen.cx, |themes, _| themes.bardo.clone());
-    let item = bardo.read_with(screen.cx, |bardo, _| {
-        let project = bardo.open_project().unwrap().unwrap().id;
-        let draft = WorldItemDraft {
-            name: "Harbour".into(),
-            appearance: "A harbour at dawn, wooden boats".into(),
-            ..WorldItemDraft::default()
-        };
-        let item = bardo.create_world_item(Some(project), WorldKind::Place, draft);
-        item.unwrap().id
-    });
+    let item = harbour(&themes, screen);
     screen.open(UiStyle::Bancada, THEMES, 1260., 1600.);
     let idea = write(&themes, "The squid that glows", screen);
     press("approve-theme-0".into(), "Approve", screen);
@@ -301,7 +352,50 @@ fn open_video_keeps_an_instruction_typed_under_who_appears(cx: &mut TestAppConte
     assert_eq!(led(screen), (Some(kit::Lead::Decision), 0));
     press("open-started-video".into(), "typed", screen);
     opened(video, "typed", screen);
+    let bardo = themes.read_with(screen.cx, |themes, _| themes.bardo.clone());
     let shown = bardo.read_with(screen.cx, |bardo, _| bardo.who_appears(video).unwrap());
     let said: Vec<&str> = shown.picked.iter().map(|(_, said)| said.as_str()).collect();
     assert_eq!(said, ["seen from the sea"]);
+}
+
+/// One too long to save keeps the user on Themes, with the reason in view
+/// and what was typed.
+#[gpui_kit::test]
+fn an_instruction_too_long_is_said_before_the_video_opens(cx: &mut TestAppContext) {
+    let (themes, mut screen) = on_themes(cx);
+    let screen = &mut screen;
+    let item = harbour(&themes, screen);
+    screen.open(
+        UiStyle::Bancada,
+        THEMES,
+        crate::MIN_WIDTH,
+        crate::MIN_HEIGHT,
+    );
+    let first = write(&themes, "The squid that glows", screen);
+    let second = write(&themes, "The whale that fell", screen);
+    themes.update_in(screen.cx, |themes, window, cx| {
+        themes.approve(first, window, cx);
+        let long = "a".repeat(WorldPick::MAX_INSTRUCTION_CHARS + 1);
+        themes.who_appears.update(cx, |panel, cx| {
+            panel.pick_and_type_for_tests(item, &long, window, cx)
+        });
+    });
+    screen.cx.run_until_parked();
+    let video = video(&themes, first, screen);
+    themes.update_in(screen.cx, |themes, window, cx| {
+        layout::show_in_inspector(Destination::Themes, cx);
+        let end = themes.list_scroll.max_offset();
+        themes.list_scroll.set_offset(-end);
+        themes.open_video(video, window, cx);
+        assert_eq!(themes.approve(second, window, cx), None);
+        assert_eq!(themes.list_scroll.offset(), gpui_kit::Point::default());
+        assert!(layout::inspector_closed(cx));
+        assert!(themes.who_appears.read(cx).dirty(cx));
+        assert_eq!(themes.started.as_ref().unwrap().video, video);
+    });
+    screen.cx.run_until_parked();
+    let place = screen
+        .shell
+        .read_with(screen.cx, |shell, _| shell.screen_for_tests());
+    assert_eq!(place, Destination::Themes);
 }

@@ -349,6 +349,7 @@ impl ThemesScreen {
 
     fn pick_niche(&mut self, label: String, cx: &mut Context<Self>) {
         self.leave_started();
+        self.own_saved = None;
         self.niche = Some(label);
         self.editing = None;
         self.budget_ask = None;
@@ -578,15 +579,28 @@ impl ThemesScreen {
         });
     }
 
-    /// Opens `video` on Videos. An instruction typed under *Who appears* is
-    /// saved first; one that cannot be keeps the user here, with the reason.
-    fn open_video(&mut self, video: VideoProjectId, window: &mut Window, cx: &mut Context<Self>) {
+    /// Saves an instruction typed under *Who appears*, before that panel
+    /// goes. One that cannot be saved stays, with the reason brought into
+    /// view. Says whether nothing is left to save.
+    fn keep_typed(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         // With nothing started the panel is not on screen.
-        let saved = self.started.is_none()
+        let kept = self.started.is_none()
             || self
                 .who_appears
                 .update(cx, |panel, cx| panel.save_typed(window, cx));
-        if saved {
+        if !kept {
+            if layout::inspector_lies_over(cx) {
+                layout::close_inspector(cx);
+            }
+            self.list_scroll.set_offset(gpui_kit::Point::default());
+            cx.notify();
+        }
+        kept
+    }
+
+    /// Opens `video` on Videos.
+    fn open_video(&mut self, video: VideoProjectId, window: &mut Window, cx: &mut Context<Self>) {
+        if self.keep_typed(window, cx) {
             cx.emit(OpenVideo { video, stage: None });
         }
     }
@@ -598,6 +612,9 @@ impl ThemesScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<VideoProjectId> {
+        if !self.keep_typed(window, cx) {
+            return None;
+        }
         let video = match self.bardo.read(cx).approve_theme(id) {
             Ok(project) => {
                 let video = project.id;
@@ -624,6 +641,9 @@ impl ThemesScreen {
 
     /// Starts another video from an approved idea whose video was deleted.
     fn start_again(&mut self, id: ThemeId, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.keep_typed(window, cx) {
+            return;
+        }
         match self.bardo.read(cx).restart_theme(id) {
             Ok(project) => self.video_started(project, window, cx),
             Err(error) => self.error = Some(error.message()),
@@ -1674,8 +1694,10 @@ impl ThemesScreen {
         let started = self.started.as_ref()?;
         let bardo = self.bardo.read(cx);
         let video = started.video;
-        // An instruction typed and not saved has a *Save* that leads.
-        let leads = started.leads && !self.who_appears.read(cx).dirty(cx);
+        // An open form, or an instruction typed and not saved, has a button
+        // of its own that leads.
+        let form = self.own_idea.is_some() || self.editing.is_some() || self.in_line.is_some();
+        let leads = started.leads && !form && !self.who_appears.read(cx).dirty(cx);
         Some(
             h_flex()
                 .w_full()

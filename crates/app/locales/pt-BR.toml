@@ -4263,8 +4263,8 @@ title = "Aprovar, editar ou descartar"
 body = "Aprovar uma ideia começa um vídeo a partir dela, e Abrir vídeo leva você até ele. Aprovar e adiantar… também abre o vídeo com o formulário de adiantar; nada roda até você apertar Começar ali. Editar o texto de uma ideia apaga o ranqueamento, então ranqueie de novo depois. Ideias descartadas saem da lista."
 
 [tour.themes.projects]
-title = "Seus projetos"
-body = "Os projetos começados a partir das ideias deste canal. Clique em um para abri-lo, escrever o roteiro e seguir em frente."
+title = "Seus vídeos"
+body = "Os vídeos começados a partir das ideias deste canal. Clique em um para abri-lo, escrever o roteiro e seguir em frente."
 
 [tour.themes.own]
 title = "Sua própria ideia"
@@ -7073,8 +7073,8 @@ ai_no_ranking = "{name} escreve. Para sugerir ideias, ainda falta a chave da {en
 ai_add_key = "Adicionar a chave"
 ai_ready = "Já dá para escrever ideias e roteiros. Voz e imagem pedem as chaves delas na hora certa."
 idea = "Escolha a primeira ideia"
-idea_why = "Peça ideias para o nicho ou escreva a sua, que não precisa de chave. Aprovar uma abre o vídeo."
-idea_waiting = "Ideias esperando você: {n}. Aprovar uma abre o vídeo."
+idea_why = "Peça ideias para o nicho ou escreva a sua, que não precisa de chave. Aprovar uma começa o vídeo dela."
+idea_waiting = "Ideias esperando você: {n}. Aprovar uma começa o vídeo dela."
 tour = "Ver o tour de 2 minutos"
 import = "Trazer de outra cópia do Bardo"
 skip = "Pular"
