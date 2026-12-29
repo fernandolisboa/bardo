@@ -438,6 +438,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   counts them; **Run ahead** names the stages whose edits it will not
   read; a camera line you edit keeps its name; and an edit on Clips no
   longer holds the chat's image edits, nor one on Scenes its clip edits.
+- **A custom scene keeps what you did not save** (#958): **What it must
+  show**, and a change you were asking for, were lost when you looked at
+  another scene or video, or closed Bardo. Each is now in its field when
+  you come back, marked **Not saved**. A change stays with the version it
+  was typed for, and if that version goes, a notice keeps the words, to
+  copy or discard; so does planning the scenes again. Pick another kind
+  over a new custom scene and the text waits for **Custom**. **Write
+  custom scenes**, **Go on** and **Write the change** wait while what the
+  scene must show has edits.
 - **Bardo can take a video's next steps by itself** (#506): **Run
   ahead…**, in a video's header, goes through the dossier and the script
   while you do something else. You choose the last stage, whether to

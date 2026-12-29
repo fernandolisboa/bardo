@@ -24,6 +24,7 @@ use crate::kit;
 use crate::shell::Shell;
 
 mod composed_form;
+mod custom_form;
 
 const TYPED: &str = "Água fria. ";
 

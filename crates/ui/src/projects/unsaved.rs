@@ -75,6 +75,8 @@ fn same(field: TypedText, typed: &str, saved: &str) -> bool {
         TypedText::Post(..) | TypedText::Thumbnail(_) => typed == saved,
         // Kept on one line, with its spaces collapsed.
         TypedText::Placement(_) => typed.split_whitespace().eq(saved.split_whitespace()),
+        // Nothing asked for is nothing to keep, whatever it opened with.
+        TypedText::Scene(_, _, SceneText::Change(_)) if typed.trim().is_empty() => true,
         _ => typed.trim() == saved.trim(),
     }
 }
@@ -98,15 +100,19 @@ fn stage_of(field: TypedText) -> Stage {
 pub(super) fn scene_stage(text: SceneText) -> Stage {
     match text {
         SceneText::Motion | SceneText::Camera(_) => Stage::Clips,
-        SceneText::Image | SceneText::Cast(_) | SceneText::Place(_) | SceneText::Composed => {
-            Stage::Scenes
-        }
+        SceneText::Image
+        | SceneText::Cast(_)
+        | SceneText::Place(_)
+        | SceneText::Composed
+        | SceneText::Subject
+        | SceneText::SubjectAside
+        | SceneText::Change(_) => Stage::Scenes,
     }
 }
 
 /// Where a text not saved is.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Stands {
+pub(super) enum Stands {
     /// In its field, on the stage.
     InField,
     /// Out of sight: its field opens on a click.
@@ -132,6 +138,13 @@ impl Unsaved {
             text,
             on_disk: false,
         });
+    }
+
+    /// The texts kept.
+    pub(super) fn fields(&self) -> impl Iterator<Item = TypedText> {
+        (self.kept.iter())
+            .filter(|kept| kept.text.is_some())
+            .map(|kept| kept.field)
     }
 
     fn over(&self, field: TypedText) -> Option<&str> {
@@ -284,6 +297,7 @@ impl ProjectsScreen {
             let typed = self.scene_editor.read(cx).value().to_string();
             fields.push((TypedText::Scene(plan, index, text), typed, saved));
         }
+        fields.extend(self.custom_fields(cx));
         if let Some((field, saved)) = self.take_edited() {
             let typed = self.take_prompt_editor.read(cx).value().to_string();
             fields.push((field, typed, saved));
@@ -388,11 +402,13 @@ impl ProjectsScreen {
             .collect()
     }
 
-    /// The stages whose edits can still be saved.
+    /// The stages whose edits can still be saved. A change asked for of a
+    /// custom scene is sent, never saved.
     pub(super) fn stages_to_save(&self, cx: &App) -> Vec<Stage> {
         (self.unsaved_now(cx).into_iter())
             .filter(|(field, in_field, _)| {
                 *field != TypedText::ScriptNote
+                    && !matches!(field, TypedText::Scene(_, _, SceneText::Change(_)))
                     && self.stands(*field, *in_field) != Some(Stands::Gone)
             })
             .map(|(field, ..)| self.said_on(field))
@@ -541,6 +557,7 @@ impl ProjectsScreen {
     pub(super) fn leave_texts(&mut self, cx: &mut Context<Self>) {
         self.keep_unsaved(cx);
         self.drop_composed_form(cx);
+        self.custom_form = None;
         let Unsaved {
             of,
             kept,
@@ -656,9 +673,10 @@ impl ProjectsScreen {
         let Some(shown) = shown else {
             return;
         };
-        // A composed scene's form opens by itself (`prepare_composed_form`).
-        let here = |index, text| {
-            index == shown && text != SceneText::Composed && scene_stage(text) == stage
+        // A form opens by itself (`prepare_composed_form`,
+        // `prepare_custom_form`).
+        let here = |index, text: SceneText| {
+            index == shown && !text.has_a_form() && scene_stage(text) == stage
         };
         if (self.editing_scene).is_some_and(|(_, index, text)| here(index, text)) {
             return;
@@ -692,7 +710,14 @@ impl ProjectsScreen {
         })?;
         let name = self.name_of(field, &unsaved, cx);
         let bardo = self.bardo.read(cx);
-        let why = bardo.text_with(Text::UnsavedPaidWaits, &[("name", &name)]);
+        let says = match field {
+            // Once written it is only written again, never just saved.
+            TypedText::Scene(_, index, SceneText::Subject) if self.custom_started_on(index) => {
+                Text::UnsavedRewriteWaits
+            }
+            _ => Text::UnsavedPaidWaits,
+        };
+        let why = bardo.text_with(says, &[("name", &name)]);
         Some(SharedString::from(why))
     }
 
@@ -744,6 +769,16 @@ impl ProjectsScreen {
         }
     }
 
+    /// Edits of `field` from now on are made on `saved`.
+    pub(super) fn unsaved_over(&mut self, field: TypedText, saved: String) {
+        self.unsaved.set_over(field, saved);
+    }
+
+    /// The text the edits of `field` are made on.
+    pub(super) fn unsaved_was_over(&self, field: TypedText) -> String {
+        self.unsaved.over(field).unwrap_or_default().to_owned()
+    }
+
     /// Whether the open editor of `field` holds only the text it opened
     /// with, while another was saved since: it has nothing of the user's.
     pub(super) fn opened_on_earlier(&self, field: TypedText, typed: &str, saved: &str) -> bool {
@@ -772,7 +807,7 @@ impl ProjectsScreen {
     /// Whether a form of what scene `index` is not yet stands over what it
     /// is: its prompt is out of sight, and still what is drawn and moved.
     fn is_under_a_form(&self, index: usize) -> bool {
-        self.composing(index) || self.custom_form_open(index)
+        self.composing(index) || self.describing(index)
     }
 
     /// The scene of the ad's end card.
@@ -814,9 +849,15 @@ impl ProjectsScreen {
                 let shown = self.shown_scene_index(&scene_states(scenes, Stage::Scenes));
                 return Some(match ours {
                     false => Stands::Gone,
-                    true if in_field && shown == Some(index) => Stands::InField,
+                    // A new custom form lies over the form of a composed scene.
+                    true if in_field && shown == Some(index) && !self.describing(index) => {
+                        Stands::InField
+                    }
                     true => Stands::Away,
                 });
+            }
+            TypedText::Scene(plan, index, text) if text.has_a_form() => {
+                return self.custom_stands((plan, index, text), in_field);
             }
             TypedText::Scene(plan, index, text) => {
                 let scenes = self.scenes.as_ref()?;
@@ -897,8 +938,14 @@ impl ProjectsScreen {
                     SceneText::Camera(CameraField::Movement) => Text::CameraMovement,
                     SceneText::Camera(CameraField::Learns) => Text::CameraLearns,
                     SceneText::Composed => Text::ComposedTitle,
+                    SceneText::Subject | SceneText::SubjectAside => Text::CustomSubject,
+                    SceneText::Change(_) => Text::CustomChangeLabel,
                 };
-                return format!("{scene} · {}", bardo.text(label));
+                let name = format!("{scene} · {}", bardo.text(label));
+                return match self.version_changed(field) {
+                    Some(version) => format!("{name} · {}", bardo.text(version)),
+                    None => name,
+                };
             }
             TypedText::Take(_, index, _) => return nth(Text::UnsavedTakeName, index),
             TypedText::Chapter(..) => {
@@ -984,6 +1031,9 @@ impl ProjectsScreen {
                         away.push(name);
                     }
                 }
+                (Stands::Gone, _) if self.waits_for_custom(field) => {
+                    notices.push(self.subject_aside(field, unsaved, cx));
+                }
                 (Stands::Gone, _) => notices.push(self.left_over(field, unsaved, cx)),
             }
         }
@@ -1021,6 +1071,7 @@ impl ProjectsScreen {
     fn out_of_sight(&self, field: TypedText, name: String, cx: &Context<Self>) -> Notice {
         let says = match field {
             TypedText::Scene(_, _, SceneText::Composed) => Text::UnsavedFormAway,
+            TypedText::Scene(_, _, SceneText::Change(_)) => Text::UnsavedChangeAway,
             _ => Text::UnsavedAway,
         };
         self.unsaved_notice(field, &name, (Text::UnsavedAwayShort, says), cx)
@@ -1036,9 +1087,18 @@ impl ProjectsScreen {
             cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.open_field(field, window, cx);
                 if let TypedText::Scene(plan, index, text) = field {
-                    if scene_stage(text) == Stage::Scenes && text != SceneText::Composed {
-                        this.close_new_custom_form(index);
-                        this.put_new_form_aside(plan, index, cx);
+                    match text {
+                        SceneText::Composed => this.put_new_custom_aside(index, cx),
+                        SceneText::Subject | SceneText::Change(_) => {
+                            this.show_custom_text((plan, index, text), window, cx);
+                        }
+                        // It waits for *Custom*, on its scene.
+                        SceneText::SubjectAside => {}
+                        text if scene_stage(text) == Stage::Scenes => {
+                            this.put_new_custom_aside(index, cx);
+                            this.put_new_form_aside(plan, index, cx);
+                        }
+                        _ => {}
                     }
                     this.pick_scene(index, cx);
                 }
@@ -1091,6 +1151,16 @@ impl ProjectsScreen {
         notice.action(self.discard_left_over(field, cx))
     }
 
+    /// What a custom scene must show, typed for a scene that shows another
+    /// kind now.
+    fn subject_aside(&self, field: TypedText, unsaved: &UnsavedText, cx: &Context<Self>) -> Notice {
+        let says = (Text::UnsavedAwayShort, Text::UnsavedCustomAside);
+        self.unsaved_notice(field, &self.name_of(field, unsaved, cx), says, cx)
+            .body(quoted(field, "left", &unsaved.text, cx))
+            .action(self.show_field(field, cx))
+            .action(self.discard_left_over(field, cx))
+    }
+
     fn left_over(&self, field: TypedText, unsaved: &UnsavedText, cx: &Context<Self>) -> Notice {
         let says = (Text::UnsavedGoneShort, Text::UnsavedGone);
         self.unsaved_notice(field, &self.name_of(field, unsaved, cx), says, cx)
@@ -1122,6 +1192,7 @@ impl ProjectsScreen {
                 if let TypedText::Scene(plan, index, text) = field {
                     this.editing_scene.take_if(|of| *of == (plan, index, text));
                 }
+                this.close_custom_text(field, cx);
                 this.settle_text(field);
                 this.keep_unsaved(cx);
                 cx.notify();

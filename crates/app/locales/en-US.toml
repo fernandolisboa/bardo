@@ -1092,6 +1092,9 @@ form_aside = "You filled in this form for {name} and did not save it, and the sc
 form_gone = "You filled in this form for {name} and did not save it. The scenes were planned again since, so it is on no scene. Copy its texts to use them somewhere else, or discard it."
 form_unreadable = "{name}: the form you filled in and did not save was kept by another version of Bardo, and this one cannot read it. The scene is as you last saved it. Open that version to go on with the form, or discard it."
 form_elsewhere = "Not saved: what you filled in under {designs}. Pick that design to go on with it, or Cancel to drop it."
+custom_aside = "You typed this for {name} and did not save it, and the scene shows something else now. Pick Custom on the scene to go on with it, or discard it."
+change_away = "{name} has words you typed and did not send. The scene stays as it is until you press Write the change."
+rewrite_waits = "{name} has edits you did not save. Write the scene from scratch with them, or cancel them first."
 
 [script.page]
 tab_music = "Music"
