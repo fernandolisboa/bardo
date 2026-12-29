@@ -255,7 +255,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **A pergunta de custo não sobra mais depois que o roteiro muda** (#955):
   com uma nota em **O que deve mudar**, editar o roteiro deixava o botão
   de continuar na tela, e ele não fazia nada. Agora a pergunta fecha quando
-  você edita, e a linha embaixo da nota pede para salvar antes.
+  você edita, e a linha embaixo da nota pede para salvar antes. Numa janela
+  estreita ela também aparece na tela quando abre, em vez de ficar escondida
+  acima do roteiro.
 - **A página acompanha o cursor** (#955): com uma nova versão esperando
   acima do roteiro, o que você digitava no fim ficava abaixo da borda da
   janela.

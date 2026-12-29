@@ -441,6 +441,41 @@ fn the_cost_question_of_a_note_goes_once_the_script_is_edited(cx: &mut TestAppCo
     assert!(asked(&mut e));
 }
 
+/// In a narrow window the button is under the checks, and its question over
+/// the script: it comes into sight (#955).
+#[gpui_kit::test]
+fn the_cost_question_comes_into_sight(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Edited::new(folder.path(), cx);
+    e.click("revert-script");
+    for style in STYLES {
+        e.cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        e.cx.simulate_resize(size(kit::fixed(640.), kit::fixed(780.)));
+        e.screen.update(e.cx, |screen, cx| {
+            screen.script_ask = None;
+            let end = screen.page_scroll.max_offset().y;
+            screen
+                .page_scroll
+                .set_offset(gpui_kit::point(gpui_kit::px(0.), -end));
+            assert!(f32::from(end) > 300., "{style:?}: {end:?}");
+            let estimate = screen.view.as_ref().unwrap().estimate.clone();
+            screen.ask_script_cost(estimate);
+            cx.notify();
+        });
+        e.cx.run_until_parked();
+        e.screen.update(e.cx, |_, cx| cx.notify());
+        e.cx.run_until_parked();
+        let ask = e.cx.debug_bounds("script-ask").unwrap();
+        let view = e
+            .screen
+            .read_with(e.cx, |screen, _| screen.page_scroll.bounds());
+        assert!(
+            ask.top() >= view.top() && ask.bottom() <= view.bottom(),
+            "{style:?}: {ask:?} in {view:?}"
+        );
+    }
+}
+
 /// A new version over the script pushes part of it below the window's edge:
 /// the page follows the caret there (#955).
 #[gpui_kit::test]
@@ -448,6 +483,8 @@ fn the_page_follows_the_caret_under_a_new_version(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
     let mut e = Edited::new(folder.path(), cx);
     e.offer(&"The storm came first. Nobody had a radio. ".repeat(40));
+    // Longer than its sheet.
+    e.type_at_start(&"The storm came first. ".repeat(30));
     let place = |e: &mut Edited<'_>, end: bool| {
         e.screen.update_in(e.cx, |screen, window, cx| {
             screen
@@ -462,13 +499,16 @@ fn the_page_follows_the_caret_under_a_new_version(cx: &mut TestAppContext) {
         e.cx.run_until_parked();
     };
     let caret = |e: &mut Edited<'_>| {
-        // What was scrolled shows in the next frame.
-        e.screen.update(e.cx, |_, cx| cx.notify());
-        e.cx.run_until_parked();
+        // The text scrolls in its sheet, then the page, each a frame later.
+        for _ in 0..3 {
+            e.screen.update(e.cx, |_, cx| cx.notify());
+            e.cx.run_until_parked();
+        }
         e.screen.read_with(e.cx, |screen, cx| {
             let sheet = screen.editor.read(cx);
             let line = sheet.range_to_bounds(&(sheet.cursor()..sheet.cursor()));
-            let (line, view) = (line.unwrap(), screen.page_scroll.bounds());
+            // One with no place in the text as drawn is out of sight.
+            let (line, view) = (line.unwrap_or_default(), screen.page_scroll.bounds());
             let offset = screen.page_scroll.offset().y;
             (
                 line.top() >= view.top() && line.bottom() <= view.bottom(),
@@ -502,6 +542,24 @@ fn the_page_follows_the_caret_under_a_new_version(cx: &mut TestAppContext) {
             // In sight, the page stays where it is.
             e.cx.simulate_keystrokes("left");
             assert_eq!(caret(&mut e), (true, offset), "{at}");
+            // Scrolled away in its sheet too: the first letter, a line
+            // taken out and an undo each come back to it.
+            for keys in ["x", "backspace", "enter", "ctrl-z"] {
+                e.screen.update(e.cx, |screen, cx| {
+                    let zero = gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(0.));
+                    screen.page_scroll.set_offset(zero);
+                    screen
+                        .editor
+                        .update(cx, |sheet, cx| sheet.set_scroll_offset(zero, cx));
+                    cx.notify();
+                });
+                e.cx.run_until_parked();
+                match keys {
+                    "x" => e.cx.simulate_input(keys),
+                    _ => e.cx.simulate_keystrokes(keys),
+                }
+                assert!(caret(&mut e).0, "{at}: {keys}");
+            }
             // Nor does it move for all of it selected, or for a save.
             let top = |e: &mut Edited<'_>| {
                 e.screen.update(e.cx, |screen, cx| {

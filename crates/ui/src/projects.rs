@@ -2703,7 +2703,7 @@ impl ProjectsScreen {
                 None
             }
             Err(ScriptError::OverBudget(estimate)) => {
-                self.script_ask = Some(estimate);
+                self.ask_script_cost(estimate);
                 None
             }
             Err(error) => Some(error.message()),
@@ -2711,6 +2711,12 @@ impl ProjectsScreen {
         self.notice = None;
         self.load(window, cx);
         cx.notify();
+    }
+
+    /// Asks about the cost of writing the script, where it is seen.
+    fn ask_script_cost(&mut self, estimate: SpendEstimate) {
+        self.script_ask = Some(estimate);
+        self.page.to_ask.set(true);
     }
 
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {

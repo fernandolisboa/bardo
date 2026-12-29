@@ -136,9 +136,17 @@ pub(super) struct ScriptPage {
     /// Set until the next frame scrolls the note, or the text, into view.
     to_note: Rc<Cell<bool>>,
     to_text: Rc<Cell<bool>>,
+    /// Set until the next frame scrolls the question about the cost of the
+    /// script into view: in a narrow window its button is far below it.
+    pub(super) to_ask: Rc<Cell<bool>>,
     /// Set until the next frame has scrolled the page to the caret's line.
     to_caret: Rc<Cell<Option<CaretMove>>>,
+    /// How many frames that has waited for the text to scroll in its sheet.
+    waited: Rc<Cell<u8>>,
 }
+
+/// How many frames the text may take to scroll to the caret in its sheet.
+const SHEET_FRAMES: u8 = 4;
 
 /// What the page goes to the line of the caret after.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -160,6 +168,7 @@ impl ScriptPage {
         self.discarded.clear();
         self.to_note.set(false);
         self.to_text.set(false);
+        self.to_ask.set(false);
         self.to_caret.set(None);
     }
 
@@ -798,6 +807,7 @@ impl ProjectsScreen {
         let ask = self.script_ask.as_ref().map(|estimate| {
             div()
                 .debug_selector(|| "script-ask".into())
+                .relative()
                 .child(budget_question(
                     "script-budget",
                     self.bardo.read(cx),
@@ -811,6 +821,7 @@ impl ProjectsScreen {
                         cx.notify();
                     }),
                 ))
+                .child(kit::reveal_once(self.page.to_ask.clone(), Some(scroll)))
                 .into_any_element()
         });
         let over: Vec<AnyElement> = std::iter::empty()
@@ -971,6 +982,7 @@ impl ProjectsScreen {
     fn reveal_caret_line(&self) -> impl IntoElement + use<> {
         let (pending, sheet) = (self.page.to_caret.clone(), self.editor.clone());
         let scroll = self.page_scroll.clone();
+        let waited = self.page.waited.clone();
         gpui_kit::canvas(
             |_, _, _| {},
             // Painted after the text, whose lines are where they are now.
@@ -978,14 +990,44 @@ impl ProjectsScreen {
                 let Some(after) = pending.take() else {
                     return;
                 };
-                let sheet = sheet.read(cx);
+                let shown = &sheet;
+                let sheet = shown.read(cx);
                 if !sheet.focus_handle(cx).is_focused(window) {
                     return;
                 }
                 let caret = sheet.cursor();
-                let Some(line) = sheet.range_to_bounds(&(caret..caret)) else {
+                // The library scrolls the text to the caret as it draws, and
+                // only the next frame has its line there. Until then it has
+                // no place, or one outside the sheet.
+                let room = sheet.input_bounds();
+                let slack = kit::fixed(1.);
+                let line = sheet.range_to_bounds(&(caret..caret)).filter(|line| {
+                    line.top() >= room.top() - slack && line.bottom() <= room.bottom() + slack
+                });
+                let Some(line) = line else {
+                    let frames = waited.get() + 1;
+                    if frames < SHEET_FRAMES {
+                        waited.set(frames);
+                        pending.set(Some(after));
+                        let again = frames > 1 && sheet.selected_range().is_empty();
+                        let sheet = shown.clone();
+                        window.defer(cx, move |window, cx| {
+                            // Its scroll stops short when the caret was out
+                            // of sight as the text changed.
+                            if again {
+                                sheet.update(cx, |sheet, cx| {
+                                    let at = sheet.selected_range();
+                                    sheet.set_selected_range(at, cx);
+                                });
+                            }
+                            window.refresh();
+                        });
+                    } else {
+                        waited.set(0);
+                    }
                     return;
                 };
+                waited.set(0);
                 let view = scroll.bounds();
                 let hidden = match after {
                     CaretMove::Typed => line.top() < view.top() || line.bottom() > view.bottom(),
