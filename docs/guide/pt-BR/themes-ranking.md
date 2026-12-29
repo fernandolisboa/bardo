@@ -45,7 +45,7 @@ Quando a seção Temas tem um nome que o estilo deixa de fora (um vídeo de refe
 <a id="own-idea"></a>
 ## Escrever minha ideia
 
-**Escrever minha ideia** ([mostrar](bardo:show/themes#own-idea)) acrescenta uma ideia que você digita, um título com um ângulo e uma primeira frase opcionais, às ideias do nicho, para um vídeo do formato escolhido acima. Quando o projeto tem mais de um canal, pede para qual canal é a ideia; uma ideia para outro canal leva o formato dele. A ideia entra sem ranking: **Ranquear de novo** ranqueia como qualquer outra, e você aprova, edita ou descarta do mesmo jeito ([Aprovar, editar ou descartar](#review)). Para um teste rápido sem canal nenhum, comece um [vídeo avulso](projects.md#loose-videos).
+**Escrever minha ideia** ([mostrar](bardo:show/themes#own-idea)) acrescenta uma ideia que você digita, um título com um ângulo e uma primeira frase opcionais, às ideias do nicho, para um vídeo do formato escolhido acima. Quando o projeto tem mais de um canal, pede para qual canal é a ideia; uma ideia para outro canal leva o formato dele. A ideia entra sem ranking: **Ranquear de novo** ranqueia como qualquer outra (uma ideia que você aprova antes não precisa de ranqueamento), e você aprova, edita ou descarta do mesmo jeito ([Aprovar, editar ou descartar](#review)). Para um teste rápido sem canal nenhum, comece um [vídeo avulso](projects.md#loose-videos).
 
 <a id="ranking"></a>
 ## Prioridade e confiança
@@ -70,7 +70,7 @@ As ideias feitas numa versão anterior não têm primeira frase nem formato, e f
 <a id="review"></a>
 ## Aprovar, editar ou descartar
 
-- **Aprovar** começa um projeto de vídeo a partir da ideia, no canal. A ideia continua na lista, marcada como aprovada. A primeira frase dela vai para o [roteiro](script.md#write) como o jeito de abrir.
+- **Aprovar** começa um projeto de vídeo a partir da ideia, no canal, e uma linha acima da lista avisa: **Abrir vídeo**, ali, leva você até ele. A ideia continua na lista, marcada como aprovada, com o seu próprio **Abrir vídeo**. A primeira frase dela vai para o [roteiro](script.md#write) como o jeito de abrir.
 - **Aprovar e adiantar…** começa o mesmo vídeo e o abre com o [formulário de adiantar](run-ahead.md#start) por cima, para você escolher até onde o Bardo o leva sozinho. Nada roda até você apertar **Começar** ali. Fechar o formulário mantém o vídeo. Para escolher antes [quem aparece](scenes.md#who-appears) nele, use **Aprovar**, escolha abaixo de **Vídeo iniciado** e depois use **Adiantar…** no vídeo. Depois deste botão, pare na Narração, escolha em Cenas e adiante de novo.
 - **Editar** muda o título, o ângulo ou a primeira frase. Uma ideia editada perde o ranqueamento, porque os motivos falavam do texto antigo; use **Ranquear de novo**.
 - **Descartar** tira a ideia da lista. A lista conta quantas foram descartadas.
@@ -83,9 +83,9 @@ O Bardo não aprova nada no seu lugar: uma ideia só vira vídeo quando você a 
 Uma ideia aprovada cujo vídeo você [excluiu](projects.md#archive) continua aprovada, marcada com **O vídeo dela foi excluído**, e com **Começar um vídeo**: ele começa um novo projeto de vídeo a partir da ideia, como aprovar fez.
 
 <a id="projects"></a>
-## Projetos começados aqui
+## Vídeos começados aqui
 
-A lista **Projetos**, abaixo dos controles, mostra os projetos começados a partir das ideias do canal. Abra-os em [Vídeos](bardo:go/videos) para escrever o roteiro e depois a narração, as cenas e o resto ([Seu primeiro vídeo](first-video.md#project)).
+A lista **Vídeos**, abaixo dos controles, mostra os vídeos começados a partir das ideias do canal, do mais novo para o mais antigo. Clique em um, ou chegue até ele com Tab e aperte Enter, para abri-lo em [Vídeos](bardo:go/videos): escreva o roteiro e depois a narração, as cenas e o resto ([Seu primeiro vídeo](first-video.md#project)).
 
 <a id="next"></a>
 ## Próximo passo

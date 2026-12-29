@@ -996,6 +996,12 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   says how many videos count; with none, the request is as before. The
   titles, niches and views of your own videos go to that provider, and
   the privacy policy says so, so Bardo asks you to accept it again.
+- **From an approved idea straight to its video** (#964): on Themes, the
+  line that says the video started has **Open video**, and so does the
+  card of every approved idea. The rows of **Videos**, in the panel, open
+  their video too, with a click or with Tab and Enter. An approved idea is
+  no longer told to be ranked, and "Idea added…" goes once that idea is
+  ranked, approved, edited or discarded.
 - **Research counts its cost in searches** (#892): YouTube now gives a
   project 100 searches a day by default, apart from its 10,000 units for
   other calls, so Research says how many of the 100 a run uses, one per

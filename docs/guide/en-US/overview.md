@@ -40,7 +40,7 @@ Until Bardo has its first video, Overview shows three steps in place of the list
 
 1. **Create the first channel** opens [Channels](channels.md) on the form of a new one. With no project yet, the channel starts one too. Once done, the step shows the channel's name.
 2. **Connect the AI that does the work** says what is still missing before Bardo can suggest ideas: who writes them (a [key](api-keys.md) from Claude, OpenAI or Gemini, or a [plan](claude-plan.md) of yours that was checked) and the key of TypeSafe, which ranks them. If what you connected is not what writes the text yet, the button opens **Who does the work**, where you choose it. The keys for voice and pictures can wait until their turn comes.
-3. **Choose the first idea** opens [Themes](themes-ranking.md), to ask for ideas or to write your own, which needs no key. Approving one opens the video.
+3. **Choose the first idea** opens [Themes](themes-ranking.md), to ask for ideas or to write your own, which needs no key. Approving one starts its video, and **Open video** takes you to it.
 
 You can take them in any order, and a step you did on another screen counts here. Under them are the 2-minute tour, bringing your settings [from another copy of Bardo](backup.md#settings-file), and **Skip**, which puts the steps away for good. They also go away by themselves with the first video, and do not show with **No project** open. If you skipped them and have no video yet, [bring the steps back](bardo:show/overview#overview-first-steps).
 
