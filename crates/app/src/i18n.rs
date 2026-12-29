@@ -3316,6 +3316,10 @@ pub enum Text {
     ProjectBudgetAmount,
     ProjectBudgetLabel,
     ProjectKeyUsesApp,
+    ProjectKeyOwn,
+    ProjectKeyRemoveTip,
+    ProjectBudgetRemove,
+    ProjectKeyUnreadable,
     ProjectKeysNoProjectOpen,
     ProjectKeysHint,
     ProjectKeysTitle,
@@ -4543,6 +4547,7 @@ pub enum Text {
     RenderStopped,
     RenderCancelled,
     RenderResume,
+    RenderToPublish,
     StageRenderReady,
     StageRendered,
     StageRenderOutdated,
@@ -12452,6 +12457,10 @@ impl Text {
             Text::ProjectBudgetAmount => "project_keys.budget_amount",
             Text::ProjectBudgetLabel => "project_keys.budget_label",
             Text::ProjectKeyUsesApp => "project_keys.uses_app",
+            Text::ProjectKeyOwn => "project_keys.own",
+            Text::ProjectKeyRemoveTip => "project_keys.remove_tip",
+            Text::ProjectBudgetRemove => "project_keys.budget_remove",
+            Text::ProjectKeyUnreadable => "project_keys.unreadable",
             Text::ProjectKeysNoProjectOpen => "project_keys.no_project_open",
             Text::ProjectKeysHint => "project_keys.hint",
             Text::ProjectKeysTitle => "project_keys.title",
@@ -13482,6 +13491,7 @@ impl Text {
             Text::RenderStopped => "render.stopped",
             Text::RenderCancelled => "render.cancelled",
             Text::RenderResume => "render.resume",
+            Text::RenderToPublish => "render.to_publish",
             Text::StageRenderReady => "stage.note.render_ready",
             Text::StageRendered => "stage.note.rendered",
             Text::StageRenderOutdated => "stage.note.render_outdated",
@@ -18906,6 +18916,10 @@ mod tests {
             Text::ProjectBudgetAmount,
             Text::ProjectBudgetLabel,
             Text::ProjectKeyUsesApp,
+            Text::ProjectKeyOwn,
+            Text::ProjectKeyRemoveTip,
+            Text::ProjectBudgetRemove,
+            Text::ProjectKeyUnreadable,
             Text::ProjectKeysNoProjectOpen,
             Text::ProjectKeysHint,
             Text::ProjectKeysTitle,
@@ -21766,6 +21780,7 @@ mod tests {
         texts.push(Text::RenderStopped);
         texts.push(Text::RenderCancelled);
         texts.push(Text::RenderResume);
+        texts.push(Text::RenderToPublish);
         texts.push(Text::StageRenderReady);
         texts.push(Text::StageRendered);
         texts.push(Text::StageRenderOutdated);

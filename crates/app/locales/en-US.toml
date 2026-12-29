@@ -3110,6 +3110,7 @@ check_failed = "Bardo couldn't check this cut with ffmpeg. Check again, or see D
 not_loaded = "Couldn't load the render review. Try again."
 
 [render]
+to_publish = "Go to Publish"
 card_note = "Ends on a credits card ({seconds} s)."
 checking = "Checking encoders and loudness…"
 no_accounts = "Nothing to render for"
@@ -4287,7 +4288,7 @@ body = "Niches are ranked by opportunity, which weighs trend against competition
 
 [tour.research.next]
 title = "Next: themes"
-body = "Found a promising niche? Suggest ideas, on its card, opens Themes with it picked. There, Claude suggests video ideas for it and the decision engine ranks them for your channel."
+body = "Found a promising niche? Suggest ideas, on its card and highlighted on the best one once every niche is measured, opens Themes with it picked. There, Claude suggests video ideas for it and the decision engine ranks them for your channel."
 
 [tour.themes]
 name = "Themes tour"
@@ -4534,7 +4535,7 @@ body = "Each scene uses the channel's video model unless you pick another one fo
 
 [tour.clips.review]
 title = "Review a new clip"
-body = "A new clip waits beside the current one; play it before you use it. A scene without a clip keeps its still image, and Use the still image goes back to it. In an ad, a scene of the product in use is animated once you checked its picture, and its clip plays in the cut once you checked that the product stays the same. A draft is marked Draft; Make the final turns it into the full clip, never a new generation. The clip check, over the scenes, has your AI checks look at a few frames of each clip and leave notes."
+body = "A new clip waits beside the current one; play it before you use it. The stage opens on the first one that waits. A scene without a clip keeps its still image, and Use the still image goes back to it. In an ad, a scene of the product in use is animated once you checked its picture, and its clip plays in the cut once you checked that the product stays the same. A draft is marked Draft; Make the final turns it into the full clip, never a new generation. The clip check, over the scenes, has your AI checks look at a few frames of each clip and leave notes."
 
 [tour.clips.follow-on]
 title = "Start from the previous scene"
@@ -4743,7 +4744,7 @@ body = "Change the picked network's frame, size, codec, bitrate, length limit or
 
 [tour.render.render]
 title = "Render"
-body = "Render asks once more, since it replaces each network's last file. One job then renders them all in the background, with its progress here; cancel it and resume later if you need to."
+body = "Render asks once more, since it replaces each network's last file. One job then renders them all in the background, with its progress here; cancel it and resume later if you need to. With everything rendered, Go to Publish takes its place."
 
 [tour.render.last]
 title = "The last file"
@@ -5134,12 +5135,12 @@ title = "Its own keys"
 body = "A key saved here pays for this project's work in place of the app's. It is kept in Windows Credential Manager for this project only."
 
 [tour.project-keys.card]
-title = "One field per provider"
-body = "Save, test, replace or remove the project's key. Without one, the state beside the provider's name says the project uses the app's key."
+title = "One row per provider"
+body = "A row says whether the project uses the app's key or its own. Its button opens the field right there: save, test, replace or remove the project's key."
 
 [tour.project-keys.budget]
 title = "Its budget"
-body = "What the project's own key pays counts against this budget, not the app's. Costs shows it under Projects' own keys."
+body = "It is in the row of a key of the project's own. What that key pays counts against this budget, not the app's. Costs shows it under Projects' own keys."
 
 [tour.backup]
 name = "Backup tour"
@@ -6317,7 +6318,7 @@ body = "The offer, the call to action and the link start as the product's own an
 
 [tour.brief.confirm]
 title = "Confirm the brief"
-body = "Confirming opens the Script stage. A change to the brief after a script is written marks the script for you to read again."
+body = "This button stays in view, with what is missing beside it. Confirming opens the Script stage. A change to the brief after a script is written marks the script for you to read again."
 
 [tour.products-angles]
 name = "Products tour, part 3: ad angles"
@@ -7875,6 +7876,10 @@ title = "Own keys for {name}"
 hint = "A key saved here pays for this project's work in place of the app's, and what it pays counts against this project's budget, not the app's. A provider without one here uses the key in Keys and plans."
 no_project_open = "Open a project to give it its own keys. Work outside a project always uses the keys in Keys and plans."
 uses_app = "Uses the app's key"
+own = "Own key"
+remove_tip = "Removes the key and its budget. This project goes back to the app's key."
+budget_remove = "Remove budget"
+unreadable = "Could not read this key from Windows Credential Manager, so this project's work with this provider stops. Save the key again, or remove it to use the app's."
 budget_label = "Monthly budget for this key"
 budget_amount = "{budget} a month"
 budget_none = "No budget: what this key pays is not limited."
@@ -10800,7 +10805,7 @@ body = "Whom the video is credited to. Paste the original's address and Bardo as
 
 [tour.highlights.transcript]
 title = "Details, highlights and transcript"
-body = "Transcript holds what is said in the source and who says it. Read the video there, after seeing what it costs; then search it, name the people and press any word to play from it."
+body = "A source with moments suggested opens on Highlights, until you pick a tab. Transcript holds what is said in the source and who says it. Read the video there, after seeing what it costs; then search it, name the people and press any word to play from it."
 
 [tour.highlights.find]
 title = "Find highlights"

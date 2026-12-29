@@ -444,6 +444,36 @@ ticket = 535
 evidence = ["screen"]
 
 [[line]]
+id = "Q973"
+title = "A project's keys as rows"
+built = true
+issues = [973]
+
+[[check]]
+id = "Q973.01"
+text = "With a project open, **Settings › This project** lists the providers in the same rows as **Keys and plans**, with no field on screen: name, what it is for, **Uses the app's key** or **Own key**, and one button. The rows are whole in the three interface styles, in a light, a dark and both high contrast themes, in both languages, at 1260 and 640 wide."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q973.02"
+text = "**Add key** opens a row with the caret in its field. Saving a stand-in key writes **Own key** on the row and offers a budget; a budget of `8` is kept when the row closes and opens again; opening another row closes the first; Esc closes the open one, with the keyboard on its button, and while a budget is typed it puts the budget's field away first. With the keyboard alone, saving, cancelling or removing the budget leaves the focus on the budget's button. **Remove** takes the key and its budget, the row says **Uses the app's key** and the focus is in its field. The key is in Windows Credential Manager while it is saved, and gone after."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q973.03"
+text = "With a project's own key deleted by hand from Windows Credential Manager and Bardo opened again, its closed row says **Can't be read** and, under it, that the project's work with the provider stops, to save the key again or to remove it. The sentence is whole at 640 wide, in both languages."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[line]]
 id = "Q909"
 title = "A long highlight's Publish, without stages it does not have"
 issues = [909]
@@ -1457,6 +1487,66 @@ evidence = ["screen", "state"]
 id = "Q957.03"
 text = "A camera line being edited keeps its name over the field. On Publish, the row of each network with edits says **Not saved**, and **Write all again** says how many networks' words it replaces. **Run ahead** names the stages with edits. All of it, with the form's mark and notices, is whole in the three interface styles, in Paper, Graphite and high contrast dark, at 1600, 1280 and 640 wide, in both languages."
 place = "Scenes, Clips, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[line]]
+id = "Q968"
+title = "The highlighted button is the next step, and it is in view"
+built = true
+issues = [968]
+
+[[check]]
+id = "Q968.01"
+text = "At 1260 x 780, without scrolling: an ad's Brief shows **Confirm the brief** highlighted at the foot of the page, and scrolling the page leaves it there. With no call to action it is off and says why beside it; once confirmed, **Go to the script** is highlighted in its place and opens Script. The same at 640 x 600, in the three interface styles and both languages."
+place = "Brief"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q968.02"
+text = "Render every network that comes ticked: **Go to Publish** is highlighted and opens Publish. Tick a network again and **Render (1)** is highlighted in its place."
+place = "Render"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q968.03"
+text = "With new clips on two scenes, open Clips in each interface style, in its own view, at 1260 x 780: the first of them is open, with **Use new clip** highlighted and in view without scrolling, and the button that animates the rest there with its price, not highlighted. Use it and the next one opens. Pick another scene, go to Scenes and back: the picked one is still open. While clips are being made and no scene was picked, the open scene does not change when another scene's clip arrives."
+place = "Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q968.04"
+text = "Open a source video with moments suggested: it opens on **Highlights**, with **Keep** of the first one highlighted, with its name in a window 1260 wide, and **New source video…** not. Pick **Details**, open another source and come back: it stays on **Details**. A source with none suggested has **New source video…** highlighted."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q968.05"
+text = "On Research with every niche measured this week, **Suggest ideas** on the first card is highlighted. Type one more niche and **Run research** is highlighted instead; erase it and the first card's button is again."
+place = "Research"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[line]]
+id = "Q994"
+title = "The post stays inside its panel in a narrow window"
+built = true
+issues = [994]
+
+[[check]]
+id = "Q994.01"
+text = "In Palco at 640 wide, open Publish on TikTok, Instagram Reels and YouTube: the texts, **Copy**, **As posted** and **Write this one again** end inside the panel, in both languages."
+place = "Publish"
 route = "journey"
 ticket = 535
 evidence = ["screen"]

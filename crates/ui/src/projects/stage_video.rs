@@ -131,8 +131,10 @@ pub(super) fn beside(
             .child(player)
             .child(
                 texts
+                    // As wide as the row where it is narrower than `least`.
                     .flex_1()
-                    .min_w(kit::scaled(least))
+                    .flex_basis(kit::scaled(least))
+                    .min_w_0()
                     .debug_selector(|| "stage-video-texts".into()),
             )
             .into_any_element(),
@@ -544,6 +546,40 @@ fn waiting(bardo: &Bardo, shown: &StageVideo, cx: &App) -> AnyElement {
         .when(works, |said| said.child(Spinner::new().small()))
         .child(div().w_full().child(says))
         .into_any_element()
+}
+
+#[cfg(test)]
+mod beside_tests {
+    use gpui_kit::{Context, Render, TestAppContext, Window, px, size};
+
+    use super::*;
+
+    struct Post;
+
+    impl Render for Post {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let player = div().w(px(260.)).h(px(40.)).into_any_element();
+            let field = div().w_full().h(px(40.)).into_any_element();
+            div()
+                .size_full()
+                .child(beside(Some(player), TYPED, [field]))
+        }
+    }
+
+    /// Palco's panel in a window 640 px wide leaves 268 px (#994).
+    #[gpui_kit::test]
+    fn the_post_is_never_wider_than_its_panel(cx: &mut TestAppContext) {
+        cx.update(gpui_kit::init);
+        let (_, cx) = cx.add_window_view(|_, _| Post);
+        for (width, under) in [(268., true), (320., true), (900., false)] {
+            cx.simulate_resize(size(px(width), px(600.)));
+            cx.run_until_parked();
+            let texts = cx.debug_bounds("stage-video-texts").unwrap();
+            assert!(texts.right() <= px(width), "{texts:?} in {width}");
+            assert_eq!(texts.left() == px(0.), under, "{texts:?} in {width}");
+            assert!(texts.size.width >= px(TYPED.min(width)), "{texts:?}");
+        }
+    }
 }
 
 #[cfg(test)]

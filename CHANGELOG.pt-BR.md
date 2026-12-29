@@ -664,6 +664,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Chaves e planos em linhas** (#906): cada provedor diz para que serve e
   se a chave está salva, com um botão que abre o campo na própria linha. O
   lugar se chamava **Chaves de API**.
+- **As chaves de um projeto nas mesmas linhas** (#973): **Este projeto**
+  mostrava o campo de todos os provedores de uma vez. Agora são listados
+  como em **Chaves e planos**, cada um dizendo se o projeto usa a chave do
+  app ou uma própria; a linha abre no campo, no teste e no orçamento da
+  chave. Uma chave que não pode ser lida avisa embaixo da linha, com o que
+  fazer.
 - **Quem faz o trabalho e Idioma e ajuda são lugares próprios** (#906):
   qual provedor ou modelo faz cada parte do trabalho de IA, e se quem paga
   é a chave ou o plano, saíram da página das chaves; o idioma da
@@ -1005,6 +1011,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   botão só que abre o editor, a Pesquisa diz uma vez quais vídeos mediu, e
   o post de um Short no YouTube diz em uma linha que ele não tem capítulos
   nem miniatura.
+- **O botão em destaque é o próximo passo, e fica à vista** (#968): no
+  Briefing de um anúncio, **Confirmar o briefing** fica no pé da página
+  com o que falta ao lado, e depois **Ir para o roteiro** toma o lugar
+  dele. Quando tudo o que foi escolhido está renderizado, Renderização
+  destaca **Ir para a publicação**. Clipes abre no primeiro clipe para
+  revisar, como Cenas, e segue para o próximo quando você decide. Um vídeo
+  de origem com momentos sugeridos abre na aba **Cortes**, com **Manter**
+  em destaque. Na Pesquisa, com todos os nichos medidos, **Sugerir
+  ideias** no melhor deles fica em destaque, em vez de pesquisar de novo.
+  Uma aba ou uma cena que você escolheu continua aberta.
 
 ### Cenas compostas
 
@@ -1486,6 +1502,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   dizem o mesmo, adiantar um vídeo renderiza de novo um arquivo que sumiu
   antes de exportar, e o tour de Publicação fala do arquivo antes dos
   textos, que uma janela estreita mostra sem ele.
+- **Publicação mantém o post dentro do painel numa janela estreita**
+  (#994): em Palco com 640 px de largura, a legenda, as tags, **Copiar** e
+  **Escrever este de novo** passavam da borda direita.
 
 ## 0.9.0
 

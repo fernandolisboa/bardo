@@ -785,6 +785,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         inspector,
         mut content,
         fill,
+        foot,
         aside,
         summary,
         mut under_summary,
@@ -1107,16 +1108,35 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                     .child(row),
             }
             .tour_anchor(TourAnchor::Content, Side::Right, None);
-            match bar {
-                // The tabs of a stage stay over the page as it scrolls.
-                Some(bar) => v_flex()
+            let foot = foot.map(|foot| {
+                let measure = match read {
+                    Some(width) => width,
+                    None => kit::scaled(page_measure),
+                };
+                v_flex()
+                    .debug_selector(|| "page-foot".to_owned())
+                    .w_full()
+                    .flex_none()
+                    .px(kit::scaled(PAGE_PAD))
+                    .py_2()
+                    .border_t(t.border_width)
+                    .border_color(t.border)
+                    .when(read.is_some(), |bar| bar.items_center())
+                    .child(div().w_full().max_w(measure).child(foot))
+            });
+            if bar.is_none() && foot.is_none() {
+                page.into_any_element()
+            } else {
+                // The tabs of a stage stay over the page as it scrolls, and
+                // its leading button under it.
+                v_flex()
                     .w_full()
                     .flex_1()
                     .min_h_0()
-                    .child(bar)
+                    .children(bar)
                     .child(page)
-                    .into_any_element(),
-                None => page.into_any_element(),
+                    .children(foot)
+                    .into_any_element()
             }
         }
     };

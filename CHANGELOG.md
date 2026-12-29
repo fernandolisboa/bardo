@@ -639,6 +639,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Keys and plans in rows** (#906): each provider says what it is for and
   whether its key is saved, with one button that opens its field in the
   row. The place was called **API keys**.
+- **A project's keys in the same rows** (#973): **This project** showed
+  every provider's field at once. It now lists them as **Keys and plans**
+  does, each saying whether the project uses the app's key or its own; the
+  row opens on the field, the test and the key's budget. A key that cannot
+  be read says so under its row, with what to do.
 - **Who does the work and Language and help are places of their own**
   (#906): which provider or model does each part of the AI work, and
   which of a key and a plan pays, left the keys' page; the interface
@@ -960,6 +965,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   where a low window hides places. A highlight has one button that opens
   the editor, Research says which videos it measured once, and a Short's
   YouTube post says in one line that it has no chapters or thumbnail.
+- **The highlighted button is the next step, and it is in view** (#968):
+  on an ad's Brief, **Confirm the brief** stays at the foot of the page
+  with what is missing beside it, and **Go to the script** takes its place
+  afterwards. Once everything chosen is rendered, Render leads with **Go
+  to Publish**. Clips opens on the first clip to review, as Scenes does,
+  and goes on to the next once you decide. A source video with moments
+  suggested opens on its **Highlights** tab, with **Keep** highlighted. On
+  Research, with every niche measured, **Suggest ideas** on the best one
+  leads instead of running it again. A tab or a scene you picked stays.
 
 ### Composed scenes
 
@@ -1418,6 +1432,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   The stages and Overview say the same, a run ahead renders a file that
   is gone again before it exports, and Publish's tour speaks of the file
   before the texts, which a narrow window shows without it.
+- **Publish keeps the post inside its panel in a narrow window** (#994):
+  in Palco at 640 px wide, the caption, the tags, **Copy** and **Write
+  this one again** ran past the right edge.
 
 ## 0.9.0
 
