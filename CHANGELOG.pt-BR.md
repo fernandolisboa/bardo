@@ -465,6 +465,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **Adiantar** diz de quais etapas não vai ler as edições; uma linha da
   câmera em edição mantém o nome; e uma edição em Clipes não segura mais
   as edições de imagem do chat, nem uma em Cenas as de clipe.
+- **Uma cena livre guarda o que você não salvou** (#958): **O que deve
+  mostrar** e uma mudança que você estava pedindo se perdiam quando você
+  via outra cena ou outro vídeo, ou fechava o Bardo. Agora cada um está no
+  campo quando você volta, marcado como **Não salvo**. Uma mudança fica
+  com a versão para a qual foi digitada e, se essa versão some, um aviso
+  guarda o texto, para copiar ou descartar; planejar as cenas de novo faz
+  o mesmo. Escolha outro tipo por cima de uma cena livre nova e o texto
+  espera por **Livre**. **Escrever cenas livres**, **Continuar** e
+  **Escrever a mudança** esperam enquanto o que a cena deve mostrar tem
+  edições.
 - **O Bardo pode dar sozinho os próximos passos de um vídeo** (#506):
   **Adiantar…**, no cabeçalho do vídeo, passa pelo dossiê e pelo roteiro
   enquanto você faz outra coisa. Você escolhe a última etapa, se ele

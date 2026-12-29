@@ -11,7 +11,7 @@ use bardo_domain::{
 };
 
 use super::cost::{WritingCalls, writing_calls};
-use super::writing::{Order, SceneOrder, WritingPayload, orders_left};
+use super::writing::{Order, SceneOrder, WritingPayload, change_sent, orders_left};
 use super::{Wanted, scene_calls, to_film};
 use crate::costs::{BudgetConsent, PlannedCall, SpendEstimate};
 use crate::scenes::to_json;
@@ -107,6 +107,27 @@ pub struct CustomSceneView {
     pub other_language: bool,
 }
 
+/// The change the latest writing job of a video was sent with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChangeSent {
+    pub job: JobId,
+    /// The scene it is of, by its place in the plan.
+    pub scene: usize,
+    pub note: String,
+    pub went: ChangeWent,
+}
+
+/// What came of a change that was sent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChangeWent {
+    /// Its job has not reached it yet.
+    Waiting,
+    /// The scene has it, however its writing ends.
+    Used,
+    /// Its job stopped before it: the words are the user's again.
+    Unused,
+}
+
 /// What the Scenes stage knows of its custom scenes.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct CustomScenesView {
@@ -126,6 +147,8 @@ pub struct CustomScenesView {
     pub estimate: Option<WritingEstimate>,
     /// The latest writing job of the video, and its latest filming job.
     pub writing: Option<Job>,
+    /// The change `writing` was sent with, when it is of this plan.
+    pub change_sent: Option<ChangeSent>,
     pub filming: Option<Job>,
 }
 
@@ -264,6 +287,22 @@ impl Bardo {
             .into_iter()
             .map(|order| order.scene)
             .collect();
+        let sent = writing.as_ref().and_then(|job| {
+            let payload: WritingPayload = serde_json::from_str(job.payload()).ok()?;
+            let ours = payload.plan == plan.id.to_string();
+            let (scene, note, used) = change_sent(&payload, job).filter(|_| ours)?;
+            let went = match used {
+                true => ChangeWent::Used,
+                false if self.at_work(job) => ChangeWent::Waiting,
+                false => ChangeWent::Unused,
+            };
+            Some(ChangeSent {
+                job: job.id(),
+                scene,
+                note,
+                went,
+            })
+        });
         let scenes = plan
             .scenes()
             .iter()
@@ -326,6 +365,7 @@ impl Bardo {
             to_write,
             estimate,
             writing,
+            change_sent: sent,
             filming: job(JobKind::Filming),
             ..offered
         })

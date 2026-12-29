@@ -338,7 +338,7 @@ impl ProjectsScreen {
         Some((KeptDraft::read(&kept.text)?, over))
     }
 
-    fn scene_of(&self, plan: ScenePlanId, index: usize) -> Option<&Scene> {
+    pub(super) fn scene_of(&self, plan: ScenePlanId, index: usize) -> Option<&Scene> {
         let now = self.scenes.as_ref()?.plan.as_ref()?;
         (now.id == plan).then(|| now.scene(index).ok())?
     }
@@ -503,7 +503,7 @@ impl ProjectsScreen {
             .anchor(TourAnchor::Control(Control::SceneComposed)),
             chosen: selected,
             on_pick: Box::new(move |this, window, cx| {
-                this.close_new_custom_form(index);
+                this.put_new_custom_aside(index, cx);
                 if keeps {
                     this.scene_action(window, cx, |bardo, id| bardo.turn_composed(id, index));
                 } else {

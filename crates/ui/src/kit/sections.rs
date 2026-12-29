@@ -165,6 +165,8 @@ pub fn inspector_section(
             .children(label.map(|label| {
                 div()
                     .flex_none()
+                    // One longer than the panel goes on under itself.
+                    .when(wraps, |label| label.max_w_full())
                     .text_body()
                     .font_semibold()
                     .text_color(t.text)
