@@ -1231,6 +1231,11 @@ impl HighlightsScreen {
 
     // Drawing.
 
+    /// The form that asks for all of them is open.
+    pub(super) fn asks_batch(&self) -> bool {
+        self.batch.asking
+    }
+
     /// *Make N highlights…*, while there are any and the form is closed.
     pub(super) fn batch_button(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let count = self.batch_count();

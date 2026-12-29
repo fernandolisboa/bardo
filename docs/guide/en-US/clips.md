@@ -73,7 +73,7 @@ Each scene uses the video's default model unless you pick another one for it und
 <a id="review"></a>
 ## Reviewing a clip
 
-A new clip waits beside the current one as **New clip to review**, right under the scene's picture. **Play** it first, then **Use new clip** or **Discard**. A scene's clip shows its length and model; **Use the still image** drops the clip and goes back to the image. When the scene's image changes after its clip was made, the clip is marked **Image changed**.
+A new clip waits beside the current one as **New clip to review**, right under the scene's picture. **Play** it first, then **Use new clip** or **Discard**. A scene's clip shows its length and model; **Use the still image** drops the clip and goes back to the image. When the scene's image changes after its clip was made, the clip is marked **Image changed**. With clips to review, the stage opens on the first of them, and once you decide about one the next opens; a scene you picked yourself stays open.
 
 The [clip check](ai-reviews.md#clips) has the model of your AI checks look at five frames of each clip. A scene with a note reads **To look at**, and the notes stand under its picture, the new clip's right under **New clip to review**. It is one more opinion: it sees frames, not the video, and it makes and changes nothing.
 

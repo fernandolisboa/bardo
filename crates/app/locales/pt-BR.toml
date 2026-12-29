@@ -3109,6 +3109,7 @@ check_failed = "O Bardo não conseguiu verificar este corte com o ffmpeg. Verifi
 not_loaded = "Não foi possível carregar a revisão do render. Tente de novo."
 
 [render]
+to_publish = "Ir para a publicação"
 card_note = "Termina num cartão de créditos ({seconds} s)."
 checking = "Verificando codificadores e loudness…"
 no_accounts = "Nada para renderizar"
@@ -4286,7 +4287,7 @@ body = "Os nichos são ranqueados pela oportunidade, que pesa a tendência contr
 
 [tour.research.next]
 title = "Próximo passo: temas"
-body = "Achou um nicho promissor? Sugerir ideias, no cartão dele, abre Temas com o nicho escolhido. Lá, o Claude sugere ideias de vídeo para ele e o motor de decisão as ranqueia para o seu canal."
+body = "Achou um nicho promissor? Sugerir ideias, no cartão dele e em destaque no melhor quando todos foram medidos, abre Temas com o nicho escolhido. Lá, o Claude sugere ideias de vídeo para ele e o motor de decisão as ranqueia para o seu canal."
 
 [tour.themes]
 name = "Tour dos Temas"
@@ -4533,7 +4534,7 @@ body = "Cada cena usa o modelo de vídeo do canal, a menos que você escolha out
 
 [tour.clips.review]
 title = "Revise um novo clipe"
-body = "Um novo clipe espera ao lado do atual; reproduza-o antes de usar. Uma cena sem clipe fica com a imagem parada, e Usar a imagem parada volta para ela. Num anúncio, uma cena do produto em uso é animada depois que você confere a imagem dela, e o clipe entra no corte depois que você confere que o produto continua igual. Um rascunho é marcado como Rascunho; Fazer o final o transforma no clipe completo, nunca numa nova geração. A revisão dos clipes, acima das cenas, faz a sua revisão por IA olhar alguns quadros de cada clipe e deixar notas."
+body = "Um novo clipe espera ao lado do atual; reproduza-o antes de usar. A etapa abre no primeiro que espera. Uma cena sem clipe fica com a imagem parada, e Usar a imagem parada volta para ela. Num anúncio, uma cena do produto em uso é animada depois que você confere a imagem dela, e o clipe entra no corte depois que você confere que o produto continua igual. Um rascunho é marcado como Rascunho; Fazer o final o transforma no clipe completo, nunca numa nova geração. A revisão dos clipes, acima das cenas, faz a sua revisão por IA olhar alguns quadros de cada clipe e deixar notas."
 
 [tour.clips.follow-on]
 title = "Começar da cena anterior"
@@ -4742,7 +4743,7 @@ body = "Mude o quadro, o tamanho, o codec, o bitrate, a duração máxima ou o l
 
 [tour.render.render]
 title = "Renderizar"
-body = "Renderizar pergunta mais uma vez, porque substitui o último arquivo de cada rede. Depois um único job renderiza todas em segundo plano, com o progresso aqui; cancele e retome depois se precisar."
+body = "Renderizar pergunta mais uma vez, porque substitui o último arquivo de cada rede. Depois um único job renderiza todas em segundo plano, com o progresso aqui; cancele e retome depois se precisar. Com tudo renderizado, Ir para a publicação fica no lugar dele."
 
 [tour.render.last]
 title = "O último arquivo"
@@ -6317,7 +6318,7 @@ body = "A oferta, a chamada para ação e o link começam iguais aos do produto 
 
 [tour.brief.confirm]
 title = "Confirme o briefing"
-body = "Confirmar abre a etapa Roteiro. Uma mudança no briefing depois que o roteiro foi escrito marca o roteiro para você ler de novo."
+body = "Este botão fica sempre à vista, com o que falta ao lado. Confirmar abre a etapa Roteiro. Uma mudança no briefing depois que o roteiro foi escrito marca o roteiro para você ler de novo."
 
 [tour.products-angles]
 name = "Tour de Produtos, parte 3: ângulos de anúncio"
@@ -10815,7 +10816,7 @@ body = "De quem é o vídeo. Cole o endereço do original e o Bardo pergunta a e
 
 [tour.highlights.transcript]
 title = "Detalhes, cortes e transcrição"
-body = "Transcrição guarda o que é dito no vídeo de origem e quem diz. Leia o vídeo ali, depois de ver quanto custa; então busque, dê nome às pessoas e clique em qualquer palavra para reproduzir a partir dela."
+body = "Um vídeo com momentos sugeridos abre em Cortes, até você escolher uma aba. Transcrição guarda o que é dito no vídeo de origem e quem diz. Leia o vídeo ali, depois de ver quanto custa; então busque, dê nome às pessoas e clique em qualquer palavra para reproduzir a partir dela."
 
 [tour.highlights.find]
 title = "Encontrar cortes"

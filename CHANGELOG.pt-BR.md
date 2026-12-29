@@ -1008,6 +1008,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   que sai ao excluir um projeto, dão cada número depois do nome:
   *Canais: 1 · Vídeos: 4*. Um mês sem gastos em Custos diz isso, em vez de
   contar provedores.
+- **O botão em destaque é o próximo passo, e fica à vista** (#968): no
+  Briefing de um anúncio, **Confirmar o briefing** fica no pé da página
+  com o que falta ao lado, e depois **Ir para o roteiro** toma o lugar
+  dele. Quando tudo o que foi escolhido está renderizado, Renderização
+  destaca **Ir para a publicação**. Clipes abre no primeiro clipe para
+  revisar, como Cenas, e segue para o próximo quando você decide. Um vídeo
+  de origem com momentos sugeridos abre na aba **Cortes**, com **Manter**
+  em destaque. Na Pesquisa, com todos os nichos medidos, **Sugerir
+  ideias** no melhor deles fica em destaque, em vez de pesquisar de novo.
+  Uma aba ou uma cena que você escolheu continua aberta.
 
 ### Cenas compostas
 
@@ -1485,6 +1495,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   dizem o mesmo, adiantar um vídeo renderiza de novo um arquivo que sumiu
   antes de exportar, e o tour de Publicação fala do arquivo antes dos
   textos, que uma janela estreita mostra sem ele.
+- **Publicação mantém o post dentro do painel numa janela estreita**
+  (#994): em Palco com 640 px de largura, a legenda, as tags, **Copiar** e
+  **Escrever este de novo** passavam da borda direita.
 
 ## 0.9.0
 

@@ -282,6 +282,14 @@ fn tab_goes_through_every_field_of_a_sources_details(screen: &mut Screen) {
     let place = GuidePlace::Screen(Destination::Highlights);
     for style in UiStyle::ALL {
         screen.open(*style, place, 1260., 2000.);
+        // It opens on *Highlights*: its moments wait for a choice.
+        let sources = screen
+            .shell
+            .read_with(screen.cx, |shell, _| shell.sources().clone());
+        sources.update_in(screen.cx, |sources, window, cx| {
+            sources.press_tab_for_tests(0, window, cx);
+        });
+        screen.cx.run_until_parked();
         let link = screen.lit(TourAnchor::Control(Control::SourceLink));
         let link = link.expect("the Link field");
         let credit = screen.lit(TourAnchor::Control(Control::SourceCredit));
