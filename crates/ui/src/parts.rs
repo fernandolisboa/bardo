@@ -1089,6 +1089,9 @@ pub struct Tile {
     /// The eye of a row goes by its title: its last line is about
     /// something else (#509).
     pub unseen_by_title: bool,
+    /// A row's last line says something the user has to settle: it is a
+    /// mark, not a quiet text (#957).
+    pub time_warns: bool,
     /// Whether the state needs the user (drawn edged).
     pub attention: bool,
     /// Whether the state is a failure (drawn edged in danger).
@@ -1121,6 +1124,7 @@ impl Tile {
             marks: Vec::new(),
             unseen: None,
             unseen_by_title: false,
+            time_warns: false,
             attention: false,
             failed: false,
             detail: None,

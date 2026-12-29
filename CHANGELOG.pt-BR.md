@@ -454,6 +454,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   alto contraste, um campo que não aceita digitação ficou mais fácil de
   ler, e numa janela estreita as abas da etapa Roteiro não são mais
   cortadas.
+- **O formulário de uma cena composta guarda o que você não salvou**
+  (#957): o que você digitava e escolhia nele se perdia quando você via
+  outra cena ou outro vídeo, ou fechava o Bardo. Agora ele está lá quando
+  você volta, marcado como **Não salvo**, mesmo que ainda não esteja
+  certo. Escolha outro tipo para a cena e o formulário espera por
+  **Composta**; planeje as cenas de novo e um aviso guarda os textos dele,
+  para copiar ou descartar. E mais: na Publicação, a linha de uma rede com
+  edições diz **Não salvo**, e *Escrever todos de novo* as conta;
+  **Adiantar** diz de quais etapas não vai ler as edições; uma linha da
+  câmera em edição mantém o nome; e uma edição em Clipes não segura mais
+  as edições de imagem do chat, nem uma em Cenas as de clipe.
 - **O Bardo pode dar sozinho os próximos passos de um vídeo** (#506):
   **Adiantar…**, no cabeçalho do vídeo, passa pelo dossiê e pelo roteiro
   enquanto você faz outra coisa. Você escolhe a última etapa, se ele

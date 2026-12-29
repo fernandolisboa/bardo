@@ -16,11 +16,14 @@ use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, size};
 
 use super::ProjectsScreen;
+use super::export::Rewrite;
 use super::publish_tests::{render_ready, shows};
 use super::scenes::SceneAction;
 use super::unsaved_tests::kept_of;
 use crate::kit;
 use crate::shell::Shell;
+
+mod composed_form;
 
 const TYPED: &str = "Água fria. ";
 
@@ -1005,4 +1008,72 @@ fn the_upload_review_waits_for_the_save_and_follows_it(cx: &mut TestAppContext) 
         assert!(format!("{post:?}").contains(TYPED.trim()));
     });
     assert!(!e.shows("upload-save-first"));
+}
+
+/// Beside the texts: a camera line keeps its name, a network says what it
+/// holds, writing again counts every network's edits, and *Run ahead*
+/// names the stages it reads as saved.
+#[gpui_kit::test]
+fn what_stands_beside_texts_not_saved(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    let lens = e.scene(0, SceneText::Camera(CameraField::Lens));
+    e.video(e.video, Stage::Clips);
+    assert!(!e.shows("camera-editor-label"));
+    e.edit(lens);
+    assert!(e.shows("camera-editor-label"));
+    e.click("cancel-scene-prompt-0");
+
+    e.video(e.video, Stage::Publish);
+    for network in [Network::TikTok, Network::YouTube] {
+        let text = TypedText::Post(network, PostText::Description);
+        e.edit(text);
+        e.put(text, TYPED);
+    }
+    e.screen.read_with(e.cx, |screen, cx| {
+        let view = screen.export_view.as_ref().unwrap();
+        let of = |network| screen.edits_replaced(view, Rewrite::One(network), cx);
+        assert_eq!(
+            [Network::TikTok, Network::YouTube, Network::X].map(of),
+            [1, 1, 0]
+        );
+        assert_eq!(screen.edits_replaced(view, Rewrite::All, cx), 2);
+        assert!(screen.network_unsaved(Network::TikTok, cx));
+        assert!(!screen.network_unsaved(Network::X, cx));
+    });
+
+    // This video is posted already: another one can run.
+    let video = e.screen.read_with(e.cx, |screen, cx| {
+        let bardo = screen.bardo.read(cx);
+        let mut videos = screen.projects.iter().map(|video| video.id);
+        videos.find(|video| {
+            let form = bardo.run_ahead_form(*video);
+            form.is_ok_and(|form| form.refusal.is_none())
+        })
+    });
+    let video = video.expect("a video that can run");
+    e.raw
+        .execute(
+            "INSERT OR IGNORE INTO script
+             SELECT ?2, profile_id, text, source_generation_id, NULL, updated_at
+             FROM script WHERE project_id = ?1",
+            [&e.video, &video].map(ToString::to_string),
+        )
+        .unwrap();
+    e.video(video, Stage::Script);
+    let panel = (e.screen).read_with(e.cx, |screen, _| screen.run_ahead.clone());
+    for typed in [false, true] {
+        if typed {
+            e.screen.update_in(e.cx, |screen, window, cx| {
+                screen
+                    .editor
+                    .update(cx, |script, cx| script.set_value(TYPED, window, cx));
+            });
+        }
+        panel.update_in(e.cx, |panel, window, cx| panel.open_form(window, cx));
+        e.cx.run_until_parked();
+        let stages = (e.screen).read_with(e.cx, |screen, cx| screen.unsaved_stages(cx));
+        assert_eq!(stages.contains(&Stage::Script), typed);
+        assert_eq!(e.shows("run-ahead-unsaved"), typed);
+    }
 }

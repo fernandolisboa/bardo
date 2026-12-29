@@ -439,6 +439,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   so does drawing or animating a scene whose prompt has edits. In high
   contrast a field that takes no typing is easier to read, and in a
   narrow window the Script stage's tabs are no longer cut.
+- **A composed scene's form keeps what you did not save** (#957): what
+  you typed and picked in it was lost when you looked at another scene or
+  video, or closed Bardo. It is now there when you come back, marked
+  **Not saved**, even when it does not read well yet. Pick another kind
+  for the scene and the form waits for **Composed**; plan the scenes again
+  and a notice keeps its texts, to copy or discard. Also: on Publish, the
+  row of a network with edits says **Not saved**, and *Write all again*
+  counts them; **Run ahead** names the stages whose edits it will not
+  read; a camera line you edit keeps its name; and an edit on Clips no
+  longer holds the chat's image edits, nor one on Scenes its clip edits.
 - **Bardo can take a video's next steps by itself** (#506): **Run
   ahead…**, in a video's header, goes through the dossier and the script
   while you do something else. You choose the last stage, whether to

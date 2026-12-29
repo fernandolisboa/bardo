@@ -145,6 +145,8 @@ fn scene_text(plan: &ScenePlan, index: usize, text: SceneText) -> Option<String>
         }
         SceneText::Place(place) => plan.place(place).ok()?.description().as_str().to_owned(),
         SceneText::Camera(field) => scene.camera().get(field).to_owned(),
+        // Its form has it, not the editor of a scene's texts.
+        SceneText::Composed => return None,
     })
 }
 
@@ -165,6 +167,7 @@ impl ProjectsScreen {
                         self.scene_field_error = None;
                     }
                 }
+                self.leave_replanned_form(view.plan.as_ref().map(|plan| plan.id), cx);
                 self.scenes = Some(view);
                 self.scene_guides = self.bardo.read(cx).scene_guides(id).unwrap_or_default();
                 self.load_scene_chat(id, cx);
@@ -422,6 +425,8 @@ impl ProjectsScreen {
             SceneText::Cast(member) => bardo.edit_cast_description(id, member, &text),
             SceneText::Place(place) => bardo.edit_place_description(id, place, &text),
             SceneText::Camera(field) => bardo.edit_scene_camera(id, index, field, &text),
+            // `editing_scene` never holds it: `scene_text` has none.
+            SceneText::Composed => Err(SceneError::Busy),
         });
         match saved {
             Some(_) => {
@@ -1097,7 +1102,9 @@ impl ProjectsScreen {
         let plan = view.plan.as_ref()?;
         let draws = |indexes: &[usize]| {
             self.waits_for(cx, |index, text| match text {
-                SceneText::Image => indexes.contains(&index),
+                // A scene with a composed form not saved would be drawn for
+                // nothing.
+                SceneText::Image | SceneText::Composed => indexes.contains(&index),
                 SceneText::Cast(member) => (indexes.iter())
                     .filter_map(|index| plan.scene(*index).ok())
                     .any(|scene| scene.cast().contains(&member)),
@@ -1125,13 +1132,16 @@ impl ProjectsScreen {
                     self.waits_for_clip_text(index, cx)
                 }
             },
+            // One turned composed is written for nothing.
+            SceneAction::WriteCustom => self.waits_for(cx, |index, text| {
+                text == SceneText::Composed && plan.scene(index).is_ok_and(Scene::is_custom_scene)
+            }),
             // Planning says what it replaces, a draft's final goes by the
             // draft, and the rest reads none of these texts.
             SceneAction::Plan { .. }
             | SceneAction::ComposeMissing
             | SceneAction::DrawBackdrop
             | SceneAction::Finish(_)
-            | SceneAction::WriteCustom
             | SceneAction::CustomWrite(_)
             | SceneAction::CustomGoOn(_)
             | SceneAction::CustomChange(..) => None,
@@ -1148,7 +1158,7 @@ impl ProjectsScreen {
         self.waits_for(cx, |index, text| {
             indexes.contains(&index)
                 && match text {
-                    SceneText::Motion | SceneText::Camera(_) => true,
+                    SceneText::Motion | SceneText::Camera(_) | SceneText::Composed => true,
                     // A scene with no motion of its own moves by it.
                     SceneText::Image => (plan.scene(index))
                         .is_ok_and(|scene| scene.motion_prompt() == scene.prompt()),
@@ -4029,12 +4039,8 @@ impl ProjectsScreen {
         let rows: Vec<AnyElement> = CameraField::ALL
             .into_iter()
             .map(|field| {
-                if open == Some(SceneText::Camera(field)) {
-                    return self.render_prompt_editor(index, Some(Text::CameraHint), cx);
-                }
-                let bardo = self.bardo.read(cx);
                 let label = tr(
-                    bardo,
+                    self.bardo.read(cx),
                     match field {
                         CameraField::Position => Text::CameraPosition,
                         CameraField::Lens => Text::CameraLens,
@@ -4042,6 +4048,16 @@ impl ProjectsScreen {
                         CameraField::Learns => Text::CameraLearns,
                     },
                 );
+                if open == Some(SceneText::Camera(field)) {
+                    let editor = self.render_prompt_editor(index, Some(Text::CameraHint), cx);
+                    return v_flex()
+                        .w_full()
+                        .gap_1()
+                        .child(field_label(label).debug_selector(|| "camera-editor-label".into()))
+                        .child(editor)
+                        .into_any_element();
+                }
+                let bardo = self.bardo.read(cx);
                 let value = scene.camera().get(field);
                 let shown = match value.is_empty() {
                     true => tr(bardo, Text::CameraNotSet),
