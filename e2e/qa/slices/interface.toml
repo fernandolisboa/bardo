@@ -1409,7 +1409,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q962.02"
-text = "With Publish on screen, delete a rendered file and press **Export** at once: nothing is queued, and the stage says that the file is gone. The upload review of a connected account says the same and does not send."
+text = "With Publish on screen and another network picked (Windows keeps a file that is playing), delete a rendered file and press **Export** at once: nothing is queued, and the stage says that the file is gone. The upload review of a connected account says the same and does not send."
 place = "Publish"
 route = "journey"
 ticket = 535

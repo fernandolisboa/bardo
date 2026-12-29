@@ -320,16 +320,34 @@ fn a_file_that_is_gone_leads_back_to_render(cx: &mut TestAppContext) {
     assert_eq!(bardo_export(cx), (false, None));
     assert!(screen.update(cx, |screen, _| screen.chosen_networks()) == [render.network]);
 
-    // Deleted while the stage is open: *Export* on what was read before
+    // Deleted while the stage is open, with another network picked, since
+    // Windows keeps a file that plays: *Export* on what was read before
     // starts nothing.
-    screen.update(cx, |screen, cx| {
-        std::fs::remove_file(screen.bardo.read(cx).render_path(&render)).unwrap();
+    let file = screen.update_in(cx, |screen, window, cx| {
+        let view = screen.export_view.as_ref().unwrap();
+        let other = (view.targets.iter())
+            .map(|target| target.network)
+            .find(|network| *network != render.network)
+            .unwrap();
+        screen.pick_network(other, window, cx);
+        screen.bardo.read(cx).render_path(&render)
     });
+    let mut removed = Ok(());
+    for _ in 0..200 {
+        cx.run_until_parked();
+        removed = std::fs::remove_file(&file);
+        if removed.is_ok() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    removed.expect("nothing holds the file once another network is picked");
     assert!(shows("export-start", cx));
     press("export-start", cx);
     press("export-confirm", cx);
     screen.update_in(cx, |screen, window, cx| {
         assert!(screen.export_error.is_some());
+        screen.pick_network(render.network, window, cx);
         screen.load(window, cx);
         assert!(screen.export_view.as_ref().unwrap().export_job.is_none());
         assert_eq!(screen.chosen_networks(), []);
