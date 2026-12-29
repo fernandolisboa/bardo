@@ -1040,6 +1040,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
   mesmo de antes. Os títulos, os nichos e as visualizações dos seus
   próprios vídeos vão para esse provedor, e a política de privacidade diz
   isso, então o Bardo pede que você a aceite de novo.
+- **Da ideia aprovada direto para o vídeo dela** (#964): em Temas, a linha
+  que diz que o vídeo foi iniciado tem **Abrir vídeo**, e o card de toda
+  ideia aprovada também. As linhas de **Vídeos**, no painel, também abrem
+  o vídeo delas, com um clique ou com Tab e Enter. Uma ideia aprovada não
+  pede mais ranqueamento, e "Ideia adicionada…" some quando essa ideia é
+  ranqueada, aprovada, editada ou descartada.
 - **A Pesquisa conta o custo em buscas** (#892): agora o YouTube dá a um
   projeto 100 buscas por dia, por padrão, à parte das 10.000 unidades das
   outras chamadas, então a Pesquisa diz quantas das 100 vai usar, uma por

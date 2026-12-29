@@ -26,7 +26,7 @@ Em [Pesquisa](bardo:go/research), escolha o canal e digite alguns nichos ou pala
 <a id="theme"></a>
 ## 4. Escolha uma ideia de vídeo
 
-Em [Temas](bardo:go/themes), peça ideias para um nicho. O Claude sugere títulos e ângulos, e o motor de decisão ranqueia as ideias pelo encaixe com o canal, pela tendência e pela concorrência, e também pelo desempenho dos seus vídeos quando já houver algum. Edite uma ideia, descarte ou aprove: **aprovar abre um projeto de vídeo**.
+Em [Temas](bardo:go/themes), peça ideias para um nicho. O Claude sugere títulos e ângulos, e o motor de decisão ranqueia as ideias pelo encaixe com o canal, pela tendência e pela concorrência, e também pelo desempenho dos seus vídeos quando já houver algum. Edite uma ideia, descarte ou aprove: **aprovar começa um projeto de vídeo**, e **Abrir vídeo** leva você até ele.
 
 <a id="project"></a>
 ## 5. Produza, etapa por etapa

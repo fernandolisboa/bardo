@@ -4305,11 +4305,11 @@ body = "Priority weighs whether the first line would hold a viewer, fit with the
 
 [tour.themes.review]
 title = "Approve, edit or discard"
-body = "Approving an idea starts a video project from it. Approve and run ahead… also opens the video with the run ahead form; nothing runs until you press Start there. Editing an idea's text clears the ranking, so rank again afterwards. Discarded ideas leave the list."
+body = "Approving an idea starts a video from it, and Open video takes you there. Approve and run ahead… also opens the video with the run ahead form; nothing runs until you press Start there. Editing an idea's text clears the ranking, so rank again afterwards. Discarded ideas leave the list."
 
 [tour.themes.projects]
-title = "Your projects"
-body = "The projects started from this channel's ideas. Open them on Videos to write the script and carry on."
+title = "Your videos"
+body = "The videos started from this channel's ideas. Press one to open it, write its script and carry on."
 
 [tour.themes.own]
 title = "Your own idea"
@@ -7123,8 +7123,8 @@ ai_no_ranking = "{name} writes. To suggest ideas Bardo still needs the key of {e
 ai_add_key = "Add the key"
 ai_ready = "Ideas and scripts can be written. Voice and pictures ask for their keys when their turn comes."
 idea = "Choose the first idea"
-idea_why = "Ask for ideas in the niche, or write your own, which needs no key. Approving one opens the video."
-idea_waiting = "Ideas waiting for you: {n}. Approving one opens the video."
+idea_why = "Ask for ideas in the niche, or write your own, which needs no key. Approving one starts its video."
+idea_waiting = "Ideas waiting for you: {n}. Approving one starts its video."
 tour = "Take the 2-minute tour"
 import = "Bring from another copy of Bardo"
 skip = "Skip"
