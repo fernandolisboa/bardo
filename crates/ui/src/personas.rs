@@ -1828,12 +1828,20 @@ impl PersonasScreen {
             Some(tr(bardo, Text::PersonaFieldError(*error)))
         };
 
-        let (title, action) = match self.editing {
-            Some(_) => (Text::EditPersonaTitle, Text::SavePersona),
-            None => (Text::NewPersonaTitle, Text::CreatePersona),
+        let action = match self.editing {
+            Some(_) => Text::SavePersona,
+            None => Text::CreatePersona,
         };
-        let mut heading = FormHeading::new(tr(bardo, title))
-            .more(Some(more), Some(TourAnchor::Control(Control::PersonaShare)));
+        let mut heading = FormHeading::of_record(
+            self.editing.map(|_| {
+                self.edited_persona()
+                    .map_or("", |persona| persona.details.name())
+            }),
+            &self.name.read(cx).value(),
+            tr(bardo, Text::NewPersonaTitle),
+        )
+        .picture(self.look.read(cx).head_picture(cx))
+        .more(Some(more), Some(TourAnchor::Control(Control::PersonaShare)));
         if self.editing.is_some() {
             heading = heading.note(if self.usage.is_empty() {
                 tr(bardo, Text::PersonaUnused)
