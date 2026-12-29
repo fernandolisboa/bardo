@@ -917,6 +917,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   narrator**. World's and Styles' titles stay whole in a narrow window: the
   choice of kind goes to a line under them. And in Settings, Gemini's key
   says that it writes text too.
+- **A dossier's entries come first** (#969): the check of the entries
+  against the research is now the **AI** button of the bar, with its count
+  of open notes, as on Scenes and Clips, and no longer a card over the
+  list. **Confirm all waiting** is the highlighted button while entries
+  wait, and **Add an entry** when none does; both stay in the bar as you
+  scroll. The filters share the line of the list's title, and an AI note
+  on an entry is set apart by a line at its left, not by a box.
 - **A narrow window keeps the title** (#970): a video's title was cut to a
   few letters beside **Run ahead…**, which kept its words while it was off.
   It is now its icon there, as when it is on, and its tooltip says its name
