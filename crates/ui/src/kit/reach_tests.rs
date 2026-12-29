@@ -340,3 +340,56 @@ fn a_rings_corner_follows_how_far_it_is_held_in() {
     assert_eq!(corner(3.), fixed(19.));
     assert_eq!(corner(7.5), fixed(19.));
 }
+
+/// A form's bar whose last save said something, or nothing yet.
+struct Bar {
+    home: FocusHandle,
+    said: Option<&'static str>,
+}
+
+impl Render for Bar {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        reach::begin_frame(&self.home, window, cx);
+        let save = Save {
+            id: "save",
+            label: "Save".into(),
+            bar: bardo_app::SaveBar::Changed,
+            note: "Not saved yet".into(),
+        };
+        let said = self.said.map(|said| {
+            let said = div().debug_selector(|| "said".into()).child(said);
+            (bardo_app::BarSaid::Failed, said.into_any_element())
+        });
+        div().size_full().track_focus(&self.home).child(record_bar(
+            Vec::new(),
+            save,
+            said,
+            |_, _, _| {},
+            cx,
+        ))
+    }
+}
+
+/// What a refused save says stands in another row than *Not saved yet*:
+/// the button is the same one in both (issue #970).
+#[gpui_kit::test]
+fn a_refused_save_keeps_the_focus_on_its_button(cx: &mut TestAppContext) {
+    init(cx);
+    let (bar, cx) = cx.add_window_view(|_, cx| Bar {
+        home: cx.focus_handle(),
+        said: None,
+    });
+    assert!(tab(false, cx).is_some(), "Tab reaches Save");
+    let focus = cx.update(|window, cx| window.focused(cx));
+    assert!(cx.debug_bounds("said").is_none());
+    bar.update(cx, |bar, cx| {
+        bar.said = Some("The disk is full");
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("said").is_some());
+    cx.update(|window, cx| {
+        assert_eq!(window.focused(cx), focus);
+        assert!(reach::seen::focused(window, cx).is_some(), "another button");
+    });
+}

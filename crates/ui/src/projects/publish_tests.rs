@@ -13,7 +13,7 @@ use crate::{appearance, kit, layout};
 
 pub(super) const STYLES: [UiStyle; 3] = [UiStyle::Bancada, UiStyle::Palco, UiStyle::Caderno];
 
-pub(super) fn render_ready(bardo: &Bardo) -> VideoProject {
+pub(crate) fn render_ready(bardo: &Bardo) -> VideoProject {
     bardo
         .channels()
         .unwrap()

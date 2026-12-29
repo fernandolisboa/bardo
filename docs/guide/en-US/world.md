@@ -93,7 +93,7 @@ Editing the **appearance** leaves the sheets in use, marked as drawn from an old
 <a id="archive"></a>
 ## Duplicate, archive and delete
 
-These wait in the item's **⋯** menu, beside its title; **Save** stays at the foot of the form and lights up while the form has changes. While it is off, the line beside it says why: nothing changed, or the name or the appearance is missing.
+These wait in the item's **⋯** menu, beside its title; **Save** stays at the foot of the form and lights up while the form has changes. While it is off, the line beside it says why (in a narrow window, the button's tooltip): nothing changed, or the name or the appearance is missing.
 
 - **Duplicate** copies the fields, the kept pictures and the kept [poses](#poses) under a new name.
 - **Archive** hides the item from [Who appears](scenes.md#who-appears); videos that already picked it keep it. **Restore** brings it back.

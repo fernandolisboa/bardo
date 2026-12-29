@@ -566,7 +566,8 @@ impl ProjectKeysPanel {
                 bardo.text_with(Text::KeySaved, &[("hint", hint)]),
                 cx,
             ),
-            KeyState::Unreadable => kit::chip(Tone::Danger, tr(bardo, Text::KeyUnreadable), cx),
+            // What it is in a word; the error is under the field.
+            KeyState::Unreadable => kit::chip(Tone::Danger, tr(bardo, Text::KeyRowUnread), cx),
         };
         let check = status.key.last_check.filter(|_| !testing).map(|check| {
             h_flex()
@@ -668,15 +669,18 @@ impl ProjectKeysPanel {
             .child(actions)
             .children(check)
             .children(budget);
+        let unread = (status.key.state == KeyState::Unreadable)
+            .then(|| kit::field_error(tr(bardo, Text::KeyUnreadable), cx));
         let mut field = FormField::new(tr(bardo, Text::ProviderName(provider)), control)
             .info(state)
             .failed(row.error.map(|error| tr(bardo, error)))
+            .after(unread)
             .hint(FieldHint::always(tr(
                 bardo,
                 Text::ProviderPurpose(provider),
             )));
         // Five fields of its own: the whole row.
-        if provider == Provider::BytePlus || status.key.state == KeyState::Unreadable {
+        if provider == Provider::BytePlus {
             field = field.wide();
         }
         if first {

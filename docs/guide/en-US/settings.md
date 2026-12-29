@@ -54,7 +54,7 @@ The field over the list searches every option by its name, not only the places: 
 <a id="narrow"></a>
 ## In a narrow window
 
-Where a place would be left with too little room beside the list, the list is a page of its own: a place opens over it, and **Settings**, before the place's name in the header, goes back to the list, as Esc does. A link to a setting opens its place directly.
+Where a place would be left with too little room beside the list, the list is a page of its own: a place opens over it, and the arrow before the place's name in the header goes back to the list, as Esc does. A link to a setting opens its place directly.
 
 <a id="forms"></a>
 ## Inside a place

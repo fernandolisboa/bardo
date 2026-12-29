@@ -1537,9 +1537,7 @@ impl SettingsScreen {
                 bardo.text_with(Text::AppCredentialsSaved, &[("hint", hint)]),
                 cx,
             ),
-            KeyState::Unreadable => {
-                kit::chip(Tone::Danger, tr(bardo, Text::AppCredentialsUnreadable), cx)
-            }
+            KeyState::Unreadable => kit::chip(Tone::Danger, tr(bardo, Text::KeyRowUnread), cx),
         };
         // The tour shows the first app's state, and the app itself.
         let scroll = Some(&self.scroll);
@@ -1634,6 +1632,10 @@ impl SettingsScreen {
         if let Some(consent) = consent {
             group = group.body(consent);
         }
+        if status.state == KeyState::Unreadable {
+            let error = tr(bardo, Text::AppCredentialsUnreadable);
+            group = group.body(kit::field_error(error, cx));
+        }
         group = group.body(actions);
         if let Some(error) = error {
             group = group.body(error);
@@ -1703,7 +1705,8 @@ impl SettingsScreen {
                 bardo.text_with(Text::KeySaved, &[("hint", hint)]),
                 cx,
             ),
-            KeyState::Unreadable => kit::chip(Tone::Danger, tr(bardo, Text::KeyUnreadable), cx),
+            // What it is in a word; the error is under the field.
+            KeyState::Unreadable => kit::chip(Tone::Danger, tr(bardo, Text::KeyRowUnread), cx),
         };
         let scroll = Some(&self.scroll);
 
@@ -1821,16 +1824,18 @@ impl SettingsScreen {
             .child(actions)
             .children(check);
 
+        let unread = (status.state == KeyState::Unreadable)
+            .then(|| kit::field_error(tr(bardo, Text::KeyUnreadable), cx));
         let mut field = FormField::new(tr(bardo, Text::ProviderName(provider)), control)
             .info(state)
             .failed(row.error.map(|error| tr(bardo, error)))
+            .after(unread)
             .hint(FieldHint::always(tr(
                 bardo,
                 Text::ProviderPurpose(provider),
             )));
-        // Five fields of its own, or a state that says more than a column
-        // holds: the whole row.
-        if provider == Provider::BytePlus || status.state == KeyState::Unreadable {
+        // Five fields of its own: the whole row.
+        if provider == Provider::BytePlus {
             field = field.wide();
         }
         if first {
@@ -1902,7 +1907,7 @@ impl SettingsScreen {
             PlanState::ReconnectNeeded => {
                 kit::chip(Tone::Warning, tr(bardo, Text::PlanReconnectNeeded), cx)
             }
-            PlanState::Unreadable => kit::chip(Tone::Danger, tr(bardo, Text::PlanUnreadable), cx),
+            PlanState::Unreadable => kit::chip(Tone::Danger, tr(bardo, Text::KeyRowUnread), cx),
         };
         let account = status
             .account
@@ -2053,18 +2058,15 @@ impl SettingsScreen {
             .children(on_its_own)
             .child(actions)
             .children(notice);
+        let unread = (status.state == PlanState::Unreadable)
+            .then(|| kit::field_error(tr(bardo, Text::PlanUnreadable), cx));
         let field = FormField::new(tr(bardo, Text::ProviderName(provider)), control)
             .info(state)
+            .after(unread)
             .hint(FieldHint::always(tr(
                 bardo,
                 Text::ProviderPurpose(provider),
             )));
-        // A state that says more than a column holds: the whole row.
-        let field = if status.state == PlanState::Unreadable {
-            field.wide()
-        } else {
-            field
-        };
         if first {
             field.anchor(TourAnchor::Control(Control::PlanCard))
         } else if provider == Provider::ChatGptPlan {

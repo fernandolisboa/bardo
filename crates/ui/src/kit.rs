@@ -483,6 +483,7 @@ pub fn icon_button(
             .accessibility_label(name.clone()),
         id,
         name,
+        says: None,
         tipped: true,
     }
 }
@@ -497,10 +498,18 @@ pub struct IconButton {
     button: Button,
     id: ElementId,
     name: SharedString,
+    /// What its tooltip says, where that is more than its name.
+    says: Option<SharedString>,
     tipped: bool,
 }
 
 impl IconButton {
+    /// Its tooltip says `text`, which has its name in it: why it is off.
+    pub fn saying(mut self, text: impl Into<SharedString>) -> Self {
+        self.says = Some(text.into());
+        self
+    }
+
     /// Whether pointing at it says its name; it does unless told not to.
     pub fn tipped(mut self, tipped: bool) -> Self {
         self.tipped = tipped;
@@ -548,7 +557,9 @@ impl RenderOnce for IconButton {
             .id((self.id, "tip"))
             .flex_none()
             .child(self.button)
-            .when(self.tipped, |button| button.tooltip(tip(self.name)))
+            .when(self.tipped, |button| {
+                button.tooltip(tip(self.says.unwrap_or(self.name)))
+            })
     }
 }
 

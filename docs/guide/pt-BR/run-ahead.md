@@ -11,7 +11,7 @@ group: production
 <a id="start"></a>
 ## Começar
 
-**Adiantar…**, no cabeçalho de um vídeo aberto, abre o formulário. O botão aparece enquanto o próximo passo do vídeo é um que o Bardo pode dar. **Aprovar e adiantar…**, ao lado de **Aprovar** em [Temas](themes-ranking.md#review), começa o vídeo de uma ideia e abre o mesmo formulário nele. O formulário pergunta:
+**Adiantar…**, no cabeçalho de um vídeo aberto, abre o formulário. O botão aparece enquanto o próximo passo do vídeo é um que o Bardo pode dar. Numa janela com menos de 1200 px de largura, fica só o ícone; a dica dele tem o nome e, enquanto o botão está apagado, o motivo. **Aprovar e adiantar…**, ao lado de **Aprovar** em [Temas](themes-ranking.md#review), começa o vídeo de uma ideia e abre o mesmo formulário nele. O formulário pergunta:
 
 - **Última etapa**: o Bardo faz esta etapa e para antes da seguinte. Se ele vai passar por Cenas sem nada escolhido em [Quem aparece](scenes.md#who-appears), o formulário avisa que o planejador de cenas vai criar o elenco e os lugares. Para usar o seu Mundo, pare na **Narração**, escolha em Cenas e adiante de novo; se o vídeo já tem narração, escolha lá antes.
 - **Antes do roteiro**: em um vídeo cujo dossiê ainda não tem entradas, se deve pesquisar o assunto antes, com que profundidade, e se deve escrever a bíblia da história. Um vídeo sem dossiê também pergunta o que ele usa: fatos reais, mitos e lendas, ficção. Cada um roda no máximo uma vez. Com a pesquisa marcada, você também pode marcar [**Usar mídias encontradas**](#found).

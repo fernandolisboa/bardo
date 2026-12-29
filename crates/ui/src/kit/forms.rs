@@ -3,15 +3,18 @@
 //! of fields under their names, two columns when the width allows and one
 //! below. A field shows what is wrong with it, else its hint.
 
-use bardo_app::{BarSaid, SaveBar, Side, form_rows};
+use bardo_app::{BarSaid, REM, SaveBar, Side, form_rows};
 use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Div, Focusable, ScrollHandle, SharedString, Stateful, Window, div,
 };
 
-use super::{Lead, Rank, TextRoles as _, scaled};
-use crate::appearance::look;
+use super::families::RING_OUT;
+use super::line::{Line, Piece, laid_slack, line, needs};
+use super::stock::Tipped as _;
+use super::{Lead, Rank, TextRoles as _, scaled, scaled_px};
+use crate::appearance::{look, tokens};
 use crate::parts::{FieldHint, Fold, Form, FormField, FormGroup, FormHeading};
 use crate::tour::Anchored as _;
 
@@ -83,18 +86,29 @@ pub fn form_heading(heading: FormHeading, scroll: Option<&ScrollHandle>, cx: &Ap
                 .gap_2()
                 .items_center()
                 .child(
-                    div()
+                    // Beside a narrow list the marks go under the title,
+                    // and the title takes a second line before it is cut
+                    // (#970).
+                    h_flex()
+                        .flex_1()
                         .min_w_0()
-                        .overflow_hidden()
-                        .whitespace_nowrap()
-                        .text_ellipsis()
-                        .text_heading()
-                        .font_semibold()
-                        .text_color(t.text)
-                        .child(title),
+                        .flex_wrap()
+                        .gap_x_2()
+                        .gap_y_1()
+                        .items_center()
+                        .child(
+                            div()
+                                .debug_selector(|| "form-title".into())
+                                .min_w_0()
+                                .line_clamp(2)
+                                .text_ellipsis()
+                                .text_heading()
+                                .font_semibold()
+                                .text_color(t.text)
+                                .child(title),
+                        )
+                        .children(marks),
                 )
-                .children(marks)
-                .child(div().flex_1())
                 .children(more),
         )
         .children(
@@ -498,6 +512,7 @@ pub fn record_bar(
         note,
     } = save;
     let (how, said) = said.map_or((BarSaid::Nothing, None), |(how, said)| (how, Some(said)));
+    let why = note.clone();
     let note = bar.says_note(how).then(|| {
         div()
             .text_body()
@@ -508,6 +523,23 @@ pub fn record_bar(
     let button = super::button(id, label, super::lead_if(bar.enabled(), Lead::Decision))
         .disabled(!bar.enabled())
         .on_click(on_click);
+    // Off, its tooltip says why. The box is there on or off, whatever was
+    // said: without it the button would be another, and lose the focus.
+    let button = button.tip_if(id, (!bar.enabled()).then_some(why));
+    // Whether something waits to be saved: the button shows it too, so it
+    // is said only where one line holds both (#970).
+    if said.is_none() && matches!(bar, SaveBar::Unchanged | SaveBar::Changed | SaveBar::Asking) {
+        let button = div()
+            .debug_selector(move || id.to_owned())
+            .flex_none()
+            .child(button);
+        return v_flex()
+            .w_full()
+            .min_w_0()
+            .gap_2()
+            .children(asks)
+            .child(h_flex().w_full().child(beside_if_whole(button, note)));
+    }
     save_bar(
         asks,
         div().debug_selector(move || id.to_owned()).child(button),
@@ -521,4 +553,26 @@ pub fn record_bar(
         ),
         None,
     )
+}
+
+/// `button` on a line of its own height, with `note` beside it only where
+/// the line holds the whole of it.
+fn beside_if_whole(button: impl IntoElement, note: Option<Div>) -> Line {
+    let gap = scaled_px(12.);
+    // The ring the button wears in focus stays on the line.
+    let height = scaled_px(tokens().control.0 * REM) + super::fixed(2. * RING_OUT);
+    let mut button = button.into_any_element();
+    line(height, gap, move |room, window, cx| {
+        let button_needs = needs(&mut button, window, cx);
+        let taken = button_needs + gap;
+        // A name longer than the line shortens in it.
+        let mut pieces = vec![Piece::held(button, button_needs.min(room))];
+        if let Some(note) = note {
+            let mut note = note.flex_none().whitespace_nowrap().into_any_element();
+            if taken + needs(&mut note, window, cx) <= room + laid_slack() {
+                pieces.push(Piece::whole(note));
+            }
+        }
+        pieces
+    })
 }

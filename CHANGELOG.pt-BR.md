@@ -931,6 +931,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Mundo e de Estilos ficam inteiros numa janela estreita: a escolha do tipo
   vai para uma linha embaixo deles. E, em Configurações, a chave do Gemini
   diz que também escreve textos.
+- **Uma janela estreita mantém o título** (#970): o título de um vídeo
+  ficava com poucas letras ao lado de **Adiantar…**, que mantinha as
+  palavras mesmo apagado. Agora ele vira só o ícone ali, como quando está
+  aceso, e a dica diz o nome e por que está apagado. Um lugar das
+  **Configurações** aberto por cima da lista volta por uma seta, então o
+  nome dele aparece inteiro. O nome sobre um formulário ocupa uma segunda
+  linha antes de ser cortado, e a barra embaixo ocupa uma linha só: sem
+  espaço ao lado de **Salvar**, *Sem alterações para salvar.* fica na dica
+  do botão. Uma chave, um login ou um app que o Bardo não consegue ler do
+  Windows diz isso por inteiro sob o campo, onde a marca ao lado do nome
+  cortava o texto.
 
 ### Cenas compostas
 
