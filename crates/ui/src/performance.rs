@@ -2,12 +2,14 @@
 //! perform. The figures add up the latest public numbers of its YouTube
 //! posts, led by engaged views, watch time and revenue when the channel's
 //! account is connected (#79), and of its Instagram and TikTok posts when
-//! their account is connected (#85); the chart follows the channel's views
-//! over the syncs (#872), its posts line up by date or by views, and the
-//! picked post shows its own numbers, retention and history. Syncing runs
+//! their account is connected (#85); under them the chart follows the
+//! channel's views over the syncs (#872). Its posts line up by date or by
+//! views, and the picked post shows its own numbers, retention and history
+//! after the channel's (#974). Syncing runs
 //! as a job in `bardo_app`; this view polls the job revision and re-reads
 //! when it moves.
 
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
@@ -19,7 +21,7 @@ use bardo_app::{
 };
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::{SelectEvent, SelectState};
-use gpui_kit::component::{StyledExt as _, h_flex};
+use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, Entity, EventEmitter, ScrollHandle, SharedString,
@@ -93,6 +95,9 @@ pub struct PerformanceScreen {
     sync_job: Option<Job>,
     /// The post's scroll, so the tour can bring its drops into view.
     record_scroll: ScrollHandle,
+    /// A post was just picked: it comes into view under the channel's
+    /// figures and chart.
+    reveal_post: Rc<Cell<bool>>,
     /// The shown post's curve over its project's cut, worked out when the
     /// post shown or its numbers change.
     over: Option<(PublicationId, Option<CutRetention>)>,
@@ -139,6 +144,7 @@ impl PerformanceScreen {
             revision,
             sync_job: None,
             record_scroll: ScrollHandle::new(),
+            reveal_post: Rc::default(),
             over: None,
             _poll: poll,
             _subscriptions: subscriptions,
@@ -252,6 +258,7 @@ impl PerformanceScreen {
 
     fn pick(&mut self, id: PublicationId, cx: &mut Context<Self>) {
         self.picked = Some(id);
+        self.reveal_post.set(true);
         cx.notify();
     }
 
@@ -425,13 +432,12 @@ impl PerformanceScreen {
     /// of the post beside the list mean.
     fn explain(&self, header: &mut Header, cx: &App) {
         let bardo = self.bardo.read(cx);
-        let view = self.view.as_ref();
+        let view = self.view.as_ref().filter(|view| !view.posts.is_empty());
         let inspected = view.and_then(|view| self.shown(view)).map(|post| {
             let drops = self.over.as_ref().is_some_and(|(_, over)| over.is_some());
             (&post.post, drops)
         });
-        let chart =
-            view.is_some_and(|view| !view.posts.is_empty() && view.history.len() >= CHART_FROM);
+        let chart = view.is_some_and(|view| view.history.len() >= CHART_FROM);
         let sentences = PerformanceHelp::of(view.is_some(), chart, inspected)
             .into_iter()
             .flat_map(|sentence| match sentence {
@@ -532,21 +538,24 @@ impl PerformanceScreen {
                 .into_any_element(),
             );
         }
-        collection.empty = tiles.is_empty().then(|| {
-            let empty = EmptyState::new(
-                icons::destination(Destination::Performance),
-                tr(bardo, Text::PerformanceEmpty),
-            )
-            .why(tr(bardo, Text::PerformanceEmptyWhy))
-            .action(empties::open(
-                bardo,
-                Text::PerformanceOpenVideos,
-                GuidePlace::Screen(Destination::Videos),
-            ));
-            empties::page(empty, cx)
-        });
         collection.tiles = tiles;
         collection
+    }
+
+    /// A channel with no post yet: what fills the place, and the way to it.
+    fn no_posts(&self, cx: &App) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let empty = EmptyState::new(
+            icons::destination(Destination::Performance),
+            tr(bardo, Text::PerformanceEmpty),
+        )
+        .why(tr(bardo, Text::PerformanceEmptyWhy))
+        .action(empties::open(
+            bardo,
+            Text::PerformanceOpenVideos,
+            GuidePlace::Screen(Destination::Videos),
+        ));
+        empties::page(empty, cx)
     }
 
     /// The picked post: its state, its link, its numbers and history.
@@ -575,17 +584,38 @@ impl PerformanceScreen {
                     .on_click(move |_, _, cx| cx.open_url(&url)),
                 )
         });
-        let mut body =
-            vec![metrics::post_state(bardo, &post.post, "performance-post", cx).into_any_element()];
-        body.extend(link.map(IntoElement::into_any_element));
+        let title = div()
+            .text_heading()
+            .font_semibold()
+            .child(SharedString::from(format!(
+                "{} · {}",
+                post.project_title,
+                bardo.text(Text::NetworkName(publication.network()))
+            )));
         let over = self.over.as_ref().and_then(|(_, over)| over.as_ref());
-        body.extend(metrics::post_metrics(
-            bardo,
-            &post.post,
-            over,
-            "performance-post",
-            cx,
-        ));
+        let mut numbers =
+            metrics::post_metrics(bardo, &post.post, over, "performance-post", cx).into_iter();
+        // What tells which post this is and how it did: all of it in view
+        // when the post is picked.
+        let head = v_flex()
+            .debug_selector(|| "performance-post-head".into())
+            .relative()
+            .gap_4()
+            .child(title)
+            .child(metrics::post_state(
+                bardo,
+                &post.post,
+                "performance-post",
+                cx,
+            ))
+            .children(link)
+            .children(numbers.next())
+            .child(kit::reveal_once(
+                Rc::clone(&self.reveal_post),
+                Some(&self.record_scroll),
+            ));
+        let mut body = vec![head.into_any_element()];
+        body.extend(numbers);
         if let Some(over) = over {
             let screen = cx.entity().downgrade();
             let project = over.project;
@@ -606,17 +636,8 @@ impl PerformanceScreen {
         }
         body.extend(metrics::history(bardo, &post.post, cx).map(IntoElement::into_any_element));
         let mut inspector = Inspector::new(body);
-        inspector.title = Some(
-            div()
-                .text_heading()
-                .font_semibold()
-                .child(SharedString::from(format!(
-                    "{} · {}",
-                    post.project_title,
-                    bardo.text(Text::NetworkName(publication.network()))
-                )))
-                .into_any_element(),
-        );
+        // Under the channel's figures and chart: a tour scrolls to it.
+        inspector.scroll = Some(self.record_scroll.clone());
         inspector
     }
 
@@ -706,14 +727,16 @@ impl Render for PerformanceScreen {
         parts.attention.about = "performance".into();
         parts.attention.notices = metrics::sync_notices(bardo, &view.status, "performance-sync");
         parts.attention.notices.extend(self.owner_notice(&view, cx));
+        if view.posts.is_empty() {
+            parts.content = vec![self.no_posts(cx)];
+            return layout::screen(parts, cx);
+        }
         parts.summary = self.figures(&view, cx);
         parts.toolbar = Some(self.toolbar(&view, cx));
         parts.collection = Some(self.collection(&view, cx));
         parts.scroll = Some(self.record_scroll.clone());
         parts.inspector = self.shown(&view).map(|post| self.inspector(post, cx));
-        if !view.posts.is_empty() {
-            parts.content = vec![self.history_card(&view, cx)];
-        }
+        parts.under_summary = vec![self.history_card(&view, cx)];
         layout::screen(parts, cx)
     }
 }
@@ -723,12 +746,12 @@ mod chart_tests {
     use std::sync::Arc;
     use std::time::SystemTime;
 
-    use bardo_app::Repositories;
     use bardo_app::bardo_domain::{
         ChannelDraft, Country, Insights, MetricsSnapshot, Network, NetworkAccountId, Niche,
-        PostLink, Publication, PublicationKind, RenderId, Theme, ThemeIdea, UiStyle, UiTheme,
-        UiThemePreference,
+        PostLink, Publication, PublicationKind, RenderId, ScenesForm, Theme, ThemeIdea, UiStyle,
+        UiTheme, UiThemePreference,
     };
+    use bardo_app::{Repositories, ShowcasePlace};
     use gpui_kit::{Bounds, Modifiers, Pixels, TestAppContext, VisualTestContext};
 
     use super::*;
@@ -857,6 +880,81 @@ mod chart_tests {
     fn two_readings_have_no_chart_either(cx: &mut TestAppContext) {
         let (_, cx) = open(&[900, 2_600], 1000., cx);
         assert!(cx.debug_bounds("views-plot").is_none());
+    }
+
+    fn figures_shown(cx: &mut VisualTestContext) -> bool {
+        cx.debug_bounds("figure-Views").is_some()
+    }
+
+    #[gpui_kit::test]
+    fn the_channels_chart_stands_between_its_figures_and_the_post(cx: &mut TestAppContext) {
+        for width in [1000., crate::MIN_WIDTH] {
+            let (_, cx) = open(&[900, 2_600, 5_000, 5_200], width, cx);
+            let (figure, chart, post) = (
+                at("figure-Views", cx),
+                at("performance-history", cx),
+                at("performance-post-head", cx),
+            );
+            assert!(figure.bottom() < chart.top(), "{figure:?} {chart:?}");
+            assert!(chart.bottom() < post.top(), "{chart:?} {post:?}");
+        }
+    }
+
+    #[gpui_kit::test]
+    fn a_channel_with_no_post_shows_the_empty_place_alone(cx: &mut TestAppContext) {
+        let (screen, cx) = open(&[900], 1000., cx);
+        assert!(figures_shown(cx) && cx.debug_bounds("performance-history").is_some());
+        screen.update(cx, |screen, cx| {
+            screen.view.as_mut().unwrap().posts.clear();
+            cx.notify();
+        });
+        redraw(cx);
+        assert!(!figures_shown(cx));
+        assert!(cx.debug_bounds("performance-history").is_none());
+        assert!(cx.debug_bounds("performance-post-head").is_none());
+        let empty = at("page-content", cx);
+        assert!(
+            empty.left() < kit::fixed(40.),
+            "no list beside it: {empty:?}"
+        );
+    }
+
+    /// A short window has the figures and the chart alone in view: a post
+    /// picked in the list comes up under them.
+    #[gpui_kit::test]
+    fn a_picked_post_comes_into_view(cx: &mut TestAppContext) {
+        let (screen, cx) = open(&[900, 2_600, 5_000, 5_200], 1000., cx);
+        let bottom = kit::fixed(420.);
+        cx.simulate_resize(gpui_kit::size(kit::fixed(1000.), bottom));
+        redraw(cx);
+        assert!(at("performance-post-head", cx).bottom() > bottom, "at rest");
+        screen.update(cx, |screen, cx| {
+            let id = screen.view.as_ref().unwrap().posts[0].post.publication.id;
+            screen.pick(id, cx);
+        });
+        redraw(cx);
+        redraw(cx);
+        assert!(at("performance-post-head", cx).bottom() <= bottom);
+    }
+
+    /// Palco left each figure a line of its own at 640 px. In English
+    /// alone: the tests' font is wider than the app's.
+    #[gpui_kit::test]
+    fn a_narrow_window_has_the_figures_two_by_two(cx: &mut TestAppContext) {
+        let folder = tempfile::tempdir().unwrap();
+        let (shell, cx) = crate::attention_tests::shell_on(folder.path(), cx);
+        cx.simulate_resize(gpui_kit::size(kit::fixed(640.), kit::fixed(600.)));
+        for style in UiStyle::ALL {
+            shell.update_in(cx, |shell, window, cx| {
+                layout::show(*style, ScenesForm::Table, cx);
+                let place = GuidePlace::Screen(Destination::Performance);
+                shell.show_place(ShowcasePlace::Place(place), window, cx);
+            });
+            cx.run_until_parked();
+            let (first, second) = (at("figure-Views", cx), at("figure-Likes", cx));
+            assert_eq!(first.top(), second.top(), "{style:?} {first:?} {second:?}");
+            assert!(first.right() < second.left(), "{style:?}");
+        }
     }
 
     /// The card's chart is drawn last, so its bounds are the ones kept.

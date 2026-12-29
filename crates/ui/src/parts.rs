@@ -318,6 +318,9 @@ pub struct ScreenParts {
     pub aside: Vec<AnyElement>,
     /// The page's figures (spent, budgets in alert), above its content.
     pub summary: Vec<Figure>,
+    /// What goes with the figures (their chart): under them and the
+    /// toolbar, over the open item of a list and over any other content.
+    pub under_summary: Vec<AnyElement>,
     /// Parts of the content shown one at a time or all together, as the
     /// style prefers; after `content`.
     pub sections: Option<Sections>,
@@ -368,6 +371,7 @@ impl ScreenParts {
             fill: None,
             aside: Vec::new(),
             summary: Vec::new(),
+            under_summary: Vec::new(),
             sections: None,
             scroll: None,
             dock: None,
