@@ -19,8 +19,8 @@ use bardo_app::{
     AnalysisStatus, Bardo, BudgetConsent, CaptureError, CaptureVoiceChoice, ChosenCapture, Control,
     ControlPlayer, ControlStatus, ControlVideoView, NarrationView, PerformedStep,
     PerformedTakeView, PerformedView, PicturesConsent, SetChoice, SetPicture, SetScene,
-    SpendEstimate, Stage, TakeAnalysisView, TakeStand, TestStand, Text, TourAnchor, making_held,
-    take_moment, take_source,
+    SpendEstimate, Stage, TakeAnalysisView, TakePart, TakeStand, TestStand, Text, TourAnchor,
+    making_held, take_moment, take_source,
 };
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
@@ -78,6 +78,8 @@ pub(super) struct CaptureImport {
     pub(super) went_to: Option<kit::Picked<usize>>,
     /// Whether an approved test take is open to be seen again.
     pub(super) test_shown: bool,
+    /// The takes whose parts that are done show again.
+    pub(super) steps_open: Vec<usize>,
     /// The recording, for the pictures of its takes; `None` once it is gone.
     pub(super) frames_of: Option<PathBuf>,
 }
@@ -121,6 +123,7 @@ impl Default for CaptureImport {
             used: None,
             went_to: None,
             test_shown: false,
+            steps_open: Vec::new(),
             frames_of: None,
         }
     }
@@ -150,6 +153,15 @@ impl Turn {
             kit::Rank::Quiet.into()
         }
     }
+}
+
+/// What a take's performed clip shows, part by part.
+struct TakeClip {
+    model: AnyElement,
+    /// `None` while the take cannot have one yet.
+    prompt: Option<AnyElement>,
+    /// Its draft and final; `None` before there is anything to say of them.
+    making: Option<AnyElement>,
 }
 
 fn stand_tone(stand: TakeStand) -> Tone {
@@ -503,6 +515,10 @@ impl ProjectsScreen {
             .approve_control_video(id, index)
             .err()
             .map(|error| error.message());
+        // Approved, it folds with what is done.
+        if self.capture.error.is_none() {
+            self.close_control(usize::MAX, window, cx);
+        }
         self.load(window, cx);
         cx.notify();
     }
@@ -580,6 +596,7 @@ impl ProjectsScreen {
             .filter(|watching| watching.take == index && watching.step.is_none())
         {
             watching.player.toggle();
+            self.rest_recording();
             cx.notify();
             return;
         }
@@ -595,6 +612,7 @@ impl ProjectsScreen {
             }
             Err(error) => self.capture.error = Some(error.message()),
         }
+        self.rest_recording();
         cx.notify();
     }
 
@@ -617,6 +635,7 @@ impl ProjectsScreen {
             .filter(|watching| watching.take == index && watching.step == Some(step))
         {
             watching.player.toggle();
+            self.rest_recording();
             cx.notify();
             return;
         }
@@ -632,6 +651,7 @@ impl ProjectsScreen {
             }
             Err(error) => self.capture.error = Some(error.message()),
         }
+        self.rest_recording();
         cx.notify();
     }
 
@@ -867,6 +887,15 @@ impl ProjectsScreen {
             && let Some(frame) = watching.frame
         {
             cx.drop_image(frame, Some(window));
+        }
+    }
+
+    /// Pauses the recording while a take's video plays: one is watched at
+    /// a time.
+    fn rest_recording(&mut self) {
+        let watched = |watching: &Watching| watching.player.is_playing();
+        if self.capture.watching.as_ref().is_some_and(watched) {
+            self.stage_player.pause();
         }
     }
 
@@ -1524,6 +1553,12 @@ impl ProjectsScreen {
             leads: !test_leads && first == Some(index),
         };
         let playing = self.take_playing(capture.takes.as_slice());
+        let lit = matches!(
+            self.bardo.read(cx).lit_anchor(),
+            Some(TourAnchor::Control(
+                Control::CaptureAnalysis | Control::CaptureControl | Control::CapturePerformed
+            ))
+        );
         // A part beside a take is drawn only for a take there is.
         let count = capture.takes.len();
         let mut rendered: Vec<Option<(AnyElement, AnyElement)>> = analyses
@@ -1543,7 +1578,7 @@ impl ProjectsScreen {
             .enumerate()
             .map(|(index, control)| Some(self.render_take_control(index, control, turn(index), cx)))
             .collect();
-        let mut performed: Vec<Option<AnyElement>> = match self
+        let mut performed: Vec<Option<TakeClip>> = match self
             .narration
             .as_ref()
             .and_then(|view| view.performed.as_ref().map(|performed| (view, performed)))
@@ -1648,48 +1683,53 @@ impl ProjectsScreen {
                             .text_color(muted)
                             .child(tr(bardo, says))
                     }));
-            let row = match rendered.get_mut(index).and_then(Option::take) {
-                Some((mode, lines)) => {
-                    let anchored = |anchor, element: AnyElement| {
-                        if index == 0 {
-                            kit::anchor_in(anchor, element, Some(&self.page_scroll))
-                                .into_any_element()
-                        } else {
-                            element
-                        }
-                    };
-                    // The mode and the analysis it needs, lit together.
-                    row.child(anchored(
-                        TourAnchor::Control(Control::CaptureAnalysis),
-                        v_flex().gap_1().child(mode).child(lines).into_any_element(),
-                    ))
+            let done = self.parts_done(index, take);
+            // A tour that lights a part shows it.
+            let open = self.capture.steps_open.contains(&index) || (index == 0 && lit);
+            let shown = |part: TakePart| open || !done.contains(&part);
+            let anchored = |anchor: Control, element: AnyElement| {
+                if index == 0 {
+                    let anchor = TourAnchor::Control(anchor);
+                    kit::anchor_in(anchor, element, Some(&self.page_scroll)).into_any_element()
+                } else {
+                    element
                 }
-                None => row,
             };
-            let row = match controls.get_mut(index).and_then(Option::take) {
-                Some(control) if index == 0 => row.child(
-                    kit::anchor_in(
-                        TourAnchor::Control(Control::CaptureControl),
-                        control,
-                        Some(&self.page_scroll),
-                    )
-                    .into_any_element(),
-                ),
-                Some(control) => row.child(control),
-                None => row,
-            };
-            let row = match performed.get_mut(index).and_then(Option::take) {
-                Some(section) if index == 0 => row.child(
-                    kit::anchor_in(
-                        TourAnchor::Control(Control::CapturePerformed),
-                        section,
-                        Some(&self.page_scroll),
-                    )
-                    .into_any_element(),
-                ),
-                Some(section) => row.child(section),
-                None => row,
-            };
+            let row = row
+                .when(!done.is_empty(), |row| {
+                    row.child(self.render_steps_done(index, &done, open, cx))
+                })
+                .children(
+                    (rendered.get_mut(index).and_then(Option::take))
+                        .filter(|_| shown(TakePart::Analysis))
+                        // The mode and the analysis it needs, lit together.
+                        .map(|(mode, lines)| {
+                            let both = v_flex().gap_1().child(mode).child(lines);
+                            anchored(Control::CaptureAnalysis, both.into_any_element())
+                        }),
+                )
+                .children(
+                    (controls.get_mut(index).and_then(Option::take))
+                        .filter(|_| shown(TakePart::Control))
+                        .map(|control| anchored(Control::CaptureControl, control)),
+                )
+                .children(
+                    (performed.get_mut(index).and_then(Option::take)).map(|clip| {
+                        let title = div()
+                            .text_caption()
+                            .font_semibold()
+                            .child(tr(bardo, Text::PerformedTitle));
+                        let parts = v_flex()
+                            .gap_1()
+                            .pt_1()
+                            // What is left of it says what it is.
+                            .children(shown(TakePart::Model).then_some(title))
+                            .children(shown(TakePart::Model).then_some(clip.model))
+                            .children(clip.prompt.filter(|_| shown(TakePart::Prompt)))
+                            .children(clip.making);
+                        anchored(Control::CapturePerformed, parts.into_any_element())
+                    }),
+                );
             let row = kit::well(cx)
                 .id(("capture-take", index))
                 .debug_selector(move || format!("capture-take-{index}"))
@@ -1752,6 +1792,89 @@ impl ProjectsScreen {
             }
         }
         list.into_any_element()
+    }
+
+    /// The parts of take `index` that are done. Its prompt is not while the
+    /// user is at it.
+    fn parts_done(&self, index: usize, take: &Take) -> Vec<TakePart> {
+        let Some(view) = self.narration.as_ref() else {
+            return Vec::new();
+        };
+        let performed = view.performed.as_ref();
+        let mut done = TakePart::done(
+            take,
+            view.analyses.get(index),
+            view.controls.get(index),
+            performed.and_then(|performed| performed.takes.get(index)),
+        );
+        let asked = (self.capture.performed_ask.as_ref())
+            .is_some_and(|(of, step, _)| *of == index && *step == PerformedStep::Prompt);
+        if asked || self.capture.editing_prompt == Some(index) {
+            done.retain(|part| *part != TakePart::Prompt);
+        }
+        done
+    }
+
+    /// The line that stands for the parts of take `index` that are done,
+    /// and shows them again.
+    fn render_steps_done(
+        &self,
+        index: usize,
+        done: &[TakePart],
+        open: bool,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let bardo = self.bardo.read(cx);
+        let count = done.len().to_string();
+        let says = bardo.text_with(
+            Text::counted(done.len(), Text::TakeStepsDoneOne, Text::TakeStepsDone),
+            &[("n", &count)],
+        );
+        let model = (self.narration.as_ref())
+            .and_then(|view| view.performed.as_ref()?.takes.get(index)?.model.as_ref());
+        let names: Vec<String> = (done.iter())
+            .map(|part| match (part, model) {
+                (TakePart::Analysis, _) => bardo.text(Text::TakeStepAnalysis).into_owned(),
+                (TakePart::Control, _) => bardo.text(Text::ControlTitle).into_owned(),
+                // Which one it goes to is worth knowing before it is paid.
+                (TakePart::Model, Some(model)) => crate::channels::take_model_title(bardo, model),
+                (TakePart::Model, None) => bardo.text(Text::TakeModelLabel).into_owned(),
+                (TakePart::Prompt, _) => bardo.text(Text::TakePromptLabel).into_owned(),
+            })
+            .collect();
+        h_flex()
+            .gap_2()
+            .flex_wrap()
+            .items_center()
+            .debug_selector(move || format!("take-steps-{index}"))
+            .child(crate::findings::fold(
+                format!("take-steps-{index}"),
+                says.into(),
+                open,
+                cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    let shown = &mut this.capture.steps_open;
+                    if open {
+                        shown.retain(|of| *of != index);
+                        // Its control video plays in what closes.
+                        let control =
+                            |watching: &Watching| watching.take == index && watching.step.is_none();
+                        if this.capture.watching.as_ref().is_some_and(control) {
+                            this.close_control(usize::MAX, window, cx);
+                        }
+                    } else {
+                        shown.push(index);
+                    }
+                    cx.notify();
+                }),
+            ))
+            .child(
+                div()
+                    .min_w_0()
+                    .text_caption()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(SharedString::from(names.join(" · "))),
+            )
+            .into_any_element()
     }
 
     /// A take's mode picker, and its analysis: each part's progress and
@@ -2181,7 +2304,7 @@ impl ProjectsScreen {
         frame: Option<Text>,
         turn: Turn,
         cx: &mut Context<Self>,
-    ) -> AnyElement {
+    ) -> TakeClip {
         if index == 0 {
             self.drawn.capture(|shown| shown.performed = true);
         }
@@ -2207,14 +2330,7 @@ impl ProjectsScreen {
         let info = |id: &'static str, hint: Text, at| {
             (index == 0).then(|| guide::info(bardo, id, tr(bardo, hint), at))
         };
-        let mut section = v_flex().gap_1().pt_1().child(
-            h_flex().gap_1().items_center().child(
-                div()
-                    .text_caption()
-                    .font_semibold()
-                    .child(tr(bardo, Text::PerformedTitle)),
-            ),
-        );
+        let mut section = v_flex().gap_1();
 
         // Its take model (#329): provider, model, version and variant; the
         // channel's named under it.
@@ -2276,9 +2392,14 @@ impl ProjectsScreen {
         // Its prompt; a blocked take with none, and nothing under way, has
         // nothing to show yet.
         if blocked && !busy && view.prompt.is_none() && self.capture.editing_prompt != Some(index) {
-            return section.into_any_element();
+            return TakeClip {
+                model: section.into_any_element(),
+                prompt: None,
+                making: None,
+            };
         }
-        section = section.child(
+        let model = section.into_any_element();
+        let mut section = v_flex().gap_1().child(
             h_flex()
                 .gap_1()
                 .items_center()
@@ -2434,7 +2555,27 @@ impl ProjectsScreen {
             _ => {}
         }
 
-        // Its draft and final.
+        let asked = |of_prompt: bool| {
+            (self.capture.performed_ask.as_ref())
+                .filter(|(take, step, _)| {
+                    let test = *step == PerformedStep::Make(TakeStep::Test);
+                    *take == index && !test && of_prompt == (*step == PerformedStep::Prompt)
+                })
+                .map(|(_, step, ask)| self.render_performed_ask(index, *step, ask, cx))
+        };
+        let prompt = Some(section.children(asked(true)).into_any_element());
+
+        // Its draft and final. Before its prompt there is nothing to say
+        // of them, unless one was made or is under way.
+        let started = view.job.is_some() || view.pending || view.used > 0;
+        if view.prompt.is_none() && view.draft.is_none() && view.final_take.is_none() && !started {
+            return TakeClip {
+                model,
+                prompt,
+                making: None,
+            };
+        }
+        let mut section = v_flex().gap_1();
         let check_again = || {
             kit::button(
                 ("check-take", index),
@@ -2750,6 +2891,7 @@ impl ProjectsScreen {
                                     tr(bardo, Text::UsePerformedTake),
                                     turn.asked(TakeStand::ToUse),
                                 )
+                                .debug_selector(move || format!("use-take-{index}"))
                                 .disabled(busy)
                                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                                     this.use_performed_take(index, window, cx)
@@ -2799,16 +2941,7 @@ impl ProjectsScreen {
                     },
                 )),
         );
-        if let Some((_, step, ask)) =
-            self.capture
-                .performed_ask
-                .as_ref()
-                .filter(|(take, step, _)| {
-                    *take == index && *step != PerformedStep::Make(TakeStep::Test)
-                })
-        {
-            section = section.child(self.render_performed_ask(index, *step, ask, cx));
-        }
+        section = section.children(asked(false));
         if self.capture.used == Some(index) {
             section = section.child(kit::notice(
                 Tone::Success,
@@ -2824,11 +2957,29 @@ impl ProjectsScreen {
                 .text_color(muted),
             );
         }
+        if view.used > 0 {
+            // Where it is placed.
+            section = section.child(kit::line_start(
+                kit::button(
+                    ("take-open-edit", index),
+                    tr(bardo, Text::StageVideoOpenEdit),
+                    kit::Rank::Quiet,
+                )
+                .debug_selector(move || format!("take-open-edit-{index}"))
+                .on_click(
+                    cx.listener(|this, _: &ClickEvent, _, cx| this.pick_stage(Stage::Edit, cx)),
+                ),
+            ));
+        }
         if performed.realistic && view.final_take.is_some() {
             section =
                 section.child(small(tr(bardo, Text::PerformedRealisticNote)).text_color(muted));
         }
-        section.into_any_element()
+        TakeClip {
+            model,
+            prompt,
+            making: Some(section.into_any_element()),
+        }
     }
 
     /// Asks before a paid take that would reach a budget or the video's
@@ -3251,10 +3402,13 @@ impl ProjectsScreen {
             Some(test) => {
                 let approved = test.accepted_at.is_some();
                 let position = test.position as usize;
-                card = card.child(small(SharedString::from(bardo.text_with(
-                    Text::TestTakeReady,
-                    &[("seconds", &bardo.seconds(test.duration))],
-                ))));
+                card = card.child(small(match approved {
+                    true => tr(bardo, Text::TestTakeApproved),
+                    false => SharedString::from(bardo.text_with(
+                        Text::TestTakeReady,
+                        &[("seconds", &bardo.seconds(test.duration))],
+                    )),
+                }));
                 if let Some(watching) = self.capture.watching.as_ref().filter(|watching| {
                     watching.take == position && watching.step == Some(TakeStep::Test)
                 }) {

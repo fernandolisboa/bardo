@@ -2,7 +2,7 @@
 //! word beside its number, and which of its buttons is the next one. Worked
 //! out from what the stage shows of it; nothing is read here.
 
-use bardo_domain::{JobState, Take, TakeFlag, TakeStep};
+use bardo_domain::{JobState, Take, TakeChecks, TakeFlag, TakeStep};
 
 use crate::{
     AnalysisStatus, ControlStatus, ControlVideoView, PerformedBlock, PerformedStep,
@@ -178,6 +178,74 @@ impl TakeStand {
     }
 }
 
+/// What a take goes through before a clip is made of it, in order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TakePart {
+    /// Its mode and its analysis.
+    Analysis,
+    Control,
+    /// Its take model and the checks before anything is paid.
+    Model,
+    Prompt,
+}
+
+impl TakePart {
+    /// The parts of `take` that are done, from the first on: past them,
+    /// what the take waits for comes first. One that failed, waits or says
+    /// something the user has not gone past yet ends the list.
+    pub fn done(
+        take: &Take,
+        analysis: Option<&TakeAnalysisView>,
+        control: Option<&ControlVideoView>,
+        performed: Option<&PerformedTakeView>,
+    ) -> Vec<TakePart> {
+        let approved = control.is_some_and(|control| {
+            matches!(control.status, ControlStatus::Ready { approved: true })
+        });
+        let analyzed = take.flag().is_none()
+            && analysis.is_some_and(|view| {
+                let done = |part: &AnalysisStatus| matches!(part, AnalysisStatus::Done { .. });
+                // An approved take was watched with its warnings.
+                !view.blocked()
+                    && (std::iter::once(&view.face).chain(&view.depth)).all(done)
+                    && (approved || view.checks.is_none_or(|checks| !warns(&checks)))
+            });
+        let model = performed.is_some_and(|view| view.block.is_none() && !view.preflight_holds());
+        let prompt = performed.is_some_and(|view| {
+            let settled = |job: &bardo_domain::Job| {
+                !job.state().is_active() && job.state() != JobState::Failed
+            };
+            view.prompt.is_some() && view.prompt_job.as_ref().is_none_or(settled)
+        });
+        [
+            (TakePart::Analysis, analyzed),
+            (TakePart::Control, approved),
+            (TakePart::Model, model),
+            (TakePart::Prompt, prompt),
+        ]
+        .into_iter()
+        .take_while(|(_, done)| *done)
+        .map(|(part, _)| part)
+        .collect()
+    }
+}
+
+/// Whether `checks` found something to say.
+fn warns(checks: &TakeChecks) -> bool {
+    let TakeChecks {
+        frames: _,
+        no_face,
+        several_faces,
+        small_face,
+        turned,
+        mask_jumps,
+        measures: _,
+    } = checks;
+    [no_face, several_faces, small_face, turned, mask_jumps]
+        .into_iter()
+        .any(|found| *found > 0)
+}
+
 /// Where the capture's test take stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TestStand {
@@ -266,7 +334,7 @@ mod tests {
 
     use bardo_domain::{
         ApprovalBlock, CaptureId, ClipModelRef, Preflight, PreflightCheck, PreflightOutcome,
-        PreflightResult, TakeChecks, TakeMode, TakePrompt, TakeResult, TakeSet, VideoProjectId,
+        PreflightResult, TakeMode, TakePrompt, TakeResult, TakeSet, VideoProjectId,
     };
 
     use super::*;
@@ -555,5 +623,46 @@ mod tests {
         view.needs_test = false;
         assert_eq!(of(&view), TestStand::NotNeeded);
         assert_eq!(of(&view).text(), None);
+    }
+
+    #[test]
+    fn what_is_done_makes_way_for_the_step_a_take_waits_for() {
+        use TakePart::{Analysis, Control, Model, Prompt};
+        let done = |analysis: &TakeAnalysisView, control: &ControlVideoView, view| {
+            TakePart::done(&take(8), Some(analysis), Some(control), Some(view))
+        };
+        let none = performed();
+        let to_approve = control(ControlStatus::Ready { approved: false });
+        let waits = control(ControlStatus::Waiting);
+        assert_eq!(done(&analysis(AnalysisStatus::Queued), &waits, &none), []);
+        assert_eq!(done(&analyzed(), &to_approve, &none), [Analysis]);
+        assert_eq!(
+            done(&analyzed(), &approved(), &none),
+            [Analysis, Control, Model]
+        );
+        let ready = prompted(TakeStep::Final);
+        let all = [Analysis, Control, Model, Prompt];
+        assert_eq!(done(&analyzed(), &approved(), &ready), all);
+
+        // A warning stays until the user approved the take with it.
+        let turned = TakeAnalysisView {
+            checks: Some(TakeChecks {
+                frames: 10,
+                turned: 3,
+                ..TakeChecks::default()
+            }),
+            ..analyzed()
+        };
+        assert_eq!(done(&turned, &to_approve, &none), []);
+        assert_eq!(done(&turned, &approved(), &ready), all);
+
+        // A check that holds the paid steps stays, and what follows it.
+        let held = PerformedTakeView {
+            preflight: Some(failing()),
+            ..prompted(TakeStep::Final)
+        };
+        assert_eq!(done(&analyzed(), &approved(), &held), [Analysis, Control]);
+        let short = TakePart::done(&take(1), Some(&analyzed()), Some(&approved()), Some(&ready));
+        assert_eq!(short, []);
     }
 }

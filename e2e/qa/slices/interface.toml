@@ -1460,3 +1460,11 @@ place = "Capture"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
+
+[[check]]
+id = "Q972.06"
+text = "On Capture, with a take whose control video is approved and whose prompt is written: a line such as **4 steps done** stands under its words, and its next button shows right below. The line opens and closes those steps. Play the recording, then a take's control video or final: the recording pauses. Play the recording again: the take's video pauses, and only one voice is heard at any time."
+place = "Capture"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]

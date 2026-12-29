@@ -1317,8 +1317,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   the cap, and the test take.
 - **Each take shows its picture and where it stands** (#972): *Control
   video to approve*, *Prompt to write*, *Draft to review*. The button of
-  its next step stands out, and one that is off says which step comes
-  before it. A recording whose file is gone says so, and its takes stay.
+  its next step stands out near its words, since the steps that are done
+  fold into one line, and one that is off says which step comes before it. A recording whose file is gone says so, and its takes stay.
 
 ### Render and Publish
 

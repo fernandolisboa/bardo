@@ -1202,6 +1202,9 @@ confirm = "Trocar a narração"
 cancel = "Manter a narração atual"
 
 [capture]
+steps_done = "{n} etapas prontas"
+steps_done_one = "1 etapa pronta"
+step_analysis = "Análise"
 import = "Importar captura"
 import_dialog = "Importar captura"
 import_hint = "Você se gravou lendo o roteiro diante da câmera? Importe o MP4 ou MOV. A fala vira a narração, na voz da persona ou na sua, e a gravação é dividida em tomadas."

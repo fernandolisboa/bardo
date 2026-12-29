@@ -533,7 +533,7 @@ pub use style_settings::{
     SettingValue, SuggestionRow, Suggestions, motion_pattern_name, setting_label, suggested_value,
 };
 pub use take_analysis::{AnalysisStatus, TakeAnalysisView};
-pub use take_stands::{TakeStand, TestStand, making_held};
+pub use take_stands::{TakePart, TakeStand, TestStand, making_held};
 pub use templates::{TemplateError, TemplateInUse, default_template};
 pub use text_choice::{
     AiChoice, AiChoiceError, OtherProviders, TextResearcher, TextWriter, Writing, main_models,

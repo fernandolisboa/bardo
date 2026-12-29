@@ -1202,6 +1202,9 @@ confirm = "Replace the narration"
 cancel = "Keep the current narration"
 
 [capture]
+steps_done = "{n} steps done"
+steps_done_one = "1 step done"
+step_analysis = "Analysis"
 import = "Import capture"
 import_dialog = "Import capture"
 import_hint = "Recorded yourself reading the script on camera? Import the MP4 or MOV. Its speech becomes the narration, in the persona's voice or your own, and the recording is split into takes."

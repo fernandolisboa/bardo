@@ -1379,8 +1379,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   comparado ao teto, e a tomada de teste.
 - **Cada tomada mostra uma imagem e em que ponto está** (#972): *Vídeo de
   controle a aprovar*, *Prompt a escrever*, *Rascunho para revisar*. O
-  botão do próximo passo se destaca, e um botão apagado diz qual passo vem
-  antes. Se o arquivo da gravação sumiu, o player avisa e as tomadas
+  botão do próximo passo se destaca perto do texto, pois as etapas prontas
+  se recolhem em uma linha, e um botão apagado diz qual passo vem antes.
+  Se o arquivo da gravação sumiu, o player avisa e as tomadas
   ficam.
 
 ### Render e Publicação

@@ -4514,6 +4514,9 @@ pub enum Text {
     TakeSpendFact,
     TestShow,
     TestHide,
+    TakeStepsDone,
+    TakeStepsDoneOne,
+    TakeStepAnalysis,
     TestStandWaits,
     TestStandToMake,
     TestStandStopped,
@@ -13456,6 +13459,9 @@ impl Text {
             Text::TakeSpendFact => "capture.spend.fact",
             Text::TestShow => "capture.test.show",
             Text::TestHide => "capture.test.hide",
+            Text::TakeStepsDone => "capture.steps_done",
+            Text::TakeStepsDoneOne => "capture.steps_done_one",
+            Text::TakeStepAnalysis => "capture.step_analysis",
             Text::TestStandWaits => "capture.test.stand.waits",
             Text::TestStandToMake => "capture.test.stand.to_make",
             Text::TestStandStopped => "capture.test.stand.stopped",
@@ -21748,6 +21754,9 @@ mod tests {
         texts.push(Text::TakeSpendFact);
         texts.push(Text::TestShow);
         texts.push(Text::TestHide);
+        texts.push(Text::TakeStepsDone);
+        texts.push(Text::TakeStepsDoneOne);
+        texts.push(Text::TakeStepAnalysis);
         texts.push(Text::TestStandWaits);
         texts.push(Text::TestStandToMake);
         texts.push(Text::TestStandStopped);

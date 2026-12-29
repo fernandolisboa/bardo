@@ -17,9 +17,9 @@ What explains a part of the stage (what the video's takes cost, the takes, a tak
 
 The recording plays at the top of the stage, picture and sound, from a light copy Bardo makes of it the first time, so that a long or a 4K one can be gone through too. Every take has a mark over the sound's wave where it starts: its tooltip says which take it is and where it stands, and selecting it moves the recording there and brings that take into view. The mark is full while the take has something for you to deal with.
 
-One line under it holds the facts: the file and its length, the voice, what the performed takes cost against their [cap](#spend), and the [test take](#test). **Details** has the picture's size and frame rate, how much of the script the recording says, and the sentence you confirmed.
+One line under it holds the facts: the file and its length, the voice, what the performed takes cost against their [cap](#spend), and the [test take](#test). One video plays at a time: playing the recording pauses a take's video, and the other way around. **Details** has the picture's size and frame rate, how much of the script the recording says, and the sentence you confirmed.
 
-If the recording's file is moved or deleted from the video's folder, the player says so. The takes stay with what was made from them, but nothing new can be cut from the recording.
+If the recording's file is moved or deleted from the video's folder, the player says so. The takes stay with what was made from them, but nothing new can be cut from the recording. **Open Narration** goes to where a recording is imported.
 
 <a id="record"></a>
 ## Recording it
@@ -55,6 +55,8 @@ Before the voice is paid for, the provider picked under [Transcription](ai-provi
 The capture is split into takes of 4 to 30 seconds. Takes start and end at sentence ends, or at pauses of 300 ms or more inside a long sentence, and sentences are packed together up to 30 seconds. Each take shows a picture of its middle, its words, where it starts and ends in the recording, and its length.
 
 Beside its number, a take says where it stands: *To analyze*, *Control video to approve*, *Prompt to write*, *Draft to review*, *In the media*. The button of that step stands out from the take's others, and the first take that waits for you holds the screen's main button. A button that is off says in its tooltip which step comes before it.
+
+What is done folds into one line under the take's words, such as **4 steps done**, which names the steps and the take model; select it to see or change them. A step that failed, or found something you have not approved yet, stays open.
 
 A take that cannot become a performed clip says why: **Over 30 seconds** with no pause to cut at (record that line again with a pause), or **Under 4 seconds** with no neighbour to join. The stage asks for attention until none is left.
 
@@ -187,7 +189,7 @@ The Kling 3.0 Motion Control models straight from Kling use the **Kling** key ([
 <a id="use"></a>
 ## Using a performed clip
 
-**Use** copies the final into the project's media as a performed clip named after its take ("Performed clip 1"), in the editor's **Media** tab, where **Put on the cut** places it in sync with the narration of its take ([Performed clips](editor.md#performed)). Each **Use** adds one, and the take counts them. Performed clips stay when the capture is removed, and versions in other languages do not carry them. When the persona's look is realistic, a cut with one of its performed clips turns the [synthetic-content disclosure](uploading.md#disclosure) on.
+**Use** copies the final into the project's media as a performed clip named after its take ("Performed clip 1"), in the editor's **Media** tab, where **Put on the cut** places it in sync with the narration of its take ([Performed clips](editor.md#performed)). **Open the edit**, under the take, goes there. Each **Use** adds one, and the take counts them. Performed clips stay when the capture is removed, and versions in other languages do not carry them. When the persona's look is realistic, a cut with one of its performed clips turns the [synthetic-content disclosure](uploading.md#disclosure) on.
 
 <a id="cuts"></a>
 ## Moving a cut

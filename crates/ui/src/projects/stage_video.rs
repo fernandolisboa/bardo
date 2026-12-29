@@ -78,6 +78,12 @@ impl StagePlayer {
         (self.player.as_ref()).is_some_and(|player| player.player.is_playing())
     }
 
+    pub(super) fn pause(&mut self) {
+        if let Some(player) = self.player.as_mut() {
+            player.player.stop();
+        }
+    }
+
     pub(super) fn position(&self) -> Duration {
         (self.player.as_ref()).map_or(Duration::ZERO, |player| player.player.position())
     }
@@ -315,6 +321,8 @@ impl ProjectsScreen {
             PlayerAct::Toggle if playing => player.player.stop(),
             PlayerAct::Toggle => {
                 player.player.resume();
+                // A take's video on the same stage: one at a time.
+                self.pause_control();
                 self.want_stage_wave(true, cx);
             }
             PlayerAct::Go(at) => player.player.go(at),
@@ -523,8 +531,26 @@ impl ProjectsScreen {
                             .child(div().min_w_0().text_body().text_color(t.text2).child(says))
                             .into_any_element(),
                     };
-                    row.child(place)
-                        .child(beside.child(says).children(self.get_ready_button(cx)))
+                    // Where a recording is imported.
+                    let again = (*other == StageVideo::RecordingGone).then(|| {
+                        div().child(
+                            kit::button(
+                                "recording-gone-narration",
+                                tr(bardo, Text::ScenesOpenNarration),
+                                kit::Rank::Secondary,
+                            )
+                            .debug_selector(|| "recording-gone-narration".into())
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| this.pick_stage(Stage::Narration, cx),
+                            )),
+                        )
+                    });
+                    row.child(place).child(
+                        beside
+                            .child(says)
+                            .children(self.get_ready_button(cx))
+                            .children(again),
+                    )
                 }
             }
             .into_any_element(),

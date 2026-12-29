@@ -280,7 +280,7 @@ impl RenderOnce for Player {
 
         let button = {
             let toggle = act(PlayerAct::Toggle);
-            icon_button(
+            let mut button = icon_button(
                 (self.id.clone(), "toggle"),
                 if playing {
                     IconName::Pause
@@ -290,7 +290,11 @@ impl RenderOnce for Player {
                 self.act,
                 Rank::Secondary,
             )
-            .on_click(move |_, window, cx| toggle(window, cx))
+            .on_click(move |_, window, cx| toggle(window, cx));
+            // The tooltip asked for before a click would show after it, with
+            // what the button no longer does: each state has its own.
+            button.id = (button.id, if playing { "playing" } else { "resting" }).into();
+            button
         };
 
         let (pressed, dragged, marked) = (state.clone(), state.clone(), state);

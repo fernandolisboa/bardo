@@ -9,15 +9,20 @@ use bardo_app::bardo_domain::{
     TakeChecks, TakePrompt, TakeResult, TakeSet, TakeStep, Takes, ThemeRepository as _,
     VideoProjectId, control_fingerprint, needed_analyses,
 };
-use bardo_app::{FilmOf, GuidePlace, ShowcasePlace, StageVideo, TakeStand, look_print};
+use bardo_app::tours::TourId;
+use bardo_app::{
+    Control, FilmOf, GuidePlace, ShowcasePlace, StageVideo, TakeStand, TourAnchor, look_print,
+};
 use bardo_storage::Database;
 use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, size};
 
 use super::super::publish_tests::{STYLES, render_ready};
 use super::super::stage_video::tests::{until, with_picture};
 use super::super::{ProjectsScreen, Stage};
+use crate::guide::GuideEvent;
 use crate::kit::{self, PlayerAct};
 use crate::layout;
+use crate::shell::Shell;
 
 /// Cuts the showcase's recording into takes that start at these seconds.
 fn cut_at(folder: &Path, video: VideoProjectId, starts: &[u64]) {
@@ -47,6 +52,19 @@ fn open<'a>(
     starts: Option<&[u64]>,
     cx: &'a mut TestAppContext,
 ) -> (Entity<ProjectsScreen>, &'a mut VisualTestContext) {
+    let (_, screen, cx) = open_in_shell(folder, starts, cx);
+    (screen, cx)
+}
+
+fn open_in_shell<'a>(
+    folder: &Path,
+    starts: Option<&[u64]>,
+    cx: &'a mut TestAppContext,
+) -> (
+    Entity<Shell>,
+    Entity<ProjectsScreen>,
+    &'a mut VisualTestContext,
+) {
     let bardo = crate::headless::showcase(folder);
     let video = render_ready(&bardo).id;
     if let Some(starts) = starts {
@@ -65,7 +83,7 @@ fn open<'a>(
     });
     cx.simulate_resize(size(kit::fixed(1260.), kit::fixed(780.)));
     cx.run_until_parked();
-    (screen, cx)
+    (shell, screen, cx)
 }
 
 fn reload(screen: &Entity<ProjectsScreen>, cx: &mut VisualTestContext) {
@@ -157,9 +175,15 @@ fn the_first_take_is_in_view_in_every_style(cx: &mut TestAppContext) {
         assert!(frame.bottom() < kit::fixed(780.), "{style:?}: {frame:?}");
         assert!(stand.bottom() < frame.bottom(), "{style:?}: {stand:?}");
         // The chip of the checks is a chip, not a band.
+        screen.update(cx, |screen, cx| {
+            screen.capture.steps_open = vec![0];
+            cx.notify();
+        });
+        cx.run_until_parked();
         let passed = cx.debug_bounds("checks-passed").unwrap();
         assert!(passed.size.width < kit::fixed(200.), "{passed:?}");
 
+        screen.update(cx, |screen, _| screen.capture.steps_open.clear());
         for width in [900., 640.] {
             cx.simulate_resize(size(kit::fixed(width), kit::fixed(780.)));
             cx.run_until_parked();
@@ -195,6 +219,14 @@ fn a_recording_that_is_gone_leaves_its_takes(cx: &mut TestAppContext) {
     });
     assert!(cx.debug_bounds("stage-video").is_some());
     assert!(cx.debug_bounds("take-stand-0").is_some());
+
+    // The way out: another one is imported on Narration.
+    let narration = cx.debug_bounds("recording-gone-narration").unwrap();
+    cx.simulate_click(narration.center(), Modifiers::default());
+    cx.run_until_parked();
+    screen.update(cx, |screen, _| {
+        assert_eq!(screen.current_stage(), Some(Stage::Narration));
+    });
 }
 
 /// Its file is closed first: Windows does not remove an open one.
@@ -398,4 +430,124 @@ fn the_test_leads_until_it_is_made_and_then_the_takes(cx: &mut TestAppContext) {
     assert_eq!(stands(cx), after);
     assert!(cx.debug_bounds("take-test").is_none());
     assert_eq!(kit::lead::on_screen(), (Some(kit::Lead::NextStep), 0));
+
+    // What is done folds: the button that leads is near its take's text.
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        cx.simulate_resize(size(kit::fixed(1260.), kit::fixed(780.)));
+        cx.run_until_parked();
+        let (stand, used) = (
+            cx.debug_bounds("take-stand-0"),
+            cx.debug_bounds("use-take-0"),
+        );
+        let (stand, used) = (stand.unwrap(), used.unwrap());
+        let under = used.top() - stand.bottom();
+        assert!(under < kit::fixed(200.), "{style:?}: {under:?}");
+        assert!(used.bottom() < kit::fixed(780.), "{style:?}: {used:?}");
+    }
+    let folded = cx.debug_bounds("capture-take-0").unwrap().size.height;
+    screen.update(cx, |screen, cx| {
+        screen.capture.steps_open.push(0);
+        cx.notify();
+    });
+    cx.run_until_parked();
+    let open = cx.debug_bounds("capture-take-0").unwrap().size.height;
+    assert!(open > folded * 2., "{folded:?} {open:?}");
+
+    // From the media, the way to the edit.
+    assert!(cx.debug_bounds("take-open-edit-0").is_none());
+    screen.update_in(cx, |screen, window, cx| {
+        screen.use_performed_take(0, window, cx)
+    });
+    cx.run_until_parked();
+    assert_eq!(stands(cx)[0], TakeStand::Used);
+    assert!(cx.debug_bounds("take-open-edit-0").is_some());
+}
+
+#[gpui_kit::test]
+fn one_video_of_the_stage_plays_at_a_time(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = open(folder.path(), Some(&[0, 8, 16]), cx);
+    until("a picture", &screen, cx, with_picture);
+    let playing = |cx: &mut VisualTestContext| {
+        screen.update(cx, |screen, _| {
+            let watching = screen.capture.watching.as_ref();
+            let take = watching.is_some_and(|watching| watching.player.is_playing());
+            (screen.stage_player.is_playing(), take)
+        })
+    };
+    let (video, files, model) = screen.update(cx, |screen, cx| {
+        let video = screen.project.unwrap();
+        let bardo = screen.bardo.read(cx);
+        let model = bardo.take_models()[0].id.clone();
+        (video, bardo.video_folder(video), model)
+    });
+    let db = Database::open(&folder.path().join("bardo.db")).unwrap();
+    prompted(&db, &files, video, &model, |_| {
+        &[TakeStep::Test, TakeStep::Final]
+    });
+    reload(&screen, cx);
+
+    act(&screen, PlayerAct::Toggle, cx);
+    assert_eq!(playing(cx), (true, false));
+    screen.update_in(cx, |screen, window, cx| {
+        screen.toggle_take_result(0, TakeStep::Final, window, cx);
+    });
+    assert_eq!(playing(cx), (false, true));
+    act(&screen, PlayerAct::Toggle, cx);
+    assert_eq!(playing(cx), (true, false));
+    // Going on with one that was paused, too.
+    screen.update_in(cx, |screen, window, cx| {
+        screen.toggle_take_result(0, TakeStep::Final, window, cx);
+    });
+    assert_eq!(playing(cx), (false, true));
+    screen.update_in(cx, |screen, window, cx| {
+        screen.toggle_control(1, window, cx);
+    });
+    assert_eq!(playing(cx), (false, true));
+    act(&screen, PlayerAct::Toggle, cx);
+    assert_eq!(playing(cx), (true, false));
+}
+
+/// The parts that fold once they are done show again while a tour is at
+/// them.
+#[gpui_kit::test]
+fn a_tour_shows_the_part_it_lights(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, screen, cx) = open_in_shell(folder.path(), Some(&[0, 8, 16]), cx);
+    let (video, files, model) = screen.update(cx, |screen, cx| {
+        let video = screen.project.unwrap();
+        let bardo = screen.bardo.read(cx);
+        let model = bardo.take_models()[0].id.clone();
+        (video, bardo.video_folder(video), model)
+    });
+    let db = Database::open(&folder.path().join("bardo.db")).unwrap();
+    prompted(&db, &files, video, &model, |_| &[]);
+    reload(&screen, cx);
+    let height = |cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        cx.debug_bounds("capture-take-0").unwrap().size.height
+    };
+    let folded = height(cx);
+    shell.update_in(cx, |shell, window, cx| {
+        shell.guide_event(GuideEvent::Start(TourId::Capture), window, cx);
+    });
+    let mut lit = 0;
+    for _ in 0..7 {
+        let now = height(cx);
+        let anchor = screen.update(cx, |screen, cx| screen.bardo.read(cx).lit_anchor());
+        let part = matches!(
+            anchor,
+            Some(TourAnchor::Control(
+                Control::CaptureAnalysis | Control::CaptureControl | Control::CapturePerformed
+            ))
+        );
+        assert_eq!(now > folded * 2., part, "{anchor:?}: {folded:?} {now:?}");
+        lit += usize::from(part);
+        shell.update_in(cx, |shell, window, cx| {
+            shell.guide_event(GuideEvent::Next, window, cx)
+        });
+    }
+    assert_eq!(lit, 3);
+    assert_eq!(height(cx), folded);
 }
