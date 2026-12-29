@@ -444,7 +444,7 @@ pub use posting::{
     PostingChecks, PostingChoices, PostingDraft, PostingFound, PostingOffer, PostingReview,
     PostingTally, PostingVideo, planned_posts,
 };
-pub use primary::{Lead, Leads, Rank, ResearchLead};
+pub use primary::{EntriesLead, Lead, Leads, Rank, ResearchLead};
 pub use product_concepts::{ConceptError, ConceptView};
 pub use product_cutouts::{
     CUTOUT_DOWNLOAD_PERMILLE, CutoutError, CutoutGround, CutoutLook, CutoutPictures, CutoutStep,

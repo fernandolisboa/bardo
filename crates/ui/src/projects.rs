@@ -4932,8 +4932,12 @@ impl ProjectsScreen {
         self.pick_scene(index, cx);
     }
 
-    pub(crate) fn page_scroll_for_leads(&self) -> &ScrollHandle {
-        &self.page_scroll
+    pub(crate) fn dossier_for_tests(&self) -> Entity<DossierPanel> {
+        self.dossier.clone()
+    }
+
+    pub(crate) fn page_scroll_for_tests(&self) -> ScrollHandle {
+        self.page_scroll.clone()
     }
 }
 
@@ -5019,6 +5023,8 @@ impl Render for ProjectsScreen {
         parts.room = PageRoom::Read;
         match current {
             Stage::Dossier => {
+                let page = self.page_scroll.clone();
+                parts.tools = (self.dossier).update(cx, |dossier, cx| dossier.toolbar(&page, cx));
                 parts.content = vec![self.dossier.clone().into_any_element()];
                 parts.scroll = Some(self.page_scroll.clone());
             }

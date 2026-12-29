@@ -62,7 +62,7 @@ fn an_ads_brief_keeps_its_button_under_the_page(cx: &mut TestAppContext) {
             in_view("brief-lead", &said, cx);
             let before = cx.debug_bounds("brief-lead").unwrap();
             let scroll = shell.read_with(cx, |shell, cx| {
-                shell.videos().read(cx).page_scroll_for_leads().clone()
+                shell.videos().read(cx).page_scroll_for_tests()
             });
             assert!(scroll.max_offset().y > px(0.), "the page scrolls: {said}");
             scroll.set_offset(point(px(0.), -scroll.max_offset().y));
