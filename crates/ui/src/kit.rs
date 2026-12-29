@@ -122,7 +122,7 @@ pub use miniature::{
 #[cfg(test)]
 pub(crate) use player::tests::bars;
 pub use player::{Heard, Mark, PlayerAct, player, player_height};
-pub use reach::{Button, Checkbox, Reached, Scrolls, follows, reached};
+pub use reach::{Button, Checkbox, Reached, Scrolls, follows, reached, ring_shows};
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
 pub use sheet::{SheetWords, reading_column, sheet, sheet_mark, sheet_state};
 pub use sought::{seek, sought, stop_seeking};

@@ -39,6 +39,8 @@ fn what_the_youtube_post_lacks_leads_to_its_card(cx: &mut TestAppContext) {
     screen.update_in(cx, |screen, window, cx| {
         // A Short's post takes neither, and says nothing.
         assert!(lacks(screen).is_empty());
+        // As with its file rendered.
+        screen.export_summary.as_mut().unwrap().rendered = 1;
         screen.pick_network(Network::YouTube, window, cx);
     });
     // One line says so, with no card of either (#975).
@@ -55,6 +57,8 @@ fn what_the_youtube_post_lacks_leads_to_its_card(cx: &mut TestAppContext) {
         assert_eq!(lacks(screen), [PostLack::Thumbnail, PostLack::Chapters]);
         let notices = screen.lacks_notices("publish", &lacks(screen), cx);
         assert!(notices.iter().all(|notice| notice.actions.len() == 1));
+        // As with its file rendered.
+        screen.export_summary.as_mut().unwrap().rendered = 1;
         screen.pick_network(Network::YouTube, window, cx);
     });
     assert!(!shows("post-short-note", cx));

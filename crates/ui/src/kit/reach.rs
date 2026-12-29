@@ -159,7 +159,7 @@ pub(super) fn name_shows() -> bool {
 
 /// Whether what has the focus wears its ring: from a key until the pointer
 /// is pressed. The pointer only moving takes no ring away (#937).
-pub(super) fn ring_shows() -> bool {
+pub fn ring_shows() -> bool {
     FOLLOWING.with_borrow(|following| following.by_key)
 }
 

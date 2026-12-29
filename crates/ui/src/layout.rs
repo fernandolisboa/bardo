@@ -967,6 +967,12 @@ pub(crate) fn note_held() {
     common::note_figure_held();
 }
 
+/// A row of a list as every style draws it, for the tests.
+#[cfg(test)]
+pub(crate) fn row_for_tests(tile: crate::parts::Tile, cx: &App) -> AnyElement {
+    common::row(tile, None, false, cx)
+}
+
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
@@ -1142,10 +1148,4 @@ mod tests {
             }
         }
     }
-}
-
-/// A row of a list as every style draws it, for the tests.
-#[cfg(test)]
-pub(crate) fn row_for_tests(tile: crate::parts::Tile, cx: &App) -> AnyElement {
-    common::row(tile, None, false, cx)
 }

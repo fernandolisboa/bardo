@@ -318,29 +318,31 @@ pub(super) fn walked(column: Div, nav: &Navigation) -> Div {
     })
 }
 
-/// How high the edge of the navigation that fades is.
-const NAV_FADE: f32 = 28.;
+/// How high the edge of the navigation that fades is: more than a row, so
+/// that one fades also where the edge falls between two.
+const NAV_FADE: f32 = 48.;
+/// While the keyboard is among the rows: the one it is on may stand at the
+/// edge, and must be seen.
+const NAV_FADE_BY_KEY: f32 = 12.;
 
 /// Whether what scrolls hides something over its top and under its end;
 /// `scrolled` counts down from 0, as GPUI's.
 fn hides(scrolled: Pixels, most: Pixels) -> (bool, bool) {
-    let past = px(1.);
+    let past = kit::fixed(1.);
     (-scrolled > past, most + scrolled > past)
 }
 
-/// `places`, the navigation's rows as they scroll by `scroll`, on `ground`:
-/// its edge fades where there are more than it shows (#975).
-pub(super) fn fading(
-    places: impl IntoElement,
-    scroll: &ScrollHandle,
-    ground: gpui_kit::Hsla,
-) -> Div {
-    let scroll = scroll.clone();
+/// `places`, the rows of `nav` that scroll, on `ground`: their edge fades where there are more than it shows (#975).
+pub(super) fn fading(places: impl IntoElement, nav: &Navigation, ground: gpui_kit::Hsla) -> Div {
+    let scroll = nav.scroll.clone();
+    let stops = nav.stops_in_order();
     // Laid out after the rows, it knows how they stand in this frame.
     let edges = gpui_kit::canvas(
         move |bounds, window, cx| {
             let (over, under) = hides(scroll.offset().y, scroll.max_offset().y);
-            let height = kit::scaled_px(NAV_FADE).min(bounds.size.height);
+            let by_key = kit::ring_shows() && stops.iter().any(|stop| stop.is_focused(window));
+            let height = if by_key { NAV_FADE_BY_KEY } else { NAV_FADE };
+            let height = kit::scaled_px(height).min(bounds.size.height);
             [
                 (over, 0., bounds.top(), "nav-more-over"),
                 (under, 180., bounds.bottom() - height, "nav-more-under"),

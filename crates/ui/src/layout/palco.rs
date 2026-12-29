@@ -94,7 +94,7 @@ fn navigation_card(nav: Navigation, fit: Fit, cx: &App) -> AnyElement {
                 .px_2()
                 .pb_2()
                 .children(groups),
-            &nav.scroll,
+            &nav,
             t.surface,
         ))
         .child(

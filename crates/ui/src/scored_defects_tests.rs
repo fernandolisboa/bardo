@@ -39,6 +39,20 @@ fn the_navigation_fades_where_it_hides_places(cx: &mut TestAppContext) {
         assert!(cx.debug_bounds("nav-more-under").is_none(), "{style:?}");
         assert!(cx.debug_bounds("nav-more-over").is_some(), "{style:?}");
         wheel(3000., cx);
+
+        // The row the keyboard is on may stand at the edge: it is seen.
+        let faded = |cx: &mut gpui_kit::VisualTestContext| {
+            cx.run_until_parked();
+            f32::from(cx.debug_bounds("nav-more-under").unwrap().size.height)
+        };
+        let before = faded(cx);
+        let reached = (0..30).any(|_| {
+            cx.simulate_keystrokes("tab");
+            faded(cx) < before / 2.
+        });
+        assert!(reached, "{style:?}: {before} px over the row in focus");
+        cx.simulate_click(edge.center(), gpui_kit::Modifiers::default());
+        assert_eq!(faded(cx), before, "{style:?}");
     }
 }
 
@@ -81,12 +95,15 @@ struct Said(&'static str, usize);
 impl Render for Said {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let said = div().relative().w(kit::fixed(120.)).min_w_0();
-        match self.1 {
-            1 => said.truncate(),
-            most => said.line_clamp(most).text_ellipsis(),
-        }
-        .child(self.0)
-        .child(kit::whole_when_cut("said", self.0.into()))
+        // The window stretches what it shows; the box is as high as its text.
+        div().child(
+            match self.1 {
+                1 => said.truncate(),
+                most => said.line_clamp(most).text_ellipsis(),
+            }
+            .child(self.0)
+            .child(kit::whole_when_cut("said", self.0.into())),
+        )
     }
 }
 
