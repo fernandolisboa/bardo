@@ -732,6 +732,42 @@ ticket = 533
 evidence = ["screen", "state"]
 
 [[line]]
+id = "Q1008"
+title = "One item open in a project and in the Global library"
+issues = [1008]
+built = true
+
+[[check]]
+id = "Q1008.01"
+text = "Open a narrator that a channel uses on the project's **Narrators** and on the **Global library**. Rename it in one and save: the other shows the new name in its list, its title and its field. The same from the other side. Type notes in one, change the name in the other and save: the notes typed are still there with the new name beside them, and saving them keeps the new name. Generate its look in one: the other shows it. The same for a product a video uses."
+place = "Narrators, Products, Global library"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1008.02"
+text = "On **Templates** of a project that uses the global template of a kind, and on the **Global library**, change the Instructions in one and save: the other shows them. With the Prompt typed and not saved in the other, the new Instructions come beside it and the words typed stay; saving makes a version that has both. With nothing changed elsewhere, the question a save asks leaves the cursor and the scroll of both texts where they were."
+place = "Templates, Global library"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[line]]
+id = "Q1010"
+title = "Archive and Delete keep the keyboard"
+issues = [1010]
+built = true
+
+[[check]]
+id = "Q1010.01"
+text = "With the keyboard alone, open **Archive project…** and **Delete project…** from the **⋯** menu of the open project in the switcher, **Delete project…** with the bin of an archived project, and **Archive…** and **Delete…** from the **⋯** menu on Videos. Each dialog has the ring in it, never on a button that deletes; a delete has the cursor in the field for the name. Tab and Shift+Tab stay inside. **Esc** and **Cancel** close only the dialog, change nothing and put the ring on the button it was opened with. Opened with the mouse, and with the page of Render scrolled down, the same: the dialog shows from its title on, and the name typed is in sight. **Archived projects** by Enter puts the ring on its **Back**. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
+place = "Project switcher, Videos"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[line]]
 id = "Q971"
 title = "A record under its name and its picture"
 built = true

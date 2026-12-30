@@ -13,6 +13,7 @@ use std::time::SystemTime;
 
 use serde_json::{Value, json};
 
+use crate::typed_over;
 use crate::{
     ChannelId, PendingText, ProfileId, ProjectId, RepositoryError, StyleInUse, SuggestedSettings,
     VideoProjectId, VideoStyle, VisualStyle,
@@ -212,6 +213,19 @@ pub struct LearnedStyleDraft {
 }
 
 impl LearnedStyleDraft {
+    /// What was typed over `read`, now that `stored` is the record: a field
+    /// left as it was read takes the stored one.
+    pub fn typed_over(mut self, read: &Self, stored: &Self) -> Self {
+        Self {
+            name: typed_over::text(self.name, &read.name, &stored.name),
+            render_line: typed_over::text(self.render_line, &read.render_line, &stored.render_line),
+            sections: std::array::from_fn(|ix| {
+                let typed = std::mem::take(&mut self.sections[ix]);
+                typed_over::text(typed, &read.sections[ix], &stored.sections[ix])
+            }),
+        }
+    }
+
     pub fn section_mut(&mut self, section: StyleSection) -> &mut String {
         &mut self.sections[section.index()]
     }

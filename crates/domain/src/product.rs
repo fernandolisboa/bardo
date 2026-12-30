@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use crate::persona::numbered_copy;
+use crate::typed_over;
 use crate::{
     CUTOUT_MAX_BYTES, CUTOUT_MAX_SIDE, CutoutState, ImageFormat, JobId, PendingCutout,
     ProductLayout, ProductSheet, ProfileId, ProjectId, RepositoryError, TemplateUsed,
@@ -347,6 +348,30 @@ impl ProductBrief {
     /// for a persona's copy.
     pub fn copy_name(&self, suffix: &str, taken: impl Fn(&str) -> bool) -> String {
         numbered_copy(&self.name, Self::MAX_NAME_CHARS, suffix, taken)
+    }
+}
+
+impl ProductDraft {
+    /// What was typed over `read`, now that `stored` is the record: a field
+    /// left as it was read takes the stored one.
+    pub fn typed_over(self, read: &Self, stored: &Self) -> Self {
+        Self {
+            name: typed_over::text(self.name, &read.name, &stored.name),
+            kind: typed_over::field(self.kind, &read.kind, &stored.kind),
+            description: typed_over::text(self.description, &read.description, &stored.description),
+            audience: typed_over::text(self.audience, &read.audience, &stored.audience),
+            facts: typed_over::text(self.facts, &read.facts, &stored.facts),
+            offer: typed_over::text(self.offer, &read.offer, &stored.offer),
+            link: typed_over::text(self.link, &read.link, &stored.link),
+            call_to_action: typed_over::text(
+                self.call_to_action,
+                &read.call_to_action,
+                &stored.call_to_action,
+            ),
+            ownership: typed_over::field(self.ownership, &read.ownership, &stored.ownership),
+            must_say: typed_over::text(self.must_say, &read.must_say, &stored.must_say),
+            never_say: typed_over::text(self.never_say, &read.never_say, &stored.never_say),
+        }
     }
 }
 

@@ -166,7 +166,13 @@ impl LookSection {
         section
     }
 
-    /// Shows the look of `persona`, or the note to save it first.
+    #[cfg(test)]
+    pub(crate) fn description_for_tests(&self) -> Entity<TextareaState> {
+        self.description.clone()
+    }
+
+    /// Shows the look of `persona`, or the note to save it first. The one
+    /// already on show is read again: its narrator has a form elsewhere too.
     pub fn show(
         &mut self,
         persona: Option<PersonaId>,
@@ -187,10 +193,12 @@ impl LookSection {
             self.asset_id
                 .update(cx, |input, cx| input.set_value("", window, cx));
         }
+        let untouched = self.description.read(cx).value().trim() == self.first_description().trim();
         self.load(cx);
-        if changed {
-            // Start from what the look was drawn from, to vary it.
-            let drawn = self.first_description();
+        // Start from what the look was drawn from, to vary it.
+        let drawn = self.first_description();
+        if changed || (untouched && self.description.read(cx).value().trim() != drawn.trim()) {
+            self.ask = None;
             self.description
                 .update(cx, |input, cx| input.set_value(drawn, window, cx));
         }

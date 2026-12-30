@@ -63,7 +63,7 @@ Antes de a pasta de um projeto ir para a Lixeira, o Bardo grava nela os registro
 
 Nada é excluído nas redes, e [Custos](costs.md#deleted) guarda o gasto do projeto com o nome dele até você esquecê-lo.
 
-Arquivar e excluir são recusados enquanto algo está pendente, e o diálogo lista o que resolver antes:
+Nos dois diálogos, **Esc** ou **Cancelar** volta sem mudar nada. Arquivar e excluir são recusados enquanto algo está pendente, e o diálogo lista o que resolver antes:
 
 - uma publicação esperando o horário no Bardo ([agendamento](uploading.md)),
 - uma publicação esperando na rede para ficar pública mais tarde,

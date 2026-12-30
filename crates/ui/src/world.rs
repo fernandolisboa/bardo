@@ -295,6 +295,12 @@ pub struct WorldScreen {
 }
 
 impl WorldScreen {
+    /// Two fields of the form.
+    #[cfg(test)]
+    pub(crate) fn fields_for_tests(&self) -> (Entity<InputState>, Entity<TextareaState>) {
+        (self.name.clone(), self.never.clone())
+    }
+
     #[cfg(test)]
     pub(crate) fn scroll_for_tests(&self) -> ScrollHandle {
         self.form_scroll.clone()
@@ -453,7 +459,12 @@ impl WorldScreen {
                 self.edit(id, window, cx)
             }
             (Some(_), None) => self.start_new(window, cx),
-            _ => self.refresh_owners(window, cx),
+            (_, stored) => {
+                if let Some(stored) = stored {
+                    self.catch_up(stored, window, cx);
+                }
+                self.refresh_owners(window, cx)
+            }
         }
         cx.notify();
     }
@@ -819,6 +830,32 @@ impl WorldScreen {
         }
     }
 
+    /// The item on the form as it is stored now.
+    fn stored(&self, cx: &App) -> Option<WorldItemDetails> {
+        let id = self.editing?;
+        let all = self.bardo.read(cx).world(self.owner, true).ok()?;
+        (all.into_iter().map(|card| card.character))
+            .find(|it| it.id == id)
+            .map(|it| it.details)
+    }
+
+    /// Takes in what changed elsewhere since the form was filled, under what
+    /// was typed here: a save writes the whole form (#1008).
+    fn catch_up(&mut self, stored: WorldItemDetails, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(filled) = self.filled.as_ref().filter(|filled| **filled != stored) else {
+            return;
+        };
+        let now = WorldItemDraft::from(&stored);
+        let draft = (self.draft(cx)).typed_over(&WorldItemDraft::from(filled), &now);
+        self.field_errors.clear();
+        self.confirm_drops = None;
+        self.fill(&draft, window, cx);
+        let shown = (self.editing).map(|id| (LibraryItem::World(id), stored.name().to_owned()));
+        self.sharing
+            .update(cx, |sharing, cx| sharing.show(shown, cx));
+        self.filled = Some(stored);
+    }
+
     /// Whether the form differs from the saved fields it was filled from.
     fn dirty(&self, cx: &App) -> bool {
         match (&self.filled, WorldItemDetails::validate(self.draft(cx))) {
@@ -974,6 +1011,9 @@ impl WorldScreen {
     fn save(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if !confirmed {
             self.leaving.forget();
+        }
+        if let Some(stored) = self.stored(cx) {
+            self.catch_up(stored, window, cx);
         }
         let draft = self.draft(cx);
         let bardo = self.bardo.read(cx);
@@ -1873,6 +1913,7 @@ impl WorldScreen {
             items.extend(shared);
         }
         More {
+            back: None,
             id: "world-item-more".into(),
             name: tr(bardo, Text::FormItemActions),
             items,
@@ -2213,6 +2254,7 @@ impl Render for WorldScreen {
             let screen = cx.entity().downgrade();
             header.more =
                 Some(More {
+                    back: None,
                     id: "world-more".into(),
                     name: tr(bardo, Text::VideoMoreActions),
                     items: vec![

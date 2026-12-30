@@ -6,6 +6,7 @@
 
 use std::sync::Arc;
 
+use crate::typed_over;
 use crate::{
     LookAsset, LookFaceMeasure, PersonaLook, ProfileId, ProjectId, Provider, RepositoryError,
     VoiceRef,
@@ -256,6 +257,37 @@ pub(crate) fn numbered_copy(
         })
         .find(|name| !taken(name))
         .expect("some numbered name is free")
+}
+
+impl PersonaDraft {
+    /// What was typed over `read`, now that `stored` is the record: a field
+    /// left as it was read takes the stored one.
+    pub fn typed_over(self, read: &Self, stored: &Self) -> Self {
+        let (typed, was, now) = (self.presets, &read.presets, &stored.presets);
+        // Whether the voice is a real person's goes with the voice.
+        let (voice, realistic_voice) = typed_over::field(
+            (self.voice, self.realistic_voice),
+            &(read.voice.clone(), read.realistic_voice),
+            &(stored.voice.clone(), stored.realistic_voice),
+        );
+        Self {
+            name: typed_over::text(self.name, &read.name, &stored.name),
+            voice,
+            tone: typed_over::text(self.tone, &read.tone, &stored.tone),
+            script_style: typed_over::text(
+                self.script_style,
+                &read.script_style,
+                &stored.script_style,
+            ),
+            presets: GenerationPresets {
+                stability: typed_over::field(typed.stability, &was.stability, &now.stability),
+                similarity: typed_over::field(typed.similarity, &was.similarity, &now.similarity),
+                style: typed_over::field(typed.style, &was.style, &now.style),
+                speed: typed_over::field(typed.speed, &was.speed, &now.speed),
+            },
+            realistic_voice,
+        }
+    }
 }
 
 impl From<&PersonaDetails> for PersonaDraft {

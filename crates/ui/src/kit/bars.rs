@@ -415,11 +415,20 @@ fn more_menu_with(
     change: impl FnOnce(IconButton) -> IconButton,
     on_open: Option<super::OnOpen>,
 ) -> AnyElement {
-    let More { id, name, items } = more;
+    let More {
+        back,
+        id,
+        name,
+        items,
+    } = more;
     // A pointer to a row lights the button that opens the menu (#698).
     let anchors: Vec<TourAnchor> = items.iter().filter_map(|item| item.anchor).collect();
     let button = super::icon_button(id, IconName::Ellipsis, name, super::Rank::Quiet);
-    let button = change(button).opening(move |menu, _, _| {
+    let button = change(button).with_button(|button| match &back {
+        Some(back) => button.taking_focus(back),
+        None => button,
+    });
+    let button = button.opening(move |menu, _, _| {
         items.iter().fold(menu, |menu, item| {
             let on_click = Rc::clone(&item.on_click);
             let mut row = match item.disabled.clone() {

@@ -2098,6 +2098,7 @@ impl ChannelsScreen {
             .and_then(|id| self.channels.iter().find(|channel| channel.id == id));
         // The channel's own action: moving it to another project.
         let more = (self.editing.is_some() && self.moving.is_none()).then(|| More {
+            back: None,
             id: "channel-more".into(),
             name: tr(bardo, Text::FormItemActions),
             items: vec![MoreItem::new(

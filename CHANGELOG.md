@@ -948,6 +948,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   before it, with its name out of sight. A click beside the question about
   words not saved no longer takes the keyboard off its answers, and
   unarchiving a project no longer changes the open one.
+- **An item open in two places shows the same in both** (#1008): a narrator
+  renamed on the project's **Narrators** kept its old name in the **Global
+  library**, and a save there brought the old name back. The same went for
+  its other details, its look, and for products, characters, places,
+  objects, styles and templates. What you did not touch now follows what was
+  saved in the other place, and what you typed stays yours to save.
+- **Archive and Delete keep the keyboard** (#1010): opened from the **⋯**
+  menu of a project or of a video, or from the bin of an archived project,
+  their dialog left the keyboard behind it, on the list. It now has the
+  keyboard, a delete in the field for the name, and **Tab** stays inside.
+  **Esc** and **Cancel** go back to the button that opened it. On a scrolled
+  page a video's dialog now comes into view from its title on, and
+  **Archived projects** opens with the keyboard in its list.
 - **The project switcher by keyboard** (#1004): Enter and Space closed the
   list instead of pressing the button or typing the space, so a new project's
   name took no space and Enter did not create it.
