@@ -144,7 +144,8 @@ fn a_full_run_researches_in_passes_plans_questions_and_writes_entries_that_wait(
     let job = app
         .research_dossier(video.id, ResearchDepth::Full, "", BudgetConsent::Ask)
         .unwrap();
-    done(&app, job);
+    let ran = done(&app, job);
+    assert_eq!(app.job_name(&ran), Text::DossierResearchJob);
 
     // Overview, then legends, then the first planned question.
     let asked = focuses(&h);

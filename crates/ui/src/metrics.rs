@@ -13,7 +13,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    Insights, JobState, Network, OwnerMetrics, PostRetention, RetentionDrop,
+    Insights, JobState, Network, OwnerMetrics, PostRetention, RetentionDrop, UploadFailure,
 };
 use bardo_app::{
     Bardo, Control, CutRetention, GuideRef, MetricsHelp, MetricsStatus, OwnerAccess, PublishedPost,
@@ -523,8 +523,13 @@ pub fn sync_notices(bardo: &Bardo, status: &MetricsStatus, id: &'static str) -> 
             "metrics-key",
             Tone::Warning,
             tr(bardo, Text::AttentionMetricsKey),
-            tr(bardo, Text::MetricsMissingKey),
+            kit::words(Text::MetricsMissingKey, bardo),
         )
+        .actions(kit::way_action(
+            "metrics-key-open",
+            Text::MetricsMissingKey,
+            bardo,
+        ))
     });
     let stopped = (status.job.as_ref())
         .filter(|job| job.state() == JobState::Failed)
@@ -794,7 +799,7 @@ fn upload_state(
             Text::UploadRestrictedHint
         };
         column = column
-            .child(kit::notice(Tone::Warning, tr(bardo, hint), cx))
+            .child(kit::said(Tone::Warning, hint, bardo, cx))
             .child(kept_private_help(bardo, id));
     }
     if let Some(issue) = publication
@@ -808,11 +813,13 @@ fn upload_state(
         ));
     }
     if let UploadState::Failed { failure, .. } = state {
-        column = column.child(kit::notice(
-            Tone::Danger,
-            bardo.upload_failure_text(failure, publication.network()),
-            cx,
-        ));
+        let says = bardo.upload_failure_text(failure, publication.network());
+        column = column.child(match failure {
+            UploadFailure::ReconnectNeeded => {
+                kit::said_as(Tone::Danger, Text::UploadFailureReconnect, says, bardo, cx)
+            }
+            _ => kit::notice(Tone::Danger, says, cx),
+        });
     }
     column
 }
@@ -841,15 +848,22 @@ fn kept_private_help(bardo: &Bardo, id: &str) -> Div {
         .child(steps)
 }
 
-/// A line in muted text naming the post's network.
+/// A line in muted text naming the post's network, with its button when it
+/// says what the account needs.
 fn network_line(bardo: &Bardo, text: Text, network: Network, cx: &App) -> AnyElement {
-    div()
-        .text_body()
-        .text_color(look(cx).tokens.text2)
-        .child(SharedString::from(bardo.text_with(
-            text,
-            &[("network", &bardo.text(Text::NetworkName(network)))],
-        )))
+    v_flex()
+        .gap_1()
+        .items_start()
+        .child(
+            div()
+                .text_body()
+                .text_color(look(cx).tokens.text2)
+                .child(SharedString::from(bardo.text_with(
+                    text,
+                    &[("network", &bardo.text(Text::NetworkName(network)))],
+                ))),
+        )
+        .children(kit::ways_out(text, bardo))
         .into_any_element()
 }
 
@@ -862,12 +876,14 @@ fn insights_metrics(bardo: &Bardo, post: &PublishedPost, id: &str, cx: &App) -> 
     match post.access {
         Some(OwnerAccess::Connected) => {}
         Some(OwnerAccess::ReconnectNeeded) => shown.push(
-            kit::notice(
+            kit::said_as(
                 Tone::Warning,
-                SharedString::from(bardo.text_with(
+                Text::PublicationReconnectForMetrics,
+                bardo.text_with(
                     Text::PublicationReconnectForMetrics,
                     &[("network", &bardo.text(Text::NetworkName(network)))],
-                )),
+                ),
+                bardo,
                 cx,
             )
             .into_any_element(),
@@ -1034,7 +1050,7 @@ pub fn drops(
                 .font_semibold()
                 .child(tr(bardo, Text::RetentionDrops)),
         )
-        .children(warning.map(|warning| kit::notice(Tone::Warning, tr(bardo, warning), cx)))
+        .children(warning.map(|warning| kit::said(Tone::Warning, warning, bardo, cx)))
         .when(over.drops.is_empty(), |list| {
             list.child(
                 div()

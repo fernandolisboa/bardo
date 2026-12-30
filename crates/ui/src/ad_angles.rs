@@ -680,9 +680,9 @@ impl AnglesSection {
         let picker = self.render_for(view, running, window, cx);
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
-        let missing = view.missing.map(|missing| {
-            kit::notice(Tone::Warning, tr(bardo, Text::AdAnglesMissing(missing)), cx)
-        });
+        let missing = view
+            .missing
+            .map(|missing| kit::said(Tone::Warning, Text::AdAnglesMissing(missing), bardo, cx));
         let ready = view.missing.is_none();
         // An error about an angle on show is told on that angle's card.
         let on_card = self
@@ -765,7 +765,7 @@ impl AnglesSection {
                 .children(
                     self.error
                         .filter(|_| !on_card)
-                        .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                        .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
                 )
                 .into_any_element();
         }
@@ -780,7 +780,7 @@ impl AnglesSection {
                 .children(
                     self.error
                         .filter(|_| !on_card)
-                        .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                        .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
                 )
                 .into_any_element();
         }
@@ -807,7 +807,7 @@ impl AnglesSection {
             .children(
                 self.error
                     .filter(|_| !on_card)
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
             )
             .children(self.render_job(view, cx))
             .into_any_element()
@@ -834,11 +834,7 @@ impl AnglesSection {
                 .flex_wrap()
                 .gap_3()
                 .items_center()
-                .child(
-                    kit::notice(Tone::Success, tr(bardo, said), cx)
-                        .flex_1()
-                        .min_w_0(),
-                )
+                .child(kit::said(Tone::Success, said, bardo, cx).flex_1().min_w_0())
                 .child(
                     kit::button(
                         "open-started-ad-project",
@@ -1080,7 +1076,7 @@ impl AnglesSection {
         let failed = self
             .error
             .filter(|_| self.error_on == Some(angle.id))
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx));
 
         let approving = self
             .approving

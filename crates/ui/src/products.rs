@@ -1389,7 +1389,7 @@ impl ProductsScreen {
         Some(
             v_flex()
                 .gap(kit::scaled(2.))
-                .child(kit::notice(tone, tr(bardo, text), cx))
+                .child(kit::said(tone, text, bardo, cx))
                 .children(reason)
                 .into_any_element(),
         )
@@ -2002,7 +2002,7 @@ impl ProductsScreen {
                         )
                         .into(),
                 ),
-                Notice::Error(text) => (Tone::Danger, tr(bardo, *text)),
+                Notice::Error(text) => return library::bar_refused(*text, bardo, cx),
             };
             library::bar_said(tone, text, cx)
         });

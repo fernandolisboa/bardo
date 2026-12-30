@@ -171,19 +171,35 @@ pub fn yielding(piece: impl IntoElement) -> AnyElement {
         .into_any_element()
 }
 
-/// A layer over a `relative` box that holds `text` on one line and may be
-/// narrower than it: while the text is cut, pointing at it says the whole
-/// of it.
+/// More lines than any text said in a tooltip has.
+const MANY_LINES: usize = 100;
+
+/// A layer over a `relative` box that holds `text`, on one line or on a
+/// few, and may be smaller than it: while the text is cut, pointing at it
+/// says the whole of it.
 pub fn whole_when_cut(id: impl Into<ElementId>, text: SharedString) -> impl IntoElement {
     let id = id.into();
     gpui_kit::canvas(
         move |bounds, window, cx| {
             // In the box's own text style, which a layer inherits.
-            let mut whole = gpui_kit::div()
+            let mut line = gpui_kit::div()
                 .whitespace_nowrap()
                 .child(text.clone())
                 .into_any_element();
-            let cut = needs(&mut whole, window, cx) > bounds.size.width + laid_slack();
+            let cut = needs(&mut line, window, cx) > bounds.size.width + laid_slack() && {
+                // More lines than the box shows. The box's own limit is
+                // the layer's too, unless it says another.
+                let wide = AvailableSpace::Definite(bounds.size.width);
+                let mut whole = gpui_kit::div()
+                    .w(bounds.size.width)
+                    .whitespace_normal()
+                    .line_clamp(MANY_LINES)
+                    .child(text.clone())
+                    .into_any_element();
+                let room = size(wide, AvailableSpace::MaxContent);
+                let needs = whole.layout_as_root(room, window, cx).height;
+                needs > bounds.size.height + laid_slack()
+            };
             cut.then(|| {
                 let mut layer = gpui_kit::div()
                     .id(id)

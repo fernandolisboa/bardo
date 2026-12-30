@@ -964,7 +964,7 @@ impl HighlightsScreen {
                     })),
                 );
                 tile.selected = self.form.id() == Some(id);
-                tile.title_one_line = true;
+                tile.title_lines = Some(1);
                 tile.title = Some(row.title.clone().into());
                 tile.time = (!row.awaits_file).then(|| bardo.clock(row.length.as_secs()).into());
                 tile.text = Some(if !row.author.is_empty() {
@@ -1492,7 +1492,7 @@ impl HighlightsScreen {
                 Notice::Quiet(text) => (Tone::Neutral, *text),
                 Notice::Problem(text) => (Tone::Danger, *text),
             };
-            kit::notice(tone, tr(bardo, text), cx).into_any_element()
+            kit::said(tone, text, bardo, cx).into_any_element()
         });
         let save = kit::button(
             "save-source",

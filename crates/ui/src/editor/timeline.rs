@@ -53,6 +53,11 @@ use crate::tour::Anchored as _;
 /// The track header column, shared with the toolbar's timecode.
 const HEADER: f32 = 200.;
 const RULER: f32 = 24.;
+/// How far a label of the ruler stands from its line: clear of the head of
+/// a playhead on that line, which is there at 0:00 whenever a cut opens.
+const RULER_LABEL: f32 = PLAYHEAD_HEAD / 2. + 3.;
+/// The square at the top of the playhead.
+const PLAYHEAD_HEAD: f32 = 11.;
 /// The line of tools over the ruler.
 const TOOLBAR: f32 = 36.;
 /// What the timeline takes of the editor's height until its edge is
@@ -588,8 +593,8 @@ impl EditorScreen {
                     div()
                         .absolute()
                         .top_0()
-                        .left(px(-5.))
-                        .size(px(11.))
+                        .left(px((1. - PLAYHEAD_HEAD) / 2.))
+                        .size(px(PLAYHEAD_HEAD))
                         .rounded(px(2.))
                         .bg(color(ACCENT)),
                 )
@@ -1312,7 +1317,7 @@ impl EditorScreen {
                 .top_0()
                 .bottom_0()
                 .left(px(x))
-                .pl_1()
+                .pl(px(RULER_LABEL))
                 .border_l_1()
                 .border_color(color(OUTLINE))
                 .child(

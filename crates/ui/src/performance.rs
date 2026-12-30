@@ -108,6 +108,11 @@ pub struct PerformanceScreen {
 }
 
 impl PerformanceScreen {
+    /// The channel whose posts are shown.
+    pub fn channel(&self) -> Option<ChannelId> {
+        self.selected
+    }
+
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let channel_select =
             cx.new(|cx| SelectState::new(SearchableVec::new(Vec::new()), None, window, cx));
@@ -398,12 +403,15 @@ impl PerformanceScreen {
             ),
             OwnerAccess::NoAccount | OwnerAccess::Connected => return None,
         };
-        Some(Notice::new(
-            "metrics-owner",
-            tone,
-            tr(bardo, short),
-            tr(bardo, text),
-        ))
+        Some(
+            Notice::new(
+                "metrics-owner",
+                tone,
+                tr(bardo, short),
+                kit::words(text, bardo),
+            )
+            .actions(kit::way_action("metrics-owner-open", text, bardo)),
+        )
     }
 
     /// Where syncing stands and "Sync now". What a sync reads is a
@@ -722,7 +730,7 @@ impl Render for PerformanceScreen {
         let mut parts = ScreenParts::new(header);
         parts.notices = self
             .error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element())
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element())
             .into_iter()
             .collect();
         let Some(view) = self.view.clone() else {

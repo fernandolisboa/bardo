@@ -455,7 +455,7 @@ impl AnglesSection {
         // Under a field, its error, else its hint (the kit's rule).
         let below = |fields: &[LooseAudienceFieldError], hint: Option<Text>| match error(fields) {
             Some(error) => Some(kit::field_error(error, cx).into_any_element()),
-            None => hint.map(|hint| kit::field_note(tr(bardo, hint), cx).into_any_element()),
+            None => hint.map(|hint| kit::note_said(hint, bardo, cx).into_any_element()),
         };
         let heading = match form.editing {
             Some(_) => Text::LooseAudienceEditTitle,
@@ -463,7 +463,7 @@ impl AnglesSection {
         };
         let failed = form
             .error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element());
         Some(
             v_flex()
                 .id("loose-audience-form")

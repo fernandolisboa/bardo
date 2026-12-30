@@ -34,7 +34,7 @@ use gpui_kit::{
 
 use super::HighlightsScreen;
 use super::finding::{Choice, PICTURE_AT, Picker};
-use super::transcript::{SourceTab, how_it_goes, is_narrow, open_keys};
+use super::transcript::{SourceTab, how_it_goes, is_narrow};
 use crate::batches::BatchesMoved;
 use crate::caption_languages::{CaptionFields, CaptionsAsked};
 use crate::guide;
@@ -754,7 +754,7 @@ impl HighlightsScreen {
                 },
             ))
         };
-        let note = |text: Text| kit::field_note(tr(bardo, text), cx).into_any_element();
+        let note = |text: Text| kit::note_said(text, bardo, cx).into_any_element();
         let opening = kit::segmented(
             "batch-opening",
             OpeningLine::ALL.map(|choice| tr(bardo, Text::TouchesOpeningChoice(choice))),
@@ -891,7 +891,7 @@ impl HighlightsScreen {
     /// Why `what` was not kept, to go under it.
     fn not_kept(&self, what: Kept, cx: &Context<Self>) -> Option<AnyElement> {
         let (_, text) = self.batch.refused.filter(|(refused, _)| *refused == what)?;
-        let notice = kit::notice(Tone::Danger, tr(self.bardo.read(cx), text), cx);
+        let notice = kit::said(Tone::Danger, text, self.bardo.read(cx), cx);
         Some(notice.into_any_element())
     }
 
@@ -1493,7 +1493,7 @@ impl HighlightsScreen {
         .wide();
         match batch.said {
             Some((Tone::Danger, text)) => field = field.error(Some(tr(bardo, text))),
-            Some((_, text)) => field = field.after([kit::field_note(tr(bardo, text), cx)]),
+            Some((_, text)) => field = field.after([kit::note_said(text, bardo, cx)]),
             None if batch.naming => {
                 field = field.after([kit::field_note(tr(bardo, Text::BatchSetNameHint), cx)])
             }
@@ -1528,7 +1528,7 @@ impl HighlightsScreen {
                 return vec![
                     v_flex()
                         .gap_3()
-                        .child(kit::notice(Tone::Warning, tr(bardo, *problem), cx))
+                        .child(kit::said(Tone::Warning, *problem, bardo, cx))
                         .child(
                             h_flex()
                                 .flex_wrap()
@@ -1661,20 +1661,13 @@ impl HighlightsScreen {
                     MakingStep::Render | MakingStep::Posts => Text::BatchNoKeyForPosts,
                 };
                 let says = bardo.text_with(text, &[("provider", &name)]);
-                kit::notice(Tone::Warning, says, cx).into_any_element()
+                kit::said_key(Tone::Warning, *provider, says, bardo, cx).into_any_element()
             })
             .collect();
         let held = !missing.is_empty();
-        let keys = held.then(|| {
-            open_keys(
-                "open-keys-to-batch",
-                kit::lead_if(true, kit::Lead::Decision),
-                bardo,
-            )
-        });
         let unsettled = batch.soundtrack.read(cx).unsettled(cx);
         let ready = !held && unsettled.is_none() && ask.is_none() && !self.is_missing();
-        let unsettled = unsettled.map(|why| kit::notice(Tone::Warning, tr(bardo, why.says()), cx));
+        let unsettled = unsettled.map(|why| kit::said(Tone::Warning, why.says(), bardo, cx));
         let start = start(
             plan.highlights.len(),
             ready,
@@ -1691,7 +1684,6 @@ impl HighlightsScreen {
                 .flex_wrap()
                 .gap_2()
                 .items_center()
-                .children(keys)
                 .child(start.beside(self.batch_close(cx)))
         });
         vec![
@@ -1958,8 +1950,18 @@ impl HighlightsScreen {
             _ => None,
         };
         let why = match &made.state {
-            MadeState::Halted(halt) => Some(kit::field_note(bardo.halt_text(video, halt), cx)),
-            _ => retries.map(|says| kit::field_note(tr(bardo, says), cx)),
+            MadeState::Halted(halt) => Some(
+                v_flex()
+                    .min_w_0()
+                    .gap_1()
+                    .child(kit::field_note(bardo.halt_text(video, halt), cx))
+                    .children(kit::ways_to(
+                        bardo.halt_way_out(halt),
+                        ("halted", ix),
+                        bardo,
+                    )),
+            ),
+            _ => retries.map(|says| kit::note_said(says, bardo, cx)),
         };
         let blocked = made.blocked.iter().map(|blocked| {
             let network = bardo.text(Text::NetworkName(blocked.network));
@@ -2241,7 +2243,7 @@ impl HighlightsScreen {
             .held
             .player
             .error()
-            .map(|error| kit::field_note(tr(bardo, *error), cx));
+            .map(|error| kit::note_said(*error, bardo, cx));
         let watch = cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_watched(&[video], cx));
         let watched = (made.to_watch && !is_under_way(made)).then(|| {
             let says = tr(bardo, Text::BatchWatched);

@@ -13,10 +13,10 @@ use bardo_domain::{
 use bardo_storage::MemoryProjectFolders;
 
 use super::*;
-use crate::EditAction;
 use crate::highlight_videos::tests::{Setup, in_a_channel, loose};
 use crate::source_videos::tests::secs;
 use crate::testing::arriving;
+use crate::{EditAction, WayOut};
 
 const GB: u64 = 1024 * 1024 * 1024;
 
@@ -312,6 +312,18 @@ fn a_missing_key_is_said_before_anything_is_made() {
     assert_eq!(s.halts(), [Some(halt)]);
     let said = s.app.batch_halt(s.made()[0].project).unwrap().unwrap();
     assert!(said.contains("Claude"), "{said}");
+    // The button to its row stands until the key is saved (#965).
+    assert_eq!(
+        s.app.halt_way_out(&halt),
+        Some(WayOut::Key(Provider::Claude))
+    );
+    s.app
+        .save_provider_key(
+            Provider::Claude,
+            "sk-ant-api03-another-key-for-the-tests-0001",
+        )
+        .unwrap();
+    assert_eq!(s.app.halt_way_out(&halt), None);
 }
 
 #[test]
@@ -530,7 +542,10 @@ fn stopping_keeps_what_is_made_and_goes_on_from_there() {
         s.step();
         let made = s.made();
         let renders = |made: &MadeVideo| matches!(&made.state, MadeState::Working(MakingStep::Render, Some(job)) if job.state() == JobState::Running);
-        made.iter().any(renders) && made.iter().all(|made| made.plays)
+        // A cut plays a moment before its job ends, and one stopped in that
+        // moment is made, not stopped.
+        let cuts = |made: &MadeVideo| matches!(made.state, MadeState::Working(MakingStep::Cut, _));
+        made.iter().any(renders) && made.iter().all(|made| made.plays && !cuts(made))
     });
     s.app.stop_batches(s.source).unwrap();
     assert_eq!(s.going(), 0);

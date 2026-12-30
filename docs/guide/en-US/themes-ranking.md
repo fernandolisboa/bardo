@@ -70,7 +70,7 @@ Ideas made in an earlier version have no first line and no format, and keep the 
 <a id="review"></a>
 ## Approve, edit or discard
 
-- **Approve** starts a video project from the idea, under the channel, and a line over the list says so: **Open video** there takes you to it. The idea stays in the list, marked approved, with its own **Open video**. Its first line goes to the [script](script.md#write) as the way to open.
+- **Approve** starts a video project from the idea, under the channel, and a line over the list says so: **Open video** there takes you to it; with the keyboard, the focus goes to that button. The idea stays in the list, marked approved, with its own **Open video**. Its first line goes to the [script](script.md#write) as the way to open.
 - **Approve and run ahead…** starts the same video and opens it with the [run ahead form](run-ahead.md#start) over it, to choose how far Bardo takes it by itself. Nothing runs until you press **Start** there. Closing the form keeps the video. To pick [who appears](scenes.md#who-appears) in it first, use **Approve**, pick under **Video started**, and then **Run ahead…** on the video. After this button, stop at Narration, pick on Scenes and run ahead again.
 - **Edit** changes the title, the angle or the first line. An edited idea loses its ranking, since the reasons were about the old text; use **Rank again**.
 - **Discard** takes the idea out of the list. The list counts how many were discarded.

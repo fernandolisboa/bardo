@@ -12,6 +12,7 @@ use gpui_kit::{Bounds, Entity, Modifiers, Pixels, TestAppContext};
 use super::ThemesScreen;
 use crate::attention_tests::shell_over;
 use crate::covered_tests::Screen;
+use crate::kit::reach::seen;
 use crate::{headless, kit, layout};
 
 const THEMES: GuidePlace = GuidePlace::Screen(Destination::Themes);
@@ -271,7 +272,8 @@ fn an_open_form_keeps_the_lead_over_open_video(cx: &mut TestAppContext) {
     assert_eq!(led(screen), (Some(kit::Lead::Decision), 0), "edit");
 }
 
-/// Approve with the keyboard, then Tab: *Open video* is in reach.
+/// Approve with the keyboard: *Open video* has the focus, so that Enter
+/// again opens it, and the keyboard is not lost with the button pressed.
 #[gpui_kit::test]
 fn the_keyboard_goes_from_approve_to_open_video(cx: &mut TestAppContext) {
     let (themes, mut screen) = on_themes(cx);
@@ -285,7 +287,14 @@ fn the_keyboard_goes_from_approve_to_open_video(cx: &mut TestAppContext) {
             screen.reach(&said, |screen| find(format!("approve-theme-{ix}"), screen));
             screen.enter();
             let video = video(&themes, idea, screen);
-            screen.reach(&said, |screen| find("open-started-video".into(), screen));
+            let open = find("open-started-video".into(), screen).expect("Open video");
+            let focused = screen.cx.update(|window, cx| seen::focused(window, cx));
+            let focused = focused.unwrap_or_else(|| panic!("{said}: the focus is lost"));
+            assert!(
+                open.contains(&focused.bounds.center()),
+                "{said}: {:?}",
+                focused.bounds
+            );
             screen.enter();
             opened(video, &said, screen);
         }

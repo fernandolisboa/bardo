@@ -1702,7 +1702,7 @@ impl StylesScreen {
                         .into(),
                 ),
                 Notice::Done(text) => (Tone::Success, tr(bardo, *text)),
-                Notice::Error(text) => (Tone::Danger, tr(bardo, *text)),
+                Notice::Error(text) => return library::bar_refused(*text, bardo, cx),
             };
             library::bar_said(tone, text, cx)
         })

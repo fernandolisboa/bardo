@@ -62,7 +62,7 @@ Write a variable as `{{name}}`; each generation replaces it with the project's v
 <a id="save"></a>
 ## Saving and starting over
 
-**Save as new version** keeps your text as the next version; when nothing changed, no version is added. **Discard changes** goes back to the current version. **Load Bardo's default** puts the text Bardo shipped with into the editor, to save as a new version if you want it back.
+**Save as new version** keeps your text as the next version. While nothing changed it is off, and the line beside it says **No changes to save.** **Discard changes** shows once something did, and goes back to the current version. **Load Bardo's default** puts the text Bardo shipped with into the editor, to save as a new version if you want it back.
 
 <a id="sharing"></a>
 ## Sharing with other projects

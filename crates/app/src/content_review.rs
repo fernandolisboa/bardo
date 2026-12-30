@@ -724,6 +724,7 @@ impl Bardo {
             Some(ReviewKind::PostTexts) => Text::PostReviewTitle,
             None => self
                 .pose_job_name(job)
+                .or_else(|| crate::dossier_research::job_name(job))
                 .unwrap_or(Text::JobKindName(job.kind())),
         }
     }

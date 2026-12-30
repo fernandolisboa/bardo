@@ -1114,7 +1114,7 @@ impl ChannelsScreen {
                 );
             }
             if let Some(error) = moving.error {
-                body = body.child(kit::notice(Tone::Danger, tr(bardo, error), cx));
+                body = body.child(kit::said(Tone::Danger, error, bardo, cx));
             }
             body.child(
                 kit::buttons()
@@ -1533,6 +1533,13 @@ impl ChannelsScreen {
         self.fill(&ChannelDraft::default(), window, cx);
         self.show_default_style(window, cx);
         cx.notify();
+    }
+
+    /// Shows `id`, for a refusal about it. What is typed in another stays.
+    pub fn show(&mut self, id: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
+        if self.editing != Some(id) && !self.changed(cx) {
+            self.edit(id, window, cx);
+        }
     }
 
     fn edit(&mut self, id: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
@@ -2092,7 +2099,7 @@ impl ChannelsScreen {
                 Notice::Saved => {
                     library::bar_said(Tone::Success, tr(bardo, Text::ChannelSaved), cx)
                 }
-                Notice::Error(text) => library::bar_said(Tone::Danger, tr(bardo, *text), cx),
+                Notice::Error(text) => library::bar_refused(*text, bardo, cx),
                 Notice::Moved(text) => library::bar_said(Tone::Success, text.clone(), cx),
             })
         });
@@ -2230,7 +2237,7 @@ impl ChannelsScreen {
                                 Text::CheckerAbout,
                                 guide::refs::AI_CHECKS,
                             ))
-                            .failed(checker_held.map(|held| tr(bardo, held)))
+                            .refused(checker_held, bardo)
                             .hint(FieldHint::always(tr(bardo, Text::CheckerHint)))
                             .wide(),
                     )

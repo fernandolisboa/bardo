@@ -30,7 +30,7 @@ use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, ClipboardItem, SharedString, Window, div, point, px};
 
-use super::{ProjectsScreen, PromptShown, clock, muted};
+use super::{PostSaid, ProjectsScreen, PromptShown, clock, muted};
 use crate::appearance::look;
 use crate::empties;
 use crate::icons::Lucide;
@@ -465,9 +465,11 @@ impl ProjectsScreen {
                 self.post_error = None;
             }
             Err(PublicationError::Link(error)) => {
-                self.post_error = Some(bardo.post_link_problem(error, network).into());
+                self.post_error = Some(PostSaid::Link(
+                    bardo.post_link_problem(error, network).into(),
+                ));
             }
-            Err(error) => self.post_error = Some(tr(bardo, error.message())),
+            Err(error) => self.post_error = Some(PostSaid::Refused(error.message())),
         }
         self.load(window, cx);
         cx.notify();
@@ -496,7 +498,7 @@ impl ProjectsScreen {
             }
             Err(error) => {
                 self.post_confirm_remove = false;
-                self.post_error = Some(tr(self.bardo.read(cx), error.message()));
+                self.post_error = Some(PostSaid::Refused(error.message()));
             }
         }
         self.load(window, cx);
@@ -508,7 +510,7 @@ impl ProjectsScreen {
         self.post_error = bardo
             .sync_metrics()
             .err()
-            .map(|error| tr(bardo, error.message()));
+            .map(|error| PostSaid::Refused(error.message()));
         self.load(window, cx);
         cx.notify();
     }
@@ -737,9 +739,9 @@ impl ProjectsScreen {
         let Some(view) = self.export_view.as_ref() else {
             let bardo = self.bardo.read(cx);
             parts.notices.extend(
-                self.export_load_error.or(self.export_error).map(|error| {
-                    kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element()
-                }),
+                self.export_load_error
+                    .or(self.export_error)
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element()),
             );
             return;
         };
@@ -754,9 +756,8 @@ impl ProjectsScreen {
             parts.content.extend(self.placement_card(cx));
             let bardo = self.bardo.read(cx);
             parts.notices.extend(
-                self.placements_load_error().map(|error| {
-                    kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element()
-                }),
+                self.placements_load_error()
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element()),
             );
         }
         parts.inspector = self
@@ -1010,10 +1011,10 @@ impl ProjectsScreen {
         notices.extend(self.export_question(view, cx));
         let bardo = self.bardo.read(cx);
         if let Some(notice) = self.export_notice {
-            notices.push(kit::notice(Tone::Success, tr(bardo, notice), cx).into_any_element());
+            notices.push(kit::said(Tone::Success, notice, bardo, cx).into_any_element());
         }
         if let Some(error) = self.export_error {
-            notices.push(kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element());
+            notices.push(kit::said(Tone::Danger, error, bardo, cx).into_any_element());
         }
         if view.generation().is_none()
             && !view.targets.is_empty()
@@ -1703,7 +1704,7 @@ impl ProjectsScreen {
             ];
         }
         let error = self.rewrite_error.map(|error| {
-            kit::notice(Tone::Danger, tr(bardo, error), cx)
+            kit::said(Tone::Danger, error, bardo, cx)
                 .debug_selector(|| "rewrite-error".into())
                 .into_any_element()
         });
@@ -1947,6 +1948,7 @@ impl ProjectsScreen {
         if network == Network::YouTube {
             body.extend(self.render_chapters(cx));
             body.extend(self.render_thumbnail(cx));
+            body.extend(self.render_short_note(cx));
         }
         let bardo = self.bardo.read(cx);
         if view.disclosure {
@@ -2129,7 +2131,7 @@ impl ProjectsScreen {
             } else {
                 Text::ExportFileOnly
             };
-            kit::notice(Tone::Info, tr(self.bardo.read(cx), text), cx).into_any_element()
+            kit::said(Tone::Info, text, self.bardo.read(cx), cx).into_any_element()
         } else {
             self.post_section(view, target, cx)
         };
@@ -2287,8 +2289,12 @@ impl ProjectsScreen {
             .child(field_label(tr(bardo, Text::PublicationTitle)));
         let error = self
             .post_error
-            .clone()
-            .map(|error| kit::notice(Tone::Danger, error, cx).into_any_element());
+            .as_ref()
+            .map(|error| match error {
+                PostSaid::Refused(text) => kit::said(Tone::Danger, *text, bardo, cx),
+                PostSaid::Link(why) => kit::notice(Tone::Danger, why.clone(), cx),
+            })
+            .map(IntoElement::into_any_element);
         let mut section = v_flex().gap_2().child(heading);
 
         let posted = target.posted.as_ref();

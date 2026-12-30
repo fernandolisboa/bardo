@@ -20,12 +20,12 @@ A job that Bardo started by itself, while a video [runs ahead](run-ahead.md), ha
 <a id="filter"></a>
 ## Jobs by project
 
-Jobs run for the whole profile, whatever [project](your-projects.md) is open. The **Project** filter at the top of the panel shows one project's jobs, those for no project (a backup, an update, a persona's voice, an Ask Bardo answer), or all of them; it starts on the open project. Each row says the project, channel and video the job is for, with the names they had when it was queued. The count beside **Jobs** in the navigation stays the whole profile's.
+Jobs run for the whole profile, whatever [project](your-projects.md) is open. The **Project** filter at the top of the panel shows one project's jobs, those for no project (a backup, an update, a persona's voice, an Ask Bardo answer), or all of them; it starts on the open project. Each row says the video and channel the job is for, and the project too under **All projects**, with the names they had when it was queued. The count beside **Jobs** in the navigation stays the whole profile's.
 
 <a id="progress"></a>
 ## Progress
 
-A running job shows a bar and its percent. Screens show their own jobs too: a stage says it is generating, and its result appears when the job finishes, with no need to watch the panel.
+A running job shows a bar and its percent. One that failed partway keeps the bar where it stopped, in red. Screens show their own jobs too: a stage says it is generating, and its result appears when the job finishes, with no need to watch the panel.
 
 <a id="cancel"></a>
 ## Cancelling

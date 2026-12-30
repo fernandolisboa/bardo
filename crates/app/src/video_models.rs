@@ -215,7 +215,7 @@ impl From<AppError> for VideoModelsError {
 impl VideoModelsError {
     pub fn message(&self) -> Text {
         match self {
-            Self::NeedsKey(_) => Text::VideoModelsNeedsKey,
+            Self::NeedsKey(provider) => Text::VideoModelsNeedsKey(*provider),
             Self::Off => Text::VideoModelsOff,
             Self::VideoNotFound | Self::NotOffered | Self::Repository(_) => {
                 Text::VideoModelsNotSaved

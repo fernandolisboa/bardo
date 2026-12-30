@@ -80,8 +80,9 @@ impl Ended {
 pub(super) enum Cut<E> {
     Stopped,
     TimeUp,
-    /// The run wrote too much, or the disk is full.
-    Full,
+    /// The run wrote too much, or more than can be told, or the disk is
+    /// full.
+    Full(Full),
     /// Blender or its wall did not start.
     Failure(Failure),
     /// Whoever follows the run ended it.
@@ -97,8 +98,8 @@ pub(super) fn run<E>(
     stop: &dyn Fn() -> bool,
     follow: &mut dyn FnMut(&str) -> Result<Option<Duration>, E>,
 ) -> Result<Ended, Cut<E>> {
-    if order.room.full().is_some() {
-        return Err(Cut::Full);
+    if let Some(full) = order.room.full() {
+        return Err(Cut::Full(full));
     }
     let gauge = order
         .room
@@ -143,7 +144,11 @@ pub(super) fn run<E>(
         match measures.try_recv() {
             Ok(None) => unmeasured = Duration::ZERO,
             Err(TryRecvError::Empty) if unmeasured < UNMEASURED => {}
-            Ok(Some(_)) | Err(_) => break Some(Cut::Full),
+            Ok(Some(full)) => break Some(Cut::Full(full)),
+            Err(_) => {
+                let why = "what it wrote took too long to count".to_owned();
+                break Some(Cut::Full(Full::Uncounted(why)));
+            }
         }
     };
     drop(over);

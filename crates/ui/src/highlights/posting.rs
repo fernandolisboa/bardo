@@ -9,13 +9,13 @@ use std::time::{Duration, Instant, SystemTime};
 
 use bardo_app::bardo_domain::{
     CalendarProblem, JobState, MOST_POSTS_A_DAY, Network, Placement, PostingOrder, SourceVideoId,
-    Stage, VideoProjectId,
+    Stage, UploadFailure, VideoProjectId,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, Destination, ExportError, GuidePlace, MadePost, NetworkLimit,
-    PlannedHighlight, PostBlock, PostReview, PostTextsBatch, PostingChecks, PostingChoices,
-    PostingDraft, PostingFound, PostingOffer, PostingReview, PostingTally, SettingsTab,
-    SpendEstimate, Text, TourAnchor, UploadBlock, UploadReviewError, UploadState, planned_posts,
+    Bardo, BudgetConsent, Control, ExportError, MadePost, NetworkLimit, PlannedHighlight,
+    PostBlock, PostReview, PostTextsBatch, PostingChecks, PostingChoices, PostingDraft,
+    PostingFound, PostingOffer, PostingReview, PostingTally, SpendEstimate, Text, TourAnchor,
+    UploadBlock, UploadReviewError, UploadState, planned_posts,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
@@ -64,7 +64,8 @@ struct Went {
     posts: Vec<(VideoProjectId, Network)>,
     /// How many the review left out.
     left_out: usize,
-    refused: Vec<SharedString>,
+    /// The posts that did not start: why, and the whole sentence.
+    refused: Vec<(Text, SharedString)>,
 }
 
 /// The highlight whose day and time are being typed.
@@ -630,22 +631,15 @@ impl HighlightsScreen {
             return None;
         }
         let bardo = self.bardo.read(cx);
-        let note = |text: Text| kit::field_note(tr(bardo, text), cx).into_any_element();
+        let note = |text: Text| kit::note_said(text, bardo, cx).into_any_element();
         if let Some(why) = self.posting.unread {
-            return Some(kit::field_error(tr(bardo, why), cx).into_any_element());
+            return Some(kit::field_refusal(why, bardo, cx).into_any_element());
         }
         let Some(offer) = &self.posting.offer else {
             return Some(note(Text::PostingNoProject));
         };
         if offer.accounts.is_empty() {
-            return Some(
-                v_flex()
-                    .gap_1()
-                    .items_start()
-                    .child(note(Text::PostingNoAccounts))
-                    .child(open_accounts("posting-accounts", bardo))
-                    .into_any_element(),
-            );
+            return Some(note(Text::PostingNoAccounts));
         }
         if offer.videos.is_empty() {
             return (offer.posted > 0 && offer.not_ready == 0).then(|| note(Text::PostingAllWent));
@@ -699,11 +693,9 @@ impl HighlightsScreen {
             v_flex()
                 .gap_2()
                 .children((!says.is_empty()).then(|| kit::notice(tone, says, cx)))
-                .children(
-                    went.refused
-                        .iter()
-                        .map(|why| kit::notice(Tone::Warning, why.clone(), cx)),
-                )
+                .children(went.refused.iter().map(|(why, says)| {
+                    kit::said_to(Tone::Warning, bardo.ways_out(*why), says.clone(), bardo, cx)
+                }))
         });
         Some(
             v_flex()
@@ -745,9 +737,14 @@ impl HighlightsScreen {
             };
             let tone = post.state.as_ref().map_or(Tone::Success, upload_tone);
             let why = match &post.state {
-                Some(UploadState::Failed { failure, .. }) => {
-                    Some(bardo.upload_failure_text(failure, post.network))
-                }
+                Some(UploadState::Failed {
+                    failure: UploadFailure::ReconnectNeeded,
+                    ..
+                }) => Some(kit::note_said(Text::UploadFailureReconnect, bardo, cx)),
+                Some(UploadState::Failed { failure, .. }) => Some(kit::field_note(
+                    bardo.upload_failure_text(failure, post.network),
+                    cx,
+                )),
                 _ => None,
             };
             h_flex()
@@ -768,7 +765,7 @@ impl HighlightsScreen {
                             Tone::Danger => kit::field_error(says, cx),
                             _ => kit::field_note(says, cx),
                         })
-                        .children(why.map(|why| kit::field_note(why, cx))),
+                        .children(why),
                 )
         });
         Some(v_flex().gap_1().children(lines).into_any_element())
@@ -812,14 +809,10 @@ impl HighlightsScreen {
                     this.change_posting(|draft| draft.set_account(network, on), cx);
                 }));
                 let why = account.block.map(|block| {
-                    v_flex()
-                        .items_start()
-                        .child(kit::field_note(tr(bardo, Text::PostingBlock(block)), cx))
-                        .child(if block == PostBlock::Privacy {
-                            open_privacy(bardo).into_any_element()
-                        } else {
-                            open_accounts(("posting-connect", network as usize), bardo)
-                        })
+                    // Its own scope: two accounts may lack the same thing.
+                    div()
+                        .id(("posting-block", network as usize))
+                        .child(kit::note_said(Text::PostingBlock(block), bardo, cx))
                 });
                 v_flex()
                     .child(
@@ -1294,7 +1287,7 @@ impl HighlightsScreen {
                 .children(
                     changing
                         .problem
-                        .map(|problem| kit::field_error(tr(bardo, problem), cx)),
+                        .map(|problem| kit::field_refusal(problem, bardo, cx)),
                 )
                 .children(highlight.by_hand.then(|| {
                     h_flex().child(
@@ -1628,7 +1621,7 @@ impl HighlightsScreen {
             .p_2()
             .gap_1()
             .child(self.post_head(post, cx))
-            .child(kit::notice(Tone::Warning, tr(bardo, text), cx))
+            .child(kit::said(Tone::Warning, text, bardo, cx))
             .children(details.into_iter().map(|text| kit::field_note(text, cx)))
             .into_any_element()
     }
@@ -1772,20 +1765,19 @@ impl HighlightsScreen {
 }
 
 /// A post that did not start, and why.
-fn refusal(bardo: &Bardo, post: &PostReview, error: &UploadReviewError) -> SharedString {
+fn refusal(bardo: &Bardo, post: &PostReview, error: &UploadReviewError) -> (Text, SharedString) {
     tracing::info!("a post of a batch did not start: {error}");
     let network = bardo.text(Text::NetworkName(post.post.network));
-    let reason = bardo.text(error.message());
-    bardo
-        .text_with(
-            Text::PostingRefused,
-            &[
-                ("title", &post.post.title),
-                ("network", &network),
-                ("reason", &reason),
-            ],
-        )
-        .into()
+    let why = error.message();
+    let says = bardo.text_with(
+        Text::PostingRefused,
+        &[
+            ("title", &post.post.title),
+            ("network", &network),
+            ("reason", &bardo.text(why)),
+        ],
+    );
+    (why, says.into())
 }
 
 /// The account a post goes to: its network and handle.
@@ -1822,18 +1814,4 @@ fn working(says: SharedString) -> gpui_kit::Div {
         .items_center()
         .child(Spinner::new().small())
         .child(div().flex_1().min_w_0().text_body().child(says))
-}
-
-/// To the Accounts screen, where what keeps an account from being posted to
-/// is seen to.
-pub(crate) fn open_accounts(id: impl Into<gpui_kit::ElementId>, bardo: &Bardo) -> AnyElement {
-    kit::link(id, tr(bardo, Text::PostingOpenAccounts))
-        .on_click(|_, window, cx| guide::go(GuidePlace::Screen(Destination::Accounts), window, cx))
-        .into_any_element()
-}
-
-/// To Bardo's privacy policy, which uploads to YouTube wait for.
-pub(crate) fn open_privacy(bardo: &Bardo) -> impl IntoElement {
-    kit::link("posting-privacy", tr(bardo, Text::PostingOpenPrivacy))
-        .on_click(|_, window, cx| guide::go(GuidePlace::Settings(SettingsTab::About), window, cx))
 }

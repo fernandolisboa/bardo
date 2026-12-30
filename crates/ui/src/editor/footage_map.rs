@@ -18,8 +18,8 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     BudgetConsent, ControlPlayer, EditAction, Editor, EditorView, FootageMap, FootageReading,
-    GuidePlace, ReadingError, ReadingStatus, SettingsTab, SourceReadingState, SpendEstimate, Text,
-    reading_failure, sound_name,
+    ReadingError, ReadingStatus, SourceReadingState, SpendEstimate, Text, reading_failure,
+    sound_name,
 };
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
@@ -1100,7 +1100,7 @@ impl EditorScreen {
                     .child(div().flex_1())
                     .child(h_flex().gap_1().children(points)),
             )
-            .children(error.map(|error| small(tr(bardo, error), TEXT_2)));
+            .children(error.map(|error| super::refusal(error, TEXT_2, bardo)));
         if narrow {
             h_flex()
                 .flex_none()
@@ -1404,7 +1404,7 @@ impl EditorScreen {
         });
         let problem = map
             .problem
-            .map(|problem| small(tr(bardo, problem), ERROR).into_any_element());
+            .map(|problem| super::refusal(problem, ERROR, bardo).into_any_element());
         let says: Vec<AnyElement> = match (&map.status, map.unseen) {
             (_, Some(unseen)) => {
                 let again = tool_button("map-look-again", true, false)
@@ -1550,7 +1550,7 @@ impl EditorScreen {
         let missing_key = plan.missing_key.filter(|_| hears);
         if let Some(provider) = missing_key {
             let says = ReadingError::MissingKey(provider).message();
-            lines.push(small(tr(bardo, says), TEXT).into_any_element());
+            lines.push(super::refusal(says, TEXT, bardo).into_any_element());
         }
         // The amount in the button, the rest beside it (#875).
         let price = usual_price(bardo, &plan.estimate).filter(|_| hears);
@@ -1587,13 +1587,6 @@ impl EditorScreen {
                 button.on_click(read(FootageReading::SpeechAndShots))
             })
         });
-        let keys = missing_key.map(|_| {
-            button("map-keys", tr(bardo, Text::ReadingOpenKeys), true, false).on_click(
-                |_, window, cx| {
-                    guide::go(GuidePlace::Settings(SettingsTab::Keys), window, cx);
-                },
-            )
-        });
         // On its own when there is nothing to hear.
         let shots = (!shots_found).then(|| {
             let text = if hears {
@@ -1609,7 +1602,6 @@ impl EditorScreen {
                 .flex_wrap()
                 .gap_2()
                 .items_center()
-                .children(keys)
                 .children(speech)
                 .children(rest.map(|rest| small(rest, TEXT_2)))
                 .children(shots)

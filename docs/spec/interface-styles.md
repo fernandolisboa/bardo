@@ -162,6 +162,8 @@ As built (#937): the navigation is one Tab stop and the strip another, in every 
 
 A list of records is one Tab stop too (#988, `Collection::open_by_key`), on the open record, and there moving opens: ↑, ↓, Home and End run the click of the record they reach, so the two ways never differ in what they ask or keep. At an end the open record is not opened again, which would drop what was typed in it. With none open (a new record's form) the first wears the ring and Enter opens it. The ring is inside the row's edge (`kit::focus_ring_in`) and the list scrolls to it; where records show as cards the keys follow the reading order. A box in a row stays a stop of its own, and the arrows do nothing on it.
 
+As built (#975): where the navigation has more places than its height shows, its edge fades into its ground (`fading` in `layout/common.rs`), in every style. The fade is under half a row and never more than what is hidden, with a small chevron on it, left out while the keyboard is among the rows. The open place's row is brought clear of the edges when the place opens or the height changes.
+
 ### Help
 
 One **help button** per screen opens the menu the Guide entry opens today: the screen's explaining sentence as its first line, then the tour of this screen, the tour of this stage, panel or list where there is one, and the Guide page. F1 and Shift+F1 do what they do today, and the navigation's Guide entry opens the Guide. While tours are offered (the existing setting, shown as *Hints*) and a tour of the screen has been neither taken nor dismissed, the button shows its label (*Tour of this screen*) beside the icon; afterwards, the icon alone. The editor keeps its own tour button.

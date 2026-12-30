@@ -111,7 +111,7 @@ impl HighlightsScreen {
         let bardo = self.bardo.read(cx);
         v_flex()
             .gap_2()
-            .child(kit::field_note(tr(bardo, why), cx))
+            .child(kit::note_said(why, bardo, cx))
             .child(h_flex().child(
                 kit::button(id, tr(bardo, Text::SourceChoose), kit::Rank::Secondary).on_click(
                     cx.listener(move |this, _: &ClickEvent, window, cx| {
@@ -450,7 +450,7 @@ impl HighlightsScreen {
                 } else {
                     Text::ReadingCannotPlay
                 };
-                kit::field_note(tr(bardo, says), cx)
+                kit::note_said(says, bardo, cx)
             });
         let shown = v_flex().gap_2().child(screen).children(silent);
         let controls = v_flex()
@@ -486,7 +486,7 @@ impl HighlightsScreen {
             .child(SharedString::from(found.file().name.clone()));
         let notice = self.notice.as_ref().and_then(|notice| match notice {
             Notice::Problem(text) => {
-                Some(kit::notice(Tone::Danger, tr(bardo, *text), cx).into_any_element())
+                Some(kit::said(Tone::Danger, *text, bardo, cx).into_any_element())
             }
             _ => None,
         });

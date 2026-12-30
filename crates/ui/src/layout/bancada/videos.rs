@@ -40,6 +40,7 @@ fn caption(text: &SharedString, cx: &App) -> impl IntoElement {
 /// stands. In a narrow window the slot is a row's, and the stages lose
 /// their names.
 pub(in crate::layout) fn featured_video(video: FeaturedVideo, cx: &App) -> AnyElement {
+    let untold = video.state.is_none();
     let t = &look(cx).tokens;
     let narrow = layout::window_class(cx) == WindowClass::Narrow;
     let slot = if narrow {
@@ -105,7 +106,12 @@ pub(in crate::layout) fn featured_video(video: FeaturedVideo, cx: &App) -> AnyEl
                                 .child(kit::facts(&video.facts, cx))
                                 .children(video.chips),
                         )
-                        .child(kit::stage_segments(&video.stages, !narrow, cx))
+                        .child(kit::stage_segments(
+                            &video.stages,
+                            // Where nothing else says the stage, its name.
+                            !narrow || untold,
+                            cx,
+                        ))
                         .child(match video.next_anchor {
                             Some(anchor) => kit::anchor(anchor, next),
                             None => next,

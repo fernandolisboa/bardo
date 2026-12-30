@@ -23,7 +23,7 @@ use gpui_kit::{
     Subscription, Task, Window, div,
 };
 
-use crate::highlights::{Choice, Picker, called, how_it_goes, open_keys};
+use crate::highlights::{Choice, Picker, called, how_it_goes};
 use crate::icons::Lucide;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
@@ -273,8 +273,7 @@ impl Render for VoiceFields {
         // into whose.
         let narrator = (treatment == VoiceTreatment::Change).then(|| {
             let control = if self.narrators.is_empty() {
-                kit::notice(Tone::Warning, tr(bardo, Text::SoundNarratorsNone), cx)
-                    .into_any_element()
+                kit::said(Tone::Warning, Text::SoundNarratorsNone, bardo, cx).into_any_element()
             } else {
                 kit::select(&self.narrator)
                     .placeholder(tr(bardo, Text::SoundNarratorPick))
@@ -725,26 +724,26 @@ impl SoundtrackPicker {
         let held = offer
             .and_then(|offer| offer.unavailable)
             .map(|why| match why {
-                MusicUnavailable::TooLong { longest } => bardo.text_with(
-                    Text::SoundtrackTooLong,
-                    &[
-                        (
-                            "provider",
-                            &bardo.text(Text::MusicProviderName(self.provider)),
-                        ),
-                        ("length", &bardo.clock(longest.as_secs())),
-                    ],
-                ),
+                MusicUnavailable::TooLong { longest } => {
+                    let says = bardo.text_with(
+                        Text::SoundtrackTooLong,
+                        &[
+                            (
+                                "provider",
+                                &bardo.text(Text::MusicProviderName(self.provider)),
+                            ),
+                            ("length", &bardo.clock(longest.as_secs())),
+                        ],
+                    );
+                    kit::notice(Tone::Warning, says, cx)
+                }
                 MusicUnavailable::NeedsKey(Provider::Gemini) => {
-                    bardo.text(Text::MusicTrackMissingGeminiKey).into_owned()
+                    kit::said(Tone::Warning, Text::MusicTrackMissingGeminiKey, bardo, cx)
                 }
                 MusicUnavailable::NeedsKey(_) => {
-                    bardo.text(Text::MusicTrackMissingKey).into_owned()
+                    kit::said(Tone::Warning, Text::MusicTrackMissingKey, bardo, cx)
                 }
             });
-        let keys = offer
-            .is_some_and(|offer| matches!(offer.unavailable, Some(MusicUnavailable::NeedsKey(_))))
-            .then(|| open_keys("open-keys-to-compose", kit::Rank::Secondary, bardo));
         let who = kit::segmented(
             "soundtrack-provider",
             segments,
@@ -800,7 +799,6 @@ impl SoundtrackPicker {
                         this.compose(BudgetConsent::Ask, cx)
                     })),
                 )
-                .children(keys)
                 .child(
                     kit::button(
                         "close-composer",
@@ -829,7 +827,7 @@ impl SoundtrackPicker {
                     .child(h_flex().child(who))
                     .child(kit::field_note(hint, cx)),
             )
-            .children(held.map(|why| kit::notice(Tone::Warning, why, cx)))
+            .children(held)
             .children(ask)
             .children(buttons)
             .into_any_element()
@@ -883,7 +881,7 @@ impl SoundtrackPicker {
                 Some(
                     v_flex()
                         .gap_1()
-                        .child(kit::notice(tone, tr(bardo, says), cx))
+                        .child(kit::said(tone, says, bardo, cx))
                         .children(details)
                         .into_any_element(),
                 )
@@ -1048,7 +1046,7 @@ impl Render for SoundtrackPicker {
             .children(hear)
             .children(
                 self.problem
-                    .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
+                    .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
             )
             .children(job)
             .children(composer)

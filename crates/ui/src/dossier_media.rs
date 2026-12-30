@@ -518,7 +518,7 @@ impl DossierMediaPanel {
         let bardo = self.bardo.read(cx);
         self.said.clone().map(|said| {
             match said {
-                Said::Done(text) => kit::notice(Tone::Success, tr(bardo, text), cx),
+                Said::Done(text) => kit::said(Tone::Success, text, bardo, cx),
                 Said::Error(says) => kit::notice(Tone::Danger, says, cx),
             }
             .into_any_element()

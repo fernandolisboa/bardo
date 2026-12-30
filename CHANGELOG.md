@@ -705,6 +705,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Appearance
 
+- **A notice that lacks something has the button that goes there** (#965):
+  where a screen used to say "save a key under Settings", it now says what
+  is missing and has **Open Keys and plans**, which opens that provider's
+  row, ready for the key. An account to connect has **Open Accounts**, the
+  privacy policy **Open About**, a step another provider can do **Open Who
+  does the work**, and a narrator or channel to finish **Open Narrators**
+  or **Open Channels**, on the one of the video. With the key saved, the
+  notice is gone when you come back. On Themes, approving an idea with the
+  keyboard leaves the focus on **Open video**.
 - **An open menu is never covered, and one question fits every paid step**
   (#748): the ⋯ button's tooltip was drawn over the first row of its own
   menu; it now stays away while the menu is open, and so do the ones of
@@ -968,6 +977,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   counts, such as what a project package holds or what deleting a project
   removes, give each count after its name: *Channels: 1 · Videos: 4*. A
   month of Costs with no spending says so, instead of counting providers.
+- **Eleven small defects of the second review** (#975): *Save as new
+  version* on Templates is off until something changes, and *Discard
+  changes* shows only then. The editor counts the light copies it makes
+  once, no longer calls them proxies, and its ruler's first label clears
+  the playhead. A failed job no longer shows a full bar, says which of
+  the dossier's two jobs it was, and leads with its video. The guide's
+  index and a new channel's closed groups take more lines before they are
+  cut, the Overview says every video's stage, and the navigation says
+  where a low window hides places. A highlight has one button that opens
+  the editor, Research says which videos it measured once, and a Short's
+  YouTube post says in one line that it has no chapters or thumbnail.
 - **The highlighted button is the next step, and it is in view** (#968):
   on an ad's Brief, **Confirm the brief** stays at the foot of the page
   with what is missing beside it, and **Go to the script** takes its place
@@ -1029,6 +1049,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   each graphics card. It says which step failed, and its report can be
   copied without your user name in it. The tab is not in the installed Bardo
   yet: it comes with the first scenes it can draw.
+- **Test Blender no longer blames a full disk by mistake** (#975): a file
+  that could not be read for a moment while Bardo counted what a drawing
+  wrote was reported as a full disk. Bardo looks again first, and says
+  what it could not read if it still cannot.
 
 ### Strategy
 
