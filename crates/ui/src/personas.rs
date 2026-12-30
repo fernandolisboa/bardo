@@ -13,6 +13,7 @@ use crate::empties;
 use crate::icons;
 use crate::kit::Scrolls as _;
 use crate::kit::TextRoles as _;
+use crate::leaving::{self, Leaving, RecordForm};
 use bardo_app::bardo_domain::{
     GenerationPresets, Persona, PersonaDetails, PersonaDraft, PersonaFieldError, PersonaId,
     Provider, ThemeFamily, Voice, VoiceCategory, VoiceFlag, VoiceRef,
@@ -176,6 +177,8 @@ impl EventEmitter<ShowGlobal> for PersonasScreen {}
 pub struct PersonasScreen {
     /// The list's focus: the arrows open another record.
     list_keys: FocusHandle,
+    /// The record asked for while this one has words not saved.
+    leaving: Leaving<PersonaId>,
     bardo: Entity<Bardo>,
     /// The open project's narrators, or the global library's.
     scope: LibraryScope,
@@ -311,6 +314,7 @@ impl PersonasScreen {
 
         let mut screen = Self {
             list_keys: crate::parts::list_focus(cx),
+            leaving: Leaving::new(cx),
             bardo,
             scope,
             owner: None,
@@ -514,7 +518,7 @@ impl PersonasScreen {
     /// What *Save* can do now.
     fn bar(&self, cx: &App) -> SaveBar {
         let bar = SaveBar::of(self.main_save(cx), self.missing(cx), self.changed(cx));
-        bar.asking(self.confirm.is_some())
+        bar.asking(self.confirm.is_some() || self.leaving.asks())
     }
 
     fn presets(&self, cx: &App) -> GenerationPresets {
@@ -1077,10 +1081,11 @@ impl PersonasScreen {
             .enumerate()
             .map(|(ix, persona)| {
                 let id = persona.id;
+                let named = SharedString::from(persona.details.name().to_owned());
                 let mut tile = Tile::new(
                     ("persona", ix),
                     Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.edit(id, window, cx)
+                        leaving::open(this, id, named.clone(), window, cx)
                     })),
                 );
                 tile.selected = self.editing == Some(id);
@@ -2037,6 +2042,49 @@ impl PersonasScreen {
 /// how the voice is made and how it looks.
 const PRESETS: usize = 3;
 
+impl RecordForm for PersonasScreen {
+    type Record = PersonaId;
+
+    fn leaving(&mut self) -> &mut Leaving<PersonaId> {
+        &mut self.leaving
+    }
+
+    fn asked(&self) -> &Leaving<PersonaId> {
+        &self.leaving
+    }
+
+    fn app(&self) -> &Entity<Bardo> {
+        &self.bardo
+    }
+
+    fn on_form(&self) -> Option<PersonaId> {
+        self.editing
+    }
+
+    fn unsaved(&self, cx: &App) -> bool {
+        self.changed(cx) || self.look.read(cx).unsaved(cx)
+    }
+
+    fn save_held(&self, cx: &App) -> Option<Text> {
+        if self.look.read(cx).unsaved(cx) {
+            return Some(Text::LeavingElsewhere);
+        }
+        leaving::held(self.bar(cx))
+    }
+
+    fn save_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.main_save(cx) == MainSave::CreateGlobal {
+            self.create_global(window, cx);
+        } else {
+            self.save(false, window, cx);
+        }
+    }
+
+    fn open_record(&mut self, record: PersonaId, window: &mut Window, cx: &mut Context<Self>) {
+        self.edit(record, window, cx);
+    }
+}
+
 impl Render for PersonasScreen {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let collection = self.collection(cx);
@@ -2091,6 +2139,7 @@ impl Render for PersonasScreen {
         inspector.scroll = Some(self.form_scroll.clone());
         parts.inspector = Some(inspector);
         parts.scroll = Some(self.form_scroll.clone());
+        parts.overlay = leaving::question(self, cx);
         layout::screen(parts, cx)
     }
 }

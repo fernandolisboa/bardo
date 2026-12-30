@@ -442,6 +442,23 @@ impl SheetSection {
         }
     }
 
+    /// Whether something typed on the tab is not saved: the sheet, a claim
+    /// being edited, or a new one.
+    pub fn unsaved(&self, cx: &App) -> bool {
+        let claim = self.editing.as_ref().is_some_and(|edit| {
+            let saved = (self.sheet().into_iter())
+                .flat_map(|sheet| sheet.claims())
+                .find(|claim| claim.id == edit.claim);
+            saved.is_none_or(|claim| {
+                claim.text() != edit.text.read(cx).value().trim() || claim.kind != edit.kind
+            })
+        });
+        // While it waits to be filled, the form is not the user's.
+        (self.dirty(cx) && !self.refill)
+            || claim
+            || !self.new_claim.read(cx).value().trim().is_empty()
+    }
+
     /// Reloads when this product's run moved; a run that ended shows what
     /// it added.
     fn poll(&mut self, cx: &mut Context<Self>) {

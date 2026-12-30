@@ -595,6 +595,7 @@ impl GuideScreen {
     /// ↑/↓: through the rows under the field while searching, else to the
     /// previous or next page.
     fn step(&mut self, step: Step, cx: &mut Context<Self>) {
+        kit::stepped();
         if self.query.trim().is_empty() {
             // The panel lists no pages to move through.
             if self.in_panel(cx) {

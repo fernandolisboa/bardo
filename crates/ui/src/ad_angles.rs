@@ -355,18 +355,34 @@ impl AnglesSection {
         cx.notify();
     }
 
-    fn save_edit(&mut self, cx: &mut Context<Self>) {
-        let Some(editing) = self.editing.as_ref() else {
-            return;
-        };
-        let draft = AdAngleDraft {
+    /// The angle being edited as it is typed now.
+    fn edited(&self, editing: &AngleEdit, cx: &App) -> AdAngleDraft {
+        AdAngleDraft {
             title: self.title.read(cx).value().to_string(),
             angle: self.angle.read(cx).value().to_string(),
             framework: editing.framework,
             segment: self.segment.read(cx).value().to_string(),
             hook: self.hook.read(cx).value().to_string(),
             claims: editing.claims.clone(),
+        }
+    }
+
+    /// Whether an angle or an audience typed here is not saved.
+    pub fn unsaved(&self, cx: &App) -> bool {
+        let angle = self.editing.as_ref().is_some_and(|editing| {
+            (self.view.iter())
+                .flat_map(|view| &view.angles)
+                .find(|row| row.angle.id == editing.id)
+                .is_some_and(|row| AdAngleDraft::of(row.angle.idea()) != self.edited(editing, cx))
+        });
+        angle || (self.audience_form.as_ref()).is_some_and(|form| form.typed(cx))
+    }
+
+    fn save_edit(&mut self, cx: &mut Context<Self>) {
+        let Some(editing) = self.editing.as_ref() else {
+            return;
         };
+        let draft = self.edited(editing, cx);
         let id = editing.id;
         let saved = self.bardo.read(cx).edit_ad_angle(id, &draft);
         match saved {

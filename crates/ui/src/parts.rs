@@ -337,8 +337,8 @@ pub struct ScreenParts {
     /// A dock under the whole screen, as wide as it: the scene chat at the
     /// bottom (#371). Every style puts it there.
     pub dock: Option<AnyElement>,
-    /// What floats over the screen, placed by itself (a deferred, anchored
-    /// element): the floating scene chat (#371).
+    /// What floats over the screen, placed by itself: the floating scene
+    /// chat (#371), or the question before a form is left (#988).
     pub overlay: Option<AnyElement>,
 }
 

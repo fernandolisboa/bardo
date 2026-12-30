@@ -609,8 +609,24 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q988.03"
-text = "On Narrators, type in the name of the last one, go back to the list with Shift+Tab and press ↓ and End: what was typed stays. After New narrator the ring is on the first of the list, and Enter opens it. In a light, a dark and a high contrast theme the ring is told apart from the open row's own edge."
+text = "On Narrators, type in the name of the last one, go back to the list with Shift+Tab and press ↓ and End: what was typed stays, and nothing is asked. After New narrator the ring is on the first of the list, and Enter opens it. In a light, a dark and a high contrast theme the ring is told apart from the open row's own edge."
 place = "Narrators"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q988.04"
+text = "On Channels, World, Narrators, Products, Styles (learned), Templates and Highlights, type in the open item without saving and open another one, once with ↑ or ↓ and once with a click: a question names the item to open. Keep editing and Esc leave the words and the list as they were, Open without saving drops them, Save and open saves them first. With the name emptied, the question says why it cannot be saved. The same over a new channel half typed. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
+place = "Channels, World, Narrators, Products, Styles, Templates, Highlights"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q988.05"
+text = "At 1260 x 780, on Templates, Settings and the Guide, press End on the list and then Home: the name of the first group shows over the first item. Going up with ↑, the first item of each group shows with the group's name."
+place = "Templates, Settings, Guide"
 route = "journey"
 ticket = 533
 evidence = ["screen"]

@@ -3126,6 +3126,15 @@ cost = "Clip cost"
 [scenes.state]
 done = "Ready"
 
+[leaving]
+title = "Save what you changed first?"
+body = "What you changed here is not saved. Opening {name} without saving drops it."
+held = "It cannot be saved yet: {why}"
+elsewhere = "part of it has a button of its own on the page."
+save = "Save and open"
+drop = "Open without saving"
+stay = "Keep editing"
+
 [lists]
 keys = "In the list, ↑ and ↓ open the item before or after, and Home and End the first or the last. Tab takes the keyboard to the list."
 

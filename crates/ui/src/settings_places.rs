@@ -195,6 +195,7 @@ impl SettingsScreen {
 
     /// ↑/↓, Home and End: through the results while searching, else through the places.
     fn step(&mut self, step: Step, cx: &mut Context<Self>) {
+        kit::stepped();
         let to = |at: usize, count: usize| {
             let shown: Vec<usize> = (0..count).collect();
             step_selection(&shown, Some(at), step).unwrap_or(0)

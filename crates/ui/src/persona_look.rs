@@ -186,16 +186,28 @@ impl LookSection {
         self.load(cx);
         if changed {
             // Start from what the look was drawn from, to vary it.
-            let drawn = [&self.pending, &self.look]
-                .into_iter()
-                .flatten()
-                .find_map(|shown| shown.look.drawing.as_ref())
-                .map(|drawing| drawing.description.clone())
-                .unwrap_or_default();
+            let drawn = self.first_description();
             self.description
                 .update(cx, |input, cx| input.set_value(drawn, window, cx));
         }
         cx.notify();
+    }
+
+    /// What the description starts from: what the look was drawn from.
+    fn first_description(&self) -> String {
+        [&self.pending, &self.look]
+            .into_iter()
+            .flatten()
+            .find_map(|shown| shown.look.drawing.as_ref())
+            .map(|drawing| drawing.description.clone())
+            .unwrap_or_default()
+    }
+
+    /// Whether something typed here was not used yet.
+    pub fn unsaved(&self, cx: &App) -> bool {
+        self.persona.is_some()
+            && (self.description.read(cx).value().trim() != self.first_description().trim()
+                || !self.asset_id.read(cx).value().trim().is_empty())
     }
 
     fn relabel(&mut self, window: &mut Window, cx: &mut Context<Self>) {

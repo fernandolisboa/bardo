@@ -44,6 +44,7 @@ use crate::empties;
 use crate::icons;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::leaving::{self, Leaving, RecordForm};
 use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
 use crate::parts::{
     Action, Collection, CollectionKind, EmptyState, FieldHint, Form, FormField, FormGroup,
@@ -150,6 +151,8 @@ impl EventEmitter<ShowGlobal> for StylesScreen {}
 pub struct StylesScreen {
     /// The list's focus: the arrows open another record.
     list_keys: FocusHandle,
+    /// The record asked for while this one has words not saved.
+    leaving: Leaving<LearnedStyleId>,
     bardo: Entity<Bardo>,
     scope: LibraryScope,
     /// The project whose styles show; `None` for the global library (and,
@@ -265,6 +268,7 @@ impl StylesScreen {
         }
         let mut screen = Self {
             list_keys: crate::parts::list_focus(cx),
+            leaving: Leaving::new(cx),
             bardo,
             scope,
             owner: None,
@@ -549,6 +553,16 @@ impl StylesScreen {
                 self.pending_open[ix] = false;
             }
         }
+    }
+
+    /// Whether a pending text was edited and not accepted: it has buttons
+    /// of its own.
+    fn pending_edited(&self, cx: &App) -> bool {
+        self.pending.iter().any(|review| {
+            pending_ix(review.pending.field).is_some_and(|ix| {
+                self.pending_areas[ix].read(cx).value() != review.pending.text.as_str()
+            })
+        })
     }
 
     /// Checks a field's pending text as the user edits it.
@@ -1023,10 +1037,11 @@ impl StylesScreen {
             .enumerate()
             .map(|(ix, style)| {
                 let id = style.id;
+                let named = SharedString::from(style.name().to_owned());
                 let mut tile = Tile::new(
                     ("learned-style", ix),
                     Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.edit(id, window, cx)
+                        leaving::open(this, id, named.clone(), window, cx)
                     })),
                 );
                 tile.selected = self.editing == Some(id);
@@ -1825,7 +1840,7 @@ impl StylesScreen {
         let named = !self.name.read(cx).value().trim().is_empty();
         let missing = (!named).then_some(Text::LearnedStyleNameRequired);
         let asks = matches!(self.confirm_line, Some((LineChange::Save, _)));
-        SaveBar::of(self.main_save(cx), missing, self.dirty(cx)).asking(asks)
+        SaveBar::of(self.main_save(cx), missing, self.dirty(cx)).asking(asks || self.leaving.asks())
     }
 
     /// The bar at the foot of a style's text: *Save*, on only while
@@ -2261,6 +2276,50 @@ fn help_section(sentence: StyleHelp) -> GuideRef {
     }
 }
 
+impl RecordForm for StylesScreen {
+    type Record = LearnedStyleId;
+
+    fn leaving(&mut self) -> &mut Leaving<LearnedStyleId> {
+        &mut self.leaving
+    }
+
+    fn asked(&self) -> &Leaving<LearnedStyleId> {
+        &self.leaving
+    }
+
+    fn app(&self) -> &Entity<Bardo> {
+        &self.bardo
+    }
+
+    fn on_form(&self) -> Option<LearnedStyleId> {
+        self.editing
+    }
+
+    fn unsaved(&self, cx: &App) -> bool {
+        self.dirty(cx) || self.pending_edited(cx)
+    }
+
+    fn save_held(&self, cx: &App) -> Option<Text> {
+        if self.pending_edited(cx) {
+            return Some(Text::LeavingElsewhere);
+        }
+        leaving::held(self.bar(cx))
+    }
+
+    fn save_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.tab = StyleTab::Text;
+        if self.main_save(cx) == MainSave::CreateGlobal {
+            self.create_global(window, cx);
+        } else {
+            self.save(window, cx);
+        }
+    }
+
+    fn open_record(&mut self, record: LearnedStyleId, window: &mut Window, cx: &mut Context<Self>) {
+        self.edit(record, window, cx);
+    }
+}
+
 impl Render for StylesScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // The tour's steps past the first are about the learned styles, and
@@ -2341,6 +2400,7 @@ impl Render for StylesScreen {
         inspector.scroll = Some(self.form_scroll.clone());
         parts.inspector = Some(inspector);
         parts.scroll = Some(self.form_scroll.clone());
+        parts.overlay = leaving::question(self, cx);
         layout::screen(parts, cx)
     }
 }

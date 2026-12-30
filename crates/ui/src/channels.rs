@@ -34,6 +34,7 @@ use crate::graphics::{GraphicsEdited, GraphicsForm};
 use crate::icons;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::leaving::{self, Leaving, RecordForm};
 use crate::model_picker::{ModelPicker, OnModel};
 use crate::parts::{
     Action, Collection, CollectionKind, EmptyState, FieldHint, Fold, Form, FormField, FormGroup,
@@ -340,6 +341,8 @@ struct Moving {
 pub struct ChannelsScreen {
     /// The list's focus: the arrows open another record.
     list_keys: FocusHandle,
+    /// The record asked for while this one has words not saved.
+    leaving: Leaving<ChannelId>,
     bardo: Entity<Bardo>,
     channels: Vec<Channel>,
     load_failed: bool,
@@ -584,6 +587,7 @@ impl ChannelsScreen {
         ));
         let mut screen = Self {
             list_keys: crate::parts::list_focus(cx),
+            leaving: Leaving::new(cx),
             bardo,
             channels,
             load_failed,
@@ -1639,6 +1643,7 @@ impl ChannelsScreen {
             .map(|(ix, channel)| {
                 let id = channel.id;
                 let details = &channel.details;
+                let named = SharedString::from(details.name().to_owned());
                 let bardo = self.bardo.read(cx);
                 let mut summary = vec![tr(bardo, Text::CountryName(details.country())).to_string()];
                 if !details.niche().is_empty() {
@@ -1647,7 +1652,7 @@ impl ChannelsScreen {
                 let mut tile = Tile::new(
                     ("channel", ix),
                     Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.edit(id, window, cx)
+                        leaving::open(this, id, named.clone(), window, cx)
                     })),
                 );
                 tile.selected = self.editing == Some(id);
@@ -1859,7 +1864,7 @@ impl ChannelsScreen {
 
     /// What *Save* can do now.
     fn bar(&self, cx: &App) -> SaveBar {
-        SaveBar::of(MainSave::Save, self.missing(cx), self.changed(cx))
+        SaveBar::of(MainSave::Save, self.missing(cx), self.changed(cx)).asking(self.leaving.asks())
     }
 
     /// How `extra` stands on the form: always open for a channel that
@@ -2466,6 +2471,45 @@ impl ChannelsScreen {
     }
 }
 
+impl RecordForm for ChannelsScreen {
+    type Record = ChannelId;
+
+    fn leaving(&mut self) -> &mut Leaving<ChannelId> {
+        &mut self.leaving
+    }
+
+    fn asked(&self) -> &Leaving<ChannelId> {
+        &self.leaving
+    }
+
+    fn app(&self) -> &Entity<Bardo> {
+        &self.bardo
+    }
+
+    fn on_form(&self) -> Option<ChannelId> {
+        self.editing
+    }
+
+    fn unsaved(&self, cx: &App) -> bool {
+        self.changed(cx) || self.default_style.read(cx).dirty()
+    }
+
+    fn save_held(&self, cx: &App) -> Option<Text> {
+        if self.default_style.read(cx).dirty() {
+            return Some(Text::LeavingElsewhere);
+        }
+        leaving::held(self.bar(cx))
+    }
+
+    fn save_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save(window, cx);
+    }
+
+    fn open_record(&mut self, record: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
+        self.edit(record, window, cx);
+    }
+}
+
 impl Render for ChannelsScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let collection = self.collection(cx);
@@ -2494,6 +2538,7 @@ impl Render for ChannelsScreen {
         inspector.scroll = Some(self.form_scroll.clone());
         parts.inspector = Some(inspector);
         parts.scroll = Some(self.form_scroll.clone());
+        parts.overlay = leaving::question(self, cx);
         layout::screen(parts, cx)
     }
 }

@@ -3125,6 +3125,15 @@ cost = "Custo do clipe"
 [scenes.state]
 done = "Pronta"
 
+[leaving]
+title = "Salvar antes o que você mudou?"
+body = "O que você mudou aqui não está salvo. Abrir {name} sem salvar descarta isso."
+held = "Ainda não dá para salvar: {why}"
+elsewhere = "parte disso tem um botão próprio na página."
+save = "Salvar e abrir"
+drop = "Abrir sem salvar"
+stay = "Continuar editando"
+
 [lists]
 keys = "Na lista, ↑ e ↓ abrem o item anterior ou o próximo, e Home e End, o primeiro ou o último. O Tab leva o teclado à lista."
 

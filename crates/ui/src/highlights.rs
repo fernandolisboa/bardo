@@ -46,6 +46,7 @@ use crate::empties;
 use crate::icons::{self, Lucide};
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::leaving::{self, Leaving, RecordForm};
 use crate::miniatures::MiniatureLoader;
 use crate::overview::OpenVideo;
 use crate::parts::{
@@ -139,6 +140,8 @@ enum Reading {
 pub struct HighlightsScreen {
     /// The list's focus: the arrows open another record.
     list_keys: FocusHandle,
+    /// The record asked for while this one has words not saved.
+    leaving: Leaving<SourceVideoId>,
     bardo: Entity<Bardo>,
     /// Neither a project nor *No project* is open: nothing to show.
     no_place: bool,
@@ -266,6 +269,7 @@ impl HighlightsScreen {
         });
         let mut screen = Self {
             list_keys: crate::parts::list_focus(cx),
+            leaving: Leaving::new(cx),
             bardo,
             no_place: false,
             in_project: false,
@@ -956,11 +960,12 @@ impl HighlightsScreen {
             .enumerate()
             .map(|(ix, row)| {
                 let id = row.id;
+                let named = SharedString::from(row.title.clone());
                 let missing = self.missing.contains(&id);
                 let mut tile = Tile::new(
                     ("source", ix),
                     Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.edit(id, window, cx)
+                        leaving::open(this, id, named.clone(), window, cx)
                     })),
                 );
                 tile.selected = self.form.id() == Some(id);
@@ -1498,7 +1503,10 @@ impl HighlightsScreen {
             "save-source",
             tr(bardo, action),
             kit::lead_if(
-                changed && (self.form.file().is_some() || awaited) && self.other_link.is_none(),
+                changed
+                    && (self.form.file().is_some() || awaited)
+                    && self.other_link.is_none()
+                    && !self.leaving.asks(),
                 kit::Lead::Decision,
             ),
         )
@@ -1548,6 +1556,44 @@ impl HighlightsScreen {
             .find(|row| (row.suggested > 0) == suggested)
             .map(|row| row.id);
         self.edit(id.expect("a source like it"), window, cx);
+    }
+}
+
+impl RecordForm for HighlightsScreen {
+    type Record = SourceVideoId;
+
+    fn leaving(&mut self) -> &mut Leaving<SourceVideoId> {
+        &mut self.leaving
+    }
+
+    fn asked(&self) -> &Leaving<SourceVideoId> {
+        &self.leaving
+    }
+
+    fn app(&self) -> &Entity<Bardo> {
+        &self.bardo
+    }
+
+    fn on_form(&self) -> Option<SourceVideoId> {
+        self.form.id()
+    }
+
+    fn unsaved(&self, cx: &App) -> bool {
+        self.changed(cx)
+    }
+
+    fn save_held(&self, _: &App) -> Option<Text> {
+        None
+    }
+
+    fn save_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // Its question or its refusal shows on *Details*.
+        self.pick_tab(SourceTab::Details, window, cx);
+        self.save(window, cx);
+    }
+
+    fn open_record(&mut self, record: SourceVideoId, window: &mut Window, cx: &mut Context<Self>) {
+        self.edit(record, window, cx);
     }
 }
 
@@ -1609,6 +1655,7 @@ impl Render for HighlightsScreen {
             parts.inspector = Some(inspector);
             parts.scroll = Some(self.form_scroll.clone());
         }
+        parts.overlay = leaving::question(self, cx);
         div()
             .group(DROP_GROUP)
             .relative()

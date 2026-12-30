@@ -913,7 +913,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   only the mouse could pick an item. Each list is now one stop, on the open
   item: **↑** and **↓** open the one before or after, **Home** and **End**
   the first or the last, and the list scrolls to keep it in sight. Home and
-  End also work in Settings, the Guide and a video's scenes.
+  End also work in Settings, the Guide and a video's scenes. With words not
+  saved in the open item, Bardo now asks before another takes its place, by
+  key or by click: **Save and open**, **Open without saving** or **Keep
+  editing**. They used to go without a word.
 - **Search or go to finds a place by its name in the navigation** (#870):
   typing *Ideas* or *Channels and accounts* found no place, and **Enter**
   opened Ask Bardo. Each is now a row with the navigation's icon, followed

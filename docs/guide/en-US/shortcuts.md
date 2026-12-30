@@ -60,7 +60,7 @@ The navigation is one stop for Tab, and so are a video's stages: the arrows go t
 <a id="lists"></a>
 ## Lists
 
-A list beside what it opens (channels, accounts, World, narrators, products, styles, templates, sources, posts, and the networks of Render and Publish) is one stop for Tab, and moving in it opens the item, as a click does. Words you typed and did not save go when another item opens, unless the screen keeps them. In Render and Publish, the box in each network's row is a stop of its own, after the list, and Space ticks it.
+A list beside what it opens (channels, accounts, World, narrators, products, styles, templates, sources, posts, and the networks of Render and Publish) is one stop for Tab, and moving in it opens the item, as a click does. Where words you typed are not saved, Bardo asks before another item takes their place, by key or by click: **Save and open**, **Open without saving** or **Keep editing**. The names of a transcript's speakers and the texts of Publish are kept without asking. In Render and Publish, the box in each network's row is a stop of its own, after the list, and Space ticks it.
 
 | Keys | Does |
 | --- | --- |

@@ -952,7 +952,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   só, no item aberto: **↑** e **↓** abrem o anterior ou o próximo, **Home**
   e **End**, o primeiro ou o último, e a lista rola para mantê-lo à vista.
   Home e End também funcionam nas Configurações, no Guia e nas cenas de um
-  vídeo.
+  vídeo. Com algo digitado e não salvo no item aberto, o Bardo agora
+  pergunta antes de abrir outro no lugar, por tecla ou por clique: **Salvar
+  e abrir**, **Abrir sem salvar** ou **Continuar editando**. Antes, o texto
+  sumia sem aviso.
 - **Buscar ou ir para acha um lugar pelo nome que ele tem na navegação**
   (#870): digitar *Ideias* ou *Canais e contas* não achava lugar nenhum, e
   o **Enter** abria o Pergunte ao Bardo. Agora cada um é uma linha com o

@@ -45,6 +45,7 @@ mod kit;
 mod layout;
 #[cfg(test)]
 mod leading_tests;
+mod leaving;
 mod library;
 #[cfg(test)]
 mod list_keys_tests;
