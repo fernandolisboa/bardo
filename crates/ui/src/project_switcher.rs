@@ -53,6 +53,9 @@ use crate::shell::tr;
 /// Width of the open popover.
 const WIDTH: f32 = 320.;
 
+/// The corner of the ring on a color, more than round, in px.
+const SWATCH_CORNER: f32 = 99.;
+
 /// The open project changed: the screens re-read what they show.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ProjectSwitched;
@@ -241,6 +244,12 @@ impl ProjectSwitcher {
         Some(form.name.read(cx).value().to_string())
     }
 
+    /// The color in the form of a new project.
+    #[cfg(test)]
+    pub fn color_for_tests(&self) -> ProjectColor {
+        self.form.as_ref().expect("the form").color
+    }
+
     /// Starts archiving the open project, as the menu of its row does.
     #[cfg(test)]
     pub fn archive_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -387,8 +396,8 @@ impl ProjectSwitcher {
         let t = look(cx).tokens;
         let bardo = self.bardo.read(cx);
         let selected = bardo.loose_open();
-        h_flex()
-            .id("project-row-loose")
+        kit::press_on(h_flex(), "project-row-loose")
+            .chosen(selected)
             .px_2()
             .py_1()
             .gap_2()
@@ -1092,8 +1101,8 @@ impl ProjectSwitcher {
                 .child(Icon::new(IconName::TriangleAlert).size(kit::scaled(12.)))
                 .child(tr(bardo, Text::FolderNotFound))
         });
-        h_flex()
-            .id(SharedString::from(format!("project-row-{key}")))
+        kit::press_on(h_flex(), SharedString::from(format!("project-row-{key}")))
+            .chosen(selected)
             .px_2()
             .py_1()
             .gap_2()
@@ -1277,7 +1286,7 @@ impl ProjectSwitcher {
                         .text_color(look(cx).tokens.text2)
                         .child(tr(self.bardo.read(cx), title)),
                 )
-                .children(rows)
+                .child(v_flex().gap(kit::scaled(2.)).children(rows))
                 .into_any_element(),
         )
     }
@@ -1439,10 +1448,17 @@ impl ProjectSwitcher {
                     .max_h(kit::scaled(380.))
                     .scrolls_y()
                     .gap_2()
-                    .children(self.group(Text::SwitcherFavorites, favorites, cx))
-                    .children(self.group(Text::SwitcherRecent, recent, cx))
-                    .children(self.group(Text::SwitcherAll, all, cx))
-                    .children(loose)
+                    // One list, whatever its headings: the arrows go on from
+                    // one to the next.
+                    .child(kit::grouped(
+                        kit::Ways::Column,
+                        v_flex()
+                            .gap_2()
+                            .children(self.group(Text::SwitcherFavorites, favorites, cx))
+                            .children(self.group(Text::SwitcherRecent, recent, cx))
+                            .children(self.group(Text::SwitcherAll, all, cx))
+                            .children(loose),
+                    ))
                     .children(empty.map(|text| {
                         div()
                             .px_2()
@@ -1554,7 +1570,10 @@ impl ProjectSwitcher {
                     .max_h(kit::scaled(380.))
                     .scrolls_y()
                     .gap_1()
-                    .children(rows)
+                    .child(kit::grouped(
+                        kit::Ways::Column,
+                        v_flex().gap_1().children(rows),
+                    ))
                     .children(empty),
             )
             .children(problem)
@@ -1637,29 +1656,27 @@ impl ProjectSwitcher {
             .into_iter()
             .map(|color| {
                 let picked = form.color == color;
-                div()
-                    .id(SharedString::from(format!(
-                        "project-color-{}",
-                        color.code()
-                    )))
-                    .p(kit::scaled(3.))
-                    .rounded_full()
-                    .border_2()
-                    .border_color(if picked {
-                        t.focus
-                    } else {
-                        gpui_kit::transparent_black()
-                    })
-                    .cursor_pointer()
-                    .tooltip({
-                        let name = tr(bardo, Text::ProjectColorName(color));
-                        crate::kit::tip(name.clone())
-                    })
-                    .child(kit::project_swatch(color, 16.))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.pick_color(color, cx);
-                    }))
-                    .into_any_element()
+                kit::press(SharedString::from(format!(
+                    "project-color-{}",
+                    color.code()
+                )))
+                .chosen(picked)
+                .named(tr(bardo, Text::ProjectColorName(color)))
+                .ringed(t.text, kit::fixed(SWATCH_CORNER))
+                .p(kit::scaled(3.))
+                .rounded_full()
+                .border_2()
+                .border_color(if picked {
+                    t.focus
+                } else {
+                    gpui_kit::transparent_black()
+                })
+                .cursor_pointer()
+                .child(kit::project_swatch(color, 16.))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.pick_color(color, cx);
+                }))
+                .into_any_element()
             })
             .collect();
         let error = form
@@ -1724,11 +1741,10 @@ impl ProjectSwitcher {
             .child(kit::field(
                 tr(bardo, Text::ProjectColorLabel),
                 None,
-                h_flex()
-                    .gap_1()
-                    .flex_wrap()
-                    .children(swatches)
-                    .into_any_element(),
+                kit::grouped(
+                    kit::Ways::Both,
+                    h_flex().gap_1().flex_wrap().children(swatches),
+                ),
                 None,
             ))
             .child(folder_field)
@@ -1781,28 +1797,30 @@ impl ProjectSwitcher {
             .into_iter()
             .map(|color| {
                 let picked = form.color == color;
-                div()
-                    .id(SharedString::from(format!(
-                        "project-import-color-{}",
-                        color.code()
-                    )))
-                    .p(kit::scaled(3.))
-                    .rounded_full()
-                    .border_2()
-                    .border_color(if picked {
-                        t.focus
-                    } else {
-                        gpui_kit::transparent_black()
-                    })
-                    .cursor_pointer()
-                    .child(kit::project_swatch(color, 16.))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        if let Some(form) = &mut this.import {
-                            form.color = color;
-                        }
-                        cx.notify();
-                    }))
-                    .into_any_element()
+                kit::press(SharedString::from(format!(
+                    "project-import-color-{}",
+                    color.code()
+                )))
+                .chosen(picked)
+                .named(tr(bardo, Text::ProjectColorName(color)))
+                .ringed(t.text, kit::fixed(SWATCH_CORNER))
+                .p(kit::scaled(3.))
+                .rounded_full()
+                .border_2()
+                .border_color(if picked {
+                    t.focus
+                } else {
+                    gpui_kit::transparent_black()
+                })
+                .cursor_pointer()
+                .child(kit::project_swatch(color, 16.))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    if let Some(form) = &mut this.import {
+                        form.color = color;
+                    }
+                    cx.notify();
+                }))
+                .into_any_element()
             })
             .collect();
         let templates: Vec<AnyElement> = manifest
@@ -1863,11 +1881,10 @@ impl ProjectSwitcher {
             .child(kit::field(
                 tr(bardo, Text::ProjectColorLabel),
                 None,
-                h_flex()
-                    .gap_1()
-                    .flex_wrap()
-                    .children(swatches)
-                    .into_any_element(),
+                kit::grouped(
+                    kit::Ways::Both,
+                    h_flex().gap_1().flex_wrap().children(swatches),
+                ),
                 None,
             ))
             .child(kit::field(

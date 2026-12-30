@@ -26,7 +26,7 @@ Top to bottom, filling the window:
    - **Bin** (left): tabs Scenes · Media; scene rows (thumbnail, `Scene N`, duration, prompt summary). A scene with no picture shows a film icon in the thumbnail's place, with *To compose* or *No clip* when that is what it waits for. Dragging a scene or media item onto a track inserts it.
    - **Preview** (center): header with aspect switch `16:9 | 9:16`, fit menu and a `Light copy` quality badge; the frame; transport row (previous frame, play/pause, next frame, loop, volume, full screen) with timecode `HH:MM:SS:FF / duration`.
    - **Inspector** (right): properties of the current selection, or, with nothing selected, *The cut*: length, excerpts and checks, finish, and the captions' style.
-3. **Timeline** (bottom, about 40% of the height, and at least what its tracks need). Dragging its top edge changes the height until Bardo closes, always leaving the middle row its least; a double-click brings the usual height back. Where notices leave no room to give either way, the edge offers no drag. Above it, notices about the cut:
+3. **Timeline** (bottom, about 40% of the height, and at least what its tracks need). Dragging its top edge changes the height until Bardo closes, always leaving the middle row its least; a double-click brings the usual height back; with the keyboard on the edge, ↑, ↓ and Enter do the same. Where notices leave no room to give either way, the edge offers no drag. Above it, notices about the cut:
    - Toolbar: playhead timecode (in the 200 px header column), Select (V) and Split (S) tools, toggles **Snap to words**, **AI cut suggestions** (with pending count) and **Duck music under narration**, zoom out and in at the end. One line at every width: the tools that do not fit go, last first, into a **⋯** menu before the zoom. Zooming keeps the playhead where it is on the screen (the pointer with Ctrl and the wheel, or the middle, when the playhead is out of view).
    - Ruler with timecodes and AI suggestion pins.
    - Tracks, each with a 200 px header (type chip, name, gain readout, **M**/**S**). On audio tracks, M and S toggle mute and solo; a track that will not play (muted, or not soloed while another is) dims its name and, on A1, its pieces. Clicking an audio header picks the track for the inspector (raised fill, 2 px accent bar on its left edge); picking a track and selecting an item exclude each other.
@@ -86,12 +86,12 @@ Editing never waits on proxies or jobs (story 69).
 ## AI cut suggestions (#30)
 
 - Each candidate is a diamond pin on the ruler with its score, plus a dashed guide down the tracks.
-- The focused pin is accent-colored and opens a popover: "Cut here?", timecode, score, typed reasons (e.g. "Sentence end + 420 ms pause", "Scene change", "Topic shift"; the decision engine judges the topic shift, the others come from the script and word timings), **Accept (A)**, **Reject (R)**, **Next (Tab)**.
+- The focused pin is accent-colored and opens a popover: "Cut here?", timecode, score, typed reasons (e.g. "Sentence end + 420 ms pause", "Scene change", "Topic shift"; the decision engine judges the topic shift, the others come from the script and word timings), **Accept (A)**, **Reject (R)**, **Next (N)**.
 - Accepting splits the clip at that point (drawn as a solid cut with a check). Rejecting removes the pin.
 - Suggestions mode replaces the inspector with a list: timecode, score bar, reasons, accept/reject per row; accepted rows show a check, rejected rows are struck through with **Undo**; **Accept all above 0.80** at the top (above the floor instead when the floor is higher; a point an earlier cut left under a second from it is skipped).
 - The toolbar toggle hides pins without discarding them; its badge counts pending suggestions.
 - Above the list: **Suggest cuts** with what it scores and what it costs (**Suggest again** once there is a set, which replaces it), the scoring job's progress with **Stop** (and **Resume** after a stop or failure), **Show from** (the profile's floor, 0.50 unless changed, in 0.10 steps) and a line counting the pending suggestions under it with **Show** / **Hide**.
-- While suggestions show, **A**, **R** and **Tab** accept, reject and move to the next pending pin; accepting or rejecting the focused pin moves on to the next one.
+- While suggestions show, **A**, **R** and **N** accept, reject and move to the next pending pin; accepting or rejecting the focused pin moves on to the next one.
 
 ## Interactions
 
@@ -120,7 +120,13 @@ Shortcuts are scoped to the focused panel (timeline or preview), never global, s
 | ← / → | Step one frame |
 | Alt+drag | Disable snapping while dragging |
 | A / R | Accept / reject the focused AI suggestion |
-| Tab | Next suggestion |
+| N | Next suggestion |
+| Ctrl+← / Ctrl+→ | Select the item before / after on the track |
+| ↑ / ↓ | Select the item at the playhead on the track above / below |
+| Tab / Shift+Tab | Next / previous stop: a group of buttons, a field, the tracks |
+| Enter / Space | Press the button with the ring |
+
+As built (#1016): every button is a `kit::Press`, and buttons that stand together are one Tab stop (`kit::grouped`) with ← →, ↑ ↓ or all four inside, by how they are laid out. Tab enters a group at what is chosen in it, else at its first. The keys above are the tracks' unless a control wears the ring: then Space, Enter and the arrows of its group are the control's, and Esc gives them back to the tracks. After a click there is no ring, so Space plays again. Where what had the ring goes away (a clip removed, a panel closed), the nearest stop of its group takes it, else the tracks. Tab was the key of the next suggestion before this; it is N now, since Tab has to leave the panel.
 
 ## Strings
 

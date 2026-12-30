@@ -13,9 +13,11 @@ use gpui_kit::{
     MouseUpEvent, ObjectFit, RenderImage, SharedString, canvas, div, img, px, relative,
 };
 
+use super::excerpts::bordered;
 use super::framing::{CROP_STEP, CropDrag, FramedWindow, Upper, chip, hint, outlined, person};
 use super::tokens::*;
 use super::{EditorScreen, color, label};
+use crate::kit::{Ways, grouped};
 use crate::shell::tr;
 
 /// The room between the whole picture and the frame beside it.
@@ -98,7 +100,10 @@ impl EditorScreen {
         v_flex()
             .gap_1p5()
             .child(label(tr(bardo, Text::EditorLayout), TEXT_3))
-            .child(h_flex().flex_wrap().gap_1().children(chips))
+            .child(grouped(
+                Ways::Both,
+                h_flex().flex_wrap().gap_1().children(chips),
+            ))
             .children(suggested)
     }
 
@@ -136,11 +141,11 @@ impl EditorScreen {
                 cx,
             ))
             .child(h_flex().child(
-                chip("two-swap", true, false, tr(bardo, Text::EditorPaneSwap)).on_click(
-                    cx.listener(move |this, _: &ClickEvent, _, cx| {
+                bordered("two-swap", tr(bardo, Text::EditorPaneSwap)).on_click(cx.listener(
+                    move |this, _: &ClickEvent, _, cx| {
                         this.edit(swap, cx);
-                    }),
-                ),
+                    },
+                )),
             ))
             .child(self.render_pane(shot, two, true, cx))
             .child(self.render_pane(shot, two, false, cx))
@@ -239,7 +244,10 @@ impl EditorScreen {
         v_flex()
             .gap_1p5()
             .child(label(tr(bardo, name), TEXT_2))
-            .child(h_flex().flex_wrap().gap_1().children(chips))
+            .child(grouped(
+                Ways::Both,
+                h_flex().flex_wrap().gap_1().children(chips),
+            ))
             .children(steps.into_iter().flatten())
     }
 

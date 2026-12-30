@@ -431,6 +431,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **The editor's tour keeps the keyboard** (#877): after its first step,
   ← → and Enter moved the playhead instead of the tour.
 
+- **The editor works with the keyboard alone** (#1016): **Tab** passed
+  over every button of the editor. Now it reaches the top bar, the bin,
+  the player, the timeline's tools and tracks and the whole inspector,
+  one stop for each group of buttons, with the arrows inside; Enter or
+  Space presses, an icon says its name beside the ring, and Esc gives
+  the keys back to the tracks. **Ctrl+←** and **Ctrl+→** select the item
+  before or after, **↑** and **↓** change track, and the timeline's top
+  edge and the footage map take the arrows too. The next cut suggestion
+  is **N** now, not Tab. The lists of videos, the projects in the
+  switcher, the highlights found, the colors and backgrounds to choose
+  and the guide's **On this page** are reached the same way.
+
 ### Ads
 
 - **Cut a product out of its photo** (#300): **Cut out**, under a photo in

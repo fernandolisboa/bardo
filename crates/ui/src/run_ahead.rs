@@ -1652,66 +1652,65 @@ impl RunAheadPanel {
             .border_t(t.border_width)
             .border_color(t.border)
             .child(
-                h_flex()
-                    .id(SharedString::from(format!(
-                        "unseen-look-{}",
-                        thing_key(thing)
-                    )))
-                    .flex_1()
-                    .min_w_0()
-                    .gap_3()
-                    .items_start()
-                    .rounded(t.radius)
-                    .when_some(open, |row, open| {
-                        row.cursor_pointer()
-                            .hover(|row| row.bg(t.hover))
-                            .on_click(open)
-                    })
-                    .children(item.picture.as_ref().map(|picture| {
-                        let shape = item.shape.unwrap_or(self.unseen.format);
-                        let miniature = self.miniatures.miniature(Some(picture), shape);
-                        kit::miniature_in_shape(&miniature, UNSEEN_PICTURE, UNSEEN_UPRIGHT, cx)
-                    }))
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .min_w_0()
-                            .gap_1()
-                            .child(
-                                div()
-                                    .text_body()
-                                    // A post without a title may run long:
-                                    // its row opens the whole text.
-                                    .when(matches!(thing.kind, UnseenKind::PostText(_)), |label| {
-                                        label.line_clamp(2).text_ellipsis()
-                                    })
-                                    .child(SharedString::from(item.label.clone())),
-                            )
-                            .children(
-                                item.warnings
-                                    .iter()
-                                    .map(|warning| kit::field_note(warning.clone(), cx)),
-                            )
-                            .child(
-                                h_flex()
-                                    .flex_wrap()
-                                    .gap_2()
-                                    .items_center()
-                                    .child(kit::dated(
-                                        "unseen-made",
-                                        kit::field_note(made, cx),
-                                        bardo,
-                                        item.made_at,
+                kit::press_on(
+                    h_flex(),
+                    SharedString::from(format!("unseen-look-{}", thing_key(thing))),
+                )
+                .flex_1()
+                .min_w_0()
+                .gap_3()
+                .items_start()
+                .rounded(t.radius)
+                .when_some(open, |row, open| {
+                    row.cursor_pointer()
+                        .hover(|row| row.bg(t.hover))
+                        .on_click(open)
+                })
+                .children(item.picture.as_ref().map(|picture| {
+                    let shape = item.shape.unwrap_or(self.unseen.format);
+                    let miniature = self.miniatures.miniature(Some(picture), shape);
+                    kit::miniature_in_shape(&miniature, UNSEEN_PICTURE, UNSEEN_UPRIGHT, cx)
+                }))
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .gap_1()
+                        .child(
+                            div()
+                                .text_body()
+                                // A post without a title may run long:
+                                // its row opens the whole text.
+                                .when(matches!(thing.kind, UnseenKind::PostText(_)), |label| {
+                                    label.line_clamp(2).text_ellipsis()
+                                })
+                                .child(SharedString::from(item.label.clone())),
+                        )
+                        .children(
+                            item.warnings
+                                .iter()
+                                .map(|warning| kit::field_note(warning.clone(), cx)),
+                        )
+                        .child(
+                            h_flex()
+                                .flex_wrap()
+                                .gap_2()
+                                .items_center()
+                                .child(kit::dated(
+                                    "unseen-made",
+                                    kit::field_note(made, cx),
+                                    bardo,
+                                    item.made_at,
+                                ))
+                                .when(item.numbers, |row| {
+                                    row.child(kit::chip(
+                                        Tone::Warning,
+                                        tr(bardo, Text::UnseenNumbers),
+                                        cx,
                                     ))
-                                    .when(item.numbers, |row| {
-                                        row.child(kit::chip(
-                                            Tone::Warning,
-                                            tr(bardo, Text::UnseenNumbers),
-                                            cx,
-                                        ))
-                                    }),
-                            ),
-                    ),
+                                }),
+                        ),
+                ),
             )
             .children(item.link.clone().map(|link| {
                 kit::icon_button(

@@ -3443,6 +3443,16 @@ pub enum Text {
     EditorPause,
     EditorPreviousFrame,
     EditorNextFrame,
+    /// The − and the + of a value, to a screen reader: takes `{name}`.
+    EditorStepLess,
+    EditorStepMore,
+    /// The timeline's lanes, where the keyboard goes from item to item.
+    EditorTracks,
+    EditorFramingShotPrevious,
+    EditorFramingShotNext,
+    /// A suggestion's own buttons in the list, whichever is focused.
+    CutsAcceptRow,
+    CutsRejectRow,
     EditorInspectorEmpty,
     EditorInspectorClip,
     EditorInspectorCut,
@@ -7082,6 +7092,8 @@ pub enum Text {
     ShotBackdropFrom,
     ShotBackdropTo,
     ShotBackdropDrawn,
+    /// `{n}`: which of them.
+    ShotBackdropDrawnOne,
     DrawShotBackdrop,
     DrawShotBackdropHint,
     DrawingShotBackdrop,
@@ -12683,6 +12695,13 @@ impl Text {
             Text::EditorPause => "editor.pause",
             Text::EditorPreviousFrame => "editor.previous_frame",
             Text::EditorNextFrame => "editor.next_frame",
+            Text::EditorStepLess => "editor.step_less",
+            Text::EditorStepMore => "editor.step_more",
+            Text::EditorTracks => "editor.tracks",
+            Text::EditorFramingShotPrevious => "editor.framing.shot_previous",
+            Text::EditorFramingShotNext => "editor.framing.shot_next",
+            Text::CutsAcceptRow => "editor.cuts.accept_row",
+            Text::CutsRejectRow => "editor.cuts.reject_row",
             Text::EditorInspectorEmpty => "editor.inspector.empty",
             Text::EditorInspectorClip => "editor.inspector.clip",
             Text::EditorInspectorCut => "editor.inspector.cut",
@@ -15969,6 +15988,7 @@ impl Text {
             Text::ShotBackdropFrom => "scenes.look.from",
             Text::ShotBackdropTo => "scenes.look.to",
             Text::ShotBackdropDrawn => "scenes.look.drawn",
+            Text::ShotBackdropDrawnOne => "scenes.look.drawn_one",
             Text::DrawShotBackdrop => "scenes.look.draw",
             Text::DrawShotBackdropHint => "scenes.look.draw_hint",
             Text::DrawingShotBackdrop => "scenes.look.drawing",
@@ -19240,6 +19260,13 @@ pub(crate) mod tests {
             Text::EditorPause,
             Text::EditorPreviousFrame,
             Text::EditorNextFrame,
+            Text::EditorStepLess,
+            Text::EditorStepMore,
+            Text::EditorTracks,
+            Text::EditorFramingShotPrevious,
+            Text::EditorFramingShotNext,
+            Text::CutsAcceptRow,
+            Text::CutsRejectRow,
             Text::EditorInspectorEmpty,
             Text::EditorInspectorClip,
             Text::EditorInspectorCut,
@@ -21862,6 +21889,7 @@ pub(crate) mod tests {
         texts.push(Text::ShotBackdropFrom);
         texts.push(Text::ShotBackdropTo);
         texts.push(Text::ShotBackdropDrawn);
+        texts.push(Text::ShotBackdropDrawnOne);
         texts.push(Text::DrawShotBackdrop);
         texts.push(Text::DrawShotBackdropHint);
         texts.push(Text::DrawingShotBackdrop);

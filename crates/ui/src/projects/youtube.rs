@@ -622,45 +622,48 @@ impl ProjectsScreen {
         let strip: AnyElement = if view.backgrounds.is_empty() {
             muted(cx, tr(bardo, view.no_backgrounds())).into_any_element()
         } else {
-            h_flex()
-                .gap_2()
-                .flex_wrap()
-                .children(view.backgrounds.iter().enumerate().map(|(index, choice)| {
-                    let picked = thumbnail.design.background.as_ref() == Some(&choice.background);
-                    let background: ThumbnailBackground = choice.background.clone();
-                    let label = tr(
-                        bardo,
-                        match background.source {
-                            BackgroundSource::Drawn => Text::ThumbnailBackgroundDrawn,
-                            BackgroundSource::Scene => Text::ThumbnailBackgroundScene,
-                        },
-                    );
-                    div()
-                        .id(("thumbnail-background", index))
-                        .w(kit::scaled(96.))
-                        .h(kit::scaled(54.))
-                        .rounded_sm()
-                        .overflow_hidden()
-                        .cursor_pointer()
-                        .border_2()
-                        .border_color(if picked { theme.primary } else { theme.border })
-                        .tooltip(crate::kit::tip(label.clone()))
-                        .child(
-                            img(choice.path.clone())
-                                .size_full()
-                                .object_fit(ObjectFit::Cover),
+            let choices =
+                h_flex()
+                    .gap_2()
+                    .flex_wrap()
+                    .children(view.backgrounds.iter().enumerate().map(|(index, choice)| {
+                        let picked =
+                            thumbnail.design.background.as_ref() == Some(&choice.background);
+                        let background: ThumbnailBackground = choice.background.clone();
+                        let label = tr(
+                            bardo,
+                            match background.source {
+                                BackgroundSource::Drawn => Text::ThumbnailBackgroundDrawn,
+                                BackgroundSource::Scene => Text::ThumbnailBackgroundScene,
+                            },
+                        );
+                        // Which of them, by its place among those of its kind.
+                        let alike = |it: &&bardo_app::BackgroundChoice| {
+                            it.background.source == background.source
+                        };
+                        let nth = view.backgrounds[..=index].iter().filter(alike).count();
+                        kit::picture_choice(
+                            ("thumbnail-background", index),
+                            choice.path.clone(),
+                            (kit::scaled_px(96.), kit::scaled_px(54.)),
+                            picked,
+                            cx,
                         )
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                            let background = background.clone();
-                            this.change_thumbnail(
-                                move |edit| edit.background = Some(background),
-                                false,
-                                window,
-                                cx,
-                            )
-                        }))
-                }))
-                .into_any_element()
+                        .named(format!("{label} {nth}"))
+                        .cursor_pointer()
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
+                                let background = background.clone();
+                                this.change_thumbnail(
+                                    move |edit| edit.background = Some(background),
+                                    false,
+                                    window,
+                                    cx,
+                                )
+                            },
+                        ))
+                    }));
+            kit::grouped(kit::Ways::Both, choices)
         };
         let draw = (!running).then(|| {
             kit::paid(

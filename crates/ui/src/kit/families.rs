@@ -664,7 +664,7 @@ const NAME_PRIORITY: usize = 200;
 
 /// What an item that shows no name says while the keyboard is on it: a
 /// tooltip shows on hover alone. It stands at the item's `side` (under it,
-/// or at its right), over whatever is there and whole in the window, and
+/// over it or at its right), over whatever is there and whole in the window, and
 /// gives way to a tooltip the pointer opens. The item must be `relative`.
 pub fn name_by_key(focus: &FocusHandle, name: SharedString, side: Side) -> impl IntoElement {
     NameByKey {
@@ -698,12 +698,16 @@ impl RenderOnce for NameByKey {
             .child(self.name);
         let name = gpui_kit::anchored()
             .snap_to_window_with_margin(super::scaled_px(4.))
+            .when(self.side == Side::Above, |name| {
+                name.anchor(gpui_kit::Anchor::BottomLeft)
+            })
             .child(name);
         div()
             .absolute()
             .map(|place| match self.side {
                 // Level with the item's middle.
                 Side::Right => place.left_full().h_full().ml_2().flex().items_center(),
+                Side::Above => place.bottom_full().left_0().mb_1(),
                 _ => place.top_full().left_0().mt_1(),
             })
             .child(gpui_kit::deferred(name).with_priority(NAME_PRIORITY))
@@ -784,6 +788,7 @@ fn choice_named(
         .cursor_pointer()
         .when(tip, |choice| choice.tooltip(super::tip(name)))
         .on_click(move |_, window, cx| on_pick(window, cx))
+        .capture_key_up(super::press::own_keys)
         .on_key_down(move |event: &gpui_kit::KeyDownEvent, window, cx| {
             if !event.keystroke.modifiers.modified()
                 && matches!(event.keystroke.key.as_str(), "enter" | "space")
@@ -1062,14 +1067,14 @@ pub fn focus_ring_while(focus: FocusHandle, color: Hsla, outside: bool) -> impl 
     } else {
         (fixed(0.), fixed(0.))
     };
-    ring_while(focus, color, out, radius, None)
+    ring_while(focus.clone(), color, out, radius, asks(focus, None))
 }
 
 /// [`focus_ring_while`] just inside the edge of an item whose corners are
 /// `radius`: for items that stand one against the other, where the next
 /// one would be drawn over a ring outside.
 pub fn focus_ring_in(focus: FocusHandle, color: Hsla, radius: Pixels) -> impl IntoElement {
-    ring_while(focus, color, fixed(0.), radius, None)
+    ring_while(focus.clone(), color, fixed(0.), radius, asks(focus, None))
 }
 
 /// [`focus_ring_in`] for an item that brings along what stands over it, from
@@ -1080,7 +1085,13 @@ pub fn focus_ring_under(
     radius: Pixels,
     above: Above,
 ) -> impl IntoElement {
-    ring_while(focus, color, fixed(0.), radius, Some(above))
+    ring_while(
+        focus.clone(),
+        color,
+        fixed(0.),
+        radius,
+        asks(focus, Some(above)),
+    )
 }
 
 /// Where what goes with an item starts: [`Above::mark`] tells it.
@@ -1118,27 +1129,35 @@ impl Above {
     }
 }
 
-fn ring_while(
+/// Says where `focus` is, with what goes with it, for the scrolls.
+fn asks(focus: FocusHandle, above: Option<Above>) -> impl FnOnce(Bounds<Pixels>, &Window) {
+    move |bounds, window| {
+        let shows = above.map_or(bounds, |above| above.with(bounds));
+        super::reach::ask(&focus, bounds, shows, window);
+    }
+}
+
+/// The ring, drawn while `focus` has the keyboard; `note` tells where it is
+/// as it is laid out.
+pub(super) fn ring_while(
     focus: FocusHandle,
     color: Hsla,
     out: Pixels,
     radius: Pixels,
-    above: Option<Above>,
+    note: impl FnOnce(Bounds<Pixels>, &Window) + 'static,
 ) -> impl IntoElement {
-    let reached = focus.clone();
     gpui_kit::canvas(
-        move |bounds, window, _| {
-            let shows = above.map_or(bounds, |above| above.with(bounds));
-            super::reach::ask(&reached, bounds, shows, window);
-        },
+        move |bounds, window, _| note(bounds, window),
         move |bounds, (), window, _| {
             if focus.is_focused(window) && super::reach::ring_shows() {
                 let mask = window.content_mask().bounds;
                 let within = super::reach::ring_within(bounds, RING_GAP + RING_WIDTH, mask);
                 let bounds = within.unwrap_or(bounds);
+                // Rounder than round, it would not be drawn.
+                let round = bounds.size.width.min(bounds.size.height) * 0.5;
                 window.paint_quad(gpui_kit::quad(
                     bounds,
-                    radius,
+                    radius.min(round),
                     gpui_kit::transparent_black(),
                     fixed(RING_WIDTH),
                     color,

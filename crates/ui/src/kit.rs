@@ -51,6 +51,9 @@ mod miniature;
 #[cfg(test)]
 pub(crate) mod paid_drawn;
 mod player;
+mod press;
+#[cfg(test)]
+mod press_tests;
 #[cfg(test)]
 mod price_tests;
 pub mod reach;
@@ -126,9 +129,10 @@ pub use miniature::{
 #[cfg(test)]
 pub(crate) use player::tests::bars;
 pub use player::{Heard, Mark, Player, PlayerAct, player, player_height};
+pub use press::{Press, Ways, grouped, picture_choice, press, press_on, press_over};
 pub use reach::{
-    Button, Checkbox, LeadTo, Reached, Scrolls, answer_mark, follows, lead_to, reached, ring_shows,
-    show_answer, show_question, stepped,
+    Button, Checkbox, LeadTo, Reached, Scrolls, answer_mark, follows, lead_to, presses_in, reached,
+    ring_shows, show_answer, show_question, stepped,
 };
 pub use refusal::{
     action_to, field_refusal, note_said, said, said_as, said_key, said_to, tip_words, way_action,
@@ -143,7 +147,7 @@ pub use stock::{
 };
 pub use stops::{
     CONTEXT as SHELL_CONTEXT, DIALOG_IN_POPOVER, IN_POPOVER, NextStop, PreviousStop, asking,
-    behind, dialog, init as init_stops, lies_over, question, tab,
+    behind, dialog, falls_back_to, init as init_stops, lies_over, on_a_control, question, tab,
 };
 pub use stuck::stuck;
 pub(crate) use stuck::uncovered;

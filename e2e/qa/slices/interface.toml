@@ -2158,3 +2158,49 @@ place = "Dossier, Entries"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
+
+[[line]]
+id = "Q1016"
+title = "The editor with the keyboard alone"
+built = true
+issues = [1016]
+
+[[check]]
+id = "Q1016.01"
+text = "With the keyboard alone, in the three interface styles, at 1260 x 780 and at 640 x 600, with nothing selected, with a clip and with a caption selected: Tab goes from the top bar to the bin, the player, the timeline's edge, tools and tracks and the inspector, and round again, and Shift+Tab goes back the same way. Each group of buttons is one stop, the arrows go through it, the ring is always whole and in sight, and an icon says its name beside it."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1016.02"
+text = "With the ring on a button, Space and Enter press it once and do not play; Esc gives the keyboard back to the tracks, where Space plays and ← → step a frame. After a click on any button, Space plays. In a text field every key types."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1016.03"
+text = "A whole edit without the mouse: Ctrl+→ to a clip, S to split, ↑ and ↓ to another track and back, a pace, a motion and a transition chosen in the inspector, Delete, Ctrl+Z, and **Review & render**. The ring is never lost when what it was on goes away."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1016.04"
+text = "With cut suggestions showing: N goes to the next, A accepts and R rejects, and Tab leaves for the next stop. On the timeline's top edge ↑ and ↓ change its height and Enter brings the usual one back. On the footage map ← and → go a second back or forward, and I and O mark a stretch."
+place = "Editor"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1016.05"
+text = "With the keyboard alone, in the three interface styles: a video of the **Videos** list and of the Overview opens with Enter, a project of the switcher opens, a color is chosen for a new project, a highlight found opens and closes, and a section of **On this page** in the guide comes into view."
+place = "Videos, Overview, project switcher, Highlights, Guide"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]

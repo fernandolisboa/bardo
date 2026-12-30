@@ -22,6 +22,8 @@ mod bridge_notes;
 mod excerpts;
 mod footage_map;
 mod framing;
+#[cfg(test)]
+mod keyboard_tests;
 mod pacing;
 mod retention;
 mod suggestions;
@@ -59,7 +61,7 @@ use gpui_kit::{
 use crate::appearance::{self, EditorColor};
 use crate::guide;
 use crate::icons::Lucide;
-use crate::kit::{self, Scrolls as _};
+use crate::kit::{self, Press, Scrolls as _, Ways, grouped, press, press_on};
 use crate::miniatures::MiniatureLoader;
 use crate::narrated::place_name;
 use crate::projects::design_line;
@@ -137,11 +139,6 @@ enum BinTab {
     Media,
 }
 
-/// The editor's key bindings.
-pub fn init(cx: &mut App) {
-    suggestions::init(cx);
-}
-
 /// What the editor asks of the window around it.
 pub enum EditorEvent {
     /// Back to the projects screen.
@@ -168,6 +165,8 @@ pub struct EditorScreen {
     /// The whole picture under the playhead, for the shot in hand (#710).
     whole: Option<Arc<RenderImage>>,
     focus: FocusHandle,
+    /// The timeline's tracks, a Tab stop whose keys are the editor's.
+    tracks_focus: FocusHandle,
     timeline: timeline::TimelineState,
     revision: u64,
     /// The selected caption, as the user types it: what is said and its
@@ -192,6 +191,8 @@ pub struct EditorScreen {
     retention: retention::RetentionState,
     /// The inspector's body, so a tour can scroll a control into view.
     inspector_scroll: ScrollHandle,
+    /// The item the inspector was last drawn for.
+    inspected: Option<ItemRef>,
     pacing_list: pacing::PacingList,
     excerpts_form: excerpts::ExcerptsForm,
     /// The scene picked to cover a performed clip with, by the clip's
@@ -284,6 +285,7 @@ impl EditorScreen {
             frame: None,
             whole: None,
             focus,
+            tracks_focus: cx.focus_handle(),
             timeline: timeline::TimelineState::default(),
             revision,
             caption_fields,
@@ -298,6 +300,7 @@ impl EditorScreen {
             cuts: suggestions::CutsState::default(),
             retention: retention::RetentionState::default(),
             inspector_scroll: ScrollHandle::new(),
+            inspected: None,
             pacing_list: pacing::PacingList::default(),
             excerpts_form,
             cover_scene: None,
@@ -708,6 +711,8 @@ impl EditorScreen {
     }
 
     fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        // The ring is on a button or in a field, not on the tracks.
+        let on_control = kit::on_a_control(window, cx) && !self.tracks_focus.is_focused(window);
         // Out of the map's search; again, it is the map's.
         if event.keystroke.key == "escape" && self.types_in_map(window, cx) {
             window.focus(&self.focus, cx);
@@ -731,6 +736,8 @@ impl EditorScreen {
                 "z" if modifiers.shift => self.edit(EditAction::Redo, cx),
                 "z" => self.edit(EditAction::Undo, cx),
                 "y" => self.edit(EditAction::Redo, cx),
+                "left" => self.select_beside(false, cx),
+                "right" => self.select_beside(true, cx),
                 _ => {}
             }
             return;
@@ -741,6 +748,10 @@ impl EditorScreen {
                 "right" => self.nudge_selection(1, cx),
                 _ => {}
             }
+            return;
+        }
+        // A button's own keys: one of the library's lets them through.
+        if on_control && matches!(key, "space" | "enter") {
             return;
         }
         if self.map_key(key, cx) || self.cut_key(key, cx) {
@@ -754,7 +765,16 @@ impl EditorScreen {
             "delete" | "backspace" => self.edit(EditAction::DeleteSelection, cx),
             "[" => self.trim_to_playhead(Edge::Start, cx),
             "]" => self.trim_to_playhead(Edge::End, cx),
+            // Out of the buttons first.
+            "escape" if on_control => window.focus(&self.tracks_focus, cx),
+            "escape" if self.leave_cut(cx) => {}
             "escape" => self.select(None, cx),
+            "up" | "down" if !on_control => {
+                self.cover_scene = None;
+                self.with_editor(cx, |editor| {
+                    editor.select_across(key == "down");
+                });
+            }
             "left" => self.with_editor(cx, |editor| editor.step(-1)),
             "right" => self.with_editor(cx, |editor| editor.step(1)),
             "home" => self.seek(Duration::ZERO, cx),
@@ -766,6 +786,15 @@ impl EditorScreen {
                 self.seek(end, cx);
             }
             _ => {}
+        }
+    }
+
+    /// Ctrl+← and Ctrl+→: the item beside the selected one, in sight.
+    fn select_beside(&mut self, forward: bool, cx: &mut Context<Self>) {
+        self.cover_scene = None;
+        let to = (self.editor.as_mut()).and_then(|editor| editor.select_beside(forward));
+        if let Some(at) = to {
+            self.seek_into_view(at, cx);
         }
     }
 
@@ -1025,14 +1054,16 @@ fn reuse_line(bardo: &Bardo, reuse: &bardo_app::ReuseNotice, cx: &App) -> gpui_k
         ))
 }
 
-/// A flat toolbar button in the editor's look: 32 px targets.
+/// A flat toolbar button in the editor's look, 28 px high. The keyboard
+/// reaches it ([`crate::kit::press`]): several together go in
+/// [`grouped`], and one with only an icon is [`Press::named`].
 pub(crate) fn tool_button(
     id: impl Into<gpui_kit::ElementId>,
     enabled: bool,
     active: bool,
-) -> gpui_kit::Stateful<gpui_kit::Div> {
-    let base = div()
-        .id(id)
+) -> Press {
+    let base = press(id)
+        .ringed(color(TEXT), px(4.))
         .h(px(28.))
         .min_w(px(28.))
         .px_2()
@@ -1187,6 +1218,7 @@ impl EditorScreen {
         let can_undo = self.editor.as_ref().is_some_and(Editor::can_undo);
         let can_redo = self.editor.as_ref().is_some_and(Editor::can_redo);
         let undo = tool_button("editor-undo", can_undo, false)
+            .named(tr(bardo, Text::EditorUndo))
             .child(icon(IconName::Undo, if can_undo { TEXT_2 } else { TEXT_3 }))
             .when(can_undo, |button| {
                 button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
@@ -1194,6 +1226,7 @@ impl EditorScreen {
                 }))
             });
         let redo = tool_button("editor-redo", can_redo, false)
+            .named(tr(bardo, Text::EditorRedo))
             .child(icon(IconName::Redo, if can_redo { TEXT_2 } else { TEXT_3 }))
             .when(can_redo, |button| {
                 button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
@@ -1207,9 +1240,9 @@ impl EditorScreen {
                 .is_some_and(|timeline| !timeline.is_empty())
         });
         let render = has_cut.then(|| {
-            div()
-                .id("editor-render")
-                .relative()
+            press("editor-render")
+                .ringed(color(TEXT), px(4.))
+                .clear_ring()
                 .h(px(28.))
                 .px_3()
                 .flex()
@@ -1255,7 +1288,7 @@ impl EditorScreen {
                 .tooltip(crate::kit::tip("Shift+F1"))
                 .on_click(move |_, window, cx| guide::start_tour(started, window, cx))
         });
-        h_flex()
+        let bar = h_flex()
             .h(px(44.))
             .flex_none()
             .px_3()
@@ -1279,8 +1312,8 @@ impl EditorScreen {
                     .child(redo)
                     .tour_anchor(TourAnchor::Control(Control::EditorUndo), Side::Below, None),
             )
-            .children(render)
-            .into_any_element()
+            .children(render);
+        grouped(Ways::Row, bar)
     }
 
     /// What the narration's track is called: a highlight's is the voice of
@@ -1313,6 +1346,7 @@ impl EditorScreen {
         };
         let tab = |id: &'static str, text: Text, which: BinTab| {
             tool_button(id, true, open == which)
+                .chosen(open == which)
                 .child(tr(bardo, text))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.bin_tab = which;
@@ -1344,6 +1378,7 @@ impl EditorScreen {
                 )
             })
             .child(tab("bin-media", Text::EditorBinMedia, BinTab::Media).flex_none());
+        let tabs = grouped(Ways::Both, tabs);
         if let (BinTab::Touches, Some(view)) = (open, view) {
             return self.render_touches(tabs, view, cx);
         }
@@ -1375,8 +1410,9 @@ impl EditorScreen {
                         Some(design) => design_line(bardo, design),
                         None => SharedString::from(scene.prompt.clone()),
                     };
-                    h_flex()
-                        .id(("bin-scene", index))
+                    press_on(h_flex(), ("bin-scene", index))
+                        .ringed(color(TEXT), px(4.))
+                        .chosen(selected)
                         .gap_2()
                         .p_2()
                         .rounded(px(4.))
@@ -1441,8 +1477,7 @@ impl EditorScreen {
                     .min_h_0()
                     .scrolls_y()
                     .p_2()
-                    .gap_1()
-                    .children(rows),
+                    .child(grouped(Ways::Column, v_flex().gap_1().children(rows))),
             )
             .into_any_element()
     }
@@ -1451,7 +1486,7 @@ impl EditorScreen {
     /// and put it on a track at the playhead.
     fn render_media_bin(
         &self,
-        tabs: gpui_kit::Div,
+        tabs: AnyElement,
         view: Option<&EditorView>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -1712,7 +1747,7 @@ impl EditorScreen {
                     .children(performed_switch)
                     .children(recording)
                     .children(empty)
-                    .children(rows)
+                    .child(grouped(Ways::Both, v_flex().gap_1().children(rows)))
                     .when(!media.is_empty(), |list| {
                         list.child(
                             div()
@@ -1792,14 +1827,21 @@ impl EditorScreen {
                     .into_iter()
                     .enumerate()
                     .map(|(position, option)| {
-                        tool_button(("aspect", position), has_cut, option == aspect)
+                        let name = tr(bardo, Text::AspectRatioName(option));
+                        let button = tool_button(("aspect", position), has_cut, option == aspect)
                             .h(px(24.))
-                            .child(tr(bardo, Text::AspectRatioName(option)))
-                            .when(has_cut && option != aspect, |button| {
-                                button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.edit(EditAction::SetAspect(option), cx);
-                                }))
-                            })
+                            .chosen(option == aspect);
+                        // Whole, they would take two lines from a narrow
+                        // picture.
+                        let button = match compact(cx) {
+                            true => button.named(name).child(option.code()),
+                            false => button.child(name),
+                        };
+                        button.when(has_cut && option != aspect, |button| {
+                            button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.edit(EditAction::SetAspect(option), cx);
+                            }))
+                        })
                     }),
             )
             .tour_anchor(
@@ -1824,6 +1866,7 @@ impl EditorScreen {
             )
             .into();
         let finish_button = tool_button("finish", has_cut, false)
+            .aria_label(finish_tip.clone())
             .h(px(24.))
             .border_1()
             .border_color(color(OUTLINE))
@@ -1864,7 +1907,7 @@ impl EditorScreen {
             .items_center()
             .border_b_1()
             .border_color(color(HAIRLINE))
-            .child(aspects)
+            .child(grouped(Ways::Row, aspects))
             .child(finish_button)
             .child(div().flex_1())
             .child(
@@ -1931,6 +1974,56 @@ impl EditorScreen {
         let can_play = editor.is_some_and(Editor::can_play);
         let playhead = editor.map_or(Duration::ZERO, Editor::playhead);
         let duration = editor.map_or(Duration::ZERO, |editor| editor.view().duration());
+        let buttons = h_flex()
+            .gap_1()
+            .child(
+                tool_button("previous-frame", can_play, false)
+                    .named(tr(bardo, Text::EditorPreviousFrame))
+                    .named_at(Side::Above)
+                    .child(icon(IconName::ChevronLeft, TEXT_2))
+                    .when(can_play, |button| {
+                        button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.with_editor(cx, |editor| editor.step(-1));
+                        }))
+                    }),
+            )
+            .child(
+                tool_button("play", can_play, false)
+                    .named(tr(
+                        bardo,
+                        if playing {
+                            Text::EditorPause
+                        } else {
+                            Text::EditorPlay
+                        },
+                    ))
+                    .named_at(Side::Above)
+                    .w(px(36.))
+                    .child(icon(
+                        if playing {
+                            IconName::Pause
+                        } else {
+                            IconName::Play
+                        },
+                        if can_play { TEXT } else { TEXT_3 },
+                    ))
+                    .when(can_play, |button| {
+                        button.on_click(
+                            cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_play(cx)),
+                        )
+                    }),
+            )
+            .child(
+                tool_button("next-frame", can_play, false)
+                    .named(tr(bardo, Text::EditorNextFrame))
+                    .named_at(Side::Above)
+                    .child(icon(IconName::ChevronRight, TEXT_2))
+                    .when(can_play, |button| {
+                        button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            this.with_editor(cx, |editor| editor.step(1));
+                        }))
+                    }),
+            );
         let transport = h_flex()
             .min_h(px(44.))
             .flex_wrap()
@@ -1941,33 +2034,7 @@ impl EditorScreen {
             .justify_center()
             .border_t_1()
             .border_color(color(HAIRLINE))
-            .child(
-                tool_button("previous-frame", can_play, false)
-                    .child(icon(IconName::ChevronLeft, TEXT_2))
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.with_editor(cx, |editor| editor.step(-1));
-                    })),
-            )
-            .child(
-                tool_button("play", can_play, false)
-                    .w(px(36.))
-                    .child(icon(
-                        if playing {
-                            IconName::Pause
-                        } else {
-                            IconName::Play
-                        },
-                        if can_play { TEXT } else { TEXT_3 },
-                    ))
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_play(cx))),
-            )
-            .child(
-                tool_button("next-frame", can_play, false)
-                    .child(icon(IconName::ChevronRight, TEXT_2))
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.with_editor(cx, |editor| editor.step(1));
-                    })),
-            )
+            .child(kit::grouped(kit::Ways::Row, buttons))
             // On the narrowest preview the length goes under the playhead.
             .child(
                 h_flex()
@@ -2504,20 +2571,25 @@ impl EditorScreen {
             None => Text::EditorCaptionText,
         };
         let shows = captions.translation().map(|has| {
-            v_flex().gap_1p5().child(section(Text::CaptionsShow)).child(
-                h_flex().flex_wrap().gap_1().children(
-                    TranslationShown::ALL
-                        .into_iter()
-                        .enumerate()
-                        .map(|(ix, shown)| {
-                            tool_button(("caption-translation", ix), true, has.shown == shown)
-                                .child(tr(bardo, Text::CaptionsShown(shown)))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.show_translation(shown, cx)
-                                }))
-                        }),
-                ),
-            )
+            v_flex()
+                .gap_1p5()
+                .child(section(Text::CaptionsShow))
+                .child(grouped(
+                    Ways::Both,
+                    h_flex().flex_wrap().gap_1().children(
+                        TranslationShown::ALL
+                            .into_iter()
+                            .enumerate()
+                            .map(|(ix, shown)| {
+                                tool_button(("caption-translation", ix), true, has.shown == shown)
+                                    .chosen(has.shown == shown)
+                                    .child(tr(bardo, Text::CaptionsShown(shown)))
+                                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                        this.show_translation(shown, cx)
+                                    }))
+                            }),
+                    ),
+                ))
         });
         let remove = tool_button("inspector-remove", true, false)
             .border_1()
@@ -2594,8 +2666,10 @@ impl EditorScreen {
                     text.bg(Hsla::from(rgb(band)).opacity(opacity))
                 })
                 .child(sample);
-            v_flex()
-                .id(("caption-style", style as usize))
+            // White, on a ground that is dark in every theme.
+            press_on(v_flex(), ("caption-style", style as usize))
+                .ringed(gpui_kit::white(), px(4.))
+                .chosen(picked)
                 .flex_1()
                 .h(px(48.))
                 .items_center()
@@ -2621,8 +2695,9 @@ impl EditorScreen {
             .children(CaptionHighlight::ALL.map(|choice| {
                 let picked = highlight == choice;
                 let name = tr(bardo, Text::CaptionHighlightName(choice));
-                let chip = div()
-                    .id(("caption-highlight", choice as usize))
+                let chip = press(("caption-highlight", choice as usize))
+                    .ringed(color(TEXT), px(4.))
+                    .chosen(picked)
                     .h(px(28.))
                     .flex()
                     .items_center()
@@ -2644,10 +2719,14 @@ impl EditorScreen {
                         .text_color(color(TEXT_2))
                         .child(name.clone()),
                 };
-                chip.tooltip(crate::kit::tip(name.clone()))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.edit(EditAction::SetCaptionHighlight(choice), cx);
-                    }))
+                // *Off* is a word already: only the colours are named.
+                match highlight_colour(choice) {
+                    Some(_) => chip.named(name),
+                    None => chip,
+                }
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.edit(EditAction::SetCaptionHighlight(choice), cx);
+                }))
             }));
         Some(
             v_flex()
@@ -2656,14 +2735,14 @@ impl EditorScreen {
                     v_flex()
                         .gap_1p5()
                         .child(section(Text::EditorCaptionStyle))
-                        .child(swatches)
+                        .child(grouped(Ways::Row, swatches))
                         .child(hint(Text::EditorCaptionStyleHint)),
                 )
                 .child(
                     v_flex()
                         .gap_1p5()
                         .child(section(Text::EditorCaptionHighlight))
-                        .child(highlights)
+                        .child(grouped(Ways::Both, highlights))
                         .child(hint(Text::EditorCaptionHighlightHint)),
                 )
                 .child(self.switch_row(
@@ -2712,8 +2791,10 @@ impl EditorScreen {
         cx: &Context<Self>,
     ) -> AnyElement {
         let mono = cx.theme().mono_font_family.clone();
-        let button = |suffix: usize, glyph: IconName, click: Option<Click>| {
+        let bardo = self.bardo.read(cx);
+        let button = |suffix: usize, glyph: IconName, says: Text, click: Option<Click>| {
             tool_button((id, suffix), click.is_some(), false)
+                .aria_label(bardo.text_with(says, &[("name", &name)]))
                 .h(px(24.))
                 .min_w(px(24.))
                 .px_1()
@@ -2730,21 +2811,22 @@ impl EditorScreen {
             .justify_between()
             .gap_2()
             // A long name takes a second line before the buttons go.
-            .child(label(name, TEXT_3).min_w_0().whitespace_normal())
-            .child(
+            .child(label(name.clone(), TEXT_3).min_w_0().whitespace_normal())
+            .child(grouped(
+                Ways::Row,
                 h_flex()
                     .flex_none()
                     .gap_1()
                     .items_center()
-                    .child(button(0, IconName::Minus, less))
+                    .child(button(0, IconName::Minus, Text::EditorStepLess, less))
                     .child(
                         label(value, TEXT)
                             .font_family(mono)
                             .min_w(px(64.))
                             .text_center(),
                     )
-                    .child(button(1, IconName::Plus, more)),
-            )
+                    .child(button(1, IconName::Plus, Text::EditorStepMore, more)),
+            ))
             .into_any_element()
     }
 
@@ -2757,6 +2839,7 @@ impl EditorScreen {
         let chip = |n: usize, finish: Finish| {
             let active = finish == set;
             tool_button(("finish-pick", n), true, active)
+                .chosen(active)
                 .h(px(24.))
                 .border_1()
                 .border_color(color(OUTLINE))
@@ -2771,12 +2854,13 @@ impl EditorScreen {
             v_flex()
                 .gap_1p5()
                 .child(label(tr(bardo, Text::EditorFinishTitle), TEXT_3))
-                .child(
+                .child(grouped(
+                    Ways::Both,
                     h_flex()
                         .flex_wrap()
                         .gap_1()
                         .children(Finish::ALL.into_iter().enumerate().map(|(n, f)| chip(n, f))),
-                )
+                ))
                 .child(
                     div()
                         .text_size(px(11.))
@@ -2854,6 +2938,7 @@ impl EditorScreen {
         let chip = |id: usize, name: SharedString, choice: Option<Transition>| {
             let active = choice.map(|t| t.kind) == set.map(|t| t.kind);
             tool_button(("transition", id), true, active)
+                .chosen(active)
                 .h(px(24.))
                 .border_1()
                 .border_color(color(OUTLINE))
@@ -2913,7 +2998,7 @@ impl EditorScreen {
             }));
         Some(
             section
-                .child(chips)
+                .child(grouped(Ways::Both, chips))
                 .child(self.stepper(
                     "transition-length",
                     tr(bardo, Text::EditorTransitionLength),
@@ -3101,6 +3186,7 @@ impl EditorScreen {
         );
         let chip = |id: usize, name: SharedString, choice: Option<Motion>, active: bool| {
             tool_button(("motion", id), true, active)
+                .chosen(active)
                 .h(px(24.))
                 .border_1()
                 .border_color(color(OUTLINE))
@@ -3148,6 +3234,7 @@ impl EditorScreen {
                             .filter(|_| !active)
                             .map(|motion| target(Some(motion.with_strength(choice))));
                         tool_button(("motion-strength", n), target.is_some() || active, active)
+                            .chosen(active)
                             .h(px(24.))
                             .flex_1()
                             .border_1()
@@ -3211,15 +3298,18 @@ impl EditorScreen {
             });
         Some(
             section
-                .child(kinds)
+                .child(grouped(Ways::Both, kinds))
                 .child(label(tr(bardo, Text::EditorMotionStrength), TEXT_3))
-                .child(strengths)
+                .child(grouped(Ways::Row, strengths))
                 .child(hint(tr(bardo, Text::EditorMotionHint)))
                 .children(with_depth)
                 .when(composed, |section| {
                     section.child(hint(tr(bardo, Text::EditorMotionComposed)))
                 })
-                .child(h_flex().flex_wrap().gap_1().child(everywhere).child(vary))
+                .child(grouped(
+                    Ways::Both,
+                    h_flex().flex_wrap().gap_1().child(everywhere).child(vary),
+                ))
                 .when(depth && editor.view().leaves_depth_out(index), |section| {
                     section.child(hint(tr(bardo, Text::EditorMotionDepthLeavesOut)))
                 })
@@ -3302,8 +3392,10 @@ impl EditorScreen {
         click: Click,
         cx: &Context<Self>,
     ) -> AnyElement {
-        h_flex()
-            .id(id)
+        press_on(h_flex(), id)
+            .ringed(color(TEXT), px(4.))
+            .clear_ring()
+            .switched(on)
             .justify_between()
             .gap_2()
             .cursor_pointer()
@@ -3805,11 +3897,19 @@ impl Render for EditorScreen {
         {
             self.crop_drag = None;
         }
+        // Another item's controls are read from their top.
+        let selected = self.editor.as_ref().and_then(Editor::selection);
+        if std::mem::replace(&mut self.inspected, selected) != selected && selected.is_some() {
+            self.inspector_scroll.set_offset(Default::default());
+        }
+        // Its keys work only while it has the keyboard.
+        kit::falls_back_to(&self.focus);
         let view = self.editor.as_ref().map(|editor| editor.view().clone());
         let top_bar = self.render_top_bar(view.as_ref(), cx);
         let root =
             v_flex()
                 .id("editor")
+                .relative()
                 .track_focus(&self.focus)
                 .size_full()
                 .bg(color(APP))
@@ -3817,14 +3917,11 @@ impl Render for EditorScreen {
                 .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                     this.on_key(event, window, cx)
                 }))
-                .when(self.cuts.on && self.map.is_none(), |root| {
-                    root.key_context(suggestions::CONTEXT)
-                })
-                .on_action(cx.listener(|this, _: &suggestions::NextCut, _, cx| this.next_cut(cx)))
                 .on_mouse_down(
                     gpui_kit::MouseButton::Left,
                     cx.listener(|this, _, window, cx| window.focus(&this.focus, cx)),
                 )
+                .child(kit::presses_in(&self.focus))
                 .child(top_bar);
         let root = Self::follow_timeline_edge(root, cx);
         let Some(view) = view else {

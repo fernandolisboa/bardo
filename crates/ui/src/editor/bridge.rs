@@ -22,7 +22,7 @@ use super::tokens::*;
 use super::{EditorScreen, color, icon, label, tool_button};
 use crate::findings::{checked_said, dismissed_said, folded, folded_said, notes_said};
 use crate::icons::Lucide;
-use crate::kit;
+use crate::kit::{self, Ways, grouped};
 use crate::shell::tr;
 use crate::spend::budget_question;
 
@@ -481,6 +481,7 @@ impl EditorScreen {
             .children(options.models.iter().enumerate().map(|(n, model)| {
                 let active = n == self.bridge.model;
                 tool_button(("bridge-model", n), true, active)
+                    .chosen(active)
                     .h(px(24.))
                     .border_1()
                     .border_color(color(OUTLINE))
@@ -544,9 +545,11 @@ impl EditorScreen {
                     .text_color(color(ACCENT)),
             )
             .child(make_label)
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.make_bridge(BudgetConsent::Ask, cx);
-            }));
+            .when(picked.is_some(), |button| {
+                button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.make_bridge(BudgetConsent::Ask, cx);
+                }))
+            });
         let ask = self.bridge.ask.as_ref().map(|(_, estimate)| {
             super::on_app_ground(
                 budget_question(
@@ -568,7 +571,7 @@ impl EditorScreen {
         v_flex()
             .gap_1p5()
             .child(label(tr(bardo, Text::EditorBridgeModel), TEXT_3))
-            .child(models)
+            .child(grouped(Ways::Both, models))
             .child(self.step_row(
                 "bridge-length",
                 tr(bardo, Text::EditorBridgeLength),

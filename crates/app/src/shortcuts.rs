@@ -89,9 +89,13 @@ pub const SHORTCUTS: &[ShortcutGroup] = &[
             shortcut(&["[", "]"], "trim"),
             shortcut(&["Delete"], "delete"),
             shortcut(&["Alt+←", "Alt+→"], "nudge"),
+            shortcut(&["Ctrl+←", "Ctrl+→"], "select_beside"),
+            shortcut(&["↑", "↓"], "select_across"),
             shortcut(&["Esc"], "deselect"),
             shortcut(&["Ctrl+Z"], "undo"),
             shortcut(&["Ctrl+Y", "Ctrl+Shift+Z"], "redo"),
+            shortcut(&["Tab", "Shift+Tab"], "editor_controls"),
+            shortcut(&["Enter", "Space"], "editor_press"),
             shortcut(&["F1"], "editor_guide"),
             shortcut(&["Shift+F1"], "editor_tour"),
         ],
@@ -100,6 +104,7 @@ pub const SHORTCUTS: &[ShortcutGroup] = &[
         name: Text::ShortcutGroup("footage"),
         shortcuts: &[
             shortcut(&["Space"], "footage_play"),
+            shortcut(&["←", "→"], "footage_seek"),
             shortcut(&["I"], "footage_start"),
             shortcut(&["O"], "footage_end"),
             shortcut(&["Esc"], "footage_close"),
@@ -108,7 +113,7 @@ pub const SHORTCUTS: &[ShortcutGroup] = &[
     ShortcutGroup {
         name: Text::ShortcutGroup("suggestions"),
         shortcuts: &[
-            shortcut(&["Tab"], "next_cut"),
+            shortcut(&["N"], "next_cut"),
             shortcut(&["A"], "accept_cut"),
             shortcut(&["R"], "reject_cut"),
         ],

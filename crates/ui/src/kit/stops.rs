@@ -22,6 +22,7 @@ use gpui_kit::{
     WeakFocusHandle, Window, actions, point,
 };
 
+use super::press::{Step, Ways};
 use super::reach::Around;
 use super::{fixed, scaled_px};
 
@@ -100,6 +101,32 @@ pub(super) enum Holds {
     Last,
 }
 
+/// Items drawn together that are one stop ([`super::grouped`]).
+struct Walk {
+    ways: Ways,
+    items: Vec<Item>,
+    /// The other controls laid out among them, each a stop of its own: a
+    /// row's button only while the keyboard is on that row.
+    others: Vec<WeakFocusHandle>,
+}
+
+/// One of them.
+#[derive(Clone)]
+struct Item {
+    focus: WeakFocusHandle,
+    /// Whether it can be pressed, or is what is chosen.
+    stops: bool,
+    chosen: bool,
+}
+
+/// What Tab does with a control it comes to ([`Drawn::at_group`]).
+enum At {
+    /// Stops there, if it is in sight.
+    Free,
+    Pass,
+    Land(FocusHandle),
+}
+
 /// What is laid out in a frame, in order.
 #[derive(Default)]
 struct Drawn {
@@ -107,6 +134,11 @@ struct Drawn {
     overs: Vec<Over>,
     /// What the keyboard goes through as one ([`super::group`]).
     groups: Vec<Vec<FocusHandle>>,
+    walks: Vec<Walk>,
+    /// Those around what is laid out now, by index.
+    within: Vec<usize>,
+    /// What has the keyboard once what had it is gone, before the root.
+    refuge: Option<FocusHandle>,
     /// The *Save* of the form on screen.
     save: Option<WeakFocusHandle>,
     /// The scrolls around what is laid out now, the outermost first.
@@ -134,6 +166,9 @@ struct Stops {
     before_link: Option<WeakFocusHandle>,
     /// The window's root.
     home: Option<WeakFocusHandle>,
+    /// The items around what had the focus, and which of them it was: where
+    /// the keyboard goes when that one is gone.
+    among: Option<(Vec<Item>, usize)>,
     /// The control that took the keyboard with it as it was turned off (a
     /// *Save* with nothing left to save), while the root has it: the next
     /// Tab goes on from there.
@@ -265,6 +300,92 @@ impl Drawn {
             .map(|(_, it)| it.clone())
     }
 
+    fn walk_of(&self, item: &FocusHandle) -> Option<usize> {
+        (self.walks.iter()).position(|walk| walk.items.iter().any(|it| it.focus == *item))
+    }
+
+    /// The group `focus` is laid out in, as one of its items or among them.
+    fn walk_around(&self, focus: &FocusHandle) -> Option<usize> {
+        self.walk_of(focus).or_else(|| {
+            (self.walks.iter()).position(|walk| walk.others.iter().any(|it| it == focus))
+        })
+    }
+
+    /// The item of `walk` that is `focus` or that `focus` is in.
+    fn row_of(&self, walk: usize, focus: &FocusHandle, window: &Window) -> Option<FocusHandle> {
+        let mut rows = self.walks[walk].items.iter().filter(|item| item.stops);
+        rows.find_map(|item| (item.focus.upgrade()).filter(|row| row.contains(focus, window)))
+    }
+
+    /// Whether `row` of `walk` has controls of its own.
+    fn holds_more(&self, walk: usize, row: &FocusHandle, window: &Window) -> bool {
+        let walk = &self.walks[walk];
+        let mut others = walk.others.iter().filter_map(WeakFocusHandle::upgrade);
+        others.any(|it| self.walk_of(&it).is_none() && row.contains(&it, window))
+    }
+
+    /// What Tab does at `now`, inside a group, on its way from `start`. A
+    /// group is entered at one place and left from any, by way of what the
+    /// row the keyboard is on holds.
+    fn at_group(
+        &self,
+        now: &FocusHandle,
+        start: Option<&FocusHandle>,
+        back: bool,
+        window: &Window,
+    ) -> At {
+        let Some(walk) = self.walk_around(now) else {
+            return At::Free;
+        };
+        let item = self.walk_of(now).is_some();
+        let row = self.row_of(walk, now, window);
+        if !item && row.is_none() {
+            return At::Free;
+        }
+        let from = start.filter(|start| self.walk_around(start) == Some(walk));
+        if let Some(from) = from {
+            let own = self.row_of(walk, from, window);
+            if !item {
+                return match own.is_some() && own == row {
+                    true => At::Free,
+                    false => At::Pass,
+                };
+            }
+            // Back from what a row holds to the row, and from a control
+            // beside the items to where they are entered.
+            return match own {
+                _ if !back || self.walk_of(from).is_some() => At::Pass,
+                Some(own) if own == *now => At::Free,
+                Some(_) => At::Pass,
+                None => self.landing(walk).map_or(At::Pass, At::Land),
+            };
+        }
+        match self.landing(walk) {
+            None => At::Pass,
+            // Back into a row by the last of what it holds.
+            Some(landing) if back && self.holds_more(walk, &landing, window) => {
+                match row == Some(landing) {
+                    true => At::Free,
+                    false => At::Pass,
+                }
+            }
+            Some(landing) => At::Land(landing),
+        }
+    }
+
+    /// Whether the keyboard may go to `item`, and as what.
+    fn may_take(&self, item: &Item) -> Option<FocusHandle> {
+        let focus = item.focus.upgrade().filter(|_| item.stops)?;
+        (self.stop(&focus).is_some() && self.cover_of(&focus).is_none()).then_some(focus)
+    }
+
+    /// Where Tab enters a group: the chosen one, else the first.
+    fn landing(&self, walk: usize) -> Option<FocusHandle> {
+        let items = &self.walks[walk].items;
+        let chosen = items.iter().filter(|item| item.chosen);
+        chosen.chain(items).find_map(|item| self.may_take(item))
+    }
+
     /// What is laid out before and after `from`, the nearest first.
     fn around(&self, from: &WeakFocusHandle) -> [Vec<FocusHandle>; 2] {
         let Some(at) = self.stops.iter().rposition(|stop| stop.focus == *from) else {
@@ -332,6 +453,9 @@ pub(super) fn note(focus: &FocusHandle, bounds: Bounds<Pixels>, kind: Kind) {
             .rev()
             .fold(bounds, |bounds, view| scrolled_into(bounds, *view));
         let order = drawn.next();
+        if let Some(walk) = drawn.within.last() {
+            drawn.walks[*walk].others.push(focus.downgrade());
+        }
         drawn.stops.push(Stop {
             focus: focus.downgrade(),
             at,
@@ -339,6 +463,105 @@ pub(super) fn note(focus: &FocusHandle, bounds: Bounds<Pixels>, kind: Kind) {
             kind,
         });
     });
+}
+
+/// Lays out, with `inside`, items that are one stop for Tab.
+pub(super) fn in_group<R>(ways: Ways, inside: impl FnOnce() -> R) -> R {
+    STOPS.with_borrow_mut(|stops| {
+        let drawn = &mut stops.drawn;
+        drawn.within.push(drawn.walks.len());
+        drawn.walks.push(Walk {
+            ways,
+            items: Vec::new(),
+            others: Vec::new(),
+        });
+    });
+    let laid_out = inside();
+    STOPS.with_borrow_mut(|stops| stops.drawn.within.pop());
+    laid_out
+}
+
+/// Says that `focus` is an item of the group being laid out, if one is.
+pub(super) fn note_item(focus: &FocusHandle, stops: bool, chosen: bool) {
+    let item = Item {
+        focus: focus.downgrade(),
+        stops,
+        chosen,
+    };
+    STOPS.with_borrow_mut(|all| {
+        let drawn = &mut all.drawn;
+        if let Some(walk) = drawn.within.last() {
+            drawn.walks[*walk].items.push(item);
+        }
+    });
+}
+
+/// Moves the focus from `item` inside its group when `key` is one of the
+/// group's, and stops at the ends. Says whether it was.
+pub(super) fn step(item: &FocusHandle, key: &str, window: &mut Window, cx: &mut App) -> bool {
+    let to = STOPS.with_borrow(|stops| {
+        let drawn = &stops.drawn;
+        let walk = &drawn.walks[drawn.walk_of(item)?];
+        let step = walk.ways.step(key)?;
+        let at = walk.items.iter().position(|it| it.focus == *item)?;
+        let may = |item: &Item| drawn.may_take(item);
+        Some(match step {
+            Step::Next => walk.items[at + 1..].iter().find_map(may),
+            Step::Previous => walk.items[..at].iter().rev().find_map(may),
+            Step::First => walk.items.iter().find_map(may),
+            Step::Last => walk.items.iter().rev().find_map(may),
+        })
+    });
+    let Some(to) = to else {
+        return false;
+    };
+    super::reach::keyed();
+    if let Some(to) = to {
+        window.focus(&to, cx);
+    }
+    true
+}
+
+/// `focus` has the keyboard once what had it is gone, for a screen whose
+/// keys work only while it does. The screen says it as it renders.
+pub fn falls_back_to(focus: &FocusHandle) {
+    STOPS.with_borrow_mut(|stops| stops.drawn.refuge = Some(focus.clone()));
+}
+
+/// Whether the ring is on a control, whose keys are its own.
+pub fn on_a_control(window: &Window, cx: &App) -> bool {
+    super::ring_shows()
+        && window
+            .focused(cx)
+            .is_some_and(|focus| STOPS.with_borrow(|stops| stops.drawn.stop(&focus).is_some()))
+}
+
+/// Gives the keyboard to `home`, a screen whose keys work only while it has
+/// it, when the pointer presses at `at` and a control has the keyboard: what
+/// is pressed may keep the press to itself. What lies over the screen keeps
+/// what is its own, and a field what it types.
+pub(super) fn leave_for(
+    home: &FocusHandle,
+    at: gpui_kit::Point<Pixels>,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let Some(focused) = window.focused(cx) else {
+        return;
+    };
+    let leaves = STOPS.with_borrow(|stops| {
+        let drawn = &stops.drawn;
+        let button = (drawn.stop(&focused)).is_some_and(|stop| stop.kind != Kind::Other);
+        let mut overs = drawn.overs.iter().filter(|over| !over.card);
+        button
+            && !overs.any(|over| {
+                over.at.contains(&at)
+                    || (over.focus.upgrade()).is_some_and(|over| over.contains(&focused, window))
+            })
+    });
+    if leaves {
+        window.focus(home, cx);
+    }
 }
 
 pub(super) fn note_group(items: &[FocusHandle]) {
@@ -433,9 +656,17 @@ fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
             drawn,
             opened,
             before,
+            among,
             left,
             ..
         } = stops;
+        if let Some(focused) = &focused {
+            *among = drawn.walk_of(focused).and_then(|walk| {
+                let items = &drawn.walks[walk].items;
+                let at = items.iter().position(|item| item.focus == *focused)?;
+                Some((items.clone(), at))
+            });
+        }
         let open = |over: &WeakFocusHandle| drawn.overs.iter().any(|it| it.focus == *over);
 
         // What closed, the last opened first.
@@ -509,9 +740,20 @@ fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
                         Some(Holds::Last) => Wanted::LastOf(dialog),
                         _ => Wanted::In(dialog),
                     },
+                    // One of a list that went, as a row answered: the next.
                     (None, None) => {
-                        *left = from;
-                        Wanted::In(home.clone())
+                        let next = among.take().and_then(|(items, at)| {
+                            let before = items[..at].iter().rev();
+                            let mut near = items[at + 1..].iter().chain(before);
+                            near.find_map(|item| drawn.may_take(item))
+                        });
+                        match next.or_else(|| drawn.refuge.clone()) {
+                            Some(next) => Wanted::In(next),
+                            None => {
+                                *left = from;
+                                Wanted::In(home.clone())
+                            }
+                        }
                     }
                 })
             }
@@ -588,6 +830,22 @@ pub fn tab(back: bool, window: &mut Window, cx: &mut App) {
                 .as_ref()
                 .is_none_or(|dialog| dialog.contains(it, window))
         };
+        let at = (now.as_ref())
+            .filter(|now| inside(now))
+            .map_or(At::Free, |now| {
+                STOPS.with_borrow(|stops| (stops.drawn).at_group(now, start.as_ref(), back, window))
+            });
+        match at {
+            At::Free => {}
+            At::Pass => {
+                first = first.or(now);
+                continue;
+            }
+            At::Land(landing) => {
+                window.focus(&landing, cx);
+                return;
+            }
+        }
         let stays = now.as_ref().is_some_and(|now| {
             inside(now) && STOPS.with_borrow(|stops| stops.drawn.cover_of(now).is_none())
         });

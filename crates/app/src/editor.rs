@@ -1700,6 +1700,83 @@ impl Editor {
         self.lane = lane.filter(|_| self.view.timeline.is_some());
     }
 
+    /// Selects what comes after what is selected on its track, or before it,
+    /// with the playhead at its start. With nothing selected it starts from
+    /// the clip under the playhead. Says where the playhead went; `None` past
+    /// the last and the first.
+    pub fn select_beside(&mut self, forward: bool) -> Option<Duration> {
+        let track = self.track_in_hand();
+        let to = match self.selection {
+            Some(item) if forward => ItemRef {
+                index: item.index + 1,
+                ..item
+            },
+            Some(item) => ItemRef {
+                index: item.index.checked_sub(1)?,
+                ..item
+            },
+            None => self.nearest_on(track)?,
+        };
+        let (at, _) = self.view.span(to)?;
+        self.select(Some(to));
+        self.seek(at);
+        Some(at)
+    }
+
+    /// Selects what the track under the one in hand has at the playhead, or
+    /// nearest to it; the one over it unless `down`. Tracks with nothing are
+    /// passed over, and the playhead stays. `false` past the last track.
+    pub fn select_across(&mut self, down: bool) -> bool {
+        // From the top, as they are drawn.
+        const TRACKS: [Track; 5] = [
+            Track::Captions,
+            Track::Video,
+            Track::Narration,
+            Track::Music,
+            Track::Sfx,
+        ];
+        let none = self.selection.is_none() && self.lane.is_none();
+        let hand = self.track_in_hand();
+        let at = TRACKS.iter().position(|track| *track == hand);
+        let at = at.unwrap_or_default();
+        let next = match (none, down) {
+            (true, _) => self.nearest_on(hand),
+            (_, true) => (TRACKS[at + 1..].iter()).find_map(|track| self.nearest_on(*track)),
+            (_, false) => (TRACKS[..at].iter().rev()).find_map(|track| self.nearest_on(*track)),
+        };
+        let found = next.is_some();
+        if found {
+            self.select(next);
+        }
+        found
+    }
+
+    /// The track of what is selected, or of the lane picked; the video's
+    /// with neither.
+    fn track_in_hand(&self) -> Track {
+        (self.selection.map(|item| item.track))
+            .or(self.lane.map(Track::of_lane))
+            .unwrap_or(Track::Video)
+    }
+
+    /// What `track` has at the playhead, else what is nearest to it.
+    fn nearest_on(&self, track: Track) -> Option<ItemRef> {
+        let playhead = self.playhead;
+        (0..)
+            .map(|index| ItemRef { track, index })
+            .map_while(|item| Some((item, self.view.span(item)?)))
+            .min_by_key(|(_, (at, length))| {
+                let end = *at + *length;
+                match playhead < *at {
+                    true => *at - playhead,
+                    // It ends where the next one starts.
+                    false if playhead < end => Duration::ZERO,
+                    false => playhead - end + Duration::from_nanos(1),
+                }
+            })
+            .map(|(item, _)| item)
+    }
+
     /// The timeline as the preview plays it: proxies for pictures, black
     /// where there is no proxy, the narration as recorded.
     pub fn preview_plan(&self) -> Option<RenderPlan> {
@@ -6760,6 +6837,47 @@ mod tests {
         let reopened = app.open_editor(project.id).unwrap();
         assert_eq!(*reopened.view().timeline.as_ref().unwrap().mix(), mix);
         assert!(!reopened.cut_reset());
+    }
+
+    #[test]
+    fn the_keyboard_goes_from_clip_to_clip_and_from_track_to_track() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, _) = h.drawn_project(&app);
+        let mut editor = app.open_editor(project.id).unwrap();
+        let clips = spans(&editor);
+        assert!(clips.len() > 1);
+
+        // The first press takes the clip under the playhead.
+        editor.seek(clips[1].0);
+        assert_eq!(editor.select_beside(true), Some(clips[1].0));
+        assert_eq!(editor.selection(), Some(ItemRef::video(1)));
+        assert_eq!(editor.select_beside(false), Some(clips[0].0));
+        assert_eq!(editor.selection(), Some(ItemRef::video(0)));
+        assert_eq!(editor.playhead(), clips[0].0);
+        // Past the first nothing changes.
+        assert_eq!(editor.select_beside(false), None);
+        assert_eq!(editor.selection(), Some(ItemRef::video(0)));
+
+        // Down to the narration, up again to the clip at the playhead.
+        assert!(editor.select_across(true));
+        assert_eq!(editor.selection(), Some(ItemRef::narration(0)));
+        // The music and the effects have nothing.
+        assert!(!editor.select_across(true));
+        assert_eq!(editor.selection(), Some(ItemRef::narration(0)));
+        editor.seek(clips[1].0);
+        assert!(editor.select_across(false));
+        assert_eq!(editor.selection(), Some(ItemRef::video(1)));
+        assert_eq!(editor.playhead(), clips[1].0);
+
+        // With nothing selected, the clip under the playhead too.
+        editor.select(None);
+        assert!(editor.select_across(true));
+        assert_eq!(editor.selection(), Some(ItemRef::video(1)));
+        // From a lane picked for its mix, the track over it.
+        editor.select_lane(Some(AudioLane::Music));
+        assert!(editor.select_across(false));
+        assert_eq!(editor.selection(), Some(ItemRef::narration(0)));
     }
 
     #[test]

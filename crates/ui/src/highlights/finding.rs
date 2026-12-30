@@ -1852,15 +1852,17 @@ impl HighlightsScreen {
         };
         let row = if carded {
             let hover = crate::appearance::look(cx).tokens.hover;
-            kit::card(cx)
-                .id(("highlight", ix))
+            kit::press_on(kit::card(cx), ("highlight", ix))
                 .debug_selector(move || format!("highlight-card-{ix}"))
                 .flex_1()
                 .p_3()
                 .cursor_pointer()
                 .hover(move |card| card.bg(hover))
         } else {
-            kit::list_row(("highlight", ix), open, cx)
+            kit::press_over(
+                kit::list_row(("highlight", ix), open, cx),
+                ("highlight", ix),
+            )
         };
         let row = row
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| toggle(this, window, cx)))

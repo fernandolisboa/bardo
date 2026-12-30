@@ -1829,8 +1829,7 @@ impl GuideScreen {
         let bardo = self.bardo.read(cx);
         let links = page.sections.iter().map(|section| {
             let (page_id, id) = (page.id.clone(), section.id.clone());
-            div()
-                .id(ElementId::Name(format!("guide-toc-{id}").into()))
+            kit::press(ElementId::Name(format!("guide-toc-{id}").into()))
                 .px_2()
                 .py_1()
                 .rounded(t.radius)
@@ -1879,7 +1878,10 @@ impl GuideScreen {
                             .text_color(t.text2)
                             .child(tr(bardo, Text::GuideOnThisPage).to_uppercase()),
                     )
-                    .children(links),
+                    .child(kit::grouped(
+                        kit::Ways::Column,
+                        v_flex().gap(kit::scaled(2.)).children(links),
+                    )),
             )
             .when(show_me.is_some() || go_to.is_some(), |aside| {
                 aside.child(

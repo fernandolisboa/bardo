@@ -18,7 +18,7 @@ use gpui_kit::{
 
 use super::tokens::*;
 use super::{Click, EditorScreen, bin_width, color, icon, label, short_duration, tool_button};
-use crate::kit::{self, Scrolls as _};
+use crate::kit::{self, Scrolls as _, Ways, grouped, press_on};
 use crate::shell::tr;
 use crate::touches::WordField;
 
@@ -255,7 +255,7 @@ impl EditorScreen {
 
     pub(super) fn render_touches(
         &self,
-        tabs: Div,
+        tabs: AnyElement,
         view: &EditorView,
         cx: &Context<Self>,
     ) -> AnyElement {
@@ -299,14 +299,18 @@ impl EditorScreen {
         let line = v_flex()
             .gap_1()
             .child(label(tr(bardo, Text::TouchesOpening), TEXT_2).whitespace_normal())
-            .child(h_flex().flex_wrap().gap_1().children(
-                OpeningLine::ALL.into_iter().enumerate().map(|(ix, one)| {
-                    tool_button(("touches-opening", ix), true, choice.opening == one)
-                        .child(tr(bardo, Text::TouchesOpeningChoice(one)))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.choose(cx, |choice| choice.opening = one)
-                        }))
-                }),
+            .child(grouped(
+                Ways::Both,
+                h_flex().flex_wrap().gap_1().children(
+                    OpeningLine::ALL.into_iter().enumerate().map(|(ix, one)| {
+                        tool_button(("touches-opening", ix), true, choice.opening == one)
+                            .chosen(choice.opening == one)
+                            .child(tr(bardo, Text::TouchesOpeningChoice(one)))
+                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.choose(cx, |choice| choice.opening = one)
+                            }))
+                    }),
+                ),
             ))
             // Without a line there is nothing to switch on yet but the field.
             .when(narrated && off && blank, |block| {
@@ -524,8 +528,8 @@ impl EditorScreen {
                 .gap_1()
                 .items_start()
                 .child(
-                    h_flex()
-                        .id(("closer-line", ix))
+                    press_on(h_flex(), ("closer-line", ix))
+                        .ringed(color(TEXT), px(4.))
                         .flex_1()
                         .min_w_0()
                         .gap_2()
@@ -558,7 +562,7 @@ impl EditorScreen {
                         .h(px(24.))
                         .min_w(px(24.))
                         .px_1()
-                        .aria_label(tr(bardo, Text::TouchesCloserRemove))
+                        .named(tr(bardo, Text::TouchesCloserRemove))
                         .child(icon(IconName::Close, TEXT_2).size_3())
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             let closer = false;
@@ -567,7 +571,7 @@ impl EditorScreen {
                 )
         });
         block
-            .children(rows)
+            .child(grouped(Ways::Both, v_flex().gap_1().children(rows)))
             .when(none, |block| {
                 block.child(hint(tr(bardo, Text::TouchesCloserEmpty)))
             })

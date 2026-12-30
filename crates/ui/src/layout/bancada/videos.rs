@@ -158,12 +158,15 @@ pub(in crate::layout) fn video_table(
         .id(table.id)
         .overflow_hidden()
         .child(captions)
-        .children(
-            table
-                .tiles
-                .into_iter()
-                .map(|tile| video_row(tile, slot, stage_column, narrow, cx)),
-        )
+        .child(kit::grouped(
+            kit::Ways::Column,
+            v_flex().children(
+                table
+                    .tiles
+                    .into_iter()
+                    .map(|tile| video_row(tile, slot, stage_column, narrow, cx)),
+            ),
+        ))
         .into_any_element()
 }
 
@@ -256,8 +259,7 @@ fn video_row(
     let on_click = tile.on_click.clone();
     let facts = common::video_facts(&tile, || div().text_body().text_color(t.text2));
     let stands = stands(&tile, cx);
-    h_flex()
-        .id(tile.id)
+    kit::press_on(h_flex(), tile.id)
         .min_h(t.row_miniature)
         .px(t.panel)
         .py_1()

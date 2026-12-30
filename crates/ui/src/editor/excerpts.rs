@@ -30,7 +30,7 @@ use super::{
     TEXT, TEXT_2, TEXT_3, WARNING, color, icon, label, tool_button,
 };
 use crate::guide;
-use crate::kit;
+use crate::kit::{self, Press, Ways, grouped, press_on};
 use crate::shell::tr;
 use crate::tour::Anchored as _;
 
@@ -114,10 +114,7 @@ fn small(text: impl Into<SharedString>, ink: super::EditorColor) -> gpui_kit::Di
 }
 
 /// A bordered button of the editor.
-fn bordered(
-    id: impl Into<gpui_kit::ElementId>,
-    text: SharedString,
-) -> gpui_kit::Stateful<gpui_kit::Div> {
+pub(super) fn bordered(id: impl Into<gpui_kit::ElementId>, text: SharedString) -> Press {
     tool_button(id, true, false)
         .flex_none()
         .border_1()
@@ -615,8 +612,8 @@ impl EditorScreen {
                 TEXT_2,
             )
         });
-        h_flex()
-            .id(("excerpt", index))
+        press_on(h_flex(), ("excerpt", index))
+            .ringed(color(TEXT), px(4.))
             .w_full()
             .p_1p5()
             .gap_2()
@@ -980,6 +977,7 @@ impl EditorScreen {
             let tie = sentence.tie();
             let sentences = excerpts.sentences.clone();
             tool_button(("excerpt-sentence", place), true, on)
+                .switched(on)
                 .h_auto()
                 .w_full()
                 .py_1()
@@ -1077,6 +1075,7 @@ impl EditorScreen {
             .map(|(index, kind)| {
                 let on = excerpt.purpose.kind == Some(kind);
                 tool_button(("excerpt-purpose", index), true, on)
+                    .chosen(on)
                     .when(!on, |button| {
                         button.border_1().border_color(color(HAIRLINE))
                     })
@@ -1129,19 +1128,28 @@ impl EditorScreen {
                             (near > 0)
                                 .then(|| small(tr(bardo, Text::ExcerptSentencesNear), TEXT_3)),
                         )
-                        .children(near_lines)
-                        .children(
-                            (near > 0 && !rest.is_empty())
-                                .then(|| small(tr(bardo, Text::ExcerptSentencesRest), TEXT_3)),
-                        )
-                        .children(rest)
-                        .children(more),
+                        .child(grouped(
+                            Ways::Column,
+                            v_flex()
+                                .gap_1()
+                                .children(near_lines)
+                                .children(
+                                    (near > 0 && !rest.is_empty()).then(|| {
+                                        small(tr(bardo, Text::ExcerptSentencesRest), TEXT_3)
+                                    }),
+                                )
+                                .children(rest)
+                                .children(more),
+                        )),
                 )
                 .child(
                     v_flex()
                         .gap_1()
                         .child(label(tr(bardo, Text::ExcerptPurpose), TEXT_3))
-                        .child(h_flex().flex_wrap().gap_1().children(kinds))
+                        .child(grouped(
+                            Ways::Both,
+                            h_flex().flex_wrap().gap_1().children(kinds),
+                        ))
                         .child(small(words_label, TEXT_3))
                         .child(words)
                         .children(

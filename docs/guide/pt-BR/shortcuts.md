@@ -74,6 +74,8 @@ Uma lista ao lado do que ela abre (canais, contas, Mundo, narradores, produtos, 
 <a id="editor"></a>
 ## Editor
 
+Dá para chegar a todo botão do editor, e acioná-lo, pelo teclado. Botões que ficam juntos (a barra de cima, as ferramentas da linha do tempo, os cabeçalhos das faixas, uma fileira de opções no inspetor) são uma parada só do Tab, e as setas passam por eles; um ícone diz o nome dele junto do anel. Enquanto o anel está em um botão, o Space e as setas são dele; Esc os devolve às faixas, e um clique também.
+
 | Teclas | Faz |
 | --- | --- |
 | Space | Reproduz ou pausa |
@@ -84,7 +86,11 @@ Uma lista ao lado do que ela abre (canais, contas, Mundo, narradores, produtos, 
 | [ ] | Apara o início ou o fim do clipe selecionado até o cursor |
 | Delete | Apaga a seleção |
 | Alt+← Alt+→ | Move o clipe selecionado uma posição, ou o áudio um quadro |
-| Esc | Limpa a seleção |
+| Ctrl+← Ctrl+→ | Seleciona o item anterior ou o seguinte, na mesma faixa |
+| ↑ ↓ | Seleciona o item no cursor na faixa de cima ou de baixo |
+| Esc | Limpa a seleção; com o anel em um botão, devolve o teclado às faixas |
+| Tab, Shift+Tab | Chega aos botões e painéis do editor, um grupo por vez; as setas andam dentro do grupo |
+| Enter, Space | Aciona o botão com o anel |
 | Ctrl+Z | Desfaz |
 | Ctrl+Y ou Ctrl+Shift+Z | Refaz |
 | F1 | Abre o guia sobre o editor; Voltar ao editor volta a ele |
@@ -98,6 +104,7 @@ Uma lista ao lado do que ela abre (canais, contas, Mundo, narradores, produtos, 
 | Space | Reproduz ou pausa a gravação |
 | I | O trecho começa aqui |
 | O | O trecho termina aqui |
+| ← → | Um segundo para trás ou para a frente na gravação |
 | Esc | Limpa o que está marcado; sem nada marcado, fecha o mapa |
 
 <a id="suggestions"></a>
@@ -105,6 +112,6 @@ Uma lista ao lado do que ela abre (canais, contas, Mundo, narradores, produtos, 
 
 | Teclas | Faz |
 | --- | --- |
-| Tab | Próxima sugestão |
+| N | Próxima sugestão |
 | A | Aceita a sugestão |
 | R | Rejeita a sugestão |

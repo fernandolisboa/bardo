@@ -155,7 +155,6 @@ fn every_text_takes_a_role(style: UiStyle) {
     cx.update(|cx| {
         gpui_kit::init(cx);
         appearance::init(style, appearance::Choices::of(&bardo), cx);
-        crate::editor::init(cx);
         crate::guide_screen::init(cx);
         crate::command_palette::init(cx);
         crate::kit::init_stops(cx);

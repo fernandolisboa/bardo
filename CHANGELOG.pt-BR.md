@@ -447,6 +447,19 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **O tour do editor fica com o teclado** (#877): depois do primeiro
   passo, ← → e Enter mexiam no cursor de reprodução em vez do tour.
 
+- **O editor funciona só com o teclado** (#1016): o **Tab** passava por
+  cima de todos os botões do editor. Agora ele chega à barra de cima, ao
+  painel de cenas e mídia, ao player, às ferramentas e faixas da linha do
+  tempo e ao inspetor inteiro, uma parada por grupo de botões, com as
+  setas dentro dele; Enter ou Espaço aciona, um ícone diz o nome dele
+  junto do anel, e Esc devolve as teclas às faixas. **Ctrl+←** e
+  **Ctrl+→** selecionam o item anterior ou o seguinte, **↑** e **↓**
+  trocam de faixa, e a borda de cima da linha do tempo e o mapa da
+  gravação também atendem às setas. A próxima sugestão de corte agora é
+  **N**, não Tab. As listas de vídeos, os projetos no seletor, os cortes
+  encontrados, as cores e os fundos para escolher e o **Nesta página** do
+  guia são alcançados do mesmo jeito.
+
 ### Anúncios
 
 - **Recorte um produto da foto** (#300): **Recortar**, embaixo de uma foto
