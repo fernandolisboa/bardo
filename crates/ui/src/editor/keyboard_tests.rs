@@ -39,7 +39,7 @@ impl Screen<'_> {
     }
 
     /// Whether what has the ring is `part`.
-    fn is_on(&mut self, part: &'static str) -> bool {
+    pub(crate) fn is_on(&mut self, part: &'static str) -> bool {
         let seen = (self.cx).update(|window, cx| kit::reach::seen::focused(window, cx));
         seen.zip(self.cx.debug_bounds(part))
             // The ring is inside its edge.
@@ -49,7 +49,7 @@ impl Screen<'_> {
             })
     }
 
-    fn press(&mut self, keys: &str) {
+    pub(crate) fn press(&mut self, keys: &str) {
         for key in keys.split(' ') {
             self.cx.simulate_keystrokes(key);
             self.cx.simulate_event(gpui_kit::KeyUpEvent {
@@ -59,7 +59,7 @@ impl Screen<'_> {
         self.cx.run_until_parked();
     }
 
-    fn tab_to(&mut self, part: &'static str) {
+    pub(crate) fn tab_to(&mut self, part: &'static str) {
         for _ in 0..60 {
             self.key("tab", part);
             if self.is_on(part) {

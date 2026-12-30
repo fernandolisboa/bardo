@@ -75,16 +75,21 @@ pub fn press(id: impl Into<ElementId>) -> Press {
 /// A control drawn over `base`: a row, a column.
 pub fn press_on(base: Div, id: impl Into<ElementId>) -> Press {
     let id = id.into();
-    let base = base.id(id.clone()).relative();
+    let base = base.id(id.clone());
     #[cfg(test)]
     let base = {
         let name = id.to_string();
         base.debug_selector(move || name)
     };
+    press_over(base, id)
+}
+
+/// A control drawn over a row of the kit, which has its `id` already.
+pub fn press_over(base: Stateful<Div>, id: impl Into<ElementId>) -> Press {
     Press {
-        base,
+        base: base.relative(),
         children: Vec::new(),
-        id,
+        id: id.into(),
         on_click: None,
         name: None,
         side: Side::Below,

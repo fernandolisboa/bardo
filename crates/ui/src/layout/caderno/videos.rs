@@ -144,12 +144,15 @@ pub(in crate::layout) fn video_table(table: VideoTable, cx: &App) -> AnyElement 
         .id(table.id)
         .border_b(t.border_width)
         .border_color(t.border)
-        .children(
-            table
-                .tiles
-                .into_iter()
-                .map(|tile| video_row(tile, slot, cx)),
-        )
+        .child(kit::grouped(
+            kit::Ways::Column,
+            v_flex().children(
+                table
+                    .tiles
+                    .into_iter()
+                    .map(|tile| video_row(tile, slot, cx)),
+            ),
+        ))
         .into_any_element()
 }
 
@@ -165,8 +168,7 @@ fn video_row(tile: VideoTile, slot: f32, cx: &App) -> AnyElement {
         .chain(tile.waiting)
         .collect::<Vec<_>>()
         .join(kit::SEPARATOR);
-    h_flex()
-        .id(tile.id)
+    kit::press_on(h_flex(), tile.id)
         .min_h(t.row_miniature)
         .py_3()
         .gap(t.panel)

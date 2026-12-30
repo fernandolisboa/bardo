@@ -32,9 +32,9 @@ The cut runs left to right on five tracks:
 | A2 | Music |
 | A3 | Sound effects |
 
-Click the timeline to move the playhead, and click an item to select it: the playhead goes there and the inspector on the right shows its properties. **Esc** clears the selection. Ctrl and the scroll wheel zoom, or use − and + at the end of the toolbar: the playhead stays where it is on the screen.
+Click the timeline to move the playhead, and click an item to select it: the playhead goes there and the inspector on the right shows its properties. **Esc** clears the selection. With the keyboard, **Ctrl+←** and **Ctrl+→** select the item before or after on the track, and **↑** and **↓** go to the track above or below; **Tab** reaches the buttons and the panels ([every key](shortcuts.md#editor)). Ctrl and the scroll wheel zoom, or use − and + at the end of the toolbar: the playhead stays where it is on the screen.
 
-The five tracks share the height of the timeline, so they are all in view. For taller ones, drag the timeline's top edge up; double-click it to go back. In a narrow window, the last tools of the toolbar are under **⋯**.
+The five tracks share the height of the timeline, so they are all in view. For taller ones, drag the timeline's top edge up; double-click it to go back. With the ring on that edge, ↑ and ↓ do the same and Enter goes back. In a narrow window, the last tools of the toolbar are under **⋯**.
 
 With nothing selected, the panel on the right is about the whole cut: how long it is, its excerpts and other checks when it has any, its [finish](#finish) and the style of its [captions](#captions).
 
@@ -344,7 +344,7 @@ In a 9:16 cut, a clip whose model keeps your framing starts with its crop window
 
 **AI cut suggestions** shows where a cut would land well. **Suggest cuts** sends the points where a sentence ends, the narrator pauses or the scene changes to the decision engine (TypeSafe, with your own key), which scores each one; the button says what it costs. Nothing changes until you accept one.
 
-Each suggestion is a pin on the ruler with its score. Click a pin to see why (**Sentence end**, a pause, **Scene change**, **Topic shift**), then **Accept (A)** to split there or **Reject (R)** to drop it; **Tab** moves to the next one. While suggestions show, the list replaces the inspector: **Accept all above** a score, **Show from** to hide weak ones, and **Undo** on any row you decided. **Suggest again** scores the points without a cut and replaces the list.
+Each suggestion is a pin on the ruler with its score. Click a pin to see why (**Sentence end**, a pause, **Scene change**, **Topic shift**), then **Accept (A)** to split there or **Reject (R)** to drop it; **N** moves to the next one. While suggestions show, the list replaces the inspector: **Accept all above** a score, **Show from** to hide weak ones, and **Undo** on any row you decided. **Suggest again** scores the points without a cut and replaces the list.
 
 <a id="render"></a>
 ## Leaving to render

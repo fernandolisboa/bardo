@@ -32,9 +32,9 @@ O corte corre da esquerda para a direita em cinco faixas:
 | A2 | A música |
 | A3 | Os efeitos sonoros |
 
-Clique na linha do tempo para mover o cursor de reprodução, e clique num item para selecioná-lo: o cursor vai até ele e o inspetor, à direita, mostra as propriedades. **Esc** limpa a seleção. Ctrl e a roda do mouse dão zoom, ou use − e + no fim da barra de ferramentas: o cursor de reprodução fica no mesmo lugar da tela.
+Clique na linha do tempo para mover o cursor de reprodução, e clique num item para selecioná-lo: o cursor vai até ele e o inspetor, à direita, mostra as propriedades. **Esc** limpa a seleção. Pelo teclado, **Ctrl+←** e **Ctrl+→** selecionam o item anterior ou o seguinte da faixa, e **↑** e **↓** vão para a faixa de cima ou de baixo; **Tab** chega aos botões e aos painéis ([todas as teclas](shortcuts.md#editor)). Ctrl e a roda do mouse dão zoom, ou use − e + no fim da barra de ferramentas: o cursor de reprodução fica no mesmo lugar da tela.
 
-As cinco faixas dividem a altura da linha do tempo, então todas ficam à vista. Para faixas mais altas, arraste para cima a borda de cima da linha do tempo; um clique duplo nela volta à altura de sempre. Em uma janela estreita, as últimas ferramentas da barra ficam em **⋯**.
+As cinco faixas dividem a altura da linha do tempo, então todas ficam à vista. Para faixas mais altas, arraste para cima a borda de cima da linha do tempo; um clique duplo nela volta à altura de sempre. Com o anel nessa borda, ↑ e ↓ fazem o mesmo e Enter volta. Em uma janela estreita, as últimas ferramentas da barra ficam em **⋯**.
 
 Sem nada selecionado, o painel da direita trata do corte inteiro: a duração, os trechos citados e outras verificações quando há, o [acabamento](#finish) e o estilo das [legendas](#captions).
 
@@ -344,7 +344,7 @@ Num corte 9:16, um clipe cujo modelo mantém o seu enquadramento começa com a j
 
 **Sugestões de corte da IA** mostra onde um corte cairia bem. **Sugerir cortes** manda os pontos onde uma frase termina, o narrador pausa ou a cena muda para o motor de decisão (TypeSafe, com a sua chave), que pontua cada um; o botão diz quanto custa. Nada muda até você aceitar.
 
-Cada sugestão é um marcador na régua com a nota. Clique num marcador para ver o motivo (**Fim de frase**, uma pausa, **Troca de cena**, **Mudança de assunto**), e então **Aceitar (A)** para dividir ali ou **Rejeitar (R)** para descartar; **Tab** vai para a próxima. Enquanto as sugestões aparecem, a lista toma o lugar do inspetor: **Aceitar todas acima de** uma nota, **Mostrar a partir de** para esconder as fracas, e **Desfazer** em qualquer linha já decidida. **Sugerir de novo** dá nota de novo aos pontos sem corte e substitui a lista.
+Cada sugestão é um marcador na régua com a nota. Clique num marcador para ver o motivo (**Fim de frase**, uma pausa, **Troca de cena**, **Mudança de assunto**), e então **Aceitar (A)** para dividir ali ou **Rejeitar (R)** para descartar; **N** vai para a próxima. Enquanto as sugestões aparecem, a lista toma o lugar do inspetor: **Aceitar todas acima de** uma nota, **Mostrar a partir de** para esconder as fracas, e **Desfazer** em qualquer linha já decidida. **Sugerir de novo** dá nota de novo aos pontos sem corte e substitui a lista.
 
 <a id="render"></a>
 ## Ir para o render

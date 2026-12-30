@@ -1271,8 +1271,8 @@ impl CostsScreen {
         Some(
             v_flex()
                 .child(
-                    h_flex()
-                        .id("costs-deleted-projects")
+                    kit::press_on(h_flex(), "costs-deleted-projects")
+                        .switched(open)
                         .gap_2()
                         .py_1()
                         .items_center()

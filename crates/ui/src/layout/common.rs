@@ -2158,7 +2158,10 @@ fn measured(fit: Fit) -> Div {
 /// Cards that share the width of their rows, none narrower than `least`
 /// (px at 100%): no row ends in a dead column, and a last row with fewer
 /// cards keeps them as wide as the rows over it (#640, #901).
-pub(super) fn card_grid(cards: impl IntoIterator<Item = Stateful<Div>>, least: f32) -> Div {
+pub(super) fn card_grid(
+    cards: impl IntoIterator<Item = impl Styled + IntoElement>,
+    least: f32,
+) -> Div {
     let least = kit::scaled(least);
     h_flex()
         .w_full()
@@ -2188,23 +2191,22 @@ const CARD_PAD: f32 = 8.;
 /// every style's in one from 1600 px (#901). The whole card opens the
 /// video.
 pub(super) fn video_cards(table: VideoTable, least: f32, cx: &App) -> AnyElement {
-    card_grid(
+    let cards = card_grid(
         table.tiles.into_iter().map(|tile| video_card(tile, cx)),
         least,
     )
-    .id(table.id)
-    .into_any_element()
+    .id(table.id);
+    kit::grouped(kit::Ways::Both, cards)
 }
 
-fn video_card(tile: VideoTile, cx: &App) -> Stateful<Div> {
+fn video_card(tile: VideoTile, cx: &App) -> kit::Press {
     let t = &look(cx).tokens;
     let on_click = tile.on_click.clone();
     let facts = video_facts(&tile, || div().text_caption().text_color(t.text2));
     let stands = video_stands_of(&tile.state, &tile.since);
     let named = !(tile.facts.is_empty() && tile.chips.is_empty());
     let name = tile.id.to_string();
-    kit::card(cx)
-        .id(tile.id)
+    kit::press_on(kit::card(cx), tile.id)
         .debug_selector(move || name)
         .p(kit::scaled(CARD_PAD))
         .gap_2()

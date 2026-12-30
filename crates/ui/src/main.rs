@@ -86,6 +86,8 @@ mod place_tours_tests;
 #[cfg(test)]
 mod polish_tests;
 mod pose_sheet;
+#[cfg(test)]
+mod pressed_tests;
 mod priced_picker;
 mod privacy;
 mod product_concept;

@@ -74,6 +74,8 @@ A list beside what it opens (channels, accounts, World, narrators, products, sty
 <a id="editor"></a>
 ## Editor
 
+Every button of the editor can be reached and pressed with the keyboard. Buttons that stand together (the top bar, the tools of the timeline, the tracks' headers, a row of choices in the inspector) are one stop for Tab, and the arrows go through them; an icon says its name beside the ring. While the ring is on a button, Space and the arrows are the button's; Esc gives them back to the tracks, and so does a click.
+
 | Keys | Does |
 | --- | --- |
 | Space | Play or pause |
@@ -84,7 +86,11 @@ A list beside what it opens (channels, accounts, World, narrators, products, sty
 | [ ] | Trim the selected clip's start or end to the playhead |
 | Delete | Delete the selection |
 | Alt+← Alt+→ | Move the selected clip one place, or audio one frame |
-| Esc | Clear the selection |
+| Ctrl+← Ctrl+→ | Select the item before or after, on the same track |
+| ↑ ↓ | Select the item at the playhead on the track above or below |
+| Esc | Clear the selection; with the ring on a button, give the keyboard back to the tracks |
+| Tab, Shift+Tab | Reach the editor's buttons and panels, one group at a time; the arrows move inside a group |
+| Enter, Space | Press the button with the ring |
 | Ctrl+Z | Undo |
 | Ctrl+Y or Ctrl+Shift+Z | Redo |
 | F1 | Opens the guide over the editor; Back to the editor returns to it |
@@ -98,6 +104,7 @@ A list beside what it opens (channels, accounts, World, narrators, products, sty
 | Space | Play or pause the footage |
 | I | The stretch starts here |
 | O | The stretch ends here |
+| ← → | One second back or forward in the footage |
 | Esc | Clear what is marked; with nothing marked, close the map |
 
 <a id="suggestions"></a>
@@ -105,6 +112,6 @@ A list beside what it opens (channels, accounts, World, narrators, products, sty
 
 | Keys | Does |
 | --- | --- |
-| Tab | Next suggestion |
+| N | Next suggestion |
 | A | Accept the suggestion |
 | R | Reject the suggestion |

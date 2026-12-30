@@ -3338,14 +3338,15 @@ impl ProjectsScreen {
         };
         let swatches =
             |row: usize, picked: Option<ShotColor>, pick: &dyn Fn(ShotColor) -> ShotLook| {
-                h_flex()
+                let choices = h_flex()
                     .flex_wrap()
                     .gap_1()
                     .children(colors.iter().enumerate().map(|(n, color)| {
                         let [r, g, b] = color.0;
                         let next = pick(*color);
-                        div()
-                            .id(("shot-swatch", (index * 4 + row) * 100 + n))
+                        kit::press(("shot-swatch", (index * 4 + row) * 100 + n))
+                            .chosen(picked == Some(*color))
+                            .clear_ring()
                             .size(kit::scaled_px(22.))
                             .rounded_sm()
                             .border_2()
@@ -3360,7 +3361,8 @@ impl ProjectsScreen {
                             .when(!locked, |swatch| {
                                 swatch.cursor_pointer().on_click(cx.listener(set(next)))
                             })
-                    }))
+                    }));
+                kit::grouped(kit::Ways::Both, choices)
             };
         let first = swatches(0, from, &|color| ShotLook {
             backdrop: ShotBackdrop::Plain {
@@ -3427,8 +3429,8 @@ impl ProjectsScreen {
             .is_some_and(|shot| shot.aspect == AspectRatio::Landscape);
         let (thumb_w, thumb_h) = if wide { (96., 54.) } else { (54., 96.) };
         let thumb = |id: (&'static str, usize), path: PathBuf, picked: bool| {
-            div()
-                .id(id)
+            kit::press(id)
+                .clear_ring()
                 .w(kit::scaled_px(thumb_w))
                 .h(kit::scaled_px(thumb_h))
                 .rounded_sm()
