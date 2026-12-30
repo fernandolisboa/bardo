@@ -85,6 +85,8 @@ pub struct LookSection {
     look: Option<Shown>,
     pending: Option<Shown>,
     description: Entity<TextareaState>,
+    /// The description the last drawing was asked with: its job has it.
+    asked_with: Option<String>,
     description_error: Option<Text>,
     /// The asset id typed for the look, and the kind picked for it.
     asset_id: Entity<InputState>,
@@ -147,6 +149,7 @@ impl LookSection {
             look: None,
             pending: None,
             description,
+            asked_with: None,
             description_error: None,
             asset_id,
             asset_kind: None,
@@ -173,6 +176,7 @@ impl LookSection {
         let changed = self.persona != persona;
         self.persona = persona;
         if changed {
+            self.asked_with = None;
             self.description_error = None;
             self.ask = None;
             self.importing = None;
@@ -186,16 +190,38 @@ impl LookSection {
         self.load(cx);
         if changed {
             // Start from what the look was drawn from, to vary it.
-            let drawn = [&self.pending, &self.look]
-                .into_iter()
-                .flatten()
-                .find_map(|shown| shown.look.drawing.as_ref())
-                .map(|drawing| drawing.description.clone())
-                .unwrap_or_default();
+            let drawn = self.first_description();
             self.description
                 .update(cx, |input, cx| input.set_value(drawn, window, cx));
         }
         cx.notify();
+    }
+
+    /// What the description starts from: what the look was drawn from.
+    fn first_description(&self) -> String {
+        [&self.pending, &self.look]
+            .into_iter()
+            .flatten()
+            .find_map(|shown| shown.look.drawing.as_ref())
+            .map(|drawing| drawing.description.clone())
+            .unwrap_or_default()
+    }
+
+    /// Whether the description is a look's, or that of a drawing asked for
+    /// that did not end without one.
+    fn description_is_kept(&self, cx: &App) -> bool {
+        let typed = self.description.read(cx).value();
+        let failed = (self.view.as_ref())
+            .and_then(|view| view.job.as_ref())
+            .is_some_and(|job| matches!(job.state(), JobState::Failed | JobState::Cancelled));
+        typed.trim() == self.first_description().trim()
+            || (!failed && self.asked_with.as_deref() == Some(typed.as_str()))
+    }
+
+    /// Whether something typed here was not used yet.
+    pub fn unsaved(&self, cx: &App) -> bool {
+        self.persona.is_some()
+            && (!self.description_is_kept(cx) || !self.asset_id.read(cx).value().trim().is_empty())
     }
 
     fn relabel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -303,6 +329,7 @@ impl LookSection {
         {
             Ok(_) => {
                 self.description_error = None;
+                self.asked_with = Some(description);
                 self.load(cx);
             }
             Err(LookError::OverBudget(estimate)) => self.ask = Some(estimate),
@@ -1079,5 +1106,36 @@ impl Render for LookSection {
             .child(draw)
             .children(import)
             .children(notice)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::TestAppContext;
+
+    use super::*;
+    use crate::form_tests::screen;
+    use crate::headless;
+
+    #[gpui_kit::test]
+    fn a_description_is_unsaved_until_a_drawing_has_it(cx: &mut TestAppContext) {
+        let folder = tempfile::tempdir().unwrap();
+        let bardo = headless::showcase(folder.path());
+        let persona = bardo.personas().unwrap()[0].id;
+        let (look, cx) = screen(bardo, LookSection::new, cx);
+        let unsaved = |look: &LookSection, cx: &mut Context<LookSection>| look.unsaved(cx);
+        look.update_in(cx, |look, window, cx| {
+            look.show(Some(persona), window, cx);
+            assert!(!unsaved(look, cx), "as it was opened");
+            look.description
+                .update(cx, |input, cx| input.set_value("grey coat", window, cx));
+            assert!(unsaved(look, cx), "typed");
+            // As a drawing asked for with it leaves it.
+            look.asked_with = Some("grey coat".into());
+            assert!(!unsaved(look, cx), "the drawing has it");
+            look.description
+                .update(cx, |input, cx| input.set_value("red coat", window, cx));
+            assert!(unsaved(look, cx), "typed after it");
+        });
     }
 }

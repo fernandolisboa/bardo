@@ -586,6 +586,52 @@ ticket = 533
 evidence = ["screen"]
 
 [[line]]
+id = "Q988"
+title = "The lists of records with the keyboard alone"
+issues = [988]
+built = true
+
+[[check]]
+id = "Q988.01"
+text = "With the keyboard alone, in the three interface styles, at 1260 x 780 and at 640 x 600, on Channels, Accounts, World, Narrators, Products, Styles (both parts), Templates, Highlights and Performance: Tab stops once on the list, on the open item. ↑ and ↓ open the item before or after, Home and End the first or the last, and what is beside the list follows. The ring stays whole, inside the row, and the list scrolls to keep it in sight. The help menu says the keys."
+place = "Channels, Accounts, World, Narrators, Products, Styles, Templates, Highlights, Performance"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q988.02"
+text = "On Render and on Publish, Tab stops on the list of networks and then on each box: ↑ and ↓ on the list show another network and tick nothing, Space on a box ticks it, and the arrows on a box do nothing. A title typed on Publish and not saved is there again when the keys come back to its network."
+place = "Render, Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q988.03"
+text = "On Narrators, type in the name of the last one, go back to the list with Shift+Tab and press ↓ and End: what was typed stays, and nothing is asked. After New narrator the ring is on the first of the list, and Enter opens it. In a light, a dark and a high contrast theme the ring is told apart from the open row's own edge."
+place = "Narrators"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q988.04"
+text = "On Channels, World, Narrators, Products, Styles (learned), Templates and Highlights, type in the open item without saving and open another one, once with ↑ or ↓ and once with a click: a question names the item to open. Keep editing and Esc leave the words and the list as they were, Open without saving drops them, Save and open saves them first. With the name emptied, the question says why it cannot be saved. The same over a new channel half typed. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
+place = "Channels, World, Narrators, Products, Styles, Templates, Highlights"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q988.05"
+text = "At 1260 x 780, on Templates, Settings and the Guide, press End on the list and then Home: the name of the first group shows over the first item. Going up with ↑, the first item of each group shows with the group's name."
+place = "Templates, Settings, Guide"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[line]]
 id = "Q971"
 title = "A record under its name and its picture"
 built = true

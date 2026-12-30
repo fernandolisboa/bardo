@@ -18,6 +18,7 @@
 //! `selected` (#868). A row tells what is chosen from what holds the
 //! keyboard's focus ([`RowLook`]).
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::ThemeFamily;
@@ -29,7 +30,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, ElementId, FocusHandle, Hsla, Pixels, ScrollHandle,
+    AnyElement, App, Bounds, ClickEvent, Div, ElementId, FocusHandle, Hsla, Pixels, ScrollHandle,
     SharedString, Window, div,
 };
 
@@ -1021,20 +1022,75 @@ pub fn focus_ring_while(focus: FocusHandle, color: Hsla, outside: bool) -> impl 
     } else {
         (fixed(0.), fixed(0.))
     };
-    ring_while(focus, color, out, radius)
+    ring_while(focus, color, out, radius, None)
 }
 
 /// [`focus_ring_while`] just inside the edge of an item whose corners are
 /// `radius`: for items that stand one against the other, where the next
 /// one would be drawn over a ring outside.
 pub fn focus_ring_in(focus: FocusHandle, color: Hsla, radius: Pixels) -> impl IntoElement {
-    ring_while(focus, color, fixed(0.), radius)
+    ring_while(focus, color, fixed(0.), radius, None)
 }
 
-fn ring_while(focus: FocusHandle, color: Hsla, out: Pixels, radius: Pixels) -> impl IntoElement {
+/// [`focus_ring_in`] for an item that brings along what stands over it, from
+/// `above` down: its group's name, or the top of its list (#988).
+pub fn focus_ring_under(
+    focus: FocusHandle,
+    color: Hsla,
+    radius: Pixels,
+    above: Above,
+) -> impl IntoElement {
+    ring_while(focus, color, fixed(0.), radius, Some(above))
+}
+
+/// Where what goes with an item starts: [`Above::mark`] tells it.
+#[derive(Clone, Default)]
+pub struct Above {
+    top: Rc<Cell<Option<Pixels>>>,
+    /// How much further up there is nothing else to see.
+    lead: Pixels,
+}
+
+impl Above {
+    /// With `lead` more over it.
+    pub fn with_lead(lead: Pixels) -> Self {
+        Self {
+            lead,
+            ..Self::default()
+        }
+    }
+
+    /// Goes in what stands over the item, drawn before it. It draws nothing.
+    pub fn mark(&self) -> impl IntoElement {
+        let top = Rc::clone(&self.top);
+        gpui_kit::canvas(
+            move |bounds, _, _| top.set(Some(bounds.top())),
+            |_, (), _, _| (),
+        )
+        .absolute()
+        .inset_0()
+    }
+
+    /// `item` and what stands over it.
+    fn with(&self, item: Bounds<Pixels>) -> Bounds<Pixels> {
+        let top = self.top.get().map_or(item.top(), |top| top.min(item.top())) - self.lead;
+        Bounds::from_corners(gpui_kit::point(item.left(), top), item.bottom_right())
+    }
+}
+
+fn ring_while(
+    focus: FocusHandle,
+    color: Hsla,
+    out: Pixels,
+    radius: Pixels,
+    above: Option<Above>,
+) -> impl IntoElement {
     let reached = focus.clone();
     gpui_kit::canvas(
-        move |bounds, window, _| super::reach::ask(&reached, bounds, window),
+        move |bounds, window, _| {
+            let shows = above.map_or(bounds, |above| above.with(bounds));
+            super::reach::ask(&reached, bounds, shows, window);
+        },
         move |bounds, (), window, _| {
             if focus.is_focused(window) && super::reach::ring_shows() {
                 let mask = window.content_mask().bounds;

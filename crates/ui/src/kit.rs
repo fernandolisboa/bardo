@@ -87,10 +87,10 @@ pub use bars::{
 pub use bars::{toolbar_cut_on_screen, toolbar_cut_reset};
 pub use empty::empty_state;
 pub use families::{
-    RowLook, Segment, action, action_at_start, action_icon, chip, chip_with, choice, choice_row,
-    choice_select, choices, choices_in_columns, chosen_mark, count, fact, facts, facts_line,
-    focus_ring, focus_ring_in, focus_ring_while, in_group, labelled, name_by_key, one_of, paid,
-    paid_action, segmented, segmented_menu, target_choice, toggle_chip,
+    Above, RowLook, Segment, action, action_at_start, action_icon, chip, chip_with, choice,
+    choice_row, choice_select, choices, choices_in_columns, chosen_mark, count, fact, facts,
+    facts_line, focus_ring, focus_ring_in, focus_ring_under, focus_ring_while, in_group, labelled,
+    name_by_key, one_of, paid, paid_action, segmented, segmented_menu, target_choice, toggle_chip,
 };
 pub use fitting::{first_fitting, whole_or_none};
 pub use flow::{Flow, SEPARATOR, dotted, flow};
@@ -125,7 +125,7 @@ pub use miniature::{
 #[cfg(test)]
 pub(crate) use player::tests::bars;
 pub use player::{Heard, Mark, Player, PlayerAct, player, player_height};
-pub use reach::{Button, Checkbox, Reached, Scrolls, follows, reached, ring_shows};
+pub use reach::{Button, Checkbox, Reached, Scrolls, follows, reached, ring_shows, stepped};
 pub use refusal::{
     action_to, field_refusal, note_said, said, said_as, said_key, said_to, tip_words, way_action,
     way_out, ways_out, ways_to, words,

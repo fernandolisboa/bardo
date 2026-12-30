@@ -2808,6 +2808,11 @@ impl Shell {
     }
 
     #[cfg(test)]
+    pub(crate) fn styles_for_tests(&self) -> Entity<StylesScreen> {
+        self.styles.clone()
+    }
+
+    #[cfg(test)]
     pub(crate) fn themes_for_tests(&self) -> Entity<ThemesScreen> {
         self.themes.clone()
     }

@@ -15,9 +15,9 @@ use gpui_kit::component::{ActiveTheme as _, Icon, IconName, h_flex, v_flex};
 use gpui_kit::component::{Selectable as _, StyledExt as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Div, ElementId, FocusHandle, Font, FontFeatures, FontStyle, FontWeight,
-    KeyDownEvent, MouseButton, Pixels, Rems, ScrollHandle, SharedString, Stateful, TextRun, Window,
-    div, px, relative,
+    AnyElement, App, Div, ElementId, Font, FontFeatures, FontStyle, FontWeight, KeyDownEvent,
+    MouseButton, Pixels, Rems, ScrollHandle, SharedString, Stateful, TextRun, Window, div, px,
+    relative,
 };
 
 use super::Room;
@@ -2278,12 +2278,60 @@ pub(super) fn published_videos(id: ElementId, videos: Vec<VideoTile>, cx: &App) 
 /// always there: the empty places that end a last row.
 const PLACES: usize = 32;
 
+/// A list as it was last drawn.
+#[cfg(test)]
+#[derive(Clone, Debug)]
+pub(crate) struct Listed {
+    pub(crate) id: String,
+    pub(crate) items: usize,
+    pub(crate) open: Option<usize>,
+    /// The one that wears the ring while the list has the keyboard.
+    pub(crate) ringed: Option<usize>,
+    pub(crate) focus: Option<gpui_kit::FocusHandle>,
+}
+
+#[cfg(test)]
+thread_local! {
+    static LISTED: std::cell::RefCell<Option<Listed>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The list drawn last.
+#[cfg(test)]
+pub(crate) fn listed() -> Option<Listed> {
+    LISTED.with_borrow(Clone::clone)
+}
+
+/// More than what a list has over its first item, in px at 100% interface
+/// size.
+const LIST_TOP: f32 = 24.;
+
 /// A list of records in a column of its own, beside the open one.
 fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let empty = collection.is_empty();
-    let scroll = collection.keys.as_ref().map(|keys| keys.scroll.clone());
-    let focus = collection.keys.as_ref().map(|keys| keys.focus.clone());
+    let keys = collection.keys.as_ref();
+    let scroll = keys.and_then(|keys| keys.scroll.clone());
+    let focus = keys.map(|keys| keys.focus.clone());
+    let ringed = keys
+        .and_then(|keys| keys.ringed)
+        .or_else(|| collection.tiles.iter().position(|tile| tile.selected));
+    #[cfg(test)]
+    LISTED.set(Some(Listed {
+        id: collection.id.to_string(),
+        items: collection.tiles.len(),
+        open: collection.tiles.iter().position(|tile| tile.selected),
+        ringed,
+        focus: focus.clone(),
+    }));
+    let ring = |ix: usize, above: Option<kit::Above>| {
+        let focus = focus.clone().filter(|_| ringed == Some(ix))?;
+        Some(match above {
+            Some(above) => {
+                kit::focus_ring_under(focus, t.focus, t.radius, above).into_any_element()
+            }
+            None => kit::focus_ring_in(focus, t.focus, t.radius).into_any_element(),
+        })
+    };
     // Where an item has a picture, every row keeps the picture's slot,
     // so the names line up.
     let pictured = collection.tiles.iter().any(|tile| tile.picture.is_some());
@@ -2301,16 +2349,31 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
     } else {
         (Vec::new(), collection.tiles)
     };
+    let from_the_top = || kit::Above::with_lead(kit::scaled_px(LIST_TOP));
     let grid = (!tiles.is_empty()).then(|| {
         card_grid(
-            tiles.into_iter().map(|tile| tile_card(tile, cx)),
+            (tiles.into_iter().enumerate()).map(|(ix, tile)| {
+                let above = (ix == 0).then(from_the_top);
+                tile_card(tile, ring(ix, above), cx)
+            }),
             LIST_CARD_LEAST,
         )
     });
-    let rows = listed.into_iter().flat_map(|mut tile| {
+    let rows = listed.into_iter().enumerate().flat_map(|(ix, mut tile)| {
         let top = std::mem::take(&mut first) && places;
+        // The first of a group shows with the group's name, and the first of
+        // the list from the very top.
+        let above = match ix {
+            0 => from_the_top(),
+            _ => kit::Above::default(),
+        };
+        let mark = above.mark();
+        let grouped = tile.group.is_some();
         let heading = tile.group.take().map(|group| {
             div()
+                .debug_selector(|| format!("list-group-{ix}"))
+                .relative()
+                .child(mark)
                 .when(floating, |heading| heading.px_2())
                 .map(|heading| if top { heading.pt_1() } else { heading.pt_3() })
                 .pb_1()
@@ -2320,9 +2383,10 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
                 .child(group.to_uppercase())
                 .into_any_element()
         });
-        heading
-            .into_iter()
-            .chain(std::iter::once(row(tile, focus.as_ref(), pictured, cx)))
+        heading.into_iter().chain(std::iter::once({
+            let ring = ring(ix, (grouped || ix == 0).then_some(above));
+            row(tile, ring, pictured, cx)
+        }))
     });
     let gutter = kit::scaled(fit.frame.gutter());
     let column = if floating {
@@ -2628,12 +2692,14 @@ pub(super) fn collection_body(
     } else {
         v_flex()
             .gap_3()
-            .children(
-                collection
-                    .tiles
-                    .into_iter()
-                    .map(|tile| row(tile, focus.as_ref(), false, cx)),
-            )
+            .children(collection.tiles.into_iter().map(|tile| {
+                let t = &look(cx).tokens;
+                let ring = focus
+                    .clone()
+                    .filter(|_| tile.selected)
+                    .map(|focus| kit::focus_ring_in(focus, t.focus, t.radius).into_any_element());
+                row(tile, ring, false, cx)
+            }))
             .children(collection.cards)
             .into_any_element()
     };
@@ -2672,8 +2738,9 @@ pub(super) fn tile_row(tile: Tile, cx: &App) -> AnyElement {
 /// A tile as a row: title and state, then its line. With `pictured`, the
 /// item's picture leads the row in a square slot (#402); an item without
 /// one keeps the slot, empty. A row with nothing under its title is as high
-/// as a row of the density, not a row of two lines (#866).
-pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &App) -> AnyElement {
+/// as a row of the density, not a row of two lines (#866). `ring` is what it
+/// wears while its list has the keyboard.
+pub(super) fn row(tile: Tile, ring: Option<AnyElement>, pictured: bool, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let on_click = tile.on_click;
     let chosen = kit::RowLook::on_screen(tile.selected, false, cx);
@@ -2685,9 +2752,6 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
         (None, tile.unseen)
     };
     let title_alone = !pictured && tile.text.is_none() && tile.time.is_none() && below.is_none();
-    let ring = focus
-        .filter(|_| tile.selected)
-        .map(|focus| kit::focus_ring_while(focus.clone(), t.focus, true));
     let picture = pictured.then(|| {
         div()
             .flex_none()
@@ -2818,8 +2882,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
         }));
     kit::row(tile.id, chosen, cx)
         .when(title_alone, |row| row.py(alone_pad(t)))
-        // The chosen row shows the keyboard's focus while the list holds
-        // it: a ring of its own, outside the selection's edge.
+        // Inside its edge: the next row would be drawn over a ring outside.
         .children(ring)
         .child(
             h_flex()
@@ -2850,7 +2913,7 @@ pub(super) fn row(tile: Tile, focus: Option<&FocusHandle>, pictured: bool, cx: &
 
 /// An item of a list as a card (#901): its picture over its name, its
 /// marks and its line, chosen as a row is.
-fn tile_card(tile: Tile, cx: &App) -> Stateful<Div> {
+fn tile_card(tile: Tile, ring: Option<AnyElement>, cx: &App) -> Stateful<Div> {
     let t = &look(cx).tokens;
     let on_click = tile.on_click;
     let chosen = kit::RowLook::on_screen(tile.selected, false, cx);
@@ -2883,6 +2946,7 @@ fn tile_card(tile: Tile, cx: &App) -> Stateful<Div> {
             .child(text)
     };
     kit::row(tile.id, chosen, cx)
+        .children(ring)
         .child(
             v_flex()
                 .w_full()

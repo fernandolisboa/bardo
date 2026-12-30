@@ -60,9 +60,13 @@ A navegação é uma parada só do Tab, e as etapas de um vídeo também: as set
 <a id="lists"></a>
 ## Listas
 
+Uma lista ao lado do que ela abre (canais, contas, Mundo, narradores, produtos, estilos, templates, fontes, publicações e as redes de Render e de Publicação) é uma parada só do Tab, e andar nela abre o item, como um clique. Se há algo digitado e não salvo, o Bardo pergunta antes de abrir outro item no lugar, por tecla ou por clique: **Salvar e abrir**, **Abrir sem salvar** ou **Continuar editando**. Os nomes de quem fala numa transcrição e os textos de Publicação são guardados sem perguntar. Em Render e Publicação, a caixa na linha de cada rede é uma parada à parte, depois da lista, e o Space marca a caixa.
+
 | Teclas | Faz |
 | --- | --- |
-| ↑ ↓ | Seleciona o item anterior ou o próximo |
+| Tab, Shift+Tab | Chega à lista, no item aberto; de novo, sai |
+| ↑ ↓ | Abre ou seleciona o item anterior ou o próximo |
+| Home, End | Primeiro ou último item |
 | Enter | Aceita o que o item selecionado está esperando |
 
 <a id="editor"></a>

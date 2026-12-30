@@ -929,6 +929,7 @@ impl ProjectsScreen {
             EmptyState::new(Lucide::Clapperboard, tr(bardo, Text::RenderNoAccounts)),
             cx,
         ));
+        collection.open_by_key(&self.target_keys, self.bardo.read(cx));
         collection
     }
 

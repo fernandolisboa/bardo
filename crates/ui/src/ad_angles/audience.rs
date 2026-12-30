@@ -63,6 +63,8 @@ pub(super) struct AudienceForm {
     editing: Option<LooseAudienceId>,
     name: Entity<InputState>,
     who: Entity<TextareaState>,
+    /// What the two said as the form opened.
+    opened: (String, String),
     language: ChoiceSelect<ContentLanguage>,
     country: ChoiceSelect<Country>,
     narrator: ChoiceSelect<Option<PersonaId>>,
@@ -78,6 +80,12 @@ impl AudienceForm {
     /// show).
     pub(super) fn is_new(&self) -> bool {
         self.editing.is_none()
+    }
+
+    /// Whether its name or its description was typed in.
+    pub(super) fn typed(&self, cx: &App) -> bool {
+        let (name, who) = &self.opened;
+        self.name.read(cx).value() != name.as_str() || self.who.read(cx).value() != who.as_str()
     }
 }
 
@@ -175,6 +183,7 @@ impl AnglesSection {
         let narrators = narrator_choices(bardo);
         let name = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         let who = cx.new(|cx| TextareaState::new(window, cx).auto_grow(3, 8));
+        let opened = (draft.name.clone(), draft.who.clone());
         name.update(cx, |input, cx| input.set_value(draft.name, window, cx));
         who.update(cx, |input, cx| input.set_value(draft.who, window, cx));
         // A handful of languages needs no search box; countries and
@@ -197,6 +206,7 @@ impl AnglesSection {
             editing: audience.map(|audience| audience.id),
             name,
             who,
+            opened,
             language,
             country,
             narrator,

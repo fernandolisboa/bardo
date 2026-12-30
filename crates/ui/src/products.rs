@@ -8,6 +8,7 @@
 use crate::empties;
 use crate::icons;
 use crate::kit::TextRoles as _;
+use crate::leaving::{self, Leaving, RecordForm};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -28,8 +29,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, Image, ObjectFit, PathPromptOptions,
-    ScrollHandle, SharedString, Subscription, Task, Window, div, img,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, FocusHandle, Image, ObjectFit,
+    PathPromptOptions, ScrollHandle, SharedString, Subscription, Task, Window, div, img,
 };
 
 use crate::ad_angles::{AnglesSection, OpenProject};
@@ -156,6 +157,10 @@ impl EventEmitter<OpenProject> for ProductsScreen {}
 impl EventEmitter<ShowGlobal> for ProductsScreen {}
 
 pub struct ProductsScreen {
+    /// The list's focus: the arrows open another record.
+    list_keys: FocusHandle,
+    /// The record asked for while this one has words not saved.
+    leaving: Leaving<ProductId>,
     bardo: Entity<Bardo>,
     /// The open project's products, or the global library's.
     scope: LibraryScope,
@@ -309,6 +314,8 @@ impl ProductsScreen {
         }));
 
         let mut screen = Self {
+            list_keys: crate::parts::list_focus(cx),
+            leaving: Leaving::new(cx),
             bardo,
             scope,
             owner: None,
@@ -1066,10 +1073,11 @@ impl ProductsScreen {
             .enumerate()
             .map(|(ix, product)| {
                 let id = product.id;
+                let named = SharedString::from(product.brief.name().to_owned());
                 let mut tile = Tile::new(
                     ("product", ix),
                     Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.edit(id, window, cx)
+                        leaving::open(this, id, named.clone(), window, cx)
                     })),
                 );
                 tile.selected = self.editing == Some(id);
@@ -1120,6 +1128,7 @@ impl ProductsScreen {
         if !self.load_failed {
             collection.tiles = tiles;
         }
+        collection.open_by_key(&self.list_keys, self.bardo.read(cx));
         collection
     }
 
@@ -1777,7 +1786,7 @@ impl ProductsScreen {
     /// What *Save* can do now.
     fn bar(&self, cx: &App) -> SaveBar {
         let bar = SaveBar::of(self.main_save(cx), self.missing(cx), self.changed(cx));
-        bar.asking(self.confirm.is_some())
+        bar.asking(self.confirm.is_some() || self.leaving.asks())
     }
 
     /// Whether the edited product is a global one a project could take.
@@ -2215,6 +2224,61 @@ impl ProductsScreen {
     }
 }
 
+impl RecordForm for ProductsScreen {
+    type Record = ProductId;
+
+    fn leaving(&mut self) -> &mut Leaving<ProductId> {
+        &mut self.leaving
+    }
+
+    fn asked(&self) -> &Leaving<ProductId> {
+        &self.leaving
+    }
+
+    fn app(&self) -> &Entity<Bardo> {
+        &self.bardo
+    }
+
+    fn on_form(&self) -> Option<ProductId> {
+        self.editing
+    }
+
+    fn unsaved(&self, cx: &App) -> bool {
+        self.changed(cx) || self.sheet.read(cx).unsaved(cx) || self.angles.read(cx).unsaved(cx)
+    }
+
+    fn save_held(&self, cx: &App) -> Option<Text> {
+        let part = self.sheet.read(cx).unsaved(cx) || self.angles.read(cx).unsaved(cx);
+        if part {
+            return Some(Text::LeavingElsewhere);
+        }
+        leaving::held(self.bar(cx))
+    }
+
+    fn save_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.tab = Tab::Brief;
+        if self.main_save(cx) == MainSave::CreateGlobal {
+            self.create_global(window, cx);
+        } else {
+            self.save(window, cx);
+        }
+    }
+
+    fn open_record(&mut self, record: ProductId, window: &mut Window, cx: &mut Context<Self>) {
+        self.edit(record, window, cx);
+        // Their words go with the product they were about, on whatever tab
+        // the next one shows.
+        if self.sheet.read(cx).unsaved(cx) {
+            self.sheet
+                .update(cx, |sheet, cx| sheet.show(Some(record), window, cx));
+        }
+        if self.angles.read(cx).unsaved(cx) {
+            self.angles
+                .update(cx, |angles, cx| angles.show(Some(record), cx));
+        }
+    }
+}
+
 impl Render for ProductsScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if self.pictures_pending {
@@ -2316,6 +2380,7 @@ impl Render for ProductsScreen {
         parts.collection = Some(collection);
         parts.inspector = Some(inspector);
         parts.scroll = Some(self.form_scroll.clone());
+        parts.overlay = leaving::question(self, cx);
         layout::screen(parts, cx)
     }
 }

@@ -30,14 +30,15 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, ObjectFit, PathPromptOptions, ScrollHandle, SharedString,
-    Subscription, Task, Window, div, img,
+    AnyElement, App, ClickEvent, Entity, FocusHandle, ObjectFit, PathPromptOptions, ScrollHandle,
+    SharedString, Subscription, Task, Window, div, img,
 };
 
 use crate::empties;
 use crate::icons;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::leaving::{self, Leaving, RecordForm};
 use crate::parts::{
     Action, Collection, CollectionKind, EmptyState, Form, FormField, FormGroup, FormHeading,
     Header, Inspector, ListRoom, More, MoreItem, ScreenParts, Tile,
@@ -228,6 +229,10 @@ fn kind_texts(kind: WorldKind) -> KindTexts {
 }
 
 pub struct WorldScreen {
+    /// The list's focus: the arrows open another record.
+    list_keys: FocusHandle,
+    /// The record asked for while this one has words not saved.
+    leaving: Leaving<WorldItemId>,
     bardo: Entity<Bardo>,
     scope: WorldScope,
     /// The project whose world shows; `None` for the global library (and,
@@ -368,6 +373,8 @@ impl WorldScreen {
         });
         let revision = bardo.read(cx).jobs_revision();
         let mut screen = Self {
+            list_keys: crate::parts::list_focus(cx),
+            leaving: Leaving::new(cx),
             bardo,
             scope,
             owner: None,
@@ -1211,10 +1218,11 @@ impl WorldScreen {
             .enumerate()
             .map(|(ix, card)| {
                 let id = card.character.id;
+                let named = SharedString::from(card.character.name().to_owned());
                 let mut tile = Tile::new(
                     ("character", ix),
                     Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.edit(id, window, cx)
+                        leaving::open(this, id, named.clone(), window, cx)
                     })),
                 );
                 tile.selected = self.editing == Some(id);
@@ -1263,6 +1271,7 @@ impl WorldScreen {
         if !self.load_failed {
             collection.tiles = tiles;
         }
+        collection.open_by_key(&self.list_keys, self.bardo.read(cx));
         collection
     }
 
@@ -1769,7 +1778,8 @@ impl WorldScreen {
         let linked = self.sharing.read(cx).is_linked();
         let block = SaveBlock::of(false, self.editing.is_some(), linked, false);
         let main = MainSave::of(block, false);
-        SaveBar::of(main, self.missing(cx), self.changed(cx)).asking(self.confirm_drops.is_some())
+        SaveBar::of(main, self.missing(cx), self.changed(cx))
+            .asking(self.confirm_drops.is_some() || self.leaving.asks())
     }
 
     /// The item's own actions, behind its *more* button: bringing one in,
@@ -2043,6 +2053,42 @@ impl WorldScreen {
     }
 }
 
+impl RecordForm for WorldScreen {
+    type Record = WorldItemId;
+
+    fn leaving(&mut self) -> &mut Leaving<WorldItemId> {
+        &mut self.leaving
+    }
+
+    fn asked(&self) -> &Leaving<WorldItemId> {
+        &self.leaving
+    }
+
+    fn app(&self) -> &Entity<Bardo> {
+        &self.bardo
+    }
+
+    fn on_form(&self) -> Option<WorldItemId> {
+        self.editing
+    }
+
+    fn unsaved(&self, cx: &App) -> bool {
+        self.changed(cx)
+    }
+
+    fn save_held(&self, cx: &App) -> Option<Text> {
+        leaving::held(self.bar(cx))
+    }
+
+    fn save_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save(false, window, cx);
+    }
+
+    fn open_record(&mut self, record: WorldItemId, window: &mut Window, cx: &mut Context<Self>) {
+        self.edit(record, window, cx);
+    }
+}
+
 impl Render for WorldScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let collection = self.collection(cx);
@@ -2180,6 +2226,7 @@ impl Render for WorldScreen {
         inspector.scroll = Some(self.form_scroll.clone());
         parts.inspector = Some(inspector);
         parts.scroll = Some(self.form_scroll.clone());
+        parts.overlay = leaving::question(self, cx);
         layout::screen(parts, cx)
     }
 }

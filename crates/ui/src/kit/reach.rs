@@ -125,6 +125,13 @@ pub(super) fn keyed() {
     });
 }
 
+/// A key moved the ring inside what has the focus (a list whose open record
+/// is another now): the scrolls bring it into view as when the focus moves.
+pub fn stepped() {
+    keyed();
+    FOLLOWING.with_borrow_mut(|following| following.moved = true);
+}
+
 /// The tooltip `tip` opened. One name shows at a time, the last asked for:
 /// what has the keyboard says no name of its own while a tooltip shows.
 pub(super) fn tip_opened(tip: gpui_kit::EntityId) {
@@ -183,11 +190,23 @@ pub fn presses() -> impl IntoElement {
 
 /// Says that `focus` is at `bounds`, its ring included: when the keyboard
 /// just moved there, the scrolls around it bring it into view.
-pub(super) fn ask(focus: &FocusHandle, bounds: Bounds<Pixels>, window: &Window) {
-    ask_for(focus, bounds, Kind::Other, window);
+/// That is `shows`: `bounds`, or more where something goes with it.
+pub(super) fn ask(
+    focus: &FocusHandle,
+    bounds: Bounds<Pixels>,
+    shows: Bounds<Pixels>,
+    window: &Window,
+) {
+    ask_for(focus, bounds, shows, Kind::Other, window);
 }
 
-fn ask_for(focus: &FocusHandle, bounds: Bounds<Pixels>, kind: Kind, window: &Window) {
+fn ask_for(
+    focus: &FocusHandle,
+    bounds: Bounds<Pixels>,
+    shows: Bounds<Pixels>,
+    kind: Kind,
+    window: &Window,
+) {
     super::stops::note(focus, bounds, kind);
     if !focus.is_focused(window) {
         return;
@@ -196,7 +215,7 @@ fn ask_for(focus: &FocusHandle, bounds: Bounds<Pixels>, kind: Kind, window: &Win
     seen::note(focus, bounds, window);
     FOLLOWING.with_borrow_mut(|following| {
         if std::mem::take(&mut following.moved) {
-            following.asked = Some(super::uncovered(bounds));
+            following.asked = Some(super::uncovered(shows));
             following.asks += 1;
         }
     });
@@ -673,7 +692,7 @@ impl Element for Around {
             What::Scroll(scroll) => answer(scroll, before, window),
             What::List(list) => answer_in_list(list, before, window),
             What::Control { focus, kind, .. } => {
-                ask_for(focus, ringed(bounds), *kind, window);
+                ask_for(focus, ringed(bounds), ringed(bounds), *kind, window);
             }
         }
     }
@@ -783,6 +802,11 @@ pub(crate) mod seen {
     }
 
     impl Seen {
+        /// What shows it, as far as it shows.
+        pub fn mask(&self) -> Bounds<Pixels> {
+            self.mask
+        }
+
         /// Whether all of it is in sight or, taller than what shows it, its
         /// start.
         pub(crate) fn in_sight(&self) -> bool {

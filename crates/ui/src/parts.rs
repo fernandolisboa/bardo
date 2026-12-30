@@ -18,7 +18,7 @@ use std::rc::Rc;
 use bardo_app::bardo_domain::JobFailure;
 use bardo_app::{
     Bardo, Control, Destination, FirstStepState, GuidePlace, GuideRef, LibraryTab, NavEntry,
-    NavSection, NoticeWeight, Stage, StageStatus, Step, Text, TourAnchor,
+    NavSection, NoticeWeight, Stage, StageStatus, Step, Text, TourAnchor, step_selection,
 };
 use gpui_kit::component::{Icon, IconName};
 use gpui_kit::prelude::*;
@@ -337,8 +337,8 @@ pub struct ScreenParts {
     /// A dock under the whole screen, as wide as it: the scene chat at the
     /// bottom (#371). Every style puts it there.
     pub dock: Option<AnyElement>,
-    /// What floats over the screen, placed by itself (a deferred, anchored
-    /// element): the floating scene chat (#371).
+    /// What floats over the screen, placed by itself: the floating scene
+    /// chat (#371), or the question before a form is left (#988).
     pub overlay: Option<AnyElement>,
 }
 
@@ -1018,7 +1018,7 @@ pub struct Collection {
     pub empty: Option<AnyElement>,
     /// What a table of the items calls its columns.
     pub headings: Headings,
-    /// ↑/↓ and Enter over the items, when they take the keyboard.
+    /// ↑/↓, Home, End and Enter over the items, when they take the keyboard.
     pub keys: Option<CollectionKeys>,
     /// Whether the pictures of a `Grid` are upright (9:16): its slots
     /// take the video's shape.
@@ -1062,6 +1062,54 @@ impl Collection {
 
     pub fn is_empty(&self) -> bool {
         self.tiles.is_empty() && self.cards.is_empty()
+    }
+
+    /// Gives a list of records the keyboard (#988), once its tiles are in:
+    /// it is one Tab stop, on the open record, and the arrows, Home and End
+    /// open another as a click on it does. With none open the first wears
+    /// the ring, and Enter opens it. An empty list takes no focus.
+    pub fn open_by_key(&mut self, focus: &FocusHandle, bardo: &Bardo) {
+        let Some(first) = self.tiles.first().map(|tile| Rc::clone(&tile.on_click)) else {
+            return;
+        };
+        let open = self.tiles.iter().position(|tile| tile.selected);
+        let opens: Vec<OnClick> = (self.tiles.iter())
+            .map(|tile| Rc::clone(&tile.on_click))
+            .collect();
+        let shown: Vec<usize> = (0..opens.len()).collect();
+        let list = focus.clone();
+        let on_step = Rc::new(move |step: Step, window: &mut Window, cx: &mut App| {
+            // A box in a row has keys of its own.
+            if !list.is_focused(window) {
+                return;
+            }
+            // Opened again, the open record would lose what was typed in it.
+            let to = step_selection(&shown, open, step).filter(|to| Some(*to) != open);
+            if let Some(to) = to {
+                crate::kit::stepped();
+                opens[to](&ClickEvent::default(), window, cx);
+            }
+        });
+        let list = focus.clone();
+        let on_enter = open.is_none().then(|| {
+            Rc::new(move |window: &mut Window, cx: &mut App| {
+                if list.is_focused(window) {
+                    first(&ClickEvent::default(), window, cx);
+                }
+            }) as OnKey
+        });
+        self.keys = Some(CollectionKeys {
+            focus: focus.clone(),
+            on_step,
+            on_enter,
+            hint: Some(crate::guide::keys_hint(
+                bardo,
+                Text::ListKeysHint,
+                crate::guide::refs::SHORTCUTS_LISTS,
+            )),
+            scroll: None,
+            ringed: open.or(Some(0)),
+        });
     }
 }
 
@@ -1291,7 +1339,7 @@ pub struct Headings {
     pub state: Option<SharedString>,
 }
 
-/// The keyboard over a collection: what ↑/↓ and Enter do, and the focus
+/// The keyboard over a collection: what ↑/↓, Home, End and Enter do, and the focus
 /// that takes the keys (the screen keeps it, so it outlives a render).
 pub struct CollectionKeys {
     pub focus: FocusHandle,
@@ -1302,11 +1350,21 @@ pub struct CollectionKeys {
     /// What the keys do: a sentence of the screen's help.
     pub hint: Option<KeysHint>,
     /// Scrolls the items, when an arrangement gives them a scroll of their own,
-    /// so the screen can bring the selected one into view.
-    pub scroll: ScrollHandle,
+    /// so the screen can bring the selected one into view. With none, the
+    /// scroll follows the ring by itself.
+    pub scroll: Option<ScrollHandle>,
+    /// The item that wears the ring, where it may be another than the
+    /// selected one.
+    pub ringed: Option<usize>,
 }
 
-/// `items` taking ↑/↓ and Enter while focused; a click on them focuses
+/// The focus of a list of records ([`Collection::open_by_key`]), which its
+/// screen keeps.
+pub fn list_focus(cx: &App) -> FocusHandle {
+    cx.focus_handle().tab_index(0).tab_stop(true)
+}
+
+/// `items` taking ↑/↓, Home, End and Enter while focused; a click on them focuses
 /// them.
 pub(crate) fn take_keys(items: Stateful<Div>, keys: Option<CollectionKeys>) -> Stateful<Div> {
     let Some(keys) = keys else {
@@ -1322,6 +1380,13 @@ pub(crate) fn take_keys(items: Stateful<Div>, keys: Option<CollectionKeys>) -> S
             match stroke.key.as_str() {
                 "up" => (keys.on_step)(Step::Previous, window, cx),
                 "down" => (keys.on_step)(Step::Next, window, cx),
+                // Of what is inside the items, only the arrows are the list's.
+                "home" if keys.focus.is_focused(window) => {
+                    (keys.on_step)(Step::First, window, cx);
+                }
+                "end" if keys.focus.is_focused(window) => {
+                    (keys.on_step)(Step::Last, window, cx);
+                }
                 "enter" => match &keys.on_enter {
                     Some(enter) => enter(window, cx),
                     None => return,

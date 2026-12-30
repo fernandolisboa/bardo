@@ -20,12 +20,14 @@ use gpui_kit::component::input::TextareaState;
 use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div,
+    AnyElement, App, ClickEvent, Entity, FocusHandle, ScrollHandle, SharedString, Subscription,
+    Window, div,
 };
 
 use crate::appearance::look;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::leaving::{self, Leaving, RecordForm};
 use crate::library::{self, LibraryScope};
 use crate::parts::{
     Collection, CollectionKind, Form, FormField, FormHeading, Header, Inspector, InspectorSection,
@@ -39,6 +41,10 @@ use crate::{guide, layout};
 const VERSIONS_LISTED: usize = 3;
 
 pub struct TemplatesScreen {
+    /// The list's focus: the arrows open another record.
+    list_keys: FocusHandle,
+    /// The record asked for while this one has words not saved.
+    leaving: Leaving<TemplateKind>,
     bardo: Entity<Bardo>,
     scope: LibraryScope,
     /// The project whose template the screen edits (`None`: the global
@@ -96,6 +102,8 @@ impl TemplatesScreen {
             }),
         ];
         let mut screen = Self {
+            list_keys: crate::parts::list_focus(cx),
+            leaving: Leaving::new(cx),
             bardo,
             scope,
             owner: None,
@@ -205,7 +213,7 @@ impl TemplatesScreen {
         // only a project entry with none open counts as new (#411).
         let block = SaveBlock::of(self.no_project, false, linked, false);
         SaveBar::of(MainSave::of(block, false), None, self.changed(cx))
-            .asking(self.confirm.is_some())
+            .asking(self.confirm.is_some() || self.leaving.asks())
     }
 
     /// Whether the template has versions to show: the screen offers its
@@ -405,15 +413,11 @@ impl TemplatesScreen {
         let mut tiles = Vec::new();
         for (heading, kinds) in groups {
             for (ix, kind) in kinds.into_iter().enumerate() {
+                let named = tr(bardo, Text::TemplateKindName(kind));
                 let mut tile = Tile::new(
                     SharedString::from(format!("template-kind-{kind}")),
                     Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        if this.kind != kind {
-                            this.kind = kind;
-                            this.all_versions = false;
-                            this.notice = None;
-                            this.reload(window, cx);
-                        }
+                        leaving::open(this, kind, named.clone(), window, cx)
                     })),
                 );
                 tile.group = (ix == 0).then(|| tr(bardo, heading));
@@ -423,6 +427,7 @@ impl TemplatesScreen {
             }
         }
         collection.tiles = tiles;
+        collection.open_by_key(&self.list_keys, self.bardo.read(cx));
         collection
     }
 
@@ -766,6 +771,49 @@ fn field(
     )
 }
 
+impl RecordForm for TemplatesScreen {
+    type Record = TemplateKind;
+
+    fn leaving(&mut self) -> &mut Leaving<TemplateKind> {
+        &mut self.leaving
+    }
+
+    fn asked(&self) -> &Leaving<TemplateKind> {
+        &self.leaving
+    }
+
+    fn app(&self) -> &Entity<Bardo> {
+        &self.bardo
+    }
+
+    fn on_form(&self) -> Option<TemplateKind> {
+        Some(self.kind)
+    }
+
+    fn unsaved(&self, cx: &App) -> bool {
+        // A version of before on show is not typed: only what differs from it.
+        self.differs(self.base, cx)
+    }
+
+    fn save_held(&self, cx: &App) -> Option<Text> {
+        leaving::held(self.bar(cx))
+    }
+
+    fn save_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save(false, window, cx);
+    }
+
+    fn open_record(&mut self, record: TemplateKind, window: &mut Window, cx: &mut Context<Self>) {
+        if self.kind != record {
+            self.kind = record;
+            self.all_versions = false;
+            self.notice = None;
+            self.confirm = None;
+            self.reload(window, cx);
+        }
+    }
+}
+
 impl Render for TemplatesScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let collection = self.collection(cx);
@@ -797,6 +845,7 @@ impl Render for TemplatesScreen {
         parts.collection = Some(collection);
         parts.inspector = Some(Inspector::of_form(form, vec![editor], None));
         parts.scroll = Some(self.scroll.clone());
+        parts.overlay = leaving::question(self, cx);
         layout::screen(parts, cx)
     }
 }

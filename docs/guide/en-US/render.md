@@ -42,7 +42,7 @@ Every network is a target, listed with its handle, its preset, its state and its
 
 All of them use H.264 and aim at −14 LUFS. An account's preset (frame, size, codec, bitrate, length limit and loudness) can change on [Accounts](bardo:go/accounts), for every video of the channel; [this video's settings](#settings) change it for one video.
 
-Tick the networks to render. The accounts not rendered yet, or out of date, come ticked, and so does a file out of date or [gone](#last); the other files do not, so the render stays on the networks the channel is for. A video with no account at all, and nothing rendered yet, starts with one file ticked: the first network in the cut's own frame. The line over the list counts the ticks, **4 of 5 chosen**, and the inspector's heading says **Included** for a network that is ticked. Click a network to see it in the inspector: its preset, the encoder this computer will use (on the graphics card when it can), its checks, this video's settings and its last file.
+Tick the networks to render. The accounts not rendered yet, or out of date, come ticked, and so does a file out of date or [gone](#last); the other files do not, so the render stays on the networks the channel is for. A video with no account at all, and nothing rendered yet, starts with one file ticked: the first network in the cut's own frame. The line over the list counts the ticks, **4 of 5 chosen**, and the inspector's heading says **Included** for a network that is ticked. Click a network, or go to it with ↑ and ↓ on the list, to see it in the inspector: its preset, the encoder this computer will use (on the graphics card when it can), its checks, this video's settings and its last file.
 
 <a id="video"></a>
 ## Watching it first

@@ -6,7 +6,7 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use bardo_app::{Destination, SettingsHit, SettingsTab, Step, Text, TourAnchor};
+use bardo_app::{Destination, SettingsHit, SettingsTab, Step, Text, TourAnchor, step_selection};
 use gpui_kit::component::input::{Escape, InputEvent, InputState, MoveDown, MoveUp};
 use gpui_kit::component::{Icon, IconName, Sizable as _};
 use gpui_kit::prelude::*;
@@ -193,11 +193,12 @@ impl SettingsScreen {
         self.bardo.read(cx).find_settings(&self.places.query)
     }
 
-    /// ↑/↓: through the results while searching, else through the places.
+    /// ↑/↓, Home and End: through the results while searching, else through the places.
     fn step(&mut self, step: Step, cx: &mut Context<Self>) {
-        let to = |at: usize, count: usize| match step {
-            Step::Previous => at.saturating_sub(1),
-            Step::Next => (at + 1).min(count.saturating_sub(1)),
+        kit::stepped();
+        let to = |at: usize, count: usize| {
+            let shown: Vec<usize> = (0..count).collect();
+            step_selection(&shown, Some(at), step).unwrap_or(0)
         };
         if self.places.searching() {
             self.places.cursor = to(self.places.cursor, self.hits(cx).len());
@@ -320,7 +321,8 @@ impl SettingsScreen {
                 let _ = this.update(cx, |this, cx| this.enter(window, cx));
             })),
             hint: None,
-            scroll: self.places.scroll.clone(),
+            scroll: Some(self.places.scroll.clone()),
+            ringed: None,
         });
         if self.places.searching() {
             self.list_hits(&mut list, cx);

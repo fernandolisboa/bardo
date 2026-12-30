@@ -14,6 +14,9 @@ mod caderno;
 mod common;
 mod palco;
 
+#[cfg(test)]
+pub(crate) use common::{Listed, listed};
+
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -882,6 +885,7 @@ pub fn screen(mut parts: ScreenParts, cx: &App) -> AnyElement {
     }
     // The screen takes what the dock leaves; the overlay places itself.
     v_flex()
+        .relative()
         .size_full()
         .child(v_flex().flex_1().min_h_0().w_full().child(screen))
         .children(dock)

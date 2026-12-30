@@ -1469,6 +1469,7 @@ impl ProjectsScreen {
             ));
         }
         collection.tiles = tiles;
+        collection.open_by_key(&self.target_keys, self.bardo.read(cx));
         collection
     }
 
