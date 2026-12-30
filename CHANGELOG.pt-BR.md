@@ -1731,11 +1731,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   que falta precisa ser renderizada de novo, a etapa Publicação avisa. Render
   não sugere mais uma conta para enviar ao Kick, para onde o Bardo não
   envia.
-
-## 0.9.0
 - **Marcar como publicado leva ao link** (#1019): sem link colado, ou com um
   que não é de um post na rede, o teclado vai para o campo e o motivo fica
   logo abaixo dele. **Trocar link** abre com o teclado no campo.
+
+## 0.9.0
 
 ### Clipes
 
