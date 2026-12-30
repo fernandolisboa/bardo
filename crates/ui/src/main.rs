@@ -319,7 +319,6 @@ fn main() -> anyhow::Result<()> {
             appearance::init(bardo.ui_style(), appearance::Choices::of(&bardo), cx);
             editor::init(cx);
             guide_screen::init(cx);
-            appearance_panel::init(cx);
             command_palette::init(cx);
             kit::init_stops(cx);
             layout::follow(&bardo, cx);

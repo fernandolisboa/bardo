@@ -108,6 +108,15 @@ fn switch_to(screen: &mut Screen, name: &str) {
     screen.cx.run_until_parked();
 }
 
+/// Opens the switcher by its button.
+fn press_switcher(screen: &mut Screen) {
+    let button = bardo_app::TourAnchor::Control(bardo_app::Control::OpenProject);
+    let button = screen.lit(button).expect("the switcher's button");
+    let name = button.origin + point(kit::fixed(20.), button.size.height / 2.);
+    screen.cx.simulate_click(name, Modifiers::none());
+    screen.cx.run_until_parked();
+}
+
 const HERE: &str = "Archives";
 const THERE: &str = "Kitchen Lab";
 
@@ -302,6 +311,89 @@ fn save_anyway_then_opens_the_project(cx: &mut TestAppContext) {
     press(&mut screen, "template-save-confirm");
     assert_eq!(open_name(&mut screen).as_deref(), Some(THERE));
     assert_eq!(typed(&mut screen), []);
+}
+
+/// The same without leaving the place: the keyboard goes back to the field
+/// typed in, and the save's question stays in sight all the same.
+#[gpui_kit::test]
+fn the_save_s_question_shows_over_the_field_typed_in(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let bardo = headless::showcase(folder.path());
+    let (shell, cx) = shell_over(bardo, cx);
+    let mut screen = Screen { shell, cx };
+    for (width, height) in [(1260., 780.), (640., 600.)] {
+        type_on(&mut screen, Destination::Templates);
+        let field = screen.cx.update(|window, cx| window.focused(cx));
+        let place = GuidePlace::Screen(Destination::Templates);
+        screen.open(UiStyle::Bancada, place, width, height);
+        (screen.cx).update(|window, cx| window.focus(field.as_ref().unwrap(), cx));
+        redraw(&mut screen);
+        // By hand, so the keyboard goes where it does for the user.
+        screen.cx.simulate_keystrokes("ctrl-k");
+        screen.cx.simulate_input(THERE);
+        screen.cx.run_until_parked();
+        screen.cx.simulate_keystrokes("enter");
+        screen.cx.run_until_parked();
+        redraw(&mut screen);
+        assert!(asks(&mut screen));
+        screen.enter();
+        screen.cx.run_until_parked();
+        redraw(&mut screen);
+        redraw(&mut screen);
+        let now = screen.cx.update(|window, cx| window.focused(cx));
+        assert_eq!(now, field, "the field has the keyboard again");
+        let at = screen.cx.debug_bounds("save-asks").expect("its question");
+        let window = screen.cx.update(|window, _| window.viewport_size());
+        assert!(
+            at.top() >= kit::fixed(0.) && at.bottom() <= window.height,
+            "at {width}: {at:?}"
+        );
+    }
+}
+
+/// The switcher by keyboard: a space goes into a name, Enter creates, and
+/// Enter on a button presses it.
+#[gpui_kit::test]
+fn enter_and_space_do_what_they_say_in_the_switcher(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let bardo = headless::showcase(folder.path());
+    let (shell, cx) = shell_over(bardo, cx);
+    let mut screen = Screen { shell, cx };
+    on(&mut screen, Destination::Overview);
+    let switcher = (screen.shell).read_with(screen.cx, |shell, _| shell.switcher_for_tests());
+    press_switcher(&mut screen);
+    redraw(&mut screen);
+    switcher.update_in(screen.cx, |it, window, cx| it.new_for_tests(window, cx));
+    screen.cx.run_until_parked();
+    redraw(&mut screen);
+    screen.cx.simulate_input("Night");
+    screen.cx.simulate_keystrokes("space");
+    screen.cx.simulate_input("Trains");
+    let name = switcher.read_with(screen.cx, |it, cx| it.new_name_for_tests(cx));
+    assert_eq!(name.as_deref(), Some("Night Trains"));
+    screen.cx.simulate_keystrokes("enter");
+    screen.cx.run_until_parked();
+    assert_eq!(open_name(&mut screen).as_deref(), Some("Night Trains"));
+
+    press_switcher(&mut screen);
+    redraw(&mut screen);
+    switcher.update_in(screen.cx, |it, window, cx| it.archive_for_tests(window, cx));
+    screen.cx.run_until_parked();
+    redraw(&mut screen);
+    let button = screen.cx.debug_bounds("removal-confirm").expect("Archive");
+    let reached = (0..20).any(|_| {
+        let seen = (screen.cx).update(|window, cx| kit::reach::seen::focused(window, cx));
+        if seen.is_some_and(|seen| button.contains(&seen.bounds.center())) {
+            return true;
+        }
+        screen.cx.simulate_keystrokes("tab");
+        redraw(&mut screen);
+        false
+    });
+    assert!(reached, "Archive takes the keyboard");
+    screen.enter();
+    screen.cx.run_until_parked();
+    assert_ne!(open_name(&mut screen).as_deref(), Some("Night Trains"));
 }
 
 /// Every other way of changing the open project asks as the switcher does.

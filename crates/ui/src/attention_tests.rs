@@ -85,7 +85,6 @@ pub(crate) fn shell_at_first(
         appearance::init(UiStyle::Bancada, appearance::Choices::of(&bardo), cx);
         crate::editor::init(cx);
         crate::guide_screen::init(cx);
-        crate::appearance_panel::init(cx);
         crate::command_palette::init(cx);
         crate::kit::init_stops(cx);
         layout::follow(&bardo, cx);

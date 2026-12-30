@@ -215,6 +215,13 @@ impl ProjectSwitcher {
         self.create(window, cx);
     }
 
+    /// The form of a new project, as the list's *New project…* opens it.
+    #[cfg(test)]
+    pub fn new_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.show(window, cx);
+        self.start_new(window, cx);
+    }
+
     /// The name in the form of a new project, while there is one.
     #[cfg(test)]
     pub fn new_name_for_tests(&self, cx: &App) -> Option<String> {
@@ -1880,7 +1887,11 @@ impl ProjectSwitcher {
             (None, None) if self.archived => self.render_archived(cx),
             (None, None) => self.render_list(cx),
         };
-        div().w(kit::scaled(WIDTH)).child(body).into_any_element()
+        div()
+            .key_context(kit::IN_POPOVER)
+            .w(kit::scaled(WIDTH))
+            .child(body)
+            .into_any_element()
     }
 }
 

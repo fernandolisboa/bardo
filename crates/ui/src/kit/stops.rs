@@ -18,7 +18,7 @@ use std::cell::RefCell;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Bounds, Div, ElementId, FocusHandle, KeyBinding, Pixels, Stateful,
+    AnyElement, App, Bounds, Div, ElementId, FocusHandle, KeyBinding, NoAction, Pixels, Stateful,
     WeakFocusHandle, Window, actions, point,
 };
 
@@ -31,10 +31,17 @@ actions!(bardo, [NextStop, PreviousStop]);
 /// of no panel, and after that of a field or a list that uses the key.
 pub const CONTEXT: &str = "Shell";
 
+/// The key context of a popover's content that has a field, a button or
+/// choices. The library binds Enter and Space to closing its popovers, ahead
+/// of whatever has the keyboard: in here they press and type instead.
+pub const IN_POPOVER: &str = "InPopover";
+
 pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("tab", NextStop, Some(CONTEXT)),
         KeyBinding::new("shift-tab", PreviousStop, Some(CONTEXT)),
+        KeyBinding::new("enter", NoAction, Some(IN_POPOVER)),
+        KeyBinding::new("space", NoAction, Some(IN_POPOVER)),
     ]);
 }
 

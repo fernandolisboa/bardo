@@ -980,6 +980,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   estava o anterior, com o nome fora da vista. Um clique ao lado da pergunta
   sobre texto não salvo não tira mais o teclado das respostas, e desarquivar
   um projeto não troca mais o projeto aberto.
+- **O seletor de projetos pelo teclado** (#1004): Enter e Espaço fechavam a
+  lista em vez de acionar o botão ou digitar o espaço, então o nome de um
+  projeto novo não aceitava espaço e o Enter não o criava.
 - **Mais das listas pelo teclado** (#879): a pergunta sobre texto não salvo
   abre com o teclado numa resposta; **←** e **→** percorrem itens em
   cartões; o **Espaço** nas redes de Render e de Publicação marca a que

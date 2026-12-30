@@ -687,7 +687,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q1004.02"
-text = "The same two places: **Save and open** saves both and opens the project, and **Open without saving** drops both; back in the first project, the records show which. A new character with a name and no look: the question says why it cannot be saved and offers no save, and **Keep editing** goes to World. A narrator in use with a change that its save asks about: its place opens with the question in view, the project has not changed, and **Save anyway** opens it."
+text = "The same two places: **Save and open** saves both and opens the project, and **Open without saving** drops both; back in the first project, the records show which. A new character with a name and no look: the question says why it cannot be saved and offers no save, and **Keep editing** goes to World. A narrator in use with a change that its save asks about: its place opens with the question in view, the project has not changed, and **Save anyway** opens it. The same with a global template's Instructions typed and the project changed without leaving Templates."
 place = "Channels, World, Narrators, project switcher"
 route = "journey"
 ticket = 533
@@ -695,7 +695,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q1004.03"
-text = "On World, Templates, Narrators, Products and Channels, scroll the open item to its end and open another: it opens at its top, with its name in sight. With a question about words not saved up, click the dimmed page around it and press Enter: the answer with the ring is taken."
+text = "On World, Templates, Narrators, Products and Channels, scroll the open item to its end and open another: it opens at its top, with its name in sight. In the switcher with the keyboard alone, type a new project's name with a space in it and press Enter: it is created. Archive it with Enter on the dialog's button. With a question about words not saved up, click the dimmed page around it and press Enter: the answer with the ring is taken."
 place = "World, Templates, Narrators, Products, Channels"
 route = "journey"
 ticket = 533
