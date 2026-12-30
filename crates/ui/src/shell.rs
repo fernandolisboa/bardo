@@ -2964,11 +2964,13 @@ impl Shell {
         self.world.clone()
     }
 
+    #[cfg(test)]
     /// Where an entry of the navigation leads now.
     pub(crate) fn leads_to_for_tests(&self, entry: NavEntry) -> Destination {
         self.last_tab(entry)
     }
 
+    #[cfg(test)]
     pub(crate) fn press_place_for_tests(
         &mut self,
         place: Destination,
@@ -2978,10 +2980,12 @@ impl Shell {
         self.pick_in_navigation(place, window, cx);
     }
 
+    #[cfg(test)]
     pub(crate) fn count_ideas_for_tests(&mut self, ideas: usize) {
         self.counts.ideas = ideas;
     }
 
+    #[cfg(test)]
     pub(crate) fn styles_for_tests(&self) -> Entity<StylesScreen> {
         self.styles.clone()
     }
