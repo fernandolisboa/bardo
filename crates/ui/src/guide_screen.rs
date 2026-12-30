@@ -1439,7 +1439,7 @@ impl GuideScreen {
             Some(AnswerKind::Answer) => None,
         };
         if let Some((tone, text)) = kind_line {
-            body.push(kit::notice(tone, tr(bardo, text), cx).into_any_element());
+            body.push(kit::said(tone, text, bardo, cx).into_any_element());
         }
         if turn.older_version && turn.kind.is_some() {
             body.push(
@@ -1939,7 +1939,7 @@ impl GuideScreen {
         }
         if let Some(problem) = self.problem {
             let bardo = self.bardo.read(cx);
-            notices.push(kit::notice(Tone::Warning, tr(bardo, problem), cx).into_any_element());
+            notices.push(kit::said(Tone::Warning, problem, bardo, cx).into_any_element());
         }
         notices
     }

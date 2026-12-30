@@ -186,7 +186,7 @@ impl ProjectsScreen {
         });
         let said = (self.record_saving.said)
             .filter(|(of, ..)| *of == video)
-            .map(|(_, tone, text)| kit::notice(tone, tr(bardo, text), cx));
+            .map(|(_, tone, text)| kit::said(tone, text, bardo, cx));
         Some(
             v_flex()
                 .gap_1()

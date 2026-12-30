@@ -1480,9 +1480,12 @@ impl Bardo {
         ))
     }
 
-    /// What a batch's video halted for, in the user's language; `None` while
-    /// it goes on, and for a video of no batch.
-    pub fn batch_halt(&self, project: VideoProjectId) -> Result<Option<String>, RepositoryError> {
+    /// What a batch's video halted for; `None` while it goes on, and for a
+    /// video of no batch.
+    pub(crate) fn batch_halted(
+        &self,
+        project: VideoProjectId,
+    ) -> Result<Option<MakingHalt>, RepositoryError> {
         let Some(making) = self.highlight_makings.highlight_making(project)? else {
             return Ok(None);
         };
@@ -1490,10 +1493,16 @@ impl Bardo {
             MakingProgress::Halted(halt)
                 if still_holds(&halt, &self.standings(&making, &self.step_jobs())?) =>
             {
-                Some(self.halt_text(project, &halt))
+                Some(halt)
             }
             _ => None,
         })
+    }
+
+    /// [`Self::batch_halted`], in the user's language.
+    pub fn batch_halt(&self, project: VideoProjectId) -> Result<Option<String>, RepositoryError> {
+        let halt = self.batch_halted(project)?;
+        Ok(halt.map(|halt| self.halt_text(project, &halt)))
     }
 
     /// Whether a batch's video halted for the user to read what its

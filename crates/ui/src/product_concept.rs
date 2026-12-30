@@ -418,7 +418,7 @@ impl ConceptSection {
             Notice::Kept => (Tone::Success, Text::ConceptKept),
             Notice::Error(text) => (Tone::Danger, text),
         };
-        Some(kit::notice(tone, tr(bardo, text), cx).into_any_element())
+        Some(kit::said(tone, text, bardo, cx).into_any_element())
     }
 }
 

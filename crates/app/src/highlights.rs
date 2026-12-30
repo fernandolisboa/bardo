@@ -237,7 +237,7 @@ impl HighlightError {
             Self::PartText => Text::PartTextRefused,
             Self::NoPartNarrator => Text::PartNoNarrator,
             Self::NoPartWriterKey => Text::PartNoWriterKey,
-            Self::NoPartVoiceKey(_) => Text::PartNoVoiceKey,
+            Self::NoPartVoiceKey(provider) => Text::PartNoVoiceKey(*provider),
             Self::CaptionsBusy => Text::CaptionsBusy,
             Self::NoTranslatorKey => Text::CaptionsNoKey,
             Self::SoundtrackGone => Text::SoundtrackNotFound,

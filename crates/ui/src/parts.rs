@@ -601,6 +601,12 @@ impl Notice {
         self
     }
 
+    /// [`Self::action`] for one there may not be.
+    pub fn actions(mut self, actions: impl IntoIterator<Item = Action>) -> Self {
+        self.actions.extend(actions);
+        self
+    }
+
     pub fn at_hand(mut self, action: Action) -> Self {
         self.at_hand = Some(action);
         self

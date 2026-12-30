@@ -1208,11 +1208,9 @@ impl ReferenceSection {
         .into();
         let link = matches!(entry.input, ReferenceInput::Link(_));
         let excerpt = match (&entry.length, &entry.excerpt) {
-            (Err(error), _) | (Ok(_), Err(error)) => {
-                kit::notice(Tone::Danger, tr(bardo, *error), cx)
-                    .text_caption()
-                    .into_any_element()
-            }
+            (Err(error), _) | (Ok(_), Err(error)) => kit::said(Tone::Danger, *error, bardo, cx)
+                .text_caption()
+                .into_any_element(),
             (Ok(_), Ok(excerpt)) if link => Self::small(
                 bardo.text_with(
                     Text::ReferenceVideoLinkPlan,
@@ -1347,7 +1345,7 @@ impl ReferenceSection {
         let new = self.style.is_none();
         let (price, no_price) = match &form.estimate {
             Some(Ok(estimate)) => (ceiling_price(bardo, estimate, None), None),
-            Some(Err(error)) => (None, Some(kit::notice(Tone::Danger, tr(bardo, *error), cx))),
+            Some(Err(error)) => (None, Some(kit::said(Tone::Danger, *error, bardo, cx))),
             None => (None, None),
         };
         // *Make a board* shows on an entry that can be used.
@@ -1463,7 +1461,7 @@ impl ReferenceSection {
             ))
             .children(
                 form.link_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()),
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx).text_caption()),
             )
             .children(entries)
             .when(!form.entries.is_empty(), |card| {
@@ -1497,7 +1495,7 @@ impl ReferenceSection {
                         Text::ReferenceVideoSentOpenAi
                     }
                 };
-                card.child(kit::notice(Tone::Info, tr(bardo, sent), cx))
+                card.child(kit::said(Tone::Info, sent, bardo, cx))
             })
             .when(links, |card| {
                 card.child(kit::notice(
@@ -1609,8 +1607,8 @@ impl Render for ReferenceSection {
         });
         let bardo = self.bardo.read(cx);
         let notice = self.notice.as_ref().map(|notice| match notice {
-            Notice::Done(text) => kit::notice(Tone::Success, tr(bardo, *text), cx),
-            Notice::Error(text) => kit::notice(Tone::Danger, tr(bardo, *text), cx),
+            Notice::Done(text) => kit::said(Tone::Success, *text, bardo, cx),
+            Notice::Error(text) => kit::said(Tone::Danger, *text, bardo, cx),
         });
         // The tab (or, for a new style, the group of its way in) names
         // what this is: a saved style's list is a group of the style's

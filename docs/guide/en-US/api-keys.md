@@ -28,7 +28,7 @@ Each provider is a row: its name, what it is for, whether its key is saved, and 
 - **YouTube Data API** gives niche research and public video statistics. You need it for research and your posts' public numbers.
 - **Firecrawl** gives a dossier's research [leads](dossier-settings.md#index-leads) from its two free indexes: research papers and US government publications. It is optional, its free plan is enough and the lookups use no credits; without the key, research works as it always has.
 
-You do not need every key on day one. A screen that needs a missing key says so. Clips are optional: a scene without a clip keeps its still image.
+You do not need every key on day one. A screen that needs a missing key says so, with **Open Keys and plans** beside it: the provider's row opens here, ready for the key, and the notice is gone when you go back. Clips are optional: a scene without a clip keeps its still image.
 
 <a id="plans"></a>
 ## Plans you sign in to

@@ -465,9 +465,8 @@ impl ProjectsScreen {
         let Some(view) = self.scenes.as_ref() else {
             let bardo = self.bardo.read(cx);
             parts.notices.extend(
-                self.scenes_error.map(|error| {
-                    kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element()
-                }),
+                self.scenes_error
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element()),
             );
             return;
         };
@@ -1700,7 +1699,7 @@ impl ProjectsScreen {
         });
 
         self.scenes_error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element())
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element())
             .into_iter()
             .chain(no_narration)
             .chain(too_long)
@@ -5116,7 +5115,7 @@ impl ProjectsScreen {
                 None if follow.on && !follow.offered => Some(Text::FollowOnNoStart),
                 None => None,
             }
-            .map(|text| kit::notice(Tone::Info, tr(bardo, text), cx).text_caption());
+            .map(|text| kit::said(Tone::Info, text, bardo, cx).text_caption());
             kit::anchor_in(
                 TourAnchor::Control(Control::ClipFollowOn),
                 v_flex()

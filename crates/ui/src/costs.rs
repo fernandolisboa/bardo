@@ -892,113 +892,113 @@ impl CostsScreen {
             _ => None,
         };
 
-        let usage: AnyElement =
-            if editing {
-                // The amount on a line of its own and the buttons under
-                // it, wrapping: in a narrow window nothing goes over the
-                // amounts beside (#653).
-                v_flex()
-                    .gap_1()
-                    .child(div().w_full().child(kit::input(&self.budget_input)))
-                    .child(
-                        h_flex()
-                            .gap_2()
-                            .flex_wrap()
-                            .child(
-                                kit::button(
-                                    ("save-budget", provider as usize),
-                                    tr(bardo, Text::SaveBudget),
-                                    kit::Lead::Decision,
-                                )
-                                .on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.save_budget(cx)),
-                                ),
-                            )
-                            .child(
-                                kit::button(
-                                    ("cancel-budget", provider as usize),
-                                    tr(bardo, Text::CancelBudget),
-                                    kit::Rank::Quiet,
-                                )
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, _, cx| {
-                                        this.editing_budget = None;
-                                        this.budget_error = None;
-                                        cx.notify();
-                                    },
-                                )),
-                            ),
-                    )
-                    .children(self.budget_error.map(|error| {
-                        kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()
-                    }))
-                    .into_any_element()
-            } else {
-                match spend.percent {
-                    Some(percent) => usage_bar(
-                        ("budget-progress", provider as usize),
-                        percent,
-                        level_tone,
-                        cx,
-                    ),
-                    // Setting one is done where the bar would be: the
-                    // actions column holds the icons alone (#636). The
-                    // words go first, then the button gives way to its
-                    // icon: nothing is drawn over the amounts (#653).
-                    None => {
-                        let label = tr(bardo, Text::SetBudget);
-                        let worded = h_flex()
-                            .justify_between()
-                            .items_center()
-                            .gap_2()
-                            .child(
-                                div()
-                                    .flex_none()
-                                    .text_body()
-                                    .text_color(t.text2)
-                                    .child(tr(bardo, Text::BudgetNone)),
-                            )
-                            .child(
-                                kit::button(
-                                    ("set-budget", provider as usize),
-                                    label.clone(),
-                                    kit::Rank::Secondary,
-                                )
-                                .on_click(on_set[0].take().expect("one listener per form")),
-                            );
-                        let button = h_flex().child(
+        let usage: AnyElement = if editing {
+            // The amount on a line of its own and the buttons under
+            // it, wrapping: in a narrow window nothing goes over the
+            // amounts beside (#653).
+            v_flex()
+                .gap_1()
+                .child(div().w_full().child(kit::input(&self.budget_input)))
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .flex_wrap()
+                        .child(
                             kit::button(
-                                ("set-budget-alone", provider as usize),
+                                ("save-budget", provider as usize),
+                                tr(bardo, Text::SaveBudget),
+                                kit::Lead::Decision,
+                            )
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.save_budget(cx)),
+                            ),
+                        )
+                        .child(
+                            kit::button(
+                                ("cancel-budget", provider as usize),
+                                tr(bardo, Text::CancelBudget),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
+                                    this.editing_budget = None;
+                                    this.budget_error = None;
+                                    cx.notify();
+                                },
+                            )),
+                        ),
+                )
+                .children(
+                    self.budget_error
+                        .map(|error| kit::said(Tone::Danger, error, bardo, cx).text_caption()),
+                )
+                .into_any_element()
+        } else {
+            match spend.percent {
+                Some(percent) => usage_bar(
+                    ("budget-progress", provider as usize),
+                    percent,
+                    level_tone,
+                    cx,
+                ),
+                // Setting one is done where the bar would be: the
+                // actions column holds the icons alone (#636). The
+                // words go first, then the button gives way to its
+                // icon: nothing is drawn over the amounts (#653).
+                None => {
+                    let label = tr(bardo, Text::SetBudget);
+                    let worded = h_flex()
+                        .justify_between()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            div()
+                                .flex_none()
+                                .text_body()
+                                .text_color(t.text2)
+                                .child(tr(bardo, Text::BudgetNone)),
+                        )
+                        .child(
+                            kit::button(
+                                ("set-budget", provider as usize),
                                 label.clone(),
                                 kit::Rank::Secondary,
                             )
-                            .on_click(on_set[1].take().expect("one listener per form")),
+                            .on_click(on_set[0].take().expect("one listener per form")),
                         );
-                        let icon = h_flex().child(
-                            kit::icon_button(
-                                ("set-budget-icon", provider as usize),
-                                Lucide::Plus,
-                                label,
-                                kit::Rank::Secondary,
-                            )
-                            .on_click(on_set[2].take().expect("one listener per form")),
-                        );
-                        // At the cell's end, as the bar's figure is.
-                        h_flex()
-                            .w_full()
-                            .justify_end()
-                            .child(
-                                kit::first_fitting(vec![
-                                    worded.into_any_element(),
-                                    button.into_any_element(),
-                                    icon.into_any_element(),
-                                ])
-                                .noting_held(crate::layout::note_held),
-                            )
-                            .into_any_element()
-                    }
+                    let button = h_flex().child(
+                        kit::button(
+                            ("set-budget-alone", provider as usize),
+                            label.clone(),
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(on_set[1].take().expect("one listener per form")),
+                    );
+                    let icon = h_flex().child(
+                        kit::icon_button(
+                            ("set-budget-icon", provider as usize),
+                            Lucide::Plus,
+                            label,
+                            kit::Rank::Secondary,
+                        )
+                        .on_click(on_set[2].take().expect("one listener per form")),
+                    );
+                    // At the cell's end, as the bar's figure is.
+                    h_flex()
+                        .w_full()
+                        .justify_end()
+                        .child(
+                            kit::first_fitting(vec![
+                                worded.into_any_element(),
+                                button.into_any_element(),
+                                icon.into_any_element(),
+                            ])
+                            .noting_held(crate::layout::note_held),
+                        )
+                        .into_any_element()
                 }
-            };
+            }
+        };
 
         let state = match spend.level {
             Some(BudgetLevel::Reached) => {
@@ -1558,9 +1558,8 @@ impl CostsScreen {
                         ),
                 )
                 .children(
-                    self.rate_error.map(|error| {
-                        kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()
-                    }),
+                    self.rate_error
+                        .map(|error| kit::said(Tone::Danger, error, bardo, cx).text_caption()),
                 )
                 .into_any_element()
         } else {
@@ -1723,7 +1722,7 @@ impl CostsScreen {
             ))
             .children(
                 self.add_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption()),
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx).text_caption()),
             )
             .child(h_flex().child(
                 kit::button("add-rate", tr(bardo, Text::AddRate), kit::Rank::Secondary).on_click(
@@ -1977,14 +1976,15 @@ impl Render for CostsScreen {
             },
             on_pick: Rc::new(move |index, window, cx| on_pick(&index, window, cx)),
         });
-        parts.notices =
-            self.notice
-                .map(|notice| kit::notice(Tone::Success, tr(bardo, notice), cx).into_any_element())
-                .into_iter()
-                .chain(self.error.map(|error| {
-                    kit::notice(Tone::Danger, tr(bardo, error), cx).into_any_element()
-                }))
-                .collect();
+        parts.notices = self
+            .notice
+            .map(|notice| kit::said(Tone::Success, notice, bardo, cx).into_any_element())
+            .into_iter()
+            .chain(
+                self.error
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element()),
+            )
+            .collect();
         parts.aside = aside;
         parts.scroll = Some(self.scroll.clone());
         layout::screen(parts, cx)

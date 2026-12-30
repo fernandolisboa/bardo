@@ -734,6 +734,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Aparência
 
+- **Um aviso em que falta algo tem o botão que leva até lá** (#965): onde
+  uma tela dizia "salve uma chave nas Configurações", agora ela diz o que
+  falta e tem **Abrir Chaves e planos**, que abre a linha daquele provedor,
+  pronta para a chave. Uma conta a conectar tem **Abrir Contas**, a política
+  de privacidade, **Abrir Sobre**, uma etapa que outro provedor pode fazer,
+  **Abrir Quem faz o trabalho**, e um narrador ou canal a completar, **Abrir
+  Narradores** ou **Abrir Canais**, já no do vídeo. Com a chave salva,
+  o aviso some quando você volta. Em Temas, aprovar uma ideia pelo teclado
+  deixa o foco em **Abrir vídeo**.
 - **Um menu aberto nunca fica coberto, e uma pergunta serve para todo
   passo pago** (#748): a dica do botão ⋯ aparecia por cima da primeira
   linha do próprio menu; agora ela some enquanto o menu está aberto, e o

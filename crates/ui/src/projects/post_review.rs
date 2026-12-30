@@ -273,7 +273,7 @@ impl ProjectsScreen {
                 _ => Text::PostReviewOutdatedHint,
             };
             notes.push(
-                kit::notice(Tone::Warning, tr(bardo, hint), cx)
+                kit::said(Tone::Warning, hint, bardo, cx)
                     .text_caption()
                     .into_any_element(),
             );

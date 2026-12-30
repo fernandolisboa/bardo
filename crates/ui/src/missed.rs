@@ -284,7 +284,7 @@ impl MissedPosts {
                     )
                     .children(
                         self.problem
-                            .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
+                            .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
                     )
                     .child(
                         h_flex()
@@ -443,7 +443,7 @@ impl Render for MissedPosts {
             )
             .children(
                 self.notice
-                    .map(|(tone, text)| kit::notice(tone, tr(bardo, text), cx)),
+                    .map(|(tone, text)| kit::said(tone, text, bardo, cx)),
             )
             .child(
                 v_flex()

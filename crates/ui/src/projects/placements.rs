@@ -650,7 +650,7 @@ impl ProjectsScreen {
             );
         }
         if let Some(error) = self.placements.error {
-            column = column.child(kit::notice(Tone::Danger, tr(bardo, error), cx).text_caption());
+            column = column.child(kit::said(Tone::Danger, error, bardo, cx).text_caption());
         }
         if let Some(job) = review.job.as_ref().filter(|job| job.state().is_active()) {
             let (done, total) = placement_job_shapes(job);

@@ -11,7 +11,7 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     Bardo, BudgetConsent, CaptionsPlan, Control, FollowingState, HighlightCaptions, HighlightError,
     HighlightStage, HighlightVoice, JobActionError, MakingState, PartView, Pictured, SpendEstimate,
-    Stage, Text, TourAnchor, VoicePlan, making_failure,
+    Stage, Text, TourAnchor, VoicePlan, WayOut, making_failure,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
@@ -412,7 +412,13 @@ impl ProjectsScreen {
     }
 
     /// Why the batch stopped at this one, and the way on.
-    fn halted(&self, says: &str, first: bool, cx: &mut Context<Self>) -> AnyElement {
+    fn halted(
+        &self,
+        says: &str,
+        way: Option<WayOut>,
+        first: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let asked = self.highlight_form.ask.is_some();
         let rank: kit::Asked = if first {
@@ -422,9 +428,11 @@ impl ProjectsScreen {
         };
         v_flex()
             .gap_2()
-            .child(kit::notice(
+            .child(kit::said_to(
                 Tone::Warning,
+                way,
                 SharedString::from(says.to_owned()),
+                bardo,
                 cx,
             ))
             .child(
@@ -448,9 +456,10 @@ impl ProjectsScreen {
         let lit = |anchor: TourAnchor, element: AnyElement| {
             kit::anchor_in(anchor, element, scroll).into_any_element()
         };
-        let problem = self.highlight_form.problem.map(|text| {
-            kit::notice(Tone::Danger, tr(self.bardo.read(cx), text), cx).into_any_element()
-        });
+        let problem = self
+            .highlight_form
+            .problem
+            .map(|text| kit::said(Tone::Danger, text, self.bardo.read(cx), cx).into_any_element());
         let ask = self.highlight_form.ask.as_ref().map(|estimate| {
             budget_question(
                 "highlight-budget",
@@ -588,7 +597,7 @@ impl ProjectsScreen {
                 } else {
                     Text::HighlightVideoNoWords
                 };
-                kit::notice(Tone::Neutral, tr(bardo, why), cx).into_any_element()
+                kit::said(Tone::Neutral, why, bardo, cx).into_any_element()
             })
         } else {
             let unfold = long.then(|| {
@@ -662,7 +671,7 @@ impl ProjectsScreen {
                     true => Text::HighlightFollowed,
                     false => Text::HighlightFollowedNobody,
                 };
-                return Some(kit::field_note(tr(bardo, says), cx).into_any_element());
+                return Some(kit::note_said(says, bardo, cx).into_any_element());
             }
             // With no sound nobody is heard, and there is nobody to follow.
             FollowingState::NotLooked(_) if stage.silent => return None,
@@ -683,7 +692,7 @@ impl ProjectsScreen {
         Some(
             v_flex()
                 .gap_2()
-                .child(kit::notice(Tone::Neutral, tr(bardo, says), cx))
+                .child(kit::said(Tone::Neutral, says, bardo, cx))
                 .child(
                     h_flex()
                         .flex_wrap()
@@ -770,7 +779,7 @@ impl ProjectsScreen {
                     let says = tr(self.bardo.read(cx), Text::PartWaitsBelow);
                     return kit::notice(Tone::Warning, says, cx).into_any_element();
                 }
-                self.halted(says, !ready, cx)
+                self.halted(says, stage.halted_way, !ready, cx)
             });
             let ways = (lost || ready).then(|| self.cut_stands(stage, cx));
             return v_flex()
@@ -875,7 +884,7 @@ impl ProjectsScreen {
                 });
                 let keys = failure
                     .filter(|failure| failure.kind == JobFailureKind::MissingKey)
-                    .map(|_| open_keys("open-keys-to-cut", kit::Rank::Secondary, bardo));
+                    .map(|_| open_keys("open-keys-to-cut", bardo));
                 let asked = self.highlight_form.ask.is_some();
                 v_flex()
                     .gap_2()
@@ -1127,7 +1136,7 @@ impl ProjectsScreen {
                         .children(
                             sound
                                 .problem
-                                .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
+                                .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
                         )
                         .children(job)
                         .children(apply)
@@ -1151,7 +1160,7 @@ impl ProjectsScreen {
         let plan = match sound.plan.as_ref()? {
             Ok(plan) => plan,
             Err(problem) => {
-                return Some(kit::field_note(tr(bardo, *problem), cx).into_any_element());
+                return Some(kit::note_said(*problem, bardo, cx).into_any_element());
             }
         };
         if plan.in_use {
@@ -1171,13 +1180,8 @@ impl ProjectsScreen {
         } else {
             Some(self.sends(plan, treatment == VoiceTreatment::Dub, cx))
         };
-        let keys = plan.missing_key.then(|| {
-            (
-                kit::notice(Tone::Warning, tr(bardo, Text::SoundNoKey), cx),
-                open_keys("open-keys-to-voice", kit::Rank::Secondary, bardo),
-            )
-        });
-        let (no_key, keys) = keys.unzip();
+        let no_key =
+            (plan.missing_key).then(|| kit::said(Tone::Warning, Text::SoundNoKey, bardo, cx));
         let button = kit::paid(
             "treat-voice",
             tr(bardo, says),
@@ -1195,7 +1199,7 @@ impl ProjectsScreen {
                 .gap_2()
                 .children(note)
                 .children(no_key)
-                .child(h_flex().flex_wrap().gap_2().children(keys).child(button))
+                .child(h_flex().flex_wrap().gap_2().child(button))
                 .into_any_element(),
         )
     }
@@ -1286,20 +1290,14 @@ impl ProjectsScreen {
                 // What the fields ask says it already.
                 let said =
                     matches!(&sound.plan, Some(Ok(asked)) if asked.missing_key && !asked.in_use);
-                let (no_key, keys) = (plan.missing_key && !said)
-                    .then(|| {
-                        (
-                            kit::notice(Tone::Warning, tr(bardo, Text::SoundNoKey), cx),
-                            open_keys("open-keys-to-finish", kit::Rank::Secondary, bardo),
-                        )
-                    })
-                    .unzip();
+                let no_key = (plan.missing_key && !said)
+                    .then(|| kit::said(Tone::Warning, Text::SoundNoKey, bardo, cx));
                 Some(
                     v_flex()
                         .gap_2()
                         .child(self.sends(plan, dub, cx))
                         .children(no_key)
-                        .child(h_flex().flex_wrap().gap_2().children(keys).child(button))
+                        .child(h_flex().flex_wrap().gap_2().child(button))
                         .into_any_element(),
                 )
             }
@@ -1349,7 +1347,7 @@ impl ProjectsScreen {
         };
         let ways = failure.map(|failure| {
             let keys = (failure.kind == JobFailureKind::MissingKey)
-                .then(|| open_keys("open-keys-to-voice-again", kit::Rank::Secondary, bardo));
+                .then(|| open_keys("open-keys-to-voice-again", bardo));
             h_flex()
                 .flex_wrap()
                 .gap_2()
@@ -1510,7 +1508,7 @@ impl ProjectsScreen {
                 .children(
                     languages
                         .problem
-                        .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
+                        .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
                 )
                 .children(standing)
                 .into_any_element(),
@@ -1525,7 +1523,7 @@ impl ProjectsScreen {
     ) -> Option<AnyElement> {
         let languages = &self.highlight_form.languages;
         let bardo = self.bardo.read(cx);
-        let note = |text: Text| Some(kit::field_note(tr(bardo, text), cx).into_any_element());
+        let note = |text: Text| Some(kit::note_said(text, bardo, cx).into_any_element());
         if !view.said {
             return note(Text::CaptionsNobody);
         }
@@ -1604,15 +1602,10 @@ impl ProjectsScreen {
                 &[("count", &plan.sentences.to_string())],
             )
         };
-        let (no_key, keys) = (plan.missing_key.is_some())
-            .then(|| {
-                let _writing = bardo_app::writing_with(plan.writer.clone());
-                (
-                    kit::notice(Tone::Warning, tr(bardo, Text::CaptionsNoKey), cx),
-                    open_keys("open-keys-to-translate", kit::Rank::Secondary, bardo),
-                )
-            })
-            .unzip();
+        let no_key = (plan.missing_key.is_some()).then(|| {
+            let _writing = bardo_app::writing_with(plan.writer.clone());
+            kit::said(Tone::Warning, Text::CaptionsNoKey, bardo, cx)
+        });
         let button = kit::paid(
             "translate-captions",
             tr(
@@ -1636,7 +1629,7 @@ impl ProjectsScreen {
                 .children(ended)
                 .child(kit::field_note(sends, cx))
                 .children(no_key)
-                .child(h_flex().flex_wrap().gap_2().children(keys).child(button))
+                .child(h_flex().flex_wrap().gap_2().child(button))
                 .into_any_element(),
         )
     }
@@ -1676,7 +1669,7 @@ impl ProjectsScreen {
                 } else {
                     Text::HighlightVideoNobody
                 };
-                kit::field_note(tr(bardo, says), cx).into_any_element()
+                kit::note_said(says, bardo, cx).into_any_element()
             }
         };
         let fields = own.then(|| {

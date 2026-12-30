@@ -67,7 +67,7 @@ impl VoiceSampleError {
             VoiceSampleError::Text(InvalidSampleText::TooLong) => Text::VoiceSampleTooLong,
             // Only a blank default sentence in a locale gets here.
             VoiceSampleError::Text(InvalidSampleText::Empty) => Text::VoiceSampleFailed,
-            VoiceSampleError::MissingKey(_) => Text::VoiceSampleMissingKey,
+            VoiceSampleError::MissingKey(provider) => Text::VoiceSampleMissingKey(*provider),
             VoiceSampleError::KeyUnreadable(_) => Text::ProviderKeyStoreFailed,
             VoiceSampleError::OverBudget(_) => Text::BudgetReachedTitle,
             VoiceSampleError::Repository(_) => Text::VoiceSampleFailed,
@@ -768,7 +768,10 @@ mod tests {
             error,
             VoiceSampleError::MissingKey(Provider::ElevenLabs)
         ));
-        assert_eq!(error.message(), Text::VoiceSampleMissingKey);
+        assert_eq!(
+            error.message(),
+            Text::VoiceSampleMissingKey(Provider::ElevenLabs)
+        );
     }
 
     #[test]

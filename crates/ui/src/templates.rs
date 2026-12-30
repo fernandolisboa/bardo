@@ -707,7 +707,7 @@ impl TemplatesScreen {
             )
             .children(
                 self.error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
             )
             .child(kit::anchor_in(
                 TourAnchor::Control(Control::TemplateVariables),

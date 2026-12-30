@@ -705,6 +705,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Appearance
 
+- **A notice that lacks something has the button that goes there** (#965):
+  where a screen used to say "save a key under Settings", it now says what
+  is missing and has **Open Keys and plans**, which opens that provider's
+  row, ready for the key. An account to connect has **Open Accounts**, the
+  privacy policy **Open About**, a step another provider can do **Open Who
+  does the work**, and a narrator or channel to finish **Open Narrators**
+  or **Open Channels**, on the one of the video. With the key saved, the
+  notice is gone when you come back. On Themes, approving an idea with the
+  keyboard leaves the focus on **Open video**.
 - **An open menu is never covered, and one question fits every paid step**
   (#748): the ⋯ button's tooltip was drawn over the first row of its own
   menu; it now stays away while the menu is open, and so do the ones of

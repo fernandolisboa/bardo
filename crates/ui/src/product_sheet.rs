@@ -873,7 +873,7 @@ impl SheetSection {
             .children(ask)
             .children(
                 self.fill_error
-                    .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
+                    .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
             )
             .children(self.render_job(view, cx))
             .into_any_element()
@@ -1058,7 +1058,7 @@ impl SheetSection {
         let bardo = self.bardo.read(cx);
         let notice = self.notice.map(|notice| match notice {
             Notice::Saved => kit::notice(Tone::Success, tr(bardo, Text::SheetSaved), cx),
-            Notice::Error(text) => kit::notice(Tone::Danger, tr(bardo, text), cx),
+            Notice::Error(text) => kit::said(Tone::Danger, text, bardo, cx),
         });
         h_flex()
             .flex_wrap()
@@ -1354,7 +1354,7 @@ impl SheetSection {
         );
         let error = self
             .claim_error
-            .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx));
+            .map(|error| kit::said(Tone::Danger, error, bardo, cx));
         let add = v_flex()
             .gap_2()
             .child(kit::input(&self.new_claim).disabled(busy))

@@ -275,7 +275,7 @@ impl ProjectsScreen {
         let note = v_flex()
             .gap_1()
             .items_start()
-            .child(kit::field_note(tr(bardo, why), cx));
+            .child(kit::note_said(why, bardo, cx));
         if why == Text::CustomBrowserTesting {
             return note.into_any_element();
         }
@@ -459,9 +459,10 @@ impl ProjectsScreen {
                     Some(StoredCustomScene::Readable(_)) | None => Text::CustomNoClip,
                     Some(_) => Text::CustomNewer,
                 };
-                lead.push(InspectorSection::of([kit::notice(
+                lead.push(InspectorSection::of([kit::said(
                     Tone::Info,
-                    tr(bardo, note),
+                    note,
+                    bardo,
                     cx,
                 )
                 .text_caption()
@@ -712,7 +713,7 @@ impl ProjectsScreen {
             WritingStop::NotAnswered(detail) => (Text::CustomStoppedNoAnswer, Some(detail)),
             WritingStop::MakerCannotRun(detail) => (Text::CustomStoppedBrowser, Some(detail)),
         };
-        let why = kit::notice(Tone::Warning, tr(bardo, why), cx).text_caption();
+        let why = kit::said(Tone::Warning, why, bardo, cx).text_caption();
         let mut section = InspectorSection::new(tr(bardo, Text::CustomStateStopped)).body(why);
         if let Some(detail) = detail.filter(|detail| !detail.is_empty()) {
             section = section.body(h_flex().child(kit::details(
@@ -1033,7 +1034,7 @@ impl ProjectsScreen {
                     NotFilmedWhy::Files => Text::CustomNotFilmedFiles,
                 };
                 section = section
-                    .body(kit::notice(Tone::Danger, tr(bardo, why), cx).text_caption())
+                    .body(kit::said(Tone::Danger, why, bardo, cx).text_caption())
                     .body(h_flex().child(kit::details(
                         ("custom-not-filmed-details", index),
                         tr(bardo, Text::Details),
@@ -1114,7 +1115,7 @@ impl ProjectsScreen {
             .relative()
             .gap_2()
             .child(kit::text_area(&change.note.text))
-            .children((form.wrong_with(field)).map(|wrong| kit::field_error(tr(bardo, wrong), cx)))
+            .children((form.wrong_with(field)).map(|wrong| kit::field_refusal(wrong, bardo, cx)))
             .child(kit::field_note(tr(bardo, Text::CustomChangeHint), cx))
             .child(
                 kit::buttons()
@@ -1255,10 +1256,10 @@ impl ProjectsScreen {
             .relative()
             .gap_2()
             .child(kit::text_area(&form.subject.text))
-            .children(wrong.map(|wrong| kit::field_error(tr(bardo, wrong), cx)))
+            .children(wrong.map(|wrong| kit::field_refusal(wrong, bardo, cx)))
             .child(kit::field_note(tr(bardo, Text::CustomSubjectHint), cx))
             .child(buttons)
-            .children(after.map(|after| kit::field_note(tr(bardo, after), cx)))
+            .children(after.map(|after| kit::note_said(after, bardo, cx)))
             .children(
                 self.no_browser(cx)
                     .map(|why| self.browser_note(index, why, cx)),
@@ -1295,7 +1296,7 @@ impl ProjectsScreen {
         ] {
             if shown {
                 notes.push(
-                    kit::notice(Tone::Info, tr(bardo, text), cx)
+                    kit::said(Tone::Info, text, bardo, cx)
                         .text_caption()
                         .into_any_element(),
                 );

@@ -451,6 +451,7 @@ impl ProjectsScreen {
                     self.upload_draft = None;
                 }
                 self.upload_error = Some(error.message());
+                self.led_to.refusal.set(true);
             }
         }
         self.load(window, cx);
@@ -521,6 +522,7 @@ impl ProjectsScreen {
             return Some(
                 section
                     .child(self.upload_card(review, *choices, cx))
+                    .children(self.upload_refused(cx))
                     .into_any_element(),
             );
         }
@@ -688,7 +690,7 @@ impl ProjectsScreen {
         section = section.child(actions);
         section = section.children(self.studio_note(now, cx));
         if let Some(block) = block.filter(|_| !active) {
-            section = section.child(muted(cx, tr(bardo, Text::UploadBlocked(block))));
+            section = section.child(kit::note_said(Text::UploadBlocked(block), bardo, cx));
         }
         if block == Some(UploadBlock::Specs) && !active {
             section =
@@ -737,11 +739,23 @@ impl ProjectsScreen {
             self.schedule_notice
                 .map(|(tone, text)| kit::notice(tone, with_network(text), cx)),
         );
-        section = section.children(
-            self.upload_error
-                .map(|error| kit::notice(Tone::Danger, tr(bardo, error), cx)),
-        );
+        section = section.children(self.upload_refused(cx));
         Some(section.into_any_element())
+    }
+
+    /// Why the last press did not upload: under the open review too, right
+    /// below the button that was pressed.
+    fn upload_refused(&self, cx: &gpui_kit::App) -> Option<gpui_kit::Div> {
+        let bardo = self.bardo.read(cx);
+        Some(
+            div()
+                .relative()
+                .child(kit::said(Tone::Danger, self.upload_error?, bardo, cx))
+                .child(kit::reveal_once(
+                    self.led_to.refusal.clone(),
+                    Some(&self.publish_scroll),
+                )),
+        )
     }
 
     /// The date and time fields with the zone they are read in, and why the
@@ -767,7 +781,7 @@ impl ProjectsScreen {
             .child(muted(cx, SharedString::from(zone)))
             .children(
                 self.schedule_problem
-                    .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
+                    .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
             )
             .into_any_element()
     }
@@ -1419,7 +1433,7 @@ impl ProjectsScreen {
             )
             .children(
                 self.cover_problem
-                    .map(|problem| kit::notice(Tone::Danger, tr(bardo, problem), cx)),
+                    .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
             )
             // What to type, while the field holds the focus (#558).
             .children(self.on_field.cover.then(|| {
