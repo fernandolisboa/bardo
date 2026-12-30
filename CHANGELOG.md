@@ -528,8 +528,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   upload is never sent again by itself. TikTok gets a draft to finish in
   its app. X stays with you, since it asks apps to show you each post
   first. The posts are listed as **Unseen** with their links.
-- **Approve a theme and run ahead** (#511): **Approve and run ahead…**,
-  beside **Approve** on Themes, starts the idea's video and opens it with
+- **Approve an idea and run ahead** (#511): **Approve and run ahead…**,
+  beside **Approve** on Ideas, starts the idea's video and opens it with
   the run ahead form. Nothing runs until you press **Start**; closing
   the form keeps the video.
 - **Run ahead can use found media** (#512): **Use found media**, under the
@@ -563,7 +563,7 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   are. The AI check of a stage became the **AI** button of its bar, with
   the count of open notes, and **Who appears** a fact beside the video's
   title that opens in its settings. The month's budgets left World,
-  Styles, Narrators, Products and Themes: they stay in the navigation, in
+  Styles, Narrators, Products and Ideas: they stay in the navigation, in
   Costs, in a video's line and in the question before a job that passes
   them.
 - **A video's whole title** (#900): the channel left its place before
@@ -591,20 +591,20 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   longer stands beside *review the dossier's waiting entries*.
 - **A price sits with its button** (#875): every button that starts
   something paid says what it costs after its name (**Generate script ·
-  about $0.21**), in Script, Music, Themes, Narration, Scenes, Clips,
+  about $0.21**), in Script, Music, Ideas, Narration, Scenes, Clips,
   World, Styles, the dossier, the AI checks and the editor. The most it
   can cost and who checks stand beside it. **Plan scenes** has its price
   even when it is not the next step, and a narrow bar no longer drops the
   price of **Animate**: the names of the smaller actions leave first.
   *Estimated cost* is now only in the review before a large step.
-- **A narrow window opens on the list** (#876): under 960 px, Themes,
+- **A narrow window opens on the list** (#876): under 960 px, Ideas,
   Research, Scenes and Clips no longer start with the side panel over half
   of the list. A button in the bar opens it (**Suggest ideas…**,
   **Research…**, **Scene details**), and so does picking a scene; each
   place stays as you left it while Bardo is open. A tour's step and a
   *show me* open the panel only for what is in it, so what they frame is
   never behind it, and their card moves off it where the window is small.
-- **Every tour step lights something** (#927): the steps about Themes and
+- **Every tour step lights something** (#927): the steps about Ideas and
   Accounts, which are tabs now, light the sidebar's entry that holds them.
 
 ### Jobs
@@ -716,7 +716,7 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   privacy policy **Open About**, a step another provider can do **Open Who
   does the work**, and a narrator or channel to finish **Open Narrators**
   or **Open Channels**, on the one of the video. With the key saved, the
-  notice is gone when you come back. On Themes, approving an idea with the
+  notice is gone when you come back. On Ideas, approving an idea with the
   keyboard leaves the focus on **Open video**.
 - **An open menu is never covered, and one question fits every paid step**
   (#748): the ⋯ button's tooltip was drawn over the first row of its own
@@ -870,11 +870,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   is laid out with less work, and World's list of looks says that it is
   empty in the interface's language.
 - **An empty screen says what goes there and has the button for it**
-  (#869): in a project with no channel, Overview, Research, Themes,
+  (#869): in a project with no channel, Overview, Research, Ideas,
   Videos and Performance were one gray sentence. They now have an icon,
   what goes there, why it is empty and **Create a channel**, which opens
-  the form ready for the name. Themes with no idea has **Suggest
-  themes** with its price, Videos with no video has **Open Ideas**, and
+  the form ready for the name. Ideas with no idea has **Suggest
+  ideas** with its price, Videos with no video has **Open Ideas**, and
   the lists of the library, Jobs, Costs and a video's stages say it the
   same way. Overview no longer says there is no project while one is
   open. A picture not made yet has a picture's icon in its place. The
@@ -936,9 +936,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   editing**. A screen that cannot be saved comes to the front and says why.
 - **Ideas, loose videos and project keys are asked about too** (#1007):
   opening another project dropped an idea being written or edited on
-  **Themes**, a **New loose video** half typed and a key or a budget typed
+  **Ideas**, a **New loose video** half typed and a key or a budget typed
   for the project. The same question now names them, and never shows a key.
-  On **Themes** it also comes before another channel, and before another
+  On **Ideas** it also comes before another channel, and before another
   niche or idea takes the place of the one being edited. Niches typed on
   **Research** stay with their channel until you research them, and a new
   loose video is still there after you open another one. A key or a budget
@@ -961,7 +961,7 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Search or go to finds a place by its name in the navigation** (#870):
   typing *Ideas* or *Channels and accounts* found no place, and **Enter**
   opened Ask Bardo. Each is now a row with the navigation's icon, followed
-  by its tabs (*Ideas › Themes*), and **Guide** is there too. Before you
+  by its tabs (*Ideas › Research*), and **Guide** is there too. Before you
   type, the open video and its next step come first. The first row, the
   one **Enter** runs, is the best answer: never an action that costs money
   or Ask Bardo while something else answers.
@@ -1014,6 +1014,25 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   channels stand beside the videos where they fit. In the reading view the
   scenes take the width of the page: an open scene has its pictures beside
   its details, and a wide window shows the prompt beside the narration.
+
+- **One name for each thing** (#879): a video's idea is an **idea** on
+  every screen, with **Suggest ideas** on **Ideas**; *themes* are only what
+  a channel always comes back to and the colors of the interface. Who reads
+  a video is its **narrator**, never a persona. **Search or go to** still
+  finds a place by the name it had. In Portuguese the prompt templates are
+  *Modelos de prompt*, since *modelos* are the AI models.
+- **Ages you can read** (#879): *5 h ago*, then *yesterday*, then *3 days
+  ago*, and after a week the date. Rest the pointer on one for the exact
+  day and time.
+- **Fewer figures on an idea** (#879): its card shows one confidence, and
+  how sure the engine was of each reason is under **Details**. The rows of
+  Videos and Overview say **Short** or **Long** without the measures.
+- **Messages that speak of what you asked** (#879): a check or **Make
+  version** with no key saved no longer says that the key is for writing
+  scripts or metadata, a file that a media bank refused says to pick
+  another, and the editor gives its reason for a clip it could not read in
+  the language of the interface. The search box of a list to choose from is
+  in that language too.
 
 - **Wide windows and tours, the last details** (#879): in the reading view
   a window about 1600 px wide cut a scene's narration that a narrower one
@@ -1126,12 +1145,12 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   the same quota. The other length can be picked and researched too.
   A niche keeps one result for each, every result says which it
   measured, and one from an earlier version says it is of any length.
-  Themes, the ideas and their ranking read the one of their format.
+  Ideas, the ideas and their ranking read the one of their format.
 - **From a niche to its ideas** (#857): **Suggest ideas** on a result
-  opens Themes with that channel and niche picked. Nothing is asked for
-  until you press **Suggest themes**.
+  opens Ideas with that channel and niche picked. Nothing is asked for
+  until you press **Suggest ideas**.
 - **Ideas for a Short or for a long video, each with its first line**
-  (#859): Themes asks which format the ideas are for, the channel's own
+  (#859): Ideas asks which format the ideas are for, the channel's own
   to start with, and asks Claude for ideas that suit it, on the research
   of that length. Each idea comes with the words its video opens with,
   shown on its card and edited with the rest; the script opens on them,
@@ -1146,13 +1165,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   some may change places. The privacy policy says what of an idea is
   sent, so Bardo asks you to accept it again.
 - **Ideas learn from your channel's own results** (#860): **Suggest
-  themes** now tells the provider that writes the ideas how your last
+  ideas** now tells the provider that writes the ideas how your last
   videos did in their first week, 40 at most, so it proposes more of what
   the best ones share and copies none of them. A line under the button
   says how many videos count; with none, the request is as before. The
   titles, niches and views of your own videos go to that provider, and
   the privacy policy says so, so Bardo asks you to accept it again.
-- **From an approved idea straight to its video** (#964): on Themes, the
+- **From an approved idea straight to its video** (#964): on Ideas, the
   line that says the video started has **Open video**, and so does the
   card of every approved idea. The rows of **Videos**, in the panel, open
   their video too, with a click or with Tab and Enter. An approved idea is

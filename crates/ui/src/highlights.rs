@@ -1464,15 +1464,18 @@ impl HighlightsScreen {
         );
         if self.in_project {
             first = first.field(
-                FormField::new(tr(bardo, Text::SourceChannel), kit::select(&self.channel))
-                    .error(self.error_in(SourceField::Channel, bardo))
-                    .hint(guide::hint(
-                        bardo,
-                        tr(bardo, Text::SourceChannelHint),
-                        guide::refs::HIGHLIGHTS_CHANNEL,
-                        on_channel,
-                    ))
-                    .wide(),
+                FormField::new(
+                    tr(bardo, Text::SourceChannel),
+                    kit::select(&self.channel).search_placeholder(tr(bardo, Text::SelectSearch)),
+                )
+                .error(self.error_in(SourceField::Channel, bardo))
+                .hint(guide::hint(
+                    bardo,
+                    tr(bardo, Text::SourceChannelHint),
+                    guide::refs::HIGHLIGHTS_CHANNEL,
+                    on_channel,
+                ))
+                .wide(),
             );
         }
         let credit = FormGroup::new(tr(bardo, Text::SourceCreditGroup))

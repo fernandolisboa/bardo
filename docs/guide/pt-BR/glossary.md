@@ -25,26 +25,26 @@ As palavras que o Bardo usa, em termos simples.
 
 **Oportunidade**: a média entre a tendência e o espaço que a concorrência deixa. A pesquisa ordena por ela.
 
-**Tema**: uma ideia de vídeo dentro de um nicho: um título, um ângulo e a primeira frase do vídeo, para um Short ou um vídeo longo. Não confunda com o tema da interface, que é a aparência do Bardo.
+**Ideia**: uma proposta de vídeo dentro de um nicho: um título, um ângulo e a primeira frase do vídeo, para um Short ou um vídeo longo. Os **temas** de um canal são outra coisa: os assuntos a que ele sempre volta.
 
-**Ranking de temas**: por que o motor de decisão coloca uma ideia onde ela está: encaixe com o canal, tendência e concorrência, cada um com nota e confiança, e também o desempenho passado quando o canal já tem vídeos publicados.
+**Ranking de ideias**: por que o motor de decisão coloca uma ideia onde ela está: encaixe com o canal, tendência e concorrência, cada um com nota, e também o desempenho passado quando o canal já tem vídeos publicados.
 
 **Produto**: algo que você anuncia: um produto digital ou físico, um serviço ou uma ideia, descrito uma vez num briefing com os fatos que você garante, até três imagens e um logo ([Produtos](products.md)).
 
-**Desempenho passado**: como foram os vídeos do próprio canal, do jeito que o ranking e o pedido de novas ideias leem: a primeira semana de cada vídeo comparada com o normal do canal.
+**Desempenho passado**: como foram os vídeos do próprio canal, do jeito que o ranqueamento e o pedido de novas ideias leem: a primeira semana de cada vídeo comparada com o normal do canal.
 
 **Primeira semana**: as views de um vídeo sete dias depois de ele ir ao ar.
 
 <a id="production"></a>
 ## Produção
 
-**Persona**: um narrador que é seu: uma voz, um tom, um estilo de escrita e os ajustes da voz. O canal tem uma persona padrão, e cada vídeo pode usar outra.
+**Narrador**: quem lê os seus vídeos, e que é seu: uma voz, um tom, um estilo de escrita e os ajustes da voz. O canal tem um narrador padrão, e cada vídeo pode usar outro.
 
-**Aparência da persona**: como uma persona aparece nos clipes interpretados: um personagem original desenhado a partir da sua descrição, ou uma foto sua. Uma aparência realista precisa do selo de conteúdo sintético das redes.
+**Aparência do narrador**: como um narrador aparece nos clipes interpretados: um personagem original desenhado a partir da sua descrição, ou uma foto sua. Uma aparência realista precisa do selo de conteúdo sintético das redes.
 
-**Amostra de voz**: um trecho curto para ouvir uma voz antes de narrar com ela. A prévia padrão do provedor é grátis; a leitura de uma frase sua com os ajustes da persona é uma chamada paga.
+**Amostra de voz**: um trecho curto para ouvir uma voz antes de narrar com ela. A prévia padrão do provedor é grátis; a leitura de uma frase sua com os ajustes do narrador é uma chamada paga.
 
-**Pacote de persona**: uma persona salva num arquivo `.bardo-persona` para levar a outro computador, com a aparência quando ela é desenhada. Nunca leva áudio, chaves nem uma foto sua.
+**Pacote de narrador**: um narrador salvo num arquivo `.bardo-persona` para levar a outro computador, com a aparência quando ela é desenhada. Nunca leva áudio, chaves nem uma foto sua.
 
 **Projeto de vídeo**: um vídeo em produção, do roteiro aos posts. Começa quando você aprova uma ideia.
 
@@ -56,11 +56,11 @@ As palavras que o Bardo usa, em termos simples.
 
 **Versão**: o mesmo vídeo feito de novo para um canal em outro idioma ou país: roteiro adaptado pelo Claude, cenas e corte trazidos do original, narração, legendas e metadados próprios.
 
-**Narração**: o roteiro lido em voz alta pela persona do projeto, com o tempo de cada palavra. Se o roteiro muda, ela fica desatualizada.
+**Narração**: o roteiro lido em voz alta pelo narrador do projeto, com o tempo de cada palavra. Se o roteiro muda, ela fica desatualizada.
 
 **Tempo das palavras**: quando cada palavra da narração é falada. É o que conduz as legendas, a palavra destacada e onde os cortes se encaixam.
 
-**Captura**: uma gravação sua lendo o roteiro diante da câmera. A fala vira a narração, na voz da persona ou na sua, e ela é dividida em tomadas.
+**Captura**: uma gravação sua lendo o roteiro diante da câmera. A fala vira a narração, na voz do narrador ou na sua, e ela é dividida em tomadas.
 
 **Tomada**: um trecho de uma captura, de 4 a 30 segundos de fim de frase a fim de frase, que vira um clipe interpretado.
 
@@ -72,7 +72,7 @@ As palavras que o Bardo usa, em termos simples.
 
 **Cenário**: onde você aparece numa tomada em Profundidade: o seu ambiente como gravado, uma imagem de cena do projeto ou uma imagem sua.
 
-**Modelo de tomada**: o modelo que faz a persona interpretar uma tomada a partir do vídeo de controle e da aparência da persona, como o Kling 3.0 Motion Control pelo Higgsfield ou o Seedance 2.5 Video Edit pelo Higgsfield ou direto do BytePlus ModelArk. Definido por canal, mudável por tomada; ele decide em quais modos uma tomada pode estar.
+**Modelo de tomada**: o modelo que faz o narrador interpretar uma tomada a partir do vídeo de controle e da aparência do narrador, como o Kling 3.0 Motion Control pelo Higgsfield ou o Seedance 2.5 Video Edit pelo Higgsfield ou direto do BytePlus ModelArk. Definido por canal, mudável por tomada; ele decide em quais modos uma tomada pode estar.
 
 **Prompt da tomada**: o que um modelo de tomada recebe sobre uma tomada: a aparência, o cenário e a interpretação. O Claude o escreve a partir do modelo de texto **Prompt da tomada** (veja Modelos), e você o edita.
 
@@ -200,7 +200,7 @@ As palavras que o Bardo usa, em termos simples.
 
 **Publicação**: um vídeo enviado ou agendado para uma conta na rede, enviado pelo Bardo ou postado por você e ligado pelo endereço do post.
 
-**Aviso de conteúdo sintético**: o selo que as redes pedem em vídeos com uma voz ou uma pessoa de IA realista. O Bardo liga o aviso quando a narração usou uma persona marcada como voz realista, ou o corte usa um clipe interpretado de uma aparência realista.
+**Aviso de conteúdo sintético**: o selo que as redes pedem em vídeos com uma voz ou uma pessoa de IA realista. O Bardo liga o aviso quando a narração usou um narrador marcado como voz realista, ou o corte usa um clipe interpretado de uma aparência realista.
 
 **Horário de publicação**: quando o próprio Bardo publica um post agendado no Instagram. O Bardo precisa estar aberto nessa hora, ou o agente em segundo plano rodando.
 

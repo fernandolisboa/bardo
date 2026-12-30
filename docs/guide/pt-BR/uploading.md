@@ -21,7 +21,7 @@ Os textos começam pelo que as pessoas veem primeiro: a miniatura (uma cena do v
 
 Um vídeo longo cujo post do YouTube vai sem [miniatura](#thumbnail), por não ter uma salva ou porque ela mudou depois, ou sem [capítulos](#chapters) na descrição, avisa isso junto do [próximo passo](#next) do YouTube, na linha sob as etapas enquanto outra rede está escolhida e na revisão do envio, cada aviso com um botão que leva ao cartão. Nada espera por eles, e o aviso some depois que o vídeo é publicado.
 
-Uma rede precisa antes do arquivo da etapa [Render](render.md); até lá, a linha dela diz **Sem render**. **Pronta** quer dizer que o arquivo está lá, mostra o vídeo como está agora, e o post pode sair. **Desatualizada** quer dizer que a edição ou o preset mudou depois do render: o arquivo ainda pode ser [exportado](exporting.md#export) como está, e um envio espera um render novo. **Arquivo sumiu** quer dizer que o arquivo foi movido ou apagado: a rede não pode ser exportada nem enviada até você renderizar de novo, e **Abrir Renderização**, na linha sob as etapas e logo abaixo do nome da rede, leva você até lá. Enquanto um render ainda vai escrever o arquivo, a linha diz **Renderizando**.
+Uma rede precisa antes do arquivo da etapa [Render](render.md); até lá, a linha dela diz **Sem render**. **Pronta** quer dizer que o arquivo está lá, mostra o vídeo como está agora, e o post pode sair. **Desatualizada** quer dizer que a edição ou o preset mudou depois do render: o arquivo ainda pode ser [exportado](exporting.md#export) como está, e um envio espera um render novo. **Arquivo sumiu** quer dizer que o arquivo foi movido ou apagado: a rede não pode ser exportada nem enviada até você renderizar de novo, e **Abrir Render**, na linha sob as etapas e logo abaixo do nome da rede, leva você até lá. Enquanto um render ainda vai escrever o arquivo, a linha diz **Renderizando**.
 
 <a id="next"></a>
 ## O que fazer agora
@@ -30,13 +30,13 @@ Logo abaixo do nome da rede escolhida, **Publicação** diz em que pé o post es
 
 | A rede | O que vem em destaque | Ao lado |
 | --- | --- | --- |
-| Não tem arquivo, ou o arquivo sumiu ou está desatualizado | **Abrir Renderização** | |
+| Não tem arquivo, ou o arquivo sumiu ou está desatualizado | **Abrir Render** | |
 | Ainda não tem textos | **Escrever metadados**, acima da lista | |
 | Está pronta, com a conta conectada | **Revisar envio** | **Exportar** |
 | Está pronta, sem conta conectada | **Exportar** | **Conectar a conta** |
 | Está pronta, e o Bardo não envia para ela (Kick) | **Exportar** | |
 | É um anúncio com itens a confirmar, publicado à mão | **Ir para os itens do anúncio** | **Exportar**, desativado até lá |
-| Foi exportada e ainda não publicada | o campo do link do post, com **Marcar como publicado** | **Mostrar na pasta**, **Revisar envio** quando ele pode ir, e **Abrir Renderização** quando o vídeo mudou desde então |
+| Foi exportada e ainda não publicada | o campo do link do post, com **Marcar como publicado** | **Mostrar na pasta**, **Revisar envio** quando ele pode ir, e **Abrir Render** quando o vídeo mudou desde então |
 | Tem um envio agendado, parado, com falha ou que perdeu o horário | **Mudar horário**, **Retomar**, **Tentar de novo** ou **Postar agora** | o que mais [o estado dele](#states) oferece |
 | Está publicada | **Abrir publicação** | **Trocar link**, **Desvincular** |
 
@@ -50,7 +50,7 @@ O arquivo renderizado toca abaixo dos textos do post, ao lado dos detalhes dele,
 <a id="metadata"></a>
 ## Metadados e seus limites
 
-**Escrever metadados** faz o Claude escrever o post de todas as redes de uma vez, a partir do que o vídeo diz, do canal e dos [padrões de metadados](network-accounts.md#metadata) de cada conta, com o template de metadados do projeto. Isso roda como tarefa e o custo vai para [Custos](bardo:go/costs); **Escrever todos de novo** substitui o texto de todas as redes, e **Escrever este de novo**, sob os campos de uma rede, substitui só o dela. Os dois perguntam antes quando vão substituir algo que você escreveu, salvo ou não. Com uma rede só, há apenas **Escrever de novo**.
+**Escrever metadados** faz o Claude escrever o post de todas as redes de uma vez, a partir do que o vídeo diz, do canal e dos [padrões de metadados](network-accounts.md#metadata) de cada conta, com o modelo de prompt Metadados do projeto. Isso roda como tarefa e o custo vai para [Custos](bardo:go/costs); **Escrever todos de novo** substitui o texto de todas as redes, e **Escrever este de novo**, sob os campos de uma rede, substitui só o dela. Os dois perguntam antes quando vão substituir algo que você escreveu, salvo ou não. Com uma rede só, há apenas **Escrever de novo**.
 
 Edite o post de cada rede no inspetor. O do YouTube traz [três títulos](#titles) para escolher. Cada campo conta contra o limite da rede, e um post acima de um limite não pode ser exportado nem enviado até você corrigir:
 
@@ -80,7 +80,7 @@ Sem a chave da TypeSafe, ou quando o motor não responde, o primeiro título esc
 
 O post do YouTube de um vídeo longo tem um cartão **Miniatura** ([mostrar](bardo:show/videos/publish#publish-thumbnail)) no inspetor: a imagem que o YouTube mostra antes do vídeo tocar, em 1280 × 720. Um Short não tem, porque o YouTube tira a miniatura de um Short do próprio vídeo; uma linha diz isso, e que ele também não tem [capítulos](#chapters).
 
-- **Escrever com o Claude** escreve o texto da miniatura (um gancho curto que acrescenta ao título) e um prompt para o fundo, a partir do roteiro e do [template](templates.md) Miniatura. Ele procura no roteiro a imagem ou o fato concreto mais forte e não entrega o final. Um [corte](highlights.md) não tem roteiro, então a miniatura dele é escrita a partir do título. O botão mostra quanto a chamada custa, já com o roteiro.
+- **Escrever com o Claude** escreve o texto da miniatura (um gancho curto que acrescenta ao título) e um prompt para o fundo, a partir do roteiro e do [modelo de prompt](templates.md) Miniatura. Ele procura no roteiro a imagem ou o fato concreto mais forte e não entrega o final. Um [corte](highlights.md) não tem roteiro, então a miniatura dele é escrita a partir do título. O botão mostra quanto a chamada custa, já com o roteiro.
 - O **Texto** sai em letras grandes, com até 40 caracteres; deixe vazio para só a imagem. Escolha a **Posição do texto** (em cima ou embaixo, à esquerda, no meio ou à direita) e o **Estilo**: Forte (branco com contorno preto), Amarelo (amarelo com contorno preto) ou Faixa (branco sobre faixa escura). Cada canal tem um estilo padrão no [formulário](channels.md#defaults).
 - O **Fundo** é uma faixa de imagens: as imagens das cenas do projeto, sem custo, e todos os fundos já desenhados. **Desenhar um fundo** faz o modelo de imagem do canal desenhar um a partir do **Prompt do fundo**, no [estilo visual](projects.md#style) do vídeo, depois de mostrar o custo. Ele usa o prompt como você o digitou, aplicado ou não. Desenhar de novo acrescenta à faixa e nunca troca a imagem em uso. Um prompt de fundo escrito antes da troca de estilo pode continuar citando o visual anterior: escreva-o de novo antes. Um [corte](highlights.md) não tem imagens de cena, então os fundos dele são os que você desenha.
 - **Salvar miniatura** monta a imagem, em segundo plano para o Bardo continuar respondendo, e a mostra. Ele espera enquanto o texto ou o prompt está [sem salvar](projects.md#unsaved): **Aplicar** salva os dois, **Reverter** volta atrás. Mudanças depois disso a marcam como **Mudou desde que foi salva** até você salvar de novo.
@@ -94,7 +94,7 @@ Uma miniatura feita enquanto o Bardo [adiantava](run-ahead.md#extras) o vídeo t
 <a id="chapters"></a>
 ## Capítulos
 
-O cartão do YouTube de um vídeo longo também tem **Capítulos**: partes com nome na barra de progresso do YouTube, a partir de marcações de tempo que o Bardo põe na descrição. **Escrever capítulos** faz o Claude dividir a narração em capítulos com o template Capítulos, cada um começando numa frase, com um título curto.
+O cartão do YouTube de um vídeo longo também tem **Capítulos**: partes com nome na barra de progresso do YouTube, a partir de marcações de tempo que o Bardo põe na descrição. **Escrever capítulos** faz o Claude dividir a narração em capítulos com o modelo de prompt Capítulos, cada um começando numa frase, com um título curto.
 
 Cada capítulo mostra seu tempo no corte como está agora (`m:ss`, ou `h:mm:ss` a partir de uma hora). Renomeie, remova, ou comece um capítulo uma frase antes ou depois; o primeiro sempre começa em 0:00. Um nome que você deixa sem salvar [fica com o capítulo](projects.md#unsaved). Os capítulos acompanham a narração, então aparar o corte no editor move os tempos junto.
 

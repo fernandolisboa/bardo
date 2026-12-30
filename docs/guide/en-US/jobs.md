@@ -20,7 +20,7 @@ A job that Bardo started by itself, while a video [runs ahead](run-ahead.md), ha
 <a id="filter"></a>
 ## Jobs by project
 
-Jobs run for the whole profile, whatever [project](your-projects.md) is open. The **Project** filter at the top of the panel shows one project's jobs, those for no project (a backup, an update, a persona's voice, an Ask Bardo answer), or all of them; it starts on the open project. Each row says the video and channel the job is for, and the project too under **All projects**, with the names they had when it was queued. The count beside **Jobs** in the navigation stays the whole profile's.
+Jobs run for the whole profile, whatever [project](your-projects.md) is open. The **Project** filter at the top of the panel shows one project's jobs, those for no project (a backup, an update, a narrator's voice, an Ask Bardo answer), or all of them; it starts on the open project. Each row says the video and channel the job is for, and the project too under **All projects**, with the names they had when it was queued. The count beside **Jobs** in the navigation stays the whole profile's.
 
 <a id="progress"></a>
 ## Progress
@@ -62,7 +62,7 @@ While Gemini writes, a job the [Google route](google-plan.md#switches) stopped w
 
 A scene plan or image job is not queued again while another scene job of its project is queued, running or still stopping: the two would pay for the same work. And an older scene plan job is not queued again once a newer scene job of the project came after it, since it could replace the plan made since: retry the newer job, or plan again from the [Scenes](scenes.md) stage, which asks first.
 
-The other jobs in which the text provider writes a text (a script, chapters, a thumbnail, a music prompt, metadata, ideas, a version, a persona's look, a take prompt, a product's sheet) wait for each other too: one is not queued again while another job works on the same thing, or while its own cancelled run is still stopping. A take's test, draft and final count as work on that take, together with its prompt. The stage does not start a new one in those moments either. Wait for it to end, then try again.
+The other jobs in which the text provider writes a text (a script, chapters, a thumbnail, a music prompt, metadata, ideas, a version, a narrator's look, a take prompt, a product's sheet) wait for each other too: one is not queued again while another job works on the same thing, or while its own cancelled run is still stopping. A take's test, draft and final count as work on that take, together with its prompt. The stage does not start a new one in those moments either. Wait for it to end, then try again.
 
 <a id="restart"></a>
 ## Closing Bardo mid-job

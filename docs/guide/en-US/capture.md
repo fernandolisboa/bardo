@@ -8,7 +8,7 @@ tour: capture
 
 # Performance capture
 
-A capture is a recording of you reading the project's script on camera. Its speech becomes the narration, in the persona's voice or your own, and the recording is split into takes that later become performed clips. It lives at the [Capture](bardo:go/videos/capture) stage, which shows while the narration is the capture's. [Show me the stage](bardo:tour/capture).
+A capture is a recording of you reading the project's script on camera. Its speech becomes the narration, in the narrator's voice or your own, and the recording is split into takes that later become performed clips. It lives at the [Capture](bardo:go/videos/capture) stage, which shows while the narration is the capture's. [Show me the stage](bardo:tour/capture).
 
 What explains a part of the stage (what the video's takes cost, the takes, a take's mode, its analysis, its control video, the set, approving, the performed clip, the preflight checks) is a sentence of the help menu, behind the **?** in the header, while that part is on screen (the parts beside a take: while the first take has them), with **More in the guide** under it. An ⓘ stays where a click costs money (a take's prompt, its draft and final, the test take) and beside **Remove capture**, which cannot be undone.
 
@@ -38,7 +38,7 @@ The capture replaces the current narration once it is done. Generating or import
 <a id="voice"></a>
 ## The voice
 
-**The persona's voice** converts your speech into the narrator's voice with its voice settings (ElevenLabs Voice Changer), keeping your timing so the words stay on your lips. The narrator's voice must be in your ElevenLabs account ([Personas](personas.md#voice)); a narrator with one of Google's voices cannot voice a capture, so the capture keeps your own. A realistic voice is labelled as synthetic content when you post ([Exporting](exporting.md)).
+**The narrator's voice** converts your speech into the narrator's voice with its voice settings (ElevenLabs Voice Changer), keeping your timing so the words stay on your lips. The narrator's voice must be in your ElevenLabs account ([Narrators](personas.md#voice)); a narrator with one of Google's voices cannot voice a capture, so the capture keeps your own. A realistic voice is labelled as synthetic content when you post ([Exporting](exporting.md)).
 
 **My own voice** keeps your voice, cleaned of music and room sound (ElevenLabs Voice Isolator).
 
@@ -109,14 +109,14 @@ In Depth mode, **Set** picks where you appear: **Your room**, as recorded; a **S
 <a id="performed"></a>
 ## Performed clip
 
-Once a take's control video is approved, its take model makes the persona perform it: the persona's [look](personas.md#look) moves, speaks and turns as you do in the take. Takes go to the channel's take model ([Channels](channels.md#defaults)); **Take model** under the take picks another for that take alone, in steps: **Provider**, **Model**, **Version** and **Variant** ([Picking a model](channels.md#model-picker)); the channel's model is named under it. Each model is named with the provider it runs on, with your key there ([Your API keys](api-keys.md#providers)):
+Once a take's control video is approved, its take model makes the narrator perform it: the narrator's [look](personas.md#look) moves, speaks and turns as you do in the take. Takes go to the channel's take model ([Channels](channels.md#defaults)); **Take model** under the take picks another for that take alone, in steps: **Provider**, **Model**, **Version** and **Variant** ([Picking a model](channels.md#model-picker)); the channel's model is named under it. Each model is named with the provider it runs on, with your key there ([Your API keys](api-keys.md#providers)):
 
 - **Kling 3.0 Motion Control · Higgsfield**, the default, takes Recording takes of 3 to 30 seconds and makes the final straight away, at 1080p.
 - **Seedance 2.5 Video Edit · Higgsfield** takes Mesh and Depth takes of 4 to 30 seconds: a draft at 480p first, then the final at 1080p, made anew.
 - **Seedance 2.5 Video Edit · BytePlus ModelArk** takes the same takes, straight from ModelArk: a draft at 480p, then a final that finishes that same draft at 1080p, so the final keeps what you approved in the draft. See [On BytePlus ModelArk](#byteplus).
 - **Kling 3.0 Motion Control 720p · Kling** and **Kling 3.0 Motion Control 1080p · Kling** take Recording takes of 3 to 30 seconds straight from Kling, with the Kling key Bardo already keeps for clips, for less than through Higgsfield. An optional draft on Kling 2.6 at 720p costs about half of a 720p final. See [Straight from Kling](#kling).
 
-Picking a model that does not take the take's mode switches the take to the model's first mode, which builds its control video again for you to approve. Nothing can be made while the take is too short or too long for its model, the persona has no look, or the control video is not approved; the take says which.
+Picking a model that does not take the take's mode switches the take to the model's first mode, which builds its control video again for you to approve. Nothing can be made while the take is too short or too long for its model, the narrator has no look, or the control video is not approved; the take says which.
 
 <a id="spend"></a>
 ## What the video's takes cost
@@ -133,7 +133,7 @@ Before the first draft or final of a capture, Bardo asks for a test: **Make test
 - **Approve test** lets the capture's drafts and finals be made. The test then closes; **Show test** opens it again.
 - **Discard test** deletes it; **Make test take** again makes another, which replaces it.
 
-A test holds for the persona's look it was made with: another look asks for a new one. A capture that already had a draft or final when tests came along needs none.
+A test holds for the narrator's look it was made with: another look asks for a new one. A capture that already had a draft or final when tests came along needs none.
 
 <a id="preflight"></a>
 ## Preflight checks
@@ -172,7 +172,7 @@ Seedance 2.5 straight from ModelArk needs the **BytePlus ModelArk** card's five 
 - **The final finishes the draft.** **Make final** sends ModelArk only the approved draft's task, and ModelArk makes the final from the draft's own prompt, inputs and seed. Approving another draft, or regenerating it, makes that one the draft the final finishes.
 - **A deadline.** ModelArk finishes a draft only within seven days, so the draft shows the date and time to make its final by. Past it, **Make final** is not offered and the take asks for a new draft; an approved draft past its deadline offers **Regenerate draft**.
 - **Your bucket.** ModelArk reads the control video, and the look unless it goes by its asset id, only from a link. Bardo uploads them to your bucket under random names in `bardo/takes/`, with links that last seven days at most, and deletes them once they are no longer needed: when the final is made, when a new draft replaces the old one, when a draft fails or is refused, when the capture is removed, and at the latest when the draft's seven days are up. A delete that fails is tried again later; the bucket's lifecycle rule is the backstop.
-- **A photo of you needs your verified likeness.** Seedance refuses real faces, so a take whose persona has a photo look is sent only once the look holds your verified likeness from ModelArk's asset library ([The look](personas.md#look-asset)).
+- **A photo of you needs your verified likeness.** Seedance refuses real faces, so a take whose narrator has a photo look is sent only once the look holds your verified likeness from ModelArk's asset library ([The look](personas.md#look-asset)).
 - **Costs in tokens.** ModelArk bills the video's tokens: about US$ 3.70 for a 30-second draft and US$ 20 for its final. [Costs](costs.md) records the tokens ModelArk reports.
 - **The picture it reads.** ModelArk reads control videos at 24 to 60 frames a second, with sides of 300 to 6,000 pixels, 614 × 664 to 4096 × 2160 pixels a frame, and a width 0.4 to 2.5 times the height. Mesh and Depth run at the recording's frame rate, halved while over 30, so a recording under 24 frames a second (23.976 among them, and 47.952, which is halved to it), or with fewer than 407,696 pixels a frame (a little under 854 × 480), cannot go to ModelArk: its draft or test fails before anything is uploaded or paid for and its job says which limit the control video is outside. Record at 24 frames a second or more, or pick Seedance on Higgsfield for that take.
 - **A lost answer is found again.** ModelArk has no way to tell a repeated request from a new one, so Bardo saves the time right before each send. If Bardo stops before ModelArk's answer arrives, the next attempt looks in ModelArk's task list for that request and waits for it instead of paying again. If it finds several, it sends nothing and asks you to look at the task list in ModelArk.
@@ -189,7 +189,7 @@ The Kling 3.0 Motion Control models straight from Kling use the **Kling** key ([
 <a id="use"></a>
 ## Using a performed clip
 
-**Use** copies the final into the project's media as a performed clip named after its take ("Performed clip 1"), in the editor's **Media** tab, where **Put on the cut** places it in sync with the narration of its take ([Performed clips](editor.md#performed)). **Open the edit**, under the take, opens the editor on that tab. Each **Use** adds one, and the take counts them. Performed clips stay when the capture is removed, and versions in other languages do not carry them. When the persona's look is realistic, a cut with one of its performed clips turns the [synthetic-content disclosure](uploading.md#disclosure) on.
+**Use** copies the final into the project's media as a performed clip named after its take ("Performed clip 1"), in the editor's **Media** tab, where **Put on the cut** places it in sync with the narration of its take ([Performed clips](editor.md#performed)). **Open the edit**, under the take, opens the editor on that tab. Each **Use** adds one, and the take counts them. Performed clips stay when the capture is removed, and versions in other languages do not carry them. When the narrator's look is realistic, a cut with one of its performed clips turns the [synthetic-content disclosure](uploading.md#disclosure) on.
 
 <a id="cuts"></a>
 ## Moving a cut

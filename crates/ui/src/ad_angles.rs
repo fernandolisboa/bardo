@@ -34,7 +34,7 @@ use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::spend::{budget_question, usual_price};
-use crate::themes::reason;
+use crate::themes::{reason, sureness};
 
 /// How often a run in progress is checked.
 const POLL_EVERY: Duration = Duration::from_millis(250);
@@ -1074,11 +1074,16 @@ impl AnglesSection {
                     .child(div().self_end().child(kit::details(
                         ("ad-angle-ranking-details", ix),
                         tr(bardo, Text::Details),
-                        vec![SharedString::from(format!(
-                            "{} · {}",
-                            bardo.text_with(Text::ThemeRankedBy, &[("model", &ranking.model)]),
-                            bardo.time_ago(ranking.ranked_at)
-                        ))],
+                        vec![
+                            sureness(bardo, Text::AdAngleHookScore, &ranking.hook),
+                            sureness(bardo, Text::AdAngleAudienceFit, &ranking.audience_fit),
+                            sureness(bardo, Text::AdAngleClarity, &ranking.clarity),
+                            SharedString::from(format!(
+                                "{} · {}",
+                                bardo.text_with(Text::ThemeRankedBy, &[("model", &ranking.model)]),
+                                bardo.exact_time(ranking.ranked_at)
+                            )),
+                        ],
                     )))
                     .into_any_element(),
             ),

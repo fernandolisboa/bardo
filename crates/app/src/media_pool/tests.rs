@@ -394,7 +394,7 @@ fn a_bank_that_refuses_the_file_fails_the_download_and_it_can_be_asked_again() {
 
     let job = wait_done(&app, app.approve_candidate(video.id, candidate).unwrap());
     assert_eq!(job.state(), JobState::Failed);
-    assert_eq!(job.failure().unwrap().kind, JobFailureKind::RequestFailed);
+    assert_eq!(job.failure().unwrap().kind, JobFailureKind::DownloadRefused);
     let pool = app.media_pool(video.id).unwrap();
     assert_eq!(pool.shown[0].download, Download::Failed);
 

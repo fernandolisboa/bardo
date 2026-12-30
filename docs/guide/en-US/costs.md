@@ -37,7 +37,7 @@ A question to [Ask Bardo](ask-bardo.md) is paid to Claude with the app's key, ne
 <a id="cost-line"></a>
 ## The price on a paid button
 
-On a video's stages and on Themes, World, Styles, Narrators and Products, a button that pays a provider says what the step usually costs, after its name (**Generate script · about $0.21**). What else there is to know stands beside it: the most the step can cost when Bardo knows a ceiling for it (*at most $7.41*), the check that is in the price, who checks. A step whose ceiling is all Bardo knows says *up to* in the button. Where the button has no room for the price, the price goes right under it. In a bar over the scenes or the clips, a narrow window takes the name of the smaller actions before any price; what stood beside the button is then in its tooltip. *Estimated cost* appears only in the review before a large step, such as a batch or a post, as the total of what is about to happen. The video's cap is checked when you press: a video over it says so in its header, and a step that would pass it asks first.
+On a video's stages and on Ideas, World, Styles, Narrators and Products, a button that pays a provider says what the step usually costs, after its name (**Generate script · about $0.21**). What else there is to know stands beside it: the most the step can cost when Bardo knows a ceiling for it (*at most $7.41*), the check that is in the price, who checks. A step whose ceiling is all Bardo knows says *up to* in the button. Where the button has no room for the price, the price goes right under it. In a bar over the scenes or the clips, a narrow window takes the name of the smaller actions before any price; what stood beside the button is then in its tooltip. *Estimated cost* appears only in the review before a large step, such as a batch or a post, as the total of what is about to happen. The video's cap is checked when you press: a video over it says so in its header, and a step that would pass it asks first.
 
 A budget is not repeated under every button. The month's budgets from 80% on are said here, in the navigation, and on a video in its [attention line](projects.md#attention) with the cap's warning; in the editor, under **Suggest cuts**. Under a button, a budget shows only when that step would be the first to pass it, and the line says what pressing does: Bardo asks first. Once a budget is reached, each step it pays says *asks first* beside its button.
 
@@ -72,7 +72,7 @@ A paid step that would call a model without a price asks before it starts and na
 <a id="channels"></a>
 ## Spend by channel
 
-**By channel** shows what each channel's videos cost this month, with a bar against the channel that spent the most. Calls made for no channel, like a persona's voice sample or look, count as **Unknown channel**.
+**By channel** shows what each channel's videos cost this month, with a bar against the channel that spent the most. Calls made for no channel, like a narrator's voice sample or look, count as **Unknown channel**.
 
 <a id="videos"></a>
 ## The most expensive videos
@@ -82,7 +82,7 @@ A paid step that would call a model without a price asks before it starts and na
 <a id="projects"></a>
 ## Spend by project
 
-**By project** shows what each [project](your-projects.md) spent this month, with its color; calls made for no project, like a persona's voice sample or an answer from Ask Bardo (always paid with the app's Claude key, whatever project is open), count as **Not for a project**. The **Project** filter under it picks whose channels and videos **By channel** and **Most expensive videos** show. It starts on the open project; the figures at the top and the budgets stay the whole profile's, since providers bill the profile. A cost keeps the names of the project, channel and video it was for, as they were when it was paid.
+**By project** shows what each [project](your-projects.md) spent this month, with its color; calls made for no project, like a narrator's voice sample or an answer from Ask Bardo (always paid with the app's Claude key, whatever project is open), count as **Not for a project**. The **Project** filter under it picks whose channels and videos **By channel** and **Most expensive videos** show. It starts on the open project; the figures at the top and the budgets stay the whole profile's, since providers bill the profile. A cost keeps the names of the project, channel and video it was for, as they were when it was paid.
 
 <a id="deleted"></a>
 ## Deleted projects and videos

@@ -1154,6 +1154,8 @@ pub struct Tile {
     pub title_lines: Option<usize>,
     /// A line or two about it.
     pub text: Option<SharedString>,
+    /// What the pointer on that line reads: the exact time of an age.
+    pub text_tip: Option<SharedString>,
     /// The number a row is compared by, on a line of its own over a bar
     /// as long as its share of the list's largest (#872).
     pub measure: Option<Measure>,
@@ -1203,6 +1205,7 @@ impl Tile {
             title: None,
             title_lines: None,
             text: None,
+            text_tip: None,
             measure: None,
             status: None,
             state: None,
@@ -1303,12 +1306,9 @@ pub struct VideoTile {
     pub id: ElementId,
     pub miniature: Miniature,
     pub title: SharedString,
-    /// Under the title: its channel and format.
+    /// Under the title: its channel and its format in a word ("Short");
+    /// where the line does not fit both, the first stands alone.
     pub facts: Vec<Fact>,
-    /// The same with the format in a word ("Short"), for a line the
-    /// whole facts do not fit; where that does not fit either, the first
-    /// of them stands alone.
-    pub facts_brief: Vec<Fact>,
     /// States of the video, as chips (an ad, a concept, archived).
     pub chips: Vec<AnyElement>,
     /// Its stages; `None` while they are still being read, and for a

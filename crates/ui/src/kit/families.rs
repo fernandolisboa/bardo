@@ -735,7 +735,8 @@ enum Says {
     Name,
     /// It shows its name whole.
     Nothing,
-    /// While what it shows is cut.
+    /// While what it shows is cut; to the pointer, what is cut says it
+    /// itself, so that what stands beside it keeps its own tooltip.
     WhenCut(Cut),
 }
 
@@ -765,13 +766,7 @@ fn choice_named(
         Says::Name => (true, Some(named(&name).into_any_element())),
         Says::Nothing => (false, None),
         Says::WhenCut(cut) => {
-            let whole = div()
-                .id("whole")
-                .debug_selector(|| "whole-when-cut".into())
-                .relative()
-                .size_full()
-                .tooltip(super::tip(name.clone()))
-                .child(named(&name));
+            let whole = div().relative().size_full().child(named(&name));
             (false, Some(while_cut(cut, whole).into_any_element()))
         }
     };
@@ -878,7 +873,7 @@ pub fn choice_row(
     id: impl Into<gpui_kit::ElementId>,
     title: impl Into<SharedString>,
     detail: Option<SharedString>,
-    end: Option<SharedString>,
+    end: Option<AnyElement>,
     on_pick: impl Fn(&mut Window, &mut App) + 'static,
     window: &mut Window,
     cx: &mut App,
@@ -899,6 +894,7 @@ pub fn choice_row(
         .hover(|content| content.bg(t.hover))
         .child(
             v_flex()
+                .relative()
                 .flex_1()
                 .min_w_0()
                 .child(
@@ -922,7 +918,16 @@ pub fn choice_row(
                         .text_caption()
                         .text_color(t.text2)
                         .child(detail)
-                })),
+                }))
+                // Where the title ends in "…", the tooltip says it whole.
+                .child(while_cut(
+                    Rc::clone(&cut),
+                    div()
+                        .id("whole")
+                        .debug_selector(|| "whole-when-cut".into())
+                        .size_full()
+                        .tooltip(super::tip(title.clone())),
+                )),
         )
         .children(end.map(|end| {
             div()
@@ -931,7 +936,6 @@ pub fn choice_row(
                 .text_color(t.text2)
                 .child(end)
         }));
-    // Where the title ends in "…", the tooltip says it whole.
     choice_named(
         id,
         title,

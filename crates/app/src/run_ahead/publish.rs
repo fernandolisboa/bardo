@@ -12,7 +12,7 @@ use bardo_domain::{
     VideoProject, VideoProjectId,
 };
 
-use super::{Taken, asked, checker_halt, render};
+use super::{Taken, asked, render};
 use crate::claims_check::check_call_ahead;
 use crate::costs::{BudgetConsent, PlannedCall};
 use crate::export::{ExportBlock, ExportError, ExportTarget};
@@ -170,7 +170,7 @@ impl Bardo {
             Err(ExportError::MissingKey(provider)) => HaltReason::MissingKey {
                 provider: KeyOf(self.asked_provider(provider)),
             },
-            Err(ExportError::Checker(error)) => checker_halt(error),
+            Err(ExportError::Checker(error)) => self.checker_halt(error),
             Err(error) => {
                 tracing::warn!(%error, "a run ahead's post texts did not start");
                 HaltReason::NotStarted

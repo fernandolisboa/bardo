@@ -25,7 +25,7 @@ Click a project to open it. Bardo remembers the open project, and opens on it th
 <a id="typed"></a>
 ## Words not saved
 
-If you typed something and did not save it on Channels, Accounts, World, Narrators, Products, Styles, Templates or Highlights, wrote or edited an idea on Themes, started a [new loose video](projects.md#loose-videos), or typed a key or a budget of [this project's own](project-keys.md), Bardo asks once before another project takes the place of the open one, and names the screens. It asks however you change: in the switcher, with Ctrl+K, with a new project, a project's folder, **No project**, an ad's video in another project, or by archiving the open one.
+If you typed something and did not save it on Channels, Accounts, World, Narrators, Products, Styles, Templates or Highlights, wrote or edited an idea on Ideas, started a [new loose video](projects.md#loose-videos), or typed a key or a budget of [this project's own](project-keys.md), Bardo asks once before another project takes the place of the open one, and names the screens. It asks however you change: in the switcher, with Ctrl+K, with a new project, a project's folder, **No project**, an ad's video in another project, or by archiving the open one.
 
 - **Save and open** saves them all, then opens the project. Where a save asks something of its own (**Save anyway**, for a narrator in use), that screen opens with its question, and the project opens once you accept it.
 - **Open without saving** drops them.

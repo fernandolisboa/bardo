@@ -25,7 +25,7 @@ Clique em um projeto para abri-lo. O Bardo lembra o projeto aberto e abre nele d
 <a id="typed"></a>
 ## Texto não salvo
 
-Se você digitou algo e não salvou em Canais, Contas, Mundo, Narradores, Produtos, Estilos, Modelos ou Cortes, escreveu ou editou uma ideia em Temas, começou um [vídeo avulso](projects.md#loose-videos) ou digitou uma chave ou um orçamento [próprio do projeto](project-keys.md), o Bardo pergunta uma vez antes de abrir outro projeto no lugar do aberto, e diz em quais telas. Ele pergunta por qualquer caminho: no seletor, com Ctrl+K, com um projeto novo, a pasta de um projeto, **Sem projeto**, o vídeo de um anúncio em outro projeto ou ao arquivar o aberto.
+Se você digitou algo e não salvou em Canais, Contas, Mundo, Narradores, Produtos, Estilos, Modelos de prompt ou Cortes, escreveu ou editou uma ideia em Ideias, começou um [vídeo avulso](projects.md#loose-videos) ou digitou uma chave ou um orçamento [próprio do projeto](project-keys.md), o Bardo pergunta uma vez antes de abrir outro projeto no lugar do aberto, e diz em quais telas. Ele pergunta por qualquer caminho: no seletor, com Ctrl+K, com um projeto novo, a pasta de um projeto, **Sem projeto**, o vídeo de um anúncio em outro projeto ou ao arquivar o aberto.
 
 - **Salvar e abrir** salva tudo e depois abre o projeto. Se um salvamento faz uma pergunta própria (**Salvar mesmo assim**, num narrador em uso), essa tela abre com a pergunta, e o projeto abre quando você aceitar.
 - **Abrir sem salvar** descarta.
@@ -89,7 +89,7 @@ Ele nunca leva chaves de API, credenciais de app, logins nas redes ou tokens, cu
 - Ele sempre entra como um **projeto novo**, com pasta própria e ids novos: importar um pacote no perfil de onde ele saiu cria um segundo projeto ao lado do primeiro.
 - Os canais vêm sem as conexões com as redes: conecte de novo em [Contas de rede](network-accounts.md). Um canal com um nome que você já usa ganha o nome do projeto depois dele.
 - As publicações vêm como histórico. Uma publicação que este perfil já tem (a mesma rede e o mesmo post) fica de fora, para nada contar duas vezes em [Desempenho](performance-metrics.md).
-- Os narradores, produtos e personagens globais que ele trouxe viram do projeto. Os modelos globais também, só quando marcados no diálogo; os outros continuam os globais deste perfil, e os textos já escritos guardam o que os gerou ([Modelos](templates.md)).
+- Os narradores, produtos e personagens globais que ele trouxe viram do projeto. Os modelos globais também, só quando marcados no diálogo; os outros continuam os globais deste perfil, e os textos já escritos guardam o que os gerou ([Modelos de prompt](templates.md)).
 - Um pacote gravado por um Bardo mais novo é recusado: atualize o Bardo antes ([Atualizações](about.md#updates)).
 
 <a id="open-folder"></a>

@@ -501,6 +501,7 @@ impl PerformanceScreen {
                 kit::SEPARATOR,
                 bardo.time_ago(publication.posted_at)
             )));
+            tile.text_tip = Some(bardo.exact_time(publication.posted_at).into());
             tile.measure = post.views().map(|views| Measure {
                 text: match views {
                     1 => tr(bardo, Text::MetricsOneView),
@@ -775,8 +776,7 @@ mod chart_tests {
     const DAY: Duration = Duration::from_secs(86_400);
 
     /// A channel with a post read once for each of `views`, a day apart.
-    fn posted(repositories: &Repositories, bardo: &Bardo, views: &[u64]) {
-        let now = SystemTime::now();
+    fn posted(repositories: &Repositories, bardo: &Bardo, views: &[u64], now: SystemTime) {
         let channel = bardo
             .create_channel(ChannelDraft {
                 name: format!("Channel {}", views.len()),
@@ -850,6 +850,16 @@ mod chart_tests {
         width: f32,
         cx: &'a mut TestAppContext,
     ) -> (Entity<PerformanceScreen>, &'a mut VisualTestContext) {
+        open_read(views, SystemTime::now(), width, cx)
+    }
+
+    /// [`open`], with the last reading a day before `now`.
+    fn open_read<'a>(
+        views: &[u64],
+        now: SystemTime,
+        width: f32,
+        cx: &'a mut TestAppContext,
+    ) -> (Entity<PerformanceScreen>, &'a mut VisualTestContext) {
         cx.update(|cx| {
             gpui_kit::init(cx);
             let paper = UiThemePreference::fixed(UiTheme::Paper);
@@ -862,7 +872,7 @@ mod chart_tests {
             ..headless::repositories()
         };
         let bardo = headless::over(repositories);
-        posted(&kept, &bardo, views);
+        posted(&kept, &bardo, views, now);
         let bardo = cx.new(|_| bardo);
         let (screen, cx) =
             cx.add_window_view(|window, cx| PerformanceScreen::new(bardo, window, cx));
@@ -985,6 +995,20 @@ mod chart_tests {
         assert!(plot.size.width > card.size.width * 0.7, "{plot:?} {card:?}");
         assert!(near(first.left(), plot.left()), "{first:?} under {plot:?}");
         assert!(near(last.right(), plot.right()), "{last:?} under {plot:?}");
+    }
+
+    /// Both ends say a date once they are over a week old: longer than an
+    /// age, and still inside a narrow card (#879).
+    #[gpui_kit::test]
+    fn two_old_readings_keep_their_dates_in_a_narrow_card(cx: &mut TestAppContext) {
+        let read = SystemTime::now() - DAY * 9;
+        let views = [900, 2_600, 5_000, 5_200, 5_300];
+        let (_, cx) = open_read(&views, read, crate::MIN_WIDTH - 48., cx);
+        let (card, plot) = (at("performance-history", cx), at("views-plot", cx));
+        let (first, last) = (at("views-first", cx), at("views-last", cx));
+        let said = format!("{first:?} {last:?} under {plot:?} in {card:?}");
+        assert!(last.right() <= plot.right() + kit::fixed(1.), "{said}");
+        assert!(first.right() < last.left(), "{said}");
     }
 
     #[gpui_kit::test]

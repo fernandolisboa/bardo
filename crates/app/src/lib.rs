@@ -584,6 +584,7 @@ use crate::music_tracks::MusicHandler;
 use crate::narration_import::NarrationImportHandler;
 use crate::narrations::NarrationHandler;
 use crate::provider_keys::ProviderKeys;
+pub use crate::proxies::MediaTrouble;
 use crate::proxies::ProxyHandler;
 use crate::publications::MetricsSyncHandler;
 use crate::render::RenderHandler;
@@ -2876,11 +2877,17 @@ impl Bardo {
         self.catalog.month(month)
     }
 
-    /// How long ago `at` was, e.g. `3 h ago`. A time in the future reads
-    /// as just now.
+    /// How long ago `at` was, e.g. `3 h ago`, or its day when that is over
+    /// a week. Where it is drawn, [`Bardo::exact_time`] is its tooltip.
     pub fn time_ago(&self, at: SystemTime) -> String {
-        let elapsed = SystemTime::now().duration_since(at).unwrap_or_default();
-        self.catalog.age(elapsed)
+        self.catalog.age(at, SystemTime::now(), &self.zone)
+    }
+
+    /// When `at` was, on this computer's clock: `Sun, October 4, 2026,
+    /// 6:00 PM`.
+    pub fn exact_time(&self, at: SystemTime) -> String {
+        self.catalog
+            .date_time_here(&bardo_domain::local_time(at, &self.zone))
     }
 }
 

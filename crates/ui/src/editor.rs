@@ -43,8 +43,8 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BinRecording, ClipDepth, ClipMedia, ClipProblem, ClipShows, ClipView, Control,
-    EditAction, Editor, EditorView, Pictured, SceneWaits, Side, Stage, Text, TourAnchor,
-    VideoFrame, caption_look, highlight_colour,
+    EditAction, Editor, EditorView, MediaTrouble, Pictured, SceneWaits, Side, Stage, Text,
+    TourAnchor, VideoFrame, caption_look, highlight_colour,
 };
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, h_flex, v_flex};
@@ -3663,7 +3663,13 @@ fn provenance_lines(bardo: &Bardo, clip: &ClipView) -> Vec<String> {
 
 fn problem_line(bardo: &Bardo, problem: &ClipProblem) -> String {
     let reason = match (&problem.media, &problem.file) {
-        (ClipMedia::ProxyFailed(detail), _) => detail.clone(),
+        (ClipMedia::ProxyFailed(trouble), _) => bardo
+            .text(match trouble {
+                MediaTrouble::FileGone => Text::EditorProblemFileGone,
+                MediaTrouble::Unreadable => Text::EditorProblemUnreadable,
+                MediaTrouble::VisionModels => Text::EditorProblemVisionModels,
+            })
+            .into_owned(),
         (ClipMedia::ProxyCancelled, _) => bardo.text(Text::EditorProblemCancelled).into_owned(),
         (_, Some(_)) => bardo.text(Text::EditorProblemFileGone).into_owned(),
         (_, None) if problem.custom => bardo.text(Text::EditorProblemNoClip).into_owned(),

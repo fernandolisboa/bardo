@@ -8,7 +8,7 @@ tour: capture
 
 # Captura de atuação
 
-Uma captura é uma gravação sua lendo o roteiro do projeto diante da câmera. A fala vira a narração, na voz da persona ou na sua, e a gravação é dividida em tomadas que depois viram clipes interpretados. Ela fica na etapa [Captura](bardo:go/videos/capture), que aparece enquanto a narração é a da captura. [Mostre a etapa para mim](bardo:tour/capture).
+Uma captura é uma gravação sua lendo o roteiro do projeto diante da câmera. A fala vira a narração, na voz do narrador ou na sua, e a gravação é dividida em tomadas que depois viram clipes interpretados. Ela fica na etapa [Captura](bardo:go/videos/capture), que aparece enquanto a narração é a da captura. [Mostre a etapa para mim](bardo:tour/capture).
 
 O que explica uma parte da etapa (quanto custam as tomadas do vídeo, as tomadas, o modo de uma tomada, a análise, o vídeo de controle, o cenário, a aprovação, o clipe interpretado, as checagens antes do envio) é uma frase do menu de ajuda, atrás do **?** do cabeçalho, enquanto essa parte está na tela (as partes ao lado de uma tomada: enquanto a primeira tomada as tem), com **Mais no guia** embaixo. Um ⓘ continua onde um clique custa dinheiro (o prompt de uma tomada, o rascunho e o final, a tomada de teste) e ao lado de **Remover captura**, que não pode ser desfeito.
 
@@ -38,7 +38,7 @@ A captura substitui a narração atual quando termina. Gerar ou importar outra n
 <a id="voice"></a>
 ## A voz
 
-**A voz da persona** converte a sua fala para a voz do narrador com os ajustes de voz dele (Voice Changer da ElevenLabs), mantendo o seu ritmo para que as palavras continuem nos seus lábios. A voz do narrador precisa estar na sua conta ElevenLabs ([Personas](personas.md#voice)); um narrador com uma voz do Google não dá voz a uma captura, então a captura fica com a sua. Uma voz realista recebe o rótulo de conteúdo sintético quando você publica ([Exportação](exporting.md)).
+**A voz do narrador** converte a sua fala para a voz do narrador com os ajustes de voz dele (Voice Changer da ElevenLabs), mantendo o seu ritmo para que as palavras continuem nos seus lábios. A voz do narrador precisa estar na sua conta ElevenLabs ([Narradores](personas.md#voice)); um narrador com uma voz do Google não dá voz a uma captura, então a captura fica com a sua. Uma voz realista recebe o rótulo de conteúdo sintético quando você publica ([Exportação](exporting.md)).
 
 **Minha própria voz** mantém a sua voz, limpa de música e ruído do ambiente (Voice Isolator da ElevenLabs).
 
@@ -70,7 +70,7 @@ Cada tomada tem um modo: o que o modelo de tomada recebe. **Gravação** envia a
 
 O Bardo analisa cada tomada neste computador, de graça, e nada sai dele. Assim que as tomadas existem, ele encontra seu rosto em cada quadro e guarda a malha: 478 pontos e 52 notas de expressão por quadro, no `face_landmarks.json` da tomada, na pasta do projeto. Passar uma tomada para **Profundidade** também calcula a profundidade e a máscara da pessoa, sobre a tomada inteira de uma vez para a profundidade não pulsar de um quadro para outro; voltar a outro modo as interrompe.
 
-Cada parte é um job por tomada, mostrado abaixo da tomada com o progresso, onde roda e quanto falta, mais ou menos. Roda na placa de vídeo quando pode; num computador sem uma utilizável, o processador roda, o que demora mais, mas funciona. Cancelar guarda o que já terminou: **Retomar** continua do último trecho de quadros terminado. Mover um corte analisa as duas tomadas de novo.
+Cada parte é uma tarefa por tomada, mostrada abaixo da tomada com o progresso, onde roda e quanto falta, mais ou menos. Roda na placa de vídeo quando pode; num computador sem uma utilizável, o processador roda, o que demora mais, mas funciona. Cancelar guarda o que já terminou: **Retomar** continua do último trecho de quadros terminado. Mover um corte analisa as duas tomadas de novo.
 
 <a id="checks"></a>
 ## As checagens
@@ -109,14 +109,14 @@ No modo Profundidade, **Cenário** escolhe onde você aparece: **Seu ambiente**,
 <a id="performed"></a>
 ## Clipe interpretado
 
-Depois que o vídeo de controle de uma tomada é aprovado, o modelo de tomada faz a persona interpretá-la: a [aparência](personas.md#look) da persona se mexe, fala e vira como você na tomada. As tomadas vão para o modelo de tomada do canal ([Canais](channels.md#defaults)); **Modelo de tomada**, abaixo da tomada, escolhe outro só para ela, em passos: **Provedor**, **Modelo**, **Versão** e **Variante** ([Escolher um modelo](channels.md#model-picker)); o modelo do canal aparece embaixo. Cada modelo aparece com o provedor em que roda, com a sua chave de lá ([Suas chaves de API](api-keys.md#providers)):
+Depois que o vídeo de controle de uma tomada é aprovado, o modelo de tomada faz o narrador interpretá-la: a [aparência](personas.md#look) do narrador se mexe, fala e vira como você na tomada. As tomadas vão para o modelo de tomada do canal ([Canais](channels.md#defaults)); **Modelo de tomada**, abaixo da tomada, escolhe outro só para ela, em passos: **Provedor**, **Modelo**, **Versão** e **Variante** ([Escolher um modelo](channels.md#model-picker)); o modelo do canal aparece embaixo. Cada modelo aparece com o provedor em que roda, com a sua chave de lá ([Suas chaves de API](api-keys.md#providers)):
 
 - **Kling 3.0 Motion Control · Higgsfield**, o padrão, aceita tomadas em Gravação de 3 a 30 segundos e faz a versão final direto, em 1080p.
 - **Seedance 2.5 Video Edit · Higgsfield** aceita tomadas em Malha e Profundidade de 4 a 30 segundos: primeiro um rascunho em 480p, depois a versão final em 1080p, feita do zero.
 - **Seedance 2.5 Video Edit · BytePlus ModelArk** aceita as mesmas tomadas, direto do ModelArk: um rascunho em 480p, depois uma versão final que completa esse mesmo rascunho em 1080p, então a versão final mantém o que você aprovou no rascunho. Veja [No BytePlus ModelArk](#byteplus).
 - **Kling 3.0 Motion Control 720p · Kling** e **Kling 3.0 Motion Control 1080p · Kling** aceitam tomadas em Gravação de 3 a 30 segundos direto do Kling, com a chave do Kling que o Bardo já guarda para clipes, por menos do que pela Higgsfield. Um rascunho opcional no Kling 2.6 em 720p custa cerca de metade de uma versão final em 720p. Veja [Direto do Kling](#kling).
 
-Escolher um modelo que não aceita o modo da tomada passa a tomada para o primeiro modo do modelo, o que monta o vídeo de controle de novo para você aprovar. Nada pode ser feito enquanto a tomada for curta ou longa demais para o modelo, a persona não tiver aparência ou o vídeo de controle não estiver aprovado; a tomada diz qual.
+Escolher um modelo que não aceita o modo da tomada passa a tomada para o primeiro modo do modelo, o que monta o vídeo de controle de novo para você aprovar. Nada pode ser feito enquanto a tomada for curta ou longa demais para o modelo, o narrador não tiver aparência ou o vídeo de controle não estiver aprovado; a tomada diz qual.
 
 <a id="spend"></a>
 ## Quanto as tomadas do vídeo custam
@@ -133,7 +133,7 @@ Antes do primeiro rascunho ou versão final de uma captura, o Bardo pede um test
 - **Aprovar teste** libera os rascunhos e versões finais da captura. O teste então se fecha; **Mostrar teste** abre de novo.
 - **Descartar teste** o apaga; **Fazer tomada de teste** de novo faz outro, que o substitui.
 
-Um teste vale para a aparência da persona com que foi feito: outra aparência pede um novo. Uma captura que já tinha rascunho ou versão final quando os testes chegaram não precisa de um.
+Um teste vale para a aparência do narrador com que foi feito: outra aparência pede um novo. Uma captura que já tinha rascunho ou versão final quando os testes chegaram não precisa de um.
 
 <a id="preflight"></a>
 ## Checagens antes do envio
@@ -151,7 +151,7 @@ O Bardo mede o rosto da aparência uma vez por imagem, em segundo plano. Uma che
 <a id="take-prompt"></a>
 ## O prompt da tomada
 
-**Escrever prompt** faz o Claude escrever o prompt da tomada a partir do modelo **Prompt da tomada** ([Modelos](templates.md#kinds)): a descrição da aparência (uma foto não tem), o cenário, as palavras da tomada (para a interpretação, nunca citadas) e o que o modelo faz com o vídeo de controle. A não ser que a tomada esteja em Profundidade sobre uma imagem, um quadro do meio do vídeo de controle vai junto, para o Claude poder descrever o seu ambiente (o prompt o descreve sem ninguém nele). Em Gravação, esse quadro é da sua gravação e mostra você; a tomada avisa isso antes de você escrever o prompt. Edite o prompt como quiser, até 2.500 caracteres; **Escrever de novo** o substitui, inclusive as edições que você salvou; uma edição [não salva](projects.md#unsaved) fica com a tomada, ou num aviso quando a tomada passa a ter outro prompt. Um prompt vale para o vídeo de controle e o modelo para os quais foi escrito: aprovar uma nova montagem ou escolher outro modelo pede um novo.
+**Escrever prompt** faz o Claude escrever o prompt da tomada a partir do modelo **Prompt da tomada** ([Modelos de prompt](templates.md#kinds)): a descrição da aparência (uma foto não tem), o cenário, as palavras da tomada (para a interpretação, nunca citadas) e o que o modelo faz com o vídeo de controle. A não ser que a tomada esteja em Profundidade sobre uma imagem, um quadro do meio do vídeo de controle vai junto, para o Claude poder descrever o seu ambiente (o prompt o descreve sem ninguém nele). Em Gravação, esse quadro é da sua gravação e mostra você; a tomada avisa isso antes de você escrever o prompt. Edite o prompt como quiser, até 2.500 caracteres; **Escrever de novo** o substitui, inclusive as edições que você salvou; uma edição [não salva](projects.md#unsaved) fica com a tomada, ou num aviso quando a tomada passa a ter outro prompt. Um prompt vale para o vídeo de controle e o modelo para os quais foi escrito: aprovar uma nova montagem ou escolher outro modelo pede um novo.
 
 <a id="draft-final"></a>
 ## Rascunho e versão final
@@ -172,9 +172,9 @@ O Seedance 2.5 direto do ModelArk precisa dos cinco campos do cartão **BytePlus
 - **A versão final completa o rascunho.** **Fazer versão final** envia ao ModelArk só a tarefa do rascunho aprovado, e o ModelArk faz a versão final com o prompt, as entradas e a semente do próprio rascunho. Aprovar outro rascunho, ou refazê-lo, faz dele o rascunho que a versão final completa.
 - **Um prazo.** O ModelArk só completa um rascunho em até sete dias, então o rascunho mostra a data e a hora até quando fazer a versão final. Depois disso, **Fazer versão final** não aparece e a tomada pede um rascunho novo; um rascunho aprovado fora do prazo oferece **Refazer rascunho**.
 - **O seu bucket.** O ModelArk só lê o vídeo de controle, e a aparência quando ela não vai pelo id do asset, por um link. O Bardo envia os dois ao seu bucket com nomes aleatórios em `bardo/takes/`, com links que duram no máximo sete dias, e os apaga assim que não são mais necessários: quando a versão final fica pronta, quando um rascunho novo substitui o antigo, quando um rascunho falha ou é recusado, quando a captura é removida e, no mais tardar, quando os sete dias do rascunho acabam. Uma exclusão que falha é tentada de novo depois; a regra de ciclo de vida do bucket é a garantia.
-- **Uma foto sua precisa da sua semelhança verificada.** O Seedance recusa rostos reais, então uma tomada cuja persona tem uma foto como aparência só é enviada quando a aparência tem a sua semelhança verificada da biblioteca de assets do ModelArk ([A aparência](personas.md#look-asset)).
+- **Uma foto sua precisa da sua semelhança verificada.** O Seedance recusa rostos reais, então uma tomada cujo narrador tem uma foto como aparência só é enviada quando a aparência tem a sua semelhança verificada da biblioteca de assets do ModelArk ([A aparência](personas.md#look-asset)).
 - **Custos em tokens.** O ModelArk cobra os tokens do vídeo: cerca de US$ 3,70 por um rascunho de 30 segundos e US$ 20 pela versão final dele. [Custos](costs.md) registra os tokens que o ModelArk informa.
-- **A imagem que ele lê.** O ModelArk lê vídeos de controle de 24 a 60 quadros por segundo, com lados de 300 a 6.000 pixels, de 614 × 664 a 4096 × 2160 pixels por quadro, e largura de 0,4 a 2,5 vezes a altura. Malha e Profundidade rodam na taxa de quadros da gravação, dividida ao meio enquanto passar de 30, então uma gravação abaixo de 24 quadros por segundo (23,976 entre elas, e 47,952, que é dividida ao meio até ela), ou com menos de 407.696 pixels por quadro (um pouco abaixo de 854 × 480), não pode ir ao ModelArk: o rascunho ou o teste dela falha antes de qualquer envio ou cobrança, e o job diz qual limite o vídeo de controle ultrapassa. Grave a 24 quadros por segundo ou mais, ou escolha o Seedance no Higgsfield para essa tomada.
+- **A imagem que ele lê.** O ModelArk lê vídeos de controle de 24 a 60 quadros por segundo, com lados de 300 a 6.000 pixels, de 614 × 664 a 4096 × 2160 pixels por quadro, e largura de 0,4 a 2,5 vezes a altura. Malha e Profundidade rodam na taxa de quadros da gravação, dividida ao meio enquanto passar de 30, então uma gravação abaixo de 24 quadros por segundo (23,976 entre elas, e 47,952, que é dividida ao meio até ela), ou com menos de 407.696 pixels por quadro (um pouco abaixo de 854 × 480), não pode ir ao ModelArk: o rascunho ou o teste dela falha antes de qualquer envio ou cobrança, e a tarefa diz qual limite o vídeo de controle ultrapassa. Grave a 24 quadros por segundo ou mais, ou escolha o Seedance no Higgsfield para essa tomada.
 - **Uma resposta perdida é achada de novo.** O ModelArk não tem como distinguir um pedido repetido de um novo, então o Bardo salva a hora logo antes de cada envio. Se o Bardo parar antes de a resposta do ModelArk chegar, a próxima tentativa procura esse pedido na lista de tarefas do ModelArk e espera por ele em vez de pagar de novo. Se achar vários, não envia nada e pede que você olhe a lista de tarefas no ModelArk.
 
 <a id="kling"></a>
@@ -189,7 +189,7 @@ Os modelos Kling 3.0 Motion Control direto do Kling usam a chave **Kling** ([Com
 <a id="use"></a>
 ## Usar um clipe interpretado
 
-**Usar** copia a versão final para a mídia do projeto como um clipe interpretado com o nome da tomada ("Clipe interpretado 1"), na aba **Mídia** do editor, onde **Pôr no corte** o coloca em sincronia com a narração da tomada ([Clipes interpretados](editor.md#performed)). **Abrir a edição**, abaixo da tomada, abre o editor nessa aba. Cada **Usar** adiciona um, e a tomada os conta. Os clipes interpretados ficam quando a captura é removida, e as versões em outros idiomas não os levam. Quando a aparência da persona é realista, um corte com um dos clipes interpretados dela liga o [aviso de conteúdo sintético](uploading.md#disclosure).
+**Usar** copia a versão final para a mídia do projeto como um clipe interpretado com o nome da tomada ("Clipe interpretado 1"), na aba **Mídia** do editor, onde **Pôr no corte** o coloca em sincronia com a narração da tomada ([Clipes interpretados](editor.md#performed)). **Abrir a edição**, abaixo da tomada, abre o editor nessa aba. Cada **Usar** adiciona um, e a tomada os conta. Os clipes interpretados ficam quando a captura é removida, e as versões em outros idiomas não os levam. Quando a aparência do narrador é realista, um corte com um dos clipes interpretados dela liga o [aviso de conteúdo sintético](uploading.md#disclosure).
 
 <a id="cuts"></a>
 ## Mover um corte

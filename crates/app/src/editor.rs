@@ -74,7 +74,9 @@ use bardo_media::{AudioOutput, MediaEngine, StreamPlayback};
 
 use crate::attribution::{masked_source, names_source, source_over};
 use crate::cut_suggestions::SuggestionsView;
-use crate::proxies::{Peaks, ProxiesCheckpoint, ProxiesPayload, ProxyKind, ProxyOrder, proxy_name};
+use crate::proxies::{
+    MediaTrouble, Peaks, ProxiesCheckpoint, ProxiesPayload, ProxyKind, ProxyOrder, proxy_name,
+};
 use crate::publications::whole_millis;
 use crate::scenes::to_json;
 use crate::still_depths::{DepthsPayload, depth_name};
@@ -161,8 +163,8 @@ pub enum ClipMedia {
     Building,
     /// The scene has no image, or its file is gone from the project folder.
     Missing,
-    /// Building its proxy failed, with ffmpeg's reason.
-    ProxyFailed(String),
+    /// Building its proxy failed; the job keeps ffmpeg's own words.
+    ProxyFailed(MediaTrouble),
     /// Building its proxy was cancelled.
     ProxyCancelled,
 }
@@ -3697,7 +3699,7 @@ fn held_back(job: Option<&Job>) -> HashMap<String, ClipMedia> {
                 .and_then(|text| serde_json::from_str(text).ok())
                 .unwrap_or_default();
             for failure in checkpoint.failed {
-                held.insert(failure.file, ClipMedia::ProxyFailed(failure.detail));
+                held.insert(failure.file, ClipMedia::ProxyFailed(failure.trouble));
             }
         }
         JobState::Cancelled => {
@@ -5722,10 +5724,13 @@ mod tests {
             job.failure().unwrap().kind,
             bardo_domain::JobFailureKind::Media
         );
-        let ClipMedia::ProxyFailed(reason) = &view.clips[1].media else {
-            panic!("{:?}", view.clips[1].media)
-        };
-        assert!(reason.contains("Invalid data"));
+        // The screen has its reason in its own language; the job's
+        // details keep ffmpeg's.
+        assert_eq!(
+            view.clips[1].media,
+            ClipMedia::ProxyFailed(MediaTrouble::Unreadable)
+        );
+        assert!(job.failure().unwrap().detail.contains("Invalid data"));
         assert_eq!(
             view.clips[0].media,
             ClipMedia::Ready,

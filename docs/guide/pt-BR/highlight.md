@@ -103,4 +103,4 @@ As mídias que você coloca no vídeo a partir de um [banco de mídia](media-ban
 <a id="posts"></a>
 ## Os posts
 
-A [Publicação](exporting.md) escreve os posts de um corte a partir do que é dito nele, do título e da frase de abertura, e do título e do autor do vídeo de origem. O modelo é **Metadados de corte**, em [Modelos](templates.md). Um corte não mostra o número de cenas reaproveitadas, já que ele inteiro vem do vídeo de origem.
+A [Publicação](exporting.md) escreve os posts de um corte a partir do que é dito nele, do título e da frase de abertura, e do título e do autor do vídeo de origem. O modelo é **Metadados de corte**, em [Modelos de prompt](templates.md). Um corte não mostra o número de cenas reaproveitadas, já que ele inteiro vem do vídeo de origem.

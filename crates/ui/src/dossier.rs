@@ -2656,7 +2656,12 @@ impl DossierPanel {
                 card.child(faint(tr(bardo, Text::DossierReviewNotesOnly)))
             })
             .children(self.render_review_job(review, cx))
-            .children(progress.map(faint))
+            .children(progress.map(|said| match &review.latest {
+                Some((at, _)) => {
+                    kit::dated("dossier-reviewed", faint(said), bardo, *at).into_any_element()
+                }
+                None => faint(said).into_any_element(),
+            }))
             .children(without)
             .children(act);
         Some(kit::anchor(TourAnchor::Control(Control::DossierReview), card).into_any_element())

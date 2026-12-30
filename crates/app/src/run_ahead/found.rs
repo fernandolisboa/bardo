@@ -18,7 +18,7 @@ use bardo_domain::{
     UnseenThing, VideoProject, VideoProjectId, found_to_approve, may_approve_unseen, read_claim,
 };
 
-use super::{Taken, UnseenItem, asked, checker_halt};
+use super::{Taken, UnseenItem, asked};
 use crate::costs::{BudgetConsent, PlannedCall};
 use crate::export::{LicenceClaim, licences_shown};
 use crate::jobs::running_ahead;
@@ -245,7 +245,7 @@ impl Bardo {
             Err(MediaReviewError::MissingKey) => halted(HaltReason::MissingKey {
                 provider: KeyOf(self.asked_provider(Provider::Claude)),
             }),
-            Err(MediaReviewError::Checker(error)) => halted(checker_halt(error)),
+            Err(MediaReviewError::Checker(error)) => halted(self.checker_halt(error)),
             Err(
                 MediaReviewError::Repository(error)
                 | MediaReviewError::Pool(MediaPoolError::Repository(error)),

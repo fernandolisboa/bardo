@@ -203,7 +203,7 @@ Each changes how a screen works or a name the owner knows, so each was put to th
 ### D. One name for each thing (#879)
 
 - **Today:** the place, its count and its buttons say *Ideas*; its tab, **Suggest themes** and the messages say *Themes*, which is also a field of the channel. In Portuguese, *Modelos* is the place of the prompt templates and also the AI models in Settings and Costs.
-- **Proposed:** *Ideas* everywhere, *Themes* only for the channel's recurring subjects. In Portuguese the place becomes *Modelos de prompt*. Built inside #879.
+- **Proposed:** *Ideas* everywhere, *Themes* only for the channel's recurring subjects. In Portuguese the place becomes *Modelos de prompt*. Built inside #879, where *Search or go to* still finds the old names.
 - **Moves:** Themes, Templates and *Words*. **Size:** S.
 
 ## How it was done

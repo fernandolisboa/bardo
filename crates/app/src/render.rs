@@ -1492,7 +1492,8 @@ impl RenderHandler {
                 };
                 match self.depths.make(project, still, &mut loaded) {
                     Ok(()) => continue,
-                    Err(detail) => {
+                    Err(failure) => {
+                        let detail = failure.detail;
                         tracing::warn!(still, detail, "a still is rendered without its depth");
                         left_out.insert(still.to_owned());
                     }

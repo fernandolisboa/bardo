@@ -263,13 +263,11 @@ impl ProjectsScreen {
         if self.list.channel.is_some() {
             facts.clear();
         }
-        let mut facts_brief = facts.clone();
         // A highlight is as long as what was cut, which no format says.
         let posted = video.posted.filter(|_| self.apart(video));
         // A published one says its day and its views instead.
         if !video.is_highlight && posted.is_none() {
-            facts.push(Fact::new(tr(bardo, Text::VideoFormatName(video.format))));
-            facts_brief.push(Fact::new(tr(bardo, Text::VideoFormatBrief(video.format))));
+            facts.push(Fact::new(tr(bardo, Text::VideoFormatBrief(video.format))));
         }
         let standing = progress.map(|progress| bardo.video_standing(progress));
         let mut numbers = posted
@@ -323,7 +321,6 @@ impl ProjectsScreen {
                 .titled(&video.title),
             title: SharedString::from(video.title.clone()),
             facts,
-            facts_brief,
             chips,
             // A posted video shows no line of stages: none of them waits.
             stages: progress

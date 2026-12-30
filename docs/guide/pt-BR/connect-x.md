@@ -100,7 +100,7 @@ A procura vale o que a lista do X mostra: um post pode levar um instante para ap
 <a id="schedule"></a>
 ## Agendar um post
 
-O X não recebe horário de publicação de apps, então na revisão **Quando** oferece **Assim que processar** ou **Agendar**, como num Reel. Com **Agendar**, o Bardo envia o arquivo até 23 horas antes e faz o post ele mesmo na data e hora que você digitar. Até lá, **Mudar horário**, em Publicar, dá outro a ele.
+O X não recebe horário de publicação de apps, então na revisão **Quando** oferece **Assim que processar** ou **Agendar**, como num Reel. Com **Agendar**, o Bardo envia o arquivo até 23 horas antes e faz o post ele mesmo na data e hora que você digitar. Até lá, **Mudar horário**, em Publicação, dá outro a ele.
 
 Deixe o Bardo aberto nessa hora e o computador ligado, ou ligue o [agente em segundo plano](background-agent.md), que posta com o Bardo fechado enquanto você está conectado no Windows. Se nenhum dos dois estiver rodando, nada é postado: na próxima vez que o Bardo abrir, o post aparece entre os [posts perdidos](missed-posts.md).
 

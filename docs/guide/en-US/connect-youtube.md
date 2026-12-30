@@ -123,7 +123,7 @@ Once the channel's YouTube account is connected, every metrics sync also reads t
 - **Not monetized.** A channel outside the Partner Program gets a refusal for revenue reports. Bardo shows **Not monetized** in their place and reads everything else.
 - **Two or three days late.** YouTube Analytics data arrive 48 to 72 hours after the fact; the post says so under its owner numbers. A new video shows only its public numbers until its first analytics arrive.
 - **Reconnect needed.** While the account needs to reconnect, syncs keep reading the public numbers, and Strategy › Performance asks you to reconnect. A channel that was never connected keeps exactly the public numbers it had.
-- Theme ranking's past performance keeps reading the public views: owner numbers trail by days and a channel's older posts may have none.
+- Past performance in the ranking of ideas keeps reading the public views: owner numbers trail by days and a channel's older posts may have none.
 
 <a id="quota"></a>
 ## Quota

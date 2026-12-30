@@ -87,7 +87,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
   não mexe no que você manteve, mudou ou descartou. Você também pode
   marcar um corte à mão, de graça e sem chave, sobre as palavras ou com o
   player. Créditos ainda vazios recebem o programa ou as pessoas ouvidas.
-  Modelos tem um tipo novo para a busca, e a política de privacidade diz
+  Modelos de prompt tem um tipo novo para a busca, e a política de privacidade diz
   o que é enviado.
 - **A montagem de um corte** (#708): a base para fazer os vídeos, ainda
   sem nada na tela. O Bardo já consegue copiar um corte de um vídeo longo
@@ -109,7 +109,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
   lugar pode ser desligado, e um vídeo pode ter um crédito só dele.
   Corrigir o crédito do vídeo de origem chega aos vídeos dele e marca o
   que levava o antigo. Os posts são escritos a partir do que é dito nele.
-  Modelos tem um tipo novo para eles, e a política de privacidade diz o
+  Modelos de prompt tem um tipo novo para eles, e a política de privacidade diz o
   que é enviado.
 - **O quadro segue quem fala** (#710): em um vídeo vertical feito de um
   corte, cada plano é enquadrado na pessoa que está falando, e o quadro
@@ -551,7 +551,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
   os apps mostrem cada post antes. Os posts ficam na lista como **Não
   visto**, com os links.
 - **Aprovar um tema e adiantar** (#511): **Aprovar e adiantar…**, ao lado
-  de **Aprovar** em Temas, começa o vídeo da ideia e o abre com o
+  de **Aprovar** em Ideias, começa o vídeo da ideia e o abre com o
   formulário de adiantar. Nada roda até você apertar **Começar**; fechar o
   formulário mantém o vídeo.
 - **Adiantar pode usar mídias encontradas** (#512): **Usar mídias
@@ -587,7 +587,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
   da barra dela, com a contagem de notas abertas, e **Quem aparece**, um
   fato ao lado do título do vídeo que se abre nas configurações dele. Os
   orçamentos do mês saíram de Mundo, Estilos, Narradores, Produtos e
-  Temas: ficam na navegação, em Custos, na linha do vídeo e na pergunta
+  Ideias: ficam na navegação, em Custos, na linha do vídeo e na pergunta
   antes de uma tarefa que passe deles.
 - **O título inteiro do vídeo** (#900): o canal saiu da frente do título
   e agora é o primeiro fato depois dele, então um título de 30 letras
@@ -615,21 +615,21 @@ as versões anteriores estão só no `CHANGELOG.md`.
   esperando* não aparece mais ao lado do passo que pede para revisá-las.
 - **O preço fica com o botão** (#875): todo botão que começa algo pago
   diz quanto custa depois do nome (**Gerar roteiro · cerca de
-  US$ 0,21**), em Roteiro, Música, Temas, Narração, Cenas, Clipes,
+  US$ 0,21**), em Roteiro, Música, Ideias, Narração, Cenas, Clipes,
   Mundo, Estilos, no dossiê, nas revisões da IA e no editor. O máximo que
   pode custar e quem confere ficam ao lado. **Planejar cenas** tem o
   preço mesmo quando não é o próximo passo, e uma barra estreita não tira
   mais o preço de **Animar**: os nomes das ações menores saem primeiro.
   *Custo estimado* agora só aparece na revisão antes de um passo grande.
 - **Uma janela estreita abre na lista** (#876): com menos de 960 px,
-  Temas, Pesquisa, Cenas e Clipes não começam mais com o painel lateral
+  Ideias, Pesquisa, Cenas e Clipes não começam mais com o painel lateral
   por cima de metade da lista. Um botão na barra o abre (**Sugerir
   ideias…**, **Pesquisar…**, **Detalhes da cena**), e escolher uma cena
   também; cada lugar fica como você o deixou enquanto o Bardo está aberto.
   Um passo de tour e um *mostrar* só abrem o painel para o que está nele,
   então o que eles destacam nunca fica atrás dele, e o cartão deles sai de
   cima do que destaca quando a janela é pequena.
-- **Todo passo de tour destaca algo** (#927): os passos sobre Temas e
+- **Todo passo de tour destaca algo** (#927): os passos sobre Ideias e
   Contas, que agora são abas, destacam a entrada da barra lateral que as
   contém.
 
@@ -746,7 +746,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
   de privacidade, **Abrir Sobre**, uma etapa que outro provedor pode fazer,
   **Abrir Quem faz o trabalho**, e um narrador ou canal a completar, **Abrir
   Narradores** ou **Abrir Canais**, já no do vídeo. Com a chave salva,
-  o aviso some quando você volta. Em Temas, aprovar uma ideia pelo teclado
+  o aviso some quando você volta. Em Ideias, aprovar uma ideia pelo teclado
   deixa o foco em **Abrir vídeo**.
 - **Um menu aberto nunca fica coberto, e uma pergunta serve para todo
   passo pago** (#748): a dica do botão ⋯ aparecia por cima da primeira
@@ -811,7 +811,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
   mesmo tamanho em qualquer estilo. Na Bancada, os nomes de uma lista
   ficavam maiores que o título do que eles abrem, e no Palco o título de
   uma verificação ficava menor que o conteúdo dela. Uma lista só de
-  nomes, como os tipos de **Modelos**, também ficou mais
+  nomes, como os tipos de **Modelos de prompt**, também ficou mais
   compacta, e cabe mais dela na tela.
 - **O título, as abas, os textos e os cartões de uma página começam na
   mesma borda** (#867): o conteúdo ficava 8 px à direita do título, e um
@@ -911,10 +911,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   configurações do vídeo dá menos trabalho para montar, e a lista de
   visuais do Mundo diz que está vazia no idioma da interface.
 - **Uma tela vazia diz o que vai nela e traz o botão para isso**
-  (#869): num projeto sem canal, Visão geral, Pesquisa, Temas, Vídeos e
+  (#869): num projeto sem canal, Visão geral, Pesquisa, Ideias, Vídeos e
   Desempenho eram uma frase cinza. Agora têm um ícone, o que vai ali,
   por que está vazio e **Criar um canal**, que abre o formulário pronto
-  para o nome. Temas sem ideia tem **Sugerir temas** com o preço, Vídeos
+  para o nome. Ideias sem ideia tem **Sugerir ideias** com o preço, Vídeos
   sem vídeo tem **Abrir Ideias**, e as listas da biblioteca, Tarefas,
   Custos e as etapas de um vídeo dizem do mesmo jeito. A Visão geral não
   diz mais que não há projeto quando um está aberto. Uma imagem ainda
@@ -952,7 +952,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
   tela depois de um clique nele.
 - **Toda lista abre os itens pelo teclado** (#988): o **Tab** passava
   direto pelas listas de canais, contas, Mundo, narradores, produtos,
-  estilos, templates, fontes e publicações, e pelas redes de Render e de
+  estilos, modelos de prompt, fontes e publicações, e pelas redes de Render e de
   Publicação, e só o mouse escolhia um item. Agora cada lista é uma parada
   só, no item aberto: **↑** e **↓** abrem o anterior ou o próximo, **Home**
   e **End**, o primeiro ou o último, e a lista rola para mantê-lo à vista.
@@ -978,9 +978,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   para a frente e diz por quê.
 - **A pergunta cobre também ideias, vídeos avulsos e chaves do projeto**
   (#1007): abrir outro projeto descartava uma ideia sendo escrita ou editada
-  em **Temas**, um vídeo avulso novo pela metade e uma chave ou um orçamento
+  em **Ideias**, um vídeo avulso novo pela metade e uma chave ou um orçamento
   digitados para o projeto. Agora a mesma pergunta diz onde eles estão, e
-  nunca mostra uma chave. Em **Temas** ela também vem antes de outro canal, e
+  nunca mostra uma chave. Em **Ideias** ela também vem antes de outro canal, e
   antes de outro nicho ou ideia no lugar da que está sendo editada. Os nichos
   digitados em **Pesquisa** ficam com o canal até você pesquisá-los, e um
   vídeo avulso novo continua lá depois que você abre outro. Uma chave ou um
@@ -1003,7 +1003,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Buscar ou ir para acha um lugar pelo nome que ele tem na navegação**
   (#870): digitar *Ideias* ou *Canais e contas* não achava lugar nenhum, e
   o **Enter** abria o Pergunte ao Bardo. Agora cada um é uma linha com o
-  ícone da navegação, seguida das abas dele (*Ideias › Temas*), e o
+  ícone da navegação, seguida das abas dele (*Ideias › Pesquisa*), e o
   **Guia** também está lá. Antes de você digitar, o vídeo aberto e o
   próximo passo dele vêm primeiro. A primeira linha, a que o **Enter**
   executa, é a melhor resposta: nunca uma ação que custa dinheiro nem o
@@ -1063,6 +1063,25 @@ as versões anteriores estão só no `CHANGELOG.md`.
   as cenas ocupam a largura da página: uma cena aberta tem as imagens ao
   lado dos detalhes, e uma janela larga mostra o prompt ao lado da narração.
 
+- **Um nome só para cada coisa** (#879): a ideia de um vídeo é uma
+  **ideia** em todas as telas, com **Sugerir ideias** em **Ideias**; *temas*
+  são só os assuntos a que um canal sempre volta e as cores da interface.
+  Quem lê um vídeo é o **narrador**, nunca uma persona. Os modelos de prompt
+  ficam em **Modelos de prompt**, já que *modelos* são os de IA. **Buscar ou
+  ir para** ainda acha um lugar pelo nome que ele tinha.
+- **Idades que se leem** (#879): *há 5 h*, depois *ontem*, depois *há 3
+  dias*, e depois de uma semana a data. Pare o ponteiro sobre uma para ver o
+  dia e a hora exatos.
+- **Menos números em uma ideia** (#879): o cartão mostra uma confiança só, e
+  a certeza do motor em cada motivo fica em **Detalhes**. As linhas de Vídeos
+  e da Visão geral dizem **Short** ou **Longo**, sem as medidas.
+- **Mensagens que falam do que você pediu** (#879): uma conferência ou
+  **Fazer versão** sem chave salva não diz mais que a chave é para gerar
+  roteiros ou metadados, um arquivo que um banco de mídia recusou diz para
+  escolher outro, e o editor dá o motivo de um clipe que não conseguiu ler no
+  idioma da interface. A caixa de busca de uma lista de escolha também fica
+  nesse idioma.
+
 - **Janelas largas e tours, os últimos detalhes** (#879): na leitura, uma
   janela de uns 1600 px de largura cortava a narração de uma cena que uma
   mais estreita mostrava inteira; agora a narração mantém a largura e o
@@ -1086,7 +1105,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
   *Canais: 1 · Vídeos: 4*. Um mês sem gastos em Custos diz isso, em vez de
   contar provedores.
 - **Onze defeitos pequenos da segunda revisão** (#975): *Salvar como nova
-  versão* em Modelos fica desligado até algo mudar, e *Descartar
+  versão* em Modelos de prompt fica desligado até algo mudar, e *Descartar
   alterações* só aparece aí. O editor conta uma vez só as cópias leves que
   faz, não as chama mais de proxies, e o primeiro número da régua fica
   livre da agulha. Uma tarefa que falhou não mostra mais a barra cheia,
@@ -1180,13 +1199,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
   minutos para um canal de Shorts, 4 a 20 para um de vídeos longos, com
   a mesma cota. Também dá para escolher e pesquisar a outra duração. Um
   nicho guarda um resultado de cada, todo resultado diz qual mediu, e um
-  de uma versão anterior diz que é de qualquer duração. Temas, as ideias
+  de uma versão anterior diz que é de qualquer duração. Ideias, as ideias
   e o ranqueamento delas leem o do formato delas.
 - **De um nicho para as ideias dele** (#857): **Sugerir ideias** em um
-  resultado abre Temas com aquele canal e aquele nicho escolhidos. Nada
-  é pedido até você apertar **Sugerir temas**.
+  resultado abre Ideias com aquele canal e aquele nicho escolhidos. Nada
+  é pedido até você apertar **Sugerir ideias**.
 - **Ideias para um Short ou para um vídeo longo, cada uma com a primeira
-  frase** (#859): Temas pergunta para qual formato são as ideias,
+  frase** (#859): Ideias pergunta para qual formato são as ideias,
   começando no do canal, e pede ao Claude ideias que combinam com ele,
   com a pesquisa daquela duração. Cada ideia vem com as palavras que
   abrem o vídeo, mostradas no card e editadas com o resto; o roteiro abre
@@ -1202,14 +1221,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   de lugar. A política de privacidade diz o que de uma ideia é enviado,
   então o Bardo pede que você a aceite de novo.
 - **As ideias aprendem com os resultados do seu canal** (#860): **Sugerir
-  temas** agora conta ao provedor que escreve as ideias como foram os
+  ideias** agora conta ao provedor que escreve as ideias como foram os
   seus últimos vídeos na primeira semana, 40 no máximo, para ele propor
   mais do que os melhores têm em comum, sem copiar nenhum. Uma linha
   abaixo do botão diz quantos vídeos contam; sem nenhum, o pedido é o
   mesmo de antes. Os títulos, os nichos e as visualizações dos seus
   próprios vídeos vão para esse provedor, e a política de privacidade diz
   isso, então o Bardo pede que você a aceite de novo.
-- **Da ideia aprovada direto para o vídeo dela** (#964): em Temas, a linha
+- **Da ideia aprovada direto para o vídeo dela** (#964): em Ideias, a linha
   que diz que o vídeo foi iniciado tem **Abrir vídeo**, e o card de toda
   ideia aprovada também. As linhas de **Vídeos**, no painel, também abrem
   o vídeo delas, com um clique ou com Tab e Enter. Uma ideia aprovada não
@@ -1365,7 +1384,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - A política de privacidade diz o que a revisão da narração envia, então o
   Bardo pede que você a aceite de novo antes de usar o YouTube (#795).
 - **Os textos do post podem ser lidos antes de publicar** (#796): **Pedir
-  revisão da IA**, na etapa Publicar, faz o modelo da sua revisão por IA ler
+  revisão da IA**, na etapa Publicação, faz o modelo da sua revisão por IA ler
   o título, a descrição e as tags de cada rede, a miniatura e os capítulos
   ao lado do que é dito no vídeo. Ele deixa notas sobre promessas que o
   vídeo não cumpre, título e miniatura que dizem a mesma coisa, primeira
@@ -1609,7 +1628,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
   geral diminui de tamanho para ficar numa linha só (#934).
 - **Publicar começa pela publicação** (#984): logo abaixo do nome da rede
   escolhida, uma linha diz em que pé está o post e um botão vem em
-  destaque: **Abrir Renderização**, **Revisar envio**, **Exportar**, o
+  destaque: **Abrir Render**, **Revisar envio**, **Exportar**, o
   campo do link do post, o que um envio agendado, parado ou com falha
   oferece, ou **Abrir publicação**. **Exportar** ali exporta só aquela
   rede, e uma rede sem a conta conectada tem **Conectar a conta** ao lado.
@@ -1619,7 +1638,7 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Publicação não diz mais Pronta para um arquivo que sumiu ou está
   desatualizado** (#962): uma rede cujo arquivo renderizado foi movido ou
   apagado diz **Arquivo sumiu**, não pode ser exportada nem enviada e tem
-  **Abrir Renderização** para renderizar de novo; em Render, a caixa dela
+  **Abrir Render** para renderizar de novo; em Render, a caixa dela
   já vem marcada. Um arquivo renderizado antes de a edição ou o preset
   mudar diz **Desatualizada** e ainda exporta como está, depois que você
   confirma quantos dos escolhidos estão assim. As etapas e a Visão geral
@@ -1635,11 +1654,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   antes da hora, só o horário muda. Enquanto a conta dele não estiver
   conectada, o post avisa, porque falharia na hora.
 - **Publicar diz o que vale para cada post** (#879): uma exportação mais
-  antiga que a última mudança do vídeo avisa, com **Abrir Renderização** ao
+  antiga que a última mudança do vídeo avisa, com **Abrir Render** ao
   lado; um vídeo agendado no YouTube não pede mais primeiro uma conta de
   que não precisa para ficar público; um post que já está no ar oferece
   **Enviar de novo**; e uma recusa não é dita duas vezes. Quando toda rede
-  que falta precisa ser renderizada de novo, a etapa Publicar avisa. Render
+  que falta precisa ser renderizada de novo, a etapa Publicação avisa. Render
   não sugere mais uma conta para enviar ao Kick, para onde o Bardo não
   envia.
 

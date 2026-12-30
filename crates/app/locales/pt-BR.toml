@@ -216,14 +216,14 @@ country_search = "Buscar países"
 create = "Criar canal"
 save = "Salvar alterações"
 saved = "Canal salvo."
-persona = "Persona padrão"
-persona_none = "Sem persona padrão"
+persona = "Narrador padrão"
+persona_none = "Sem narrador padrão"
 persona_hint = "O narrador dos roteiros e narrações deste canal. Gerencie os narradores na tela Narradores."
 clip_model = "Modelo de vídeo"
 clip_model_default = "{model} (padrão)"
 clip_model_hint = "O modelo que anima as imagens das cenas deste canal em clipes, pelo Higgsfield, pelo Kling ou pelo Google, no modo de produção Tudo animado, modelo do canal (os outros modos escolhem o seu). O padrão é o do primeiro provedor com chave salva. Qualquer cena pode escolher outro."
 take_model = "Modelo de tomada"
-take_model_hint = "O modelo que faz a persona interpretar cada tomada de uma captura, pelo Higgsfield, pelo BytePlus ModelArk ou pelo Kling. Qualquer tomada pode escolher outro."
+take_model_hint = "O modelo que faz o narrador interpretar cada tomada de uma captura, pelo Higgsfield, pelo BytePlus ModelArk ou pelo Kling. Qualquer tomada pode escolher outro."
 picture_model = "Modelo de imagem"
 picture_model_default = "{model} (o padrão das Configurações)"
 picture_model_hint = "O modelo que desenha as imagens deste canal: imagens das cenas, retratos do elenco, imagens do mundo no visual dele, fundos de produto e o fundo da miniatura. Só dá para escolher modelos cujo provedor tem chave salva. No padrão, o canal segue Configurações › Quem faz o trabalho."
@@ -255,7 +255,7 @@ motion_depth_hint = "O que está perto se move um pouco mais do que o que está 
 thumbnail_look = "Estilo da miniatura"
 thumbnail_look_hint = "Como fica o texto das novas miniaturas deste canal. Cada vídeo pode escolher outro."
 text_model = "Modelo de texto"
-text_model_hint = "O modelo que escreve os vídeos deste canal: roteiros, planos de cenas, prompts, títulos e descrições. Temas, pesquisa e ângulos de anúncio continuam com o das Configurações. Só dá para escolher modelos com chave salva ou plano conectado. Um vídeo pode escolher o seu."
+text_model_hint = "O modelo que escreve os vídeos deste canal: roteiros, planos de cenas, prompts, títulos e descrições. Ideias, pesquisa e ângulos de anúncio continuam com o das Configurações. Só dá para escolher modelos com chave salva ou plano conectado. Um vídeo pode escolher o seu."
 
 [channel.error]
 name_required = "Dê um nome ao canal."
@@ -268,7 +268,7 @@ name_taken = "Você já tem um canal com este nome."
 not_found = "Este canal não existe mais."
 not_saved = "Não foi possível salvar o canal. Tente de novo."
 needs_project = "Nenhum projeto está aberto. Abra um projeto no seletor e adicione o canal nele."
-persona_not_found = "Essa persona não existe mais. Escolha outra."
+persona_not_found = "Esse narrador não existe mais. Escolha outro."
 clip_model_not_offered = "Esse modelo de vídeo não é mais oferecido. Escolha outro."
 take_model_not_offered = "Esse modelo de tomada não é mais oferecido. Escolha outro."
 picture_model_not_offered = "Esse modelo de imagem não é mais oferecido. Escolha outro."
@@ -534,8 +534,8 @@ placement_export = "Exportação para anúncios"
 render = "Render final"
 countdown = "Contagem de teste"
 niche_research = "Pesquisa de nicho"
-theme_suggestion = "Sugestão de temas"
-theme_ranking = "Ranqueamento de temas"
+theme_suggestion = "Sugestão de ideias"
+theme_ranking = "Ranqueamento de ideias"
 script_generation = "Geração de roteiro"
 narration = "Narração"
 narration_import = "Importação de narração"
@@ -561,7 +561,7 @@ thumbnail = "Texto da miniatura"
 thumbnail_image = "Fundo da miniatura"
 chapters = "Capítulos"
 localization = "Versão em outro idioma"
-persona_look = "Aparência da persona"
+persona_look = "Aparência do narrador"
 product_research = "Pesquisa de produto"
 take_analysis = "Análise da tomada"
 control_video = "Vídeo de controle"
@@ -608,6 +608,7 @@ provider_unavailable = "Não foi possível falar com o provedor, ou ele está co
 answer_lost = "O pedido foi enviado, mas a resposta não voltou. O provedor pode ter feito o trabalho e cobrado por ele, então o Bardo não enviou de novo sozinho e somou uma estimativa em Custos. Tente de novo quando quiser."
 unexpected_answer = "O provedor deu uma resposta que o Bardo não entende."
 request_failed = "O provedor aceitou o pedido e depois não conseguiu atendê-lo. O Bardo não o enviou de novo sozinho, porque seria um pedido novo. Tente de novo para pedir outra vez."
+download_refused = "O arquivo não foi baixado: o banco não tem mais, ou o Bardo não guarda (grande demais, em um formato que ele não lê, ou em outro site). Escolha outro arquivo."
 declined = "O provedor recusou este pedido pelas regras de segurança dele. Mude o que foi pedido (o prompt, o canal ou o nicho) e tente de novo."
 media = "O ffmpeg não conseguiu ler ou gravar um arquivo de mídia. Confira o arquivo indicado e tente de novo."
 missed = "O horário do post agendado passou sem ele, então nada foi postado. Escolha o que fazer na etapa Publicação do projeto."
@@ -792,7 +793,7 @@ placeholder = "Chave de API do ModelArk"
 [provider.typesafe]
 brief = "Ranqueia ideias, pontua cortes e escolhe títulos"
 name = "TypeSafe (JEV)"
-purpose = "O motor de decisão que ranqueia temas, pontua cortes e escolhe um título entre três."
+purpose = "O motor de decisão que ranqueia ideias, pontua cortes e escolhe um título entre três."
 placeholder = "Sua chave de API da TypeSafe"
 
 [provider.youtube-data]
@@ -839,7 +840,7 @@ not_byteplus_credentials = "Preencha os cinco campos da BytePlus."
 [research]
 title = "Pesquisa"
 format = "Duração dos vídeos"
-other_format = "O formato deste canal é {format}, e Temas começa nele. Sugerir ideias abre Temas no escolhido aqui."
+other_format = "O formato deste canal é {format}, e Ideias começa nele. Sugerir ideias abre Ideias no escolhido aqui."
 measured_short = "Short: vídeos de menos de 4 minutos"
 measured_long = "Longo: vídeos de 4 a 20 minutos"
 any_length = "Vídeos de qualquer duração, de uma versão anterior. Pesquise para medir o formato {format}."
@@ -886,7 +887,7 @@ too_many_seeds = "Use no máximo 20 nichos por pesquisa."
 seed_too_long = "Use no máximo 100 caracteres por nicho."
 
 [themes]
-title = "Temas"
+title = "Ideias"
 no_channels = "As ideias são escritas para o nicho, o público e o estilo de um canal."
 channel = "Canal"
 niche = "Nicho"
@@ -898,17 +899,17 @@ suggest_hint = "O Claude propõe {n} ideias para vídeos do formato escolhido, c
 format = "Formato"
 not_researched = "Ainda não pesquisado para {format}: as ideias são sugeridas e ranqueadas sem esses números."
 research_format = "Pesquisar para {format}"
-suggest = "Sugerir temas"
+suggest = "Sugerir ideias"
 rank = "Ranquear de novo"
 unranked = "{n} esperando ranqueamento"
 running = "Propondo e ranqueando ideias…"
 stopped = "A última execução parou:"
-list = "Ideias"
 ranking_hint = "A prioridade pesa o quanto a primeira frase prenderia o espectador (30%), encaixe (30%), tendência (20%) e o espaço que a concorrência deixa (20%). Uma ideia sem primeira frase é julgada pelos outros três, nas mesmas proporções. Quando o canal tem vídeos publicados com métricas, o desempenho passado entra junto: 5% por vídeo, até 25% a partir de cinco vídeos, e os outros dividem o resto. A confiança é o quanto o motor de decisão teve certeza da sua resposta menos segura."
 no_history = "Entra nas novas ideias e no ranqueamento quando um vídeo publicado no YouTube tiver dois dias e suas métricas forem sincronizadas."
 learn_from = "As novas ideias levam em conta como foram os {n} vídeos mais novos deste canal com resultados."
 learn_from_one = "As novas ideias levam em conta como foi o único vídeo deste canal com resultados."
-before_history = "Ranqueadas antes de o desempenho passado contar: {n}. Ranqueie de novo para incluí-lo."
+before_history = "{n} ideias foram ranqueadas sem o desempenho passado. Ranqueie de novo para incluí-lo."
+before_history_one = "1 ideia foi ranqueada sem o desempenho passado. Ranqueie de novo para incluí-lo."
 empty = "Ainda não há ideias para este nicho"
 empty_why = "Peça as {n} primeiras, ranqueadas para este canal. Você aprova as que viram vídeos."
 empty_running = "As primeiras estão sendo escritas. Elas aparecem aqui quando ficarem prontas."
@@ -983,14 +984,14 @@ settings_production = "Produção e gasto"
 switch = "Trocar de vídeo"
 nav = "Vídeos"
 title = "Vídeos"
-empty = "Aprove uma ideia em Ideias › Temas, ou um ângulo de anúncio em Produtos, para começar um vídeo."
+empty = "Aprove uma ideia em Ideias, ou um ângulo de anúncio em Produtos, para começar um vídeo."
 empty_title = "Nenhum vídeo ainda"
 started = "Vídeo iniciado: {title}"
 no_channels = "Um vídeo começa de uma ideia aprovada para um canal."
 narrator = "Narrador"
 narrator_channel = "Padrão do canal: {name}"
 narrator_channel_none = "Padrão do canal (nenhuma definida)"
-narrator_hint = "Lê a narração deste vídeo e molda o roteiro dele. Escolha uma persona para usá-la só neste vídeo."
+narrator_hint = "Lê a narração deste vídeo e molda o roteiro dele. Escolha outro narrador para usá-lo só neste vídeo."
 format = "Formato"
 format_channel = "Do canal: {format}"
 format_hint = "Short ou vídeo longo. Define o tamanho do próximo roteiro (a menos que o projeto escolha uma duração), o formato das próximas imagens e dos novos cortes, e o preset do YouTube. O que já foi feito fica como está."
@@ -1052,7 +1053,7 @@ write_own_placeholder = "Digite ou cole o seu roteiro aqui."
 own = "Este roteiro é seu. Nenhum modelo de IA foi usado e nada foi cobrado por ele."
 empty_running = "Ele está sendo escrito. Aparece aqui quando ficar pronto."
 generate = "Gerar roteiro"
-generate_hint = "O Claude escreve a partir do template de roteiro (versão {n}) com o canal, o nicho, o tema e a persona."
+generate_hint = "O Claude escreve a partir do modelo de roteiro (versão {n}) com o canal, o nicho, a ideia e o narrador."
 regenerate = "Gerar de novo"
 regenerate_hint = "O novo roteiro fica aqui para você revisar; o atual continua até você aceitar o novo. Diga o que deve mudar e ele é reescrito a partir do roteiro salvo; deixe em branco para um roteiro inteiramente novo."
 running = "Escrevendo o roteiro…"
@@ -1211,10 +1212,10 @@ steps_done_one = "1 etapa pronta"
 step_analysis = "Análise"
 import = "Importar captura"
 import_dialog = "Importar captura"
-import_hint = "Você se gravou lendo o roteiro diante da câmera? Importe o MP4 ou MOV. A fala vira a narração, na voz da persona ou na sua, e a gravação é dividida em tomadas."
+import_hint = "Você se gravou lendo o roteiro diante da câmera? Importe o MP4 ou MOV. A fala vira a narração, na voz do narrador ou na sua, e a gravação é dividida em tomadas."
 chosen = "{file}: {size}, {fps} fps, {length}."
 voice = "Voz"
-voice_persona = "A voz da persona: {voice}, de {persona}"
+voice_persona = "A voz do narrador: {voice}, de {persona}"
 voice_own = "Minha própria voz, limpa de música e ruído do ambiente"
 voice_own_short = "Minha própria voz"
 confirm = "Só eu apareço nesta gravação."
@@ -1245,7 +1246,7 @@ take_flagged = "A corrigir"
 take_blocked = "Não pode seguir"
 mode_label = "Modo"
 mode_hint = "O que o modelo de tomada recebe desta tomada: a gravação como está, seu rosto coberto pela malha desenhada, ou você como uma figura de profundidade sobre o cenário. Profundidade também analisa a profundidade e a máscara da pessoa."
-voice_persona_none = "A voz da persona"
+voice_persona_none = "A voz do narrador"
 modes_not_taken = "{model} não aceita os modos apagados. Para usá-los, escolha outro modelo de tomada abaixo."
 
 [capture.mode]
@@ -1320,7 +1321,7 @@ unreadable = "Não foi possível ler a imagem. Escolha um PNG ou JPEG."
 
 [capture.performed]
 title = "Clipe interpretado"
-hint = "O modelo de tomada faz a persona interpretar esta tomada, a partir do vídeo de controle aprovado, da aparência da persona e de um prompt. Todo resultado é revisado antes de ser usado."
+hint = "O modelo de tomada faz o narrador interpretar esta tomada, a partir do vídeo de controle aprovado, da aparência do narrador e de um prompt. Todo resultado é revisado antes de ser usado."
 model_label = "Modelo de tomada"
 model_channel = "{model} (do canal)"
 busy = "Já há algo sendo feito para esta tomada, ou uma tarefa cancelada ainda está parando."
@@ -1337,7 +1338,7 @@ draft_finish_note = "Um rascunho barato em 480p vem antes. A versão final compl
 model_gone = "Esse modelo de tomada não é mais oferecido. Escolha outro."
 clip_name = "Clipe interpretado {n}"
 prompt_label = "Prompt"
-prompt_hint = "O Claude escreve a partir do template de prompt da tomada. Edite como quiser, até 2.500 caracteres."
+prompt_hint = "O Claude escreve a partir do modelo de prompt da tomada. Edite como quiser, até 2.500 caracteres."
 write_prompt = "Escrever prompt"
 write_prompt_again = "Escrever de novo"
 prompt_writing = "O Claude está escrevendo o prompt…"
@@ -1374,7 +1375,7 @@ longer = "{seconds} mais longo que a tomada."
 shorter = "{seconds} mais curto que a tomada."
 draft_note = "Um rascunho barato vem antes; aprove-o para fazer a versão final em 1080p."
 final_paid_note = "A versão final é paga mesmo que você não a use."
-make_hint = "Cada rascunho e versão final é um job pago do provedor do modelo de tomada, estimado pela duração da tomada (por segundo no Higgsfield, por token na BytePlus). Assista com a voz da tomada antes de aprovar ou usar. Depois de parar de esperar, Verificar de novo retoma o mesmo pedido em vez de pagar outro."
+make_hint = "Cada rascunho e versão final é uma tarefa paga do provedor do modelo de tomada, estimada pela duração da tomada (por segundo no Higgsfield, por token na BytePlus). Assista com a voz da tomada antes de aprovar ou usar. Depois de parar de esperar, Verificar de novo retoma o mesmo pedido em vez de pagar outro."
 used = "Na aba Mídia do editor: {n}."
 used_now = "Adicionado à aba Mídia do editor. Coloque-o no corte a partir dela."
 realistic_note = "A aparência parece uma pessoa real: um corte que usa os clipes interpretados dela liga o aviso de conteúdo sintético."
@@ -1388,8 +1389,8 @@ making_test = "{provider} está fazendo o teste…"
 no_model = "Nenhum modelo de tomada é oferecido."
 mode_not_taken = "O modelo desta tomada não aceita o modo dela. Escolha um dos modos que ele aceita antes de pagar qualquer coisa."
 length = "Esta tomada é mais curta ou mais longa do que o modelo dela faz. Mova um corte antes."
-no_look = "A persona ainda não tem aparência. Desenhe ou importe uma antes."
-no_verified_likeness = "Este modelo só aceita uma foto sua como a sua semelhança verificada na biblioteca de assets da BytePlus. Adicione o id do asset na aparência da persona, ou use uma aparência desenhada."
+no_look = "O narrador ainda não tem aparência. Desenhe ou importe uma antes."
+no_verified_likeness = "Este modelo só aceita uma foto sua como a sua semelhança verificada na biblioteca de assets da BytePlus. Adicione o id do asset na aparência do narrador, ou use uma aparência desenhada."
 control_not_approved = "Aprove o vídeo de controle da tomada antes."
 no_video_host = "O Kling lê o vídeo de controle por um link, então o Bardo o envia para um armazenamento que você já configurou. Salve uma chave da BytePlus ModelArk ou da Higgsfield."
 
@@ -1412,7 +1413,7 @@ fact = "{spent} de {cap}"
 
 [capture.test]
 title = "Tomada de teste"
-hint = "Alguns segundos (até 5) de uma tomada na opção mais barata do modelo, para ver se a aparência e a sua gravação funcionam juntas antes de pagar qualquer tomada inteira. Rascunhos e versões finais esperam até um teste ser aprovado para a aparência atual da persona."
+hint = "Alguns segundos (até 5) de uma tomada na opção mais barata do modelo, para ver se a aparência e a sua gravação funcionam juntas antes de pagar qualquer tomada inteira. Rascunhos e versões finais esperam até um teste ser aprovado para a aparência atual do narrador."
 none = "Escreva o prompt de uma tomada e aprove o vídeo de controle dela para fazer um teste."
 needed = "Rascunhos e versões finais esperam por uma tomada de teste aprovada."
 approved = "Teste aprovado: rascunhos e versões finais podem ser feitos."
@@ -1498,7 +1499,7 @@ editing = "Salve ou cancele o prompt primeiro."
 running = "Outra tarefa deste vídeo está em andamento. Espere ela terminar."
 
 [capture.error]
-no_persona = "Nenhuma persona dá voz a este projeto: escolha um narrador para ele, ou uma persona padrão para o canal. Ou use a sua própria voz."
+no_persona = "Nenhum narrador dá voz a este projeto: escolha um para ele, ou um narrador padrão para o canal. Ou use a sua própria voz."
 voice_not_changeable = "A voz deste narrador é do Google, e só vozes da ElevenLabs podem tomar o lugar de uma gravação. Fique com a sua própria voz, ou escolha um narrador com voz da ElevenLabs."
 not_confirmed = "Confirme que a gravação mostra só você para importá-la."
 missing = "Este projeto não tem captura."
@@ -1525,7 +1526,7 @@ empty_clips = "Os clipes animam as imagens das cenas, que são planejadas em Cen
 open_narration = "Abrir Narração"
 open_scenes = "Abrir Cenas"
 plan = "Planejar cenas"
-plan_hint = "O Claude divide a narração em cenas pelas frases e escreve um prompt de imagem por cena, com a versão {n} do template de prompts de imagem."
+plan_hint = "O Claude divide a narração em cenas pelas frases e escreve um prompt de imagem por cena, com a versão {n} do modelo de prompts de imagem."
 replan = "Planejar de novo"
 heading = "Cena {n}"
 next_clips = "{n} clipes"
@@ -1566,13 +1567,13 @@ cancel_prompt = "Cancelar"
 regenerate_image = "Desenhar de novo"
 no_image = "Sem imagem ainda"
 failed = "Não desenhada:"
-image_record = "{model} · {tokens} tokens · versão {n} do template de prompts de imagem"
+image_record = "{model} · {tokens} tokens · versão {n} do modelo de prompts de imagem"
 
 [scenes.chat]
 open = "Ajustar com IA"
 close = "Voltar para a cena"
 title = "Ajustar a imagem"
-hint = "Escreva o que deve mudar, com suas palavras. O Claude responde com o que entendeu e quanto custa aplicar; nada é desenhado nem animado até você aplicar. As respostas usam a versão {n} do template de chat da cena."
+hint = "Escreva o que deve mudar, com suas palavras. O Claude responde com o que entendeu e quanto custa aplicar; nada é desenhado nem animado até você aplicar. As respostas usam a versão {n} do modelo de prompt do chat da cena."
 placeholder = "ex.: deixe a xícara da mesa branca"
 send = "Enviar"
 answering = "O Claude está olhando a cena…"
@@ -1822,7 +1823,7 @@ kind_not_allowed = "Esta cena não pode ser desse tipo: as imagens do produto n�
 [provenance]
 provider = "Provedor"
 model = "Modelo"
-template = "Template"
+template = "Modelo de prompt"
 template_version = "versão {n}"
 tokens = "Tokens"
 tokens_value = "{input} de entrada · {output} de saída"
@@ -1833,8 +1834,8 @@ instructions = "Instruções enviadas"
 prompt = "Prompt enviado"
 
 [templates]
-title = "Templates"
-hint = "Templates são os prompts que o Bardo envia à IA. Salvar cria uma nova versão; as antigas continuam aqui, e cada geração registra a versão que usou."
+title = "Modelos de prompt"
+hint = "Os modelos de prompt são o que o Bardo envia à IA. Salvar cria uma nova versão; as antigas continuam aqui, e cada geração registra a versão que usou."
 group_videos = "Para vídeos"
 group_ads = "Para anúncios"
 versions = "Versões"
@@ -1904,7 +1905,7 @@ country = "O país do público."
 persona = "O narrador: voz, tom e estilo de roteiro."
 niche = "O nicho do projeto de vídeo."
 theme_title = "O título provisório do vídeo."
-theme_angle = "O ângulo do tema aprovado."
+theme_angle = "O ângulo da ideia aprovada."
 narration_sentences = "A narração, uma frase numerada por linha com o momento em que é falada."
 video_length = "A duração do vídeo, pela narração (\"not known yet\" enquanto não houver uma)."
 script = "O roteiro como está salvo, ou \"no script yet\" enquanto não houver um."
@@ -1912,7 +1913,7 @@ timed_script = "O que o vídeo diz, do começo ao fim: a narração, uma frase p
 networks = "As contas de rede do canal, uma por linha, com os campos e limites de cada rede, o idioma, as tags padrão e o rodapé da conta."
 target_length = "O tamanho do roteiro: a duração do projeto quando ele escolhe uma, senão pelo formato do vídeo: menos de um minuto para um Short, de 8 a 10 minutos para um vídeo longo. O roteiro de um anúncio fica 2 segundos abaixo disso, para caber o cartão final."
 script_shape = "Como se constrói um roteiro do formato do vídeo. Um Short abre já dentro da história, em frases curtas, tem uma ideia só, uma virada e termina na frase que fecha. Um vídeo longo faz uma promessa, abre cada pergunta antes de fechar a anterior e entrega o que prometeu. Um projeto com duração própria recebe a do Short."
-first_line = "A primeira frase com que a ideia foi aprovada: como o roteiro abre. Quando um template não a coloca, o Bardo a acrescenta no fim. \"not set\" para uma ideia sem uma."
+first_line = "A primeira frase com que a ideia foi aprovada: como o roteiro abre. Quando um modelo não a coloca, o Bardo a acrescenta no fim. \"not set\" para uma ideia sem uma."
 past_openings = "As primeiras palavras dos roteiros dos últimos vídeos do canal (renderizados ou publicados, tantos quantos o aviso de variedade compara), para o novo abrir de outro jeito. \"none yet\" para um canal sem nenhum e para um vídeo sem canal."
 scene_pace = "Quando o plano de cenas troca a imagem, pelo formato do vídeo. Um Short troca a cada 2 a 4 segundos, mais ou menos, até o segundo 10, com a primeira cena mostrando o que as primeiras palavras dizem, e a cada 4 a 8 depois disso. Um vídeo longo, a cada 4 a 8 segundos. Um projeto com duração própria usa o do Short."
 video_format = "Se o vídeo é um Short ou um vídeo longo, e o que isso pede do título: curto e rápido de ler sobre um Short que já está tocando, ou, logo no começo, um motivo para escolher o vídeo numa lista."
@@ -1920,10 +1921,10 @@ frame_shape = "O formato das imagens, pelo formato do vídeo: em pé (9:16) para
 video_title = "O título do vídeo no YouTube depois que os metadados forem escritos; antes disso, o título provisório."
 source_language = "O idioma de onde a versão é adaptada: o do canal de origem."
 source_country = "O país do público de onde a versão é adaptada: o do canal de origem."
-look_description = "A descrição que você deu da aparência da persona."
-look = "A aparência da persona: a descrição de uma aparência desenhada, ou a pessoa da imagem de referência, para uma foto."
+look_description = "A descrição que você deu da aparência do narrador."
+look = "A aparência do narrador: a descrição de uma aparência desenhada, ou a pessoa da imagem de referência, para uma foto."
 set = "Onde a tomada acontece: descrito a partir de um quadro do vídeo de controle, para o seu ambiente; senão, a imagem de cenário que já está nele."
-words = "O que a persona diz na tomada."
+words = "O que o narrador diz na tomada."
 instruction = "O que o modelo de vídeo faz com o vídeo de controle e a aparência, fixo para o modo da tomada."
 visual_style = "O estilo visual do vídeo: que um foi escolhido e o texto que o Bardo acrescenta a cada imagem por ele (o de um estilo do catálogo, ou a linha de renderização do estilo aprendido com o Visual ligado), ou que nenhum foi escolhido e o visual vem das notas de estética."
 product = "O produto: o nome, o tipo, a categoria e o que ele é, pelo briefing e pela ficha."
@@ -1955,9 +1956,9 @@ highlight_opening = "A frase de abertura do corte (\"none\" quando vazia)."
 highlight_words = "O que é dito no corte, como um texto só."
 
 [templates.error]
-not_saved = "Não foi possível salvar o template. Tente de novo."
-not_found = "Esta versão do template não existe mais."
-not_loaded = "Não foi possível carregar os templates."
+not_saved = "Não foi possível salvar o modelo de prompt. Tente de novo."
+not_found = "Esta versão do modelo de prompt não existe mais."
+not_loaded = "Não foi possível carregar os modelos de prompt."
 required = "Escreva o prompt."
 too_long = "Use no máximo 8000 caracteres."
 unknown_variable = "Use só as variáveis listadas abaixo, escritas como aparecem."
@@ -1969,7 +1970,9 @@ already_own = "Este projeto já tem um modelo próprio."
 just_now = "agora há pouco"
 minutes = "há {n} min"
 hours = "há {n} h"
+yesterday = "ontem"
 days = "há {n} dias"
+date = "em {day} {month} {year}"
 
 [number]
 thousands = "{n} mil"
@@ -2019,8 +2022,8 @@ realistic_voice_hint = "Marque quando a voz soa como uma pessoa real: um clone, 
 
 [persona.look]
 title = "Aparência"
-hint = "Como esta persona aparece nos clipes de atuação: um personagem original desenhado a partir da sua descrição, ou uma foto sua. Uma persona sem aparência não pode atuar. As mudanças aqui são salvas na hora."
-save_first = "Crie a persona primeiro para dar uma aparência a ela."
+hint = "Como este narrador aparece nos clipes de atuação: um personagem original desenhado a partir da sua descrição, ou uma foto sua. Um narrador sem aparência não pode atuar. As mudanças aqui são salvas na hora."
+save_first = "Crie o narrador primeiro para dar uma aparência a ele."
 empty = "Ainda sem aparência. Desenhe uma a partir de uma descrição ou importe uma foto sua."
 drawn_tag = "Desenhada"
 imported_tag = "Foto sua"
@@ -2039,13 +2042,13 @@ keep = "Ficar com esta aparência"
 discard = "Descartar"
 import = "Importar uma foto minha…"
 import_title = "Importar uma foto sua"
-import_hint = "Só uma foto em que apareça você, e mais ninguém, pode ser a aparência: da cintura para cima, de frente para a câmera, com fundo liso. PNG ou JPEG, de 300 a 6.000 px de lado, até 10 MB. Ela nunca vai junto num pacote de persona."
+import_hint = "Só uma foto em que apareça você, e mais ninguém, pode ser a aparência: da cintura para cima, de frente para a câmera, com fundo liso. PNG ou JPEG, de 300 a 6.000 px de lado, até 10 MB. Ela nunca vai junto num pacote de narrador."
 shows_me = "Só eu apareço nesta foto"
 choose_photo = "Escolher foto…"
 import_dialog = "Escolha uma foto sua"
 cancel = "Cancelar"
-imported = "Sua foto agora é a aparência desta persona."
-kept = "O desenho agora é a aparência desta persona."
+imported = "Sua foto agora é a aparência deste narrador."
+kept = "O desenho agora é a aparência deste narrador."
 remove = "Remover aparência"
 remove_confirm = "Remover esta aparência? Para tê-la de volta, só com um novo desenho, que é pago."
 remove_yes = "Remover"
@@ -2054,14 +2057,14 @@ realistic = "Aparência realista (parece uma pessoa real)"
 realistic_hint = "Sempre marcada para uma foto sua, e marcada para um desenho fotorrealista. Vídeos em que uma aparência realista atua precisam do rótulo de conteúdo alterado ou sintético das redes."
 remove_photo_confirm = "Tirar esta foto da aparência? Você pode importá-la de novo."
 from_description = "A partir da sua descrição: {description}"
-not_loaded = "Não foi possível carregar a aparência. Escolha a persona de novo para tentar outra vez."
+not_loaded = "Não foi possível carregar a aparência. Escolha o narrador de novo para tentar outra vez."
 
 [persona.look.error]
 missing_claude_key = "Salve uma chave do {text_provider} para desenhar uma aparência."
 missing_image_key = "Salve uma chave do Gemini para desenhar uma aparência."
-busy = "A aparência desta persona já está sendo desenhada, ou uma tarefa cancelada ainda está parando."
+busy = "A aparência deste narrador já está sendo desenhada, ou uma tarefa cancelada ainda está parando."
 nothing_waiting = "Nenhum desenho está esperando revisão."
-none = "Esta persona não tem aparência."
+none = "Este narrador não tem aparência."
 not_confirmed = "Confirme que só você aparece na foto."
 unreadable = "Não foi possível ler esse arquivo."
 image_refused = "Essa foto não pode ser a aparência."
@@ -2101,15 +2104,15 @@ file_too_large = "O arquivo tem {mb} MB; o máximo é 10 MB."
 [persona.voice_flag]
 unchecked_tag = "Voz não verificada"
 unavailable_tag = "Voz indisponível"
-unchecked = "Esta persona foi importada e a voz dela ainda não foi procurada no provedor. Ela não narra até isso acontecer. Salve a chave do provedor (ElevenLabs, ou Gemini para as vozes do Google) e verifique suas vozes."
-unavailable = "Esta persona foi importada e a voz dela não está entre as vozes que o provedor lista para você, então ela não pode narrar. Adicione a voz na ElevenLabs (o dono pode compartilhá-la, ou você a clona lá com o consentimento de quem fala) e verifique de novo, ou escolha outra voz e salve."
+unchecked = "Este narrador foi importado e a voz dele ainda não foi procurada no provedor. Ele não narra até isso acontecer. Salve a chave do provedor (ElevenLabs, ou Gemini para as vozes do Google) e verifique suas vozes."
+unavailable = "Este narrador foi importado e a voz dele não está entre as vozes que o provedor lista para você, então ele não pode narrar. Adicione a voz na ElevenLabs (o dono pode compartilhá-la, ou você a clona lá com o consentimento de quem fala) e verifique de novo, ou escolha outra voz e salve."
 check = "Verificar minhas vozes"
 
 [persona.package]
 unreadable = "Não foi possível ler esse arquivo."
-not_a_package = "Esse arquivo não é um pacote de persona do Bardo."
+not_a_package = "Esse arquivo não é um pacote de narrador do Bardo."
 newer = "Este pacote foi feito por uma versão mais nova do Bardo. Atualize o Bardo para importá-lo."
-invalid = "A persona deste pacote é inválida; o arquivo pode ter sido editado."
+invalid = "O narrador deste pacote é inválido; o arquivo pode ter sido editado."
 export_failed = "Não foi possível salvar o pacote aí. Escolha outra pasta."
 dialog_failed = "Não foi possível abrir a janela de arquivos."
 
@@ -2127,8 +2130,8 @@ not_on_v4 = "Sem efeito no Eleven v4."
 percent = "{n}%"
 
 [persona.confirm]
-title = "Esta persona é a padrão de {n} canal(is)"
-hint = "Salvar muda o narrador de todos os canais abaixo. Para mudar só um canal, duplique a persona e edite a cópia."
+title = "Canais em que este narrador é o padrão: {n}"
+hint = "Salvar muda o narrador de todos os canais abaixo. Para mudar só um canal, duplique o narrador e edite a cópia."
 save = "Salvar para todos"
 cancel = "Continuar editando"
 
@@ -2142,9 +2145,9 @@ stability_out_of_range = "Use um valor de 0 a 100%."
 similarity_out_of_range = "Use um valor de 0 a 100%."
 style_out_of_range = "Use um valor de 0 a 100%."
 speed_out_of_range = "Use um valor de 70 a 120%."
-name_taken = "Você já tem uma persona com este nome."
-not_found = "Esta persona não existe mais."
-not_saved = "Não foi possível salvar a persona. Tente de novo."
+name_taken = "Você já tem um narrador com este nome."
+not_found = "Este narrador não existe mais."
+not_saved = "Não foi possível salvar o narrador. Tente de novo."
 
 [voices]
 choose = "Escolher uma voz"
@@ -2163,7 +2166,7 @@ selected = "Selecionada"
 play = "Ouvir a prévia da voz"
 stop = "Parar a prévia"
 none = "Não há prévia desta voz. Escolha a voz e ouça uma amostra com seus ajustes."
-note = "Prévia de {voice}: grátis, e ignora os ajustes desta persona."
+note = "Prévia de {voice}: grátis, e ignora os ajustes deste narrador."
 
 [voices.sample]
 title = "Ouvir com estes ajustes"
@@ -2199,6 +2202,20 @@ invalid = "Digite um valor em dólares, como 12,50 ou 1250."
 ambiguous = "Três dígitos depois do ponto ou da vírgula podem ser milhares. Digite 1250 para milhares, ou 1,2500 para decimais."
 too_precise = "Use no máximo seis casas decimais."
 too_large = "Esse valor é grande demais."
+
+[month_brief]
+1 = "jan."
+2 = "fev."
+3 = "mar."
+4 = "abr."
+5 = "maio"
+6 = "jun."
+7 = "jul."
+8 = "ago."
+9 = "set."
+10 = "out."
+11 = "nov."
+12 = "dez."
 
 [month]
 format = "{month} de {year}"
@@ -2265,7 +2282,7 @@ not_loaded = "Não foi possível carregar os custos. Reinicie o Bardo para tenta
 not_saved = "Não foi possível salvar. Tente de novo."
 not_paid = "Este provedor é gratuito dentro da cota, então não tem orçamento."
 providers_title = "Por provedor"
-providers_hint = "Defina um orçamento mensal por provedor. A partir de 80% as telas onde você gera avisam uma vez; quando um job atingiria o orçamento, o Bardo pergunta antes de começar."
+providers_hint = "Defina um orçamento mensal por provedor. A partir de 80% as telas onde você gera avisam uma vez; quando uma tarefa atingiria o orçamento, o Bardo pergunta antes de começar."
 channels_title = "Por canal"
 videos_title = "Vídeos mais caros"
 unknown_channel = "Canal desconhecido"
@@ -2396,7 +2413,7 @@ source_slowed = "Toca em câmera lenta para caber na cena: {recorded} de clipe e
 source_none = "Ainda sem imagem"
 source_footage = "Vídeo importado. A imagem toca sem o som dele: ponha som na faixa de música ou de efeitos."
 source_piece = "Um trecho do vídeo de origem do corte. A voz dele está em A1 e vai junto."
-source_performed = "Clipe interpretado: a sua tomada, interpretada pela persona. A imagem toca sem o som dele; a narração na A1 é a voz dele."
+source_performed = "Clipe interpretado: a sua tomada, interpretada pelo narrador. A imagem toca sem o som dele; a narração na A1 é a voz dele."
 in = "Entrada"
 out = "Saída"
 length = "Duração"
@@ -2627,6 +2644,8 @@ footage_line = "{name} · {file}: {reason}"
 no_image = "a cena ainda não tem imagem"
 no_clip = "a cena livre ainda não tem clipe"
 file_gone = "o arquivo sumiu da pasta do projeto"
+unreadable = "não foi possível ler o arquivo"
+vision_models = "o modelo que lê a profundidade da imagem não está instalado ou não rodou. Reinstale o Bardo se acontecer de novo"
 cancelled = "a cópia leve dele foi cancelada"
 retry = "Fazer a cópia de novo"
 
@@ -2692,7 +2711,7 @@ title = "Prompt de música"
 go_to = "Ir para a música"
 empty = "Ainda não há prompt de música."
 generate = "Gerar prompt de música"
-generate_hint = "O Claude escreve um prompt para a música do vídeo a partir do modelo de prompt de música (versão {n}), com o canal, o tema e o roteiro. Com o vídeo narrado, ele recebe também o momento em que cada frase é falada, e assim pode dizer onde a música sobe e onde se contém. Gere a música a partir dele logo abaixo, ou copie o prompt para uma ferramenta que você tenha direito de usar e importe a faixa na aba Mídia do editor."
+generate_hint = "O Claude escreve um prompt para a música do vídeo a partir do modelo de prompt de música (versão {n}), com o canal, a ideia e o roteiro. Com o vídeo narrado, ele recebe também o momento em que cada frase é falada, e assim pode dizer onde a música sobe e onde se contém. Gere a música a partir dele logo abaixo, ou copie o prompt para uma ferramenta que você tenha direito de usar e importe a faixa na aba Mídia do editor."
 regenerate = "Gerar de novo"
 regenerate_hint = "Gerar de novo substitui este prompt, inclusive as suas edições."
 save_first = "Salve ou descarte as suas edições antes: escrever o prompt de novo as substituiria."
@@ -2750,7 +2769,7 @@ track_not_found = "Essa faixa não existe mais."
 track_audio_missing = "O arquivo da faixa sumiu da pasta do projeto."
 track_cannot_play = "Não foi possível tocar a faixa."
 track_not_saved = "Não foi possível alterar a faixa. Tente de novo."
-track_no_room = "Uma música que você colocou ocupa a faixa de música. Mova ou exclua em Editar e tente de novo."
+track_no_room = "Uma música que você colocou ocupa a faixa de música. Mova ou exclua na etapa Edição e tente de novo."
 track_missing_gemini_key = "Salve uma chave do Gemini para compor com o Lyria."
 lyria_too_long = "O Bardo pede ao Lyria músicas de até 4:45, e esta narração é mais longa: componha com o ElevenLabs Music."
 play_first = "Ouça esta faixa antes de usá-la: as notas do Lyria dizem que ela pode ser cantada."
@@ -3014,13 +3033,13 @@ styles = "Estilos"
 guide = "Guia"
 performance = "Desempenho"
 research = "Pesquisa"
-themes = "Temas"
+themes = "Ideias"
 products = "Produtos"
 videos = "Vídeos"
 narrators = "Narradores"
 overview = "Visão geral"
 library = "Biblioteca global"
-templates = "Modelos"
+templates = "Modelos de prompt"
 channels = "Canais"
 accounts = "Contas"
 jobs = "Tarefas"
@@ -3926,6 +3945,7 @@ per_check = "cerca de {price} para conferir um roteiro"
 video_gone = "Este modelo não é mais oferecido para a revisão por IA. Até você escolher outro, ou O mesmo que escreve, as conferências deste vídeo não rodam, nem um roteiro que precise de uma ou um guia de movimento."
 video_fact = "Revisão por IA: {model}"
 video_fact_writer = "Revisão por IA: o mesmo que escreve"
+needs_key = "Salve uma chave do {text_provider} para fazer esta conferência."
 
 [checker.missing_key]
 claude = "O Claude faz a revisão por IA aqui, e a chave não está salva. Salve a chave, ou deixe Revisão por IA em O mesmo que escreve."
@@ -3967,7 +3987,7 @@ per_video_off_hint = "O que os vídeos já escolheram fica guardado, sem uso."
 
 [ai_providers.group]
 writing = "Escrita e revisão"
-research = "Pesquisa e ranking"
+research = "Pesquisa e ranqueamento"
 pictures = "Imagens e modelos de cada vídeo"
 recordings = "Voz e vídeos de referência"
 routes = "Chave ou plano"
@@ -4319,11 +4339,11 @@ body = "Digite aqui, ou aperte Ctrl+K, para chegar a qualquer lugar pelo nome qu
 
 [tour.welcome.project]
 title = "Seu projeto"
-body = "Os lugares do projeto aberto. A Visão geral mostra cada vídeo em andamento com o próximo passo, Ideias reúne pesquisa e temas, Vídeos traz os vídeos e suas etapas; depois vêm narradores, produtos, modelos, canais e desempenho."
+body = "Os lugares do projeto aberto. A Visão geral mostra cada vídeo em andamento com o próximo passo, Ideias reúne a pesquisa e as ideias de vídeo, Vídeos traz os vídeos e suas etapas; depois vêm narradores, produtos, modelos de prompt, canais e desempenho."
 
 [tour.welcome.library]
 title = "Biblioteca global"
-body = "Personagens, lugares, objetos, estilos, narradores, produtos e modelos que todo projeto pode usar. Os de um projeto ficam nas entradas dele."
+body = "Personagens, lugares, objetos, estilos, narradores, produtos e modelos de prompt que todo projeto pode usar. Os de um projeto ficam nas entradas dele."
 
 [tour.welcome.settings]
 title = "Comece pelas chaves"
@@ -4369,18 +4389,18 @@ title = "Resultados ranqueados"
 body = "Os nichos são ranqueados pela oportunidade, que pesa a tendência contra a concorrência. Cada cartão mostra os números por trás das notas, a duração dos vídeos que eles medem e quando foram buscados."
 
 [tour.research.next]
-title = "Próximo passo: temas"
-body = "Achou um nicho promissor? Sugerir ideias, no cartão dele e em destaque no melhor quando todos foram medidos, abre Temas com o nicho escolhido. Lá, o Claude sugere ideias de vídeo para ele e o motor de decisão as ranqueia para o seu canal."
+title = "Próximo passo: ideias"
+body = "Achou um nicho promissor? Sugerir ideias, no cartão dele e em destaque no melhor quando todos foram medidos, abre Ideias com o nicho escolhido. Lá, o Claude sugere ideias de vídeo para ele e o motor de decisão as ranqueia para o seu canal."
 
 [tour.themes]
-name = "Tour dos Temas"
+name = "Tour das Ideias"
 
 [tour.themes.pick]
 title = "Canal, nicho e formato"
 body = "As ideias são escritas para um canal, um dos nichos dele e um formato: o do próprio canal, a menos que você escolha o outro aqui. As notas da pesquisa do nicho nesse formato aparecem abaixo, ou um botão para pesquisá-lo."
 
 [tour.themes.suggest]
-title = "Sugerir temas"
+title = "Sugerir ideias"
 body = "O Claude propõe ideias para vídeos do formato escolhido, cada uma com a primeira frase do vídeo, e depois o motor de decisão as ranqueia. Quando seus vídeos publicados têm métricas, as ideias levam em conta como eles foram, e uma linha aqui diz quantos contam. O botão Ranquear de novo só ranqueia as ideias que estão esperando, como as que você editou. Quando um estilo aprendido tem seção Temas, Sugerir na linha de um estilo propõe ideias no território dele, sem recontar o assunto de um vídeo de referência. O custo aparece antes de qualquer execução."
 
 [tour.themes.idea]
@@ -4401,7 +4421,7 @@ body = "Os vídeos começados a partir das ideias deste canal. Clique em um para
 
 [tour.themes.own]
 title = "Sua própria ideia"
-body = "Escrever minha ideia acrescenta uma ideia que você digita às ideias deste nicho: um título e, se quiser, um ângulo e a primeira frase do vídeo. Ela entra sem ranking: ranqueie as ideias para ver onde ela fica e aprove como qualquer outra."
+body = "Escrever minha ideia acrescenta uma ideia que você digita às ideias deste nicho: um título e, se quiser, um ângulo e a primeira frase do vídeo. Ela entra sem ranqueamento: ranqueie as ideias para ver onde ela fica e aprove como qualquer outra."
 
 [tour.performance]
 name = "Tour do Desempenho"
@@ -4443,7 +4463,7 @@ body = "O vídeo em que você está trabalhando, com o menu que troca para outro
 
 [tour.projects.narrator]
 title = "Quem narra"
-body = "O narrador lê a narração deste vídeo e dá forma ao roteiro. É a persona padrão do canal, a menos que você escolha outra só para este vídeo. Os fatos ao lado do título mostram quem é, depois do canal."
+body = "O narrador lê a narração deste vídeo e dá forma ao roteiro. É o narrador padrão do canal, a menos que você escolha outro só para este vídeo. Os fatos ao lado do título mostram quem é, depois do canal."
 
 [tour.projects.format]
 title = "Short ou longo, e quanto dura"
@@ -4493,7 +4513,7 @@ name = "Tour do Roteiro"
 
 [tour.script.write]
 title = "Gere ou escreva, e depois edite"
-body = "Você pode escrever o roteiro: antes de haver um, Escrever o meu abre uma página vazia para digitar ou colar. Ou o Claude escreve a partir do modelo de roteiro, do canal, do tema e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar faz do texto o roteiro. O que você não salvou espera aqui, mesmo que você feche o Bardo. Cada frase fica numa linha, e as que uma checagem aponta ficam marcadas. Embaixo do texto, uma linha diz quanto ele dura. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
+body = "Você pode escrever o roteiro: antes de haver um, Escrever o meu abre uma página vazia para digitar ou colar. Ou o Claude escreve a partir do modelo de roteiro, do canal, da ideia e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar faz do texto o roteiro. O que você não salvou espera aqui, mesmo que você feche o Bardo. Cada frase fica numa linha, e as que uma checagem aponta ficam marcadas. Embaixo do texto, uma linha diz quanto ele dura. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
 
 [tour.script.review]
 title = "Uma nova versão para revisar"
@@ -4509,7 +4529,7 @@ body = "Detalhes diz qual modelo de IA escreveu o roteiro, a partir de qual vers
 
 [tour.script.music]
 title = "A música"
-body = "O Claude escreve um prompt para a música do vídeo a partir do canal, do tema e do roteiro, e dos tempos da narração quando ela já existe. Edite-o; depois Gerar música faz o provedor que você escolher, o ElevenLabs Music ou o Lyria do Google, compor uma faixa para revisar, ou faça a música numa ferramenta sua."
+body = "O Claude escreve um prompt para a música do vídeo a partir do canal, da ideia e do roteiro, e dos tempos da narração quando ela já existe. Edite-o; depois Gerar música faz o provedor que você escolher, o ElevenLabs Music ou o Lyria do Google, compor uma faixa para revisar, ou faça a música numa ferramenta sua."
 
 [tour.script.versions]
 title = "Versões em outros idiomas"
@@ -4540,7 +4560,7 @@ body = "Gravou o roteiro você mesmo? Importe em MP3 ou WAV, e a ElevenLabs marc
 
 [tour.narration.capture]
 title = "Importe uma captura"
-body = "Você se gravou lendo o roteiro diante da câmera? Importe o vídeo: a fala vira a narração, na voz da persona ou na sua, e a gravação é dividida em tomadas."
+body = "Você se gravou lendo o roteiro diante da câmera? Importe o vídeo: a fala vira a narração, na voz do narrador ou na sua, e a gravação é dividida em tomadas."
 
 [tour.capture]
 name = "Tour da captura"
@@ -4551,7 +4571,7 @@ body = "Toque a gravação que você importou; a fala dela é a narração do v�
 
 [tour.capture.test]
 title = "O teto e uma tomada de teste"
-body = "Quanto as tomadas interpretadas deste vídeo já custaram, comparado ao teto (US$\u00A010, a não ser que você mude): acima dele, o Bardo pergunta antes de uma tomada paga. Depois, alguns segundos de uma tomada que passou nas checagens, na opção mais barata do modelo: rascunhos e versões finais esperam até você aprovar um teste para a aparência atual da persona."
+body = "Quanto as tomadas interpretadas deste vídeo já custaram, comparado ao teto (US$\u00A010, a não ser que você mude): acima dele, o Bardo pergunta antes de uma tomada paga. Depois, alguns segundos de uma tomada que passou nas checagens, na opção mais barata do modelo: rascunhos e versões finais esperam até você aprovar um teste para a aparência atual do narrador."
 
 [tour.capture.takes]
 title = "As tomadas"
@@ -4567,7 +4587,7 @@ body = "O que o modelo de tomada recebe desta tomada, montado aqui de graça dep
 
 [tour.capture.performed]
 title = "O clipe interpretado"
-body = "O modelo de tomada faz a persona interpretar a tomada aprovada: o {text_provider} escreve o prompt, checagens grátis dizem o que corrigir antes, um rascunho vem quando o modelo faz um (opcional quando a versão final é uma tomada nova), depois a versão final. Assista a cada um com a voz da tomada; Usar adiciona a versão final à aba Mídia do editor."
+body = "O modelo de tomada faz o narrador interpretar a tomada aprovada: o {text_provider} escreve o prompt, checagens grátis dizem o que corrigir antes, um rascunho vem quando o modelo faz um (opcional quando a versão final é uma tomada nova), depois a versão final. Assista a cada um com a voz da tomada; Usar adiciona a versão final à aba Mídia do editor."
 
 [tour.capture.remove]
 title = "Remova"
@@ -4644,7 +4664,7 @@ body = "Os narradores deste projeto, mais os globais que ele usa, marcados como 
 
 [tour.personas.voice]
 title = "A voz"
-body = "Uma persona fala com uma voz da sua conta na ElevenLabs ou uma das vozes do Gemini, do Google. Escolher uma voz lista as vozes sob cada provedor cuja chave está salva; as vozes da ElevenLabs têm prévia gratuita."
+body = "Um narrador fala com uma voz da sua conta na ElevenLabs ou uma das vozes do Gemini, do Google. Escolher uma voz lista as vozes sob cada provedor cuja chave está salva; as vozes da ElevenLabs têm prévia gratuita."
 
 [tour.personas.style]
 title = "Tom e estilo de roteiro"
@@ -4655,8 +4675,8 @@ title = "Presets de geração"
 body = "Estabilidade, similaridade, exagero de estilo e velocidade definem como a voz lê; o Google recebe uma instrução curta e ignora a similaridade. Ouvir com estes ajustes toca uma amostra curta antes de você salvar."
 
 [tour.personas.share]
-title = "O menu da persona"
-body = "O botão ⋯ ao lado do título guarda o que você faz com a persona em si: importar uma de outro projeto ou de um arquivo, duplicar, exportar para um arquivo e usar em outro computador, e compartilhar, para outros projetos importá-la, exportar uma cópia para um deles ou torná-la global. O pacote guarda uma referência à voz, nunca áudio ou chaves. Salvar fica no pé do formulário e acende enquanto há alterações; sem projeto aberto, Criar na biblioteca global salva lá."
+title = "O menu do narrador"
+body = "O botão ⋯ ao lado do título guarda o que você faz com o narrador em si: importar um de outro projeto ou de um arquivo, duplicar, exportar para um arquivo e usar em outro computador, e compartilhar, para outros projetos importá-lo, exportar uma cópia para um deles ou torná-lo global. O pacote guarda uma referência à voz, nunca áudio ou chaves. Salvar fica no pé do formulário e acende enquanto há alterações; sem projeto aberto, Criar na biblioteca global salva lá."
 
 [tour.personas.realistic]
 title = "Voz realista"
@@ -4664,7 +4684,7 @@ body = "Marque quando a voz soa como uma pessoa real, como um clone. As redes pe
 
 [tour.personas.look]
 title = "Aparência"
-body = "Como esta persona aparece nos clipes de atuação. Desenhe um personagem original a partir de uma descrição, revise e fique com ele, ou importe uma foto sua. Uma foto sua nunca vai num pacote. Para o Seedance na BytePlus, a aparência também pode ir pelo id dela na sua biblioteca de assets do ModelArk."
+body = "Como este narrador aparece nos clipes de atuação. Desenhe um personagem original a partir de uma descrição, revise e fique com ele, ou importe uma foto sua. Uma foto sua nunca vai num pacote. Para o Seedance na BytePlus, a aparência também pode ir pelo id dela na sua biblioteca de assets do ModelArk."
 
 [tour.products]
 name = "Tour de Produtos"
@@ -4713,7 +4733,7 @@ title = "Afirmações"
 body = "Tudo o que um modelo encontrou espera aqui, com a fonte. Confirme o que é verdade, rejeite o resto e marque Sensível onde a afirmação pede cuidado. Um anúncio usa só afirmações confirmadas."
 
 [tour.templates]
-name = "Tour dos Modelos"
+name = "Tour dos Modelos de prompt"
 
 [tour.templates.kinds]
 title = "Tipos de modelo"
@@ -4830,7 +4850,7 @@ body = "Mude o quadro, o tamanho, o codec, o bitrate, a duração máxima ou o l
 
 [tour.render.render]
 title = "Renderizar"
-body = "Renderizar pergunta mais uma vez, porque substitui o último arquivo de cada rede. Depois um único job renderiza todas em segundo plano, com o progresso aqui; cancele e retome depois se precisar. Com tudo renderizado, Ir para a publicação fica no lugar dele."
+body = "Renderizar pergunta mais uma vez, porque substitui o último arquivo de cada rede. Depois uma única tarefa renderiza todas em segundo plano, com o progresso aqui; cancele e retome depois se precisar. Com tudo renderizado, Ir para a publicação fica no lugar dele."
 
 [tour.render.last]
 title = "O último arquivo"
@@ -4845,7 +4865,7 @@ body = "Os canais do projeto aberto: cada um é um nicho, o assunto dele em pouc
 
 [tour.channels.market]
 title = "Idioma, país e narrador"
-body = "O idioma em que roteiros e narração são escritos, e o país cujo público o canal quer alcançar. A pesquisa lê tendências e concorrência desse país. Embaixo, quem narra os vídeos do canal, a menos que um projeto escolha outra persona."
+body = "O idioma em que roteiros e narração são escritos, e o país cujo público o canal quer alcançar. A pesquisa lê tendências e concorrência desse país. Embaixo, quem narra os vídeos do canal, a menos que um projeto escolha outro narrador."
 
 [tour.channels.look]
 title = "Temas e estética"
@@ -5245,7 +5265,7 @@ body = "Escolha um backup, veja o que ele tem e confirme: o Bardo substitui os d
 
 [tour.backup.settings_file]
 title = "Arquivo de configurações"
-body = "Leva suas chaves, preferências, personas e canais para outra cópia do Bardo num arquivo protegido por senha. Você marca o que vai, e de novo o que entra."
+body = "Leva suas chaves, preferências, narradores e canais para outra cópia do Bardo num arquivo protegido por senha. Você marca o que vai, e de novo o que entra."
 
 [guide]
 back_to_editor = "Voltar ao editor"
@@ -5565,7 +5585,7 @@ youtube_terms = "Termos de Serviço do YouTube"
 google_privacy = "Política de Privacidade do Google"
 google_permissions = "Acesso da conta Google"
 delete = "Apagar dados do YouTube…"
-delete_confirm = "Isto apaga, agora, a pesquisa de nichos, os ranqueamentos de temas e os números de posts que o Bardo leu do YouTube. Nada muda no YouTube: para apagar algo lá, use o YouTube. Seus canais, temas, projetos, links de posts e conexões continuam, e a próxima sincronização lê os números de novo."
+delete_confirm = "Isto apaga, agora, a pesquisa de nichos, os ranqueamentos de ideias e os números de posts que o Bardo leu do YouTube. Nada muda no YouTube: para apagar algo lá, use o YouTube. Seus canais, ideias, projetos, links de posts e conexões continuam, e a próxima sincronização lê os números de novo."
 delete_now = "Apagar agora"
 delete_cancel = "Manter"
 deleted = "Apagado. Nada mudou no YouTube."
@@ -5700,7 +5720,7 @@ item_failed = "Não foi possível salvar. Tente de novo."
 some_not_read = "Salvo, menos valores que este Bardo não conhece."
 item_not_read = "Este Bardo não consegue ler. Atualize o Bardo."
 title = "Arquivo de configurações"
-summary = "Leve suas chaves, preferências, personas e canais para outra cópia do Bardo, como de uma compilada do código para a instalada. Você marca o que vai e o que entra, e uma senha protege o arquivo."
+summary = "Leve suas chaves, preferências, narradores e canais para outra cópia do Bardo, como de uma compilada do código para a instalada. Você marca o que vai e o que entra, e uma senha protege o arquivo."
 export = "Exportar configurações…"
 import = "Importar configurações…"
 export_title = "O que vai no arquivo"
@@ -5724,7 +5744,7 @@ adds = "Novo aqui"
 replaces = "Substitui o daqui"
 model_not_offered = "Usa um modelo de vídeo que este Bardo não oferece."
 parts_not_read = "Ficou de fora, porque este Bardo não conhece: {parts}. Atualize o Bardo para importar."
-replace_note = "O que substitui fica com os dados do arquivo e mantém o lugar daqui: uma persona ou um canal continua com seus projetos, e um produto mantém as imagens e soma a ficha do arquivo à sua. Nada mais daqui muda."
+replace_note = "O que substitui fica com os dados do arquivo e mantém o lugar daqui: um narrador ou um canal continua com seus projetos, e um produto mantém as imagens e soma a ficha do arquivo à sua. Nada mais daqui muda."
 bring_in = "Importar"
 brought = "{count} itens importados."
 brought_one = "1 item importado."
@@ -5881,6 +5901,7 @@ no_plan = "Planeje as cenas na narração atual primeiro: a versão as mantém."
 no_channel = "Nenhum outro canal deste projeto fala outro idioma ou para outro país. Crie um antes."
 busy = "Uma versão deste vídeo já está sendo feita, ou uma tarefa cancelada ainda está parando."
 not_saved = "Não foi possível carregar ou salvar as versões. Tente de novo."
+missing_key = "Salve uma chave do {text_provider} para fazer a versão."
 ad_project = "Um anúncio ainda não tem versões em outros idiomas: o produto, o briefing e as afirmações dele não são levados para outro canal. Aprove um ângulo para esse canal em Produtos."
 
 [scenes.place]
@@ -6236,7 +6257,7 @@ save_first = "Salve o produto para propor ângulos de anúncio para ele."
 brief_unsaved = "O briefing tem mudanças que você não salvou. Os ângulos são propostos a partir do que está salvo."
 propose_title = "Propor ângulos"
 suggest = "Propor ângulos de anúncio"
-suggest_hint = "O Claude propõe {n} ângulos com a versão {version} do template Ângulos de anúncio, só a partir das afirmações confirmadas. Depois o motor de decisão ranqueia por gancho, encaixe com o público e clareza."
+suggest_hint = "O Claude propõe {n} ângulos com a versão {version} do modelo de prompt Ângulos de anúncio, só a partir das afirmações confirmadas. Depois o motor de decisão ranqueia por gancho, encaixe com o público e clareza."
 rank = "Ranquear ângulos"
 unranked = "{n} esperando ranqueamento: um ângulo editado perde o ranqueamento até ser ranqueado de novo."
 running = "Propondo e ranqueando ângulos de anúncio…"
@@ -6356,7 +6377,7 @@ body = "Cada entrada é um fato, um mito ou ficção, e o roteiro a conta desse 
 name = "Tour da pesquisa e da bíblia da história do dossiê"
 
 [tour.dossier-research.research]
-title = "Pesquisar o tema"
+title = "Pesquisar o assunto"
 body = "O Claude pesquisa na web em passadas: sua instrução, uma visão geral, as lendas e então as perguntas em aberto. Escolha a profundidade; o custo mostrado é o máximo que uma execução pode custar."
 
 [tour.dossier-research.questions]
@@ -7037,8 +7058,8 @@ title = "Exportar para anúncios"
 hint = "Renderiza o corte nos formatos que os gerenciadores de anúncios pedem, cada um na sua pasta com o vídeo e o ad.txt, os textos para colar. O Bardo nunca envia nada a um gerenciador de anúncios."
 shape = "{shape} ({size})"
 texts_title = "Textos para o gerenciador de anúncios"
-texts_hint = "Escritos uma vez para todos os formatos pelo job que escreve os textos dos posts, e conferidos com as afirmações junto com eles."
-texts_none = "Gere os textos dos posts primeiro: o mesmo job escreve estes."
+texts_hint = "Escritos uma vez para todos os formatos pela tarefa que escreve os textos dos posts, e conferidos com as afirmações junto com eles."
+texts_none = "Gere os textos dos posts primeiro: a mesma tarefa escreve estes."
 primary = "Texto principal"
 headline = "Título"
 count = "{n} de {max} caracteres"
@@ -7153,7 +7174,7 @@ scheduled_post = "Uma publicação espera o horário no Bardo. Envie agora ou ca
 held_on_network = "Uma publicação espera na rede para ficar pública no horário. Publique ou remova na rede antes."
 active_job = "Uma tarefa deste canal ou de um vídeo dele está na fila ou em andamento. Espere terminar ou cancele em Tarefas."
 version_elsewhere = "Um dos vídeos dele é versão localizada de outro canal deste projeto, ou tem uma versão lá. Versões ficam dentro de um projeto."
-project_items = "O canal ou um vídeo dele usa um narrador, produto ou estilo aprendido deste projeto, mostra um personagem ou lugar dele em uma cena composta, ou foi escrito com um dos modelos dele. Os itens de um projeto ficam nele: torne-os globais ou escolha itens globais antes; um vídeo feito com os modelos deste projeto mantém o canal aqui."
+project_items = "O canal ou um vídeo dele usa um narrador, produto ou estilo aprendido deste projeto, mostra um personagem ou lugar dele em uma cena composta, ou foi escrito com um dos modelos de prompt dele. Os itens de um projeto ficam nele: torne-os globais ou escolha itens globais antes; um vídeo feito com os modelos de prompt deste projeto mantém o canal aqui."
 
 [project_spend]
 unknown = "Projeto removido"
@@ -7165,8 +7186,8 @@ create_channel = "Criar um canal"
 no_project = "Nenhum projeto aberto"
 open_project = "Abrir um projeto"
 export = "Nada para exportar ainda"
-export_why = "Os arquivos para publicar são feitos em Renderização."
-open_render = "Abrir Renderização"
+export_why = "Os arquivos para publicar são feitos na etapa Render."
+open_render = "Abrir Render"
 
 [overview]
 hint = "O projeto aberto num relance: cada vídeo em andamento e o passo que o faz avançar, as ideias esperando você e os canais do projeto."
@@ -7176,7 +7197,7 @@ no_project_why = "Um projeto reúne os canais, as ideias e os vídeos de uma mar
 no_channels = "Os vídeos dele, as ideias que esperam você e os gastos do mês aparecem aqui assim que ele tiver um."
 pick_up = "Retomar"
 no_videos = "Nenhum vídeo em andamento"
-no_videos_why = "Um vídeo começa de uma ideia que você aprova em Ideias › Temas."
+no_videos_why = "Um vídeo começa de uma ideia que você aprova em Ideias."
 continue = "Continuar"
 open = "Abrir"
 open_video = "Abrir vídeo"
@@ -7189,10 +7210,10 @@ working = "O Bardo está trabalhando em {stage}. Nada a fazer até terminar."
 waiting_at = "Nada a fazer até a publicação sair em {when}."
 waiting = "Nada a fazer até a publicação sair."
 ideas = "Ideias esperando você"
-ideas_none = "Nenhuma ideia espera você. Sugira temas em Ideias › Temas."
-ideas_unranked = "Temas sem ranking: {n}"
-ideas_ranked = "Temas ranqueados para aprovar ou descartar: {n}"
-ideas_orphans = "Temas aprovados sem vídeo: {n}"
+ideas_none = "Nenhuma ideia espera você. Peça algumas em Ideias."
+ideas_unranked = "Ideias ainda sem ranqueamento: {n}"
+ideas_ranked = "Ideias ranqueadas para aprovar ou descartar: {n}"
+ideas_orphans = "Ideias aprovadas sem vídeo: {n}"
 open_ideas = "Abrir Ideias"
 channels = "Canais"
 spent = "Gasto neste mês"
@@ -7258,11 +7279,11 @@ review_dossier = "revisar as entradas do dossiê que aguardam ({n})"
 cut_highlight = "fazer o corte"
 
 [library]
-hint = "Mundo, estilos, narradores, produtos e modelos que todo projeto pode usar. Os de um projeto ficam nas entradas dele."
+hint = "Mundo, estilos, narradores, produtos e modelos de prompt que todo projeto pode usar. Os de um projeto ficam nas entradas dele."
 global_source = "Global"
 global_tag = "Global"
 global_note = "Da biblioteca global: este projeto usa por referência, então editar muda em todo lugar onde é usado. Traga para o projeto para mudar só aqui."
-uses_title = "Usado em {n} lugar(es). Salvar muda em todos eles:"
+uses_title = "Lugares em que é usado: {n}. Salvar muda em todos eles:"
 save_anyway = "Salvar mesmo assim"
 cancel = "Cancelar"
 bring = "Trazer para o projeto"
@@ -7352,7 +7373,7 @@ body = "Quando o vídeo mais novo de um canal repete a maior parte do que os úl
 
 [tour.overview.ideas]
 title = "Ideias esperando você"
-body = "Temas ainda sem ranking, temas ranqueados para aprovar ou descartar e temas aprovados cujo vídeo não existe mais. Abrir Ideias leva até eles."
+body = "Ideias ainda sem ranqueamento, ideias ranqueadas para aprovar ou descartar e ideias aprovadas cujo vídeo não existe mais. Abrir Ideias leva até elas."
 
 [tour.overview.project]
 title = "O projeto"
@@ -7363,7 +7384,7 @@ name = "Tour da biblioteca global"
 
 [tour.library.tabs]
 title = "Cinco bibliotecas"
-body = "Mundo, Estilos, Narradores, Produtos e Modelos, cada um na sua aba. Troque de aba aqui; as entradas do projeto na navegação abrem as mesmas telas com os itens do próprio projeto."
+body = "Mundo, Estilos, Narradores, Produtos e Modelos de prompt, cada um na sua aba. Troque de aba aqui; as entradas do projeto na navegação abrem as mesmas telas com os itens do próprio projeto."
 
 [tour.library.items]
 title = "O que cada uma guarda"
@@ -7915,7 +7936,7 @@ open_videos = "Mostrar os vídeos avulsos"
 [own_idea]
 button = "Escrever minha ideia"
 title = "Sua própria ideia"
-hint = "Ela entra nas ideias deste nicho, no formato escolhido acima (outro canal usa o dele), sem ranking até você ranquear."
+hint = "Ela entra nas ideias deste nicho, no formato escolhido acima (outro canal usa o dele), sem ranqueamento até você ranquear."
 channel = "Canal"
 save = "Adicionar a ideia"
 cancel = "Cancelar"
@@ -7955,8 +7976,8 @@ title = "Importar {name}"
 hint = "Ele entra como um projeto novo, com pasta própria e ids novos. Os canais vêm sem as conexões com as redes: entre de novo em Contas de rede. Posts que este perfil já tem ficam de fora."
 from = "Exportado pelo Bardo {version} em {date}."
 contents = "Canais:\u00A0{channels} · Vídeos:\u00A0{videos} · Itens do mundo:\u00A0{world} · Narradores:\u00A0{narrators} · Produtos:\u00A0{products} · Estilos aprendidos:\u00A0{styles} · Mídia:\u00A0{size}"
-templates = "Modelos globais que ele usou"
-templates_hint = "Os marcados entram como modelos do próprio projeto e valem mais que os globais dentro dele. Os outros continuam os globais; os textos já escritos guardam o que os gerou."
+templates = "Modelos de prompt globais que ele usou"
+templates_hint = "Os marcados entram como modelos de prompt do próprio projeto e valem mais que os globais dentro dele. Os outros continuam os globais; os textos já escritos guardam o que os gerou."
 confirm = "Importar"
 
 [project_keys]
@@ -8387,8 +8408,8 @@ clear = "Limpar minhas perguntas"
 
 [dossier]
 start_and_research = "Começar e pesquisar"
-info = "O que o Bardo sabe sobre o tema deste vídeo antes do roteiro."
-hint = "Opcional. O que se sabe sobre o tema: fatos reais, mitos e lendas, e ficção, cada um confirmado por você antes que um roteiro ou um plano de cenas o leia. Um vídeo sem dossiê segue a partir do Roteiro como antes."
+info = "O que o Bardo sabe sobre o assunto deste vídeo antes do roteiro."
+hint = "Opcional. O que se sabe sobre o assunto: fatos reais, mitos e lendas, e ficção, cada um confirmado por você antes que um roteiro ou um plano de cenas o leia. Um vídeo sem dossiê segue a partir do Roteiro como antes."
 start_title = "Começar o dossiê"
 start_hint = "Marque o que este vídeo conta. Você adiciona entradas depois de começar, e nada chega a um prompt antes de você confirmar."
 start = "Começar o dossiê"
@@ -8399,13 +8420,13 @@ tab_entries = "Entradas"
 tab_entries_waiting = "Entradas ({n} aguardando)"
 tab_media = "Mídia"
 topic_no_angle = "Sem ângulo"
-topic_theme_note = "Do tema do vídeo: altere-o onde o tema está."
+topic_theme_note = "Da ideia do vídeo: altere-a onde a ideia está."
 topic_loose_note = "A ideia digitada para este vídeo avulso."
 marks_title = "Marcas"
 marks_hint = "O que as entradas deste vídeo podem ser, em qualquer combinação. Uma marca que entradas usam fica ligada até elas serem rejeitadas, excluídas ou receberem outra marca."
 entries_title = "Entradas ({n})"
-entries_none = "Nenhuma entrada ainda. Adicione o que você sabe sobre o tema: cada entrada que você digita já fica confirmada."
-entries_hint = "O que se sabe sobre o tema, agrupado por marca. Uma entrada que você digita já fica confirmada; uma que um modelo escreve aguarda você."
+entries_none = "Nenhuma entrada ainda. Adicione o que você sabe sobre o assunto: cada entrada que você digita já fica confirmada."
+entries_hint = "O que se sabe sobre o assunto, agrupado por marca. Uma entrada que você digita já fica confirmada; uma que um modelo escreve aguarda você."
 entries_filtered = "Nenhuma entrada corresponde a esses filtros."
 add = "Adicionar uma entrada"
 edit_title = "Editar a entrada"
@@ -8580,7 +8601,7 @@ lookup_nothing = "{index}: nenhuma encontrada"
 [dossier.bible]
 title = "Bíblia da história"
 info = "Uma chamada ao Claude, sem busca na web, inventa a ficção deste vídeo: personagens, lugares, os acontecimentos da trama em ordem e as regras do seu mundo. Ela mantém seus fatos e mitos confirmados como estão e parte da ficção que você já confirmou. Toda entrada que ela escreve espera por você."
-hint = "Escreve a ficção a partir do tema e do seu desejo: no máximo 60 entradas, todas esperando por você. Nada que já está no dossiê muda."
+hint = "Escreve a ficção a partir do assunto e do seu desejo: no máximo 60 entradas, todas esperando por você. Nada que já está no dossiê muda."
 hint_dramatized = "Este vídeo é dramatizado: a história mantém seus fatos confirmados como estão e inventa ao redor deles."
 wish = "Como deve ser a história (opcional)"
 wish_hint = "Por exemplo: o último inverno de um faroleiro. No máximo 300 caracteres."
@@ -8617,7 +8638,7 @@ body = "Um canal pode pesquisar os vídeos dele em outra profundidade. Eles apar
 
 [tour.dossier-settings.sent]
 title = "O que uma pesquisa envia"
-body = "Cada passada envia ao Claude o tema e um foco, e o Claude busca na web. Nenhum roteiro, arquivo ou chave vai junto."
+body = "Cada passada envia ao Claude o assunto e um foco, e o Claude busca na web. Nenhum roteiro, arquivo ou chave vai junto."
 
 [tour.dossier-settings.index-leads]
 title = "Pistas de índices"
@@ -9581,6 +9602,10 @@ choice = "{setting}: {choice}"
 ask = "Pergunte ao Bardo: “{question}”"
 ask_not_sent = "Nada é enviado ainda."
 here = "Você está aqui"
+former_ideas = "Temas"
+former_templates = "Templates"
+former_narrators = "Personas"
+in_list = "Buscar na lista"
 not_done = "A tela mudou e não oferece mais essa ação. Veja o que ela oferece agora."
 
 [command.group]
@@ -10548,7 +10573,7 @@ track_not_saved = "Não deu para salvar a trilha. Tente de novo."
 track_play_first = "Ouça esta trilha antes de usar: ela pode ter vocais."
 track_unheard = "Ouça a trilha escolhida, ou escolha outra, antes de criar os vídeos."
 track_unfinished = "A trilha ainda está sendo composta. Espere, ou pare para seguir sem ela."
-track_no_room = "Uma música que você colocou ocupa a faixa de música. Mova ou exclua em Editar e tente de novo."
+track_no_room = "Uma música que você colocou ocupa a faixa de música. Mova ou exclua na etapa Edição e tente de novo."
 track_removed = "Uma que você excluiu, ainda neste vídeo"
 track_short = "Mais curta que o pedido: ela repete para preencher"
 track_too_long = "{provider} compõe até {length}, e aqui precisa de mais."
@@ -10572,7 +10597,7 @@ dub = "Todos falam outro idioma, com uma voz parecida com a sua, e o corte conti
 
 [highlight.languages]
 title = "Legendas em outro idioma"
-hint = "Traduzidas frase a frase, cada uma na hora em que é dita. A frase de abertura, os posts, o crédito e o narrador seguem o idioma. Em Editar dá para corrigir qualquer linha."
+hint = "Traduzidas frase a frase, cada uma na hora em que é dita. A frase de abertura, os posts, o crédito e o narrador seguem o idioma. Na etapa Edição dá para corrigir qualquer linha."
 show = "Legendas"
 language = "Para"
 sends = "Frases por traduzir: {count}. Vão em texto para {text_provider}. Até lá, aparecem como faladas."
@@ -10584,7 +10609,7 @@ failed = "As legendas não foram traduzidas."
 stopped = "Parou antes de traduzir as legendas."
 ready = "Todas as frases estão traduzidas."
 nobody = "Ninguém fala neste corte, então não há legendas para traduzir."
-hidden = "Este corte está sem legendas. Mostre-as em Editar antes."
+hidden = "Este corte está sem legendas. Mostre-as antes na etapa Edição."
 dubbed = "A dublagem em uso fala este idioma, então as legendas vêm com ela."
 busy = "Estas legendas já estão sendo traduzidas."
 no_key = "Salve uma chave de {text_provider} para traduzir as legendas."
@@ -10646,8 +10671,8 @@ closer_empty = "Nenhuma frase escolhida. Leve o cursor de reprodução até uma 
 closer_nobody = "Ninguém fala neste vídeo, então não há frase para chegar mais perto."
 closer_add = "Adicionar a frase do cursor"
 closer_remove = "Não chegar mais perto nesta frase"
-none = "Nenhuma opção de texto e ritmo ligada. Dá para ligar em Editar."
-on = "Texto e ritmo: {options}. Dá para mudar em Editar."
+none = "Nenhuma opção de texto e ritmo ligada. Dá para ligar na etapa Edição."
+on = "Texto e ritmo: {options}. Dá para mudar na etapa Edição."
 timeline_card = "Cartão final"
 mark_refused = "O Bardo não conseguiu ler essa imagem. Escolha um PNG ou JPG de até 20 MB."
 not_saved = "Não foi possível salvar. Tente de novo."

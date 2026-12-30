@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::jobs::{JobContext, JobHandler};
 use crate::product_cutouts::LocalModels;
-use crate::proxies::{ProxiesCheckpoint, ProxyFailure};
+use crate::proxies::{MediaTrouble, ProxiesCheckpoint, ProxyFailure};
 use crate::scenes::{id, parse, to_json};
 
 /// How long the job, or a render, waits while a product is cut out of its
@@ -75,18 +75,21 @@ impl DepthMaker {
         project: VideoProjectId,
         still: &str,
         loaded: &mut LoadedDepth,
-    ) -> Result<(), String> {
+    ) -> Result<(), DepthFailure> {
         let _turn = self.turn.lock().unwrap_or_else(PoisonError::into_inner);
         if self.exists(project, still) {
             return Ok(());
         }
         if !self.files.exists(project, still) {
-            return Err("the file is missing from the project folder".into());
+            return Err(DepthFailure::new(
+                MediaTrouble::FileGone,
+                "the file is missing from the project folder",
+            ));
         }
         let picture = self
             .media
             .whole_still(&self.files.path(project, still))
-            .map_err(|error| error.to_string())?;
+            .map_err(unreadable)?;
         let tall = picture.height > picture.width;
         let slot = if tall {
             &mut loaded.tall
@@ -96,10 +99,7 @@ impl DepthMaker {
         let (model, fresh) = match slot {
             Some(loaded) => loaded,
             None => {
-                let model = self
-                    .vision
-                    .still_depth(tall)
-                    .map_err(|error| error.to_string())?;
+                let model = self.vision.still_depth(tall).map_err(not_run)?;
                 let fresh = model.snapshot();
                 slot.insert((model, fresh))
             }
@@ -109,16 +109,41 @@ impl DepthMaker {
         let map = model
             .restore(fresh)
             .and_then(|()| model.push(&picture))
-            .map_err(|error| error.to_string())?
+            .map_err(not_run)?
             .pop()
-            .ok_or("the depth model gave no depth")?;
+            .ok_or_else(|| not_run("the depth model gave no depth"))?;
         let depth = StillDepth::of(&map, (picture.width, picture.height))
-            .ok_or("the depth model gave no depth")?;
-        let png = depth_png(&depth).map_err(|error| error.to_string())?;
+            .ok_or_else(|| not_run("the depth model gave no depth"))?;
+        let png = depth_png(&depth).map_err(unreadable)?;
         self.files
             .write(project, &depth_name(still), &png)
-            .map_err(|error| error.to_string())
+            .map_err(unreadable)
     }
+}
+
+/// Why a still has no depth: what a screen says of it, and the words of
+/// what failed.
+#[derive(Debug)]
+pub(crate) struct DepthFailure {
+    pub(crate) trouble: MediaTrouble,
+    pub(crate) detail: String,
+}
+
+impl DepthFailure {
+    fn new(trouble: MediaTrouble, detail: impl ToString) -> Self {
+        Self {
+            trouble,
+            detail: detail.to_string(),
+        }
+    }
+}
+
+fn unreadable(error: impl ToString) -> DepthFailure {
+    DepthFailure::new(MediaTrouble::Unreadable, error)
+}
+
+fn not_run(error: impl ToString) -> DepthFailure {
+    DepthFailure::new(MediaTrouble::VisionModels, error)
 }
 
 pub(crate) struct StillDepthHandler {
@@ -142,11 +167,14 @@ impl JobHandler for StillDepthHandler {
                     cx.defer(SystemTime::now() + CUT_WAIT);
                     return Ok(());
                 };
-                if let Err(detail) = self.maker.make(project, still, &mut loaded) {
+                if let Err(DepthFailure { trouble, detail }) =
+                    self.maker.make(project, still, &mut loaded)
+                {
                     tracing::warn!(still, detail, "could not read a still's depth");
                     failed.push(ProxyFailure {
                         file: still.clone(),
                         detail,
+                        trouble,
                     });
                 }
             }

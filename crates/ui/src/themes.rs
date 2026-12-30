@@ -49,7 +49,7 @@ const POLL_EVERY: Duration = Duration::from_millis(100);
 const IDEA_TITLE_MIN_WIDTH: f32 = 200.;
 /// The least a reason of a ranking takes, so that those of two rows stand
 /// in the same columns.
-const REASON_MIN_WIDTH: f32 = 136.;
+const REASON_MIN_WIDTH: f32 = 100.;
 
 /// *Approve and run ahead…* (#511) started this video: open it with its run
 /// form.
@@ -115,7 +115,7 @@ fn wrong_with([title, angle, first_line]: &Typed) -> Option<Text> {
 /// A run the screen can start.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Run {
-    /// *Suggest themes*: propose and rank.
+    /// *Suggest ideas*: propose and rank.
     Suggest,
     /// *Rank again*: rank the ideas waiting.
     Rank,
@@ -1309,10 +1309,10 @@ impl ThemesScreen {
             .when(before_history > 0, |panel| {
                 panel.child(kit::notice(
                     Tone::Info,
-                    bardo.text_with(
-                        Text::ThemesBeforeHistory,
-                        &[("n", &before_history.to_string())],
-                    ),
+                    match before_history {
+                        1 => bardo.text(Text::ThemesBeforeHistoryOne).into_owned(),
+                        n => bardo.text_with(Text::ThemesBeforeHistory, &[("n", &n.to_string())]),
+                    },
                     cx,
                 ))
             })
@@ -1449,25 +1449,20 @@ impl ThemesScreen {
         let theme = cx.theme();
         let discarded = self.view.as_ref().map_or(0, |view| view.discarded);
         let mut collection = Collection::new(CollectionKind::Feed, "themes-ideas");
-        collection.controls = vec![
-            kit::section_heading(tr(bardo, Text::ThemesListTitle))
-                .when(discarded > 0, |row| {
-                    row.child(
-                        div()
-                            .text_caption()
-                            .text_color(theme.muted_foreground)
-                            .child(SharedString::from(bardo.text_with(
-                                Text::counted(
-                                    discarded,
-                                    Text::ThemesDiscardedOne,
-                                    Text::ThemesDiscarded,
-                                ),
-                                &[("n", &discarded.to_string())],
-                            ))),
-                    )
-                })
-                .into_any_element(),
-        ];
+        // The page's title and its tab name the list already (#879).
+        if discarded > 0 {
+            let line = bardo.text_with(
+                Text::counted(discarded, Text::ThemesDiscardedOne, Text::ThemesDiscarded),
+                &[("n", &discarded.to_string())],
+            );
+            collection.controls = vec![
+                div()
+                    .text_caption()
+                    .text_color(theme.muted_foreground)
+                    .child(SharedString::from(line))
+                    .into_any_element(),
+            ];
+        }
         if cards.is_empty() {
             collection.empty = self.view.as_ref().map(|view| self.no_ideas(view, cx));
         }
@@ -1632,21 +1627,35 @@ impl ThemesScreen {
                         .min_w(kit::scaled(REASON_MIN_WIDTH))
                         .child(reason(bardo, cx, label, of))
                 };
+                let sure = [
+                    ranking.hook.map(|hook| (Text::ThemeHook, hook)),
+                    Some((Text::ThemeFit, ranking.fit)),
+                    Some((Text::ThemeTrend, ranking.trend)),
+                    Some((Text::ThemeCompetition, ranking.competition)),
+                    ranking
+                        .performance
+                        .map(|past| (Text::ThemePerformance, past.reason)),
+                ]
+                .into_iter()
+                .flatten()
+                .map(|(label, of)| sureness(bardo, label, &of));
                 let details = kit::details_line_start(
                     ("theme-ranking-details", ix),
                     tr(bardo, Text::Details),
                     // The numbers past performance was judged on, as they
-                    // were then, and who ranked it when.
+                    // were then, how sure each answer was, and who ranked
+                    // it when.
                     ranking
                         .performance
                         .map(|performance| {
                             SharedString::from(bardo.performance_evidence(&performance.evidence))
                         })
                         .into_iter()
+                        .chain(sure)
                         .chain([SharedString::from(format!(
                             "{} · {}",
                             bardo.text_with(Text::ThemeRankedBy, &[("model", &ranking.model)]),
-                            bardo.time_ago(ranking.ranked_at)
+                            bardo.exact_time(ranking.ranked_at)
                         ))])
                         .collect(),
                 );
@@ -1662,9 +1671,14 @@ impl ThemesScreen {
                         ranking
                             .performance
                             .map(|past| cell(Text::ThemePerformance, past.reason)),
-                    )
-                    .child(details.self_end());
-                Some(row.into_any_element())
+                    );
+                Some(
+                    v_flex()
+                        .gap_1()
+                        .child(row)
+                        .child(details)
+                        .into_any_element(),
+                )
             }
             None if approved => None,
             // A sentence, so a line that wraps and not a chip.
@@ -1953,7 +1967,14 @@ impl ThemesScreen {
             .enumerate()
             .map(|(ix, video)| {
                 let id = video.id;
-                let started = SharedString::from(self.bardo.read(cx).time_ago(video.created_at));
+                let bardo = self.bardo.read(cx);
+                let started = kit::dated(
+                    ("themes-video-started", ix),
+                    div().child(SharedString::from(bardo.time_ago(video.created_at))),
+                    bardo,
+                    video.created_at,
+                )
+                .into_any_element();
                 let screen = cx.entity().downgrade();
                 let row = kit::choice_row(
                     ("themes-video", ix),
@@ -2031,7 +2052,17 @@ fn first_line(bardo: &Bardo, idea: &Theme, cx: &App) -> AnyElement {
     }
 }
 
-/// One reason behind a ranking: its score and how sure the engine was.
+/// How sure the engine was of one answer behind a ranking, for *Details*:
+/// what is ranked shows the confidence of the whole (#879).
+pub(crate) fn sureness(bardo: &Bardo, label: Text, reason: &Reason) -> SharedString {
+    let sure = bardo.text_with(
+        Text::CutsConfidence,
+        &[("n", &reason.confidence.percent().to_string())],
+    );
+    format!("{}: {sure}", bardo.text(label)).into()
+}
+
+/// One reason behind a ranking: its score.
 pub(crate) fn reason(bardo: &Bardo, cx: &App, label: Text, reason: Reason) -> impl IntoElement {
     let theme = cx.theme();
     v_flex()
@@ -2043,25 +2074,10 @@ pub(crate) fn reason(bardo: &Bardo, cx: &App, label: Text, reason: Reason) -> im
                 .child(tr(bardo, label)),
         )
         .child(
-            h_flex()
-                .gap_1()
-                .items_baseline()
-                .child(
-                    div()
-                        .text_body()
-                        .font_semibold()
-                        .child(SharedString::from(reason.score.value().to_string())),
-                )
-                .child(
-                    div()
-                        .text_caption()
-                        .text_color(theme.muted_foreground)
-                        .child(SharedString::from(format!(
-                            "{} {}%",
-                            bardo.text(Text::ThemeConfidence),
-                            reason.confidence.percent()
-                        ))),
-                ),
+            div()
+                .text_body()
+                .font_semibold()
+                .child(SharedString::from(reason.score.value().to_string())),
         )
 }
 

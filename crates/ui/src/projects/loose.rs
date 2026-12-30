@@ -247,7 +247,7 @@ impl ProjectsScreen {
                     ("loose-new-ad-product", ix),
                     offered.name.clone(),
                     Some(kind),
-                    Some(picks),
+                    Some(picks.into_any_element()),
                     move |_, cx| {
                         let _ = screen.update(cx, |this, cx| {
                             this.new_ad = None;
@@ -438,7 +438,9 @@ impl ProjectsScreen {
                     .child(kit::field(
                         tr(bardo, Text::LooseCopyFrom),
                         None,
-                        kit::select(&form.copy_from).into_any_element(),
+                        kit::select(&form.copy_from)
+                            .search_placeholder(tr(bardo, Text::SelectSearch))
+                            .into_any_element(),
                         None,
                     ))
                     .children(error)
@@ -511,6 +513,7 @@ impl ProjectsScreen {
                 tr(bardo, Text::LooseMoveChannel),
                 None,
                 kit::select(&form.channel)
+                    .search_placeholder(tr(bardo, Text::SelectSearch))
                     .placeholder(tr(bardo, Text::LooseMoveChannel))
                     .into_any_element(),
                 None,

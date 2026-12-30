@@ -56,6 +56,17 @@ pub(super) const TIP_WIDEST: f32 = 420.;
 /// at 100%: its margin, its padding and its outline, rounded up.
 const TIP_AROUND: f32 = 22.;
 
+/// A line that says how long ago something was: the pointer on it reads
+/// the exact day and time (#879).
+pub fn dated(
+    id: impl Into<gpui_kit::ElementId>,
+    line: gpui_kit::Div,
+    bardo: &bardo_app::Bardo,
+    at: std::time::SystemTime,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    line.id(id).tooltip(tip(bardo.exact_time(at)))
+}
+
 /// What draws a tooltip saying `text`, at the caption role: for GPUI's
 /// `.tooltip(..)` on any element with an id. A tooltip is drawn at the
 /// window's root, and the library's own (a stock button's `.tooltip`)

@@ -34,7 +34,11 @@ fn the_name_of_an_entry_and_enter_open_it(cx: &mut TestAppContext) {
     let entries: Vec<(String, Destination)> = entries
         .map(|entry| {
             let name = bardo.text(Text::NavEntryName(*entry)).into_owned();
-            (name, entry.places()[0])
+            // A tab named as its entry stands for both (#879).
+            let mut tabs = entry.places().iter();
+            let named = |place: &&Destination| bardo.text(Text::DestinationName(**place)) == name;
+            let place = *tabs.find(named).unwrap_or(&entry.places()[0]);
+            (name, place)
         })
         .chain(Destination::PINNED.map(|place| {
             let name = bardo.text(Text::DestinationName(place)).into_owned();
@@ -61,19 +65,19 @@ fn the_name_of_an_entry_and_enter_open_it(cx: &mut TestAppContext) {
     }
 
     // An entry opens the tab last shown under it, as the navigation does.
-    show(&shell, GuidePlace::Screen(Destination::Themes), cx);
+    show(&shell, GuidePlace::Screen(Destination::Accounts), cx);
     show(&shell, GuidePlace::Screen(Destination::Costs), cx);
-    let ideas = shell.read_with(cx, |shell, cx| {
-        shell.text_for_tests(Text::NavEntryName(NavEntry::Ideas), cx)
+    let entry = shell.read_with(cx, |shell, cx| {
+        shell.text_for_tests(Text::NavEntryName(NavEntry::ChannelsAndAccounts), cx)
     });
     cx.simulate_keystrokes("ctrl-k");
-    cx.simulate_input(&ideas);
+    cx.simulate_input(&entry);
     cx.run_until_parked();
-    assert_eq!(lit(&shell, cx), Some(ideas));
+    assert_eq!(lit(&shell, cx), Some(entry));
     cx.simulate_keystrokes("enter");
     cx.run_until_parked();
     let at = shell.read_with(cx, |shell, _| shell.screen_for_tests());
-    assert_eq!(at, Destination::Themes);
+    assert_eq!(at, Destination::Accounts);
 }
 
 /// The project menu stayed on screen behind the list.

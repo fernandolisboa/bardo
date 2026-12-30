@@ -536,8 +536,13 @@ fn a_check_waits_for_the_script_job_and_a_key() {
     h.text.let_go();
     wait_done(&app, writing);
     app.remove_provider_key(Provider::Claude).unwrap();
+    // It says what a check lacks, not what writing a script would (#879).
+    let refused = app
+        .check_script_dossier(video.id, BudgetConsent::Ask)
+        .unwrap_err();
     assert!(matches!(
-        app.check_script_dossier(video.id, BudgetConsent::Ask),
-        Err(ScriptError::MissingKey(Provider::Claude))
+        refused,
+        ScriptError::Checker(crate::CheckerError::WriterKey)
     ));
+    assert_eq!(refused.message(), Text::CheckMissingKey);
 }

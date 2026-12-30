@@ -123,6 +123,14 @@ pub(crate) fn timestamp(at: SystemTime) -> Timestamp {
     Timestamp::try_from(at).unwrap_or(Timestamp::UNIX_EPOCH)
 }
 
+/// How many midnights of `zone` stand between `from` and a later `to`: 0 on
+/// the same day, 1 when `from` was yesterday.
+pub fn days_between(from: SystemTime, to: SystemTime, zone: &Zone) -> u32 {
+    let day = |at| timestamp(at).to_zoned(zone.0.clone()).date();
+    let days = day(from).duration_until(day(to)).as_hours() / 24;
+    u32::try_from(days).unwrap_or(0)
+}
+
 /// `at` on the wall clock of `zone`.
 pub fn local_time(at: SystemTime, zone: &Zone) -> LocalTime {
     let zoned = timestamp(at).to_zoned(zone.0.clone());

@@ -37,7 +37,7 @@ Com a OpenAI ou o Gemini, **Modelo principal** escolhe o modelo com que toda tar
 | OpenAI | GPT-6.2 Sol, GPT-6.3 Astra | GPT-6 Luna |
 | Gemini | Gemini 4 Neon, Gemini 4 Carbon, Gemini Helium | Gemini 3.5 Flash-Lite |
 
-O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você escolheu o rápido lá. O modelo mais forte custa mais, e o Gemini Helium custa metade do Gemini 4 Neon, para vídeos mais simples: a estimativa antes de cada job mostra o preço, e [Custos](costs.md) registra cada resposta no provedor e no modelo que a escreveu.
+O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você escolheu o rápido lá. O modelo mais forte custa mais, e o Gemini Helium custa metade do Gemini 4 Neon, para vídeos mais simples: a estimativa antes de cada tarefa mostra o preço, e [Custos](costs.md) registra cada resposta no provedor e no modelo que a escreveu.
 
 <a id="checks"></a>
 ## Revisão por IA
@@ -93,7 +93,7 @@ Escolher quem escreve nunca muda quem pesquisa, e vice-versa. Uma passada do dos
 <a id="decision-engine"></a>
 ## Motor de decisão
 
-**Motor de decisão** ([mostrar](bardo:show/settings/work#decision-engine)) escolhe o motor que ranqueia as ideias de vídeo em [Temas](themes-ranking.md), pontua as [sugestões de corte](editor.md) no editor e escolhe o [título](uploading.md#titles) de um vídeo entre três. O motor chama com a chave do provedor dele, de [Chaves e planos](api-keys.md); a estimativa conta no orçamento desse provedor, e os custos ficam registrados nele.
+**Motor de decisão** ([mostrar](bardo:show/settings/work#decision-engine)) escolhe o motor que ranqueia as ideias de vídeo em [Ideias](themes-ranking.md), pontua as [sugestões de corte](editor.md) no editor e escolhe o [título](uploading.md#titles) de um vídeo entre três. O motor chama com a chave do provedor dele, de [Chaves e planos](api-keys.md); a estimativa conta no orçamento desse provedor, e os custos ficam registrados nele.
 
 Por enquanto há um motor, o **JEV (TypeSafe)**, que usa a sua chave da TypeSafe. Uma nova escolha vale para o próximo ranqueamento, pontuação ou escolha; uma tarefa já na fila termina com o motor com que começou. A escolha vai num [arquivo de configurações](backup.md#settings-file) junto com as suas outras preferências.
 
@@ -161,7 +161,7 @@ Links do YouTube são sempre analisados pelo Google, pelo endereço: a OpenAI n�
 <a id="narration-voices"></a>
 ## Vozes de narração
 
-Não há ajuste de quem narra: a voz do narrador decide. Uma voz da sua conta na ElevenLabs é lida pela ElevenLabs, com o modelo escolhido em [Narração da ElevenLabs](#narration-model); uma das vozes prontas do Gemini, do Google, é lida pelo Gemini 3.8 Flash TTS na sua chave do Gemini, cerca de US$ 18 por milhão de tokens de saída (25 tokens por segundo de fala), e depois ouvida pelo Gemini Transcribe para dar o tempo de cada palavra às legendas. Escolha a voz em [Personas](personas.md#voice). Vozes clonadas, troca de voz, limpeza de uma gravação e o tempo de uma gravação importada ficam com a ElevenLabs.
+Não há ajuste de quem narra: a voz do narrador decide. Uma voz da sua conta na ElevenLabs é lida pela ElevenLabs, com o modelo escolhido em [Narração da ElevenLabs](#narration-model); uma das vozes prontas do Gemini, do Google, é lida pelo Gemini 3.8 Flash TTS na sua chave do Gemini, cerca de US$ 18 por milhão de tokens de saída (25 tokens por segundo de fala), e depois ouvida pelo Gemini Transcribe para dar o tempo de cada palavra às legendas. Escolha a voz em [Narradores](personas.md#voice). Vozes clonadas, troca de voz, limpeza de uma gravação e o tempo de uma gravação importada ficam com a ElevenLabs.
 
 <a id="routes"></a>
 ## Chave ou plano
@@ -171,7 +171,7 @@ Não há ajuste de quem narra: a voz do narrador decide. Uma voz da sua conta na
 <a id="failures"></a>
 ## Quando um provedor falha
 
-Um provedor que falha, fica sem crédito ou não tem chave falha o job com o motivo, que [Jobs](jobs.md) mostra começando pelo nome do provedor. O Bardo nunca manda o pedido para outro provedor por conta própria: os modelos de texto foram afinados em um modelo, e o mesmo pedido seria pago duas vezes. Resolva o que o motivo diz, ou escolha outro provedor aqui, e rode o job de novo.
+Um provedor que falha, fica sem crédito ou não tem chave para a tarefa com o motivo, que [Tarefas](jobs.md) mostra começando pelo nome do provedor. O Bardo nunca manda o pedido para outro provedor por conta própria: os modelos de texto foram afinados em um modelo, e o mesmo pedido seria pago duas vezes. Resolva o que o motivo diz, ou escolha outro provedor aqui, e rode a tarefa de novo.
 
 <a id="privacy"></a>
 ## O que é enviado

@@ -16,7 +16,7 @@ O canal é a sua marca: nome, nicho, os temas que ele cobre, o visual, o idioma 
 <a id="persona"></a>
 ## 2. Escolha um narrador
 
-Uma persona é um narrador: uma voz da sua conta na ElevenLabs, um tom, um estilo de escrita e os ajustes da voz. O Bardo já vem com quatro, duas em inglês e duas em português. Em [Narradores](bardo:go/narrators) você ouve uma voz antes de usar, ajusta, ou cria a sua com qualquer voz da sua conta na ElevenLabs, clones incluídos. As personas são suas, não de um canal, então uma pode narrar para vários canais.
+Um narrador é uma voz da sua conta na ElevenLabs, um tom, um estilo de escrita e os ajustes da voz. O Bardo já vem com quatro, dois em inglês e dois em português. Em [Narradores](bardo:go/narrators) você ouve uma voz antes de usar, ajusta, ou cria o seu com qualquer voz da sua conta na ElevenLabs, clones incluídos. Os narradores são seus, não de um canal, então um pode narrar para vários canais.
 
 <a id="research"></a>
 ## 3. Pesquise um nicho
@@ -26,15 +26,15 @@ Em [Pesquisa](bardo:go/research), escolha o canal e digite alguns nichos ou pala
 <a id="theme"></a>
 ## 4. Escolha uma ideia de vídeo
 
-Em [Temas](bardo:go/themes), peça ideias para um nicho. O Claude sugere títulos e ângulos, e o motor de decisão ranqueia as ideias pelo encaixe com o canal, pela tendência e pela concorrência, e também pelo desempenho dos seus vídeos quando já houver algum. Edite uma ideia, descarte ou aprove: **aprovar começa um projeto de vídeo**, e **Abrir vídeo** leva você até ele.
+Em [Ideias](bardo:go/themes), peça ideias para um nicho. O Claude sugere títulos e ângulos, e o motor de decisão ranqueia as ideias pelo encaixe com o canal, pela tendência e pela concorrência, e também pelo desempenho dos seus vídeos quando já houver algum. Edite uma ideia, descarte ou aprove: **aprovar começa um projeto de vídeo**, e **Abrir vídeo** leva você até ele.
 
 <a id="project"></a>
 ## 5. Produza, etapa por etapa
 
 Um [projeto](bardo:go/videos) passa por etapas, mostradas no alto. Cada uma pode ser revisada e alterada antes da próxima:
 
-- **[Roteiro](bardo:go/videos/script)**: o Claude escreve a partir da ideia, da persona e do canal, ou você [escreve o seu](script.md#own). Edite à vontade; uma versão nova espera ao lado da atual até você aceitar.
-- **[Narração](bardo:go/videos/narration)**: a persona lê o roteiro, com o tempo de cada palavra. Você também pode importar a sua própria gravação.
+- **[Roteiro](bardo:go/videos/script)**: o Claude escreve a partir da ideia, do narrador e do canal, ou você [escreve o seu](script.md#own). Edite à vontade; uma versão nova espera ao lado da atual até você aceitar.
+- **[Narração](bardo:go/videos/narration)**: o narrador lê o roteiro, com o tempo de cada palavra. Você também pode importar a sua própria gravação.
 - **[Cenas](bardo:go/videos/scenes)**: o Claude divide a narração em cenas, cada uma com um prompt de imagem que você pode editar, e cada cena ganha a sua imagem.
 - **[Clipes](bardo:go/videos/clips)**: vídeos curtos opcionais feitos a partir da imagem de uma cena, com o custo mostrado antes de gerar.
 
@@ -63,4 +63,4 @@ Na etapa [Publicação](bardo:go/videos/publish), o Claude escreve o título, a 
 <a id="after"></a>
 ## 9. Veja como foi
 
-[Desempenho](bardo:go/performance) mostra os números de cada vídeo e como a primeira semana dele se compara com o normal do canal. O ranking de temas também lê esses números, então as próximas ideias são pesadas pelo que deu certo.
+[Desempenho](bardo:go/performance) mostra os números de cada vídeo e como a primeira semana dele se compara com o normal do canal. O ranqueamento de ideias também lê esses números, então as próximas ideias são pesadas pelo que deu certo.

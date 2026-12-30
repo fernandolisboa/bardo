@@ -13,7 +13,7 @@ The guide Bardo shows on its Guide screen (F1), in two languages, also published
 | [Use your Google AI plan](en-US/google-plan.md) | [Usar o seu plano Google AI](pt-BR/google-plan.md) |
 | [Your first video](en-US/first-video.md) | [Seu primeiro vídeo](pt-BR/first-video.md) |
 | [Niche research](en-US/niche-research.md) | [Pesquisa de nichos](pt-BR/niche-research.md) |
-| [Themes and ranking](en-US/themes-ranking.md) | [Temas e ranqueamento](pt-BR/themes-ranking.md) |
+| [Ideas and ranking](en-US/themes-ranking.md) | [Ideias e ranqueamento](pt-BR/themes-ranking.md) |
 | [Products](en-US/products.md) | [Produtos](pt-BR/products.md) |
 | [Performance and metrics](en-US/performance-metrics.md) | [Desempenho e métricas](pt-BR/performance-metrics.md) |
 | [Projects and stages](en-US/projects.md) | [Projetos e etapas](pt-BR/projects.md) |
@@ -24,8 +24,8 @@ The guide Bardo shows on its Guide screen (F1), in two languages, also published
 | [Performance capture](en-US/capture.md) | [Captura de atuação](pt-BR/capture.md) |
 | [Scenes and images](en-US/scenes.md) | [Cenas e imagens](pt-BR/scenes.md) |
 | [Clips](en-US/clips.md) | [Clipes](pt-BR/clips.md) |
-| [Personas](en-US/personas.md) | [Personas](pt-BR/personas.md) |
-| [Templates](en-US/templates.md) | [Modelos](pt-BR/templates.md) |
+| [Narrators](en-US/personas.md) | [Narradores](pt-BR/personas.md) |
+| [Templates](en-US/templates.md) | [Modelos de prompt](pt-BR/templates.md) |
 | [The editor](en-US/editor.md) | [O editor](pt-BR/editor.md) |
 | [Review and render](en-US/render.md) | [Revisão e render](pt-BR/render.md) |
 | [Channels](en-US/channels.md) | [Canais](pt-BR/channels.md) |

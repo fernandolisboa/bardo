@@ -125,7 +125,7 @@ Com a conta do YouTube do canal conectada, toda sincronização de métricas tam
 - **Não monetizado.** Um canal fora do Programa de Parcerias recebe uma recusa nos relatórios de receita. O Bardo mostra **Não monetizado** no lugar deles e lê todo o resto.
 - **Dois ou três dias de atraso.** Os dados da YouTube Analytics chegam de 48 a 72 horas depois; o post avisa isso embaixo dos números de dono. Um vídeo novo mostra só os números públicos até chegarem as primeiras análises.
 - **Reconexão necessária.** Enquanto a conta precisa reconectar, as sincronizações continuam lendo os números públicos, e Estratégia › Desempenho pede que você reconecte. Um canal que nunca foi conectado mantém exatamente os números públicos que tinha.
-- O desempenho passado no ranking de temas continua lendo as visualizações públicas: os números de dono chegam dias depois e os posts mais antigos de um canal podem não ter nenhum.
+- O desempenho passado no ranqueamento de ideias continua lendo as visualizações públicas: os números de dono chegam dias depois e os posts mais antigos de um canal podem não ter nenhum.
 
 <a id="quota"></a>
 ## Cota

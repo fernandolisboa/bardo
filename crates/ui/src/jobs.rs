@@ -901,7 +901,9 @@ impl Render for JobsPanel {
                         kit::field(
                             tr(bardo, Text::FilterProjectLabel),
                             None,
-                            kit::select(&self.filter_select).into_any_element(),
+                            kit::select(&self.filter_select)
+                                .search_placeholder(tr(bardo, Text::SelectSearch))
+                                .into_any_element(),
                             None,
                         ),
                         Some(&self.scroll),

@@ -522,7 +522,7 @@ fn download_failure(bank: BankCode, error: BankError) -> JobFailure {
         BankError::Limit { .. } => JobFailureKind::LimitReached,
         BankError::Unreachable(_) => JobFailureKind::ProviderUnavailable,
         BankError::Answer(_) => JobFailureKind::UnexpectedAnswer,
-        BankError::Refused(_) | BankError::Gone => JobFailureKind::RequestFailed,
+        BankError::Refused(_) | BankError::Gone => JobFailureKind::DownloadRefused,
         BankError::Write(_) => JobFailureKind::Files,
         BankError::Stopped => JobFailureKind::CutShort,
     };
@@ -680,7 +680,7 @@ impl JobHandler for MediaDownloadHandler {
             // A custom bank removed since its candidate was found.
             .ok_or_else(|| {
                 JobFailure::new(
-                    JobFailureKind::RequestFailed,
+                    JobFailureKind::DownloadRefused,
                     format!("{}: the bank was removed", candidate.bank),
                 )
             })?;

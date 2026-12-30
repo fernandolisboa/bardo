@@ -3221,9 +3221,9 @@ impl ProjectsScreen {
         }
         header.facts.extend(facts);
         header.facts.push(Fact::new(project.niche.label()));
-        header
-            .facts
-            .push(Fact::new(bardo.time_ago(project.created_at)));
+        header.facts.push(
+            Fact::new(bardo.time_ago(project.created_at)).tip(bardo.exact_time(project.created_at)),
+        );
         if let Some(view) = self.view.as_ref().filter(|view| !view.spent.is_zero()) {
             header.facts.push(
                 Fact::new(
@@ -4205,7 +4205,7 @@ impl ProjectsScreen {
             ),
             fact(
                 Text::ProvenanceGenerated,
-                bardo.time_ago(generation.generated_at),
+                bardo.exact_time(generation.generated_at),
             ),
         ];
         let (details_id, prompt_id) = match which {
@@ -4877,7 +4877,7 @@ impl ProjectsScreen {
             NarrationSource::Captured { .. } => Text::NarrationCaptured,
         };
         facts.push(fact(Text::NarrationDuration, clock(narration.duration)));
-        facts.push(fact(made, bardo.time_ago(narration.generated_at)));
+        facts.push(fact(made, bardo.exact_time(narration.generated_at)));
         kit::details("narration-details", tr(bardo, Text::Details), facts).into_any_element()
     }
 

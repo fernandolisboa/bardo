@@ -15,7 +15,7 @@ A **Visão geral** é onde o Bardo abre: o projeto aberto num relance. Ela põe 
 
 A navegação (a barra lateral) tem duas seções:
 
-- **Projeto**: Visão geral, Ideias ([Pesquisa](niche-research.md) e [Temas](themes-ranking.md) em duas abas), [Vídeos](projects.md), [Narradores](personas.md), [Produtos](products.md), [Modelos](templates.md), Canais e contas ([Canais](channels.md) e [Contas](network-accounts.md) em duas abas) e [Desempenho](performance-metrics.md).
+- **Projeto**: Visão geral, Ideias ([Pesquisa](niche-research.md) e [Ideias](themes-ranking.md) em duas abas), [Vídeos](projects.md), [Narradores](personas.md), [Produtos](products.md), [Modelos de prompt](templates.md), Canais e contas ([Canais](channels.md) e [Contas](network-accounts.md) em duas abas) e [Desempenho](performance-metrics.md).
 - **Biblioteca global**: [os personagens, lugares, objetos, estilos, narradores, produtos e modelos que todo projeto pode usar](global-library.md).
 
 Tarefas, Custos, o Guia e as Configurações continuam fixos no pé da barra lateral.
@@ -40,14 +40,14 @@ Até o Bardo ter o primeiro vídeo, a Visão geral mostra três passos no lugar 
 
 1. **Crie o primeiro canal** abre [Canais](channels.md) no formulário de um canal novo. Sem nenhum projeto ainda, o canal também cria um. Depois de feito, o passo mostra o nome do canal.
 2. **Conecte a IA que vai trabalhar** diz o que ainda falta para o Bardo sugerir ideias: quem escreve (uma [chave](api-keys.md) do Claude, da OpenAI ou do Gemini, ou um [plano](claude-plan.md) seu já testado) e a chave da TypeSafe, que ranqueia. Se o que você conectou ainda não é quem escreve o texto, o botão abre **Quem faz o trabalho**, onde você escolhe. As chaves de voz e imagem podem esperar a vez delas.
-3. **Escolha a primeira ideia** abre [Temas](themes-ranking.md), para pedir ideias ou escrever a sua, o que não precisa de chave. Aprovar uma começa o vídeo dela, e **Abrir vídeo** leva você até ele.
+3. **Escolha a primeira ideia** abre [Ideias](themes-ranking.md), para pedir ideias ou escrever a sua, o que não precisa de chave. Aprovar uma começa o vídeo dela, e **Abrir vídeo** leva você até ele.
 
 Você pode seguir em qualquer ordem, e um passo feito em outra tela conta aqui. Embaixo ficam o tour de 2 minutos, trazer suas configurações [de outra cópia do Bardo](backup.md#settings-file) e **Pular**, que guarda os passos de vez. Eles também somem sozinhos com o primeiro vídeo, e não aparecem com **Sem projeto** aberto. Se você pulou e ainda não tem vídeo, [traga os passos de volta](bardo:show/overview#overview-first-steps).
 
 <a id="empty"></a>
 ## Lugares ainda sem nada
 
-Um lugar ainda sem nada diz o que vai ali, por que está vazio e traz, na cor de destaque, o botão que o preenche. Sem vídeo em andamento, e sem os primeiros passos, a Visão geral tem **Abrir Ideias**: um vídeo começa de uma ideia que você aprova em [Temas](themes-ranking.md). Num projeto sem canal, Visão geral, Pesquisa, Temas, Vídeos e Desempenho têm **Criar um canal**, que abre [Canais](channels.md) no formulário de um canal novo, pronto para o nome. Sem projeto aberto, eles têm **Abrir um projeto**, que abre o [seletor](your-projects.md); antes de você ter qualquer projeto, eles também têm **Criar um canal**, e o primeiro canal começa um. Uma imagem ainda não feita mostra o ícone de imagem no lugar dela.
+Um lugar ainda sem nada diz o que vai ali, por que está vazio e traz, na cor de destaque, o botão que o preenche. Sem vídeo em andamento, e sem os primeiros passos, a Visão geral tem **Abrir Ideias**: um vídeo começa de uma ideia que você aprova em [Ideias](themes-ranking.md). Num projeto sem canal, Visão geral, Pesquisa, Ideias, Vídeos e Desempenho têm **Criar um canal**, que abre [Canais](channels.md) no formulário de um canal novo, pronto para o nome. Sem projeto aberto, eles têm **Abrir um projeto**, que abre o [seletor](your-projects.md); antes de você ter qualquer projeto, eles também têm **Criar um canal**, e o primeiro canal começa um. Uma imagem ainda não feita mostra o ícone de imagem no lugar dela.
 
 <a id="miniatures"></a>
 ## Miniaturas
@@ -77,12 +77,12 @@ Enquanto o Bardo [adianta](run-ahead.md) um vídeo, o próximo passo dele diz **
 <a id="variety"></a>
 ## Parecido com os últimos vídeos
 
-Quando o vídeo em andamento mais novo de um canal repete a maior parte do que os últimos vídeos do canal fazem, um aviso abaixo do vídeo em destaque diz isso e nomeia o que se repete: o modelo do roteiro, o tamanho, o visual, as primeiras palavras do título e assim por diante. Clique num nome para ir aonde isso muda naquele vídeo. O título e a miniatura mudam na **Publicação**, então até o vídeo ser renderizado eles não têm link. O modelo do roteiro abre [Modelos](templates.md): uma mudança ali vale para os próximos roteiros, e para este só se você o escrever de novo. É o [aviso de variedade](uploading.md#variety) que as revisões mostram antes de um post, visto enquanto ainda dá tempo de mudar algo, e ele não bloqueia nada. Um canal com poucos vídeos feitos não mostra nenhum.
+Quando o vídeo em andamento mais novo de um canal repete a maior parte do que os últimos vídeos do canal fazem, um aviso abaixo do vídeo em destaque diz isso e nomeia o que se repete: o modelo do roteiro, o tamanho, o visual, as primeiras palavras do título e assim por diante. Clique num nome para ir aonde isso muda naquele vídeo. O título e a miniatura mudam na **Publicação**, então até o vídeo ser renderizado eles não têm link. O modelo do roteiro abre [Modelos de prompt](templates.md): uma mudança ali vale para os próximos roteiros, e para este só se você o escrever de novo. É o [aviso de variedade](uploading.md#variety) que as revisões mostram antes de um post, visto enquanto ainda dá tempo de mudar algo, e ele não bloqueia nada. Um canal com poucos vídeos feitos não mostra nenhum.
 
 <a id="ideas"></a>
 ## Ideias esperando você
 
-A linha **Ideias esperando você** conta os temas do projeto ainda sem ranking, os ranqueados esperando aprovação ou descarte e os temas aprovados cujo vídeo não existe mais. **Abrir Ideias** vai para [Temas](themes-ranking.md).
+A linha **Ideias esperando você** conta as ideias do projeto ainda sem ranqueamento, as ranqueadas esperando aprovação ou descarte e as aprovadas cujo vídeo não existe mais. **Abrir Ideias** vai para [Ideias](themes-ranking.md).
 
 <a id="project"></a>
 ## O projeto

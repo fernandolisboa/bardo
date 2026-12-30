@@ -10,7 +10,7 @@ use bardo_app::{
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
+use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Stateful, Window, div};
 
 use super::script_page::Checked;
 use super::{ProjectsScreen, muted};
@@ -142,11 +142,12 @@ pub(super) fn running(bardo: &Bardo, said: Text) -> Div {
 }
 
 /// Who read what a review is of, and when.
-pub(super) fn checked_at(bardo: &Bardo, review: &ReviewView, cx: &App) -> Div {
-    div()
+pub(super) fn checked_at(bardo: &Bardo, review: &ReviewView, cx: &App) -> Stateful<Div> {
+    let line = div()
         .text_caption()
         .text_color(cx.theme().muted_foreground)
-        .child(checked_said(bardo, review))
+        .child(checked_said(bardo, review));
+    kit::dated("review-checked", line, bardo, review.reviewed_at)
 }
 
 /// Why the latest review did not start by itself.

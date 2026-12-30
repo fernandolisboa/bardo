@@ -108,7 +108,8 @@ fn check_findings(
                 )
                 .children(flags)
         })
-        .child(
+        .child(kit::dated(
+            "dossier-check-checked",
             div()
                 .text_caption()
                 .text_color(theme.muted_foreground)
@@ -120,7 +121,9 @@ fn check_findings(
                     ),
                     bardo_app::model_name(&check.model)
                 ))),
-        )
+            bardo,
+            check.checked_at,
+        ))
 }
 
 impl ProjectsScreen {

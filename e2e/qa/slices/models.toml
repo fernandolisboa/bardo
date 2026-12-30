@@ -44,7 +44,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "Q729.05"
 text = "Capture run, Claude Opus 5.6: ten themes, a scene plan of a one-minute video with its cast and places, and one research. Every list comes back whole (ten themes, every scene, every person named), and no answer carries a field the app shows by mistake."
-place = "Themes, Scenes, Products"
+place = "Ideas, Scenes, Products"
 route = "capture"
 ticket = 540
 evidence = ["file", "state"]
@@ -75,7 +75,7 @@ evidence = ["file", "state"]
 
 [[capture]]
 account = "anthropic"
-what = "Themes, a one-minute scene plan and one research on Opus 5.6"
+what = "Ideas, a one-minute scene plan and one research on Opus 5.6"
 estimate_usd = [0.6, 1.2]
 
 [[capture]]

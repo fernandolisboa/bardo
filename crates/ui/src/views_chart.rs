@@ -186,6 +186,14 @@ impl RenderOnce for ViewsPlot {
                 .text_color(t.text2)
                 .child(text)
         };
+        // Two dates in a narrow card take a second line each.
+        let date = |text: SharedString| {
+            div()
+                .min_w_0()
+                .text_caption()
+                .text_color(t.text2)
+                .child(text)
+        };
         let ink = t.accent_edge;
         let dots = [highest, self.chart.points()[last], at].map(|at| dot(&at, ink, t.card));
         let drawing = div()
@@ -305,8 +313,13 @@ impl RenderOnce for ViewsPlot {
                             h_flex()
                                 .justify_between()
                                 .gap_2()
-                                .child(caption(first_date).debug_selector(|| "views-first".into()))
-                                .child(caption(last_date).debug_selector(|| "views-last".into())),
+                                .items_start()
+                                .child(date(first_date).debug_selector(|| "views-first".into()))
+                                .child(
+                                    date(last_date)
+                                        .text_right()
+                                        .debug_selector(|| "views-last".into()),
+                                ),
                         ),
                     ),
             )

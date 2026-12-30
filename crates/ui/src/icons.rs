@@ -89,6 +89,15 @@ impl AssetSource for BardoAssets {
     }
 }
 
+/// The icon of a navigation's entry, by its first place: the place named
+/// as the entry gives it, so *Ideas* has one icon everywhere (#879).
+pub fn entry(home: Destination) -> Lucide {
+    destination(match home {
+        Destination::Research => Destination::Themes,
+        home => home,
+    })
+}
+
 pub fn destination(place: Destination) -> Lucide {
     match place {
         Destination::Overview => Lucide::LayoutDashboard,

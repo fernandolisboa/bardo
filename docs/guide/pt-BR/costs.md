@@ -37,7 +37,7 @@ Uma pergunta ao [Pergunte ao Bardo](ask-bardo.md) é paga ao Claude com a chave 
 <a id="cost-line"></a>
 ## O preço em um botão pago
 
-Nas etapas de um vídeo e em Temas, Mundo, Estilos, Narradores e Produtos, um botão que paga um provedor diz quanto o passo costuma custar, depois do nome (**Gerar roteiro · cerca de US$ 0,21**). O que mais há para saber fica ao lado: o máximo que o passo pode custar quando o Bardo sabe esse máximo (*no máximo US$ 7,41*), a revisão que já está no preço, quem confere. Um passo de que o Bardo só sabe o máximo diz *até* no botão. Quando o preço não cabe no botão, ele fica logo embaixo. Em uma barra acima das cenas ou dos clipes, uma janela estreita tira o nome das ações menores antes de qualquer preço; o que ficava ao lado do botão vai para a dica dele. *Custo estimado* só aparece na revisão antes de um passo grande, como um lote ou um post, como o total do que vai acontecer. O teto do vídeo é conferido quando você clica: um vídeo acima dele avisa no cabeçalho, e um passo que passaria dele pergunta antes.
+Nas etapas de um vídeo e em Ideias, Mundo, Estilos, Narradores e Produtos, um botão que paga um provedor diz quanto o passo costuma custar, depois do nome (**Gerar roteiro · cerca de US$ 0,21**). O que mais há para saber fica ao lado: o máximo que o passo pode custar quando o Bardo sabe esse máximo (*no máximo US$ 7,41*), a revisão que já está no preço, quem confere. Um passo de que o Bardo só sabe o máximo diz *até* no botão. Quando o preço não cabe no botão, ele fica logo embaixo. Em uma barra acima das cenas ou dos clipes, uma janela estreita tira o nome das ações menores antes de qualquer preço; o que ficava ao lado do botão vai para a dica dele. *Custo estimado* só aparece na revisão antes de um passo grande, como um lote ou um post, como o total do que vai acontecer. O teto do vídeo é conferido quando você clica: um vídeo acima dele avisa no cabeçalho, e um passo que passaria dele pergunta antes.
 
 O orçamento não se repete embaixo de cada botão. Os orçamentos do mês a partir de 80% são ditos aqui, na navegação e, em um vídeo, na [linha de avisos](projects.md#attention), junto do aviso do teto; no editor, embaixo de **Sugerir cortes**. Embaixo de um botão, o orçamento só aparece quando aquele passo seria o primeiro a passar dele, e a linha diz o que acontece ao clicar: o Bardo pergunta antes. Depois que um orçamento é atingido, cada passo pago por ele diz *pergunta antes* ao lado do botão.
 
@@ -72,7 +72,7 @@ Um passo pago que chamaria um modelo sem preço pergunta antes de começar e diz
 <a id="channels"></a>
 ## Gasto por canal
 
-**Por canal** mostra quanto os vídeos de cada canal custaram no mês, com uma barra comparada ao canal que mais gastou. Chamadas feitas sem canal, como a amostra de voz ou a aparência de uma persona, contam como **Canal desconhecido**.
+**Por canal** mostra quanto os vídeos de cada canal custaram no mês, com uma barra comparada ao canal que mais gastou. Chamadas feitas sem canal, como a amostra de voz ou a aparência de um narrador, contam como **Canal desconhecido**.
 
 <a id="videos"></a>
 ## Os vídeos mais caros
@@ -82,7 +82,7 @@ Um passo pago que chamaria um modelo sem preço pergunta antes de começar e diz
 <a id="projects"></a>
 ## Gasto por projeto
 
-**Por projeto** mostra quanto cada [projeto](your-projects.md) gastou no mês, com a cor dele; chamadas feitas para nenhum projeto, como a amostra de voz de uma persona ou uma resposta do Pergunte ao Bardo (sempre paga com a chave do Claude do app, seja qual for o projeto aberto), contam como **Fora de projetos**. O filtro **Projeto** embaixo escolhe de quem são os canais e vídeos que **Por canal** e **Vídeos mais caros** mostram. Ele começa no projeto aberto; os números do topo e os orçamentos continuam sendo do perfil inteiro, porque os provedores cobram o perfil. Um custo guarda os nomes do projeto, do canal e do vídeo para que foi, como eram quando foi pago.
+**Por projeto** mostra quanto cada [projeto](your-projects.md) gastou no mês, com a cor dele; chamadas feitas para nenhum projeto, como a amostra de voz de um narrador ou uma resposta do Pergunte ao Bardo (sempre paga com a chave do Claude do app, seja qual for o projeto aberto), contam como **Fora de projetos**. O filtro **Projeto** embaixo escolhe de quem são os canais e vídeos que **Por canal** e **Vídeos mais caros** mostram. Ele começa no projeto aberto; os números do topo e os orçamentos continuam sendo do perfil inteiro, porque os provedores cobram o perfil. Um custo guarda os nomes do projeto, do canal e do vídeo para que foi, como eram quando foi pago.
 
 <a id="deleted"></a>
 ## Projetos e vídeos excluídos

@@ -89,3 +89,83 @@ fn worlds_title_is_whole_in_a_narrow_window(cx: &mut TestAppContext) {
         }
     }
 }
+
+/// A line that says how long ago something was.
+struct Aged(gpui_kit::Entity<bardo_app::Bardo>, std::time::SystemTime);
+
+impl Render for Aged {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let bardo = self.0.read(cx);
+        let line = gpui_kit::div().child(bardo.time_ago(self.1));
+        gpui_kit::div().child(kit::dated("aged", line, bardo, self.1))
+    }
+}
+
+/// An age is rounded: the pointer on it reads the exact day and time.
+#[gpui_kit::test]
+fn an_age_tells_its_exact_time(cx: &mut TestAppContext) {
+    let bardo = cx.update(|cx| {
+        let bardo = headless::bardo();
+        gpui_kit::init(cx);
+        crate::appearance::init(UiStyle::Bancada, crate::appearance::Choices::of(&bardo), cx);
+        cx.new(|_| bardo)
+    });
+    let at = std::time::SystemTime::now() - std::time::Duration::from_secs(3 * 86_400);
+    let exact = bardo.read_with(cx, |bardo, _| bardo.exact_time(at));
+    let (_, cx) = cx.add_window_view(|_, _| Aged(bardo, at));
+    kit::told();
+    for x in [4., 5.] {
+        let on = gpui_kit::point(kit::fixed(x), kit::fixed(4.));
+        cx.simulate_mouse_move(on, None, gpui_kit::Modifiers::none());
+    }
+    let long = std::time::Duration::from_secs(2);
+    cx.executor().advance_clock(long);
+    cx.run_until_parked();
+    assert_eq!(kit::told(), [exact]);
+}
+
+/// A row to pick whose title may be cut, with an age at its end.
+struct AgedPick(gpui_kit::Entity<bardo_app::Bardo>, std::time::SystemTime);
+
+const LONG: &str = "The whales that sing in the dark, and who listens";
+
+impl Render for AgedPick {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let bardo = self.0.read(cx);
+        let line = gpui_kit::div()
+            .debug_selector(|| "age".into())
+            .child(bardo.time_ago(self.1));
+        let end = kit::dated("aged", line, bardo, self.1).into_any_element();
+        let row = kit::choice_row("pick", LONG, None, Some(end), |_, _| (), window, cx);
+        gpui_kit::div().child(gpui_kit::div().w(kit::fixed(260.)).child(row))
+    }
+}
+
+/// The title's tooltip lay over the whole row, and the age under it said
+/// nothing.
+#[gpui_kit::test]
+fn a_cut_title_leaves_the_age_beside_it_its_own_tooltip(cx: &mut TestAppContext) {
+    let bardo = cx.update(|cx| {
+        let bardo = headless::bardo();
+        gpui_kit::init(cx);
+        crate::appearance::init(UiStyle::Bancada, crate::appearance::Choices::of(&bardo), cx);
+        kit::init_stops(cx);
+        cx.new(|_| bardo)
+    });
+    let at = std::time::SystemTime::now() - std::time::Duration::from_secs(3 * 86_400);
+    let exact = bardo.read_with(cx, |bardo, _| bardo.exact_time(at));
+    let (_, cx) = cx.add_window_view(|_, _| AgedPick(bardo, at));
+    let title = cx.debug_bounds("whole-when-cut").expect("the title is cut");
+    let age = cx.debug_bounds("age").unwrap();
+    for (place, says) in [(age.center(), exact.as_str()), (title.center(), LONG)] {
+        kit::told();
+        for by in [0., 1.] {
+            let on = place + gpui_kit::point(kit::fixed(by), kit::fixed(0.));
+            cx.simulate_mouse_move(on, None, gpui_kit::Modifiers::none());
+        }
+        let long = std::time::Duration::from_secs(2);
+        cx.executor().advance_clock(long);
+        cx.run_until_parked();
+        assert_eq!(kit::told().last().map(String::as_str), Some(says));
+    }
+}

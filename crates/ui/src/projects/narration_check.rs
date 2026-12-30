@@ -440,7 +440,12 @@ impl ProjectsScreen {
             .when(!review.outdated && !review.open.is_empty(), |findings| {
                 findings.child(faint(cx, tr(bardo, Text::NarrationCheckMend)))
             })
-            .child(faint(cx, checked))
+            .child(kit::dated(
+                "narration-checked",
+                faint(cx, checked),
+                bardo,
+                review.reviewed_at,
+            ))
             .into_any_element()
     }
 

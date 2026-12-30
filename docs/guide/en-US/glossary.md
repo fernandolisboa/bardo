@@ -25,9 +25,9 @@ The words Bardo uses, in plain terms.
 
 **Opportunity**: the average of trend and the room competition leaves. Research ranks by it.
 
-**Theme**: a video idea inside a niche: a title, an angle and the first line of its video, for a Short or a long video. Not to be confused with the interface theme, which is how Bardo looks.
+**Idea**: a proposed video inside a niche: a title, an angle and the first line of its video, for a Short or a long video. A channel's **themes** are something else: the subjects it always comes back to.
 
-**Theme ranking**: why the decision engine ranks an idea where it does: fit with the channel, trend and competition, each with a score and a confidence, plus past performance once the channel has published videos.
+**Idea ranking**: why the decision engine ranks an idea where it does: fit with the channel, trend and competition, each with a score, plus past performance once the channel has published videos.
 
 **Product**: something you advertise: a digital or physical product, a service or an idea, described once in a brief with the facts you stand behind, up to three images and a logo ([Products](products.md)).
 
@@ -38,13 +38,13 @@ The words Bardo uses, in plain terms.
 <a id="production"></a>
 ## Production
 
-**Persona**: a narrator you own: a voice, a tone, a writing style and voice settings. A channel has a default one, and each video can use another.
+**Narrator**: who reads your videos, and yours to keep: a voice, a tone, a writing style and voice settings. A channel has a default one, and each video can use another.
 
-**Persona look**: the character a persona appears as in performed clips: an original character drawn from your description, or a photo of you. A realistic look needs the networks' synthetic-content label.
+**Narrator look**: the character a narrator appears as in performed clips: an original character drawn from your description, or a photo of you. A realistic look needs the networks' synthetic-content label.
 
-**Voice sample**: a short clip to hear a voice before narrating with it. The provider's stock preview is free; a reading of your own sentence with the persona's settings is a paid call.
+**Voice sample**: a short clip to hear a voice before narrating with it. The provider's stock preview is free; a reading of your own sentence with the narrator's settings is a paid call.
 
-**Persona package**: a persona saved to a `.bardo-persona` file to move to another computer, with its look when it is a drawing. It never holds audio, keys or a photo of you.
+**Narrator package**: a narrator saved to a `.bardo-persona` file to move to another computer, with its look when it is a drawing. It never holds audio, keys or a photo of you.
 
 **Video project**: one video in production, from the script to its posts. It starts when you approve an idea.
 
@@ -56,11 +56,11 @@ The words Bardo uses, in plain terms.
 
 **Version**: the same video made again for a channel in another language or country: its script adapted by Claude, its scenes and cut carried over from the original, its own narration, captions and metadata.
 
-**Narration**: the script read aloud by the project's persona, with the timing of every word. A changed script makes it out of date.
+**Narration**: the script read aloud by the project's narrator, with the timing of every word. A changed script makes it out of date.
 
 **Word timings**: when each word of the narration is spoken. They drive the captions, the highlighted word and where cuts snap.
 
-**Capture**: a recording of you reading the script on camera. Its speech becomes the narration, in the persona's voice or yours, and it is split into takes.
+**Capture**: a recording of you reading the script on camera. Its speech becomes the narration, in the narrator's voice or yours, and it is split into takes.
 
 **Take**: a stretch of a capture, 4 to 30 seconds from sentence end to sentence end, that becomes one performed clip.
 
@@ -72,7 +72,7 @@ The words Bardo uses, in plain terms.
 
 **Set**: where you appear in a Depth take: your room as recorded, a scene image of the project, or a picture of yours.
 
-**Take model**: the model that makes the persona perform a take from its control video and the persona's look, such as Kling 3.0 Motion Control through Higgsfield or Seedance 2.5 Video Edit through Higgsfield or straight from BytePlus ModelArk. Set per channel, changeable per take; it decides which modes a take can be in.
+**Take model**: the model that makes the narrator perform a take from its control video and the narrator's look, such as Kling 3.0 Motion Control through Higgsfield or Seedance 2.5 Video Edit through Higgsfield or straight from BytePlus ModelArk. Set per channel, changeable per take; it decides which modes a take can be in.
 
 **Take prompt**: what a take model is told about a take: the look, the set and the delivery. Claude writes it from a template, and you edit it.
 
@@ -202,7 +202,7 @@ alone, filmed by a browser on your computer and checked on its frames
 
 **Publication**: a video sent or scheduled to one network account, uploaded by Bardo or posted by you and linked by its address.
 
-**Synthetic-content disclosure**: the label networks ask for on videos with a realistic AI voice or person. Bardo turns it on when the narration used a persona marked as a realistic voice, or the cut uses a performed clip of a realistic look.
+**Synthetic-content disclosure**: the label networks ask for on videos with a realistic AI voice or person. Bardo turns it on when the narration used a narrator marked as a realistic voice, or the cut uses a performed clip of a realistic look.
 
 **Due time**: when Bardo itself publishes a scheduled Instagram post. Bardo has to be open then, or the background agent running.
 

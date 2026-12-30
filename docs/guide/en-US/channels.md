@@ -22,7 +22,7 @@ A new channel asks first for its name, then for its niche, language, country and
 <a id="niche"></a>
 ## Niche and themes
 
-- **Niche**: what the channel is about, in a few words (for example *space history*), up to 100 characters. [Research](niche-research.md) scores it, and [theme ideas](themes-ranking.md) are written for it.
+- **Niche**: what the channel is about, in a few words (for example *space history*), up to 100 characters. [Research](niche-research.md) scores it, and [video ideas](themes-ranking.md) are written for it.
 - **Themes**: the subjects the channel keeps coming back to, one per line. Ideas and scripts lean on them, so a channel about space history can stay with missions, astronauts and discoveries.
 
 <a id="look"></a>
@@ -50,9 +50,9 @@ Each project follows its channel's style unless it picks its own ([Projects](pro
 Each network account of the channel can still post in another language; see [metadata defaults](network-accounts.md#metadata).
 
 <a id="persona"></a>
-## Default persona
+## Default narrator
 
-The [persona](personas.md) that narrates the channel's videos: its voice, tone and script style. A new project starts with it, and a project can pick another narrator. One persona can narrate several channels; **No default persona** leaves the choice to each project.
+The [narrator](personas.md) of the channel's videos: its voice, tone and script style. A new project starts with it, and a project can pick another narrator. The same one can narrate several channels; **No default narrator** leaves the choice to each project.
 
 <a id="format"></a>
 ## Video format
@@ -70,7 +70,7 @@ How the channel's videos are made: which scenes become AI clips and with which m
 <a id="defaults"></a>
 ## Video model, captions, transitions and motion
 
-- **Text model**: the model that writes the channel's videos: scripts, scene plans, prompts, titles and descriptions. Keeping the default follows [who writes in Settings](ai-providers.md#text); only a model whose key is saved, or whose plan is signed in, can be picked, and the menu shows what a script costs with each. Themes, research and ad angles stay with the one in Settings.
+- **Text model**: the model that writes the channel's videos: scripts, scene plans, prompts, titles and descriptions. Keeping the default follows [who writes in Settings](ai-providers.md#text); only a model whose key is saved, or whose plan is signed in, can be picked, and the menu shows what a script costs with each. Ideas, research and ad angles stay with the one in Settings.
 - **AI checks**: the model that checks the channel's scripts, ads and found media ([AI checks](ai-providers.md#checks)). Keeping the default follows Settings; **Same as the writer** has the text model above check its own work, whatever Settings says. The menu shows what checking a script costs with each.
 - **Checks that run by themselves**: which [AI checks of your work](ai-reviews.md#by-itself) start when the work they read ends, on every video of the channel. All off until you tick them.
 - **Video model**: the model that animates the channel's scene images into short clips, through Higgsfield, Kling or Google, in the [production mode](#production) **All animated, channel's model**; the other modes pick their own model. Keeping the default follows the first provider, in the order Higgsfield, Kling, Google, whose key is saved, and that provider's default model when it changes: with only a Kling or a Gemini key, clips go to Kling or to Gemini Omni Flash, never to a provider you have no key for. A channel saved with a model its provider has since retired shows the model that took its place. Any scene can pick another model at the [Clips](clips.md#model) stage.
@@ -79,7 +79,7 @@ How the channel's videos are made: which scenes become AI clips and with which m
 - **Scene clips**: **Final clips straight away** (the default) makes each scene's clip at its model's resolution; **A 480p draft first** makes a cheap draft you approve before paying for its final ([Drafts first](#clip-drafts)).
 - **Clip length** and **Stretch a clip by up to**: whether a clip a little shorter than its scene is bought and played slowed, and how far ([Clip length](#clip-length)).
 - **Dossier research depth**: how far the [dossiers](dossier.md#research) of the channel's videos are researched: **As in Settings** follows [Settings › Dossier](dossier-settings.md#research-depth); **Quick**, **Full** or **Exhaustive** override it. A run can still pick another depth.
-- **Take model**: the model that makes the persona perform each take of a capture, through Higgsfield, BytePlus ModelArk or Kling: Kling 3.0 Motion Control on Higgsfield unless you pick another. Any take can pick another ([Performed clip](capture.md#performed)).
+- **Take model**: the model that makes the narrator perform each take of a capture, through Higgsfield, BytePlus ModelArk or Kling: Kling 3.0 Motion Control on Higgsfield unless you pick another. Any take can pick another ([Performed clip](capture.md#performed)).
 - **Caption style**: how captions look in the channel's new projects. Each project can pick another style in the [editor](editor.md#captions).
 - **Spoken word**: the color the word being said lights up in, in the channel's new projects. **Yellow** is the default for a new channel; **Off** is where channels made before this existed start, so their cuts and renders stay as they were. Each project can pick another color in the [editor](editor.md#captions).
 - **Default transition** and its **Length**: what the editor puts on a cut when you press **T** or pick a transition for a clip, a crossfade of 0.5 s unless you change it. Every cut can use another one ([Transitions](editor.md#transitions)).
