@@ -1,0 +1,585 @@
+//! Publish starts with publishing (issue #984): what leads the post of the
+//! picked network, for each thing that can be next, and that it is in view
+//! in the window Bardo opens in.
+
+use std::time::{Duration, SystemTime};
+
+use bardo_app::bardo_domain::{
+    AdReviewItem, Export, Job, JobId, JobKind, Network, PostLink, Publication, PublicationId,
+    PublicationKind, Render, RenderId, RenderRepository as _, Upload, UploadFailure, UploadStatus,
+    VideoFormat, VideoProject, Visibility,
+};
+use bardo_app::{
+    Bardo, ConnectionState, ExportTarget, GuidePlace, PublishedPost, Stage, Text, UploadReview,
+};
+use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext};
+
+use super::ProjectsScreen;
+use super::publish_tests::STYLES;
+use crate::attention_tests::shell_on;
+use crate::leading_tests::{in_view, leads, open};
+use crate::{kit, layout};
+
+type Videos = Entity<ProjectsScreen>;
+
+/// The post of the picked network, ready to go: a file of the video as it
+/// is, texts that fit and nothing exported or posted.
+struct Ready {
+    target: ExportTarget,
+    review: UploadReview,
+}
+
+fn ready(folder: &std::path::Path, videos: &Videos, cx: &mut VisualTestContext) -> Ready {
+    videos.update_in(cx, |screen, window, cx| {
+        let review = screen.render_review.as_ref().unwrap();
+        let target = (review.targets.iter())
+            .find(|target| target.network == Network::YouTube)
+            .unwrap();
+        let bardo = screen.bardo.read(cx);
+        let render = Render {
+            id: RenderId::new(),
+            owner: bardo.profile().id,
+            project: screen.project.unwrap(),
+            account: target.account,
+            network: target.network,
+            preset: target.preset,
+            file: "rendered.mkv".into(),
+            encoder: "libopenh264".into(),
+            duration: Duration::from_secs(1),
+            size_bytes: 1,
+            loudness: None,
+            cut: "an earlier one".into(),
+            timing: None,
+            credits: Default::default(),
+            excerpts: None,
+            graphics: None,
+            job: None,
+            warnings: Vec::new(),
+            shows: Vec::new(),
+            rendered_at: SystemTime::now(),
+        };
+        std::fs::write(bardo.render_path(&render), "a video").unwrap();
+        let database = bardo_storage::Database::open(&folder.join("bardo.db")).unwrap();
+        database.save_render(&render).unwrap();
+        screen.pick_network(Network::YouTube, window, cx);
+        screen.load(window, cx);
+        let view = screen.export_view.as_ref().unwrap();
+        let mut target = screen.shown_network(view).unwrap().clone();
+        target.render_current = true;
+        let mut review = screen.upload_now.clone().unwrap();
+        review.render_current = true;
+        review.connection = ConnectionState::Connected {
+            channel: "Space Archives".into(),
+        };
+        assert!(review.can_upload(), "{:?}", review.block());
+        assert_eq!(target.block(), None);
+        Ready { target, review }
+    })
+}
+
+/// Shows `target` as the picked network's, with its upload's review where
+/// Bardo uploads to it.
+fn show(
+    videos: &Videos,
+    target: &ExportTarget,
+    review: Option<&UploadReview>,
+    cx: &mut VisualTestContext,
+) {
+    videos.update(cx, |screen, cx| {
+        screen.export_summary.as_mut().unwrap().rendered = 1;
+        let view = screen.export_view.as_mut().unwrap();
+        view.targets = vec![target.clone()];
+        view.export_job = None;
+        screen.selected_network = Some(target.network);
+        screen.upload_now = review.cloned();
+        screen.upload_draft = None;
+        // An ad's items, read and acknowledged.
+        let items = view.ad.as_ref().map(|ad| ad.keys()).unwrap_or_default();
+        screen.ad_acknowledged = items.iter().map(|key| key.to_string()).collect();
+        cx.notify();
+    });
+}
+
+fn exported(target: &ExportTarget) -> ExportTarget {
+    let render = target.render.as_ref().unwrap();
+    ExportTarget {
+        last: Some(Export {
+            project: render.project,
+            owner: render.owner,
+            network: target.network,
+            account: target.account,
+            package: "a package".into(),
+            video_file: "video.mp4".into(),
+            render: render.id,
+            post: String::new(),
+            exported_at: SystemTime::now(),
+        }),
+        last_current: true,
+        ..target.clone()
+    }
+}
+
+fn posted(target: &ExportTarget) -> ExportTarget {
+    let render = target.render.as_ref().unwrap();
+    let now = SystemTime::now();
+    ExportTarget {
+        posted: Some(PublishedPost {
+            publication: Publication {
+                id: PublicationId::new(),
+                owner: render.owner,
+                project: render.project,
+                account: target.account,
+                network: target.network,
+                render: render.id,
+                link: Some(
+                    PostLink::parse(Network::YouTube, "https://youtu.be/dQw4w9WgXcQ").unwrap(),
+                ),
+                kind: PublicationKind::Manual,
+                posted_at: now,
+                linked_at: now,
+                checked_at: None,
+                missing_since: None,
+                insights_id: None,
+            },
+            history: Vec::new(),
+            retention: None,
+            access: None,
+        }),
+        ..exported(target)
+    }
+}
+
+/// What an upload that is not over offers leads: its time, another go, or
+/// now.
+fn each_state_leads(videos: &Videos, ready: &Ready, what: &str, cx: &mut VisualTestContext) {
+    let failed = videos.read_with(cx, |screen, cx| {
+        let jobs = screen.bardo.read(cx).jobs();
+        let job = jobs.iter().find(|job| job.can_retry());
+        job.expect("a job that failed, in the showcase").id()
+    });
+    let tomorrow = SystemTime::now() + Duration::from_secs(24 * 60 * 60);
+    let upload = |status, publish_at| Upload {
+        status,
+        publish_at,
+        ..Upload::queued(Visibility::Public, failed)
+    };
+    let refused = UploadStatus::Failed(UploadFailure::UploadLimit);
+    let rows = [
+        (
+            Network::YouTube,
+            upload(UploadStatus::Scheduled, Some(tomorrow)),
+            "schedule-change",
+        ),
+        (Network::YouTube, upload(refused, None), "upload-retry"),
+        (
+            Network::X,
+            upload(
+                UploadStatus::Failed(UploadFailure::ScheduleMissed),
+                Some(SystemTime::now()),
+            ),
+            "missed-send",
+        ),
+    ];
+    for (network, upload, lead) in rows {
+        let mut target = posted(&ready.target);
+        target.network = network;
+        let post = target.posted.as_mut().unwrap();
+        post.publication.network = network;
+        post.publication.kind = PublicationKind::Uploaded(upload);
+        post.publication.link = None;
+        let mut review = ready.review.clone();
+        review.network = network;
+        review.replaces = Some(post.publication.clone());
+        show(videos, &target, Some(&review), cx);
+        for style in STYLES {
+            cx.update(|_, cx| layout::show(style, style.scenes(), cx));
+            let said = format!("{what}, {style:?}");
+            assert_eq!(leads(cx), lead, "{said}");
+            in_view(lead, &said, cx);
+            assert!(cx.debug_bounds("post-line").is_none(), "{said}");
+            // What is rarely needed comes after it.
+            let at = cx.debug_bounds(lead).unwrap();
+            let change = cx.debug_bounds("post-change").unwrap();
+            assert!(at.bottom() <= change.top(), "{said}");
+        }
+        // Without its account it says so, and connecting it comes first.
+        assert!(cx.debug_bounds("post-connect").is_none(), "{what}");
+        review.connection = ConnectionState::NotConnected;
+        show(videos, &target, Some(&review), cx);
+        assert_eq!(leads(cx), "post-connect", "{what}");
+        in_view(lead, what, cx);
+        assert!(cx.debug_bounds("way-out-accounts").is_none(), "{what}");
+    }
+    // One whose account was refused says so with its own state, once.
+    let mut target = posted(&ready.target);
+    let post = target.posted.as_mut().unwrap();
+    let signed_out = UploadStatus::Failed(UploadFailure::ReconnectNeeded);
+    post.publication.kind = PublicationKind::Uploaded(upload(signed_out, None));
+    post.publication.link = None;
+    let mut review = ready.review.clone();
+    review.replaces = Some(post.publication.clone());
+    review.connection = ConnectionState::ReconnectNeeded {
+        channel: String::new(),
+    };
+    show(videos, &target, Some(&review), cx);
+    assert_eq!(leads(cx), "post-connect", "{what}");
+    assert!(cx.debug_bounds("way-out-accounts").is_none(), "{what}");
+    // One the network rejected starts over, and is not called ready.
+    let rejected = UploadStatus::Failed(UploadFailure::Rejected("copyright".into()));
+    let post = target.posted.as_mut().unwrap();
+    post.publication.kind = PublicationKind::Uploaded(Upload {
+        // Of a job that cannot run again.
+        job: JobId::new(),
+        ..upload(rejected, None)
+    });
+    let mut review = ready.review.clone();
+    review.replaces = Some(post.publication.clone());
+    show(videos, &target, Some(&review), cx);
+    assert_eq!(leads(cx), "upload-review", "{what}");
+    assert!(cx.debug_bounds("post-line").is_none(), "{what}");
+}
+
+/// Every row of the issue's table that a post made by hand goes through,
+/// on the video now open.
+fn each_step_leads(videos: &Videos, ready: &Ready, what: &str, cx: &mut VisualTestContext) {
+    let Ready { target, review } = ready;
+    let mut unconnected = review.clone();
+    unconnected.connection = ConnectionState::NotConnected;
+    let mut fileless = review.clone();
+    fileless.render = None;
+    let mut old = review.clone();
+    old.render_current = false;
+    let never = ExportTarget {
+        render: None,
+        ..target.clone()
+    };
+    let gone = ExportTarget {
+        file_gone: true,
+        ..target.clone()
+    };
+    let outdated = ExportTarget {
+        render_current: false,
+        ..target.clone()
+    };
+    let kick = ExportTarget {
+        network: Network::Kick,
+        ..target.clone()
+    };
+    type Row<'a> = (
+        &'a str,
+        &'a ExportTarget,
+        Option<&'a UploadReview>,
+        &'static str,
+        &'a [&'static str],
+        &'a [&'static str],
+    );
+    let alone = ExportTarget {
+        file_only: true,
+        ..target.clone()
+    };
+    let kick_alone = ExportTarget {
+        file_only: true,
+        ..kick.clone()
+    };
+    let (exported, posted) = (exported(target), posted(target));
+    let rows: [Row; 10] = [
+        (
+            "never rendered",
+            &never,
+            Some(&fileless),
+            "export-render-again",
+            &[],
+            &["post-export", "upload-review"],
+        ),
+        (
+            "gone",
+            &gone,
+            Some(review),
+            "export-render-again",
+            &[],
+            &["post-export"],
+        ),
+        (
+            "out of date",
+            &outdated,
+            Some(&old),
+            "export-render-again",
+            &[],
+            &["post-export"],
+        ),
+        (
+            "connected",
+            target,
+            Some(review),
+            "upload-review",
+            &["post-export"],
+            &["post-connect"],
+        ),
+        (
+            "not connected",
+            target,
+            Some(&unconnected),
+            "post-export",
+            &["post-connect"],
+            &["upload-review"],
+        ),
+        (
+            "only exports",
+            &kick,
+            None,
+            "post-export",
+            &[],
+            &["post-connect", "upload-review"],
+        ),
+        (
+            "no account",
+            &alone,
+            None,
+            "post-export",
+            &["post-accounts"],
+            &["post-connect", "upload-review"],
+        ),
+        (
+            "only exports, no account",
+            &kick_alone,
+            None,
+            "post-export",
+            &[],
+            &["post-accounts", "post-connect", "upload-review"],
+        ),
+        (
+            "exported",
+            &exported,
+            Some(&unconnected),
+            "post-mark",
+            &[],
+            &["post-export"],
+        ),
+        (
+            "posted",
+            &posted,
+            Some(&unconnected),
+            "post-open",
+            &[],
+            &["post-export", "post-mark"],
+        ),
+    ];
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, style.scenes(), cx));
+        for (row, target, review, lead, beside, absent) in &rows {
+            show(videos, target, *review, cx);
+            let said = format!("{what}, {row}, {style:?}");
+            assert_eq!(leads(cx), *lead, "{said}");
+            in_view(lead, &said, cx);
+            for id in *beside {
+                in_view(id, &said, cx);
+            }
+            for id in *absent {
+                assert!(cx.debug_bounds(id).is_none(), "{id}: {said}");
+            }
+        }
+    }
+}
+
+#[gpui_kit::test]
+fn a_long_videos_post_leads_with_its_next_step(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Stage(Stage::Publish), cx);
+    let videos = shell.read_with(cx, |shell, _| shell.videos().clone());
+    videos.update_in(cx, |screen, window, cx| {
+        let id = screen.project.unwrap();
+        screen.bardo.update(cx, |bardo, _| {
+            (bardo.set_project_format(id, Some(VideoFormat::Long))).unwrap();
+        });
+        screen.load(window, cx);
+    });
+    let ready = ready(folder.path(), &videos, cx);
+    show(&videos, &ready.target, Some(&ready.review), cx);
+    cx.run_until_parked();
+    each_step_leads(&videos, &ready, "a long video", cx);
+    each_state_leads(&videos, &ready, "a long video", cx);
+}
+
+#[gpui_kit::test]
+fn a_highlights_and_an_ads_post_lead_with_their_next_step(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Stage(Stage::Publish), cx);
+    let videos = shell.read_with(cx, |shell, _| shell.videos().clone());
+    let ready = ready(folder.path(), &videos, cx);
+    type Kind = fn(&VideoProject) -> bool;
+    let kinds: [(&str, Kind); 2] = [
+        ("a highlight", VideoProject::is_highlight),
+        ("an ad", VideoProject::is_ad),
+    ];
+    for (what, kind) in kinds {
+        videos.update_in(cx, |screen, window, cx| {
+            screen.show_newest(kind, window, cx);
+            assert!(screen.open_project_is(kind), "{what} is open");
+            screen.export_summary.as_mut().unwrap().rendered = 1;
+            screen.show_stage(Stage::Publish, window, cx);
+        });
+        each_step_leads(&videos, &ready, what, cx);
+        each_state_leads(&videos, &ready, what, cx);
+    }
+    // An ad's items hold its export: the way to them leads.
+    let mut unconnected = ready.review.clone();
+    unconnected.connection = ConnectionState::NotConnected;
+    show(&videos, &ready.target, Some(&unconnected), cx);
+    videos.update(cx, |screen, cx| {
+        let view = screen.export_view.as_mut().unwrap();
+        let claim = AdReviewItem::Unconfirmed("Two years of battery".into());
+        view.ad.as_mut().unwrap().items = vec![claim];
+        screen.ad_acknowledged.clear();
+        cx.notify();
+    });
+    assert_eq!(leads(cx), "post-ad-items");
+    held_says_why_on_its_own_line(cx);
+    let at = cx.debug_bounds("post-ad-items").unwrap();
+    cx.simulate_click(at.center(), Modifiers::none());
+    cx.run_until_parked();
+    // Drawn twice: the page scrolls to it on the first.
+    leads(cx);
+    in_view("ad-review", "after the button", cx);
+    videos.update_in(cx, |screen, window, _| {
+        assert!(screen.ad_focus.is_focused(window), "Tab goes on from there");
+    });
+}
+
+/// Under the buttons, as wide as the block, not as the button it is about.
+fn held_says_why_on_its_own_line(cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    let why = cx.debug_bounds("post-export-held").unwrap();
+    let export = cx.debug_bounds("post-export").unwrap();
+    let block = cx.debug_bounds("post-now").unwrap();
+    assert!(why.top() >= export.bottom(), "{why:?} {export:?}");
+    assert!(why.size.width > block.size.width * 0.9, "{why:?} {block:?}");
+}
+
+/// What the network must be told and what the post lacks stand with the
+/// decision, and the texts come under them.
+#[gpui_kit::test]
+fn the_texts_come_after_the_next_step_and_the_file_after_them(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Stage(Stage::Publish), cx);
+    let videos = shell.read_with(cx, |shell, _| shell.videos().clone());
+    videos.update_in(cx, |screen, window, cx| {
+        let id = screen.project.unwrap();
+        screen.bardo.update(cx, |bardo, _| {
+            (bardo.set_project_format(id, Some(VideoFormat::Long))).unwrap();
+        });
+        screen.load(window, cx);
+    });
+    let ready = ready(folder.path(), &videos, cx);
+    show(&videos, &ready.target, Some(&ready.review), cx);
+    for style in STYLES {
+        cx.update(|_, cx| {
+            layout::show(style, style.scenes(), cx);
+            layout::set_inspector_over("Close".into(), "Open".into(), Some(true), cx);
+        });
+        for width in [640., 1260.] {
+            cx.simulate_resize(gpui_kit::size(kit::fixed(width), kit::fixed(5000.)));
+            cx.run_until_parked();
+            let said = format!("{style:?} at {width}");
+            let mut last = gpui_kit::px(0.);
+            for part in [
+                "upload-review",
+                "post-head-title",
+                "chapters-card",
+                "thumbnail-card",
+                "stage-video",
+            ] {
+                let at = cx.debug_bounds(part);
+                let at = at.unwrap_or_else(|| panic!("no {part}: {said}"));
+                assert!(at.top() > last, "{part} at {at:?}: {said}");
+                assert!(at.right() <= kit::fixed(width), "{part} at {at:?}: {said}");
+                last = at.top();
+            }
+            let block = cx.debug_bounds("post-now").unwrap();
+            let head = cx.debug_bounds("post-head-title").unwrap();
+            assert!(block.bottom() <= head.top(), "{said}");
+        }
+    }
+}
+
+/// Nothing goes with texts that are typed and not saved, nor while another
+/// export runs; and one network's export leaves the ticks of the others.
+#[gpui_kit::test]
+fn one_networks_export_waits_for_what_is_typed(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Stage(Stage::Publish), cx);
+    let videos = shell.read_with(cx, |shell, _| shell.videos().clone());
+    let ready = ready(folder.path(), &videos, cx);
+    let other = Network::TikTok;
+    let click = |id: &'static str, cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        let at = cx.debug_bounds(id).unwrap_or_else(|| panic!("no {id}"));
+        cx.simulate_click(at.center(), Modifiers::none());
+        cx.run_until_parked();
+    };
+    let queued = |cx: &mut VisualTestContext| {
+        videos.read_with(cx, |screen, cx| {
+            let bardo: &Bardo = screen.bardo.read(cx);
+            bardo.export_job(screen.project.unwrap()).is_some()
+        })
+    };
+    videos.update_in(cx, |screen, window, cx| {
+        screen.toggle_network(other, false, cx);
+        screen.use_title("Typed and not saved".to_owned(), window, cx);
+    });
+    show(&videos, &ready.target, Some(&ready.review), cx);
+    assert_eq!(leads(cx), "save-metadata");
+    held_says_why_on_its_own_line(cx);
+    click("post-export", cx);
+    assert!(!queued(cx), "it would send the texts as they were");
+
+    videos.update_in(cx, |screen, window, cx| {
+        let saved = ready.target.metadata.as_ref().unwrap().draft().title;
+        screen.use_title(saved, window, cx);
+        // The file of a render that is running or an export on its way.
+        let owner = screen.bardo.read(cx).profile().id;
+        let view = screen.export_view.as_mut().unwrap();
+        view.export_job = Some(Job::new(owner, JobKind::Export, "{}"));
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("post-export").is_none());
+    show(&videos, &ready.target, Some(&ready.review), cx);
+    click("post-export", cx);
+    assert!(queued(cx));
+    videos.read_with(cx, |screen, _| {
+        assert!(screen.post_error.is_none());
+        assert_eq!(screen.export_choices, [(other, false)]);
+    });
+}
+
+/// The review opens where it was asked for, and nothing is sent before it
+/// is confirmed.
+#[gpui_kit::test]
+fn the_review_opens_under_the_networks_name(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Stage(Stage::Publish), cx);
+    let videos = shell.read_with(cx, |shell, _| shell.videos().clone());
+    let ready = ready(folder.path(), &videos, cx);
+    show(&videos, &ready.target, Some(&ready.review), cx);
+    cx.run_until_parked();
+    let at = cx.debug_bounds("upload-review").unwrap();
+    cx.simulate_click(at.center(), Modifiers::none());
+    assert_eq!(leads(cx), "upload-confirm");
+    videos.update_in(cx, |screen, window, _| {
+        assert!(screen.post_focus.is_focused(window), "Tab goes on in it");
+    });
+    let block = cx.debug_bounds("post-now").unwrap();
+    assert!(block.top() < kit::fixed(780.));
+    assert!(cx.debug_bounds("upload-review").is_none());
+    videos.read_with(cx, |screen, cx| {
+        assert!(screen.upload_draft.is_some());
+        let bardo = screen.bardo.read(cx);
+        assert!(!bardo.jobs().iter().any(|job| job.kind() == JobKind::Upload));
+        assert_eq!(bardo.text(Text::UploadOpenReview), "Review upload");
+    });
+}

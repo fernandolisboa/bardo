@@ -271,6 +271,24 @@ pub fn standing(notice: Notice, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
+/// [`standing`], with what it offers beside its sentence where both fit on
+/// a line: for one that stands with others over what matters more (#984).
+pub fn standing_in_line(notice: Notice, cx: &App) -> AnyElement {
+    h_flex()
+        .w_full()
+        .min_w_0()
+        .flex_wrap()
+        .items_center()
+        .gap_x_3()
+        .child(
+            super::notice(notice.tone, notice.text, cx)
+                .max_w_full()
+                .text_caption(),
+        )
+        .children(offers(&notice.actions, cx))
+        .into_any_element()
+}
+
 /// What a notice offers, under its text: a quiet first button starts at
 /// the text's edge.
 fn offers(actions: &[Action], cx: &App) -> Vec<gpui_kit::Div> {

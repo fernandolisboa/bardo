@@ -90,6 +90,7 @@ mod music;
 mod narration_ask;
 mod narration_check;
 mod placements;
+mod post_now;
 mod post_review;
 mod render;
 mod scene_chat;
@@ -114,6 +115,8 @@ mod lacks_tests;
 mod narration_tests;
 #[cfg(test)]
 mod narrator_tests;
+#[cfg(test)]
+mod post_now_tests;
 #[cfg(test)]
 pub(crate) mod publish_tests;
 #[cfg(test)]
@@ -300,6 +303,8 @@ struct LedTo {
     music: Rc<Cell<bool>>,
     thumbnail: Rc<Cell<bool>>,
     chapters: Rc<Cell<bool>>,
+    /// The items of an ad, from beside its held export (#984).
+    ad: Rc<Cell<bool>>,
     /// Why a button did nothing, said away from it (#965).
     refusal: Rc<Cell<bool>>,
 }
@@ -318,6 +323,7 @@ impl LedTo {
         self.music.set(false);
         self.thumbnail.set(false);
         self.chapters.set(false);
+        self.ad.set(false);
         self.refusal.set(false);
     }
 }
@@ -362,6 +368,10 @@ pub struct ProjectsScreen {
     models: Option<bardo_app::VideoModelsView>,
     /// Given the keyboard as the settings popup opens, so Esc closes it.
     settings_focus: FocusHandle,
+    /// The block *Post* and an ad's items, where Tab goes on from after a
+    /// button that is gone or that led there.
+    post_focus: FocusHandle,
+    ad_focus: FocusHandle,
     channel: Option<ChannelId>,
     /// *No project* is open: the list is the loose videos (#341).
     loose: bool,
@@ -1123,6 +1133,8 @@ impl ProjectsScreen {
             summary: None,
             models: None,
             settings_focus: cx.focus_handle(),
+            post_focus: cx.focus_handle(),
+            ad_focus: cx.focus_handle(),
             channel: None,
             loose: false,
             loose_form: None,

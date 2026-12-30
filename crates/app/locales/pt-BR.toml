@@ -3323,7 +3323,6 @@ show_folder = "Mostrar na pasta"
 column_render = "Render"
 column_last = "Última exportação"
 render_outdated_hint = "O corte ou o preset mudou depois que este arquivo foi renderizado. Ele exporta como está; renderize de novo na etapa Render para incluir as mudanças."
-no_render_hint = "Renderize primeiro o arquivo desta rede na etapa Render."
 file_gone_hint = "Este arquivo foi movido ou apagado, então não há o que exportar ou enviar. Renderize esta rede de novo na etapa Render."
 gone_notice_one = "O arquivo renderizado do {networks} foi movido ou apagado. Renderize de novo para exportar ou enviar."
 gone_notice = "Os arquivos renderizados destas redes foram movidos ou apagados: {networks}. Renderize de novo para exportar ou enviar."
@@ -3436,14 +3435,13 @@ not_loaded = "Não foi possível carregar as métricas."
 
 [publication]
 title = "Publicação"
-needs_export = "Exporte esta rede, publique o arquivo manualmente e depois vincule a publicação aqui."
 link_placeholder = "Cole o link da publicação"
 mark = "Marcar como publicado"
 mark_hint = "Depois de publicar o arquivo exportado, cole o link da publicação. O Bardo o guarda com o projeto. Publicações do YouTube têm visualizações, curtidas e comentários públicos sincronizados; as do Instagram e do TikTok têm seus números sincronizados quando a conta do canal nessa rede está conectada."
 posted = "Publicado"
 missing = "Não encontrado"
 missing_hint = "A última sincronização não encontrou esta publicação no {network}: ela foi removida ou ficou privada. Os números ficam como estavam."
-open = "Abrir"
+open = "Abrir publicação"
 change = "Trocar link"
 save = "Salvar link"
 cancel = "Cancelar"
@@ -3463,6 +3461,24 @@ tile_engaged = "Publicado · {views} visualizações engajadas"
 tile_engaged_one = "Publicado · 1 visualização engajada"
 replace_upload_confirm = "Vincular esta publicação no lugar do vídeo enviado? O vídeo continua no {network}."
 replace_upload_yes = "Vincular no lugar"
+
+[publication.next]
+export_one = "Exportar"
+save_first = "Salve ou reverta suas edições primeiro: a exportação leva os textos salvos."
+render = "Esta rede ainda não tem arquivo: renderize primeiro."
+render_again = "A edição ou o preset mudou depois que este arquivo foi renderizado: renderize de novo antes de publicar. Para exportar como está, marque esta rede e use Exportar, no topo."
+wait = "Uma renderização está em andamento. A publicação continua quando ela terminar."
+fix = "Esta publicação quebra uma regra do {network}. O motivo está junto dos textos, abaixo: corrija para continuar."
+write = "Esta publicação ainda não tem textos. Escrever metadados, no topo, cria os textos."
+review = "Pronto para o {network}. Você revisa tudo antes do envio."
+export = "Pronto. O Bardo não envia para o {network}: exporte o arquivo com os textos e publique lá você mesmo."
+export_file = "Pronto. Exporte o arquivo com os textos e publique no {network} você mesmo."
+export_or_connect = "Pronto. Exporte para publicar à mão ou conecte a conta do {network} para enviar daqui."
+export_or_reconnect = "Pronto. Exporte para publicar à mão ou conecte a conta de novo para enviar daqui: o {network} recusou o acesso."
+link = "Exportado {when}. Publique no {network} e cole o link da publicação aqui."
+folder = "Exportado {when}. Publique no {network} você mesmo."
+connect = "Conectar a conta"
+ad_items = "Ir para os itens do anúncio"
 
 [metrics]
 views = "Visualizações"
@@ -4895,7 +4911,7 @@ name = "Tour da publicação"
 
 [tour.publish.networks]
 title = "Um post por rede"
-body = "Cada conta de rede do canal ganha seu próprio post, a partir do arquivo renderizado. Marque as redes a exportar e escolha uma para ver o post ao lado da lista, começando pela miniatura e pelo título como um celular mostra primeiro, depois o próprio arquivo: é exatamente o que vai ser publicado. Uma linha diz Desatualizada quando o arquivo é de uma edição anterior, e Arquivo sumiu quando ele foi movido ou apagado: renderize essa de novo. A linha acima da lista diz quantas estão renderizadas e exportadas."
+body = "Cada conta de rede do canal ganha seu próprio post, a partir do arquivo renderizado. Marque as redes a exportar e escolha uma para ver o post ao lado da lista: primeiro o que fazer agora com ele, depois os textos e o próprio arquivo, que é exatamente o que vai ser publicado. Uma linha diz Desatualizada quando o arquivo é de uma edição anterior, e Arquivo sumiu quando ele foi movido ou apagado: renderize essa de novo. A linha acima da lista diz quantas estão renderizadas e exportadas."
 
 [tour.publish.metadata]
 title = "Metadados e limites"
@@ -4903,23 +4919,23 @@ body = "Escrever metadados faz o Claude escrever o título, a descrição e as t
 
 [tour.publish.youtube]
 title = "Miniatura e capítulos"
-body = "O post de um vídeo longo no YouTube também leva miniatura e capítulos. O Claude escreve o texto da miniatura e um prompt de fundo, a partir do roteiro quando há um; escolha o fundo, posicione o texto e salve a imagem. Num vídeo com narração, Escrever capítulos a divide em partes nomeadas da barra de progresso. Enquanto falta algum, a linha sob as etapas avisa."
+body = "O post de um vídeo longo no YouTube também leva miniatura e capítulos. O Claude escreve o texto da miniatura e um prompt de fundo, a partir do roteiro quando há um; escolha o fundo, posicione o texto e salve a imagem. Num vídeo com narração, Escrever capítulos a divide em partes nomeadas da barra de progresso. Enquanto falta algum, o próximo passo do post avisa."
 
 [tour.publish.credits]
 title = "O que todo post precisa dizer"
 body = "O que o render mostra e não é seu recebe crédito em todo post: no fim do texto quando cabe, senão num cartão de créditos no fim do vídeo; um post sem espaço para nenhum dos dois não pode sair. Verificar as páginas de novo pergunta aos acervos, de graça, se eles ainda oferecem cada arquivo sob a mesma licença. Uma voz sintética realista também precisa ser declarada: o Bardo lembra você e marca a declaração na revisão do envio."
 
 [tour.publish.upload]
-title = "A revisão do envio"
-body = "Revisar envio mostra exatamente o que vai para o YouTube, o Instagram, o TikTok ou o X: o arquivo, a conta, o texto, a miniatura, suas escolhas e quando vai ao ar. A revisão de um anúncio também traz a divulgação comercial e os itens que você confirma antes. Nada é enviado até você confirmar."
+title = "O que fazer agora"
+body = "Logo abaixo do nome da rede, uma linha diz em que pé o post está e um botão vem em destaque: renderizar o arquivo, revisar o envio, exportar ou abrir a publicação. Revisar envio mostra exatamente o que vai para o YouTube, o Instagram, o TikTok ou o X: o arquivo, a conta, o texto, a miniatura, suas escolhas e quando vai ao ar. A revisão de um anúncio também traz a divulgação comercial e os itens que você confirma antes. Nada é enviado até você confirmar."
 
 [tour.publish.export]
 title = "Exportar"
-body = "Exportar grava uma pasta por rede com o arquivo renderizado e os metadados, para publicar à mão, em qualquer uma das cinco redes. Um anúncio também exporta para anúncios: 4:5, 1:1 e o outro formato, com os textos para o gerenciador de anúncios."
+body = "Exportar grava uma pasta por rede marcada com o arquivo renderizado e os metadados, para publicar à mão, em qualquer uma das cinco redes. O botão abaixo do nome de uma rede exporta só ela. Um anúncio também exporta para anúncios: 4:5, 1:1 e o outro formato, com os textos para o gerenciador de anúncios."
 
 [tour.publish.post]
 title = "O post"
-body = "Quando ele estiver no ar, cole o link do post em Marcar como publicado, ou deixe o envio vincular por você. O Bardo então acompanha os números em Desempenho."
+body = "Quando o que você exportou estiver no ar, cole o link do post aqui, em Marcar como publicado, ou deixe o envio vincular por você. O Bardo então acompanha os números em Desempenho."
 
 [tour.missed]
 name = "Tour dos posts perdidos"

@@ -9,7 +9,6 @@
 //! are any. Once the file is up, the user pastes the post's link (#29);
 //! a YouTube post then shows its public numbers as syncs read them.
 
-use crate::kit::Leading as _;
 use std::rc::Rc;
 
 use crate::kit::Checkbox;
@@ -20,11 +19,10 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, DraftNote, ExportBlock, ExportError, ExportSummary,
-    ExportTarget, ExportView, GuidePlace, PostLack, PublicationError, SpendEstimate, Stage, Text,
-    TourAnchor, UploadState, export_job_networks,
+    ExportTarget, ExportView, GuidePlace, PostLack, PostStep, PublicationError, SpendEstimate,
+    Stage, Text, TourAnchor, UploadState, export_job_networks,
 };
 use bardo_app::{GuideRef, MetricsHelp};
-use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -57,7 +55,7 @@ pub(super) enum Rewrite {
 const POST_PICTURE: f32 = 54.;
 const POST_UPRIGHT: f32 = 80.;
 
-fn is_running(job: Option<&Job>) -> bool {
+pub(super) fn is_running(job: Option<&Job>) -> bool {
     job.is_some_and(|job| job.state().is_active())
 }
 
@@ -167,7 +165,7 @@ fn counter(bardo: &Bardo, n: usize, limit: usize) -> (String, bool) {
     (text, n > limit)
 }
 
-fn field_label(text: SharedString) -> gpui_kit::Div {
+pub(super) fn field_label(text: SharedString) -> gpui_kit::Div {
     div().text_caption().font_semibold().child(text)
 }
 
@@ -442,7 +440,7 @@ impl ProjectsScreen {
 
     /// Links the pasted post to the shown network's export. Over an
     /// upload, it asks first (`replace` once the user confirmed).
-    fn mark_posted(
+    pub(super) fn mark_posted(
         &mut self,
         network: Network,
         replace: bool,
@@ -476,7 +474,7 @@ impl ProjectsScreen {
     }
 
     /// Opens the link field over a linked post, filled with its link.
-    fn change_post(&mut self, url: String, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn change_post(&mut self, url: String, window: &mut Window, cx: &mut Context<Self>) {
         self.post_editing = true;
         self.post_confirm_remove = false;
         self.post_error = None;
@@ -485,7 +483,7 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    fn remove_post(
+    pub(super) fn remove_post(
         &mut self,
         publication: PublicationId,
         window: &mut Window,
@@ -505,7 +503,7 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    fn sync_metrics(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn sync_metrics(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let bardo = self.bardo.read(cx);
         self.post_error = bardo
             .sync_metrics()
@@ -687,29 +685,52 @@ impl ProjectsScreen {
     }
 
     fn start_export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.confirm_export = false;
-        let Some(view) = self.export_view.as_ref() else {
-            return;
-        };
         let chosen = self.chosen_networks();
+        self.export_error = self.export_networks(&chosen, window, cx);
+    }
+
+    /// Exports the picked network alone, from beside its post; why it could
+    /// not is said there.
+    pub(super) fn export_one(
+        &mut self,
+        network: Network,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let refused = self.export_networks(&[network], window, cx);
+        self.post_error = refused.map(PostSaid::Refused);
+    }
+
+    /// Queues the export of `chosen`, or says why it could not.
+    fn export_networks(
+        &mut self,
+        chosen: &[Network],
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Text> {
+        self.confirm_export = false;
+        let view = self.export_view.as_ref()?;
         let started = match &view.ad {
             // An ad goes with the items acknowledged on the stage.
             Some(_) => self
                 .bardo
                 .read(cx)
-                .start_ad_export(view, &chosen, &self.ad_acknowledged),
-            None => self.bardo.read(cx).start_export(view, &chosen),
+                .start_ad_export(view, chosen, &self.ad_acknowledged),
+            None => self.bardo.read(cx).start_export(view, chosen),
         };
-        match started {
+        let refused = match started {
             Ok(_) => {
-                self.export_choices.clear();
+                self.export_choices
+                    .retain(|(network, _)| !chosen.contains(network));
                 self.export_error = None;
                 self.export_notice = None;
+                None
             }
-            Err(error) => self.export_error = Some(error.message()),
-        }
+            Err(error) => Some(error.message()),
+        };
         self.load(window, cx);
         cx.notify();
+        refused
     }
 
     fn export_job_action(&mut self, resume: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -877,14 +898,17 @@ impl ProjectsScreen {
                         Text::MetadataGenerate
                     },
                 ),
-                kit::Rank::Secondary,
+                kit::lead_if(
+                    self.shown_step(view, cx) == Some(PostStep::Texts(ExportBlock::NoMetadata)),
+                    kit::Lead::NextStep,
+                ),
                 self.metadata_price(&view.estimate, cx),
             )
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.ask_generate_metadata(Rewrite::All, window, cx);
             }));
             row = row
-                // The stage's next step is the export, in the toolbar.
+                // The next step while the picked network has no texts.
                 .child(button.mark(guide::info(
                     bardo,
                     "metadata-info",
@@ -990,7 +1014,9 @@ impl ProjectsScreen {
                     SharedString::from(
                         bardo.text_with(Text::ExportStart, &[("n", &chosen.to_string())]),
                     ),
-                    kit::lead_if(!(ad_left > 0), kit::Lead::NextStep),
+                    // Several networks at once: the picked one's next step
+                    // leads, beside its name (#984).
+                    kit::Rank::Secondary,
                 )
                 .disabled(ad_left > 0)
                 .debug_selector(|| "export-start".into())
@@ -1167,7 +1193,10 @@ impl ProjectsScreen {
             _ => {}
         }
         notices.extend(self.gone_notice(view, cx));
-        notices.extend(self.lacks_notices("export", view.lacks_to_say(), cx));
+        // On YouTube's post they stand with its next step.
+        if self.shown_network(view).map(|target| target.network) != Some(Network::YouTube) {
+            notices.extend(self.lacks_notices("export", view.lacks_to_say(), cx));
+        }
         if view.voice_disclosure {
             notices.push(Notice::new(
                 "voice-disclosure",
@@ -1740,7 +1769,11 @@ impl ProjectsScreen {
         let network = target.network;
         // The box is the list's: the heading says how it stands.
         let included = Self::can_pick(view, target) && self.is_exported(target);
-        let mut body: Vec<AnyElement> = vec![self.post_head(view, target, cx)];
+        // The post's next step first, then what the post is made of (#984).
+        let mut body: Vec<AnyElement> = vec![
+            self.post_now(view, target, cx),
+            self.post_head(view, target, cx),
+        ];
         let rules = network.metadata_rules();
         let scroll = Some(&self.publish_scroll);
         // The tour lights the post's text as one block.
@@ -1929,19 +1962,6 @@ impl ProjectsScreen {
             )
             .into_any_element(),
         );
-        // The post's texts beside the file they go with.
-        let video = target.render.as_ref().and_then(|render| {
-            let outdated = target.render_outdated().then(|| {
-                let says = tr(self.bardo.read(cx), Text::RenderLastOutdated);
-                kit::chip(Tone::Warning, says, cx).into_any_element()
-            });
-            self.stage_video(render.preset.aspect, outdated, cx)
-        });
-        let mut body = vec![super::stage_video::beside(
-            video,
-            super::stage_video::TYPED,
-            body,
-        )];
         body.extend(self.render_post_review(network, cx));
 
         // A long video's YouTube post: its chapters and thumbnail.
@@ -1950,21 +1970,26 @@ impl ProjectsScreen {
             body.extend(self.render_thumbnail(cx));
             body.extend(self.render_short_note(cx));
         }
+        let video = target.render.as_ref().and_then(|render| {
+            let outdated = target.render_outdated().then(|| {
+                let says = tr(self.bardo.read(cx), Text::RenderLastOutdated);
+                kit::chip(Tone::Warning, says, cx).into_any_element()
+            });
+            self.stage_video(render.preset.aspect, outdated, cx)
+        });
         let bardo = self.bardo.read(cx);
-        if view.disclosure {
-            body.push(
-                kit::anchor_in(
-                    TourAnchor::Control(Control::PublishDisclosure),
-                    kit::notice(Tone::Warning, bardo.disclosure_text(network), cx),
-                    scroll,
-                )
-                .into_any_element(),
-            );
-        }
 
         // The file it exports.
         let render = match &target.render {
-            None => vec![muted(cx, tr(bardo, Text::ExportNoRenderHint))],
+            None => vec![
+                h_flex()
+                    .child(kit::chip(
+                        Tone::Neutral,
+                        tr(bardo, Text::ExportStateNoRender),
+                        cx,
+                    ))
+                    .into_any_element(),
+            ],
             Some(render) => {
                 let (width, height) = render.preset.dimensions();
                 let line = format!(
@@ -1998,28 +2023,8 @@ impl ProjectsScreen {
                         .into_any_element(),
                 ]
                 .into_iter()
-                // What the state means and what to do, under it (#558).
-                .chain(target.file_gone.then(|| {
-                    let account = target.account;
-                    v_flex()
-                        .gap_1()
-                        .items_start()
-                        .child(muted(cx, tr(bardo, Text::ExportFileGoneHint)))
-                        .child(
-                            kit::button(
-                                "export-render-again",
-                                tr(bardo, Text::EmptyOpenRender),
-                                kit::Rank::Secondary,
-                            )
-                            .debug_selector(|| "export-render-again".into())
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.show_render_target(account, window, cx);
-                                },
-                            )),
-                        )
-                        .into_any_element()
-                }))
+                // What the state means and what to do, under it (#558). One that
+                // is gone says it with the next step.
                 .chain(target.render_outdated().then(|| {
                     guide::note(
                         bardo,
@@ -2033,14 +2038,14 @@ impl ProjectsScreen {
                 .collect()
             }
         };
-        body.push(
+        let mut file = vec![
             v_flex()
                 .gap_1()
                 .child(field_label(tr(bardo, Text::ExportColumnRender)))
                 .children(render)
                 .into_any_element(),
-        );
-        body.extend(self.credits_section(view.project, target, &view.records, cx));
+        ];
+        file.extend(self.credits_section(view.project, target, &view.records, cx));
         let bardo = self.bardo.read(cx);
 
         // Its last export.
@@ -2072,7 +2077,6 @@ impl ProjectsScreen {
         }
         if let Some(export) = &target.last {
             let folder = bardo.export_folder(export);
-            let video = folder.join(&export.video_file);
             last.push(
                 div()
                     .text_body()
@@ -2084,23 +2088,19 @@ impl ProjectsScreen {
                     )))
                     .into_any_element(),
             );
-            let reveal = if video.exists() {
-                Some(video)
-            } else {
-                folder.exists().then(|| folder.clone())
-            };
+            // With the next step, while the post waits to be made by hand.
+            let shown_above = matches!(
+                self.post_step(target, cx),
+                PostStep::Link | PostStep::Folder
+            );
+            let reveal = (!shown_above)
+                .then(|| self.show_folder(target, kit::Rank::Secondary, cx))
+                .flatten();
             last.push(
                 h_flex()
                     .gap_1()
                     .items_center()
-                    .children(reveal.map(|path| {
-                        kit::button(
-                            "export-show-folder",
-                            tr(bardo, Text::ExportShowFolder),
-                            kit::Rank::Secondary,
-                        )
-                        .on_click(move |_, _, cx| cx.reveal_path(&path))
-                    }))
+                    .children(reveal)
                     .child(kit::details(
                         "export-folder-details",
                         tr(bardo, Text::Details),
@@ -2109,40 +2109,20 @@ impl ProjectsScreen {
                     .into_any_element(),
             );
         }
-        body.push(
+        file.push(
             v_flex()
                 .gap_1()
                 .child(field_label(tr(bardo, Text::ExportColumnLast)))
                 .children(last)
                 .into_any_element(),
         );
-        body.extend(self.upload_section(cx).map(|upload| {
-            kit::anchor_in(
-                TourAnchor::Control(Control::PublishUpload),
-                upload,
-                Some(&self.publish_scroll),
-            )
-            .into_any_element()
-        }));
-        // A file has no account to post it (#341, #360).
-        let post = if target.file_only {
-            let text = if view.loose {
-                Text::LooseExportOnly
-            } else {
-                Text::ExportFileOnly
-            };
-            kit::said(Tone::Info, text, self.bardo.read(cx), cx).into_any_element()
-        } else {
-            self.post_section(view, target, cx)
-        };
-        body.push(
-            kit::anchor_in(
-                TourAnchor::Control(Control::PublishPost),
-                post,
-                Some(&self.publish_scroll),
-            )
-            .into_any_element(),
-        );
+        // The file that goes, beside what is said of it.
+        body.push(super::stage_video::beside(
+            video,
+            super::stage_video::FACTS,
+            file,
+        ));
+        body.extend(self.post_numbers(view, target, cx));
 
         let unseen = self.run_ahead.update(cx, |panel, cx| {
             panel.unseen_mark(UnseenKind::PostText(network), cx)
@@ -2184,7 +2164,11 @@ impl ProjectsScreen {
 
     /// Linking the pasted post replaces the network's upload: the user
     /// confirms first.
-    fn replace_upload_card(&self, network: Network, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn replace_upload_card(
+        &self,
+        network: Network,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         kit::card(cx)
             .p_3()
@@ -2229,7 +2213,7 @@ impl ProjectsScreen {
     /// The caption to paste with a copy button, the reminder to turn on
     /// TikTok's AI label when the review asked for it, and how to link the
     /// post once it is up.
-    fn draft_note(&self, note: DraftNote, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn draft_note(&self, note: DraftNote, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let caption = note.caption.clone();
         v_flex()
@@ -2263,266 +2247,5 @@ impl ProjectsScreen {
             })
             .child(muted(cx, tr(bardo, Text::UploadDraftLinkHint)))
             .into_any_element()
-    }
-
-    /// The post made of the export: the field to paste its link, or the
-    /// linked post with its state, link and (on YouTube) public numbers.
-    fn post_section(
-        &self,
-        view: &ExportView,
-        target: &ExportTarget,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let network = target.network;
-        // A TikTok draft in the inbox: what the creator does in the app.
-        let note = target
-            .posted
-            .as_ref()
-            .and_then(|post| self.bardo.read(cx).draft_note(&post.publication))
-            .map(|note| self.draft_note(note, cx));
-        let drafted = note.is_some();
-        self.drawn.publish(|shown| shown.post = true);
-        let bardo = self.bardo.read(cx);
-        let heading = h_flex()
-            .gap_1()
-            .items_center()
-            .child(field_label(tr(bardo, Text::PublicationTitle)));
-        let error = self
-            .post_error
-            .as_ref()
-            .map(|error| match error {
-                PostSaid::Refused(text) => kit::said(Tone::Danger, *text, bardo, cx),
-                PostSaid::Link(why) => kit::notice(Tone::Danger, why.clone(), cx),
-            })
-            .map(IntoElement::into_any_element);
-        let mut section = v_flex().gap_2().child(heading);
-
-        let posted = target.posted.as_ref();
-        if posted.is_none() && !target.can_mark_posted() {
-            return section
-                .child(muted(cx, tr(bardo, Text::PublicationNeedsExport)))
-                .into_any_element();
-        }
-        if posted.is_none() || self.post_editing {
-            let editing = self.post_editing;
-            let field = kit::buttons()
-                .items_center()
-                .child(div().flex_1().min_w_0().child(kit::input(&self.post_link)))
-                .child(
-                    kit::button(
-                        "post-mark",
-                        tr(
-                            bardo,
-                            if editing {
-                                Text::PublicationSave
-                            } else {
-                                Text::PublicationMark
-                            },
-                        ),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| {
-                            this.mark_posted(network, false, window, cx);
-                        },
-                    )),
-                )
-                .when(editing, |row| {
-                    row.child(
-                        kit::button(
-                            "post-cancel",
-                            tr(bardo, Text::PublicationCancel),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| {
-                                this.reset_post(window, cx);
-                                cx.notify();
-                            },
-                        )),
-                    )
-                });
-            section = section.child(field).children(error);
-            if let Some(post) = posted {
-                section = section.child(metrics::post_state(bardo, post, "post", cx));
-            }
-            if self.post_confirm_replace {
-                section = section.child(self.replace_upload_card(network, cx));
-            }
-            return section.into_any_element();
-        }
-        let Some(post) = posted else {
-            return section.into_any_element();
-        };
-        let publication = &post.publication;
-        let uploading = bardo
-            .upload_state(publication)
-            .is_some_and(|state| state.is_active());
-        let url = publication.link.as_ref().map(|link| link.url().to_owned());
-        let change = url.clone().unwrap_or_default();
-        let id = publication.id;
-        section = section
-            .child(metrics::post_state(bardo, post, "post", cx))
-            .children(super::youtube::thumbnail_outcome(bardo, publication, cx))
-            .children(note)
-            .children(url.map(|url| {
-                let open = url.clone();
-                h_flex()
-                    .gap_2()
-                    .items_center()
-                    .child(
-                        kit::well(cx)
-                            .flex_1()
-                            .min_w_0()
-                            .text_caption()
-                            .truncate()
-                            .child(SharedString::from(url)),
-                    )
-                    .child(
-                        kit::button(
-                            "post-open",
-                            tr(bardo, Text::PublicationOpen),
-                            kit::Rank::Secondary,
-                        )
-                        .on_click(move |_, _, cx| cx.open_url(&open)),
-                    )
-            }));
-        if self.post_confirm_remove {
-            section = section.child(
-                kit::card(cx)
-                    .p_3()
-                    .gap_2()
-                    .border_color(look(cx).tokens.accent_edge)
-                    .child(div().text_body().child(SharedString::from(bardo.text_with(
-                        Text::PublicationRemoveConfirm,
-                        &[("network", &bardo.text(Text::NetworkName(network)))],
-                    ))))
-                    .child(
-                        kit::buttons()
-                            .justify_end()
-                            .child(
-                                kit::button(
-                                    "post-remove-keep",
-                                    tr(bardo, Text::PublicationRemoveKeep),
-                                    kit::Rank::Quiet,
-                                )
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, _, cx| {
-                                        this.post_confirm_remove = false;
-                                        cx.notify();
-                                    },
-                                )),
-                            )
-                            .child(
-                                kit::button(
-                                    "post-remove-confirm",
-                                    tr(bardo, Text::PublicationRemove),
-                                    kit::Rank::Danger,
-                                )
-                                .on_click(cx.listener(
-                                    move |this, _: &ClickEvent, window, cx| {
-                                        this.remove_post(id, window, cx);
-                                    },
-                                )),
-                            ),
-                    ),
-            );
-        } else if !uploading {
-            section = section.child(
-                h_flex()
-                    .flex_wrap()
-                    .gap_1()
-                    .child(
-                        kit::button(
-                            "post-change",
-                            tr(
-                                bardo,
-                                if drafted {
-                                    Text::PublicationMark
-                                } else {
-                                    Text::PublicationChange
-                                },
-                            ),
-                            kit::Rank::Secondary,
-                        )
-                        .map(|button| {
-                            if drafted {
-                                button.leading("post-change", kit::Lead::Decision)
-                            } else {
-                                button.ghost()
-                            }
-                        })
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| {
-                                this.change_post(change.clone(), window, cx);
-                            },
-                        )),
-                    )
-                    .child(
-                        kit::button(
-                            "post-remove",
-                            tr(bardo, Text::PublicationRemove),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.post_confirm_remove = true;
-                                this.post_error = None;
-                                cx.notify();
-                            },
-                        )),
-                    ),
-            );
-        }
-        section = section.children(error);
-        let over = self
-            .post_retention
-            .as_ref()
-            .and_then(|(_, over)| over.as_ref())
-            .filter(|over| over.publication == publication.id);
-        section = section.children(metrics::post_metrics(bardo, post, over, "post", cx));
-        if let Some(over) = over {
-            let screen = cx.entity().downgrade();
-            let project = over.project;
-            let show: metrics::ShowDrop = Rc::new(move |at, _, cx| {
-                let _ = screen.update(cx, |_, cx| {
-                    cx.emit(crate::performance::OpenRetention { project, at })
-                });
-            });
-            section = section.child(metrics::drops(bardo, over, "post", Some(show), None, cx));
-        }
-        if post.is_synced() {
-            self.drawn.publish(|shown| shown.sync = true);
-            let status = &view.metrics;
-            section = section
-                .child(
-                    h_flex()
-                        .gap_2()
-                        .items_center()
-                        .flex_wrap()
-                        .child(metrics::sync_state(bardo, status, "post-sync", cx))
-                        .when(status.can_sync(), |row| {
-                            row.child(
-                                kit::button(
-                                    "post-sync-now",
-                                    tr(bardo, Text::MetricsSyncNow),
-                                    kit::Rank::Secondary,
-                                )
-                                .on_click(cx.listener(
-                                    |this, _: &ClickEvent, window, cx| {
-                                        this.sync_metrics(window, cx);
-                                    },
-                                )),
-                            )
-                        }),
-                )
-                .children(
-                    metrics::sync_notices(bardo, status, "post-sync")
-                        .into_iter()
-                        .map(|notice| kit::standing(notice, cx)),
-                )
-                .children(metrics::history(bardo, post, cx));
-        }
-        section.into_any_element()
     }
 }

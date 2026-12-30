@@ -4697,7 +4697,6 @@ pub enum Text {
     ExportColumnRender,
     ExportColumnLast,
     ExportRenderOutdatedHint,
-    ExportNoRenderHint,
     ExportFileGoneHint,
     ExportGoneNotice,
     ExportGoneNoticeOne,
@@ -4775,7 +4774,23 @@ pub enum Text {
     MetricsAlreadySyncing,
     MetricsNotLoaded,
     PublicationTitle,
-    PublicationNeedsExport,
+    PostNextRender,
+    PostNextRenderAgain,
+    PostNextWait,
+    PostNextFix,
+    PostNextWrite,
+    PostNextReview,
+    PostNextExport,
+    PostNextExportFile,
+    PostNextExportOrConnect,
+    PostNextExportOrReconnect,
+    PostNextLink,
+    PostNextFolder,
+    PostConnect,
+    /// The way to an ad's items, while they hold its export.
+    PostAdItems,
+    PostExport,
+    PostExportSaveFirst,
     PublicationLinkPlaceholder,
     PublicationMark,
     PublicationMarkHint,
@@ -13710,7 +13725,6 @@ impl Text {
             Text::ExportColumnRender => "export.column_render",
             Text::ExportColumnLast => "export.column_last",
             Text::ExportRenderOutdatedHint => "export.render_outdated_hint",
-            Text::ExportNoRenderHint => "export.no_render_hint",
             Text::ExportFileGoneHint => "export.file_gone_hint",
             Text::ExportGoneNotice => "export.gone_notice",
             Text::ExportGoneNoticeOne => "export.gone_notice_one",
@@ -13785,7 +13799,22 @@ impl Text {
             Text::MetricsAlreadySyncing => "metrics.error.already_syncing",
             Text::MetricsNotLoaded => "metrics.error.not_loaded",
             Text::PublicationTitle => "publication.title",
-            Text::PublicationNeedsExport => "publication.needs_export",
+            Text::PostNextRender => "publication.next.render",
+            Text::PostNextRenderAgain => "publication.next.render_again",
+            Text::PostNextWait => "publication.next.wait",
+            Text::PostNextFix => "publication.next.fix",
+            Text::PostNextWrite => "publication.next.write",
+            Text::PostNextReview => "publication.next.review",
+            Text::PostNextExport => "publication.next.export",
+            Text::PostNextExportFile => "publication.next.export_file",
+            Text::PostNextExportOrConnect => "publication.next.export_or_connect",
+            Text::PostNextExportOrReconnect => "publication.next.export_or_reconnect",
+            Text::PostNextLink => "publication.next.link",
+            Text::PostNextFolder => "publication.next.folder",
+            Text::PostConnect => "publication.next.connect",
+            Text::PostAdItems => "publication.next.ad_items",
+            Text::PostExport => "publication.next.export_one",
+            Text::PostExportSaveFirst => "publication.next.save_first",
             Text::PublicationLinkPlaceholder => "publication.link_placeholder",
             Text::PublicationMark => "publication.mark",
             Text::PublicationMarkHint => "publication.mark_hint",
@@ -22073,7 +22102,6 @@ pub(crate) mod tests {
         texts.push(Text::ExportColumnRender);
         texts.push(Text::ExportColumnLast);
         texts.push(Text::ExportRenderOutdatedHint);
-        texts.push(Text::ExportNoRenderHint);
         texts.push(Text::ExportFileGoneHint);
         texts.push(Text::ExportGoneNotice);
         texts.push(Text::ExportGoneNoticeOne);
@@ -22147,7 +22175,22 @@ pub(crate) mod tests {
         texts.push(Text::MetricsAlreadySyncing);
         texts.push(Text::MetricsNotLoaded);
         texts.push(Text::PublicationTitle);
-        texts.push(Text::PublicationNeedsExport);
+        texts.push(Text::PostNextRender);
+        texts.push(Text::PostNextRenderAgain);
+        texts.push(Text::PostNextWait);
+        texts.push(Text::PostNextFix);
+        texts.push(Text::PostNextWrite);
+        texts.push(Text::PostNextReview);
+        texts.push(Text::PostNextExport);
+        texts.push(Text::PostNextExportFile);
+        texts.push(Text::PostNextExportOrConnect);
+        texts.push(Text::PostNextExportOrReconnect);
+        texts.push(Text::PostNextLink);
+        texts.push(Text::PostNextFolder);
+        texts.push(Text::PostConnect);
+        texts.push(Text::PostAdItems);
+        texts.push(Text::PostExport);
+        texts.push(Text::PostExportSaveFirst);
         texts.push(Text::PublicationLinkPlaceholder);
         texts.push(Text::PublicationMark);
         texts.push(Text::PublicationMarkHint);

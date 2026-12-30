@@ -36,18 +36,19 @@
 use std::time::SystemTime;
 
 use bardo_app::bardo_domain::{
-    JobId, Placement, PublicationId, ScheduleProblem, Visibility, format_cover_time,
+    JobId, Placement, PublicationId, ScheduleProblem, UploadFailure, Visibility, format_cover_time,
     parse_cover_time,
 };
 use bardo_app::{
-    AdUploadChoices, Bardo, BudgetConsent, Control, MissedPostError, ScheduleError, ScheduleResult,
-    Text, TourAnchor, UploadBlock, UploadChoices, UploadReview, UploadReviewError, UploadState,
+    AdUploadChoices, Bardo, BudgetConsent, ByHand, Control, MissedPostError, PostStep,
+    ScheduleError, ScheduleResult, Text, TourAnchor, UploadBlock, UploadChoices, UploadReview,
+    UploadReviewError, UploadState,
 };
 use gpui_kit::component::input::InputEvent;
 use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClickEvent, ObjectFit, SharedString, Window, div, img};
+use gpui_kit::{AnyElement, App, ClickEvent, ObjectFit, SharedString, Window, div, img};
 
 use super::{ProjectsScreen, clock, muted};
 use crate::appearance::look;
@@ -212,6 +213,8 @@ impl ProjectsScreen {
                 .update(cx, |input, cx| input.set_value(cover, window, cx));
             let at = self.bardo.read(cx).default_publish_time();
             self.fill_schedule(at, window, cx);
+            // The button pressed is gone: Tab goes on in the review.
+            window.focus(&self.post_focus, cx);
         }
         cx.notify();
     }
@@ -490,17 +493,13 @@ impl ProjectsScreen {
         cx.notify();
     }
 
-    /// The shown network's upload: the open review, or what the upload
-    /// does now and the way to review one. `None` for a network Bardo
-    /// does not upload to.
-    pub(super) fn upload_section(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    /// What an upload to the shown network does, as a mark beside the post's
+    /// heading; `None` for a network Bardo does not upload to.
+    pub(super) fn upload_mark(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let now = self.upload_now.as_ref()?;
         let bardo = self.bardo.read(cx);
-        let heading = h_flex()
-            .gap_1()
-            .items_center()
-            .child(label(tr(bardo, Text::UploadTitle)))
-            .child(guide::info(
+        Some(
+            guide::info(
                 bardo,
                 "upload-info",
                 tr(
@@ -516,27 +515,47 @@ impl ProjectsScreen {
                     },
                 ),
                 guide::refs::UPLOADING_REVIEW,
-            ));
-        let mut section = v_flex().gap_2().child(heading);
-        if let Some((review, choices)) = &self.upload_draft {
-            return Some(
-                section
-                    .child(self.upload_card(review, *choices, cx))
-                    .children(self.upload_refused(cx))
-                    .into_any_element(),
-            );
-        }
+            )
+            .into_any_element(),
+        )
+    }
 
+    /// The open review of the shown network's upload.
+    pub(super) fn open_upload_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        self.upload_now.as_ref()?;
+        let (review, choices) = self.upload_draft.as_ref()?;
+        Some(
+            v_flex()
+                .gap_2()
+                .child(self.upload_card(review, *choices, cx))
+                .children(self.upload_refused(cx))
+                .into_any_element(),
+        )
+    }
+
+    /// What the shown network's upload offers now, what leads first: what
+    /// its state asks for, and the review of an upload where one may go.
+    /// Nothing `leads` while the account comes first.
+    pub(super) fn upload_actions(
+        &self,
+        step: PostStep,
+        leads: bool,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let Some(now) = self.upload_now.as_ref() else {
+            return Vec::new();
+        };
+        let bardo = self.bardo.read(cx);
         // The current upload's job: stop it, or resume or retry it.
         let upload = now.replaces.as_ref().and_then(|publication| {
             Some((publication.upload()?.job, bardo.upload_state(publication)?))
         });
         let shown = now.replaces.as_ref().map(|publication| publication.id);
         let active = upload.as_ref().is_some_and(|(_, state)| state.is_active());
-        let mut actions = h_flex().gap_2().items_center().flex_wrap();
+        let mut actions = Vec::new();
         match upload {
             Some((job, _)) if active => {
-                actions = actions.child(
+                actions.push(
                     kit::button(
                         "upload-stop",
                         tr(bardo, Text::UploadStop),
@@ -550,11 +569,11 @@ impl ProjectsScreen {
                 );
             }
             Some((job, UploadState::Stopped)) => {
-                actions = actions.child(
+                actions.push(
                     kit::button(
                         "upload-resume",
                         tr(bardo, Text::UploadResume),
-                        kit::Lead::NextStep,
+                        kit::lead_if(leads, kit::Lead::NextStep),
                     )
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, window, cx| {
@@ -569,12 +588,13 @@ impl ProjectsScreen {
                     retryable: true, ..
                 },
             )) => {
-                actions = actions.child(
+                actions.push(
                     kit::button(
                         "upload-retry",
                         tr(bardo, Text::UploadRetry),
-                        kit::Rank::Secondary,
+                        kit::lead_if(leads, kit::Lead::NextStep),
                     )
+                    .debug_selector(|| "upload-retry".into())
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, window, cx| {
                             this.upload_job_action(job, true, window, cx);
@@ -583,11 +603,11 @@ impl ProjectsScreen {
                 );
             }
             Some((_, UploadState::StillProcessing)) => {
-                actions = actions.child(
+                actions.push(
                     kit::button(
                         "upload-check",
                         tr(bardo, Text::UploadCheckAgain),
-                        kit::Rank::Secondary,
+                        kit::lead_if(leads, kit::Lead::NextStep),
                     )
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, window, cx| {
@@ -604,126 +624,170 @@ impl ProjectsScreen {
         let scheduled = self.scheduled_upload(cx).filter(|_| !active);
         let idle = self.schedule_edit.is_none() && self.schedule_task.is_none();
         if let Some((_, at)) = scheduled.filter(|_| idle) {
-            actions = actions
-                .child(
-                    kit::button(
-                        "schedule-change",
-                        tr(bardo, Text::ScheduleChange),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| {
-                            this.open_schedule_edit(ScheduleEdit::Change, at, window, cx);
-                        },
-                    )),
+            actions.push(
+                kit::button(
+                    "schedule-change",
+                    tr(bardo, Text::ScheduleChange),
+                    kit::lead_if(leads, kit::Lead::NextStep),
                 )
-                .child(
-                    kit::button(
-                        "schedule-cancel",
-                        tr(bardo, Text::ScheduleCancel),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| {
-                            this.open_schedule_edit(ScheduleEdit::Cancel, at, window, cx);
-                        },
-                    )),
-                );
+                .debug_selector(|| "schedule-change".into())
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.open_schedule_edit(ScheduleEdit::Change, at, window, cx);
+                })),
+            );
+            actions.push(
+                kit::button(
+                    "schedule-cancel",
+                    tr(bardo, Text::ScheduleCancel),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.open_schedule_edit(ScheduleEdit::Cancel, at, window, cx);
+                })),
+            );
         }
         // A missed post: send it now, give it a new time or cancel it.
         let missed = self.missed_upload(cx);
         if let Some((publication, _)) = missed.filter(|_| idle) {
             let next = bardo.default_publish_time();
-            actions = actions
-                .child(
-                    kit::button(
-                        "missed-send",
-                        tr(bardo, Text::MissedSendNow),
-                        kit::Lead::Decision,
-                    )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| {
-                            this.missed_action(publication, MissedAction::SendNow, window, cx);
-                        },
-                    )),
+            actions.push(
+                kit::button(
+                    "missed-send",
+                    tr(bardo, Text::MissedSendNow),
+                    kit::lead_if(leads, kit::Lead::Decision),
                 )
-                .child(
-                    kit::button(
-                        "missed-new-time",
-                        tr(bardo, Text::MissedNewTime),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| {
-                            this.open_schedule_edit(ScheduleEdit::NewTime, next, window, cx);
-                        },
-                    )),
+                .debug_selector(|| "missed-send".into())
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.missed_action(publication, MissedAction::SendNow, window, cx);
+                })),
+            );
+            actions.push(
+                kit::button(
+                    "missed-new-time",
+                    tr(bardo, Text::MissedNewTime),
+                    kit::Rank::Secondary,
                 )
-                .child(
-                    kit::button(
-                        "missed-cancel",
-                        tr(bardo, Text::MissedCancel),
-                        kit::Rank::Secondary,
-                    )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| {
-                            this.open_schedule_edit(ScheduleEdit::CancelPost, next, window, cx);
-                        },
-                    )),
-                );
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.open_schedule_edit(ScheduleEdit::NewTime, next, window, cx);
+                })),
+            );
+            actions.push(
+                kit::button(
+                    "missed-cancel",
+                    tr(bardo, Text::MissedCancel),
+                    kit::Rank::Secondary,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.open_schedule_edit(ScheduleEdit::CancelPost, next, window, cx);
+                })),
+            );
         }
-        let block = now.block();
-        let waits = scheduled.is_some() || missed.is_some();
-        if !active {
-            actions = actions.child(
+        // One already on its way or posted may be sent again, once reviewed.
+        if !active && now.can_upload() {
+            actions.push(
                 kit::button(
                     "upload-review",
                     tr(bardo, Text::UploadOpenReview),
-                    kit::lead_if(block.is_none() && !waits, kit::Lead::NextStep),
+                    kit::lead_if(step == PostStep::Review, kit::Lead::NextStep),
                 )
-                .disabled(block.is_some())
+                .debug_selector(|| "upload-review".into())
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.open_upload_review(window, cx);
                 })),
             );
         }
-        section = section.child(actions);
-        section = section.children(self.studio_note(now, cx));
-        if let Some(block) = block.filter(|_| !active) {
-            section = section.child(kit::note_said(Text::UploadBlocked(block), bardo, cx));
+        actions
+            .into_iter()
+            .map(IntoElement::into_any_element)
+            .collect()
+    }
+
+    /// What keeps the shown network's upload, where that is its account and
+    /// what is next for it needs one.
+    pub(super) fn upload_wants_account(&self, cx: &App) -> Option<UploadBlock> {
+        let now = self.upload_now.as_ref()?;
+        let state = (now.replaces.as_ref())
+            .and_then(|publication| self.bardo.read(cx).upload_state(publication));
+        now.block()
+            // A draft in the inbox is posted in the app.
+            .filter(|_| {
+                !state
+                    .as_ref()
+                    .is_some_and(|state| state.is_active() || *state == UploadState::DraftSent)
+            })
+            .filter(|block| {
+                matches!(
+                    block,
+                    UploadBlock::NotConnected | UploadBlock::ReconnectNeeded
+                )
+            })
+    }
+
+    /// What stands under those buttons: what keeps the upload, a change of
+    /// its time, and how the last press went.
+    pub(super) fn upload_said(&self, step: PostStep, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let Some(now) = self.upload_now.as_ref() else {
+            return Vec::new();
+        };
+        let bardo = self.bardo.read(cx);
+        let scheduled = self.scheduled_upload(cx);
+        let missed = self.missed_upload(cx);
+        let mut said: Vec<AnyElement> = self.studio_note(now, cx).into_iter().collect();
+        // The line over them says it while the post is still to go, and the
+        // upload's state where that is why it failed. *Connect the account*
+        // leads beside it, so it takes no button of its own.
+        let refused = (now.replaces.as_ref())
+            .and_then(|publication| bardo.upload_state(publication))
+            .is_some_and(|state| {
+                matches!(
+                    state,
+                    UploadState::Failed {
+                        failure: UploadFailure::ReconnectNeeded,
+                        ..
+                    }
+                )
+            });
+        if step == PostStep::Upload
+            && !refused
+            && let Some(block) = self.upload_wants_account(cx)
+        {
+            let says = kit::words(Text::UploadBlocked(block), bardo);
+            said.push(muted(cx, says).into_any_element());
         }
-        if block == Some(UploadBlock::Specs) && !active {
-            section =
-                section.child(
-                    v_flex()
-                        .gap_1()
-                        .child(label(tr(
-                            bardo,
-                            if now.is_draft() {
-                                Text::UploadTikTokSpecsTitle
-                            } else {
-                                Text::UploadSpecsTitle
-                            },
-                        )))
-                        .children(now.spec_problems.iter().map(|problem| {
-                            kit::notice(Tone::Danger, bardo.spec_text(problem), cx)
-                        })),
-                );
+        if step == PostStep::Export(ByHand::Held(UploadBlock::Specs)) {
+            said.push(
+                v_flex()
+                    .gap_1()
+                    .child(label(tr(
+                        bardo,
+                        if now.is_draft() {
+                            Text::UploadTikTokSpecsTitle
+                        } else {
+                            Text::UploadSpecsTitle
+                        },
+                    )))
+                    .children(
+                        now.spec_problems
+                            .iter()
+                            .map(|problem| kit::notice(Tone::Danger, bardo.spec_text(problem), cx)),
+                    )
+                    .into_any_element(),
+            );
         }
-        if let Some(free_at) = now.drafts_free_at.filter(|_| !active) {
-            section = section.child(kit::notice(
-                Tone::Warning,
-                bardo.draft_limit_text(free_at),
-                cx,
-            ));
+        if let Some(free_at) = (now.drafts_free_at)
+            .filter(|_| step == PostStep::Export(ByHand::Held(UploadBlock::DraftLimit)))
+        {
+            said.push(
+                kit::notice(Tone::Warning, bardo.draft_limit_text(free_at), cx).into_any_element(),
+            );
         }
         if let Some((publication, _)) = scheduled.or(missed) {
-            section = section.children(self.schedule_editor(publication, cx));
+            said.extend(self.schedule_editor(publication, cx));
         }
         let network = bardo.text(Text::NetworkName(now.network)).into_owned();
         let with_network = |text: Text| bardo.text_with(text, &[("network", &network)]);
         if self.schedule_task.is_some() {
-            section = section.child(
+            said.push(
                 h_flex()
                     .gap_2()
                     .items_center()
@@ -732,15 +796,16 @@ impl ProjectsScreen {
                         div()
                             .text_body()
                             .child(SharedString::from(with_network(Text::ScheduleWorking))),
-                    ),
+                    )
+                    .into_any_element(),
             );
         }
-        section = section.children(
+        said.extend(
             self.schedule_notice
-                .map(|(tone, text)| kit::notice(tone, with_network(text), cx)),
+                .map(|(tone, text)| kit::notice(tone, with_network(text), cx).into_any_element()),
         );
-        section = section.children(self.upload_refused(cx));
-        Some(section.into_any_element())
+        said.extend(self.upload_refused(cx).map(IntoElement::into_any_element));
+        said
     }
 
     /// Why the last press did not upload: under the open review too, right

@@ -21,7 +21,7 @@
 
 use bardo_domain::{Niche, NicheSeeds};
 
-use crate::NicheRow;
+use crate::{ExportBlock, ExportTarget, NicheRow, Text, UploadBlock, UploadReview, UploadState};
 
 /// What a button is for. The screen says it and a style only draws it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -202,6 +202,137 @@ impl EntriesLead {
         } else {
             (!full).then_some(Self::Add)
         }
+    }
+}
+
+/// The next step of one network's post, which leads *Publish* (#984).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PostStep {
+    /// *Open Render*: there is no file to post, or not of the video as it is.
+    Render(NoFile),
+    /// A render has the file to write, or holds every export of the video.
+    Wait,
+    /// Its texts keep it, for this reason: they are written or put right.
+    Texts(ExportBlock),
+    /// *Review upload*.
+    Review,
+    /// *Export*, for the user to post by hand.
+    Export(ByHand),
+    /// The field for the link of the post made of the export.
+    Link,
+    /// *Show in folder*: exported, with no account to link a post to.
+    Folder,
+    /// What the state of the upload offers.
+    Upload,
+    /// *Open*: it is posted.
+    Open,
+}
+
+/// Why a network has no file to post.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoFile {
+    Never,
+    Gone,
+    Outdated,
+}
+
+/// Why a network's file is posted by hand.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ByHand {
+    /// Bardo does not upload to it.
+    NoUpload,
+    /// No account stands behind the network.
+    NoAccount,
+    /// Its account is not connected.
+    NotConnected,
+    /// The network refused its account's sign-in.
+    ReconnectNeeded,
+    /// Something else keeps the upload.
+    Held(UploadBlock),
+}
+
+impl PostStep {
+    /// The step of `target`, with its upload's review where Bardo uploads
+    /// to the network, and the state of the upload it was posted with.
+    /// `rendering`: a render of the video runs, which every export waits
+    /// for.
+    ///
+    /// An export as things are now comes before the file: it was made to be
+    /// posted, whatever became of the file since.
+    pub fn of(
+        target: &ExportTarget,
+        review: Option<&UploadReview>,
+        state: Option<&UploadState>,
+        rendering: bool,
+    ) -> Self {
+        match (state, &target.posted) {
+            // Nothing brings this one back: the post starts over.
+            (
+                Some(UploadState::Failed {
+                    retryable: false, ..
+                }),
+                _,
+            ) => {}
+            (Some(UploadState::Published | UploadState::Restricted), _) | (None, Some(_)) => {
+                return Self::Open;
+            }
+            (Some(_), _) => return Self::Upload,
+            (None, None) if target.last_current => {
+                return if target.file_only {
+                    Self::Folder
+                } else {
+                    Self::Link
+                };
+            }
+            (None, None) => {}
+        }
+        if target.rendering {
+            return Self::Wait;
+        }
+        match target.block() {
+            Some(ExportBlock::NoRender) => return Self::Render(NoFile::Never),
+            Some(ExportBlock::FileGone) => return Self::Render(NoFile::Gone),
+            _ if target.render_outdated() => return Self::Render(NoFile::Outdated),
+            Some(ExportBlock::Rendering) => return Self::Wait,
+            Some(block) => return Self::Texts(block),
+            None if rendering => return Self::Wait,
+            None => {}
+        }
+        // An account on a network Bardo does not upload to changes nothing.
+        if target.file_only && target.network.signs_in() {
+            return Self::Export(ByHand::NoAccount);
+        }
+        match review.map(UploadReview::block) {
+            None | Some(Some(UploadBlock::NotOffered)) => Self::Export(ByHand::NoUpload),
+            Some(None) => Self::Review,
+            Some(Some(UploadBlock::NotConnected)) => Self::Export(ByHand::NotConnected),
+            Some(Some(UploadBlock::ReconnectNeeded)) => Self::Export(ByHand::ReconnectNeeded),
+            Some(Some(block)) => Self::Export(ByHand::Held(block)),
+        }
+    }
+
+    /// Where the post stands, in one line; it may name the `{network}` and
+    /// `{when}` the file was exported. `None` where the post's own state
+    /// says it.
+    pub fn says(self) -> Option<Text> {
+        Some(match self {
+            Self::Render(NoFile::Never) => Text::PostNextRender,
+            Self::Render(NoFile::Gone) => Text::ExportFileGoneHint,
+            Self::Render(NoFile::Outdated) => Text::PostNextRenderAgain,
+            Self::Wait => Text::PostNextWait,
+            Self::Texts(ExportBlock::Problems) => Text::PostNextFix,
+            Self::Texts(ExportBlock::Credits) => Text::UploadBlocked(UploadBlock::Credits),
+            Self::Texts(_) => Text::PostNextWrite,
+            Self::Review => Text::PostNextReview,
+            Self::Export(ByHand::NoUpload) => Text::PostNextExport,
+            Self::Export(ByHand::NoAccount) => Text::PostNextExportFile,
+            Self::Export(ByHand::NotConnected) => Text::PostNextExportOrConnect,
+            Self::Export(ByHand::ReconnectNeeded) => Text::PostNextExportOrReconnect,
+            Self::Export(ByHand::Held(block)) => Text::UploadBlocked(block),
+            Self::Link => Text::PostNextLink,
+            Self::Folder => Text::PostNextFolder,
+            Self::Upload | Self::Open => return None,
+        })
     }
 }
 

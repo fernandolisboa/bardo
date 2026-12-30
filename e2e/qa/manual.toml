@@ -434,8 +434,8 @@ steps = [
   "Upload a Short as **Public**, scheduled 30 minutes ahead; press **Change time** once to push it 10 minutes; then close Bardo.",
   "Open both in YouTube Studio.",
 ]
-expect = "Both finish and play; the thumbnail is there (or Bardo says the channel is not verified); the Short is a Short and goes live at the local time you set, with Bardo closed. If YouTube keeps either private, Bardo says so."
-covers = ["S5.36", "S5.37", "S10.03", "S10.04", "S10.11-S10.13", "S10.76", "S10.77", "S10.79"]
+expect = "On Publish the highlighted button is **Review upload** before, **Change time** once scheduled and **Open post** at the end. Both finish and play; the thumbnail is there (or Bardo says the channel is not verified); the Short is a Short and goes live at the local time you set, with Bardo closed. If YouTube keeps either private, Bardo says so."
+covers = ["Q984.03", "S5.36", "S5.37", "S10.03", "S10.04", "S10.11-S10.13", "S10.76", "S10.77", "S10.79"]
 
 [[item]]
 id = "M26"
