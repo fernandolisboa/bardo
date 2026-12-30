@@ -409,7 +409,8 @@ impl Bardo {
 
     /// Brings an archived project back, with its star. When its videos
     /// are packed, a job unpacks them first and brings it back once done:
-    /// that job.
+    /// that job. What is open stays open, though the project was the last
+    /// one opened when it was archived (#1004).
     pub fn unarchive_project(&self, id: ProjectId) -> Result<Option<JobId>, RemovalError> {
         let mut project = self.removable_project(id)?;
         if project.is_active() {
@@ -418,10 +419,19 @@ impl Bardo {
         if self.media_job_for(id).is_some() {
             return Err(RemovalError::Blocked(vec![RemovalBlock::ActiveJob]));
         }
-        if self.is_packed(&project) {
-            if self.unreachable_projects().contains(&id) {
-                return Err(RemovalError::FolderNotFound);
+        let packed = self.is_packed(&project);
+        if packed && self.unreachable_projects().contains(&id) {
+            return Err(RemovalError::FolderNotFound);
+        }
+        let now = SystemTime::now();
+        match self.open_project_id()? {
+            Some(open) => self.projects.mark_opened(open, now)?,
+            None if self.loose_open() => {
+                self.projects.mark_loose_opened(self.profile.id, now)?;
             }
+            None => {}
+        }
+        if packed {
             let payload = serde_json::json!({ "owner_project": id.to_string() }).to_string();
             let job =
                 self.jobs
@@ -1010,6 +1020,26 @@ mod tests {
                 .is_empty()
         );
         assert!(s.app.projects().unwrap().iter().all(Project::is_active));
+    }
+
+    /// The project archived while open was the last one opened: back, it
+    /// would take the place of the one on screen (#1004).
+    #[test]
+    fn unarchiving_leaves_what_is_open_open() {
+        let s = setup();
+        let (space, _, _) = filled(&s, "Space");
+        let cooking = project(&s.app, "Cooking");
+        let open = || s.app.open_project().unwrap().map(|project| project.id);
+        s.app.switch_project(space.id).unwrap();
+        s.app.archive_project(space.id, false).unwrap();
+        assert_eq!(open(), Some(cooking.id));
+        s.app.unarchive_project(space.id).unwrap();
+        assert_eq!(open(), Some(cooking.id));
+
+        s.app.archive_project(space.id, false).unwrap();
+        s.app.open_loose_videos().unwrap();
+        s.app.unarchive_project(space.id).unwrap();
+        assert!(s.app.loose_open());
     }
 
     #[test]

@@ -969,6 +969,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   narrador ou produto em uso, depois abre o que você tinha pedido. Ir a
   outro lugar e voltar mantém o que foi digitado num modelo, como já era no
   resto do app.
+- **Outro projeto pergunta antes de descartar texto não salvo** (#1004):
+  abrir outro projeto, pelo seletor, com **Ctrl+K**, por um projeto novo, uma
+  pasta ou o vídeo de um anúncio, ou arquivar o aberto, descartava sem aviso
+  o que estava digitado em qualquer tela. Agora o Bardo pergunta uma vez, diz
+  em quais telas há algo não salvo e oferece **Salvar e abrir**, **Abrir sem
+  salvar** ou **Continuar editando**. Uma tela que não pode ser salva vem
+  para a frente e diz por quê.
+- **Um item abre pelo começo** (#1004): antes ele abria na altura em que
+  estava o anterior, com o nome fora da vista. Um clique ao lado da pergunta
+  sobre texto não salvo não tira mais o teclado das respostas, e desarquivar
+  um projeto não troca mais o projeto aberto.
 - **Mais das listas pelo teclado** (#879): a pergunta sobre texto não salvo
   abre com o teclado numa resposta; **←** e **→** percorrem itens em
   cartões; o **Espaço** nas redes de Render e de Publicação marca a que

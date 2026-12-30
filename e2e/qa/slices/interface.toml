@@ -672,6 +672,36 @@ ticket = 533
 evidence = ["screen"]
 
 [[line]]
+id = "Q1004"
+title = "Words not saved when the project changes"
+issues = [1004]
+built = true
+
+[[check]]
+id = "Q1004.01"
+text = "With words typed and not saved on Channels and on World, change the open project from the switcher, with Ctrl+K, by creating a project, with **No project**, by opening a project's folder, with an ad's video that is in another project, and by archiving the open one: each time one question names both places, with the keyboard on its first answer. **Keep editing** and Esc leave the project and the words as they were. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages. With nothing typed, the project changes at once."
+place = "Channels, World, project switcher"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1004.02"
+text = "The same two places: **Save and open** saves both and opens the project, and **Open without saving** drops both; back in the first project, the records show which. A new character with a name and no look: the question says why it cannot be saved and offers no save, and **Keep editing** goes to World. A narrator in use with a change that its save asks about: its place opens with the question in view, the project has not changed, and **Save anyway** opens it."
+place = "Channels, World, Narrators, project switcher"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1004.03"
+text = "On World, Templates, Narrators, Products and Channels, scroll the open item to its end and open another: it opens at its top, with its name in sight. With a question about words not saved up, click the dimmed page around it and press Enter: the answer with the ring is taken."
+place = "World, Templates, Narrators, Products, Channels"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[line]]
 id = "Q971"
 title = "A record under its name and its picture"
 built = true

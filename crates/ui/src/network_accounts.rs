@@ -404,6 +404,7 @@ impl NetworkAccountsPanel {
         self.channel = channel;
         self.channel_name = name;
         if !same {
+            self.scroll.set_offset(Default::default());
             self.editing = None;
             self.confirm_remove = None;
             self.field_errors.clear();
@@ -1810,6 +1811,11 @@ impl RecordForm for NetworkAccountsPanel {
 
     fn open_record(&mut self, account: Editing, window: &mut Window, cx: &mut Context<Self>) {
         self.open(account, window, cx);
+    }
+
+    fn drop_words(&mut self, _: &mut Window, cx: &mut Context<Self>) {
+        self.editing = None;
+        cx.notify();
     }
 }
 

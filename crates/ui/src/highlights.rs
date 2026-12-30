@@ -1628,6 +1628,15 @@ impl RecordForm for HighlightsScreen {
     fn open_record(&mut self, record: SourceVideoId, window: &mut Window, cx: &mut Context<Self>) {
         self.edit(record, window, cx);
     }
+
+    fn drop_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.start_new(window, cx);
+    }
+
+    fn show_words(&mut self, cx: &mut Context<Self>) {
+        self.tab = SourceTab::Details;
+        cx.notify();
+    }
 }
 
 impl Render for HighlightsScreen {

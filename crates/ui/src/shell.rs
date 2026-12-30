@@ -37,6 +37,7 @@ use crate::highlights::HighlightsScreen;
 use crate::jobs::JobsPanel;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::layout;
+use crate::leaving::{Away, ProjectGuard, RecordForm as _};
 use crate::library::{LibraryScope, ShowGlobal};
 use crate::missed::{MissedChanged, MissedPosts};
 use crate::overview::{
@@ -58,6 +59,8 @@ use crate::templates::TemplatesScreen;
 use crate::themes::{OpenResearch, OpenRunForm, ThemesScreen};
 use crate::title_bar::{self, TitleBar};
 use crate::world::{WorldScope, WorldScreen};
+
+mod leaving_project;
 
 /// A UI string in the active language.
 ///
@@ -123,7 +126,11 @@ pub struct Shell {
     palette: Entity<CommandPalette>,
     /// The project open when the screens last loaded: a first channel or
     /// a settings file can open one without the switcher.
-    open_project: Option<ProjectId>,
+    open_project: OpenNow,
+    /// The change of project that waits for an answer about words not
+    /// saved (#1004), and the focus of its question.
+    to_leave: Option<leaving_project::ToLeave>,
+    leave_focus: FocusHandle,
     /// Kept alive while closed, so the navigation's count stays current.
     jobs: Entity<JobsPanel>,
     jobs_open: bool,
@@ -323,7 +330,7 @@ impl Shell {
                 &switcher,
                 window,
                 |this, _, _: &ProjectSwitched, window, cx| {
-                    this.project_switched(window, cx);
+                    this.project_switched(true, window, cx);
                 },
             ),
             // A job that moved may have spent something.
@@ -637,6 +644,12 @@ impl Shell {
                 let _ = begin_shell.update(cx, |shell, cx| shell.begin(what, window, cx));
             }),
         });
+        let leave_shell = cx.entity().downgrade();
+        cx.set_global(ProjectGuard(Rc::new(move |away, go, cx| {
+            leave_shell
+                .update(cx, |shell, cx| shell.leave_project(away, go, cx))
+                .unwrap_or(false)
+        })));
         let update_checks = crate::updates::check_daily(bardo.downgrade(), cx);
         let privacy_upkeep = crate::privacy::upkeep_daily(bardo.downgrade(), cx);
         let open_project = open_project_of(&bardo, cx);
@@ -671,6 +684,8 @@ impl Shell {
             appearance: appearance_button,
             palette,
             open_project,
+            to_leave: None,
+            leave_focus: cx.focus_handle(),
             jobs,
             jobs_open: false,
             missed,
@@ -705,9 +720,14 @@ impl Shell {
     }
 
     /// Re-reads every screen that shows the open project, and starts Jobs
-    /// and Costs on it.
-    fn project_switched(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open_project = open_project_of(&self.bardo, cx);
+    /// and Costs on it. `asked`: what was typed for the project before and
+    /// is still not saved goes, as the user said (#1004).
+    fn project_switched(&mut self, asked: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let now = open_project_of(&self.bardo, cx);
+        let another = std::mem::replace(&mut self.open_project, now) != now;
+        if another && asked {
+            self.drop_words(window, cx);
+        }
         // The accent may be the open project's color.
         appearance_choices::show(&self.bardo, window, cx);
         self.overview.update(cx, |overview, cx| overview.reload(cx));
@@ -728,14 +748,19 @@ impl Shell {
         self.personas
             .update(cx, |personas, cx| personas.reload(window, cx));
         self.templates
-            .update(cx, |templates, cx| templates.reload(window, cx));
+            .update(cx, |templates, cx| templates.come_back(window, cx));
         // Their Bring into the project goes to the open project.
         self.global_personas
             .update(cx, |personas, cx| personas.reload(window, cx));
         self.global_products
             .update(cx, |products, cx| products.reload(window, cx));
-        self.highlights
-            .update(cx, |highlights, cx| highlights.project_switched(window, cx));
+        self.highlights.update(cx, |highlights, cx| {
+            if another && !highlights.unsaved(cx) {
+                highlights.project_switched(window, cx)
+            } else {
+                highlights.reload(window, cx)
+            }
+        });
         self.world.update(cx, |world, cx| world.reload(window, cx));
         // The global world's looks are the open project's channels'.
         self.global_world
@@ -801,8 +826,9 @@ impl Shell {
     /// Goes to `place`; Jobs opens or closes its panel beside the screen,
     /// Guide its menu.
     fn pick(&mut self, place: Destination, window: &mut Window, cx: &mut Context<Self>) {
+        self.to_leave = None;
         if open_project_of(&self.bardo, cx) != self.open_project {
-            self.project_switched(window, cx);
+            self.project_switched(false, window, cx);
         } else if matches!(place, Destination::Jobs | Destination::Costs) {
             // Projects made elsewhere (a settings file) join the filters.
             self.jobs
@@ -891,6 +917,35 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let elsewhere = {
+            let bardo = self.bardo.read(cx);
+            match opens {
+                Opens::Here => false,
+                Opens::NoProject => !bardo.loose_open(),
+                Opens::Project(project) => self.open_project.project != Some(project),
+            }
+        };
+        if elsewhere {
+            let shell = cx.entity().downgrade();
+            let go = move |window: &mut Window, cx: &mut App| {
+                let _ = shell.update(cx, |shell, cx| {
+                    shell.show_ad_video_now(video, opens, window, cx)
+                });
+            };
+            if self.leave_project(Away::Open, Rc::new(go), cx) {
+                return;
+            }
+        }
+        self.show_ad_video_now(video, opens, window, cx);
+    }
+
+    fn show_ad_video_now(
+        &mut self,
+        video: VideoProjectId,
+        opens: Opens,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         // A loose ad sits under *No project*, or in the project it moved
         // into: that opens first (#692).
         // `None`: the switch failed (an archived project), and the video
@@ -915,7 +970,7 @@ impl Shell {
             return;
         };
         if switched {
-            self.project_switched(window, cx);
+            self.project_switched(true, window, cx);
         }
         self.pick(Destination::Videos, window, cx);
         self.projects
@@ -1414,6 +1469,9 @@ impl Shell {
         };
         self.guide.update(cx, |guide, cx| guide.close_cards(cx));
         if !self.palette.read(cx).is_open() {
+            // Searching answers a question about a change of project with
+            // *Keep editing*.
+            self.to_leave = None;
             // What the Guide draws over everything gives way: a pointer
             // closes as on any press, and searching answers the welcome
             // tour's offer with "Not now" (the help menu still starts it).
@@ -1442,11 +1500,6 @@ impl Shell {
     fn palette_event(&mut self, event: PaletteEvent, window: &mut Window, cx: &mut Context<Self>) {
         let target = match event {
             PaletteEvent::Asked => return self.toggle_palette(window, cx),
-            PaletteEvent::ProjectSwitched => {
-                // The editor is closed here: no project is offered over it.
-                self.switcher.update(cx, |_, cx| cx.notify());
-                return self.project_switched(window, cx);
-            }
             PaletteEvent::Run(target) => target,
         };
         match target {
@@ -1477,6 +1530,17 @@ impl Shell {
                     }
                 }
             }
+            // The editor is closed here: no project is offered over it.
+            // The switcher opens it, and says so where it cannot.
+            CommandTarget::Project(_) | CommandTarget::NoProject => {
+                let switcher = self.switcher.clone();
+                window.defer(cx, move |window, cx| {
+                    switcher.update(cx, |switcher, cx| match target {
+                        CommandTarget::Project(id) => switcher.switch(id, window, cx),
+                        _ => switcher.open_loose(window, cx),
+                    })
+                });
+            }
             CommandTarget::AppearancePanel => self
                 .appearance
                 .update(cx, |button, cx| button.open_panel(window, cx)),
@@ -1499,8 +1563,6 @@ impl Shell {
             }
             // The palette runs these itself.
             CommandTarget::Screen(_)
-            | CommandTarget::Project(_)
-            | CommandTarget::NoProject
             | CommandTarget::Style(_)
             | CommandTarget::Mode(_)
             | CommandTarget::Theme(_)
@@ -1526,6 +1588,7 @@ impl Shell {
     }
 
     fn open_guide(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.to_leave = None;
         // F1 leaves the place a pointer named; the Guide takes over from
         // the Ask panel, on the same conversation.
         self.bardo.update(cx, |bardo, _| {
@@ -2306,6 +2369,7 @@ impl Render for Shell {
             }
             None => (None, None),
         };
+        let leaving = self.render_leaving(cx);
         // The command palette's list, under the title bar and over the rest.
         let palette_layer = self.palette.update(cx, |palette, cx| palette.layer(cx));
         // Over the editor, the Guide shows the editor's tours alone.
@@ -2374,7 +2438,8 @@ impl Render for Shell {
                     .min_h_0()
                     .w_full()
                     .child(content)
-                    .children(open_panel),
+                    .children(open_panel)
+                    .children(leaving),
             )
             .child(guide)
             .child(kit::reach::presses())
@@ -2873,6 +2938,54 @@ impl Shell {
         editor.update(cx, |editor, cx| editor.runs_moved(cx));
     }
 
+    /// The places whose form holds words not saved.
+    #[cfg(test)]
+    pub(crate) fn typed_for_tests(&self, cx: &App) -> Vec<Destination> {
+        (self.forms(cx).into_iter())
+            .filter(|(_, form)| form.unsaved(cx))
+            .map(|(place, _)| place)
+            .collect()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn switcher_for_tests(&self) -> Entity<ProjectSwitcher> {
+        self.switcher.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn products_for_tests(&self) -> Entity<ProductsScreen> {
+        self.products.clone()
+    }
+
+    /// How far down the forms of World, Templates and the others are.
+    #[cfg(test)]
+    pub(crate) fn form_scrolls_for_tests(&self, cx: &App) -> [(Destination, ScrollHandle); 7] {
+        [
+            (
+                Destination::Channels,
+                self.channels.read(cx).scroll_for_tests(),
+            ),
+            (
+                Destination::Accounts,
+                self.accounts.read(cx).form().read(cx).scroll(),
+            ),
+            (Destination::World, self.world.read(cx).scroll_for_tests()),
+            (Destination::Styles, self.styles.read(cx).scroll_for_tests()),
+            (
+                Destination::Narrators,
+                self.personas.read(cx).scroll_for_tests(),
+            ),
+            (
+                Destination::Products,
+                self.products.read(cx).scroll_for_tests(),
+            ),
+            (
+                Destination::Templates,
+                self.templates.read(cx).scroll_for_tests(),
+            ),
+        ]
+    }
+
     /// The key row open in Settings, and the place shown there.
     #[cfg(test)]
     pub(crate) fn settings_for_tests(
@@ -2957,12 +3070,18 @@ impl Shell {
     }
 }
 
-/// The project open now, if any.
-fn open_project_of(bardo: &Entity<Bardo>, cx: &App) -> Option<ProjectId> {
-    bardo
-        .read(cx)
-        .open_project()
-        .ok()
-        .flatten()
-        .map(|project| project.id)
+/// What is open: a project, *No project*, or neither.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct OpenNow {
+    project: Option<ProjectId>,
+    loose: bool,
+}
+
+fn open_project_of(bardo: &Entity<Bardo>, cx: &App) -> OpenNow {
+    let bardo = bardo.read(cx);
+    let project = bardo.open_project().ok().flatten();
+    OpenNow {
+        project: project.map(|project| project.id),
+        loose: bardo.loose_open(),
+    }
 }

@@ -295,6 +295,11 @@ pub struct WorldScreen {
 }
 
 impl WorldScreen {
+    #[cfg(test)]
+    pub(crate) fn scroll_for_tests(&self) -> ScrollHandle {
+        self.form_scroll.clone()
+    }
+
     pub fn new(
         bardo: Entity<Bardo>,
         scope: WorldScope,
@@ -838,12 +843,12 @@ impl WorldScreen {
     /// *New* opens.
     fn begin_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.start_new(window, cx);
-        self.form_scroll.set_offset(Default::default());
         self.name.update(cx, |name, cx| name.focus(window, cx));
     }
 
     fn start_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.editing = None;
+        self.form_scroll.set_offset(Default::default());
         self.filled = None;
         self.belongings.clear();
         self.reset_feedback();
@@ -868,7 +873,9 @@ impl WorldScreen {
         self.sharing
             .update(cx, |sharing, cx| sharing.show(Some(shown), cx));
         self.filled = Some(character.details.clone());
-        self.editing = Some(id);
+        if self.editing.replace(id) != Some(id) {
+            self.form_scroll.set_offset(Default::default());
+        }
         self.reset_feedback();
         self.fill(&WorldItemDraft::from(&character.details), window, cx);
         self.read_belongings(cx);
@@ -2114,6 +2121,10 @@ impl RecordForm for WorldScreen {
 
     fn open_record(&mut self, record: WorldItemId, window: &mut Window, cx: &mut Context<Self>) {
         self.edit(record, window, cx);
+    }
+
+    fn drop_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.start_new(window, cx);
     }
 }
 

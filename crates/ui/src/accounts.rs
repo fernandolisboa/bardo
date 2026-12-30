@@ -64,6 +64,11 @@ impl AccountsScreen {
         self.pick(pick, window, cx);
     }
 
+    /// The panel, which holds the form.
+    pub fn form(&self) -> Entity<NetworkAccountsPanel> {
+        self.panel.clone()
+    }
+
     #[cfg(test)]
     pub(crate) fn shown_for_tests(&self) -> Option<ChannelId> {
         self.channel

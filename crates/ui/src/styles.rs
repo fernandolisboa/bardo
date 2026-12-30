@@ -218,6 +218,11 @@ pub struct StylesScreen {
 }
 
 impl StylesScreen {
+    #[cfg(test)]
+    pub(crate) fn scroll_for_tests(&self) -> ScrollHandle {
+        self.form_scroll.clone()
+    }
+
     pub fn new(
         bardo: Entity<Bardo>,
         scope: LibraryScope,
@@ -316,6 +321,9 @@ impl StylesScreen {
     /// backup may have changed them.
     pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let owner = self.owner;
+        // A new one typed with no project open is about none of them: it
+        // stays when a first project opens by itself.
+        let typed = self.no_project && self.editing.is_none() && self.unsaved(cx);
         // Read only when the screen reloads, so a form is never saved into
         // a project opened meanwhile.
         (self.owner, self.no_project) = self.scope.owner(self.bardo.read(cx));
@@ -325,7 +333,7 @@ impl StylesScreen {
             .and_then(|id| self.style(id))
             .map(|style| style.text.clone());
         match (self.editing, stored) {
-            _ if owner != self.owner => match self.first_listed() {
+            _ if owner != self.owner && !typed => match self.first_listed() {
                 Some(first) => self.edit(first, window, cx),
                 None => self.start_new(window, cx),
             },
@@ -2334,6 +2342,15 @@ impl RecordForm for StylesScreen {
 
     fn open_record(&mut self, record: LearnedStyleId, window: &mut Window, cx: &mut Context<Self>) {
         self.edit(record, window, cx);
+    }
+
+    fn drop_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.start_new(window, cx);
+    }
+
+    fn show_words(&mut self, cx: &mut Context<Self>) {
+        self.part = Part::Learned;
+        cx.notify();
     }
 }
 

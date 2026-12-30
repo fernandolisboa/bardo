@@ -928,6 +928,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   asks first, as the lists do. **Save anyway**, for a narrator or product in
   use, then opens what you had asked for. Going to another place and back
   keeps what was typed in a template, as it does everywhere else.
+- **Another project asks before words not saved go** (#1004): opening another
+  project, from the switcher, with **Ctrl+K**, by a new project, a folder or
+  an ad's video, or archiving the open one, dropped what was typed on any
+  screen without a word. Bardo now asks once, names every screen with words
+  not saved, and offers **Save and open**, **Open without saving** or **Keep
+  editing**. A screen that cannot be saved comes to the front and says why.
+- **An item opens at its top** (#1004): it used to open as far down as the one
+  before it, with its name out of sight. A click beside the question about
+  words not saved no longer takes the keyboard off its answers, and
+  unarchiving a project no longer changes the open one.
 - **More of the lists by keyboard** (#879): the question about words not
   saved opens with the keyboard on an answer; **←** and **→** move through
   items shown as cards; **Space** on the networks of Render and Publish ticks

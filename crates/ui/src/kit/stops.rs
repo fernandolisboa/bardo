@@ -422,9 +422,20 @@ fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
                         .is_none_or(|dialog| dialog.contains(it, window))
                 };
                 let back = back.find(|it| there(it) && inside(it));
-                Some(Wanted::In(
-                    back.or(dialog.clone()).unwrap_or_else(|| home.clone()),
-                ))
+                // A question starts on its answer also where it opens as
+                // what had the focus goes, a menu that closed.
+                let holds = (drawn.overs.iter())
+                    .find(|over| dialog.as_ref().is_some_and(|it| over.focus == *it))
+                    .map(|over| over.holds);
+                Some(match (back, dialog) {
+                    (Some(back), _) => Wanted::In(back),
+                    (None, Some(dialog)) => match holds {
+                        Some(Holds::First) => Wanted::FirstOf(dialog),
+                        Some(Holds::Last) => Wanted::LastOf(dialog),
+                        _ => Wanted::In(dialog),
+                    },
+                    (None, None) => Wanted::In(home.clone()),
+                })
             }
         }
     });
@@ -511,6 +522,8 @@ pub fn dialog(layer: Stateful<Div>, focus: &FocusHandle) -> AnyElement {
 /// answer, or on its `last`, where the first is not one to press unread.
 pub fn question(layer: Stateful<Div>, focus: &FocusHandle, last: bool) -> AnyElement {
     let holds = if last { Holds::Last } else { Holds::First };
+    // A press beside the answers leaves the keyboard on the one it is on.
+    let layer = layer.on_any_mouse_down(|_, window, _| window.prevent_default());
     holding(layer, focus, holds)
 }
 

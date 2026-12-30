@@ -44,6 +44,7 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::kit::Scrolls as _;
 use crate::kit::{self, TextRoles as _};
+use crate::leaving::{self, Away};
 use crate::parts::{More, MoreItem};
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
 use crate::shell::tr;
@@ -87,6 +88,9 @@ struct ImportForm {
 pub struct ProjectSwitcher {
     bardo: Entity<Bardo>,
     open: bool,
+    /// Closed while the shell asks about words not saved: a new project's
+    /// form is there again when the popover is.
+    aside: bool,
     search: Entity<InputState>,
     query: String,
     form: Option<NewProject>,
@@ -155,6 +159,7 @@ impl ProjectSwitcher {
         Self {
             bardo,
             open: false,
+            aside: false,
             search,
             query: String::new(),
             form: None,
@@ -190,11 +195,60 @@ impl ProjectSwitcher {
         self.open
     }
 
+    /// Opens the project called `name`, as its row does.
+    #[cfg(test)]
+    pub fn open_for_tests(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.show(window, cx);
+        let projects = self.bardo.read(cx).projects().unwrap();
+        let named = projects.iter().find(|project| project.name() == name);
+        self.switch(named.expect("the project").id, window, cx);
+    }
+
+    /// Creates `name`, as its form does.
+    #[cfg(test)]
+    pub fn create_for_tests(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.show(window, cx);
+        self.start_new(window, cx);
+        let form = self.form.as_ref().expect("the form");
+        form.name
+            .update(cx, |input, cx| input.set_value(name.to_owned(), window, cx));
+        self.create(window, cx);
+    }
+
+    /// The name in the form of a new project, while there is one.
+    #[cfg(test)]
+    pub fn new_name_for_tests(&self, cx: &App) -> Option<String> {
+        let form = self.form.as_ref()?;
+        Some(form.name.read(cx).value().to_string())
+    }
+
+    /// Starts archiving the open project, as the menu of its row does.
+    #[cfg(test)]
+    pub fn archive_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.show(window, cx);
+        let open = self.bardo.read(cx).open_project().unwrap().unwrap();
+        self.start_archive(open.id, open.name().to_owned(), window, cx);
+    }
+
+    #[cfg(test)]
+    pub fn removes_for_tests(&self) -> bool {
+        self.removal.is_some()
+    }
+
     fn set_open(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
-        if self.open == open {
+        let aside = std::mem::take(&mut self.aside);
+        if self.open == open && !aside {
             return;
         }
         self.open = open;
+        if open
+            && aside
+            && let Some(form) = &self.form
+        {
+            form.name.update(cx, |name, cx| name.focus(window, cx));
+            cx.notify();
+            return;
+        }
         self.form = None;
         self.import = None;
         self.notice = None;
@@ -216,18 +270,57 @@ impl ProjectSwitcher {
         cx.notify();
     }
 
-    fn switch(&mut self, id: ProjectId, window: &mut Window, cx: &mut Context<Self>) {
+    /// Runs `go`, which changes the open project, once no form holds words
+    /// it would drop (#1004).
+    fn leave(
+        &mut self,
+        away: Away,
+        go: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let go = Rc::new(go);
+        let (this, later) = (cx.entity().downgrade(), Rc::clone(&go));
+        let answered = move |window: &mut Window, cx: &mut App| {
+            let _ = this.update(cx, |this, cx| later(this, window, cx));
+        };
+        if leaving::project_asks(away, answered, cx) {
+            self.open = false;
+            self.menu_open = false;
+            self.aside = true;
+            cx.notify();
+        } else {
+            go(self, window, cx);
+        }
+    }
+
+    /// The popover again as it was, to say what came of an answer.
+    fn come_back(&mut self) {
+        self.open = true;
+        self.aside = false;
+    }
+
+    /// Opens project `id`.
+    pub fn switch(&mut self, id: ProjectId, window: &mut Window, cx: &mut Context<Self>) {
         let open = self.bardo.read(cx).open_project().ok().flatten();
         if open.is_some_and(|open| open.id == id) {
             self.set_open(false, window, cx);
             return;
         }
+        let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            this.switch_now(id, window, cx)
+        };
+        self.leave(Away::Open, go, window, cx);
+    }
+
+    fn switch_now(&mut self, id: ProjectId, window: &mut Window, cx: &mut Context<Self>) {
         match self.bardo.read(cx).switch_project(id) {
             Ok(_) => {
                 self.set_open(false, window, cx);
                 cx.emit(ProjectSwitched);
             }
             Err(error) => {
+                self.come_back();
                 self.problem = Some(error.message());
                 cx.notify();
             }
@@ -235,17 +328,22 @@ impl ProjectSwitcher {
     }
 
     /// Opens *No project*: the loose videos (#341).
-    fn open_loose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn open_loose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.bardo.read(cx).loose_open() {
             self.set_open(false, window, cx);
             return;
         }
+        self.leave(Away::Open, Self::open_loose_now, window, cx);
+    }
+
+    fn open_loose_now(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         match self.bardo.read(cx).open_loose_videos() {
             Ok(()) => {
                 self.set_open(false, window, cx);
                 cx.emit(ProjectSwitched);
             }
             Err(_) => {
+                self.come_back();
                 self.problem = Some(Text::LooseNotSaved);
                 cx.notify();
             }
@@ -529,6 +627,12 @@ impl ProjectSwitcher {
     }
 
     fn create(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.form.is_some() {
+            self.leave(Away::Open, Self::create_now, window, cx);
+        }
+    }
+
+    fn create_now(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(form) = &self.form else {
             return;
         };
@@ -547,6 +651,7 @@ impl ProjectSwitcher {
                 cx.emit(ProjectSwitched);
             }
             Err(error) => {
+                self.come_back();
                 if let Some(form) = &mut self.form {
                     form.error = Some(error.message());
                 }
@@ -702,43 +807,74 @@ impl ProjectSwitcher {
     fn open_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.problem = None;
         self.notice = None;
-        self.ask_folder(Text::OpenFolderPrompt, window, cx, |this, folder, _, cx| {
-            let opened = this.bardo.update(cx, |bardo, cx| {
-                let opened = bardo.open_project_folder(&folder);
-                cx.notify();
-                opened
-            });
-            let (id, said) = match opened {
-                Ok(FolderOpened::Relinked(id)) => (id, Text::FolderRelinked),
-                Ok(FolderOpened::Imported(imported)) => (imported.project, Text::FolderReopened),
-                Err(error) => {
-                    this.problem = Some(error.message());
-                    return;
-                }
-            };
-            // It opens, and the list stays up to say what happened. An
-            // archived one stays archived: Unarchive opens it.
-            let bardo = this.bardo.read(cx);
-            let Some(project) = bardo
-                .projects()
-                .ok()
-                .and_then(|all| all.into_iter().find(|project| project.id == id))
-            else {
-                this.problem = Some(Text::ProjectNotFoundAny);
-                return;
-            };
-            let name = project.name().to_owned();
-            if !project.is_active() {
-                this.notice = Some(bardo.text_with(Text::FolderOpenedArchived, &[("name", &name)]));
-                return;
-            }
-            if let Err(error) = bardo.switch_project(id) {
-                this.problem = Some(error.message());
-                return;
-            }
-            this.notice = Some(bardo.text_with(said, &[("name", &name)]));
-            cx.emit(ProjectSwitched);
+        self.ask_folder(
+            Text::OpenFolderPrompt,
+            window,
+            cx,
+            |this, folder, window, cx| {
+                // Asked before the folder is read: that alone brings a
+                // deleted project back.
+                let go = move |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| {
+                    this.open_folder_now(&folder, cx)
+                };
+                this.leave(Away::Open, go, window, cx);
+            },
+        );
+    }
+
+    fn open_folder_now(&mut self, folder: &std::path::Path, cx: &mut Context<Self>) {
+        self.come_back();
+        cx.notify();
+        let opened = self.bardo.update(cx, |bardo, cx| {
+            let opened = bardo.open_project_folder(folder);
+            cx.notify();
+            opened
         });
+        let (id, said) = match opened {
+            Ok(FolderOpened::Relinked(id)) => (id, Text::FolderRelinked),
+            Ok(FolderOpened::Imported(imported)) => (imported.project, Text::FolderReopened),
+            Err(error) => {
+                self.problem = Some(error.message());
+                return;
+            }
+        };
+        // It opens, and the list stays up to say what happened. An archived
+        // one stays archived.
+        let bardo = self.bardo.read(cx);
+        let Some(project) = bardo
+            .projects()
+            .ok()
+            .and_then(|all| all.into_iter().find(|project| project.id == id))
+        else {
+            self.problem = Some(Text::ProjectNotFoundAny);
+            return;
+        };
+        let name = project.name().to_owned();
+        if !project.is_active() {
+            self.notice = Some(bardo.text_with(Text::FolderOpenedArchived, &[("name", &name)]));
+            return;
+        }
+        if let Err(error) = bardo.switch_project(id) {
+            self.problem = Some(error.message());
+            return;
+        }
+        self.notice = Some(bardo.text_with(said, &[("name", &name)]));
+        cx.emit(ProjectSwitched);
+    }
+
+    /// The archive dialog for the open project, once its words are settled.
+    fn start_archive(
+        &mut self,
+        project: ProjectId,
+        name: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            this.come_back();
+            this.start_removal(project, name.clone(), RemovalMode::Archive, window, cx);
+        };
+        self.leave(Away::Archive, go, window, cx);
     }
 
     /// Opens the archive or delete dialog for `project`.
@@ -1012,9 +1148,7 @@ impl ProjectSwitcher {
             MoreItem::new(
                 tr(bardo, Text::SwitcherArchiveProject),
                 IconName::Inbox,
-                run(|this, id, name, window, cx| {
-                    this.start_removal(id, name, RemovalMode::Archive, window, cx)
-                }),
+                run(|this, id, name, window, cx| this.start_archive(id, name, window, cx)),
             ),
             MoreItem::new(
                 tr(bardo, Text::SwitcherDeleteProject),
