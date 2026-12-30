@@ -1255,6 +1255,8 @@ impl HighlightsScreen {
             .p_4()
             .gap_2()
             .border_color(tone)
+            .relative()
+            .child(kit::answer_mark(0.))
             .child(
                 div()
                     .text_heading()

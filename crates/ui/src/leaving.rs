@@ -127,6 +127,8 @@ pub fn ask<S: RecordForm>(
 /// *Save and open* was to show opens now.
 pub fn saved<S: RecordForm>(screen: &mut S, window: &mut Window, cx: &mut Context<S>) {
     if screen.unsaved(cx) {
+        // It asks or refuses on the form, which may be out of sight.
+        kit::show_answer();
         return;
     }
     if let Some(next) = screen.leaving().after.take() {

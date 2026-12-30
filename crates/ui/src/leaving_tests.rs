@@ -159,6 +159,79 @@ fn another_channel_asks_before_an_account_s_words_go(cx: &mut TestAppContext) {
     assert!(!asks(&mut screen));
 }
 
+/// What `id` names is whole in the window.
+fn in_sight(screen: &mut Screen, id: &'static str) -> bool {
+    redraw(screen);
+    redraw(screen);
+    let at = screen.cx.debug_bounds(id);
+    let at = at.unwrap_or_else(|| panic!("no {id} on screen"));
+    let window = screen.cx.update(|window, _| window.viewport_size());
+    at.top() >= kit::fixed(0.) && at.bottom() <= window.height
+}
+
+/// *Save and open* on a global template: its save asks in turn, under the
+/// text, and that question comes into view.
+#[gpui_kit::test]
+fn a_save_that_asks_shows_its_question(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let bardo = headless::showcase(folder.path());
+    let (shell, cx) = shell_over(bardo, cx);
+    let mut screen = Screen { shell, cx };
+    place(&mut screen, Destination::Templates);
+    let list = focus_list(&mut screen);
+    type_in("home", &mut screen, "templates", |screen| {
+        screen.cx.update(|window, cx| window.focus(&list, cx));
+        screen.cx.simulate_keystrokes("down");
+        screen.cx.run_until_parked();
+    });
+    click(&mut screen, "leaving-save");
+    assert!(!asks(&mut screen));
+    assert!(in_sight(&mut screen, "save-asks"));
+}
+
+/// *Save and open* with a wrong number at the end of an account's form: the
+/// line that says so comes into view.
+#[gpui_kit::test]
+fn a_refused_save_shows_what_is_wrong(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let bardo = headless::showcase(folder.path());
+    let (shell, cx) = shell_over(bardo, cx);
+    let mut screen = Screen { shell, cx };
+    place(&mut screen, Destination::Accounts);
+    let list = focus_list(&mut screen);
+    // The cards of the accounts come before the form.
+    for stop in 16..60 {
+        screen.cx.update(|window, cx| window.focus(&list, cx));
+        screen.cx.simulate_keystrokes("home");
+        screen.cx.run_until_parked();
+        redraw(&mut screen);
+        let first = listed().open;
+        let edit = screen.lit(TourAnchor::Control(Control::AccountEdit));
+        let edit = edit.expect("an account to edit").center();
+        screen.cx.simulate_click(edit, Modifiers::none());
+        screen.cx.run_until_parked();
+        screen.cx.update(|window, cx| window.focus(&list, cx));
+        for _ in 0..stop {
+            screen.cx.simulate_keystrokes("tab");
+        }
+        screen.cx.simulate_input("q");
+        screen.cx.update(|window, cx| window.focus(&list, cx));
+        screen.cx.simulate_keystrokes("down");
+        screen.cx.run_until_parked();
+        redraw(&mut screen);
+        if !asks(&mut screen) {
+            continue;
+        }
+        click(&mut screen, "leaving-save");
+        redraw(&mut screen);
+        if listed().open == first {
+            assert!(in_sight(&mut screen, "field-error"));
+            return;
+        }
+    }
+    panic!("no field refused it");
+}
+
 /// World's kinds: the other one opens after the answer, never before.
 #[gpui_kit::test]
 fn another_kind_asks_before_what_was_typed_goes(cx: &mut TestAppContext) {

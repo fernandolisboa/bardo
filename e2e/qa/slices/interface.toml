@@ -647,7 +647,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q879.02"
-text = "The question opens with the ring on its first answer, and Enter runs it. With the name emptied it opens on Keep editing instead. On a narrator that a video uses, Save and open shows the notice about the uses, and Save anyway then opens the narrator asked for. A save that is refused leaves the ring on the list."
+text = "The question opens with the ring on its first answer, and Enter runs it. With the name emptied it opens on Keep editing instead. On a narrator that a video uses, Save and open shows the notice about the uses, and Save anyway then opens the narrator asked for. A save that is refused leaves the ring on the list. Where the form asks or refuses out of sight (Save and open on a global template with its text changed; an account with abc as its bitrate, then another channel), its question or the field with the red line comes into view."
 place = "Narrators, Channels"
 route = "journey"
 ticket = 533

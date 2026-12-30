@@ -1463,6 +1463,8 @@ impl StylesScreen {
             .p_4()
             .gap_2()
             .border_color(cx.theme().warning)
+            .relative()
+            .child(kit::answer_mark(0.))
             .child(
                 div()
                     .text_heading()

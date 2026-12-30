@@ -443,6 +443,9 @@ pub fn form_field(
     }
 }
 
+/// The name and the box of a field, over what is wrong with it.
+const FIELD_OVER_ERROR: f32 = 64.;
+
 /// What is wrong with a field, under it: the caption's role in the
 /// danger ink.
 pub fn field_error(text: impl Into<SharedString>, cx: &App) -> Div {
@@ -450,7 +453,9 @@ pub fn field_error(text: impl Into<SharedString>, cx: &App) -> Div {
         .text_caption()
         .text_color(look(cx).tokens.danger)
         .debug_selector(|| "field-error".into())
+        .relative()
         .child(text.into())
+        .child(super::answer_mark(FIELD_OVER_ERROR))
 }
 
 /// A quiet line under a field or beside a control: the caption's role in

@@ -87,6 +87,18 @@ struct Following {
     /// How many times something asked, so a scroll knows whether what it
     /// holds did.
     asks: usize,
+    /// What answers a save is to come into view.
+    answer: Answer,
+}
+
+/// Whether the frame drawn brings [`answer_mark`] into view: the one after
+/// it was asked for, and no later one.
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Answer {
+    #[default]
+    None,
+    Asked,
+    Drawn,
 }
 
 thread_local! {
@@ -103,6 +115,10 @@ pub fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
     FOLLOWING.with_borrow_mut(|following| {
         following.asked = None;
         following.tip_drawn = false;
+        following.answer = match following.answer {
+            Answer::Asked => Answer::Drawn,
+            Answer::None | Answer::Drawn => Answer::None,
+        };
         following.by_key |= by_key;
         if following.last == focused {
             following.moved &= by_key;
@@ -228,6 +244,36 @@ pub(super) fn show(shows: Bounds<Pixels>) {
         following.asked = Some(super::uncovered(shows));
         following.asks += 1;
     });
+}
+
+/// A save asked for from elsewhere did not go through: what the form answers
+/// (the first [`answer_mark`]) comes into view in the next frame.
+pub fn show_answer() {
+    FOLLOWING.with_borrow_mut(|following| following.answer = Answer::Asked);
+}
+
+/// An invisible layer over what a form answers a save with, which has to be
+/// `relative`: a question of its own, or what is wrong with a field, with
+/// the field over it by `above` ([`show_answer`]).
+pub fn answer_mark(above: f32) -> impl IntoElement {
+    gpui_kit::canvas(
+        move |mut bounds, _, _| {
+            let wanted = FOLLOWING.with_borrow_mut(|following| {
+                let wanted = following.answer == Answer::Drawn;
+                following.answer = Answer::None;
+                wanted
+            });
+            if wanted {
+                let above = scaled_px(above);
+                bounds.origin.y -= above;
+                bounds.size.height += above;
+                show(bounds);
+            }
+        },
+        |_, (), _, _| (),
+    )
+    .absolute()
+    .inset_0()
 }
 
 fn asks() -> usize {
