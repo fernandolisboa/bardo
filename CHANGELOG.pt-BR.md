@@ -397,6 +397,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Editor
 
+- **O recado para uma ponte de IA fica guardado** (#1013): o que você
+  digitava para o modelo se perdia ao abrir a ponte de outro corte ou fechar
+  o editor. Agora ele espera no corte dele, também depois de outro vídeo,
+  outro projeto e de reiniciar, e está no campo quando você abre aquela
+  ponte. Se o corte deixou de existir, o editor mostra o recado, para copiar
+  ou descartar. Um clique no campo agora mantém o teclado nele: antes, as
+  letras digitadas em seguida acionavam os atalhos do editor e podiam
+  dividir um clipe.
 - **Mapa da gravação** (#477): uma gravação longa lida como texto. **Abrir
   o mapa**, embaixo de um arquivo de vídeo que você importou ou declarou,
   lista os momentos dele, cada um com o tempo, uma imagem e o que é dito.
@@ -998,6 +1006,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   nas chaves de um projeto, um orçamento ou uma tarifa sendo digitados não
   são mais trocados pelos de outra linha: cada linha tem o seu campo, e a
   pergunta antes de abrir outro projeto salva todos.
+- **Continuar editando vai ao campo a corrigir** (#1012): quando o que você
+  digitou ainda não pode ser salvo, **Continuar editando** agora põe o
+  teclado no primeiro campo a corrigir e o traz para a vista, em todas as
+  telas que perguntam sobre texto não salvo, e um salvamento recusado faz o
+  mesmo. Quando pode ser salvo, o teclado volta para onde estava. **Salvar
+  mesmo assim** abre com o teclado nele, a pergunta diz qual projeto vai
+  abrir, **Mudar a base** de um arquivo declarado põe o teclado no
+  formulário, e um modelo de prompt com texto não salvo volta como você o deixou,
+  não no começo dos textos. Depois de salvar pelo teclado, Tab segue a partir
+  de **Salvar**, não do alto da janela.
 - **Um item abre pelo começo** (#1004): antes ele abria na altura em que
   estava o anterior, com o nome fora da vista. Um clique ao lado da pergunta
   sobre texto não salvo não tira mais o teclado das respostas, e desarquivar

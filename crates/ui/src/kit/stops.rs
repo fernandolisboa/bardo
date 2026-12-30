@@ -85,6 +85,8 @@ struct Over {
     at: Bounds<Pixels>,
     order: usize,
     holds: Holds,
+    /// A card in the screen ([`asking`]), which covers nothing.
+    card: bool,
 }
 
 /// How what lies over the screen takes the keyboard as it opens.
@@ -105,6 +107,8 @@ struct Drawn {
     overs: Vec<Over>,
     /// What the keyboard goes through as one ([`super::group`]).
     groups: Vec<Vec<FocusHandle>>,
+    /// The *Save* of the form on screen.
+    save: Option<WeakFocusHandle>,
     /// The scrolls around what is laid out now, the outermost first.
     views: Vec<Bounds<Pixels>>,
     order: usize,
@@ -114,6 +118,7 @@ struct Drawn {
 struct Opened {
     over: WeakFocusHandle,
     back: Option<WeakFocusHandle>,
+    card: bool,
 }
 
 #[derive(Default)]
@@ -129,6 +134,10 @@ struct Stops {
     before_link: Option<WeakFocusHandle>,
     /// The window's root.
     home: Option<WeakFocusHandle>,
+    /// The control that took the keyboard with it as it was turned off (a
+    /// *Save* with nothing left to save), while the root has it: the next
+    /// Tab goes on from there.
+    left: Option<WeakFocusHandle>,
 }
 
 thread_local! {
@@ -256,6 +265,18 @@ impl Drawn {
             .map(|(_, it)| it.clone())
     }
 
+    /// What is laid out before and after `from`, the nearest first.
+    fn around(&self, from: &WeakFocusHandle) -> [Vec<FocusHandle>; 2] {
+        let Some(at) = self.stops.iter().rposition(|stop| stop.focus == *from) else {
+            return Default::default();
+        };
+        let there = |stop: &Stop| stop.focus.upgrade();
+        [
+            self.stops[..at].iter().rev().filter_map(there).collect(),
+            self.stops[at + 1..].iter().filter_map(there).collect(),
+        ]
+    }
+
     /// The dialog that is open, the topmost of them.
     fn dialog(&self) -> Option<FocusHandle> {
         let over = self
@@ -281,6 +302,9 @@ pub(super) fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
                 stops.before = stops.held.replace(focused.downgrade());
                 stops.before_link = stops.before.clone().filter(|_| on_link);
             }
+        }
+        if focused.as_ref().is_none_or(|it| it != home) {
+            stops.left = None;
         }
         stops.drawn = Drawn::default();
         stops.home = Some(home.downgrade());
@@ -335,6 +359,17 @@ pub(super) fn go_home(window: &mut Window, cx: &mut App) {
 }
 
 pub(super) fn note_over(focus: &FocusHandle, at: Bounds<Pixels>, holds: Holds) {
+    note_open(focus, at, holds, false);
+}
+
+/// A card that opens in the screen ([`asking`]).
+pub(super) fn note_card(focus: &FocusHandle) {
+    let nowhere = point(fixed(-1e6), fixed(-1e6));
+    let nothing = Bounds::from_corners(nowhere, nowhere);
+    note_open(focus, nothing, Holds::Nothing, true);
+}
+
+fn note_open(focus: &FocusHandle, at: Bounds<Pixels>, holds: Holds, card: bool) {
     STOPS.with_borrow_mut(|stops| {
         let order = stops.drawn.next();
         stops.drawn.overs.push(Over {
@@ -342,8 +377,20 @@ pub(super) fn note_over(focus: &FocusHandle, at: Bounds<Pixels>, holds: Holds) {
             at,
             order,
             holds,
+            card,
         });
     });
+}
+
+/// `focus` is the *Save* of the form drawn.
+pub(super) fn note_save(focus: &FocusHandle) {
+    STOPS.with_borrow_mut(|stops| stops.drawn.save = Some(focus.downgrade()));
+}
+
+/// The pointer was pressed: Tab no longer goes on from where a control was
+/// turned off.
+pub(super) fn pressed() {
+    STOPS.with_borrow_mut(|stops| stops.left = None);
 }
 
 /// Lays out, with `inside`, what a scroll that shows `view` holds.
@@ -364,6 +411,11 @@ fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
     // gone only if the next one does not have it either.
     let given = window.focused(cx);
     let focused = given.clone().filter(|it| home.contains(it, window));
+    // What the app just gave it to is not in that frame yet, where what it
+    // was given from may still lie over it.
+    if focused.as_ref().is_some_and(super::reach::leads_to) {
+        return;
+    }
     let awaits = STOPS.with_borrow_mut(|stops| {
         let missing = given.filter(|_| focused.is_none());
         let missing = missing.map(|it| it.downgrade());
@@ -375,11 +427,13 @@ fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
         window.refresh();
         return;
     }
+    let gone = window.focused(cx).map(|it| it.downgrade());
     let wanted = STOPS.with_borrow_mut(|stops| {
         let Stops {
             drawn,
             opened,
             before,
+            left,
             ..
         } = stops;
         let open = |over: &WeakFocusHandle| drawn.overs.iter().any(|it| it.focus == *over);
@@ -389,7 +443,9 @@ fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
         opened.retain(|it| {
             let stays = open(&it.over);
             if !stays {
-                backs.insert(0, it.back.clone());
+                // A card's *Save* asked it, wherever the save was asked for.
+                let save = drawn.save.clone().filter(|_| it.card);
+                backs.splice(0..0, [it.back.clone(), save]);
             }
             stays
         });
@@ -406,6 +462,7 @@ fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
             opened.push(Opened {
                 over: over.focus.clone(),
                 back: outside.map(FocusHandle::downgrade).or(before.clone()),
+                card: over.card,
             });
             if outside.is_some() {
                 entered = match over.holds {
@@ -426,7 +483,13 @@ fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
                 cover.map(Wanted::FirstOf)
             }),
             None => {
-                let mut back = backs.into_iter().flatten().filter_map(|it| it.upgrade());
+                let off = |it: &WeakFocusHandle| {
+                    let drawn = drawn.stops.iter().any(|stop| stop.focus == *it);
+                    drawn && it.upgrade().is_some_and(|it| !home.contains(&it, window))
+                };
+                let backs: Vec<_> = backs.into_iter().flatten().collect();
+                let from = gone.iter().chain(&backs).find(|it| off(it)).cloned();
+                let mut back = backs.iter().filter_map(WeakFocusHandle::upgrade);
                 let dialog = drawn.dialog();
                 let inside = |it: &FocusHandle| {
                     dialog
@@ -446,7 +509,10 @@ fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
                         Some(Holds::Last) => Wanted::LastOf(dialog),
                         _ => Wanted::In(dialog),
                     },
-                    (None, None) => Wanted::In(home.clone()),
+                    (None, None) => {
+                        *left = from;
+                        Wanted::In(home.clone())
+                    }
                 })
             }
         }
@@ -473,10 +539,26 @@ enum Wanted {
     LastOf(FocusHandle),
 }
 
+/// Where the root has the keyboard for a control that was turned off, puts
+/// it on the control beside that one, for [`tab`] to go on from.
+fn go_on(back: bool, window: &mut Window, cx: &mut App) {
+    let beside = STOPS.with_borrow_mut(|stops| {
+        let from = stops.left.take()?;
+        let home = stops.home.as_ref()?.upgrade()?;
+        let [before, after] = stops.drawn.around(&from);
+        let near = if back { after } else { before };
+        (near.into_iter()).find(|it| home.contains(it, window) && it.tab_stop)
+    });
+    if let Some(beside) = beside {
+        window.focus(&beside, cx);
+    }
+}
+
 /// Moves the focus to the next control in sight, as Tab does, or to the
 /// one before for `back`, without leaving an open dialog.
 pub fn tab(back: bool, window: &mut Window, cx: &mut App) {
     super::reach::keyed();
+    go_on(back, window, cx);
     let start = window.focused(cx);
     let dialog = STOPS
         .with_borrow(|stops| stops.drawn.dialog())
@@ -567,6 +649,36 @@ impl RenderOnce for LiesOver {
             .clone();
         let panel = self.panel.track_focus(&focus);
         Around::over(panel.into_any_element(), focus, Holds::Nothing)
+    }
+}
+
+/// `card`, a question a form answers its *Save* with, in the form: it comes
+/// into view as it opens ([`super::show_question`]), and as it closes the
+/// keyboard goes back to what had it before. It covers nothing.
+pub fn asking(id: impl Into<ElementId>, card: Div) -> Asking {
+    Asking {
+        id: id.into(),
+        card,
+    }
+}
+
+/// See [`asking`].
+#[derive(IntoElement)]
+pub struct Asking {
+    id: ElementId,
+    card: Div,
+}
+
+impl RenderOnce for Asking {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = window
+            .use_keyed_state((self.id, "asking"), cx, |_, cx| cx.focus_handle())
+            .read(cx)
+            .clone();
+        let card = (self.card.relative())
+            .child(super::answer_mark(0.))
+            .track_focus(&focus);
+        Around::beside(card.into_any_element(), focus)
     }
 }
 

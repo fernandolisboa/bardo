@@ -14,7 +14,7 @@ use gpui_kit::{
 };
 
 use crate::appearance::look;
-use crate::kit::{self, TextRoles as _};
+use crate::kit::{self, LeadTo, TextRoles as _};
 use crate::shell::tr;
 
 /// What a screen was asked to show in place of the form.
@@ -78,6 +78,14 @@ pub trait RecordForm: Sized + 'static {
     fn drop_words(&mut self, window: &mut Window, cx: &mut Context<Self>);
     /// Shows the part of the screen the unsaved words are on.
     fn show_words(&mut self, _: &mut Context<Self>) {}
+    /// The first field to put right before the form can be saved, on the
+    /// part [`Self::show_words`] shows; none where no field is wrong.
+    fn to_fix(&self, cx: &App) -> Option<LeadTo>;
+    /// The first field its own *Save* refused; [`Self::to_fix`] where no
+    /// part of the form has a save of its own.
+    fn refused(&self, cx: &App) -> Option<LeadTo> {
+        self.to_fix(cx)
+    }
 }
 
 /// What runs once a question is answered.
@@ -91,6 +99,8 @@ pub trait Form {
     fn save(&self, window: &mut Window, cx: &mut App);
     fn drop_words(&self, window: &mut Window, cx: &mut App);
     fn show_words(&self, cx: &mut App);
+    /// The first field to put right ([`RecordForm::to_fix`]).
+    fn to_fix(&self, cx: &App) -> Option<LeadTo>;
     /// Puts away a question of its own, and what waited for one.
     fn settle(&self, cx: &mut App);
     /// Runs `then` once the form's own question about its save is accepted.
@@ -118,6 +128,10 @@ impl<S: RecordForm> Form for Entity<S> {
         self.update(cx, |form, cx| form.show_words(cx));
     }
 
+    fn to_fix(&self, cx: &App) -> Option<LeadTo> {
+        self.read(cx).to_fix(cx)
+    }
+
     fn settle(&self, cx: &mut App) {
         self.update(cx, |form, cx| {
             form.leaving().forget();
@@ -143,10 +157,11 @@ impl<S: RecordForm> Form for Entity<S> {
 }
 
 /// What takes the open project's place, for the words of the answers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Away {
-    /// Another project, a new one or *No project*.
-    Open,
+    /// Another project, a new one or *No project*, by its name; none where
+    /// it is not known yet.
+    Open(Option<SharedString>),
     /// The open project is archived.
     Archive,
 }
@@ -220,12 +235,23 @@ pub fn ask<S: RecordForm>(
     cx.notify();
 }
 
+/// The form's *Save* was refused: the keyboard goes to the field to put
+/// right.
+pub fn refused<S: RecordForm>(screen: &S, window: &mut Window, cx: &mut Context<S>) {
+    if let Some(field) = screen.refused(cx) {
+        kit::lead_to(field, window, cx);
+    }
+}
+
 /// After the form's own question about a save, which was accepted: what
 /// *Save and open* was to show opens now.
 pub fn saved<S: RecordForm>(screen: &mut S, window: &mut Window, cx: &mut Context<S>) {
     if screen.unsaved(cx) {
         // It asks or refuses on the form, which may be out of sight.
         kit::show_answer();
+        if let Some(field) = screen.to_fix(cx) {
+            kit::lead_to(field, window, cx);
+        }
         return;
     }
     if let Some(next) = screen.leaving().after.take() {
@@ -238,13 +264,21 @@ pub fn saved<S: RecordForm>(screen: &mut S, window: &mut Window, cx: &mut Contex
 pub fn question<S: RecordForm>(screen: &S, cx: &mut Context<S>) -> Option<AnyElement> {
     let next = screen.asked().to.as_ref()?;
     let held = screen.save_held(cx);
-    let stay = |this: &mut S, cx: &mut Context<S>| {
+    // What cannot be saved is put right next: the keyboard goes there. Else
+    // it goes back to where it was.
+    let stay = |this: &mut S, window: &mut Window, cx: &mut Context<S>| {
         this.leaving().to = None;
+        if this.save_held(cx).is_some() {
+            this.show_words(cx);
+            if let Some(field) = this.to_fix(cx) {
+                kit::lead_to(field, window, cx);
+            }
+        }
         cx.notify();
     };
-    let on_keys = cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+    let on_keys = cx.listener(move |this, event: &KeyDownEvent, window, cx| {
         if event.keystroke.key == "escape" {
-            stay(this, cx);
+            stay(this, window, cx);
         }
         // The list behind is not stepped through from here.
         if matches!(
@@ -268,7 +302,7 @@ pub fn question<S: RecordForm>(screen: &S, cx: &mut Context<S>) -> Option<AnyEle
         }
         cx.notify();
     });
-    let on_stay = cx.listener(move |this, _: &ClickEvent, _, cx| stay(this, cx));
+    let on_stay = cx.listener(move |this, _: &ClickEvent, window, cx| stay(this, window, cx));
     let bardo = screen.app().read(cx);
     let (body, save, drop) = match &next.name {
         Some(name) => (

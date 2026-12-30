@@ -994,6 +994,7 @@ impl WorldScreen {
                     false => names.join(", "),
                 };
                 self.confirm_drops = Some((names, videos.len(), *poses));
+                kit::show_question();
             }
             WorldError::InUse(videos) => {
                 let text = self
@@ -1042,6 +1043,7 @@ impl WorldScreen {
             }
             Err(error) => {
                 self.show_error(&error, cx);
+                leaving::refused(self, window, cx);
                 false
             }
         };
@@ -1763,69 +1765,68 @@ impl WorldScreen {
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
-        kit::card(cx)
-            .p_4()
-            .gap_2()
-            .border_color(theme.warning)
-            .relative()
-            .child(kit::answer_mark(0.))
-            .child(
-                div()
-                    .text_heading()
-                    .font_semibold()
-                    .child(tr(bardo, Text::CharacterDropsTitle)),
-            )
-            .child(
-                div()
-                    .text_body()
-                    .text_color(theme.muted_foreground)
-                    .child(SharedString::from(bardo.text_with(
+        kit::asking(
+            "drops-asks",
+            kit::card(cx)
+                .p_4()
+                .gap_2()
+                .border_color(theme.warning)
+                .child(
+                    div()
+                        .text_heading()
+                        .font_semibold()
+                        .child(tr(bardo, Text::CharacterDropsTitle)),
+                )
+                .child(div().text_body().text_color(theme.muted_foreground).child(
+                    SharedString::from(bardo.text_with(
                         Text::counted(
                             videos,
                             Text::CharacterDropsPicturesOne,
                             Text::CharacterDropsPictures,
                         ),
                         &[("looks", looks), ("videos", &videos.to_string())],
-                    ))),
-            )
-            .children(poses.then(|| {
-                div()
-                    .text_body()
-                    .text_color(theme.muted_foreground)
-                    .child(tr(bardo, Text::CharacterDropsKeepsPoses))
-            }))
-            .child(
-                kit::buttons()
-                    .pt_1()
-                    .child(
-                        kit::button(
-                            "confirm-character-drops",
-                            tr(bardo, Text::CharacterDropsConfirm),
-                            kit::Rank::Secondary,
+                    )),
+                ))
+                .children(poses.then(|| {
+                    div()
+                        .text_body()
+                        .text_color(theme.muted_foreground)
+                        .child(tr(bardo, Text::CharacterDropsKeepsPoses))
+                }))
+                .child(
+                    kit::buttons()
+                        .pt_1()
+                        .child(
+                            kit::button(
+                                "confirm-character-drops",
+                                tr(bardo, Text::CharacterDropsConfirm),
+                                kit::Rank::Secondary,
+                            )
+                            .warning()
+                            .answers()
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| {
+                                    this.save(true, window, cx);
+                                    leaving::saved(this, window, cx);
+                                },
+                            )),
                         )
-                        .warning()
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| {
-                                this.save(true, window, cx);
-                                leaving::saved(this, window, cx);
-                            },
-                        )),
-                    )
-                    .child(
-                        kit::button(
-                            "cancel-character-drops",
-                            tr(bardo, Text::CharacterCancel),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.confirm_drops = None;
-                                cx.notify();
-                            },
-                        )),
-                    ),
-            )
-            .into_any_element()
+                        .child(
+                            kit::button(
+                                "cancel-character-drops",
+                                tr(bardo, Text::CharacterCancel),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
+                                    this.confirm_drops = None;
+                                    cx.notify();
+                                },
+                            )),
+                        ),
+                ),
+        )
+        .into_any_element()
     }
 
     /// Whether the form holds something the saved item does not: *Save*
@@ -2169,6 +2170,29 @@ impl RecordForm for WorldScreen {
 
     fn drop_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.start_new(window, cx);
+    }
+
+    fn to_fix(&self, cx: &App) -> Option<kit::LeadTo> {
+        let missing = match WorldItemDetails::validate(self.draft(cx)) {
+            Err(error) if self.missing(cx).is_some() => Some(error),
+            _ => None,
+        };
+        let wrong = |fields: &[WorldItemFieldError]| {
+            (missing.iter().chain(&self.field_errors)).any(|error| fields.contains(error))
+        };
+        if wrong(NAME_ERRORS) {
+            return Some(kit::LeadTo::field(&self.name, cx));
+        }
+        if wrong(APPEARANCE_ERRORS) {
+            return Some(kit::LeadTo::field(&self.appearance, cx));
+        }
+        // One error for the two notes: the longer is the one over the limit.
+        let long = |notes: &Entity<TextareaState>| notes.read(cx).value().chars().count();
+        let notes = match long(&self.always) > long(&self.never) {
+            true => &self.always,
+            false => &self.never,
+        };
+        wrong(NOTES_ERRORS).then(|| kit::LeadTo::field(notes, cx))
     }
 }
 

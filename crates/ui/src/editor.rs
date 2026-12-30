@@ -18,6 +18,7 @@
 //! selection and the primary button.
 
 mod bridge;
+mod bridge_notes;
 mod excerpts;
 mod footage_map;
 mod framing;
@@ -71,6 +72,9 @@ const POLL_EVERY: Duration = Duration::from_millis(100);
 /// narrow, so the preview keeps some room, and the top bar leaves out the
 /// way here and the length (issue #153).
 const COMPACT_BELOW: f32 = 960.;
+/// The lowest window whose preview can give a second line to what is said
+/// over the timeline.
+const LOW_BELOW: f32 = 720.;
 /// The bin, on the left.
 const BIN_WIDTH: f32 = 260.;
 const COMPACT_BIN_WIDTH: f32 = 200.;
@@ -199,6 +203,8 @@ pub struct EditorScreen {
     bridge: bridge::BridgeForm,
     /// The note for the model the bridge panel sends.
     bridge_note: Entity<InputState>,
+    /// The notes typed and not sent, by their cut (#1013).
+    bridge_notes: bridge_notes::BridgeNotes,
     /// A highlight's text and rhythm.
     touches: touches::TouchesForm,
     /// The footage map, while it is open (#477).
@@ -242,6 +248,8 @@ impl EditorScreen {
             loaded: None,
         });
         let bridge_note = cx.new(|cx| InputState::new(window, cx));
+        let mut bridge_notes = bridge_notes::BridgeNotes::read(project, bardo.read(cx));
+        bridge_notes.take_refused(cx);
         let touches = touches::TouchesForm::new(window, cx);
         let mut subscriptions: Vec<Subscription> = CaptionText::ALL
             .into_iter()
@@ -261,6 +269,13 @@ impl EditorScreen {
         subscriptions.extend(touches.subscribe(cx));
         let excerpts_form = excerpts::ExcerptsForm::new(window, cx);
         subscriptions.push(excerpts_form.subscribe(window, cx));
+        subscriptions.push(cx.subscribe(&bridge_note, Self::bridge_note_typed));
+        // Closed with the window, or by Bardo itself for an update.
+        subscriptions.push(cx.on_release(|this, cx| this.keep_bridge_notes(cx)));
+        subscriptions.push(cx.on_app_quit(|this, cx| {
+            this.keep_bridge_notes(cx);
+            async {}
+        }));
         let mut screen = Self {
             bardo,
             editor,
@@ -289,6 +304,7 @@ impl EditorScreen {
             cover_length: COVER_LENGTH,
             bridge: bridge::BridgeForm::default(),
             bridge_note,
+            bridge_notes,
             touches,
             map: None,
             scene_frames: MiniatureLoader::default(),
@@ -418,6 +434,9 @@ impl EditorScreen {
             self.reload(cx);
         }
         self.poll_map(moved, cx);
+        if self.bridge_notes.keep_due(self.bardo.read(cx)) {
+            cx.notify();
+        }
     }
 
     /// A run ahead took a step: it may have put its music in this cut (#865),
@@ -845,6 +864,7 @@ impl EditorScreen {
     /// Frees the preview's picture from the window's atlas; the shell calls
     /// it before closing the editor.
     pub fn release(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.keep_bridge_notes(cx);
         self.close_map(cx);
         let shown = [self.frame.take(), self.whole.take()].into_iter().flatten();
         for old in shown.chain(std::mem::take(&mut self.stale_frames)) {
@@ -3425,17 +3445,24 @@ impl EditorScreen {
 
     /// The banner above the timeline: clips needing attention, and a plan
     /// older than the narration.
-    fn render_banners(&self, view: &EditorView, cx: &mut Context<Self>) -> Option<AnyElement> {
+    fn render_banners(
+        &self,
+        view: &EditorView,
+        low: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
         let problems = view.problems();
         // The screen's own error first, then the preview's (e.g. no sound).
         let error = self
             .error
+            .or_else(|| self.bridge_notes.refused())
             .or_else(|| self.editor.as_ref().and_then(Editor::error));
         let cut_reset = self.editor.as_ref().is_some_and(Editor::cut_reset);
         let reuse = (view.reuse.as_ref()).map(|reuse| reuse_line(bardo, reuse, cx));
         let pacing = self.render_pacing_banner(cx);
         let excerpts = self.render_excerpts_banner(cx);
+        let left_over = self.render_note_left_over(view, low || compact(cx), cx);
         if problems.is_empty()
             && !view.stale
             && error.is_none()
@@ -3444,6 +3471,7 @@ impl EditorScreen {
             && reuse.is_none()
             && pacing.is_none()
             && excerpts.is_none()
+            && left_over.is_none()
         {
             return None;
         }
@@ -3525,6 +3553,7 @@ impl EditorScreen {
                 .children(pacing)
                 .children(reuse)
                 .children(excerpts)
+                .children(left_over)
                 .into_any_element(),
         )
     }
@@ -3767,6 +3796,7 @@ impl Render for EditorScreen {
         }
         self.sync_touches(window, cx);
         self.sync_excerpts(window, cx);
+        self.sync_bridge_form(cx);
         self.refresh_retention(cx);
         // A drag whose clip left the preview (playback moved on, the clip
         // changed) never sees its mouse-up: drop it without an edit.
@@ -3831,7 +3861,8 @@ impl Render for EditorScreen {
                     self.render_inspector(cx)
                 }),
         };
-        let banners = self.render_banners(&view, cx).map(|banners| {
+        let low = window.viewport_size().height < px(LOW_BELOW);
+        let banners = self.render_banners(&view, low, cx).map(|banners| {
             div()
                 .relative()
                 .flex_none()

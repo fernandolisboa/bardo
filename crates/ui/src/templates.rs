@@ -40,6 +40,41 @@ use crate::{guide, layout};
 /// The versions listed before *All versions*: the newest ones.
 const VERSIONS_LISTED: usize = 3;
 
+/// The editor's two texts, not saved.
+struct Typed {
+    instructions: String,
+    prompt: String,
+    /// The version in use as it was read; none where they were typed over
+    /// an older one.
+    read: Option<(String, String)>,
+}
+
+impl Typed {
+    /// The texts for the editor, with `now` the version in use. Typed over
+    /// the version in use, a text left as it was follows it when a newer
+    /// one was saved elsewhere (#1008). Over an older one, both texts are
+    /// the user's choice.
+    fn over(self, now: &TemplateVersion) -> (String, String) {
+        let Some((instructions, prompt)) = self.read else {
+            return (self.instructions, self.prompt);
+        };
+        let now = texts_of(now);
+        let follow = |typed: String, read: String, now: String| match typed.trim() == read {
+            true if now != read => now,
+            _ => typed,
+        };
+        (
+            follow(self.instructions, instructions, now.0),
+            follow(self.prompt, prompt, now.1),
+        )
+    }
+}
+
+fn texts_of(version: &TemplateVersion) -> (String, String) {
+    let body = &version.body;
+    (body.instructions().to_owned(), body.prompt().to_owned())
+}
+
 pub struct TemplatesScreen {
     /// The list's focus: the arrows open another record.
     list_keys: FocusHandle,
@@ -154,6 +189,12 @@ impl TemplatesScreen {
 
     /// Re-reads the versions and puts the current one in the editor.
     pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.read_again(None, window, cx);
+    }
+
+    /// Reads what is saved, into the editor; `typed`, what is typed and not
+    /// saved, stays there, with its caret and its scroll.
+    fn read_again(&mut self, typed: Option<Typed>, window: &mut Window, cx: &mut Context<Self>) {
         let (owner, no_project) = self.scope.owner(self.bardo.read(cx));
         if owner != self.owner {
             self.notice = None;
@@ -166,7 +207,13 @@ impl TemplatesScreen {
                 self.versions = in_use.versions;
                 self.error = None;
                 if let Some(current) = self.versions.first().cloned() {
-                    self.load(&current, window, cx);
+                    self.confirm = None;
+                    self.base = Some(current.id);
+                    let (instructions, prompt) = match typed {
+                        Some(typed) => typed.over(&current),
+                        None => texts_of(&current),
+                    };
+                    self.fill(instructions, prompt, window, cx);
                 }
             }
             Err(error) => {
@@ -223,31 +270,15 @@ impl TemplatesScreen {
     /// [`Self::reload`], with what is typed and not saved kept in the
     /// editor.
     fn reload_as_typed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let typed = (
-            self.instructions.read(cx).value().to_string(),
-            self.prompt.read(cx).value().to_string(),
-        );
         let edited = self.differs(self.base, cx);
-        // Typed over the version in use, a text left as it was follows it
-        // when a newer one was saved elsewhere (#1008). Over an older one,
-        // both texts are the user's choice.
-        let read = (self.versions.first())
-            .filter(|version| Some(version.id) == self.base)
-            .map(|version| version.body.clone());
-        self.reload(window, cx);
-        if !edited {
-            return;
-        }
-        let (mut instructions, mut prompt) = typed;
-        if let (Some(read), Some(now)) = (read, self.versions.first()) {
-            if instructions.trim() == read.instructions() {
-                instructions = now.body.instructions().to_owned();
-            }
-            if prompt.trim() == read.prompt() {
-                prompt = now.body.prompt().to_owned();
-            }
-        }
-        self.fill(instructions, prompt, window, cx);
+        let typed = edited.then(|| Typed {
+            instructions: self.instructions.read(cx).value().to_string(),
+            prompt: self.prompt.read(cx).value().to_string(),
+            read: (self.versions.first())
+                .filter(|version| Some(version.id) == self.base)
+                .map(texts_of),
+        });
+        self.read_again(typed, window, cx);
     }
 
     /// Whether the version in use is not the newest one read here.
@@ -334,10 +365,12 @@ impl TemplatesScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.instructions
-            .update(cx, |input, cx| input.set_value(instructions, window, cx));
-        self.prompt
-            .update(cx, |input, cx| input.set_value(prompt, window, cx));
+        // Setting a text takes its caret and its scroll to the start.
+        for (input, text) in [(&self.instructions, instructions), (&self.prompt, prompt)] {
+            if input.read(cx).value() != text.as_str() {
+                input.update(cx, |input, cx| input.set_value(text, window, cx));
+            }
+        }
         self.errors.clear();
         cx.notify();
     }
@@ -372,15 +405,18 @@ impl TemplatesScreen {
                     bardo.text_with(Text::TemplateSaved, &[("n", &saved.number.to_string())])
                 }));
                 self.reload(window, cx);
+                // The new version's row moves what is under it.
+                kit::show_answer();
             }
             Err(TemplateError::UsedByProjects(projects)) => {
                 self.confirm = Some(projects);
-                kit::show_answer();
+                kit::show_question();
                 self.notice = None;
             }
             Err(error) if !error.field_errors().is_empty() => {
                 self.errors = error.field_errors().to_vec();
                 self.notice = None;
+                leaving::refused(self, window, cx);
             }
             Err(error) => {
                 self.error = Some(error.message());
@@ -728,7 +764,11 @@ impl TemplatesScreen {
             // What a save said is over once something changes again.
             (Some(notice), None) if !changed => Some((
                 BarSaid::Done,
-                kit::notice(Tone::Success, notice.clone(), cx).into_any_element(),
+                div()
+                    .relative()
+                    .child(kit::answer_mark(48.))
+                    .child(kit::notice(Tone::Success, notice.clone(), cx))
+                    .into_any_element(),
             )),
             _ => None,
         };
@@ -928,6 +968,14 @@ impl RecordForm for TemplatesScreen {
     fn drop_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.scroll.set_offset(Default::default());
         self.reload(window, cx);
+    }
+
+    fn to_fix(&self, cx: &App) -> Option<kit::LeadTo> {
+        let wrong = |field| self.errors.iter().any(|error| error.field == field);
+        if wrong(TemplateField::Instructions) {
+            return Some(kit::LeadTo::field(&self.instructions, cx));
+        }
+        wrong(TemplateField::Prompt).then(|| kit::LeadTo::field(&self.prompt, cx))
     }
 }
 

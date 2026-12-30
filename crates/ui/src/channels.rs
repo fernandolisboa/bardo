@@ -10,7 +10,6 @@ use bardo_app::bardo_domain::{
     ReviewSwitches, StretchLimit, StyleChoice, TakeModel, ThumbnailLook, Transition,
     TransitionKind, VideoFormat, frame_time,
 };
-use std::cell::Cell;
 use std::rc::Rc;
 
 use bardo_app::bardo_domain::ProjectId;
@@ -407,13 +406,16 @@ pub struct ChannelsScreen {
     picked: bool,
     /// The groups of a new channel's form that the user opened.
     opened: Vec<Extra>,
-    /// The group *Save* was refused for, and whether it still has to come
-    /// into view.
-    refused: Option<(Extra, Rc<Cell<bool>>)>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl ChannelsScreen {
+    /// The name and the niche.
+    #[cfg(test)]
+    pub(crate) fn fields_for_tests(&self) -> (Entity<InputState>, Entity<InputState>) {
+        (self.name.clone(), self.niche.clone())
+    }
+
     #[cfg(test)]
     pub(crate) fn scroll_for_tests(&self) -> ScrollHandle {
         self.form_scroll.clone()
@@ -637,7 +639,6 @@ impl ChannelsScreen {
             project: None,
             picked: false,
             opened: Vec::new(),
-            refused: None,
             _subscriptions: subscriptions,
         };
         screen.project = screen.open_project(cx);
@@ -1588,8 +1589,7 @@ impl ChannelsScreen {
         if draft.graphics.is_none() {
             self.notice = Some(Notice::Error(Text::GraphicsColourInvalid));
             self.refuse(Extra::Graphics);
-            self.graphics
-                .update(cx, |form, cx| form.show_wrong_colour(cx));
+            leaving::refused(self, window, cx);
             cx.notify();
             return;
         }
@@ -1617,7 +1617,10 @@ impl ChannelsScreen {
                 self.notice = Some(Notice::Saved);
                 self.show_default_style(window, cx);
             }
-            Err(error) => self.show_error(&error),
+            Err(error) => {
+                self.show_error(&error);
+                leaving::refused(self, window, cx);
+            }
         }
         cx.notify();
     }
@@ -1643,13 +1646,11 @@ impl ChannelsScreen {
         }
     }
 
-    /// Opens the group that holds what *Save* was refused for and brings
-    /// it into view: it may be far from the button.
+    /// Opens the group that holds what *Save* was refused for.
     fn refuse(&mut self, extra: Extra) {
         if !self.opened.contains(&extra) {
             self.opened.push(extra);
         }
-        self.refused = Some((extra, Rc::new(Cell::new(true))));
     }
 
     fn collection(&self, cx: &mut Context<Self>) -> Collection {
@@ -2182,12 +2183,6 @@ impl ChannelsScreen {
         let niche = niche.anchor(TourAnchor::Control(Control::ChannelNiche));
         let of_look = TourAnchor::Control(Control::ChannelLook);
         let of_market = TourAnchor::Control(Control::ChannelMarket);
-        let reveal = |extra: Extra| {
-            let refused = self.refused.as_ref();
-            refused
-                .filter(|(group, _)| *group == extra)
-                .map(|(_, pending)| Rc::clone(pending))
-        };
         // A new channel starts with what it needs (#871).
         let mut groups = if new {
             vec![
@@ -2198,7 +2193,6 @@ impl ChannelsScreen {
                 FormGroup::new(tr(bardo, Text::FormGroupLookThemes))
                     .fields(look_fields)
                     .fold(look)
-                    .reveal(reveal(Extra::Look))
                     .anchor(of_look),
             ]
         } else {
@@ -2207,7 +2201,6 @@ impl ChannelsScreen {
                 FormGroup::new(tr(bardo, Text::FormGroupNicheLook))
                     .field(niche)
                     .fields(look_fields)
-                    .reveal(reveal(Extra::Look))
                     .anchor(of_look),
                 FormGroup::new(tr(bardo, Text::FormGroupMarket))
                     .fields(market)
@@ -2532,6 +2525,37 @@ impl RecordForm for ChannelsScreen {
         self.default_style
             .update(cx, |panel, cx| panel.show(None, window, cx));
         self.start_new(window, cx);
+    }
+
+    fn to_fix(&self, cx: &App) -> Option<kit::LeadTo> {
+        let style = self.default_style.read(cx);
+        if style.dirty() {
+            return style.to_save(cx);
+        }
+        self.refused(cx)
+    }
+
+    fn refused(&self, cx: &App) -> Option<kit::LeadTo> {
+        if self.missing(cx) == Some(Text::ChannelNeedsProject) {
+            return None;
+        }
+        let wrong = |fields: &[ChannelFieldError]| {
+            (self.field_errors.iter()).any(|error| fields.contains(error))
+        };
+        if self.missing(cx).is_some() || wrong(NAME_ERRORS) {
+            return Some(kit::LeadTo::field(&self.name, cx));
+        }
+        if wrong(NICHE_ERRORS) {
+            return Some(kit::LeadTo::field(&self.niche, cx));
+        }
+        [
+            (THEME_ERRORS, &self.themes),
+            (AESTHETIC_NOTES_ERRORS, &self.aesthetic_notes),
+        ]
+        .into_iter()
+        .find(|(errors, _)| wrong(errors))
+        .map(|(_, field)| kit::LeadTo::field(field, cx))
+        .or_else(|| self.graphics.read(cx).wrong_colour(cx))
     }
 }
 

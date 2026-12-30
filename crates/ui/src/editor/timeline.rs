@@ -1429,6 +1429,7 @@ impl EditorScreen {
             .map(|performance| sync_line(bardo, performance.sync));
         let element = div()
             .id(("clip", index))
+            .debug_selector(move || format!("clip-video-{index}"))
             .absolute()
             .top(px(4.))
             .bottom(px(4.))
@@ -1494,10 +1495,10 @@ impl EditorScreen {
             )
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
                     let time = this.timeline.time_at(event.position.x);
                     this.seek(time, cx);
-                    this.grab(ItemRef::video(index), Grip::Body, event, cx);
+                    this.grab(ItemRef::video(index), Grip::Body, event, window, cx);
                 }),
             )
             .children(self.edge_handles(ItemRef::video(index), width, cx));
@@ -1598,8 +1599,8 @@ impl EditorScreen {
                     .hover(|style| style.bg(color(TEXT).opacity(0.25)))
                     .on_mouse_down(
                         MouseButton::Left,
-                        cx.listener(move |this, event: &MouseDownEvent, _, cx| {
-                            this.grab(item, Grip::Edge(edge), event, cx);
+                        cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                            this.grab(item, Grip::Edge(edge), event, window, cx);
                         }),
                     )
                     .into_any_element()
@@ -1609,8 +1610,18 @@ impl EditorScreen {
 
     /// Starts a drag on `item` (selecting it); the lanes do not see the
     /// press.
-    fn grab(&mut self, item: ItemRef, grip: Grip, event: &MouseDownEvent, cx: &mut Context<Self>) {
+    fn grab(
+        &mut self,
+        item: ItemRef,
+        grip: Grip,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         cx.stop_propagation();
+        // As a press anywhere else in the editor: its shortcuts work from
+        // here on, also where the field that had the keyboard goes away.
+        window.focus(&self.focus, cx);
         self.select(Some(item), cx);
         // A highlight's voice goes where its picture goes.
         let tied = item.track == Lane::Narration
@@ -1846,10 +1857,10 @@ impl EditorScreen {
                         )
                         .on_mouse_down(
                             MouseButton::Left,
-                            cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                            cx.listener(move |this, event: &MouseDownEvent, window, cx| {
                                 let time = this.timeline.time_at(event.position.x);
                                 this.seek(time, cx);
-                                this.grab(item, Grip::Body, event, cx);
+                                this.grab(item, Grip::Body, event, window, cx);
                             }),
                         )
                         .children(self.edge_handles_at(item, width, &edges, cx))
@@ -2070,10 +2081,10 @@ impl EditorScreen {
                 }))
                 .on_mouse_down(
                     MouseButton::Left,
-                    cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                    cx.listener(move |this, event: &MouseDownEvent, window, cx| {
                         let time = this.timeline.time_at(event.position.x);
                         this.seek(time, cx);
-                        this.grab(item, Grip::Body, event, cx);
+                        this.grab(item, Grip::Body, event, window, cx);
                     }),
                 )
                 .children(self.edge_handles(item, width, cx))

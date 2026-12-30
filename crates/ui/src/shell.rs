@@ -934,7 +934,19 @@ impl Shell {
                     shell.show_ad_video_now(video, opens, window, cx)
                 });
             };
-            if self.leave_project(Away::Open, Rc::new(go), cx) {
+            let name = {
+                let bardo = self.bardo.read(cx);
+                match opens {
+                    Opens::Project(id) => {
+                        let projects = bardo.projects().unwrap_or_default();
+                        (projects.into_iter())
+                            .find(|project| project.id == id)
+                            .map(|project| SharedString::from(project.name().to_owned()))
+                    }
+                    Opens::Here | Opens::NoProject => Some(tr(bardo, Text::LooseSwitcherRow)),
+                }
+            };
+            if self.leave_project(Away::Open(name), Rc::new(go), cx) {
                 return;
             }
         }
@@ -2911,6 +2923,21 @@ impl Shell {
     }
 
     #[cfg(test)]
+    pub(crate) fn channels_for_tests(&self) -> Entity<ChannelsScreen> {
+        self.channels.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn personas_for_tests(&self) -> Entity<PersonasScreen> {
+        self.personas.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn templates_for_tests(&self) -> Entity<TemplatesScreen> {
+        self.templates.clone()
+    }
+
+    #[cfg(test)]
     pub(crate) fn styles_for_tests(&self) -> Entity<StylesScreen> {
         self.styles.clone()
     }
@@ -2949,6 +2976,22 @@ impl Shell {
     #[cfg(test)]
     pub(crate) fn accounts_for_tests(&self) -> Entity<AccountsScreen> {
         self.accounts.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn editor_for_tests(&self) -> Entity<EditorScreen> {
+        self.editor.as_ref().expect("the editor is open").0.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn open_editor_for_tests(
+        &mut self,
+        video: VideoProjectId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.close_editor(window, cx);
+        self.open_editor(video, window, cx);
     }
 
     /// Has the open editor say `text` as why something did not happen.

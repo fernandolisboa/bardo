@@ -10,7 +10,8 @@
 //! `move_loose_video`, `new_ad_products`).
 
 use bardo_app::bardo_domain::{
-    ChannelId, ProductId, ProductKind, SettingDifference, ThemeIdea, VideoProjectId,
+    ChannelId, ProductId, ProductKind, SettingDifference, ThemeFieldError, ThemeIdea,
+    VideoProjectId,
 };
 use bardo_app::{LooseVideoDraft, Text};
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -69,6 +70,13 @@ impl ProjectsScreen {
     pub(crate) fn loose_title_for_tests(&self, cx: &App) -> Option<String> {
         let form = self.loose_form.as_ref()?;
         Some(form.title.read(cx).value().to_string())
+    }
+
+    /// Its title and its angle.
+    #[cfg(test)]
+    pub(crate) fn loose_fields_for_tests(&self) -> (Entity<InputState>, Entity<InputState>) {
+        let form = self.loose_form.as_ref().expect("the form");
+        (form.title.clone(), form.angle.clone())
     }
 
     /// Whether *New loose video* holds words: it is kept then, for *No
@@ -599,6 +607,17 @@ impl Form for Entity<ProjectsScreen> {
             screen.show_list(cx);
             screen.show_list_top();
         });
+    }
+
+    fn to_fix(&self, cx: &App) -> Option<kit::LeadTo> {
+        let screen = self.read(cx);
+        let draft = screen.loose_draft(cx)?;
+        let form = screen.loose_form.as_ref()?;
+        let wrong = ThemeIdea::new(&draft.title, &draft.angle).err()?;
+        Some(match wrong.first()? {
+            ThemeFieldError::AngleTooLong => kit::LeadTo::field(&form.angle, cx),
+            _ => kit::LeadTo::field(&form.title, cx),
+        })
     }
 
     fn settle(&self, _: &mut App) {}

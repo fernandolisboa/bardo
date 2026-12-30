@@ -270,6 +270,23 @@ impl ProjectKeysPanel {
         })
     }
 
+    /// The first field to put right, in the row [`Self::show_typed`] opens.
+    pub(crate) fn to_fix(&self, cx: &App) -> Option<kit::LeadTo> {
+        let (provider, _) = self.first_held(cx)?;
+        let key = self.key_typed(provider, cx) && self.key_held(provider, cx).is_some();
+        if !key {
+            let budget = self.budgets.get(&provider)?;
+            return Some(kit::LeadTo::field(budget.input(), cx));
+        }
+        if provider != Provider::BytePlus {
+            return Some(kit::LeadTo::field(self.key_input(provider), cx));
+        }
+        let wrong = self.byteplus_wrong(cx);
+        let (_, field) = (self.byteplus.iter())
+            .find(|(field, _)| wrong.iter().any(|error| error.field() == *field))?;
+        Some(kit::LeadTo::field(field, cx))
+    }
+
     pub(crate) fn save_held(&self, cx: &App) -> Option<Text> {
         self.first_held(cx).map(|(_, why)| why)
     }
@@ -370,6 +387,12 @@ impl ProjectKeysPanel {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn byteplus_input_for_tests(&self, field: BytePlusField) -> Entity<InputState> {
+        let found = self.byteplus.iter().find(|(it, _)| *it == field);
+        found.expect("its field").1.clone()
+    }
+
     /// How many of BytePlus's fields say what is wrong with them.
     #[cfg(test)]
     pub(crate) fn byteplus_marked_for_tests(&self) -> usize {
@@ -456,6 +479,11 @@ impl ProjectKeysPanel {
             Err(error) => {
                 if let bardo_app::ProviderKeyError::BytePlusFields(fields) = &error {
                     self.byteplus_errors = fields.clone();
+                    let wrong = (self.byteplus.iter())
+                        .find(|(field, _)| fields.iter().any(|error| error.field() == *field));
+                    if let Some((_, input)) = wrong {
+                        kit::lead_to(kit::LeadTo::field(input, cx), window, cx);
+                    }
                 }
                 self.row_mut(Provider::BytePlus).error = Some(error.message());
             }
@@ -557,6 +585,7 @@ impl ProjectKeysPanel {
             Err(error) => {
                 if let Some(budget) = self.budgets.get_mut(&provider) {
                     budget.error = Some(error.message());
+                    kit::lead_to(kit::LeadTo::field(budget.input(), cx), window, cx);
                 }
             }
         }

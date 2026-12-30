@@ -29,9 +29,9 @@ If you typed something and did not save it on Channels, Accounts, World, Narrato
 
 - **Save and open** saves them all, then opens the project. Where a save asks something of its own (**Save anyway**, for a narrator in use), that screen opens with its question, and the project opens once you accept it.
 - **Open without saving** drops them.
-- **Keep editing**, or Esc, leaves the project and what you typed as they were.
+- **Keep editing**, or Esc, leaves the project and what you typed as they were, and the keyboard goes back to where it was.
 
-Where something cannot be saved yet (an idea with no title, a BytePlus key with fields missing), the question says why and offers no save, and **Keep editing** takes you to that screen. The question never shows a key you typed.
+Where something cannot be saved yet (an idea with no title, a BytePlus key with fields missing), the question says why and offers no save, and **Keep editing** takes you to that screen, with the keyboard in the first field to fix. The question never shows a key you typed.
 
 The [niches typed on Research](niche-research.md#seeds) are not asked about: they stay with their channel until you research them, whatever project you open meanwhile.
 

@@ -5,18 +5,19 @@
 //! discarding go through `Bardo`; using lays it over the cut in one
 //! undoable edit.
 
-use bardo_app::bardo_domain::{BridgeId, FindingWeight, ReviewedThing, timecode};
+use bardo_app::bardo_domain::{BridgeId, FindingWeight, ReviewedThing, TypedText, timecode};
 use bardo_app::{
     Bardo, BridgeAsk, BridgeError, BridgeOptions, BridgeState, BridgeView, BudgetConsent,
     EditorView, FindingView, ReviewView, SpendEstimate, Text,
 };
-use gpui_kit::component::input::Input;
+use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{Icon, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, MouseButton, MouseDownEvent, SharedString, Window, div, px,
+    AnyElement, App, ClickEvent, Entity, MouseButton, MouseDownEvent, SharedString, Window, div, px,
 };
 
+use super::bridge_notes::{cut_of, two_lines};
 use super::tokens::*;
 use super::{EditorScreen, color, icon, label, tool_button};
 use crate::findings::{checked_said, dismissed_said, folded, folded_said, notes_said};
@@ -30,6 +31,8 @@ use crate::spend::budget_question;
 pub(super) struct BridgeForm {
     /// What the cut offers, read when the panel opened.
     options: Option<BridgeOptions>,
+    /// The name its note is kept under, which tells its cut from others.
+    note: Option<TypedText>,
     /// The picked model, by index in the options.
     model: usize,
     /// The picked length, in seconds.
@@ -44,7 +47,7 @@ pub(super) struct BridgeForm {
 
 impl BridgeForm {
     /// The cut the panel is open on.
-    fn cut(&self) -> Option<usize> {
+    pub(super) fn cut(&self) -> Option<usize> {
         self.options.as_ref().map(|options| options.cut)
     }
 }
@@ -100,6 +103,7 @@ impl EditorScreen {
             None if self.bridge.cut() == Some(index) => self.render_bridge_form(bardo, cx),
             None => {
                 let open = tool_button("bridge-smooth", true, false)
+                    .debug_selector(|| "bridge-smooth".into())
                     .border_1()
                     .border_color(color(OUTLINE))
                     .child(
@@ -111,8 +115,18 @@ impl EditorScreen {
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                         this.open_bridge_form(index, window, cx);
                     }));
+                let waits = self.waiting_note(view, index).map(|note| {
+                    let said = bardo.text_with(Text::EditorBridgeNoteWaits, &[("note", note)]);
+                    two_lines(
+                        "bridge-note-waits",
+                        said.into(),
+                        note.to_owned().into(),
+                        TEXT_2,
+                    )
+                });
                 v_flex()
                     .gap_1p5()
+                    .children(waits)
                     .child(h_flex().child(open))
                     .child(hint(tr(bardo, Text::EditorBridgeHint)))
                     .into_any_element()
@@ -423,6 +437,19 @@ impl EditorScreen {
             )))
         });
         let cancel = tool_button("bridge-cancel", true, false)
+            .debug_selector(|| "bridge-cancel".into())
+            .border_1()
+            .border_color(color(OUTLINE))
+            .child(tr(bardo, Text::EditorBridgeCancel))
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.drop_bridge_note(cx);
+                this.bridge = BridgeForm::default();
+                cx.notify();
+            }));
+        // Where the panel only says why there is no bridge, the note is not
+        // in sight: it is not dropped unseen.
+        let close = tool_button("bridge-cancel", true, false)
+            .debug_selector(|| "bridge-cancel".into())
             .border_1()
             .border_color(color(OUTLINE))
             .child(tr(bardo, Text::EditorBridgeCancel))
@@ -444,7 +471,7 @@ impl EditorScreen {
             return v_flex()
                 .gap_1p5()
                 .child(super::refusal(refusal, TEXT_2, bardo))
-                .child(h_flex().child(cancel))
+                .child(h_flex().child(close))
                 .into_any_element();
         }
         let picked = options.models.get(self.bridge.model);
@@ -508,6 +535,7 @@ impl EditorScreen {
                 SharedString::from(bardo.text_with(Text::ClipReviewAdds, &[("price", &price)]))
             });
         let make = tool_button("bridge-make", picked.is_some(), true)
+            .debug_selector(|| "bridge-make".into())
             .border_1()
             .border_color(color(ACCENT))
             .child(
@@ -551,15 +579,19 @@ impl EditorScreen {
             ))
             .child(label(tr(bardo, Text::EditorBridgeNote), TEXT_3))
             .child(
-                // In the editor's dark look, not the app's.
-                kit::reached(
-                    Input::new(&self.bridge_note)
-                        .small()
-                        .bg(color(APP))
-                        .text_color(color(TEXT))
-                        .border_color(color(OUTLINE)),
-                    &self.bridge_note,
-                ),
+                div()
+                    .debug_selector(|| "bridge-note".into())
+                    // The field keeps the focus a click gives it.
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    // In the editor's dark look, not the app's.
+                    .child(kit::reached(
+                        Input::new(&self.bridge_note)
+                            .small()
+                            .bg(color(APP))
+                            .text_color(color(TEXT))
+                            .border_color(color(OUTLINE)),
+                        &self.bridge_note,
+                    )),
             )
             .children(real_person.map(|text| {
                 div()
@@ -575,16 +607,69 @@ impl EditorScreen {
             .into_any_element()
     }
 
+    /// The note is kept as it is typed, under the cut the panel is open on.
+    pub(super) fn bridge_note_typed(
+        &mut self,
+        input: Entity<InputState>,
+        event: &InputEvent,
+        cx: &mut Context<Self>,
+    ) {
+        if let (InputEvent::Change, Some(field)) = (event, self.bridge.note) {
+            let note = input.read(cx).value();
+            self.bridge_notes.set(field, Some(&note));
+            cx.notify();
+        }
+    }
+
+    pub(super) fn keep_bridge_notes(&mut self, cx: &mut App) {
+        self.bridge_notes.close(&self.bardo, cx);
+    }
+
+    /// The note of the open panel was sent, or put away by *Cancel*.
+    fn drop_bridge_note(&mut self, cx: &App) {
+        if let Some(field) = self.bridge.note {
+            self.bridge_notes.set(field, None);
+            self.bridge_notes.keep(self.bardo.read(cx));
+        }
+    }
+
+    /// The panel stays with its cut: an edit may give it another index, or
+    /// take it away, and then the panel closes. Its note is never sent for
+    /// another cut.
+    pub(super) fn sync_bridge_form(&mut self, cx: &App) {
+        let (Some(note), Some(cut)) = (self.bridge.note, self.bridge.cut()) else {
+            return;
+        };
+        let Some(editor) = self.editor.as_ref() else {
+            return;
+        };
+        let now = cut_of(editor.view()).and_then(|(plan, line)| line.noted_cut(plan, note));
+        if now == Some(cut) {
+            return;
+        }
+        let options = now.and_then(|now| self.bardo.read(cx).bridge_options(editor, now).ok());
+        if options.is_none() {
+            self.bridge = BridgeForm::default();
+            return;
+        }
+        self.bridge.options = options;
+        self.pick_bridge_model(self.bridge.model);
+    }
+
     /// Opens the panel on the cut into the clip at `index`, with the first
-    /// model and its shortest length picked and an empty note.
+    /// model and its shortest length picked, and the note kept of the cut.
     fn open_bridge_form(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
         let Some(editor) = self.editor.as_ref() else {
             return;
         };
+        let field = cut_of(editor.view()).and_then(|(plan, line)| line.bridge_note(plan, index));
+        let note = field.and_then(|field| self.bridge_notes.of(field));
+        let note = note.unwrap_or_default().to_owned();
         match self.bardo.read(cx).bridge_options(editor, index) {
             Ok(options) => {
                 self.bridge = BridgeForm {
                     options: Some(options),
+                    note: field,
                     ..BridgeForm::default()
                 };
                 self.pick_bridge_model(0);
@@ -598,7 +683,7 @@ impl EditorScreen {
                 window,
                 cx,
             );
-            input.set_value("", window, cx);
+            input.set_value(note, window, cx);
         });
         cx.notify();
     }
@@ -653,6 +738,7 @@ impl EditorScreen {
         };
         match bardo.read(cx).make_bridge(editor, ask.clone(), consent) {
             Ok(_) => {
+                self.drop_bridge_note(cx);
                 self.bridge = BridgeForm::default();
                 self.error = None;
             }

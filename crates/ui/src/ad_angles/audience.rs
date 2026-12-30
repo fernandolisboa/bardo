@@ -87,6 +87,14 @@ impl AudienceForm {
         let (name, who) = &self.opened;
         self.name.read(cx).value() != name.as_str() || self.who.read(cx).value() != who.as_str()
     }
+
+    /// The first field typed in.
+    pub(super) fn to_save(&self, cx: &App) -> kit::LeadTo {
+        match self.name.read(cx).value() == self.opened.0.as_str() {
+            true => kit::LeadTo::field(&self.who, cx),
+            false => kit::LeadTo::field(&self.name, cx),
+        }
+    }
 }
 
 /// *Start a loose ad*: the angle approved, and the channel whose

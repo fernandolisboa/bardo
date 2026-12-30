@@ -770,6 +770,50 @@ ticket = 533
 evidence = ["screen", "state"]
 
 [[line]]
+id = "Q1012"
+title = "The keyboard in the field to fix"
+issues = [1012]
+built = true
+
+[[check]]
+id = "Q1012.01"
+text = "Type something that cannot be saved, scroll away from the field to fix, open another project and answer **Keep editing**: the screen comes up with the keyboard in that field, its name in view over it, and typing goes there. Do it on Channels, World, Narrators (no name, and no voice), Products, Styles, Templates, Accounts, Ideas (no title), a new loose video, and a BytePlus key with one field empty in Settings, This project. The same with Esc, and when opening another item of the same list. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
+place = "Channels, World, Narrators, Products, Styles, Templates, Accounts, Ideas, Videos, Settings"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1012.02"
+text = "With words that can be saved, open another project and answer **Keep editing**: the keyboard is where it was, on the same screen. Type a channel's colour that is not one, go to another field and press **Save changes**: the keyboard is in the colour. Press Enter on **Save** where it can be saved (World, Narrators, Templates after **Save anyway**): it saves, **Save** stays in view and the next Tab goes on from there. The question names the project that opens, a new one by the name typed. On Templates, press Enter on **Save** for one in use: **Save anyway** has the keyboard and its ring, and **Cancel** gives it back to **Save**; answer **Save and open** from another screen and it is the same. With words typed in the middle of a long template, scrolled, go to another screen and back: the caret and the scroll are where they were."
+place = "Templates, project switcher"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[line]]
+id = "Q1013"
+title = "The note for an AI bridge, kept"
+issues = [1013]
+built = true
+
+[[check]]
+id = "Q1013.01"
+text = "In the editor, open **Smooth with AI** on a cut, click the note's field and type a note with an S in it: no clip is split. After each of these, that cut's **AI bridge** says the note waits, and opening it has the note in the field: the bridge of another cut (which has its own), another video, another project, and Bardo closed by its close button and opened. **Cancel** drops it, and so does **Make bridge** (with a cheap model, or read the job's prompt), which sends the words shown. Without a key for a model that makes bridges, the panel says so and **Cancel** there keeps the note."
+place = "Editor"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1013.02"
+text = "With a note typed for a cut, delete the clip after it: the panel closes, and a line over the timeline shows the note with **Copy** and **Discard**. **Copy** puts it on the clipboard and leaves the line; **Ctrl+Z** brings the cut back, the line goes and the note is in its bridge again; **Discard** removes it for good. Delete an earlier clip instead, with the panel open: it stays with its cut, with the note. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages, with a note of 400 characters: at 640 x 600 the line is one line, the whole note is in its tooltip, and the preview is still in view."
+place = "Editor"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[line]]
 id = "Q1008"
 title = "One item open in a project and in the Global library"
 issues = [1008]

@@ -29,7 +29,7 @@ const KEY: &str = "stand-in-key-0123456789";
 
 /// Two projects, of which [`HERE`] is open: its first channel has two ideas
 /// in its niche.
-fn two_projects() -> Bardo {
+pub(crate) fn two_projects() -> Bardo {
     let bardo = headless::bardo();
     for (project, channels) in [(THERE, vec!["Bread"]), (HERE, vec![ABYSS, REEF])] {
         let draft = ProjectDraft {

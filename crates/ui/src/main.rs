@@ -43,6 +43,8 @@ mod headless;
 mod highlights;
 mod icons;
 mod jobs;
+#[cfg(test)]
+mod keep_editing_tests;
 mod kit;
 mod layout;
 #[cfg(test)]

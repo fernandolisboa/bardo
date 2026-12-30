@@ -766,6 +766,7 @@ impl ProductsScreen {
                 self.field_errors.clear();
                 self.notice = None;
                 self.confirm = Some(uses);
+                kit::show_question();
                 false
             }
             Ok(saved) => {
@@ -797,6 +798,7 @@ impl ProductsScreen {
             }
             Err(error) => {
                 self.show_error(&error);
+                leaving::refused(self, window, cx);
                 false
             }
         };
@@ -2351,16 +2353,63 @@ impl RecordForm for ProductsScreen {
     }
 
     fn show_words(&mut self, cx: &mut Context<Self>) {
-        self.tab = if self.changed(cx) {
-            Tab::Brief
-        } else if self.sheet.read(cx).unsaved(cx) {
+        // A part with a save of its own is what holds the product's.
+        self.tab = if self.sheet.read(cx).unsaved(cx) {
             Tab::Sheet
         } else if self.angles.read(cx).unsaved(cx) {
             Tab::Angles
+        } else if self.changed(cx) {
+            Tab::Brief
         } else {
             self.tab
         };
         cx.notify();
+    }
+
+    fn to_fix(&self, cx: &App) -> Option<kit::LeadTo> {
+        if self.sheet.read(cx).unsaved(cx) {
+            return self.sheet.read(cx).to_save(cx);
+        }
+        if self.angles.read(cx).unsaved(cx) {
+            return self.angles.read(cx).to_save(cx);
+        }
+        self.refused(cx)
+    }
+
+    fn refused(&self, cx: &App) -> Option<kit::LeadTo> {
+        let missing = self.missing(cx);
+        let wrong = |fields: &[ProductFieldError]| {
+            (self.field_errors.iter()).any(|error| fields.contains(error))
+                || (fields.iter()).any(|error| missing == Some(Text::ProductFieldError(*error)))
+        };
+        if wrong(NAME_ERRORS) {
+            return Some(kit::LeadTo::field(&self.name, cx));
+        }
+        if wrong(DESCRIPTION_ERRORS) {
+            return Some(kit::LeadTo::field(&self.description, cx));
+        }
+        if wrong(AUDIENCE_ERRORS) {
+            return Some(kit::LeadTo::field(&self.audience, cx));
+        }
+        if wrong(OFFER_ERRORS) {
+            return Some(kit::LeadTo::field(&self.offer, cx));
+        }
+        if wrong(LINK_ERRORS) {
+            return Some(kit::LeadTo::field(&self.link, cx));
+        }
+        if wrong(CALL_TO_ACTION_ERRORS) {
+            return Some(kit::LeadTo::field(&self.call_to_action, cx));
+        }
+        if wrong(FACTS_ERRORS) {
+            return Some(kit::LeadTo::field(&self.facts, cx));
+        }
+        if wrong(MUST_SAY_ERRORS) {
+            return Some(kit::LeadTo::field(&self.must_say, cx));
+        }
+        if wrong(NEVER_SAY_ERRORS) {
+            return Some(kit::LeadTo::field(&self.never_say, cx));
+        }
+        None
     }
 }
 

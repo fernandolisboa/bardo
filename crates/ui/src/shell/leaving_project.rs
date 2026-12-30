@@ -95,6 +95,9 @@ impl Shell {
             };
             form.wait(Rc::new(then), cx);
             kit::show_answer();
+            if let Some(field) = form.to_fix(cx) {
+                kit::lead_to(field, window, cx);
+            }
             return;
         }
         // It may change the shell in turn.
@@ -113,6 +116,9 @@ impl Shell {
             self.go(GuidePlace::Screen(place), window, cx);
         }
         form.show_words(cx);
+        if let Some(field) = form.to_fix(cx) {
+            kit::lead_to(field, window, cx);
+        }
     }
 
     /// *Keep editing*: nothing changes. A form that cannot be saved comes to
@@ -143,14 +149,22 @@ impl Shell {
             })
             .collect();
         let (save, drop) = match away {
-            Away::Open => (Text::LeavingSave, Text::LeavingDrop),
+            Away::Open(_) => (Text::LeavingSave, Text::LeavingDrop),
             Away::Archive => (Text::LeavingSaveArchive, Text::LeavingDropArchive),
+        };
+        let places = named.join(", ");
+        let body = match away {
+            Away::Open(Some(name)) => bardo.text_with(
+                Text::LeavingBodyProjectNamed,
+                &[("places", &places), ("name", name)],
+            ),
+            Away::Open(None) | Away::Archive => {
+                bardo.text_with(Text::LeavingBodyProject, &[("places", &places)])
+            }
         };
         Some(Question {
             title: tr(bardo, Text::LeavingTitle),
-            body: bardo
-                .text_with(Text::LeavingBodyProject, &[("places", &named.join(", "))])
-                .into(),
+            body: body.into(),
             held,
             save: tr(bardo, save),
             drop: tr(bardo, drop),
