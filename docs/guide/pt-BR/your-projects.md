@@ -25,7 +25,7 @@ Clique em um projeto para abri-lo. O Bardo lembra o projeto aberto e abre nele d
 <a id="typed"></a>
 ## Texto não salvo
 
-Se você digitou algo e não salvou em Canais, Contas, Mundo, Narradores, Produtos, Estilos, Modelos ou Cortes, escreveu ou editou uma ideia em Temas, começou um [vídeo avulso](projects.md#loose-videos) ou digitou uma chave ou um orçamento [próprio do projeto](project-keys.md), o Bardo pergunta uma vez antes de abrir outro projeto no lugar do aberto, e diz em quais telas. Ele pergunta por qualquer caminho: no seletor, com Ctrl+K, com um projeto novo, a pasta de um projeto, **Sem projeto**, o vídeo de um anúncio em outro projeto ou ao arquivar o aberto.
+Se você digitou algo e não salvou em Canais, Contas, Mundo, Narradores, Produtos, Estilos, Modelos de prompt ou Cortes, escreveu ou editou uma ideia em Ideias, começou um [vídeo avulso](projects.md#loose-videos) ou digitou uma chave ou um orçamento [próprio do projeto](project-keys.md), o Bardo pergunta uma vez antes de abrir outro projeto no lugar do aberto, e diz em quais telas. Ele pergunta por qualquer caminho: no seletor, com Ctrl+K, com um projeto novo, a pasta de um projeto, **Sem projeto**, o vídeo de um anúncio em outro projeto ou ao arquivar o aberto.
 
 - **Salvar e abrir** salva tudo e depois abre o projeto. Se um salvamento faz uma pergunta própria (**Salvar mesmo assim**, num narrador em uso), essa tela abre com a pergunta, e o projeto abre quando você aceitar.
 - **Abrir sem salvar** descarta.

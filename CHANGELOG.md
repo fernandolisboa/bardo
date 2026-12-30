@@ -936,9 +936,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   editing**. A screen that cannot be saved comes to the front and says why.
 - **Ideas, loose videos and project keys are asked about too** (#1007):
   opening another project dropped an idea being written or edited on
-  **Themes**, a **New loose video** half typed and a key or a budget typed
+  **Ideas**, a **New loose video** half typed and a key or a budget typed
   for the project. The same question now names them, and never shows a key.
-  On **Themes** it also comes before another channel, and before another
+  On **Ideas** it also comes before another channel, and before another
   niche or idea takes the place of the one being edited. Niches typed on
   **Research** stay with their channel until you research them, and a new
   loose video is still there after you open another one. A key or a budget
