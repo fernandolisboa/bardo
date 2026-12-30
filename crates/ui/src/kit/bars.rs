@@ -478,6 +478,9 @@ pub fn tab_row_with(tabs: Tabs, end: Vec<AnyElement>, cx: &App) -> Div {
     let t = look(cx).tokens;
     let height = scaled_px(t.bars.tabs);
     let gap = scaled_px(4.);
+    // Which tabs show is known once the row has its room.
+    let walked: Rc<RefCell<Vec<FocusHandle>>> = Rc::default();
+    let stops = Rc::clone(&walked);
     let row = line(height, gap, move |room, window, cx| {
         let Tabs {
             id,
@@ -489,7 +492,17 @@ pub fn tab_row_with(tabs: Tabs, end: Vec<AnyElement>, cx: &App) -> Div {
         let mut drawn: Vec<AnyElement> = labels
             .iter()
             .enumerate()
-            .map(|(ix, label)| tab(id, ix, label.clone(), ix == selected, height, &on_pick))
+            .map(|(ix, label)| {
+                tab(
+                    id,
+                    ix,
+                    label.clone(),
+                    ix == selected,
+                    height,
+                    &on_pick,
+                    None,
+                )
+            })
             .collect();
         let tab_needs: Vec<f32> = drawn
             .iter_mut()
@@ -517,12 +530,20 @@ pub fn tab_row_with(tabs: Tabs, end: Vec<AnyElement>, cx: &App) -> Div {
             .enumerate()
             .filter(|(ix, _)| !shown.contains(ix))
             .collect();
-        let mut pieces: Vec<Piece> = drawn
-            .into_iter()
-            .enumerate()
-            .filter(|(ix, _)| shown.contains(ix))
-            .map(|(_, tab)| Piece::whole(tab))
+        let shown: Vec<usize> = (0..labels.len()).filter(|ix| shown.contains(ix)).collect();
+        let holds = tab_holds(id, labels.len(), cx);
+        let items = group::one_stop(
+            shown.iter().map(|ix| holds[*ix].clone()).collect(),
+            shown.iter().position(|ix| *ix == selected),
+            window,
+        );
+        let mut pieces: Vec<Piece> = (shown.iter().zip(&items))
+            .map(|(ix, hold)| {
+                let (label, hold) = (labels[*ix].clone(), Some(hold.clone()));
+                Piece::whole(tab(id, *ix, label, *ix == selected, height, &on_pick, hold))
+            })
             .collect();
+        *stops.borrow_mut() = items;
         if !hidden.is_empty() {
             let menu = super::icon_button(
                 SharedString::from(format!("{id}-more")),
@@ -545,7 +566,17 @@ pub fn tab_row_with(tabs: Tabs, end: Vec<AnyElement>, cx: &App) -> Div {
     });
     // The words of the first tab start at the bar's edge, where the title
     // over them does: its padding is taken back (#867).
-    let row = div().flex_1().min_w_0().ml(-scaled(TAB_PAD)).child(row);
+    let row = div()
+        .flex_1()
+        .min_w_0()
+        .ml(-scaled(TAB_PAD))
+        .on_key_down(move |event, window, cx| {
+            let tabs = walked.borrow().clone();
+            if group::walk(&tabs, Along::Row, event, window, cx) {
+                cx.stop_propagation();
+            }
+        })
+        .child(row);
     h_flex()
         .w_full()
         .flex_none()
@@ -565,6 +596,26 @@ pub fn tab_row_with(tabs: Tabs, end: Vec<AnyElement>, cx: &App) -> Div {
         })
 }
 
+/// What the tabs of a row hold the keyboard with, by the row and their
+/// place on it. Kept by the app, as [`StripFocus`]: each tab of a place has
+/// a screen of its own, and the focus stays as one opens another.
+#[derive(Default)]
+struct TabsFocus(std::collections::HashMap<&'static str, Vec<FocusHandle>>);
+
+impl Global for TabsFocus {}
+
+fn tab_holds(id: &'static str, count: usize, cx: &mut App) -> Vec<FocusHandle> {
+    let mut held = std::mem::take(&mut cx.default_global::<TabsFocus>().0);
+    let tabs = held.entry(id).or_default();
+    while tabs.len() < count {
+        tabs.push(cx.focus_handle());
+    }
+    let holds = tabs.clone();
+    cx.default_global::<TabsFocus>().0 = held;
+    holds
+}
+
+/// A tab; the keyboard reaches it by `focus`, one stop for the row.
 fn tab(
     id: &'static str,
     ix: usize,
@@ -572,6 +623,7 @@ fn tab(
     picked: bool,
     height: Pixels,
     on_pick: &OnPick<usize>,
+    focus: Option<FocusHandle>,
 ) -> AnyElement {
     let t = tokens();
     let on_pick = Rc::clone(on_pick);
@@ -604,6 +656,12 @@ fn tab(
                 .debug_selector(move || format!("{id}-{ix}"))
                 .child(label),
         )
+        .when_some(focus, |tab, focus| {
+            // Enter and Space click what has the focus.
+            tab.track_focus(&focus)
+                .on_mouse_down(MouseButton::Left, group::press)
+                .child(super::focus_ring_in(focus, t.focus, t.radius))
+        })
         .on_click(move |_, window, cx| on_pick(ix, window, cx))
         .into_any_element()
 }

@@ -2807,6 +2807,12 @@ impl Shell {
         self.projects.clone()
     }
 
+    /// Whether the form of an account holds words not saved.
+    #[cfg(test)]
+    pub(crate) fn account_unsaved_for_tests(&self, cx: &App) -> bool {
+        self.accounts.read(cx).unsaved_for_tests(cx)
+    }
+
     #[cfg(test)]
     pub(crate) fn styles_for_tests(&self) -> Entity<StylesScreen> {
         self.styles.clone()

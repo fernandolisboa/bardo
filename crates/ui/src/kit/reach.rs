@@ -35,7 +35,7 @@ use gpui_kit::{
     Point, ScrollHandle, SharedString, Stateful, StyleRefinement, WeakFocusHandle, Window, point,
 };
 
-use super::stops::Kind;
+use super::stops::{Holds, Kind};
 use super::{fixed, scaled_px, tokens};
 
 /// How far the ring of a stock control goes past its edge, as the library
@@ -218,6 +218,15 @@ fn ask_for(
             following.asked = Some(super::uncovered(shows));
             following.asks += 1;
         }
+    });
+}
+
+/// Says that `shows` is to be in sight whatever has the focus: the scrolls
+/// around it bring it into view.
+pub(super) fn show(shows: Bounds<Pixels>) {
+    FOLLOWING.with_borrow_mut(|following| {
+        following.asked = Some(super::uncovered(shows));
+        following.asks += 1;
     });
 }
 
@@ -601,7 +610,7 @@ enum What {
     },
     /// Something over the screen, which holds what is focused in it, and
     /// whether it keeps the focus ([`super::stops`]).
-    Over(FocusHandle, bool),
+    Over(FocusHandle, Holds),
 }
 
 /// The corner of the ring round a control whose own is `corner`, where an
@@ -624,10 +633,10 @@ pub(super) struct Around {
 }
 
 impl Around {
-    pub(super) fn over(child: AnyElement, focus: FocusHandle, keeps: bool) -> Self {
+    pub(super) fn over(child: AnyElement, focus: FocusHandle, holds: Holds) -> Self {
         Self {
             child,
-            what: What::Over(focus, keeps),
+            what: What::Over(focus, holds),
         }
     }
 }
@@ -674,8 +683,8 @@ impl Element for Around {
         let before = asks();
         #[cfg(test)]
         let _inside = (matches!(self.what, What::Scroll(_) | What::List(_))).then(seen::enter);
-        if let What::Over(focus, keeps) = &self.what {
-            super::stops::note_over(focus, bounds, *keeps);
+        if let What::Over(focus, holds) = &self.what {
+            super::stops::note_over(focus, bounds, *holds);
         }
         match &self.what {
             What::Scroll(_) | What::List(_) => {

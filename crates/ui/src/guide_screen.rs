@@ -1185,6 +1185,8 @@ impl GuideScreen {
             )),
             scroll: Some(self.list_scroll.clone()),
             ringed: None,
+            across: false,
+            on_space: None,
         });
 
         if self.query.trim().is_empty() {

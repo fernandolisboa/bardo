@@ -23,13 +23,13 @@ Tab e Shift+Tab vão para o próximo controle e para o anterior em toda tela, e 
 <a id="navigation"></a>
 ## Navegação e etapas
 
-A navegação é uma parada só do Tab, e as etapas de um vídeo também: as setas passam pelo que há dentro. Uma etapa com cadeado é pulada. Onde só cabe o ícone, o nome aparece junto do anel. No Caderno, numa janela estreita, a navegação fica atrás do botão de menu, e com o menu aberto o Tab também passa pelos lugares.
+A navegação é uma parada só do Tab, e as etapas de um vídeo e as abas embaixo do cabeçalho de uma tela, como **Canais** e **Contas**, também: as setas passam pelo que há dentro. Uma etapa com cadeado é pulada. Onde só cabe o ícone, o nome aparece junto do anel. No Caderno, numa janela estreita, a navegação fica atrás do botão de menu, e com o menu aberto o Tab também passa pelos lugares.
 
 | Teclas | Faz |
 | --- | --- |
-| Tab, Shift+Tab | Chega à navegação, no lugar em que você está, ou às etapas, na que está aberta; de novo, sai |
+| Tab, Shift+Tab | Chega à navegação, no lugar em que você está, ou às etapas ou abas, na que está aberta; de novo, sai |
 | ↑ ↓ | Lugar anterior ou próximo, na navegação |
-| ← → | Etapa anterior ou próxima que dá para abrir, num vídeo |
+| ← → | Etapa anterior ou próxima que dá para abrir, num vídeo, ou aba embaixo do cabeçalho |
 | Home, End | Primeiro ou último |
 | Enter, Space | Abre o que está com o anel; só passar não abre nada |
 
@@ -60,13 +60,15 @@ A navegação é uma parada só do Tab, e as etapas de um vídeo também: as set
 <a id="lists"></a>
 ## Listas
 
-Uma lista ao lado do que ela abre (canais, contas, Mundo, narradores, produtos, estilos, templates, fontes, publicações e as redes de Render e de Publicação) é uma parada só do Tab, e andar nela abre o item, como um clique. Se há algo digitado e não salvo, o Bardo pergunta antes de abrir outro item no lugar, por tecla ou por clique: **Salvar e abrir**, **Abrir sem salvar** ou **Continuar editando**. Os nomes de quem fala numa transcrição e os textos de Publicação são guardados sem perguntar. Em Render e Publicação, a caixa na linha de cada rede é uma parada à parte, depois da lista, e o Space marca a caixa.
+Uma lista ao lado do que ela abre (canais, contas, Mundo, narradores, produtos, estilos, templates, fontes, publicações e as redes de Render e de Publicação) é uma parada só do Tab, e andar nela abre o item, como um clique. Se há algo digitado e não salvo, o Bardo pergunta antes de abrir outro item no lugar, por tecla ou por clique: **Salvar e abrir**, **Abrir sem salvar** ou **Continuar editando**. Ele pergunta o mesmo antes do botão de item novo, de outra aba do Mundo, de uma versão antiga de um modelo, de outro canal ou outra conta em Contas ou de um item aberto a partir de outra tela. Os nomes de quem fala numa transcrição e os textos de Publicação são guardados sem perguntar. Em Render e Publicação, o Space na lista marca a caixa da rede aberta; cada caixa também é uma parada à parte, depois da lista.
 
 | Teclas | Faz |
 | --- | --- |
 | Tab, Shift+Tab | Chega à lista, no item aberto; de novo, sai |
 | ↑ ↓ | Abre ou seleciona o item anterior ou o próximo |
+| ← → | O mesmo, onde os itens são cartões lado a lado |
 | Home, End | Primeiro ou último item |
+| Space | Marca ou desmarca a rede aberta, em Render e Publicação |
 | Enter | Aceita o que o item selecionado está esperando |
 
 <a id="editor"></a>

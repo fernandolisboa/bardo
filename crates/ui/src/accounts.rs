@@ -11,6 +11,7 @@ use gpui_kit::{App, ClickEvent, Entity, FocusHandle, SharedString, Window};
 
 use crate::empties;
 use crate::kit::{self, Tone};
+use crate::leaving::{self, RecordForm as _};
 use crate::network_accounts::NetworkAccountsPanel;
 use crate::parts::{Collection, CollectionKind, Header, Inspector, PageRoom, ScreenParts, Tile};
 use crate::shell::tr;
@@ -66,26 +67,60 @@ impl AccountsScreen {
         self.channel
     }
 
+    #[cfg(test)]
+    pub(crate) fn unsaved_for_tests(&self, cx: &App) -> bool {
+        self.panel.read(cx).unsaved(cx)
+    }
+
     /// Shows the accounts of `channel`, for a refusal about them.
     pub fn show(&mut self, channel: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
         if self.channels.iter().any(|known| known.id == channel) {
-            self.pick(Some(channel), window, cx);
+            self.come_to(channel, window, cx);
         }
+    }
+
+    /// Picks `id`, asking first where that would drop what was typed in an
+    /// account of another channel.
+    fn come_to(&mut self, id: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
+        if self.channel == Some(id) {
+            return;
+        }
+        if !self.panel.read(cx).unsaved(cx) {
+            self.pick(Some(id), window, cx);
+            return;
+        }
+        let name = (self.channels.iter().find(|channel| channel.id == id))
+            .map(|channel| SharedString::from(channel.details.name().to_owned()))
+            .unwrap_or_default();
+        let screen = cx.entity().downgrade();
+        // The panel holds the form and asks; it goes on before the screen
+        // hands it the other channel.
+        let go = move |_: &mut NetworkAccountsPanel, window: &mut Window, cx: &mut Context<_>| {
+            let screen = screen.clone();
+            window.defer(cx, move |window, cx| {
+                let _ = screen.update(cx, |this, cx| this.pick(Some(id), window, cx));
+            });
+        };
+        self.panel.update(cx, |panel, cx| {
+            leaving::ask(panel, Some(name), go, window, cx);
+        });
     }
 
     fn pick(&mut self, id: Option<ChannelId>, window: &mut Window, cx: &mut Context<Self>) {
         self.channel = id;
-        let channel = id
-            .and_then(|id| self.channels.iter().find(|channel| channel.id == id))
-            .map(|channel| {
-                (
-                    channel.id,
-                    channel.details.language(),
-                    channel.details.format(),
-                )
-            });
+        let picked = id.and_then(|id| self.channels.iter().find(|channel| channel.id == id));
+        let name = picked
+            .map(|channel| SharedString::from(channel.details.name().to_owned()))
+            .unwrap_or_default();
+        let channel = picked.map(|channel| {
+            (
+                channel.id,
+                channel.details.language(),
+                channel.details.format(),
+            )
+        });
         self.panel
-            .update(cx, |panel, cx| panel.set_channel(channel, window, cx));
+            .update(cx, |panel, cx| panel.set_channel(name, channel, window, cx));
         cx.notify();
     }
 
@@ -106,7 +141,7 @@ impl AccountsScreen {
                 let mut tile = Tile::new(
                     ("accounts-channel", ix),
                     Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.pick(Some(id), window, cx)
+                        this.come_to(id, window, cx)
                     })),
                 );
                 tile.selected = self.channel == Some(id);
@@ -153,6 +188,7 @@ impl Render for AccountsScreen {
             inspector.wide = vec![self.panel.clone().into_any_element()];
             inspector
         });
+        parts.overlay = (self.panel).update(cx, |panel, cx| leaving::question(panel, cx));
         parts.scroll = Some(self.panel.read(cx).scroll());
         layout::screen(parts, cx)
     }

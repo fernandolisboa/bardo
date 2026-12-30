@@ -35,7 +35,8 @@ use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{
-    Action, Collection, CollectionKind, EmptyState, Fact, Inspector, Notice, ScreenParts, Tile,
+    Action, Collection, CollectionKind, EmptyState, Fact, Inspector, Notice, OnKey, ScreenParts,
+    Tile,
 };
 use crate::shell::tr;
 use crate::spend::budget_question;
@@ -1470,6 +1471,17 @@ impl ProjectsScreen {
         }
         collection.tiles = tiles;
         collection.open_by_key(&self.target_keys, self.bardo.read(cx));
+        let open = self
+            .shown_network(view)
+            .filter(|target| Self::can_pick(view, target));
+        let tick = open.map(|target| {
+            let (screen, network) = (cx.entity().downgrade(), target.network);
+            let include = !self.is_exported(target);
+            Rc::new(move |_: &mut Window, cx: &mut App| {
+                let _ = screen.update(cx, |this, cx| this.toggle_network(network, include, cx));
+            }) as OnKey
+        });
+        collection.tick_by_key(tick, self.bardo.read(cx));
         collection
     }
 

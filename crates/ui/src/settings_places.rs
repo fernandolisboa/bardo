@@ -323,6 +323,8 @@ impl SettingsScreen {
             hint: None,
             scroll: Some(self.places.scroll.clone()),
             ringed: None,
+            across: false,
+            on_space: None,
         });
         if self.places.searching() {
             self.list_hits(&mut list, cx);

@@ -44,7 +44,7 @@ pub struct TemplatesScreen {
     /// The list's focus: the arrows open another record.
     list_keys: FocusHandle,
     /// The record asked for while this one has words not saved.
-    leaving: Leaving<TemplateKind>,
+    leaving: Leaving<Self>,
     bardo: Entity<Bardo>,
     scope: LibraryScope,
     /// The project whose template the screen edits (`None`: the global
@@ -172,11 +172,21 @@ impl TemplatesScreen {
     /// kind.
     fn shared_changed(&mut self, event: SharingEvent, window: &mut Window, cx: &mut Context<Self>) {
         if let SharingEvent::Show(LibraryItem::Template { kind, .. }) = event {
-            self.kind = kind;
-            self.reload(window, cx);
+            let name = tr(self.bardo.read(cx), Text::TemplateKindName(kind));
+            let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+                this.kind = kind;
+                this.reload(window, cx);
+            };
+            leaving::ask(self, Some(name), go, window, cx);
             return;
         }
         // Marking, unlinking or making it global keeps unsaved text.
+        self.reload_as_typed(window, cx);
+    }
+
+    /// [`Self::reload`], with what is typed and not saved kept in the
+    /// editor.
+    fn reload_as_typed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let typed = (
             self.instructions.read(cx).value().to_string(),
             self.prompt.read(cx).value().to_string(),
@@ -222,6 +232,28 @@ impl TemplatesScreen {
         !self.versions.is_empty()
     }
 
+    /// Puts `version` in the editor, asking first where that would drop
+    /// what was typed. The one the editor started from keeps it.
+    fn ask_version(
+        &mut self,
+        version: TemplateVersion,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.base == Some(version.id) && self.unsaved(cx) {
+            return;
+        }
+        let number = version.number.to_string();
+        let name = SharedString::from(
+            (self.bardo.read(cx)).text_with(Text::TemplateVersionLabel, &[("n", &number)]),
+        );
+        let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            this.notice = None;
+            this.load(&version, window, cx);
+        };
+        leaving::ask(self, Some(name), go, window, cx);
+    }
+
     fn load(&mut self, version: &TemplateVersion, window: &mut Window, cx: &mut Context<Self>) {
         // A question about a text no longer there goes with it.
         self.confirm = None;
@@ -250,6 +282,9 @@ impl TemplatesScreen {
     }
 
     fn save(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if !confirmed {
+            self.leaving.forget();
+        }
         let instructions = self.instructions.read(cx).value();
         let prompt = self.prompt.read(cx).value();
         let current = self.versions.first().map(|version| version.id);
@@ -298,7 +333,7 @@ impl TemplatesScreen {
             .make_project_template(self.kind, project);
         match result {
             Ok(_) => {
-                self.reload(window, cx);
+                self.reload_as_typed(window, cx);
                 self.notice = Some(tr(self.bardo.read(cx), Text::TemplateMadeOwn));
             }
             Err(error) => self.error = Some(error.message()),
@@ -388,7 +423,10 @@ impl TemplatesScreen {
             "template-save",
             &self.bardo,
             (title, lines),
-            |this: &mut Self, window, cx| this.save(true, window, cx),
+            |this: &mut Self, window, cx| {
+                this.save(true, window, cx);
+                leaving::saved(this, window, cx);
+            },
             |this: &mut Self, _, cx| {
                 this.confirm = None;
                 cx.notify();
@@ -479,6 +517,7 @@ impl TemplatesScreen {
             .map(|(ix, version)| {
                 let picked = version.clone();
                 kit::list_row(("template-version", ix), self.base == Some(version.id), cx)
+                    .debug_selector(|| format!("template-version-{ix}"))
                     .child(
                         h_flex()
                             .min_w_0()
@@ -511,8 +550,7 @@ impl TemplatesScreen {
                             })),
                     )
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.notice = None;
-                        this.load(&picked, window, cx);
+                        this.ask_version(picked.clone(), window, cx)
                     }))
                     .into_any_element()
             });
@@ -774,11 +812,11 @@ fn field(
 impl RecordForm for TemplatesScreen {
     type Record = TemplateKind;
 
-    fn leaving(&mut self) -> &mut Leaving<TemplateKind> {
+    fn leaving(&mut self) -> &mut Leaving<Self> {
         &mut self.leaving
     }
 
-    fn asked(&self) -> &Leaving<TemplateKind> {
+    fn asked(&self) -> &Leaving<Self> {
         &self.leaving
     }
 

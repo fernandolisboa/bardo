@@ -35,7 +35,8 @@ use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::parts::{
-    Action, Collection, CollectionKind, EmptyState, Figure, Inspector, Notice, ScreenParts, Tile,
+    Action, Collection, CollectionKind, EmptyState, Figure, Inspector, Notice, OnKey, ScreenParts,
+    Tile,
 };
 use crate::shell::tr;
 
@@ -930,6 +931,17 @@ impl ProjectsScreen {
             cx,
         ));
         collection.open_by_key(&self.target_keys, self.bardo.read(cx));
+        let open = self
+            .shown_target(review)
+            .filter(|target| Self::can_choose(review, target, job));
+        let tick = open.map(|target| {
+            let (screen, account) = (cx.entity().downgrade(), target.account);
+            let include = !chosen.contains(&account);
+            Rc::new(move |_: &mut Window, cx: &mut App| {
+                let _ = screen.update(cx, |this, cx| this.toggle_target(account, include, cx));
+            }) as OnKey
+        });
+        collection.tick_by_key(tick, self.bardo.read(cx));
         collection
     }
 

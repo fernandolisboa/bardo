@@ -40,7 +40,7 @@ Cada tipo tem um modelo global, e um projeto pode ter o seu. Na entrada **Modelo
 <a id="versions"></a>
 ## Versões
 
-Cada vez que você salva, entra uma versão, numerada em ordem; a mais nova é a **Atual** e é a que as gerações usam. As versões ficam listadas abaixo do nome do modelo, da mais nova para a mais antiga, e as anteriores continuam ali: escolha uma para carregar o texto dela no editor, e salve para torná-la a atual de novo. Cada geração registra a versão que usou, então os **Detalhes** de um roteiro dizem qual versão o escreveu.
+Cada vez que você salva, entra uma versão, numerada em ordem; a mais nova é a **Atual** e é a que as gerações usam. As versões ficam listadas abaixo do nome do modelo, da mais nova para a mais antiga, e as anteriores continuam ali: escolha uma para carregar o texto dela no editor, e salve para torná-la a atual de novo. Com texto digitado e não salvo, o Bardo pergunta antes de a versão entrar no lugar. Cada geração registra a versão que usou, então os **Detalhes** de um roteiro dizem qual versão o escreveu.
 
 Quando uma atualização do Bardo melhora um padrão que você nunca mudou, o padrão novo entra como a próxima versão. Um modelo que você editou fica como você deixou; **Carregar o padrão do Bardo** mostra o que mudou.
 

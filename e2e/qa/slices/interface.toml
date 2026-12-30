@@ -601,7 +601,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q988.02"
-text = "On Render and on Publish, Tab stops on the list of networks and then on each box: ↑ and ↓ on the list show another network and tick nothing, Space on a box ticks it, and the arrows on a box do nothing. A title typed on Publish and not saved is there again when the keys come back to its network."
+text = "On Render and on Publish, Tab stops on the list of networks and then on each box: ↑ and ↓ on the list show another network and tick nothing, Space on the list ticks the open one, Space on a box ticks that one, and the arrows on a box do nothing. A title typed on Publish and not saved is there again when the keys come back to its network."
 place = "Render, Publish"
 route = "journey"
 ticket = 533
@@ -627,6 +627,52 @@ evidence = ["screen"]
 id = "Q988.05"
 text = "At 1260 x 780, on Templates, Settings and the Guide, press End on the list and then Home: the name of the first group shows over the first item. Going up with ↑, the first item of each group shows with the group's name."
 place = "Templates, Settings, Guide"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[line]]
+id = "Q879"
+title = "Words not saved, and the rest of the lists by keyboard"
+issues = [879]
+built = true
+
+[[check]]
+id = "Q879.01"
+text = "On Channels, World, Narrators, Products, Styles (learned) and Highlights, type in the open item without saving and press the button for a new one: a question says that starting a new one drops the words. Save and start new saves them and opens the empty form, Start new without saving drops them, Keep editing and Esc leave everything as it was. The same question comes for another tab of World and names it, and for an older version of a template and names the version. On Accounts, with an account's form changed, it comes for another channel and for the Edit of another account. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
+place = "Channels, World, Narrators, Products, Styles, Highlights, Templates"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.02"
+text = "The question opens with the ring on its first answer, and Enter runs it. With the name emptied it opens on Keep editing instead. On a narrator that a video uses, Save and open shows the notice about the uses, and Save anyway then opens the narrator asked for. A save that is refused leaves the ring on the list."
+place = "Narrators, Channels"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.03"
+text = "In Palco at a width where the items are cards two across, ← and → go through them in reading order. On Render and Publish, with the ring on the list, Space ticks the box of the open network and Space again clears it; a network that cannot be chosen stays as it is."
+place = "World, Render, Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.04"
+text = "With the keyboard alone, Tab stops once on the tabs under the header of Channels and of the Global library: ← → Home and End move the ring and open nothing, Enter and Space open the tab with the ring and keep the ring there."
+place = "Channels, Accounts, Global library"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.05"
+text = "With more channels than the window shows and the open one near the end, open Channels with the mouse: the open row is in sight. Make the window shorter and narrower: it stays in sight. Scroll the list by hand: it stays where it was put. Ctrl+K to a page near the end of Settings: its row in the list is whole in sight. The accounts of a channel show under its name."
+place = "Channels, Settings, Accounts"
 route = "journey"
 ticket = 533
 evidence = ["screen"]

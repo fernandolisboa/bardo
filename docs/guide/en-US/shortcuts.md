@@ -23,13 +23,13 @@ Tab and Shift+Tab go to the next and the previous control on every screen, and t
 <a id="navigation"></a>
 ## Navigation and stages
 
-The navigation is one stop for Tab, and so are a video's stages: the arrows go through what is inside. A stage with a lock is passed over. Where only an icon fits, its name shows beside the ring. In Caderno, in a narrow window, the navigation is behind the menu button, and with the menu open Tab goes through the places too.
+The navigation is one stop for Tab, and so are a video's stages and the tabs under a screen's header, such as **Channels** and **Accounts**: the arrows go through what is inside. A stage with a lock is passed over. Where only an icon fits, its name shows beside the ring. In Caderno, in a narrow window, the navigation is behind the menu button, and with the menu open Tab goes through the places too.
 
 | Keys | Does |
 | --- | --- |
-| Tab, Shift+Tab | Reaches the navigation, at the place you are in, or the stages, at the open one; pressed again, leaves |
+| Tab, Shift+Tab | Reaches the navigation, at the place you are in, or the stages or tabs, at the open one; pressed again, leaves |
 | ↑ ↓ | Previous or next place, in the navigation |
-| ← → | Previous or next stage that can be opened, in a video |
+| ← → | Previous or next stage that can be opened, in a video, or tab under a header |
 | Home, End | First or last |
 | Enter, Space | Opens the one with the ring; moving alone opens nothing |
 
@@ -60,13 +60,15 @@ The navigation is one stop for Tab, and so are a video's stages: the arrows go t
 <a id="lists"></a>
 ## Lists
 
-A list beside what it opens (channels, accounts, World, narrators, products, styles, templates, sources, posts, and the networks of Render and Publish) is one stop for Tab, and moving in it opens the item, as a click does. Where words you typed are not saved, Bardo asks before another item takes their place, by key or by click: **Save and open**, **Open without saving** or **Keep editing**. The names of a transcript's speakers and the texts of Publish are kept without asking. In Render and Publish, the box in each network's row is a stop of its own, after the list, and Space ticks it.
+A list beside what it opens (channels, accounts, World, narrators, products, styles, templates, sources, posts, and the networks of Render and Publish) is one stop for Tab, and moving in it opens the item, as a click does. Where words you typed are not saved, Bardo asks before another item takes their place, by key or by click: **Save and open**, **Open without saving** or **Keep editing**. It asks the same before the button for a new item, another tab of World, an older version of a template, another channel or account on Accounts, or an item opened from another screen. The names of a transcript's speakers and the texts of Publish are kept without asking. In Render and Publish, Space on the list ticks the box of the open network; each box is also a stop of its own, after the list.
 
 | Keys | Does |
 | --- | --- |
 | Tab, Shift+Tab | Reaches the list, at the open item; pressed again, leaves |
 | ↑ ↓ | Opens or selects the previous or next item |
+| ← → | The same, where the items are cards side by side |
 | Home, End | First or last item |
+| Space | Ticks or clears the open network, on Render and Publish |
 | Enter | Accepts what the selected item waits on |
 
 <a id="editor"></a>

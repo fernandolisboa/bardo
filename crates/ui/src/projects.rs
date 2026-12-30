@@ -4962,6 +4962,11 @@ fn muted(cx: &App, text: SharedString) -> AnyElement {
 
 #[cfg(test)]
 impl ProjectsScreen {
+    /// How many files Render would make.
+    pub(crate) fn chosen_to_render_for_tests(&self) -> usize {
+        self.chosen_targets().len()
+    }
+
     /// Render as it stands once everything chosen is rendered.
     pub(crate) fn all_rendered_for_tests(&mut self, cx: &mut Context<Self>) {
         self.render_choices.clear();

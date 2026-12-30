@@ -342,7 +342,7 @@ pub struct ChannelsScreen {
     /// The list's focus: the arrows open another record.
     list_keys: FocusHandle,
     /// The record asked for while this one has words not saved.
-    leaving: Leaving<ChannelId>,
+    leaving: Leaving<Self>,
     bardo: Entity<Bardo>,
     channels: Vec<Channel>,
     load_failed: bool,
@@ -1512,9 +1512,15 @@ impl ChannelsScreen {
     /// place's *Create a channel* opens (#869). One half typed stays.
     pub fn begin_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.editing.is_some() {
-            self.start_new(window, cx);
+            leaving::ask(self, None, Self::open_new, window, cx);
+        } else {
+            self.picked = true;
+            self.name.update(cx, |name, cx| name.focus(window, cx));
         }
-        self.picked = true;
+    }
+
+    fn open_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.start_new(window, cx);
         self.name.update(cx, |name, cx| name.focus(window, cx));
     }
 
@@ -1539,10 +1545,13 @@ impl ChannelsScreen {
         cx.notify();
     }
 
-    /// Shows `id`, for a refusal about it. What is typed in another stays.
+    /// Shows `id`, for a refusal about it, asking first where that would
+    /// drop what was typed in another.
     pub fn show(&mut self, id: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
-        if self.editing != Some(id) && !self.changed(cx) {
-            self.edit(id, window, cx);
+        let channel = self.channels.iter().find(|channel| channel.id == id);
+        let name = channel.map(|channel| channel.details.name().to_owned());
+        if let Some(name) = name.filter(|_| self.editing != Some(id)) {
+            leaving::open(self, id, name.into(), window, cx);
         }
     }
 
@@ -2474,11 +2483,11 @@ impl ChannelsScreen {
 impl RecordForm for ChannelsScreen {
     type Record = ChannelId;
 
-    fn leaving(&mut self) -> &mut Leaving<ChannelId> {
+    fn leaving(&mut self) -> &mut Leaving<Self> {
         &mut self.leaving
     }
 
-    fn asked(&self) -> &Leaving<ChannelId> {
+    fn asked(&self) -> &Leaving<Self> {
         &self.leaving
     }
 
@@ -2527,8 +2536,7 @@ impl Render for ChannelsScreen {
                 kit::Lead::Create,
             ),
             cx.listener(|this, _: &ClickEvent, window, cx| {
-                this.start_new(window, cx);
-                this.begin_new(window, cx);
+                leaving::ask(this, None, Self::open_new, window, cx)
             }),
         ));
         let mut parts = ScreenParts::new(header);

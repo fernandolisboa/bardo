@@ -178,7 +178,7 @@ pub struct PersonasScreen {
     /// The list's focus: the arrows open another record.
     list_keys: FocusHandle,
     /// The record asked for while this one has words not saved.
-    leaving: Leaving<PersonaId>,
+    leaving: Leaving<Self>,
     bardo: Entity<Bardo>,
     /// The open project's narrators, or the global library's.
     scope: LibraryScope,
@@ -387,7 +387,7 @@ impl PersonasScreen {
             SharingEvent::Changed => self.reload(window, cx),
             SharingEvent::Show(LibraryItem::Narrator(id)) => {
                 self.reload_list(cx);
-                self.edit(id, window, cx);
+                self.come_to(id, window, cx);
             }
             SharingEvent::Show(_) => self.reload(window, cx),
         }
@@ -588,6 +588,9 @@ impl PersonasScreen {
     /// used; the first save of a used persona is not confirmed and gets
     /// the uses back to show.
     fn save(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if !confirmed {
+            self.leaving.forget();
+        }
         if self.no_project && self.editing.is_none() {
             return;
         }
@@ -621,6 +624,7 @@ impl PersonasScreen {
 
     fn confirm_save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.save(true, window, cx);
+        leaving::saved(self, window, cx);
     }
 
     /// Opens *Bring into the project* for the edited global narrator.
@@ -698,23 +702,29 @@ impl PersonasScreen {
         self.personas.iter().find(|persona| persona.id == id)
     }
 
+    /// Opens `id` from elsewhere than its row, asking first where that
+    /// would drop what was typed in another.
+    fn come_to(&mut self, id: PersonaId, window: &mut Window, cx: &mut Context<Self>) {
+        let name = (self.personas.iter().find(|it| it.id == id))
+            .map(|it| SharedString::from(it.details.name().to_owned()))
+            .unwrap_or_default();
+        leaving::open(self, id, name, window, cx);
+    }
+
     /// Shows a narrator, as the Global library's tab does for one just
     /// created there from a project entry (#411).
     pub fn show(&mut self, id: PersonaId, window: &mut Window, cx: &mut Context<Self>) {
         self.reload_list(cx);
-        self.edit(id, window, cx);
+        self.come_to(id, window, cx);
     }
 
     /// [`Self::show`] for one this screen lists: one of another project
-    /// is not edited here. What is typed in another stays.
+    /// is not edited here.
     pub fn show_listed(&mut self, id: PersonaId, window: &mut Window, cx: &mut Context<Self>) {
         self.reload_list(cx);
-        let typed = self.changed(cx);
-        if self.editing != Some(id)
-            && !typed
-            && self.personas.iter().any(|persona| persona.id == id)
-        {
-            self.edit(id, window, cx);
+        let listed = self.personas.iter().any(|persona| persona.id == id);
+        if self.editing != Some(id) && listed {
+            self.come_to(id, window, cx);
         }
     }
 
@@ -2045,11 +2055,11 @@ const PRESETS: usize = 3;
 impl RecordForm for PersonasScreen {
     type Record = PersonaId;
 
-    fn leaving(&mut self) -> &mut Leaving<PersonaId> {
+    fn leaving(&mut self) -> &mut Leaving<Self> {
         &mut self.leaving
     }
 
-    fn asked(&self) -> &Leaving<PersonaId> {
+    fn asked(&self) -> &Leaving<Self> {
         &self.leaving
     }
 
@@ -2131,7 +2141,9 @@ impl Render for PersonasScreen {
                 self.editing.is_some() && !self.changed(cx),
                 kit::Lead::Create,
             ),
-            cx.listener(|this, _: &ClickEvent, window, cx| this.begin_new(window, cx)),
+            cx.listener(|this, _: &ClickEvent, window, cx| {
+                leaving::ask(this, None, Self::begin_new, window, cx)
+            }),
         )];
         let mut parts = ScreenParts::new(header);
         parts.collection = Some(collection);

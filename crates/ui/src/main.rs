@@ -46,6 +46,8 @@ mod layout;
 #[cfg(test)]
 pub(crate) mod leading_tests;
 mod leaving;
+#[cfg(test)]
+mod leaving_tests;
 mod library;
 #[cfg(test)]
 mod list_keys_tests;

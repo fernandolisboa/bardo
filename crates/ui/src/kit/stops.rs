@@ -72,7 +72,18 @@ struct Over {
     focus: WeakFocusHandle,
     at: Bounds<Pixels>,
     order: usize,
-    keeps: bool,
+    holds: Holds,
+}
+
+/// How what lies over the screen takes the keyboard as it opens.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Holds {
+    /// It takes no more than what it covers.
+    Nothing,
+    /// A dialog, which keeps it: on itself, or on one of its answers.
+    Itself,
+    First,
+    Last,
 }
 
 /// What is laid out in a frame, in order.
@@ -235,7 +246,11 @@ impl Drawn {
 
     /// The dialog that is open, the topmost of them.
     fn dialog(&self) -> Option<FocusHandle> {
-        let over = self.overs.iter().rev().find(|over| over.keeps)?;
+        let over = self
+            .overs
+            .iter()
+            .rev()
+            .find(|over| over.holds != Holds::Nothing)?;
         over.focus.upgrade()
     }
 }
@@ -307,14 +322,14 @@ pub(super) fn go_home(window: &mut Window, cx: &mut App) {
     }
 }
 
-pub(super) fn note_over(focus: &FocusHandle, at: Bounds<Pixels>, keeps: bool) {
+pub(super) fn note_over(focus: &FocusHandle, at: Bounds<Pixels>, holds: Holds) {
     STOPS.with_borrow_mut(|stops| {
         let order = stops.drawn.next();
         stops.drawn.overs.push(Over {
             focus: focus.downgrade(),
             at,
             order,
-            keeps,
+            holds,
         });
     });
 }
@@ -380,13 +395,18 @@ fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
                 over: over.focus.clone(),
                 back: outside.map(FocusHandle::downgrade).or(before.clone()),
             });
-            if over.keeps && outside.is_some() {
-                entered = Some(focus);
+            if outside.is_some() {
+                entered = match over.holds {
+                    Holds::Nothing => entered,
+                    Holds::Itself => Some(Wanted::In(focus)),
+                    Holds::First => Some(Wanted::FirstOf(focus)),
+                    Holds::Last => Some(Wanted::LastOf(focus)),
+                };
             }
         }
         let there = |it: &FocusHandle| home.contains(it, window) && drawn.cover_of(it).is_none();
         match &focused {
-            Some(focused) => entered.map(Wanted::In).or_else(|| {
+            Some(focused) => entered.or_else(|| {
                 let cover = match opens {
                     true => drawn.cover_of(focused),
                     false => drawn.hides(focused),
@@ -414,6 +434,10 @@ fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
             window.focus(&panel, cx);
             tab(false, window, cx);
         }
+        Some(Wanted::LastOf(panel)) => {
+            window.focus(&panel, cx);
+            tab(true, window, cx);
+        }
         None => {}
     }
 }
@@ -421,8 +445,9 @@ fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
 /// Where the focus goes once a frame is drawn.
 enum Wanted {
     In(FocusHandle),
-    /// The first control of a panel.
+    /// The first control of a panel, or the last.
     FirstOf(FocusHandle),
+    LastOf(FocusHandle),
 }
 
 /// Moves the focus to the next control in sight, as Tab does, or to the
@@ -479,12 +504,19 @@ pub fn tab(back: bool, window: &mut Window, cx: &mut App) {
 /// `layer`, a dialog over the screen: the focus, which is `focus` or in
 /// it, stays there until it closes.
 pub fn dialog(layer: Stateful<Div>, focus: &FocusHandle) -> AnyElement {
-    Around::over(
-        layer.track_focus(focus).into_any_element(),
-        focus.clone(),
-        true,
-    )
-    .into_any_element()
+    holding(layer, focus, Holds::Itself)
+}
+
+/// A [`dialog`] that asks one thing: the keyboard starts on its first
+/// answer, or on its `last`, where the first is not one to press unread.
+pub fn question(layer: Stateful<Div>, focus: &FocusHandle, last: bool) -> AnyElement {
+    let holds = if last { Holds::Last } else { Holds::First };
+    holding(layer, focus, holds)
+}
+
+fn holding(layer: Stateful<Div>, focus: &FocusHandle, holds: Holds) -> AnyElement {
+    let layer = layer.track_focus(focus).into_any_element();
+    Around::over(layer, focus.clone(), holds).into_any_element()
 }
 
 /// `panel`, over a side of the screen: what it covers takes no focus.
@@ -509,7 +541,7 @@ impl RenderOnce for LiesOver {
             .read(cx)
             .clone();
         let panel = self.panel.track_focus(&focus);
-        Around::over(panel.into_any_element(), focus, false)
+        Around::over(panel.into_any_element(), focus, Holds::Nothing)
     }
 }
 
@@ -518,7 +550,7 @@ impl RenderOnce for LiesOver {
 pub fn behind(layer: impl IntoElement, focus: Option<FocusHandle>) -> AnyElement {
     let layer = layer.into_any_element();
     match focus {
-        Some(focus) => Around::over(layer, focus, false).into_any_element(),
+        Some(focus) => Around::over(layer, focus, Holds::Nothing).into_any_element(),
         None => layer,
     }
 }
