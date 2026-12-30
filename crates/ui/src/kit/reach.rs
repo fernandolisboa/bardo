@@ -126,7 +126,9 @@ const LED_FRAMES: u8 = 2;
 /// The name over a field, which comes into view with it.
 const LABEL_OVER_FIELD: f32 = 28.;
 /// The heading over a button that stands for a field, likewise.
-const HEADING_OVER_BUTTON: f32 = 60.;
+const HEADING_OVER_BUTTON: f32 = 52.;
+/// The lines under a field that say what is wrong with it.
+const ERROR_UNDER_FIELD: f32 = 64.;
 
 /// A control the app gives the keyboard to.
 #[derive(Clone)]
@@ -332,6 +334,10 @@ pub(super) fn ask_for(
                 });
                 shows.origin.y -= label;
                 shows.size.height += label;
+                // What is wrong with it is said under it.
+                if kind != Kind::Button {
+                    shows.size.height += scaled_px(ERROR_UNDER_FIELD);
+                }
             }
             following.asked = Some(super::uncovered(shows));
             following.asks += 1;

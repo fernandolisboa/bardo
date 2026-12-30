@@ -218,7 +218,6 @@ fn group_ruled(
         anchor,
         head_anchor,
         fold,
-        reveal,
     } = group;
     let closed = fold.as_ref().is_some_and(|fold| !fold.open);
     let more = more.map(|(label, section)| {
@@ -314,8 +313,7 @@ fn group_ruled(
         .children(head)
         .children(rows.filter(|_| !closed))
         .children(body.into_iter().filter(|_| !closed))
-        .children(sought)
-        .children(reveal.map(|pending| super::reveal_once(pending, scroll)));
+        .children(sought);
     match anchor {
         Some(anchor) => drawn
             .tour_anchor(anchor, Side::Below, scroll)
@@ -387,7 +385,6 @@ pub fn form_field(
         after,
         wide: _,
         anchor,
-        reveal,
     } = field;
     let sought = super::sought(label.as_ref(), scroll, cx);
     let labeled = label.is_some() || info.is_some();
@@ -435,8 +432,7 @@ pub fn form_field(
         .children(
             (!after.is_empty()).then(|| v_flex().w_full().min_w_0().gap_2().pt_1().children(after)),
         )
-        .children(sought)
-        .children(reveal.map(|pending| super::reveal_once(pending, scroll)));
+        .children(sought);
     match anchor {
         Some(anchor) => drawn.tour_anchor(anchor, Side::Below, scroll),
         None => drawn,
