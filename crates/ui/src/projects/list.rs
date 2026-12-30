@@ -87,13 +87,19 @@ impl ProjectsScreen {
     /// Leaves the list for the video open under it.
     pub fn leave_list(&mut self, cx: &mut Context<Self>) {
         if self.list.shown {
-            // *New loose video* and *New ad…* are the list's (#698).
-            self.loose_form = None;
+            // *New loose video* and *New ad…* are the list's (#698); the
+            // first waits there with what was typed (#1007).
+            self.put_loose_form_away(cx);
             self.new_ad = None;
             self.list.shown = false;
             self.list.reading = None;
             cx.notify();
         }
+    }
+
+    /// Brings what is over the list into view.
+    pub(super) fn show_list_top(&self) {
+        self.list.scroll.set_offset(gpui_kit::Point::default());
     }
 
     /// Another project opened: its videos, from the list.

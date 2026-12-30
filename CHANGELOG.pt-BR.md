@@ -969,6 +969,30 @@ as versões anteriores estão só no `CHANGELOG.md`.
   narrador ou produto em uso, depois abre o que você tinha pedido. Ir a
   outro lugar e voltar mantém o que foi digitado num modelo, como já era no
   resto do app.
+- **Outro projeto pergunta antes de descartar texto não salvo** (#1004):
+  abrir outro projeto, pelo seletor, com **Ctrl+K**, por um projeto novo, uma
+  pasta ou o vídeo de um anúncio, ou arquivar o aberto, descartava sem aviso
+  o que estava digitado em qualquer tela. Agora o Bardo pergunta uma vez, diz
+  em quais telas há algo não salvo e oferece **Salvar e abrir**, **Abrir sem
+  salvar** ou **Continuar editando**. Uma tela que não pode ser salva vem
+  para a frente e diz por quê.
+- **A pergunta cobre também ideias, vídeos avulsos e chaves do projeto**
+  (#1007): abrir outro projeto descartava uma ideia sendo escrita ou editada
+  em **Temas**, um vídeo avulso novo pela metade e uma chave ou um orçamento
+  digitados para o projeto. Agora a mesma pergunta diz onde eles estão, e
+  nunca mostra uma chave. Em **Temas** ela também vem antes de outro canal, e
+  antes de outro nicho ou ideia no lugar da que está sendo editada. Os nichos
+  digitados em **Pesquisa** ficam com o canal até você pesquisá-los, e um
+  vídeo avulso novo continua lá depois que você abre outro. Uma chave ou um
+  orçamento é sempre salvo no projeto que está na tela: um orçamento digitado
+  depois de trocar de projeto podia ir para outro, ou para nenhum.
+- **Um item abre pelo começo** (#1004): antes ele abria na altura em que
+  estava o anterior, com o nome fora da vista. Um clique ao lado da pergunta
+  sobre texto não salvo não tira mais o teclado das respostas, e desarquivar
+  um projeto não troca mais o projeto aberto.
+- **O seletor de projetos pelo teclado** (#1004): Enter e Espaço fechavam a
+  lista em vez de acionar o botão ou digitar o espaço, então o nome de um
+  projeto novo não aceitava espaço e o Enter não o criava.
 - **Mais das listas pelo teclado** (#879): a pergunta sobre texto não salvo
   abre com o teclado numa resposta; **←** e **→** percorrem itens em
   cartões; o **Espaço** nas redes de Render e de Publicação marca a que

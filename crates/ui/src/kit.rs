@@ -142,8 +142,8 @@ pub use stock::{
     Tipped, checkbox, checkbox_alone, dated, menu_item, menu_item_held, progress, tip,
 };
 pub use stops::{
-    CONTEXT as SHELL_CONTEXT, NextStop, PreviousStop, behind, dialog, init as init_stops,
-    lies_over, question, tab,
+    CONTEXT as SHELL_CONTEXT, IN_POPOVER, NextStop, PreviousStop, behind, dialog,
+    init as init_stops, lies_over, question, tab,
 };
 pub use stuck::stuck;
 pub(crate) use stuck::uncovered;
@@ -1181,6 +1181,7 @@ fn info_popover(
         let popover = cx.entity();
         let on_more = Rc::clone(&on_more);
         v_flex()
+            .key_context(IN_POPOVER)
             .max_w(scaled(360.))
             .gap_2()
             .text_body()

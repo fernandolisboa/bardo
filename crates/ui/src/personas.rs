@@ -245,6 +245,11 @@ pub struct PersonasScreen {
 }
 
 impl PersonasScreen {
+    #[cfg(test)]
+    pub(crate) fn scroll_for_tests(&self) -> ScrollHandle {
+        self.form_scroll.clone()
+    }
+
     pub fn new(
         bardo: Entity<Bardo>,
         scope: LibraryScope,
@@ -367,11 +372,14 @@ impl PersonasScreen {
     /// another project may be open.
     pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let before = self.owner;
+        // A new one typed with no project open is about none of them: it
+        // stays when a first project opens by itself.
+        let typed = self.no_project && self.editing.is_none() && self.unsaved(cx);
         self.reload_list(cx);
         let listed = self
             .editing
             .is_some_and(|id| self.personas.iter().any(|persona| persona.id == id));
-        if self.owner != before || (self.editing.is_some() && !listed) {
+        if (self.owner != before && !typed) || (self.editing.is_some() && !listed) {
             match self.personas.first().map(|persona| persona.id) {
                 Some(first) => self.edit(first, window, cx),
                 None => self.start_new(window, cx),
@@ -552,12 +560,12 @@ impl PersonasScreen {
     /// *New* opens.
     fn begin_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.start_new(window, cx);
-        self.form_scroll.set_offset(Default::default());
         self.name.update(cx, |name, cx| name.focus(window, cx));
     }
 
     fn start_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.editing = None;
+        self.form_scroll.set_offset(Default::default());
         self.usage.clear();
         self.reset_feedback();
         self.fill(&PersonaDraft::default(), window, cx);
@@ -575,7 +583,9 @@ impl PersonasScreen {
         let shown = (LibraryItem::Narrator(id), persona.details.name().to_owned());
         self.sharing
             .update(cx, |sharing, cx| sharing.show(Some(shown), cx));
-        self.editing = Some(id);
+        if self.editing.replace(id) != Some(id) {
+            self.form_scroll.set_offset(Default::default());
+        }
         self.reset_feedback();
         self.fill(&draft, window, cx);
         self.reload_usage(cx);
@@ -2092,6 +2102,10 @@ impl RecordForm for PersonasScreen {
 
     fn open_record(&mut self, record: PersonaId, window: &mut Window, cx: &mut Context<Self>) {
         self.edit(record, window, cx);
+    }
+
+    fn drop_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.start_new(window, cx);
     }
 }
 

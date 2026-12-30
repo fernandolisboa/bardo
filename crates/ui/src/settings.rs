@@ -50,6 +50,7 @@ use crate::appearance_choices;
 use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::leaving::{self, Then};
 use crate::parts::{FieldHint, Form, FormField, FormGroup, PageRoom, ScreenParts};
 use crate::shell::tr;
 use crate::{guide, layout};
@@ -636,6 +637,11 @@ impl SettingsScreen {
             .expect("a row per sign-in network")
     }
 
+    #[cfg(test)]
+    pub(crate) fn project_keys_for_tests(&self) -> Entity<crate::project_keys::ProjectKeysPanel> {
+        self.project_keys.clone()
+    }
+
     /// The tab on screen.
     pub fn tab(&self) -> SettingsTab {
         self.tab
@@ -671,6 +677,13 @@ impl SettingsScreen {
         self.project_keys.update(cx, |keys, cx| keys.close_row(cx));
         self.open_over_list();
         cx.notify();
+    }
+
+    /// Another project opened: its keys and budgets, with nothing typed for
+    /// the one before.
+    pub fn project_switched(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.project_keys
+            .update(cx, |keys, cx| keys.follow_project(window, cx));
     }
 
     /// Opens the Backup tab on importing a settings file: `file`'s
@@ -4824,6 +4837,40 @@ fn splits(tab: SettingsTab) -> bool {
         | SettingsTab::Storage
         | SettingsTab::Project => false,
     }
+}
+
+/// The open project's keys and budgets, for the question before another
+/// project opens (#1007). The keys and apps of Bardo itself are nobody's
+/// project and stay typed.
+impl leaving::Form for Entity<SettingsScreen> {
+    fn unsaved(&self, cx: &App) -> bool {
+        self.read(cx).project_keys.read(cx).unsaved(cx)
+    }
+
+    fn held(&self, cx: &App) -> Option<Text> {
+        self.read(cx).project_keys.read(cx).save_held(cx)
+    }
+
+    fn save(&self, window: &mut Window, cx: &mut App) {
+        let keys = self.read(cx).project_keys.clone();
+        keys.update(cx, |keys, cx| keys.save_typed(window, cx));
+    }
+
+    fn drop_words(&self, window: &mut Window, cx: &mut App) {
+        let keys = self.read(cx).project_keys.clone();
+        keys.update(cx, |keys, cx| keys.drop_typed(window, cx));
+    }
+
+    fn show_words(&self, cx: &mut App) {
+        self.update(cx, |settings, cx| {
+            settings.show_tab(SettingsTab::Project, cx);
+            (settings.project_keys).update(cx, |keys, cx| keys.show_typed(cx));
+        });
+    }
+
+    fn settle(&self, _: &mut App) {}
+
+    fn wait(&self, _: Then, _: &mut App) {}
 }
 
 impl Render for SettingsScreen {

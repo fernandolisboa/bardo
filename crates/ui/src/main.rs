@@ -47,6 +47,10 @@ mod layout;
 pub(crate) mod leading_tests;
 mod leaving;
 #[cfg(test)]
+mod leaving_fields_tests;
+#[cfg(test)]
+mod leaving_project_tests;
+#[cfg(test)]
 mod leaving_tests;
 mod library;
 #[cfg(test)]
@@ -317,7 +321,6 @@ fn main() -> anyhow::Result<()> {
             appearance::init(bardo.ui_style(), appearance::Choices::of(&bardo), cx);
             editor::init(cx);
             guide_screen::init(cx);
-            appearance_panel::init(cx);
             command_palette::init(cx);
             kit::init_stops(cx);
             layout::follow(&bardo, cx);

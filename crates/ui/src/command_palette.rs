@@ -185,10 +185,8 @@ pub enum PaletteEvent {
     /// user is.
     Asked,
     /// A row the shell runs: a place, a video, the Appearance panel, Ask
-    /// Bardo, a guide section.
+    /// Bardo, a guide section, another project or *No project*.
     Run(CommandTarget),
-    /// The palette opened another project, or *No project*.
-    ProjectSwitched,
 }
 
 /// Where the user is, as the shell knows it; the palette adds the
@@ -471,23 +469,11 @@ impl CommandPalette {
             CommandTarget::Density(density) => {
                 saved(appearance_choices::set_density(&bardo, density, window, cx))
             }
-            CommandTarget::Project(id) => match bardo.read(cx).switch_project(id) {
-                Ok(_) => {
-                    cx.emit(PaletteEvent::ProjectSwitched);
-                    None
-                }
-                Err(error) => Some(error.message()),
-            },
-            CommandTarget::NoProject => match bardo.read(cx).open_loose_videos() {
-                Ok(()) => {
-                    cx.emit(PaletteEvent::ProjectSwitched);
-                    None
-                }
-                Err(_) => Some(Text::LooseNotSaved),
-            },
             target @ (CommandTarget::Place(_)
             | CommandTarget::Entry(_)
             | CommandTarget::Video(_)
+            | CommandTarget::Project(_)
+            | CommandTarget::NoProject
             | CommandTarget::AppearancePanel
             | CommandTarget::Ask(_)
             | CommandTarget::Guide { .. }) => {

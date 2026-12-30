@@ -414,6 +414,11 @@ pub struct ChannelsScreen {
 }
 
 impl ChannelsScreen {
+    #[cfg(test)]
+    pub(crate) fn scroll_for_tests(&self) -> ScrollHandle {
+        self.form_scroll.clone()
+    }
+
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let (channels, load_failed) = match bardo.read(cx).channels() {
             Ok(channels) => (channels, false),
@@ -1563,7 +1568,9 @@ impl ChannelsScreen {
         };
         let draft = ChannelDraft::from(&channel.details);
         self.filled = Some(channel.details.clone());
-        self.editing = Some(id);
+        if self.editing.replace(id) != Some(id) {
+            self.form_scroll.set_offset(Default::default());
+        }
         self.picked = true;
         self.field_errors.clear();
         self.notice = None;
@@ -2518,6 +2525,12 @@ impl RecordForm for ChannelsScreen {
 
     fn open_record(&mut self, record: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
         self.edit(record, window, cx);
+    }
+
+    fn drop_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.default_style
+            .update(cx, |panel, cx| panel.show(None, window, cx));
+        self.start_new(window, cx);
     }
 }
 

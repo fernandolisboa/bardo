@@ -1352,7 +1352,9 @@ impl ProjectsScreen {
         let loose = self.bardo.read(cx).loose_open();
         if loose != self.loose {
             self.loose = loose;
-            self.loose_form = None;
+            // Words typed there are still *No project*'s: the shell asks
+            // before they go (#1007).
+            self.put_loose_form_away(cx);
             self.move_form = None;
             self.new_ad = None;
             self.project = None;

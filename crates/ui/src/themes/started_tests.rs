@@ -41,7 +41,7 @@ fn write(themes: &Entity<ThemesScreen>, title: &str, screen: &mut Screen) -> The
         field.update(cx, |field, cx| {
             field.set_value(title.to_owned(), window, cx)
         });
-        themes.save_own_idea(window, cx);
+        themes.save_own_idea(true, window, cx);
     });
     screen.cx.run_until_parked();
     themes.read_with(screen.cx, |themes, _| {

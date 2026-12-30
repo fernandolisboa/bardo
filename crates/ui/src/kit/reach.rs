@@ -90,6 +90,10 @@ struct Following {
     asks: usize,
     /// What answers a save is to come into view.
     answer: Answer,
+    /// It did. The focus then goes back by itself to the field typed in, as
+    /// the question closes: that does not scroll away from the answer, which
+    /// comes into view again, moved by the hint the field shows.
+    answered: bool,
 }
 
 /// Whether the frame drawn brings [`answer_mark`] into view: the one after
@@ -124,8 +128,12 @@ pub fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
         if following.last == focused {
             following.moved &= by_key;
         } else {
-            following.moved = by_key && focused.is_some();
+            let by_itself = focused.is_some() && std::mem::take(&mut following.answered);
+            following.moved = by_key && focused.is_some() && !by_itself;
             following.last = focused;
+            if by_itself {
+                following.answer = Answer::Drawn;
+            }
         }
     });
     window.defer(cx, |window, _| settle_tip(window));
@@ -139,6 +147,7 @@ pub(super) fn keyed() {
     FOLLOWING.with_borrow_mut(|following| {
         following.by_key = true;
         following.tip = None;
+        following.answered = false;
     });
 }
 
@@ -195,7 +204,10 @@ pub fn presses() -> impl IntoElement {
         |_, (), window, _| {
             window.on_mouse_event(|_: &gpui_kit::MouseDownEvent, phase, window, _| {
                 if phase == gpui_kit::DispatchPhase::Capture
-                    && FOLLOWING.with_borrow_mut(|it| std::mem::take(&mut it.by_key))
+                    && FOLLOWING.with_borrow_mut(|it| {
+                        it.answered = false;
+                        std::mem::take(&mut it.by_key)
+                    })
                 {
                     window.refresh();
                 }
@@ -262,6 +274,10 @@ pub fn answer_mark(above: f32) -> impl IntoElement {
             let wanted = FOLLOWING.with_borrow_mut(|following| {
                 let wanted = following.answer == Answer::Drawn;
                 following.answer = Answer::None;
+                if wanted {
+                    following.moved = false;
+                    following.answered = true;
+                }
                 wanted
             });
             if wanted {

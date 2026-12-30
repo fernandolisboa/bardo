@@ -340,7 +340,11 @@ impl HighlightsScreen {
         self.reload_list(cx);
         self.relabel(window, cx);
         match self.form.id() {
-            Some(id) if !self.rows.iter().any(|row| row.id == id) => self.open_first(window, cx),
+            // One with changes not saved stays, though a project that opened
+            // by itself lists others (#1007).
+            Some(id) if !self.changed(cx) && !self.rows.iter().any(|row| row.id == id) => {
+                self.open_first(window, cx)
+            }
             _ => self.refresh_form(window, cx),
         }
         // Moments may have come since the place was last on screen.
@@ -1630,6 +1634,15 @@ impl RecordForm for HighlightsScreen {
 
     fn open_record(&mut self, record: SourceVideoId, window: &mut Window, cx: &mut Context<Self>) {
         self.edit(record, window, cx);
+    }
+
+    fn drop_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.start_new(window, cx);
+    }
+
+    fn show_words(&mut self, cx: &mut Context<Self>) {
+        self.tab = SourceTab::Details;
+        cx.notify();
     }
 }
 

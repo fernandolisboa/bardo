@@ -45,7 +45,7 @@ Quando a seção Temas tem um nome que o estilo deixa de fora (um vídeo de refe
 <a id="own-idea"></a>
 ## Escrever minha ideia
 
-**Escrever minha ideia** ([mostrar](bardo:show/themes#own-idea)) acrescenta uma ideia que você digita, um título com um ângulo e uma primeira frase opcionais, às ideias do nicho, para um vídeo do formato escolhido acima. Quando o projeto tem mais de um canal, pede para qual canal é a ideia; uma ideia para outro canal leva o formato dele. A ideia entra sem ranqueamento: **Ranquear de novo** ranqueia como qualquer outra (uma ideia que você aprova antes não precisa de ranqueamento), e você aprova, edita ou descarta do mesmo jeito ([Aprovar, editar ou descartar](#review)). Para um teste rápido sem canal nenhum, comece um [vídeo avulso](projects.md#loose-videos).
+**Escrever minha ideia** ([mostrar](bardo:show/themes#own-idea)) acrescenta uma ideia que você digita, um título com um ângulo e uma primeira frase opcionais, às ideias do nicho, para um vídeo do formato escolhido acima. Quando o projeto tem mais de um canal, pede para qual canal é a ideia; uma ideia para outro canal leva o formato dele. A ideia entra sem ranqueamento: **Ranquear de novo** ranqueia como qualquer outra (uma ideia que você aprova antes não precisa de ranqueamento), e você aprova, edita ou descarta do mesmo jeito ([Aprovar, editar ou descartar](#review)). Para um teste rápido sem canal nenhum, comece um [vídeo avulso](projects.md#loose-videos). Antes de outro canal entrar no lugar de uma ideia não salva, ou outro nicho ou ideia no lugar de uma que você está editando, o Bardo pergunta: **Salvar e abrir**, **Abrir sem salvar** ou **Continuar editando**.
 
 <a id="ranking"></a>
 ## Prioridade e confiança

@@ -81,6 +81,11 @@ pub struct TemplatesScreen {
 }
 
 impl TemplatesScreen {
+    #[cfg(test)]
+    pub(crate) fn scroll_for_tests(&self) -> ScrollHandle {
+        self.scroll.clone()
+    }
+
     pub fn new(
         bardo: Entity<Bardo>,
         scope: LibraryScope,
@@ -187,7 +192,9 @@ impl TemplatesScreen {
     /// The place comes back on screen: [`Self::reload`], with what is typed
     /// and not saved kept while the same project is open.
     pub fn come_back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.scope.owner(self.bardo.read(cx)).0 == self.owner {
+        // With no project open the editor had the global text, which a first
+        // project uses too.
+        if self.no_project || self.scope.owner(self.bardo.read(cx)).0 == self.owner {
             self.reload_as_typed(window, cx);
         } else {
             self.reload(window, cx);
@@ -860,8 +867,14 @@ impl RecordForm for TemplatesScreen {
             self.all_versions = false;
             self.notice = None;
             self.confirm = None;
+            self.scroll.set_offset(Default::default());
             self.reload(window, cx);
         }
+    }
+
+    fn drop_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.scroll.set_offset(Default::default());
+        self.reload(window, cx);
     }
 }
 
