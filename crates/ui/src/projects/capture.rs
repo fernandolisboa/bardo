@@ -1315,6 +1315,7 @@ impl ProjectsScreen {
                 .debug_selector(|| "went-to-take".into())
                 .child(
                     div()
+                        .min_w_0()
                         .text_body()
                         .font_semibold()
                         .child(SharedString::from(name)),
