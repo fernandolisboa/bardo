@@ -2536,6 +2536,7 @@ pub enum Text {
     CaptureTakesHint,
     CaptureTake,
     CaptureTakeSpan,
+    CaptureShowTake,
     CaptureTakeOk,
     CaptureTakeTooLong,
     CaptureTakeTooShort,
@@ -4291,6 +4292,8 @@ pub enum Text {
     InspectorThemes,
     InspectorResearch,
     InspectorScene,
+    /// Opens the scene whose new picture or clip waits.
+    InspectorReview,
     /// Settings › Appearance: the interface style. On screen always
     /// "Interface style", never "Style" alone (a visual style is a video's).
     AppearanceStyle,
@@ -4467,6 +4470,7 @@ pub enum Text {
     RenderSettingsSaved,
     /// Placeholder: `{network}`.
     RenderFileOnly,
+    RenderNoUpload,
     ExportFileOnly,
     RenderFigureLength,
     RenderFigureFrame,
@@ -4785,8 +4789,11 @@ pub enum Text {
     PostNextExportOrConnect,
     PostNextExportOrReconnect,
     PostNextLink,
+    PostNextLinkOlder,
     PostNextFolder,
+    PostNextFolderOlder,
     PostConnect,
+    PostScheduledAway,
     /// The way to an ad's items, while they hold its export.
     PostAdItems,
     PostExport,
@@ -4926,6 +4933,7 @@ pub enum Text {
     UploadTitle,
     UploadHint,
     UploadOpenReview,
+    UploadAgain,
     UploadSaveFirst,
     UploadReviewTitle,
     UploadFieldFile,
@@ -11772,6 +11780,7 @@ impl Text {
             Text::CaptureTakesHint => "capture.takes_hint",
             Text::CaptureTake => "capture.take",
             Text::CaptureTakeSpan => "capture.take_span",
+            Text::CaptureShowTake => "capture.show_take",
             Text::CaptureTakeOk => "capture.take_ok",
             Text::CaptureTakeTooLong => "capture.take_too_long",
             Text::CaptureTakeTooShort => "capture.take_too_short",
@@ -13239,6 +13248,7 @@ impl Text {
             Text::InspectorThemes => "nav.open_themes",
             Text::InspectorResearch => "nav.open_research",
             Text::InspectorScene => "nav.open_scene",
+            Text::InspectorReview => "nav.review_scene",
             Text::AppearanceStyle => "appearance.style.title",
             Text::AppearanceStyleHint => "appearance.style.hint",
             Text::UiStyleName(style) => match style {
@@ -13485,6 +13495,7 @@ impl Text {
             Text::RenderSettingsRestore => "render.settings.restore",
             Text::RenderSettingsSaved => "render.settings.saved",
             Text::RenderFileOnly => "render.file_only",
+            Text::RenderNoUpload => "render.no_upload",
             Text::ExportFileOnly => "export.file_only",
             Text::RenderFigureLength => "render.figure.length",
             Text::RenderFigureFrame => "render.figure.frame",
@@ -13810,8 +13821,11 @@ impl Text {
             Text::PostNextExportOrConnect => "publication.next.export_or_connect",
             Text::PostNextExportOrReconnect => "publication.next.export_or_reconnect",
             Text::PostNextLink => "publication.next.link",
+            Text::PostNextLinkOlder => "publication.next.link_older",
             Text::PostNextFolder => "publication.next.folder",
+            Text::PostNextFolderOlder => "publication.next.folder_older",
             Text::PostConnect => "publication.next.connect",
+            Text::PostScheduledAway => "publication.next.scheduled_away",
             Text::PostAdItems => "publication.next.ad_items",
             Text::PostExport => "publication.next.export_one",
             Text::PostExportSaveFirst => "publication.next.save_first",
@@ -13953,6 +13967,7 @@ impl Text {
             Text::UploadTitle => "upload.title",
             Text::UploadHint => "upload.hint",
             Text::UploadOpenReview => "upload.open_review",
+            Text::UploadAgain => "upload.again",
             Text::UploadSaveFirst => "upload.save_first",
             Text::UploadReviewTitle => "upload.review_title",
             Text::UploadFieldFile => "upload.field.file",
@@ -18526,6 +18541,7 @@ pub(crate) mod tests {
             Text::CaptureTakesHint,
             Text::CaptureTake,
             Text::CaptureTakeSpan,
+            Text::CaptureShowTake,
             Text::CaptureTakeOk,
             Text::CaptureTakeTooLong,
             Text::CaptureTakeTooShort,
@@ -20341,6 +20357,7 @@ pub(crate) mod tests {
             Text::InspectorThemes,
             Text::InspectorResearch,
             Text::InspectorScene,
+            Text::InspectorReview,
         ]);
         texts.extend([
             Text::AppearanceStyle,
@@ -21840,6 +21857,7 @@ pub(crate) mod tests {
         texts.push(Text::RenderSettingsRestore);
         texts.push(Text::RenderSettingsSaved);
         texts.push(Text::RenderFileOnly);
+        texts.push(Text::RenderNoUpload);
         texts.push(Text::ExportFileOnly);
         texts.push(Text::RenderFigureLength);
         texts.push(Text::RenderFigureFrame);
@@ -22186,8 +22204,11 @@ pub(crate) mod tests {
         texts.push(Text::PostNextExportOrConnect);
         texts.push(Text::PostNextExportOrReconnect);
         texts.push(Text::PostNextLink);
+        texts.push(Text::PostNextLinkOlder);
         texts.push(Text::PostNextFolder);
+        texts.push(Text::PostNextFolderOlder);
         texts.push(Text::PostConnect);
+        texts.push(Text::PostScheduledAway);
         texts.push(Text::PostAdItems);
         texts.push(Text::PostExport);
         texts.push(Text::PostExportSaveFirst);
@@ -22328,6 +22349,7 @@ pub(crate) mod tests {
         texts.push(Text::UploadTitle);
         texts.push(Text::UploadHint);
         texts.push(Text::UploadOpenReview);
+        texts.push(Text::UploadAgain);
         texts.push(Text::UploadSaveFirst);
         texts.push(Text::UploadReviewTitle);
         texts.push(Text::UploadFieldFile);

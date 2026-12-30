@@ -641,6 +641,11 @@ impl SettingsScreen {
         self.tab
     }
 
+    /// Goes to the privacy policy, on *About* ([`crate::privacy::PrivacyPanel::seek`]).
+    pub fn seek_privacy(&self, window: &mut Window, cx: &mut Context<Self>) {
+        self.privacy.update(cx, |panel, cx| panel.seek(window, cx));
+    }
+
     /// The tab's form, with no setup screen over them.
     pub fn show_tab(&mut self, tab: SettingsTab, cx: &mut Context<Self>) {
         if tab == SettingsTab::Keys && self.tab != tab {

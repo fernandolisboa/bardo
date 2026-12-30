@@ -212,6 +212,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   (#909): a highlight has neither stage. Its Chapters card now says how to
   type the times in the description yourself, and its thumbnail's
   Background offers what a highlight can have, a drawn one.
+- **Suggested moments come first, and Enter goes through them** (#879):
+  while a source has moments to decide on, they stand before the videos
+  made of others. **Keep** or **Discard** by keyboard moves on to the same
+  button of the next one, and after the last to **Make N highlights**.
 
 ### Captions
 
@@ -1013,6 +1017,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   suggested opens on its **Highlights** tab, with **Keep** highlighted. On
   Research, with every niche measured, **Suggest ideas** on the best one
   leads instead of running it again. A tab or a scene you picked stays.
+- **The next step shows in a narrow window, and the keyboard starts where
+  a button led** (#879): on Clips and Scenes, with the panel closed, the
+  button that opens it is highlighted and says **Review scene N** while
+  that scene has something to decide. **Open Accounts** and **Open About**,
+  beside a refusal, put the keyboard at what they opened. Selecting a whole
+  script with Ctrl+A no longer moves the notes beside it, a question about
+  a price that is a ceiling says "at most" as its button does, and the
+  synthetic-content line of an upload's review wraps instead of being cut.
 
 ### Composed scenes
 
@@ -1422,6 +1434,12 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   video to approve*, *Prompt to write*, *Draft to review*. The button of
   its next step stands out near its words, since the steps that are done
   fold into one line, and one that is off says which step comes before it. A recording whose file is gone says so, and its takes stay.
+- **Capture keeps the player in sight** (#879): selecting a take's mark
+  scrolls towards the take only as far as the recording's player stays on
+  screen; a line under the wave names it, and **Go to the take** goes all
+  the way. **Open the edit**, under a take in use, opens the editor on its
+  Media tab, where the clip is. A take is no longer offered **Analyze**
+  when the recording's file is gone.
 
 ### Render and Publish
 
@@ -1496,6 +1514,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Publish keeps the post inside its panel in a narrow window** (#994):
   in Palco at 640 px wide, the caption, the tags, **Copy** and **Write
   this one again** ran past the right edge.
+- **A post that Bardo will send takes another time** (#879): a Reel or a
+  post on X scheduled in Bardo has **Change time** beside **Stop**, as a
+  video scheduled on YouTube has. If its file was already sent ahead, only
+  the time changes. While its account is not connected, the post says so,
+  since it would fail at its time.
+- **Publish says what is true of each post** (#879): an export older than
+  the last change to the video says so, with **Open Render** beside it; a
+  video scheduled on YouTube no longer asks first for an account it does
+  not need to go public; a post that is up offers **Upload again**; and a
+  refusal is not said twice. When every network left has to be rendered
+  again, the Publish stage says so. Render no longer suggests an account to
+  upload to Kick, which Bardo does not upload to.
 
 ## 0.9.0
 

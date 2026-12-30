@@ -115,23 +115,40 @@ pub fn bardo() -> Bardo {
 /// job photographs every screen with. Its media are made with the bundled
 /// ffmpeg.
 pub fn showcase(folder: &std::path::Path) -> Bardo {
+    seeded(folder).0
+}
+
+/// The same opened again after `change` wrote to its database.
+pub fn showcase_changed(folder: &std::path::Path, change: impl FnOnce(&Bardo, &Database)) -> Bardo {
+    let (bardo, repositories) = seeded(folder);
+    change(&bardo, &Database::open(&folder.join("bardo.db")).unwrap());
+    drop(bardo);
+    over(repositories())
+}
+
+fn seeded(folder: &std::path::Path) -> (Bardo, impl Fn() -> Repositories) {
     let paths = DataPaths {
         database: folder.join("bardo.db"),
         projects: folder.join("local/projects"),
         local: folder.join("local"),
     };
-    let repositories = at(Database::open(&paths.database).unwrap(), paths.clone());
-    let places = bardo_app::bardo_domain::FolderPlaces {
-        documents: Some(folder.join("documents")),
-        synced: Vec::new(),
-        ..repositories.places.clone()
+    let folder = folder.to_owned();
+    let of = paths.clone();
+    let repositories = move || {
+        let repositories = at(Database::open(&of.database).unwrap(), of.clone());
+        let places = bardo_app::bardo_domain::FolderPlaces {
+            documents: Some(folder.join("documents")),
+            synced: Vec::new(),
+            ..repositories.places.clone()
+        };
+        Repositories {
+            places,
+            ..repositories
+        }
     };
-    let mut bardo = over(Repositories {
-        places,
-        ..repositories
-    });
+    let mut bardo = over(repositories());
     bardo_e2e::seed::seed_showcase(&mut bardo, &paths).unwrap();
-    bardo
+    (bardo, repositories)
 }
 
 /// The channel of [`showcase`] that has a learned style as its default.

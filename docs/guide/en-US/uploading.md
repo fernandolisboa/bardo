@@ -36,11 +36,11 @@ Right under the picked network's name, **Post** says where the post stands and l
 | Is ready, with no account connected | **Export** | **Connect the account** |
 | Is ready, and Bardo doesn't upload to it (Kick) | **Export** | |
 | Is an ad with items to acknowledge, posted by hand | **Go to the ad's items** | **Export**, off until then |
-| Was exported and is not posted | the field for the post's link, with **Mark as posted** | **Show in folder**, and **Review upload** when it can go |
+| Was exported and is not posted | the field for the post's link, with **Mark as posted** | **Show in folder**, **Review upload** when it can go, and **Open Render** when the video changed since |
 | Has an upload that is scheduled, stopped, failed or missed | **Change time**, **Resume**, **Retry** or **Post now** | what else [its state](#states) offers |
 | Is posted | **Open post** | **Change link**, **Unlink** |
 
-An upload whose account is not connected leads with **Connect the account** first. What the network asks you to say about [synthetic content](#disclosure), and the thumbnail or chapters a YouTube post still goes without, are said there too, until the post is sent. The texts come after it, then a long video's chapters and thumbnail, then the file that goes out with its credits.
+An upload whose account is not connected leads with **Connect the account** first; a video already scheduled on YouTube goes public without it, so there it only stands beside. A post that is already up offers **Upload again** in place of **Review upload**. What the network asks you to say about [synthetic content](#disclosure), and the thumbnail or chapters a YouTube post still goes without, are said there too, until the post is sent. The texts come after it, then a long video's chapters and thumbnail, then the file that goes out with its credits.
 
 <a id="video"></a>
 ## The file that goes out
@@ -230,7 +230,7 @@ An ad's Publish stage has a **Before this ad goes out** card under the networks:
 Each network schedules in its own way:
 
 - **YouTube** takes a publish time. In the review, choose **Schedule** and type the date and time, read in your computer's time zone: Bardo uploads the video as private and YouTube makes it public at that time by itself, even with Bardo and your computer off. Until then, **Change time** and **Cancel schedule** change it on YouTube. More in [Scheduling on YouTube](connect-youtube.md#schedule).
-- **Instagram** takes no publish time from apps. With **Schedule**, Bardo sends the file ahead and publishes the Reel itself at that time, so keep Bardo open then and the computer on, or turn on the [background agent](background-agent.md), which sends it with Bardo closed. If neither runs, nothing is posted and Bardo asks what to do when it opens: see [Missed posts](missed-posts.md).
+- **Instagram** takes no publish time from apps. With **Schedule**, Bardo sends the file ahead and publishes the Reel itself at that time, so keep Bardo open then and the computer on, or turn on the [background agent](background-agent.md), which sends it with Bardo closed. Until then, **Change time** gives it another time. If neither runs, nothing is posted and Bardo asks what to do when it opens: see [Missed posts](missed-posts.md).
 - **X** takes no publish time from apps either: it schedules like Instagram, with Bardo making the post at its time. See [Scheduling a post](connect-x.md#schedule).
 - **TikTok** gets a draft in your inbox, never a post. You paste the caption, choose who can watch, and post or schedule it in the TikTok app. Bardo doesn't schedule drafts.
 

@@ -1184,7 +1184,7 @@ impl Bardo {
             )?,
             consent,
         )? {
-            return Err(NarrationError::OverBudget(estimate));
+            return Err(NarrationError::OverBudget(estimate.at_its_most()));
         }
         let voice = persona.details.voice();
         let presets = persona.details.presets();

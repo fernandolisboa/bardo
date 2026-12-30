@@ -471,6 +471,7 @@ impl Shell {
                     };
                     editor.update(cx, |editor, cx| match event.at {
                         EditorAt::Cut => {}
+                        EditorAt::Media => editor.show_media(cx),
                         EditorAt::Moment(at) => editor.seek_into_view(at, cx),
                         EditorAt::Still(at) => editor.show_pacing(Some(at), cx),
                         EditorAt::Excerpts(excerpt) => editor.show_excerpts_at(excerpt, cx),
@@ -1975,11 +1976,16 @@ impl Shell {
             WayOut::Key(provider) => self.settings.update(cx, |settings, cx| {
                 settings.open_key_row(provider, true, window, cx);
             }),
+            WayOut::About => self
+                .settings
+                .update(cx, |settings, cx| settings.seek_privacy(window, cx)),
             WayOut::Accounts => {
                 if let Some(channel) = channel {
                     self.accounts
                         .update(cx, |accounts, cx| accounts.show(channel, window, cx));
                 }
+                self.accounts
+                    .update(cx, |accounts, cx| accounts.focus_accounts(window, cx));
             }
             WayOut::Channels => {
                 if let Some(channel) = channel {

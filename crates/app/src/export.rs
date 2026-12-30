@@ -573,6 +573,7 @@ impl ExportView {
     /// are exported as they are now, and the latest export job.
     pub fn summary(&self) -> ExportSummary {
         let rendered = self.targets.iter().filter(|t| t.render.is_some());
+        let to_post = (rendered.clone()).filter(|t| !t.last_current && t.posted.is_none());
         ExportSummary {
             rendered: rendered.clone().count(),
             exported: rendered.clone().filter(|t| t.last_current).count(),
@@ -580,6 +581,10 @@ impl ExportView {
                 .filter(|t| t.last.is_some() && !t.last_current)
                 .count(),
             gone: self.targets.iter().filter(|t| t.misses_file()).count(),
+            to_render: match to_post.clone().all(ExportTarget::render_outdated) {
+                true => to_post.count(),
+                false => 0,
+            },
             job: self.export_job.clone(),
         }
     }
@@ -605,6 +610,9 @@ pub struct ExportSummary {
     /// Networks that miss their rendered file (#962): it is gone, not in an
     /// export as it is now, and no post of it is up.
     pub gone: usize,
+    /// The networks left to post, once every one of them has a file of an
+    /// earlier cut or preset; none while one is ready.
+    pub to_render: usize,
     /// The project's latest export job.
     pub job: Option<Job>,
 }

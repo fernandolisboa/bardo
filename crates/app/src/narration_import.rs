@@ -371,7 +371,7 @@ impl Bardo {
             &self.import_calls(&project, recording)?,
             consent,
         )? {
-            return Err(NarrationError::OverBudget(estimate));
+            return Err(NarrationError::OverBudget(estimate.at_its_most()));
         }
         let payload = ImportPayload {
             project: project.id.to_string(),

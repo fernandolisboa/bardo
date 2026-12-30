@@ -645,7 +645,7 @@ impl Bardo {
         let brief = ReviewBrief::of(&dossier);
         let calls = self.review_calls(&brief, waiting.len());
         if let Err(estimate) = self.check_video_budget(video, &calls, consent)? {
-            return Err(MediaReviewError::OverBudget(estimate));
+            return Err(MediaReviewError::OverBudget(estimate.at_its_most()));
         }
         let payload = ReviewPayload {
             project: video.to_string(),

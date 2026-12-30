@@ -1557,6 +1557,21 @@ impl HighlightsScreen {
             .map(|row| row.id);
         self.edit(id.expect("a source like it"), window, cx);
     }
+
+    /// How many moments of the source shown wait for a decision.
+    pub(crate) fn suggested_for_tests(&self) -> usize {
+        self.finding.suggested()
+    }
+
+    /// How many of its moments are kept and not a video yet.
+    pub(crate) fn kept_for_tests(&self) -> usize {
+        self.batch_count()
+    }
+
+    /// Whether the form that makes them is open.
+    pub(crate) fn asks_batch_for_tests(&self) -> bool {
+        self.asks_batch()
+    }
 }
 
 impl RecordForm for HighlightsScreen {

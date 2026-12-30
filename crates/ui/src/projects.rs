@@ -242,6 +242,8 @@ pub struct OpenEditor {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EditorAt {
     Cut,
+    /// The cut, with the video's files listed beside it (#879).
+    Media,
     /// The cut, with the playhead at this moment (#905).
     Moment(Duration),
     /// The pacing check's list, with the playhead at the start of a still
@@ -1642,16 +1644,18 @@ impl ProjectsScreen {
         ))
     }
 
+    /// Opens the project in the editor, at `at`.
+    fn open_editor_at(&mut self, at: EditorAt, cx: &mut Context<Self>) {
+        if let Some(project) = self.project {
+            self.pause_control();
+            cx.emit(OpenEditor { project, at });
+        }
+    }
+
     /// Shows a stage; Edit opens the project in the editor instead.
     fn pick_stage(&mut self, stage: Stage, cx: &mut Context<Self>) {
         if stage == Stage::Edit {
-            if let Some(id) = self.project {
-                self.pause_control();
-                cx.emit(OpenEditor {
-                    project: id,
-                    at: EditorAt::Cut,
-                });
-            }
+            self.open_editor_at(EditorAt::Cut, cx);
         } else if stage.is_page() {
             if self.stage != stage {
                 self.opened_scene.set(None);

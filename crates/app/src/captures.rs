@@ -1347,7 +1347,7 @@ impl Bardo {
         }
         let calls = self.capture_calls_of(&project, chosen, voice)?;
         if let Err(estimate) = self.check_video_budget(project.id, &calls, consent)? {
-            return Err(CaptureError::OverBudget(estimate));
+            return Err(CaptureError::OverBudget(estimate.at_its_most()));
         }
         let language = self
             .video_details(&project)?

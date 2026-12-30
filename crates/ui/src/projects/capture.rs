@@ -5,7 +5,9 @@
 //! word that the recording shows only them. The takes and their cuts come
 //! from `bardo_app`; this view lays them out the same in every style.
 
+use std::cell::Cell;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -28,12 +30,12 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, ImageSource, ObjectFit, PathPromptOptions, RenderImage,
-    SharedString, Task, Window, div, img,
+    AnyElement, App, Bounds, ClickEvent, ImageSource, ObjectFit, PathPromptOptions, Pixels,
+    RenderImage, SharedString, Task, Window, div, img,
 };
 
 use super::narration_ask::{NarrationAsk, NarrationWay};
-use super::{ProjectsScreen, clock};
+use super::{EditorAt, ProjectsScreen, clock};
 use crate::appearance::look;
 use crate::guide;
 use crate::kit::{self, Tone};
@@ -76,6 +78,9 @@ pub(super) struct CaptureImport {
     pub(super) used: Option<usize>,
     /// The take a mark of the recording led to.
     pub(super) went_to: Option<kit::Picked<usize>>,
+    /// Where the recording's player is drawn: going to a take keeps it in
+    /// sight.
+    pub(super) player_at: Rc<Cell<Option<Bounds<Pixels>>>>,
     /// Whether an approved test take is open to be seen again.
     pub(super) test_shown: bool,
     /// The takes whose parts that are done show again.
@@ -122,6 +127,7 @@ impl Default for CaptureImport {
             cap_note: None,
             used: None,
             went_to: None,
+            player_at: Rc::default(),
             test_shown: false,
             steps_open: Vec::new(),
             frames_of: None,
@@ -1292,15 +1298,60 @@ impl ProjectsScreen {
         takes.iter().rposition(|take| take.start <= at + NEARLY)
     }
 
-    /// Takes the recording to where take `index` starts, and the page to
-    /// the take.
+    /// The take a mark led to and where it stands, under the wave: with the
+    /// player kept in sight, a tall page may not reach it. Its button does.
+    fn went_to_line(&self, takes: usize, cx: &Context<Self>) -> Option<AnyElement> {
+        let went_to = self.capture.went_to.as_ref()?;
+        let index = (0..takes).find(|index| went_to.is(index))?;
+        let stand = self.take_stands().get(index).copied()?;
+        let bardo = self.bardo.read(cx);
+        let name = bardo.text_with(Text::CaptureTake, &[("n", &(index + 1).to_string())]);
+        Some(
+            h_flex()
+                .w_full()
+                .gap_2()
+                .flex_wrap()
+                .items_center()
+                .debug_selector(|| "went-to-take".into())
+                .child(
+                    div()
+                        .min_w_0()
+                        .text_body()
+                        .font_semibold()
+                        .child(SharedString::from(name)),
+                )
+                .child(kit::chip(stand_tone(stand), tr(bardo, stand.text()), cx))
+                .child(
+                    kit::button(
+                        "show-take",
+                        tr(bardo, Text::CaptureShowTake),
+                        kit::Rank::Quiet,
+                    )
+                    .debug_selector(|| "show-take".into())
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
+                            let page = this.page_scroll.clone();
+                            this.capture.went_to = Some(kit::Picked::new(index, page));
+                            cx.notify();
+                        },
+                    )),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// Takes the recording to where take `index` starts, and the page
+    /// towards the take, as far as the player stays in sight.
     pub(super) fn go_to_take(&mut self, index: usize, cx: &mut Context<Self>) {
         let start = (self.narration.as_ref())
             .and_then(|view| view.capture.as_ref())
             .and_then(|capture| capture.takes.as_slice().get(index))
             .map(|take| take.start);
         if let Some(start) = start {
-            self.capture.went_to = Some(kit::Picked::new(index, self.page_scroll.clone()));
+            self.capture.went_to = Some(
+                kit::Picked::new(index, self.page_scroll.clone())
+                    .keeping(Rc::clone(&self.capture.player_at)),
+            );
             self.act_on_stage_video(kit::PlayerAct::Go(start), cx);
         }
     }
@@ -1499,7 +1550,17 @@ impl ProjectsScreen {
         kit::card(cx)
             .p_3()
             .gap_3()
-            .children(self.recording_player(capture, marks, cx))
+            .children((self.recording_player(capture, marks, cx)).map(|player| {
+                let at = Rc::clone(&self.capture.player_at);
+                let seen =
+                    gpui_kit::canvas(move |bounds, _, _| at.set(Some(bounds)), |_, _, _, _| {});
+                div()
+                    .relative()
+                    .w_full()
+                    .child(player)
+                    .child(seen.absolute().top_0().left_0().size_full())
+            }))
+            .children(self.went_to_line(takes.len(), cx))
             .child(kit::anchor_in(
                 TourAnchor::Control(Control::CaptureTest),
                 facts,
@@ -1542,7 +1603,10 @@ impl ProjectsScreen {
                     TestStand::ToMake | TestStand::ToReview
                 )
             });
-        let first = stands.iter().position(|stand| stand.has_next());
+        // With the recording gone nothing of it can be analyzed.
+        let gone = self.capture.frames_of.is_none();
+        let first = (stands.iter())
+            .position(|stand| stand.has_next() && !(gone && *stand == TakeStand::ToAnalyze));
         let turn = |index: usize| Turn {
             stand: stands.get(index).copied().unwrap_or(TakeStand::Ready),
             leads: !test_leads && first == Some(index),
@@ -1949,7 +2013,8 @@ impl ProjectsScreen {
             .child(mode)
             .children(why.map(|why| div().text_caption().text_color(muted).child(why)))
             .into_any_element();
-        // One click starts what is missing of both parts.
+        // One click starts what is missing of both parts, from the recording.
+        let gone = self.capture.frames_of.is_none();
         let mut offered = false;
 
         let mut lines = v_flex().gap_1();
@@ -2040,7 +2105,7 @@ impl ProjectsScreen {
                         .text_caption()
                         .child(SharedString::from(text)),
                 )
-                .when_some(button, |line, label| {
+                .when_some(button.filter(|_| !gone), |line, label| {
                     let asked = match std::mem::replace(&mut offered, true) {
                         true => kit::Rank::Quiet.into(),
                         false => turn.asked(TakeStand::ToAnalyze),
@@ -2967,9 +3032,9 @@ impl ProjectsScreen {
                     kit::Rank::Quiet,
                 )
                 .debug_selector(move || format!("take-open-edit-{index}"))
-                .on_click(
-                    cx.listener(|this, _: &ClickEvent, _, cx| this.pick_stage(Stage::Edit, cx)),
-                ),
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.open_editor_at(EditorAt::Media, cx);
+                })),
             ));
         }
         if performed.realistic && view.final_take.is_some() {

@@ -1820,7 +1820,7 @@ impl Bardo {
         }
         let calls = [self.rewriting_call(&style, analysed)];
         if let Err(estimate) = self.check_budget_for(owner, &calls, consent)? {
-            return Err(LearningError::OverBudget(estimate));
+            return Err(LearningError::OverBudget(estimate.at_its_most()));
         }
         let payload = LearningPayload {
             style: style.id.to_string(),
@@ -1867,7 +1867,7 @@ impl Bardo {
         // together.
         let calls = self.learning_calls(Some(style), &parts)?;
         if let Err(estimate) = self.check_budget_for(owner, &calls, consent)? {
-            return Err(LearningError::OverBudget(estimate));
+            return Err(LearningError::OverBudget(estimate.at_its_most()));
         }
         let payload = LearningPayload {
             style: style.id.to_string(),

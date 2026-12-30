@@ -44,6 +44,7 @@ use crate::findings::notes_said;
 use crate::guide;
 use crate::icons::Lucide;
 use crate::kit::{self, Tone};
+use crate::layout;
 use crate::parts::{
     Action, Collection, CollectionKeys, CollectionKind, Column, EmptyState, Fact, Headings,
     Inspector, InspectorHeading, InspectorSection, Notice, NoticeLine, Price, ScreenParts, State,
@@ -499,11 +500,19 @@ impl ProjectsScreen {
             grid.empty = first_plan;
         }
         parts.collection = Some(grid);
-        parts.inspector = view
-            .plan
-            .as_ref()
-            .and(selected)
-            .map(|index| self.scene_inspector(stage, index, cx));
+        parts.inspector = view.plan.as_ref().and(selected).map(|index| {
+            let hidden = layout::scene_inspector_hidden(cx);
+            let inspector = kit::lead::built(!hidden, || self.scene_inspector(stage, index, cx));
+            if states[index] != SceneState::Review || !hidden {
+                return inspector;
+            }
+            let n = (index + 1).to_string();
+            let says = self
+                .bardo
+                .read(cx)
+                .text_with(Text::InspectorReview, &[("n", &n)]);
+            inspector.decides(says)
+        });
         self.scene_chat_parts(selected, parts, cx);
         if let Some(plan) = &view.plan {
             parts.content.push(self.render_provenance(
