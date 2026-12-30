@@ -8,7 +8,7 @@ tour: performance
 
 # Desempenho e métricas
 
-O [Desempenho](bardo:go/performance) acompanha como se saem as publicações de um canal: visualizações, curtidas, comentários e, quando a rede informa, tempo de exibição, retenção e receita. Esses números também ensinam ao [ranqueamento de temas](themes-ranking.md#reasons) o que funciona no seu canal. [Mostre a tela para mim](bardo:tour/performance).
+O [Desempenho](bardo:go/performance) acompanha como se saem as publicações de um canal: visualizações, curtidas, comentários e, quando a rede informa, tempo de exibição, retenção e receita. Esses números também ensinam ao [ranqueamento de ideias](themes-ranking.md#reasons) o que funciona no seu canal. [Mostre a tela para mim](bardo:tour/performance).
 
 <a id="channel"></a>
 ## Um canal por vez
@@ -54,4 +54,4 @@ As publicações são vinculadas na etapa [Publicação](bardo:go/videos/publish
 <a id="ranking"></a>
 ## Como os seus números ranqueiam ideias
 
-As visualizações de cada publicação sete dias depois de ir ao ar, a **primeira semana**, são o que o ranqueamento de temas compara. O Bardo lê esse número das sincronizações em torno do sétimo dia, ou projeta a partir dos primeiros dias. Quando um vídeo publicado tem dois dias e foi sincronizado, o desempenho passado entra no ranqueamento das novas ideias em [Temas](themes-ranking.md#reasons), e as ideias ranqueadas antes podem ser ranqueadas de novo para incluí-lo. As novas ideias [aprendem com os mesmos vídeos](themes-ranking.md#learning): o pedido diz como cada um foi.
+As visualizações de cada publicação sete dias depois de ir ao ar, a **primeira semana**, são o que o ranqueamento de ideias compara. O Bardo lê esse número das sincronizações em torno do sétimo dia, ou projeta a partir dos primeiros dias. Quando um vídeo publicado tem dois dias e foi sincronizado, o desempenho passado entra no ranqueamento das novas ideias em [Ideias](themes-ranking.md#reasons), e as ideias ranqueadas antes podem ser ranqueadas de novo para incluí-lo. As novas ideias [aprendem com os mesmos vídeos](themes-ranking.md#learning): o pedido diz como cada um foi.

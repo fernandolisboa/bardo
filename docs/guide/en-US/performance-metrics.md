@@ -8,7 +8,7 @@ tour: performance
 
 # Performance and metrics
 
-[Performance](bardo:go/performance) follows how a channel's published posts do: their views, likes, comments and, where the network gives them, watch time, retention and revenue. Those numbers also teach the [theme ranking](themes-ranking.md#reasons) what works on your channel. [Show me the screen](bardo:tour/performance).
+[Performance](bardo:go/performance) follows how a channel's published posts do: their views, likes, comments and, where the network gives them, watch time, retention and revenue. Those numbers also teach the [idea ranking](themes-ranking.md#reasons) what works on your channel. [Show me the screen](bardo:tour/performance).
 
 <a id="channel"></a>
 ## One channel at a time
@@ -54,4 +54,4 @@ Posts are linked at a project's [Publish](bardo:go/videos/publish) stage. A vide
 <a id="ranking"></a>
 ## How your numbers rank ideas
 
-Each post's views seven days after it went live, its **first week**, are what the theme ranking compares. Bardo reads them from the syncs around day seven, or projects them from the first days. Once a published video is two days old and synced, past performance joins the ranking of new ideas on [Themes](themes-ranking.md#reasons), and ideas ranked before can be ranked again to include it. New ideas [learn from the same videos](themes-ranking.md#learning): the request says how each did.
+Each post's views seven days after it went live, its **first week**, are what the idea ranking compares. Bardo reads them from the syncs around day seven, or projects them from the first days. Once a published video is two days old and synced, past performance joins the ranking of new ideas on [Ideas](themes-ranking.md#reasons), and ideas ranked before can be ranked again to include it. New ideas [learn from the same videos](themes-ranking.md#learning): the request says how each did.

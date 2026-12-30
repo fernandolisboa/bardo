@@ -153,7 +153,7 @@ The decision engine answers three questions about each angle, each with a score 
 - **Edit** changes the title, the angle, the format, who it speaks to, the first words and the claims it leans on (up to 8, confirmed ones only). An edited angle loses its ranking; **Rank angles** ranks the ones waiting.
 - **Discard** takes the angle out of the list. The tab counts how many were discarded.
 
-Ad angles show here and not on [Themes](themes-ranking.md), and an ad project does not count in a channel's past performance: how an ad did says nothing of how the channel's own ideas do.
+Ad angles show here and not on [Ideas](themes-ranking.md), and an ad project does not count in a channel's past performance: how an ad did says nothing of how the channel's own ideas do.
 
 <a id="archive"></a>
 ## Duplicating, archiving and deleting

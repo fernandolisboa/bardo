@@ -188,7 +188,8 @@ impl ProjectsScreen {
                             .children(says)
                     }));
                 }
-                column = column.child(
+                column = column.child(kit::dated(
+                    "ad-check-checked",
                     div()
                         .text_caption()
                         .text_color(theme.muted_foreground)
@@ -200,7 +201,9 @@ impl ProjectsScreen {
                             ),
                             bardo_app::model_name(&check.model)
                         ))),
-                );
+                    bardo,
+                    check.checked_at,
+                ));
             }
         }
         if ad.check_stopped && !ad.checking {

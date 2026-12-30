@@ -2874,7 +2874,7 @@ pub(super) fn row(tile: Tile, ring: Option<AnyElement>, pictured: bool, cx: &App
         )
         .children(tile.text.map(|text| {
             let line = div().min_w_0().text_caption().text_color(t.text2);
-            if measured {
+            let line = if measured {
                 // Its network and its date, whole.
                 line.child(text)
             } else if pictured {
@@ -2889,7 +2889,8 @@ pub(super) fn row(tile: Tile, ring: Option<AnyElement>, pictured: bool, cx: &App
                 line.child(kit::dotted(text))
             } else {
                 line.child(text)
-            }
+            };
+            with_tip(line, tile.text_tip)
         }))
         .children(tile.measure.map(|measure| {
             // No track under it: high contrast draws its tones alike.
@@ -3009,10 +3010,9 @@ fn tile_card(tile: Tile, ring: Option<AnyElement>, cx: &App) -> Stateful<Div> {
                                 .child(title)
                         })),
                 )
-                .children(
-                    tile.text
-                        .map(|text| line(text).text_caption().text_color(t.text2)),
-                )
+                .children(tile.text.map(|text| {
+                    with_tip(line(text).text_caption().text_color(t.text2), tile.text_tip)
+                }))
                 .children((!tile.marks.is_empty() || tile.status.is_some()).then(|| {
                     h_flex()
                         .flex_wrap()
@@ -3022,6 +3022,17 @@ fn tile_card(tile: Tile, ring: Option<AnyElement>, cx: &App) -> Stateful<Div> {
                 })),
         )
         .on_click(move |event, window, cx| on_click(event, window, cx))
+}
+
+/// A tile's text, with what the pointer on it reads.
+fn with_tip(line: Div, tip: Option<SharedString>) -> AnyElement {
+    match tip {
+        Some(tip) => line
+            .id("tile-text")
+            .tooltip(kit::tip(tip))
+            .into_any_element(),
+        None => line.into_any_element(),
+    }
 }
 
 /// The shape of a card's picture in a list: near a square, so a face or a
@@ -3346,10 +3357,10 @@ pub(super) fn section_tabs(sections: Sections, cx: &App) -> (AnyElement, Option<
 }
 
 /// A listed video's facts on one line, in the longest form the line
-/// holds whole (#640): its channel and its format; then the format in a
-/// word; then the channel alone, which shortens ("…") only where even
-/// that does not fit. The format never shows as a stump of itself. Each
-/// form is drawn in `line`, which carries the text's role and color.
+/// holds whole (#640): its channel and its format; then the channel
+/// alone, which shortens ("…") only where even that does not fit. The
+/// format never shows as a stump of itself. Each form is drawn in
+/// `line`, which carries the text's role and color.
 pub(in crate::layout) fn video_facts(tile: &VideoTile, line: impl Fn() -> Div) -> AnyElement {
     let said = |facts: &[crate::parts::Fact]| {
         facts
@@ -3358,7 +3369,7 @@ pub(in crate::layout) fn video_facts(tile: &VideoTile, line: impl Fn() -> Div) -
             .collect::<Vec<_>>()
             .join(kit::SEPARATOR)
     };
-    let mut forms = vec![said(&tile.facts), said(&tile.facts_brief)];
+    let mut forms = vec![said(&tile.facts)];
     forms.extend(tile.facts.first().map(|first| first.value.to_string()));
     forms.retain(|form| !form.is_empty());
     forms.dedup();

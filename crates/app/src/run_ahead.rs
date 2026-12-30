@@ -667,18 +667,6 @@ pub(crate) fn carry_unseen_scenes(
     runs.note_unseen(&carried)
 }
 
-/// Why a model that cannot do the AI checks halts a run ahead (#787).
-fn checker_halt(error: CheckerError) -> HaltReason {
-    match error {
-        CheckerError::MissingKey(of) => HaltReason::CheckerNoKey {
-            provider: KeyOf(of.provider()),
-        },
-        CheckerError::Gone(of) => HaltReason::CheckerGone {
-            provider: KeyOf(of.provider()),
-        },
-    }
-}
-
 impl Bardo {
     fn run_video(&self, id: VideoProjectId) -> Result<VideoProject, RunAheadError> {
         self.themes
@@ -1020,6 +1008,21 @@ impl Bardo {
         }
     }
 
+    /// Why a model that cannot do the AI checks halts a run ahead (#787).
+    fn checker_halt(&self, error: CheckerError) -> HaltReason {
+        match error {
+            CheckerError::WriterKey => HaltReason::MissingKey {
+                provider: KeyOf(self.asked_provider(Provider::Claude)),
+            },
+            CheckerError::MissingKey(of) => HaltReason::CheckerNoKey {
+                provider: KeyOf(of.provider()),
+            },
+            CheckerError::Gone(of) => HaltReason::CheckerGone {
+                provider: KeyOf(of.provider()),
+            },
+        }
+    }
+
     /// The first thing of the video's now that a run ahead would leave to
     /// the user: it would halt there before anything else.
     fn halts_at_once(
@@ -1072,7 +1075,7 @@ impl Bardo {
         }
         Ok(match self.checks_ready(self.payer_of(video)?, calls) {
             Ok(()) => None,
-            Err(CheckHeld::Checker(error)) => Some(checker_halt(error)),
+            Err(CheckHeld::Checker(error)) => Some(self.checker_halt(error)),
             Err(CheckHeld::WriterKey) => Some(HaltReason::MissingKey {
                 provider: KeyOf(self.asked_provider(Provider::Claude)),
             }),
@@ -1931,7 +1934,7 @@ impl Bardo {
                     Err(ScriptError::Busy) => return Ok(Taken::Later),
                     Err(ScriptError::OverBudget(estimate)) => Err(asked(&estimate)),
                     Err(ScriptError::MissingKey(_)) => Err(self.no_key(video.id, kind)?),
-                    Err(ScriptError::Checker(error)) => Err(checker_halt(error)),
+                    Err(ScriptError::Checker(error)) => Err(self.checker_halt(error)),
                     Err(ScriptError::Repository(error)) => return Err(error),
                     Err(ScriptError::BriefNotConfirmed) => Err(HaltReason::Yours {
                         step: StepKind::ConfirmBrief,
@@ -2084,6 +2087,7 @@ impl Bardo {
             SceneError::MissingKey(provider) => halted(HaltReason::MissingKey {
                 provider: KeyOf(self.asked_provider(provider)),
             }),
+            SceneError::Checker(error) => halted(self.checker_halt(error)),
             SceneError::Repository(error) => Err(error),
             error => {
                 tracing::warn!(%error, "a run ahead's scenes did not start");

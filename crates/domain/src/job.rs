@@ -637,6 +637,9 @@ pub enum JobFailureKind {
     /// The provider took the request and then said it could not do it.
     /// Sending it again is a new request, so only the user asks again.
     RequestFailed,
+    /// A media bank's file that is not there any more, or not one Bardo
+    /// keeps (too large, of a format it does not read, on another site).
+    DownloadRefused,
     /// The provider's safety rules declined the request.
     Declined,
     /// ffmpeg could not read or write a media file (a broken or missing
@@ -743,7 +746,7 @@ pub enum JobFailureKind {
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 38] = [
+    pub const ALL: [JobFailureKind; 39] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -754,6 +757,7 @@ impl JobFailureKind {
         JobFailureKind::AnswerLost,
         JobFailureKind::UnexpectedAnswer,
         JobFailureKind::RequestFailed,
+        JobFailureKind::DownloadRefused,
         JobFailureKind::Declined,
         JobFailureKind::Media,
         JobFailureKind::Missed,
@@ -797,6 +801,7 @@ impl JobFailureKind {
             JobFailureKind::AnswerLost => "answer_lost",
             JobFailureKind::UnexpectedAnswer => "unexpected_answer",
             JobFailureKind::RequestFailed => "request_failed",
+            JobFailureKind::DownloadRefused => "download_refused",
             JobFailureKind::Declined => "declined",
             JobFailureKind::Media => "media",
             JobFailureKind::Missed => "missed",
@@ -844,6 +849,7 @@ impl JobFailureKind {
             | JobFailureKind::AnswerLost
             | JobFailureKind::UnexpectedAnswer
             | JobFailureKind::RequestFailed
+            | JobFailureKind::DownloadRefused
             | JobFailureKind::Declined
             | JobFailureKind::Media
             | JobFailureKind::Missed

@@ -200,8 +200,8 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "S7.355"
-text = "Text = OpenAI, OpenAI route on the ChatGPT plan (stand-in sign-in server): suggest themes and write a script. Both run on the plan: Costs reads *ChatGPT plan: … runs this month, at no charge. At the API's rates they would cost …*."
-place = "Themes"
+text = "Text = OpenAI, OpenAI route on the ChatGPT plan (stand-in sign-in server): suggest ideas and write a script. Both run on the plan: Costs reads *ChatGPT plan: … runs this month, at no charge. At the API's rates they would cost …*."
+place = "Ideas"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]

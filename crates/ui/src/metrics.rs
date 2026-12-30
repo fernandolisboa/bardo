@@ -106,12 +106,15 @@ pub fn readings(bardo: &Bardo, readings: &[ViewsReading], cx: &App) -> Div {
             h_flex()
                 .gap_3()
                 .text_caption()
-                .child(
+                .child(kit::dated(
+                    ("reading-at", ix),
                     div()
                         .flex_1()
                         .text_color(t.text2)
                         .child(SharedString::from(bardo.time_ago(reading.at))),
-                )
+                    bardo,
+                    reading.at,
+                ))
                 .child(number(count(bardo, reading.views)))
                 .child(
                     number(delta.map_or_else(SharedString::default, |n| change(bardo, n).into()))
@@ -317,12 +320,15 @@ fn insights_numbers(
                 ),
             ]))
         })
-        .child(
+        .child(kit::dated(
+            "insights-read",
             div()
                 .text_caption()
                 .text_color(t.text2)
                 .child(SharedString::from(line)),
-        )
+            bardo,
+            read_at,
+        ))
 }
 
 /// The owner's numbers read at `read_at`: watch time, the average view, money
@@ -359,7 +365,8 @@ fn owner_numbers(
         .border_color(t.border)
         .child(watch)
         .child(money(bardo, owner, cx))
-        .child(
+        .child(kit::dated(
+            "owner-read",
             div()
                 .text_caption()
                 .text_color(t.text2)
@@ -367,7 +374,9 @@ fn owner_numbers(
                     Text::MetricsOwnerLine,
                     &[("when", &bardo.time_ago(read_at))],
                 ))),
-        )
+            bardo,
+            read_at,
+        ))
 }
 
 /// Revenue, RPM, CPM and playback-based CPM; "not monetized" outside the
@@ -506,10 +515,17 @@ pub fn sync_state(bardo: &Bardo, status: &MetricsStatus, id: &str, cx: &App) -> 
         Some(at) => bardo.text_with(Text::MetricsSyncedAgo, &[("when", &bardo.time_ago(at))]),
         None => bardo.text(Text::MetricsNotSynced).into_owned(),
     };
-    div()
+    let line = div()
         .text_body()
         .text_color(t.text2)
-        .child(SharedString::from(line))
+        .child(SharedString::from(line));
+    div().min_w_0().child(match status.last_checked {
+        Some(at) => {
+            let id = ElementId::Name(format!("{id}-synced").into());
+            kit::dated(id, line, bardo, at).into_any_element()
+        }
+        None => line.into_any_element(),
+    })
 }
 
 /// What keeps metrics from syncing: no key for YouTube posts, or the last
@@ -579,7 +595,12 @@ fn state_of(bardo: &Bardo, post: &PublishedPost, id: &str, way_out: bool, cx: &A
         // The moment says that it is posted: once, in the state itself.
         let when = bardo.time_ago(publication.posted_at);
         let posted = bardo.text_with(Text::PublicationPostedAt, &[("when", &when)]);
-        row.child(kit::chip(Tone::Success, SharedString::from(posted), cx))
+        row.child(kit::dated(
+            "post-posted",
+            kit::chip(Tone::Success, SharedString::from(posted), cx),
+            bardo,
+            publication.posted_at,
+        ))
     };
     // Why it was not found shows under the state, where an ⓘ held it.
     let why = missing.then(|| {
@@ -604,13 +625,19 @@ fn missing_hint(bardo: &Bardo, network: Network) -> SharedString {
         .into()
 }
 
-fn when_line(bardo: &Bardo, text: Text, at: std::time::SystemTime, cx: &App) -> Div {
-    div()
+fn when_line(
+    bardo: &Bardo,
+    text: Text,
+    at: std::time::SystemTime,
+    cx: &App,
+) -> gpui_kit::Stateful<Div> {
+    let line = div()
         .text_body()
         .text_color(look(cx).tokens.text2)
         .child(SharedString::from(
             bardo.text_with(text, &[("when", &bardo.time_ago(at))]),
-        ))
+        ));
+    kit::dated("post-when", line, bardo, at)
 }
 
 /// An upload's state in a few words.

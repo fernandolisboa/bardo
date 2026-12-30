@@ -126,7 +126,7 @@ pub enum Control {
     ResearchRun,
     /// Themes: the channel and niche pickers, with the niche's scores.
     ThemesPick,
-    /// Themes: Suggest themes and Rank again.
+    /// Ideas: Suggest ideas and Rank again.
     ThemesSuggest,
     /// Themes: *Suggest in the line of a style* and its style pick.
     ThemesInLine,

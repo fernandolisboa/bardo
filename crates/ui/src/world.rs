@@ -1471,6 +1471,7 @@ impl WorldScreen {
                             // cannot be read, and while a search in the list
                             // finds no look.
                             kit::select(&self.look)
+                                .search_placeholder(tr(bardo, Text::SelectSearch))
                                 .placeholder(tr(
                                     bardo,
                                     if self.looks.is_empty() {
@@ -2011,7 +2012,9 @@ impl WorldScreen {
             ties = ties.field(
                 FormField::new(
                     tr(bardo, Text::ObjectBelongsTo),
-                    kit::select(&self.belongs).disabled(self.editing.is_none()),
+                    kit::select(&self.belongs)
+                        .search_placeholder(tr(bardo, Text::SelectSearch))
+                        .disabled(self.editing.is_none()),
                 )
                 .hint(guide::hint(
                     bardo,

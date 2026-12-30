@@ -384,7 +384,8 @@ fn held_by(estimate: &SpendEstimate) -> ReviewHeld {
 impl From<CheckHeld> for ReviewHeld {
     fn from(held: CheckHeld) -> Self {
         match held {
-            CheckHeld::WriterKey | CheckHeld::Checker(CheckerError::MissingKey(_)) => {
+            CheckHeld::WriterKey
+            | CheckHeld::Checker(CheckerError::WriterKey | CheckerError::MissingKey(_)) => {
                 ReviewHeld::NoKey
             }
             CheckHeld::Checker(CheckerError::Gone(_)) => ReviewHeld::Gone,

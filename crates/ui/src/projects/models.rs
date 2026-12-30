@@ -165,7 +165,7 @@ impl ProjectsScreen {
                 .checker_held(&view.checker, &view.checkers)
                 .map(|held| match held {
                     CheckerError::Gone(_) => Text::CheckerVideoGone,
-                    CheckerError::MissingKey(_) => held.message(),
+                    CheckerError::WriterKey | CheckerError::MissingKey(_) => held.message(),
                 });
         // The writer's price names the model it is, which its label does not.
         let check_price = checker_price(bardo, &view.checkers, &view.checker, &view.text)

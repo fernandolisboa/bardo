@@ -17,7 +17,7 @@ Before planning, **Who appears** picks the characters, places and objects of the
 
 Who the video shows is a fact beside its title: the first name picked and how many more. Where it does not fit, it waits behind the **+N** there. Press either, or open the [video's settings](projects.md#settings), to choose. Change the choice after the scenes were planned and the fact takes the warning color, with the reason in the video's [attention line](projects.md#attention), until you plan again.
 
-It also shows on [Themes](themes-ranking.md) right under **Video started**, so you can pick when you create the video. Changing who appears after the scenes were planned marks the plan for review: the stage says so until you plan again.
+It also shows on [Ideas](themes-ranking.md) right under **Video started**, so you can pick when you create the video. Changing who appears after the scenes were planned marks the plan for review: the stage says so until you plan again.
 
 <a id="plan"></a>
 ## Planning and drawing

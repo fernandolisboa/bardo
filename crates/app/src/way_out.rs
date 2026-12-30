@@ -149,6 +149,8 @@ impl Text {
     fn lacks(self) -> Option<Lack> {
         Some(match self {
             Text::ScriptMissingKey
+            | Text::CheckMissingKey
+            | Text::VersionMissingKey
             | Text::PerformedMissingClaudeKey
             | Text::SceneChatMissingKey
             | Text::ScenesMissingClaudeKey
@@ -661,6 +663,8 @@ mod tests {
         app.set_text_provider(TextProvider::OpenAi).unwrap();
         for text in [
             Text::ScriptMissingKey,
+            Text::CheckMissingKey,
+            Text::VersionMissingKey,
             Text::ThemesMissingKey(Provider::Claude),
         ] {
             assert_eq!(to(&app, text), [WayOut::Key(Provider::OpenAi)], "{text:?}");

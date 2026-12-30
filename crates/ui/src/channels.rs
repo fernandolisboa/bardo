@@ -1106,7 +1106,9 @@ impl ChannelsScreen {
                     .child(kit::field(
                         tr(bardo, Text::MoveChannelTarget),
                         None,
-                        kit::select(target).into_any_element(),
+                        kit::select(target)
+                            .search_placeholder(tr(bardo, Text::SelectSearch))
+                            .into_any_element(),
                         None,
                     ));
             } else if moving.error.is_none() {

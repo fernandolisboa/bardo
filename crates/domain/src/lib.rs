@@ -783,7 +783,7 @@ pub use scene_plan_review::{
 pub use scene_plan_size::ScenePlanSize;
 pub use schedule::{
     DateOrder, LocalTime, Rfc3339, SCHEDULE_GRACE, ScheduleProblem, Zone, check_publish_time,
-    date_text, default_publish_time, local_time, parse_rfc3339, publish_time,
+    date_text, days_between, default_publish_time, local_time, parse_rfc3339, publish_time,
 };
 pub use script::{
     GeneratedScript, NoPendingScript, Script, ScriptFieldError, ScriptNote, ScriptNoteTooLong,

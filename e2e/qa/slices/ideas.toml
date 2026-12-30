@@ -10,8 +10,8 @@ built = true
 
 [[check]]
 id = "Q859.01"
-text = "On Themes, **Format** starts on the channel's own. On recordings, **Suggest themes** on **Short** and then on **Long** sends two different requests: each names its format, says what makes an idea right for it, gives that format's research numbers and asks for a first line. The list shows both runs' ideas, each with its format beside its priority and its first line in quotes. Approving a long idea on a channel of Shorts starts a project whose format is Long; the channel's format has not changed."
-place = "Themes, Videos"
+text = "On Ideas, **Format** starts on the channel's own. On recordings, **Suggest ideas** on **Short** and then on **Long** sends two different requests: each names its format, says what makes an idea right for it, gives that format's research numbers and asks for a first line. The list shows both runs' ideas, each with its format beside its priority and its first line in quotes. Approving a long idea on a channel of Shorts starts a project whose format is Long; the channel's format has not changed."
+place = "Ideas, Videos"
 route = "journey"
 ticket = 534
 evidence = ["screen", "state"]
@@ -19,15 +19,15 @@ evidence = ["screen", "state"]
 [[check]]
 id = "Q859.02"
 text = "On recordings where one idea of the answer has an empty first line: the ranking request asks one thing less about that idea than about the others, and asks whether its first words would hold a viewer about the others only. Its card has no **Holds a viewer** and says it has no first line. The priorities on the cards are the weighted means of the reasons on them: 30, 30, 20 and 20 (competition counted from 100 down), or 30, 20 and 20 of 70 without a first line, with past performance's share on top. **Edit** adds a first line, the ranking goes, **Rank again** asks about it and the reason shows."
-place = "Themes"
+place = "Ideas"
 route = "journey"
 ticket = 534
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q859.03"
-text = "With the niche researched for Long only, on a channel of Shorts: Themes says **Not researched for Short yet** and shows no scores; picking **Long** shows them. **Research for Short** opens Research on that channel with **Short** picked and starts nothing. After a run there, on recordings, **Suggest ideas** on the result comes back to Themes on Short with its scores."
-place = "Themes, Research"
+text = "With the niche researched for Long only, on a channel of Shorts: Ideas says **Not researched for Short yet** and shows no scores; picking **Long** shows them. **Research for Short** opens Research on that channel with **Short** picked and starts nothing. After a run there, on recordings, **Suggest ideas** on the result comes back to Ideas on Short with its scores."
+place = "Ideas, Research"
 route = "journey"
 ticket = 534
 evidence = ["screen", "state"]
@@ -43,7 +43,7 @@ evidence = ["state"]
 [[check]]
 id = "Q859.05"
 text = "A database from before this slice, with ideas ranked, unranked and approved: every idea still shows, with the reasons it had, no format, and, where it can still be edited, that it has no first line. **Rank again** ranks the unranked ones on three reasons (four with history), an old idea becomes a video in the channel's format, and **Edit** gives one a first line."
-place = "Themes"
+place = "Ideas"
 route = "journey"
 ticket = 534
 evidence = ["screen", "state"]
@@ -51,7 +51,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "Q859.06"
 text = "**Write my own idea** with a first line, with none, and with one of 201 characters: the first two are added in the format picked above, the third says the limit and adds nothing. In a project with two channels, an idea written for the other channel takes that channel's format."
-place = "Themes"
+place = "Ideas"
 route = "journey"
 ticket = 534
 evidence = ["screen", "state"]
@@ -59,7 +59,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "Q859.07"
 text = "The format control, the line about missing research with its button, a card with its format, first line and five reasons, its editor and the form of an own idea, in Portuguese and English, in the three interface styles and in a window 640 wide: each is read whole, and Tab reaches every control."
-place = "Themes"
+place = "Ideas"
 route = "journey"
 ticket = 534
 evidence = ["screen"]
@@ -72,16 +72,16 @@ built = true
 
 [[check]]
 id = "Q860.01"
-text = "On a channel with videos that have a first week of numbers, on recordings: the request of **Suggest themes** holds the same list of videos as the ranking's (title, niche, standing against the usual, views), once, and asks for more of what the best share and for a copy of none. So does **Suggest in the line of a style**. With 42 such videos the list has the 40 newest and says two are older. An answer with the title of one of them adds no idea with it."
-place = "Themes"
+text = "On a channel with videos that have a first week of numbers, on recordings: the request of **Suggest ideas** holds the same list of videos as the ranking's (title, niche, standing against the usual, views), once, and asks for more of what the best share and for a copy of none. So does **Suggest in the line of a style**. With 42 such videos the list has the 40 newest and says two are older. An answer with the title of one of them adds no idea with it."
+place = "Ideas"
 route = "journey"
 ticket = 534
 evidence = ["state"]
 
 [[check]]
 id = "Q860.02"
-text = "On a channel with no post, with one posted yesterday and with one never synced, on recordings: the request of **Suggest themes** says nothing of published videos, and Themes shows no line about them under the button. Once a post is two days old and synced, the line shows and says one video; with more, how many, and never more than 40."
-place = "Themes"
+text = "On a channel with no post, with one posted yesterday and with one never synced, on recordings: the request of **Suggest ideas** says nothing of published videos, and Ideas shows no line about them under the button. Once a post is two days old and synced, the line shows and says one video; with more, how many, and never more than 40."
+place = "Ideas"
 route = "journey"
 ticket = 534
 evidence = ["screen", "state"]
@@ -89,15 +89,15 @@ evidence = ["screen", "state"]
 [[check]]
 id = "Q860.03"
 text = "A profile that accepted version 49 of the privacy policy is asked to accept it again, and the policy says that the titles, niches and first-week views of the channel's videos go to the provider that writes ideas. With OpenAI picked for text, on recordings, they go to OpenAI and not to Claude."
-place = "Settings, Themes"
+place = "Settings, Ideas"
 route = "journey"
 ticket = 534
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q860.04"
-text = "The line under **Suggest themes** with one video and with several, and the text of **Past performance** with none, in Portuguese and English, in the three interface styles and in a window 640 wide: each is read whole."
-place = "Themes"
+text = "The line under **Suggest ideas** with one video and with several, and the text of **Past performance** with none, in Portuguese and English, in the three interface styles and in a window 640 wide: each is read whole."
+place = "Ideas"
 route = "journey"
 ticket = 534
 evidence = ["screen"]
@@ -110,16 +110,16 @@ built = true
 
 [[check]]
 id = "Q964.01"
-text = "On Themes, **Approve** on an idea says **Video started** with its title, and **Open video** beside it is the one button in the accent color; it opens that video on Videos, at its first stage. Back on Themes the line is gone and the idea's card, marked approved, has **Open video**, which opens the same video. An idea approved further down the list, and one given another video there with **Start a video**, bring the list back to its top, with the line and its **Open video** in view. Opening **Write my own idea** or **Edit** before pressing **Open video** leaves the button there without the accent, and so does an idea approved with one of those forms open. With a World that has characters, an instruction typed under **Who appears** and not saved is in the video after **Open video**. One longer than 500 characters keeps you on Themes, with the reason at the top of the list and the text as typed."
-place = "Themes, Videos"
+text = "On Ideas, **Approve** on an idea says **Video started** with its title, and **Open video** beside it is the one button in the accent color; it opens that video on Videos, at its first stage. Back on Ideas the line is gone and the idea's card, marked approved, has **Open video**, which opens the same video. An idea approved further down the list, and one given another video there with **Start a video**, bring the list back to its top, with the line and its **Open video** in view. Opening **Write my own idea** or **Edit** before pressing **Open video** leaves the button there without the accent, and so does an idea approved with one of those forms open. With a World that has characters, an instruction typed under **Who appears** and not saved is in the video after **Open video**. One longer than 500 characters keeps you on Ideas, with the reason at the top of the list and the text as typed."
+place = "Ideas, Videos"
 route = "journey"
 ticket = 534
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q964.02"
-text = "Each row of **Videos**, in the panel of Themes, opens its own video by click; with the keyboard, Tab reaches the list with a whole ring, the arrows move along it and Enter opens the row with the ring. A row under the pointer changes its ground, and a title too long for the row is read whole in its tooltip."
-place = "Themes, Videos"
+text = "Each row of **Videos**, in the panel of Ideas, opens its own video by click; with the keyboard, Tab reaches the list with a whole ring, the arrows move along it and Enter opens the row with the ring. A row under the pointer changes its ground, and a title too long for the row is read whole in its tooltip."
+place = "Ideas, Videos"
 route = "journey"
 ticket = 534
 evidence = ["screen"]
@@ -127,7 +127,7 @@ evidence = ["screen"]
 [[check]]
 id = "Q964.03"
 text = "**Write my own idea** adds an idea: it says it is not ranked, and the panel says **Idea added**. Approving it takes both texts away. Added again, the panel's text goes when that idea is ranked, edited or discarded, and stays when another idea is. An approved idea whose video was deleted has **Start a video** and no **Open video**."
-place = "Themes"
+place = "Ideas"
 route = "journey"
 ticket = 534
 evidence = ["screen", "state"]
@@ -135,7 +135,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "Q964.04"
 text = "The line with **Open video**, an approved card with a ranking and with none, and the rows of **Videos** with a long title, in Portuguese and English, in the three interface styles, in light, dark and high contrast and in a window 640 wide: nothing is cut but the rows' titles, and nothing touches."
-place = "Themes"
+place = "Ideas"
 route = "journey"
 ticket = 534
 evidence = ["screen"]

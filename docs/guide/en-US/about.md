@@ -39,7 +39,7 @@ Bardo uses YouTube API Services, so it asks you to accept its [privacy policy](p
 - **Read the privacy policy** opens it in the Guide; **Privacy policy online** opens the same page on the guide's website, the address to give Google's forms.
 - **Accept the privacy policy** records that you accepted this version. When the policy changes, YouTube features wait again until you accept the new one, and a bar over the screens says so.
 - The links under it lead to the [YouTube Terms of Service](https://www.youtube.com/t/terms), which you agree to by using Bardo's YouTube features, the [Google Privacy Policy](https://www.google.com/policies/privacy) and your Google account's [access page](https://security.google.com/settings/security/permissions), where you can remove Bardo's access.
-- **Delete YouTube data…** asks first, then deletes at once the niche research, theme rankings and post numbers Bardo read from YouTube ([Deleting your YouTube data](privacy.md#delete)). Nothing on YouTube changes.
+- **Delete YouTube data…** asks first, then deletes at once the niche research, idea rankings and post numbers Bardo read from YouTube ([Deleting your YouTube data](privacy.md#delete)). Nothing on YouTube changes.
 
 Bardo also deletes what YouTube's rules no longer allow it to keep, by itself, once a day ([Where it is kept, and for how long](privacy.md#kept)).
 

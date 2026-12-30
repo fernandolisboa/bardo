@@ -76,7 +76,7 @@ Ele nunca leva chaves de API, credenciais de app, logins nas redes ou tokens, cu
 - Ele sempre entra como um **projeto novo**, com pasta própria e ids novos: importar um pacote no perfil de onde ele saiu cria um segundo projeto ao lado do primeiro.
 - Os canais vêm sem as conexões com as redes: conecte de novo em [Contas de rede](network-accounts.md). Um canal com um nome que você já usa ganha o nome do projeto depois dele.
 - As publicações vêm como histórico. Uma publicação que este perfil já tem (a mesma rede e o mesmo post) fica de fora, para nada contar duas vezes em [Desempenho](performance-metrics.md).
-- Os narradores, produtos e personagens globais que ele trouxe viram do projeto. Os modelos globais também, só quando marcados no diálogo; os outros continuam os globais deste perfil, e os textos já escritos guardam o que os gerou ([Modelos](templates.md)).
+- Os narradores, produtos e personagens globais que ele trouxe viram do projeto. Os modelos globais também, só quando marcados no diálogo; os outros continuam os globais deste perfil, e os textos já escritos guardam o que os gerou ([Modelos de prompt](templates.md)).
 - Um pacote gravado por um Bardo mais novo é recusado: atualize o Bardo antes ([Atualizações](about.md#updates)).
 
 <a id="open-folder"></a>

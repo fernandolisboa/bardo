@@ -138,7 +138,9 @@ pub use sections::{inspector_heading, inspector_section, notice_line, state, uns
 pub use sheet::{SheetWords, reading_column, sheet, sheet_mark, sheet_state};
 pub use sought::{seek, sought, stop_seeking};
 pub use steps::steps;
-pub use stock::{Tipped, checkbox, checkbox_alone, menu_item, menu_item_held, progress, tip};
+pub use stock::{
+    Tipped, checkbox, checkbox_alone, dated, menu_item, menu_item_held, progress, tip,
+};
 pub use stops::{
     CONTEXT as SHELL_CONTEXT, NextStop, PreviousStop, behind, dialog, init as init_stops,
     lies_over, question, tab,

@@ -167,10 +167,7 @@ pub enum ExportError {
 
 impl From<crate::checker::CheckHeld> for ExportError {
     fn from(held: crate::checker::CheckHeld) -> Self {
-        match held {
-            crate::checker::CheckHeld::WriterKey => ExportError::MissingKey(Provider::Claude),
-            crate::checker::CheckHeld::Checker(error) => ExportError::Checker(error),
-        }
+        ExportError::Checker(held.into())
     }
 }
 

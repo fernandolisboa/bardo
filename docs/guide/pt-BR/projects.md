@@ -8,7 +8,7 @@ tour: projects
 
 # Vídeos e etapas
 
-Um projeto de vídeo é um vídeo no caminho entre uma ideia aprovada e uma publicação. [Vídeos](bardo:go/videos) começa na lista dos vídeos do projeto aberto; um vídeo aberto mostra quem narra, as etapas do roteiro à publicação e quanto ele já custou. Aprovar uma ideia em [Temas](themes-ranking.md#review) começa um projeto, e aprovar um [ângulo de anúncio](products.md#angle-review) em Produtos começa um projeto de anúncio. [Mostre a tela para mim](bardo:tour/projects).
+Um projeto de vídeo é um vídeo no caminho entre uma ideia aprovada e uma publicação. [Vídeos](bardo:go/videos) começa na lista dos vídeos do projeto aberto; um vídeo aberto mostra quem narra, as etapas do roteiro à publicação e quanto ele já custou. Aprovar uma ideia em [Ideias](themes-ranking.md#review) começa um projeto, e aprovar um [ângulo de anúncio](products.md#angle-review) em Produtos começa um projeto de anúncio. [Mostre a tela para mim](bardo:tour/projects).
 
 <a id="list"></a>
 ## A lista de vídeos
@@ -33,7 +33,7 @@ O nome do projeto abre a tela, com um menu ao lado que lista os outros projetos 
 
 No menu **⋯** à direita, **Arquivar…** guarda o vídeo aberto: ele sai da lista e fica só para leitura, então nenhuma tarefa dele roda e nada dele é publicado, enquanto as publicações dele continuam sincronizando as métricas ([Sincronização de métricas](metrics-sync.md)). **Mostrar arquivados**, no mesmo menu, lista no lugar os vídeos arquivados do canal, cada um marcado como **Arquivado**; **Desarquivar**, no mesmo menu, traz o aberto de volta.
 
-**Excluir…**, também no menu **⋯**, pede que você digite o nome do vídeo. Os registros dele saem do Bardo e a pasta vai para a Lixeira, a menos que o diálogo diga que ela será excluída de vez: uma pasta num drive removível ou de rede, ou maior do que a Lixeira desse drive comporta, pula a Lixeira. **Excluir de vez** pula a Lixeira de propósito. A ideia dele volta a aprovada em [Temas](themes-ranking.md#restart) e pode começar outro vídeo. Nada é excluído nas redes, a primeira semana dele sai do desempenho passado do canal, e [Custos](costs.md#deleted) guarda o nome dele.
+**Excluir…**, também no menu **⋯**, pede que você digite o nome do vídeo. Os registros dele saem do Bardo e a pasta vai para a Lixeira, a menos que o diálogo diga que ela será excluída de vez: uma pasta num drive removível ou de rede, ou maior do que a Lixeira desse drive comporta, pula a Lixeira. **Excluir de vez** pula a Lixeira de propósito. A ideia dele volta a aprovada em [Ideias](themes-ranking.md#restart) e pode começar outro vídeo. Nada é excluído nas redes, a primeira semana dele sai do desempenho passado do canal, e [Custos](costs.md#deleted) guarda o nome dele.
 
 Nenhum dos dois é possível enquanto algo está pendente, e o diálogo lista o que resolver antes:
 
@@ -53,7 +53,7 @@ O que o teto tem a dizer e precisa de você (o teto padrão oferecido a um víde
 <a id="narrator"></a>
 ## O narrador
 
-O narrador é a persona que lê a narração do vídeo, e o tom e o estilo de roteiro dela dão forma ao roteiro que o Claude escreve. Um projeto usa a persona padrão do canal até você escolher outra em **Narrador**, só para este vídeo. Mude o padrão do canal em [Canais](bardo:go/channels); crie e ajuste narradores em [Personas](personas.md).
+O narrador lê a narração do vídeo, e o tom e o estilo de roteiro dele dão forma ao roteiro que o Claude escreve. Um projeto usa o narrador padrão do canal até você escolher outro em **Narrador**, só para este vídeo. Mude o padrão do canal em [Canais](bardo:go/channels); crie e ajuste narradores em [Narradores](personas.md).
 
 <a id="format"></a>
 ## Short ou longo
@@ -146,7 +146,7 @@ Um vídeo começado quando o **Gancho animado** ainda usava o Kling 2.6 em 720p 
 <a id="stages"></a>
 ## As etapas
 
-As etapas ficam no topo, numa faixa, em ordem: [Roteiro](script.md), [Narração](narration.md), [Cenas](scenes.md), [Clipes](clips.md), [Edição](editor.md), [Render](render.md) e Publicação. Escolha uma para abri-la; Edição abre o editor. Antes de todas, um vídeo narrado ou avulso tem o [Dossiê](dossier.md), o que se sabe sobre o tema: ele é opcional, mostra **Opcional** até você começar um, e o vídeo continua abrindo no Roteiro. Um projeto de anúncio tem ali o [Briefing](brief.md): o que este vídeo diz sobre o produto. Cada etapa tem uma marca antes do nome, e o fato depois do nome diz como ela está. Um visto é uma etapa pronta, um anel girando uma que está gerando, um ponto uma que precisa de você (uma versão para revisar, algo desatualizado), um círculo pela metade uma feita em parte, um círculo vazio uma aberta e não começada, um cadeado uma que espera uma etapa anterior, e um traço uma opcional não começada. Numa janela estreita, as etapas longe da aberta ficam só com a marca, depois com a marca e o nome; passe o mouse sobre uma para ler o resto:
+As etapas ficam no topo, numa faixa, em ordem: [Roteiro](script.md), [Narração](narration.md), [Cenas](scenes.md), [Clipes](clips.md), [Edição](editor.md), [Render](render.md) e Publicação. Escolha uma para abri-la; Edição abre o editor. Antes de todas, um vídeo narrado ou avulso tem o [Dossiê](dossier.md), o que se sabe sobre o assunto: ele é opcional, mostra **Opcional** até você começar um, e o vídeo continua abrindo no Roteiro. Um projeto de anúncio tem ali o [Briefing](brief.md): o que este vídeo diz sobre o produto. Cada etapa tem uma marca antes do nome, e o fato depois do nome diz como ela está. Um visto é uma etapa pronta, um anel girando uma que está gerando, um ponto uma que precisa de você (uma versão para revisar, algo desatualizado), um círculo pela metade uma feita em parte, um círculo vazio uma aberta e não começada, um cadeado uma que espera uma etapa anterior, e um traço uma opcional não começada. Numa janela estreita, as etapas longe da aberta ficam só com a marca, depois com a marca e o nome; passe o mouse sobre uma para ler o resto:
 
 - Quando está pronta, o que ela tem: as palavras do roteiro, a duração da narração, as imagens ou clipes feitos.
 - **Gerando…** enquanto uma tarefa dela roda. Acompanhe em [Tarefas](bardo:go/jobs).
@@ -203,7 +203,7 @@ Um vídeo avulso não tem projeto nem canal: um teste rápido de uma ideia antes
 
 **Novo vídeo avulso** ([mostrar](bardo:show/videos#loose-new)), sobre a lista de vídeos avulsos, pede a ideia, um título e um ângulo opcional, e **Configurações de**: um canal cujas configurações o vídeo copia (idioma, país, narrador, formato, estilo, modelos e o resto que um canal dá aos vídeos), ou **Os padrões de um canal novo**. O vídeo guarda essas configurações como suas; mudar o canal depois não muda o vídeo. Só itens globais aparecem nele: um narrador que pertence a um projeto fica de fora, e [Quem aparece](world.md) oferece só a biblioteca global.
 
-Um vídeo avulso passa por todas as etapas, do roteiro à renderização, e exporta uma pasta por rede em Publicar. Sem conta por trás, cada rede aparece como **Arquivo**, com a predefinição dessa rede; ele nunca é enviado nem agendado, e a publicação dele não pode ser vinculada. A pasta dele fica em **Global\Loose videos** na pasta base ([A pasta de um projeto](storage.md#project-folder)).
+Um vídeo avulso passa por todas as etapas, do roteiro à renderização, e exporta uma pasta por rede em Publicação. Sem conta por trás, cada rede aparece como **Arquivo**, com a predefinição dessa rede; ele nunca é enviado nem agendado, e a publicação dele não pode ser vinculada. A pasta dele fica em **Global\Loose videos** na pasta base ([A pasta de um projeto](storage.md#project-folder)).
 
 <a id="loose-ads"></a>
 ## Anúncios avulsos

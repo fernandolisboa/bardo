@@ -93,7 +93,7 @@ Choosing who writes never changes who researches, and the other way round. A dos
 <a id="decision-engine"></a>
 ## Decision engine
 
-**Decision engine** ([show me](bardo:show/settings/work#decision-engine)) picks the engine that ranks video ideas on [Themes](themes-ranking.md), scores [cut suggestions](editor.md) in the editor and picks a video's [title](uploading.md#titles) among three. The engine calls with its provider's key, from [Keys and plans](api-keys.md), its estimate counts against that provider's budget, and its costs are recorded under that provider.
+**Decision engine** ([show me](bardo:show/settings/work#decision-engine)) picks the engine that ranks video ideas on [Ideas](themes-ranking.md), scores [cut suggestions](editor.md) in the editor and picks a video's [title](uploading.md#titles) among three. The engine calls with its provider's key, from [Keys and plans](api-keys.md), its estimate counts against that provider's budget, and its costs are recorded under that provider.
 
 For now there is one engine, **JEV (TypeSafe)**, so it uses your TypeSafe key. A new choice applies to the next ranking, scoring or pick; a job already queued finishes with the engine it started with. The choice travels in a [settings file](backup.md#settings-file) with your other preferences.
 
@@ -161,7 +161,7 @@ YouTube links are always analysed by Google, from their address: OpenAI reads no
 <a id="narration-voices"></a>
 ## Narration voices
 
-There is no setting for who narrates: the narrator's voice decides. A voice from your ElevenLabs account is read by ElevenLabs, with the model picked under [ElevenLabs narration](#narration-model); one of Google's ready-made Gemini voices is read by Gemini 3.8 Flash TTS on your Gemini key, about US$ 18 per million output tokens (25 tokens a second of speech), and then heard back by Gemini Transcribe to time its words for the captions. Pick the voice on [Personas](personas.md#voice). Cloned voices, voice changing, cleaning a recording and timing a recording you import stay with ElevenLabs.
+There is no setting for who narrates: the narrator's voice decides. A voice from your ElevenLabs account is read by ElevenLabs, with the model picked under [ElevenLabs narration](#narration-model); one of Google's ready-made Gemini voices is read by Gemini 3.8 Flash TTS on your Gemini key, about US$ 18 per million output tokens (25 tokens a second of speech), and then heard back by Gemini Transcribe to time its words for the captions. Pick the voice on [Narrators](personas.md#voice). Cloned voices, voice changing, cleaning a recording and timing a recording you import stay with ElevenLabs.
 
 <a id="routes"></a>
 ## Key or plan

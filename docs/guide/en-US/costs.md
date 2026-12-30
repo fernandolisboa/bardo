@@ -72,7 +72,7 @@ A paid step that would call a model without a price asks before it starts and na
 <a id="channels"></a>
 ## Spend by channel
 
-**By channel** shows what each channel's videos cost this month, with a bar against the channel that spent the most. Calls made for no channel, like a persona's voice sample or look, count as **Unknown channel**.
+**By channel** shows what each channel's videos cost this month, with a bar against the channel that spent the most. Calls made for no channel, like a narrator's voice sample or look, count as **Unknown channel**.
 
 <a id="videos"></a>
 ## The most expensive videos
@@ -82,7 +82,7 @@ A paid step that would call a model without a price asks before it starts and na
 <a id="projects"></a>
 ## Spend by project
 
-**By project** shows what each [project](your-projects.md) spent this month, with its color; calls made for no project, like a persona's voice sample or an answer from Ask Bardo (always paid with the app's Claude key, whatever project is open), count as **Not for a project**. The **Project** filter under it picks whose channels and videos **By channel** and **Most expensive videos** show. It starts on the open project; the figures at the top and the budgets stay the whole profile's, since providers bill the profile. A cost keeps the names of the project, channel and video it was for, as they were when it was paid.
+**By project** shows what each [project](your-projects.md) spent this month, with its color; calls made for no project, like a narrator's voice sample or an answer from Ask Bardo (always paid with the app's Claude key, whatever project is open), count as **Not for a project**. The **Project** filter under it picks whose channels and videos **By channel** and **Most expensive videos** show. It starts on the open project; the figures at the top and the budgets stay the whole profile's, since providers bill the profile. A cost keeps the names of the project, channel and video it was for, as they were when it was paid.
 
 <a id="deleted"></a>
 ## Deleted projects and videos

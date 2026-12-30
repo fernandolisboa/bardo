@@ -17,12 +17,12 @@ Antes de planejar, **Quem aparece** escolhe os personagens, lugares e objetos do
 
 Quem o vídeo mostra é um fato ao lado do título: o primeiro nome escolhido e quantos mais. Quando não cabe, ele fica atrás do **+N** dali. Clique em um dos dois, ou abra as [configurações do vídeo](projects.md#settings), para escolher. Se você muda a escolha depois que as cenas foram planejadas, o fato fica com a cor de alerta, e o motivo aparece na [linha de avisos](projects.md#attention) do vídeo, até planejar de novo.
 
-Ele também aparece em [Temas](themes-ranking.md) logo abaixo de **Vídeo iniciado**, para você escolher ao criar o vídeo. Mudar quem aparece depois que as cenas foram planejadas marca o plano para revisão: a etapa avisa até você planejar de novo.
+Ele também aparece em [Ideias](themes-ranking.md) logo abaixo de **Vídeo iniciado**, para você escolher ao criar o vídeo. Mudar quem aparece depois que as cenas foram planejadas marca o plano para revisão: a etapa avisa até você planejar de novo.
 
 <a id="plan"></a>
 ## Planejar e desenhar
 
-**Planejar cenas** faz o Claude transformar a narração num storyboard, a partir do **modelo de prompts de imagem** ([Modelos](templates.md)), das notas de estética do canal e do [estilo visual](#style) do vídeo. Primeiro ele escreve a história que as imagens contam da primeira à última, depois divide a narração em cenas pelas frases, de modo que cada cena continue a anterior, e escreve um prompt de imagem e um [prompt de movimento](clips.md#motion) para cada uma. Ele também lista as [pessoas que voltam](#cast) e os [lugares aos quais o vídeo volta](#same-place).
+**Planejar cenas** faz o Claude transformar a narração num storyboard, a partir do **modelo de prompts de imagem** ([Modelos de prompt](templates.md)), das notas de estética do canal e do [estilo visual](#style) do vídeo. Primeiro ele escreve a história que as imagens contam da primeira à última, depois divide a narração em cenas pelas frases, de modo que cada cena continue a anterior, e escreve um prompt de imagem e um [prompt de movimento](clips.md#motion) para cada uma. Ele também lista as [pessoas que voltam](#cast) e os [lugares aos quais o vídeo volta](#same-place).
 
 O modelo do Bardo pede uma cena nova a cada 4 a 8 segundos, mais ou menos, quando muda o assunto, o lugar ou o momento. Um Short, e qualquer vídeo com [duração](projects.md#length) própria, abre mais rápido: até o segundo 10 a imagem muda a cada 2 a 4 segundos, quase a cada frase, e a primeira cena mostra o que as primeiras palavras dizem. Uma cena sempre começa numa frase, então uma frase longa fica com uma cena só; o [roteiro](script.md#shape) de um Short é pedido com frases curtas ali. Uma abertura assim tem uma ou duas imagens a mais para desenhar.
 
@@ -178,7 +178,7 @@ Com **Propor cenas livres** ligado no [grafismo do canal](channels.md#graphics) 
 <a id="ad"></a>
 ## As cenas de um anúncio
 
-As cenas de um [anúncio](brief.md) são planejadas a partir do modelo **Plano de cenas de anúncio** ([Modelos](templates.md)): uma cena por frase, de cerca de 2 a 4 segundos cada, a primeira mostrando o gancho e a última sendo o cartão final, sobre a chamada para ação. Cada cena de um anúncio tem um **tipo**:
+As cenas de um [anúncio](brief.md) são planejadas a partir do modelo **Plano de cenas de anúncio** ([Modelos de prompt](templates.md)): uma cena por frase, de cerca de 2 a 4 segundos cada, a primeira mostrando o gancho e a última sendo o cartão final, sobre a chamada para ação. Cada cena de um anúncio tem um **tipo**:
 
 | Tipo | O que mostra | Quem faz |
 | --- | --- | --- |

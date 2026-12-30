@@ -20,7 +20,7 @@ Uma tarefa que o Bardo começou sozinho, ao [adiantar](run-ahead.md) um vídeo, 
 <a id="filter"></a>
 ## Tarefas por projeto
 
-As tarefas rodam para o perfil inteiro, seja qual for o [projeto](your-projects.md) aberto. O filtro **Projeto** no alto do painel mostra as tarefas de um projeto, as que não são de nenhum projeto (um backup, uma atualização, a voz de uma persona, uma resposta do Pergunte ao Bardo) ou todas; ele começa no projeto aberto. Cada linha diz o vídeo e o canal da tarefa, e também o projeto em **Todos os projetos**, com os nomes que tinham quando ela entrou na fila. A contagem ao lado de **Tarefas** na navegação continua sendo do perfil inteiro.
+As tarefas rodam para o perfil inteiro, seja qual for o [projeto](your-projects.md) aberto. O filtro **Projeto** no alto do painel mostra as tarefas de um projeto, as que não são de nenhum projeto (um backup, uma atualização, a voz de um narrador, uma resposta do Pergunte ao Bardo) ou todas; ele começa no projeto aberto. Cada linha diz o vídeo e o canal da tarefa, e também o projeto em **Todos os projetos**, com os nomes que tinham quando ela entrou na fila. A contagem ao lado de **Tarefas** na navegação continua sendo do perfil inteiro.
 
 <a id="progress"></a>
 ## Progresso
@@ -62,7 +62,7 @@ Enquanto o Gemini escreve, uma tarefa parada pela [rota do Google](google-plan.m
 
 Uma tarefa de plano de cenas ou de imagens não volta para a fila enquanto outra tarefa de cenas do mesmo projeto está na fila, em execução ou ainda parando: as duas pagariam pelo mesmo trabalho. E uma tarefa de plano de cenas mais antiga não volta para a fila depois que uma tarefa de cenas mais nova do projeto veio depois dela, porque poderia substituir o plano feito depois: tente de novo a tarefa mais nova, ou planeje de novo pela etapa [Cenas](scenes.md), que pergunta antes.
 
-As outras tarefas em que o provedor de texto escreve um texto (um roteiro, capítulos, uma miniatura, um prompt de música, metadados, ideias, uma versão, a aparência de uma persona, um prompt de tomada, a ficha de um produto) também esperam umas pelas outras: uma delas não volta para a fila enquanto outra tarefa trabalha na mesma coisa, ou enquanto a própria execução cancelada ainda está parando. O teste, o rascunho e a versão final de uma tomada contam como trabalho nessa tomada, junto com o prompt dela. A etapa também não inicia uma nova nesses instantes. Espere terminar e tente de novo.
+As outras tarefas em que o provedor de texto escreve um texto (um roteiro, capítulos, uma miniatura, um prompt de música, metadados, ideias, uma versão, a aparência de um narrador, um prompt de tomada, a ficha de um produto) também esperam umas pelas outras: uma delas não volta para a fila enquanto outra tarefa trabalha na mesma coisa, ou enquanto a própria execução cancelada ainda está parando. O teste, o rascunho e a versão final de uma tomada contam como trabalho nessa tomada, junto com o prompt dela. A etapa também não inicia uma nova nesses instantes. Espere terminar e tente de novo.
 
 <a id="restart"></a>
 ## Fechar o Bardo no meio de uma tarefa

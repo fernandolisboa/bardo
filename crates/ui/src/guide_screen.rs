@@ -1221,6 +1221,7 @@ impl GuideScreen {
                 tile.title = Some(SharedString::from(one_line(&summary.question, TITLE_CHARS)));
                 tile.title_lines = Some(TITLE_LINES);
                 tile.text = Some(SharedString::from(bardo.time_ago(summary.last_asked)));
+                tile.text_tip = Some(bardo.exact_time(summary.last_asked).into());
                 tile.selected = self.view == View::Answer(id);
                 collection.tiles.push(tile);
             }
@@ -1615,11 +1616,18 @@ impl GuideScreen {
                 .gap_2()
                 .items_center()
                 .flex_wrap()
-                .child(div().min_w_0().text_caption().text_color(t.text2).child(
-                    SharedString::from(format!(
-                        "{cost} · {}",
-                        self.bardo.read(cx).time_ago(turn.asked_at)
-                    )),
+                .child(kit::dated(
+                    ("answer-asked", ix),
+                    div()
+                        .min_w_0()
+                        .text_caption()
+                        .text_color(t.text2)
+                        .child(SharedString::from(format!(
+                            "{cost} · {}",
+                            self.bardo.read(cx).time_ago(turn.asked_at)
+                        ))),
+                    self.bardo.read(cx),
+                    turn.asked_at,
                 ))
                 .children(ask_again)
                 .children(copy)
@@ -2174,6 +2182,7 @@ impl GuideScreen {
                 tile.title = Some(SharedString::from(one_line(&summary.question, TITLE_CHARS)));
                 tile.title_lines = Some(TITLE_LINES);
                 tile.text = Some(SharedString::from(bardo.time_ago(summary.last_asked)));
+                tile.text_tip = Some(bardo.exact_time(summary.last_asked).into());
                 body.push(layout::tile_row(tile, cx));
             }
         }

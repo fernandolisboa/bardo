@@ -93,7 +93,7 @@ Escolher quem escreve nunca muda quem pesquisa, e vice-versa. Uma passada do dos
 <a id="decision-engine"></a>
 ## Motor de decisão
 
-**Motor de decisão** ([mostrar](bardo:show/settings/work#decision-engine)) escolhe o motor que ranqueia as ideias de vídeo em [Temas](themes-ranking.md), pontua as [sugestões de corte](editor.md) no editor e escolhe o [título](uploading.md#titles) de um vídeo entre três. O motor chama com a chave do provedor dele, de [Chaves e planos](api-keys.md); a estimativa conta no orçamento desse provedor, e os custos ficam registrados nele.
+**Motor de decisão** ([mostrar](bardo:show/settings/work#decision-engine)) escolhe o motor que ranqueia as ideias de vídeo em [Ideias](themes-ranking.md), pontua as [sugestões de corte](editor.md) no editor e escolhe o [título](uploading.md#titles) de um vídeo entre três. O motor chama com a chave do provedor dele, de [Chaves e planos](api-keys.md); a estimativa conta no orçamento desse provedor, e os custos ficam registrados nele.
 
 Por enquanto há um motor, o **JEV (TypeSafe)**, que usa a sua chave da TypeSafe. Uma nova escolha vale para o próximo ranqueamento, pontuação ou escolha; uma tarefa já na fila termina com o motor com que começou. A escolha vai num [arquivo de configurações](backup.md#settings-file) junto com as suas outras preferências.
 
@@ -161,7 +161,7 @@ Links do YouTube são sempre analisados pelo Google, pelo endereço: a OpenAI n�
 <a id="narration-voices"></a>
 ## Vozes de narração
 
-Não há ajuste de quem narra: a voz do narrador decide. Uma voz da sua conta na ElevenLabs é lida pela ElevenLabs, com o modelo escolhido em [Narração da ElevenLabs](#narration-model); uma das vozes prontas do Gemini, do Google, é lida pelo Gemini 3.8 Flash TTS na sua chave do Gemini, cerca de US$ 18 por milhão de tokens de saída (25 tokens por segundo de fala), e depois ouvida pelo Gemini Transcribe para dar o tempo de cada palavra às legendas. Escolha a voz em [Personas](personas.md#voice). Vozes clonadas, troca de voz, limpeza de uma gravação e o tempo de uma gravação importada ficam com a ElevenLabs.
+Não há ajuste de quem narra: a voz do narrador decide. Uma voz da sua conta na ElevenLabs é lida pela ElevenLabs, com o modelo escolhido em [Narração da ElevenLabs](#narration-model); uma das vozes prontas do Gemini, do Google, é lida pelo Gemini 3.8 Flash TTS na sua chave do Gemini, cerca de US$ 18 por milhão de tokens de saída (25 tokens por segundo de fala), e depois ouvida pelo Gemini Transcribe para dar o tempo de cada palavra às legendas. Escolha a voz em [Narradores](personas.md#voice). Vozes clonadas, troca de voz, limpeza de uma gravação e o tempo de uma gravação importada ficam com a ElevenLabs.
 
 <a id="routes"></a>
 ## Chave ou plano

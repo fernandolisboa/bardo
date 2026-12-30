@@ -16,7 +16,7 @@ A channel is your brand: its name, niche, the themes it covers, its look, the la
 <a id="persona"></a>
 ## 2. Choose a narrator
 
-A persona is a narrator: a voice from your ElevenLabs account, a tone, a writing style and voice settings. Bardo comes with four, two in English and two in Portuguese. On [Narrators](bardo:go/narrators) you can listen to a voice before using it, tune it, or create your own from any voice in your ElevenLabs account, clones included. Personas belong to you, not to a channel, so one can narrate for several channels.
+A narrator is a voice from your ElevenLabs account, a tone, a writing style and voice settings. Bardo comes with four, two in English and two in Portuguese. On [Narrators](bardo:go/narrators) you can listen to a voice before using it, tune it, or create your own from any voice in your ElevenLabs account, clones included. Narrators belong to you, not to a channel, so one can narrate for several channels.
 
 <a id="research"></a>
 ## 3. Research a niche
@@ -33,8 +33,8 @@ On [Themes](bardo:go/themes), ask for ideas for a niche. Claude suggests titles 
 
 A [project](bardo:go/videos) moves through stages, shown across its top. Each one can be reviewed and changed before the next:
 
-- **[Script](bardo:go/videos/script)**: Claude writes it from the idea, the persona and the channel, or you [write it yourself](script.md#own). Edit it freely; a new version waits beside the current one until you accept it.
-- **[Narration](bardo:go/videos/narration)**: the persona reads the script, with the timing of every word. You can also import your own recording.
+- **[Script](bardo:go/videos/script)**: Claude writes it from the idea, the narrator and the channel, or you [write it yourself](script.md#own). Edit it freely; a new version waits beside the current one until you accept it.
+- **[Narration](bardo:go/videos/narration)**: the narrator reads the script, with the timing of every word. You can also import your own recording.
 - **[Scenes](bardo:go/videos/scenes)**: Claude splits the narration into scenes, each with an image prompt you can edit, and each scene gets its image.
 - **[Clips](bardo:go/videos/clips)**: optional short videos made from a scene's image, with the cost shown before you generate.
 
@@ -63,4 +63,4 @@ At the [Publish](bardo:go/videos/publish) stage Claude writes each network's tit
 <a id="after"></a>
 ## 9. See how it did
 
-[Performance](bardo:go/performance) shows each video's numbers and how its first week compares with the channel's usual. The theme ranking reads them too, so your next ideas are weighed against what worked.
+[Performance](bardo:go/performance) shows each video's numbers and how its first week compares with the channel's usual. The idea ranking reads them too, so your next ideas are weighed against what worked.

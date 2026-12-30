@@ -539,7 +539,8 @@ impl TemplatesScreen {
                                     &[("n", &version.number.to_string())],
                                 )),
                             ))
-                            .child(
+                            .child(kit::dated(
+                                "version-made",
                                 div()
                                     .flex_1()
                                     .min_w_0()
@@ -549,7 +550,9 @@ impl TemplatesScreen {
                                     .text_caption()
                                     .text_color(muted)
                                     .child(SharedString::from(bardo.time_ago(version.created_at))),
-                            )
+                                bardo,
+                                version.created_at,
+                            ))
                             .children((ix == 0).then(|| {
                                 kit::chip_with(
                                     Tone::Success,

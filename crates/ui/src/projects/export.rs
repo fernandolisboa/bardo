@@ -2090,15 +2090,20 @@ impl ProjectsScreen {
         if let Some(export) = &target.last {
             let folder = bardo.export_folder(export);
             last.push(
-                div()
-                    .text_body()
-                    .text_color(look(cx).tokens.text2)
-                    .child(SharedString::from(format!(
-                        "{} · {}",
-                        export.video_file,
-                        bardo.time_ago(export.exported_at)
-                    )))
-                    .into_any_element(),
+                kit::dated(
+                    "export-made",
+                    div()
+                        .text_body()
+                        .text_color(look(cx).tokens.text2)
+                        .child(SharedString::from(format!(
+                            "{} · {}",
+                            export.video_file,
+                            bardo.time_ago(export.exported_at)
+                        ))),
+                    bardo,
+                    export.exported_at,
+                )
+                .into_any_element(),
             );
             // With the next step, while the post waits to be made by hand.
             let shown_above = matches!(

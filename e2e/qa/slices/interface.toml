@@ -130,7 +130,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "Q798.03"
 text = "At 640 x 600, in each interface style and both languages, the reason under a stopped script, narration, scene plan and theme search wraps inside the page, with **Details** whole beside it. At 1260 px it stays on one line."
-place = "Script, Narration, Scenes, Themes"
+place = "Script, Narration, Scenes, Ideas"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
@@ -157,8 +157,8 @@ built = true
 
 [[check]]
 id = "Q849.01"
-text = "At 640 x 600, in each interface style and both languages, in Paper and in Black gold: on Prompt templates, Costs, Styles, Channels and accounts, Themes, Performance, Settings › Appearance, Settings › Dossier and Settings › Checks, and in a video's Clips, Scenes and Render, no text or button runs past its card or the window. A long button takes a second line with its words whole, and buttons side by side go one under the other."
-place = "Prompt templates, Costs, Styles, Channels and accounts, Themes, Performance, Settings, Clips, Scenes, Render"
+text = "At 640 x 600, in each interface style and both languages, in Paper and in Black gold: on Prompt templates, Costs, Styles, Channels and accounts, Ideas, Performance, Settings › Appearance, Settings › Dossier and Settings › Checks, and in a video's Clips, Scenes and Render, no text or button runs past its card or the window. A long button takes a second line with its words whole, and buttons side by side go one under the other."
+place = "Prompt templates, Costs, Styles, Channels and accounts, Ideas, Performance, Settings, Clips, Scenes, Render"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
@@ -511,8 +511,8 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q899.03"
-text = "**Who appears** (**Quem aparece**) is a fact beside the video's title with the first name picked and how many more, or says that nobody is; where it does not fit it is behind **+N**. A click opens the choice in the video's settings, and it saves. Changed after the plan, the fact takes the warning color and the attention line says why, until the scenes are planned again. World, Styles, Narrators, Products and Themes show no budget notice; the navigation, Costs and the video do."
-place = "Scenes, World, Styles, Narrators, Products, Themes, Costs"
+text = "**Who appears** (**Quem aparece**) is a fact beside the video's title with the first name picked and how many more, or says that nobody is; where it does not fit it is behind **+N**. A click opens the choice in the video's settings, and it saves. Changed after the plan, the fact takes the warning color and the attention line says why, until the scenes are planned again. World, Styles, Narrators, Products and Ideas show no budget notice; the navigation, Costs and the video do."
+place = "Scenes, World, Styles, Narrators, Products, Ideas, Costs"
 route = "journey"
 ticket = 533
 evidence = ["screen", "state"]
@@ -709,8 +709,8 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q875.02"
-text = "On Script, Music, Themes, Narration, Publish, World, Styles, Narrators, the dossier and each AI check, every button that starts something paid says its amount after its name; the most it can cost, the check in the price and who checks stand beside it or right under it, in a quieter ink. *Estimated cost* appears on none of them, and *about under* nowhere."
-place = "Script, Music, Themes, Narration, Publish, World, Styles, Narrators, Dossier"
+text = "On Script, Music, Ideas, Narration, Publish, World, Styles, Narrators, the dossier and each AI check, every button that starts something paid says its amount after its name; the most it can cost, the check in the price and who checks stand beside it or right under it, in a quieter ink. *Estimated cost* appears on none of them, and *about under* nowhere."
+place = "Script, Music, Ideas, Narration, Publish, World, Styles, Narrators, Dossier"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
@@ -739,8 +739,8 @@ issues = [965]
 
 [[check]]
 id = "Q965.01"
-text = "In a fresh install with no key, on a channel and a video: press each paid button of Research, Themes, Script, Narration, Scenes, Clips, Publish and Dossier. Each ends in a line that says which key is missing and names no place, with **Open Keys and plans** by it. The button opens Settings on that provider's row, open and with its field ready to type in. Save a key there and go back: the line is gone, and the same button works or asks for the next key."
-place = "Research, Themes, Script, Narration, Scenes, Clips, Publish, Dossier"
+text = "In a fresh install with no key, on a channel and a video: press each paid button of Research, Ideas, Script, Narration, Scenes, Clips, Publish and Dossier. Each ends in a line that says which key is missing and names no place, with **Open Keys and plans** by it. The button opens Settings on that provider's row, open and with its field ready to type in. Save a key there and go back: the line is gone, and the same button works or asks for the next key."
+place = "Research, Ideas, Script, Narration, Scenes, Clips, Publish, Dossier"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
@@ -755,8 +755,8 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q965.03"
-text = "On Themes, with the keyboard alone: Enter on **Approve**. The line that says the video started shows, and its **Open video** has the focus ring; Enter again opens the video."
-place = "Themes"
+text = "On Ideas, with the keyboard alone: Enter on **Approve**. The line that says the video started shows, and its **Open video** has the focus ring; Enter again opens the video."
+place = "Ideas"
 route = "journey"
 ticket = 535
 evidence = ["screen"]
@@ -769,24 +769,24 @@ built = true
 
 [[check]]
 id = "Q876.01"
-text = "At 640 and 800 px, in the three styles and both languages, Themes, Research, Scenes and Clips open on their list with nothing over it, and the bar has the button that opens the side panel: **Suggest ideas...** (**Sugerir ideias...**), **Research...** (**Pesquisar...**), **Scene details** (**Detalhes da cena**), whole or as its icon with the name in its tooltip. It covers no price and no info mark."
-place = "Themes, Research, Scenes, Clips"
+text = "At 640 and 800 px, in the three styles and both languages, Ideas, Research, Scenes and Clips open on their list with nothing over it, and the bar has the button that opens the side panel: **Suggest ideas...** (**Sugerir ideias...**), **Research...** (**Pesquisar...**), **Scene details** (**Detalhes da cena**), whole or as its icon with the name in its tooltip. It covers no price and no info mark."
+place = "Ideas, Research, Scenes, Clips"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
 
 [[check]]
 id = "Q876.02"
-text = "At 640 px the button opens the panel; **Close the details** or Esc puts it away, and on Themes and Research so does the button again (on Scenes and Clips the panel covers it). On Scenes and Clips picking a scene, by a click or with the arrow keys, opens it; pressing an idea's **Edit** or **Discard** on Themes does not. Widened past 960 px the panel stands beside the list, and narrowed again, or after a visit to another place, it is as it was left. **Suggest ideas** on a niche of Research opens Themes with the panel open."
-place = "Themes, Research, Scenes, Clips"
+text = "At 640 px the button opens the panel; **Close the details** or Esc puts it away, and on Ideas and Research so does the button again (on Scenes and Clips the panel covers it). On Scenes and Clips picking a scene, by a click or with the arrow keys, opens it; pressing an idea's **Edit** or **Discard** on Ideas does not. Widened past 960 px the panel stands beside the list, and narrowed again, or after a visit to another place, it is as it was left. **Suggest ideas** on a niche of Research opens Ideas with the panel open."
+place = "Ideas, Research, Scenes, Clips"
 route = "journey"
 ticket = 533
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q876.03"
-text = "At 640 and 800 px, in the three styles, the tours of Themes, Research, Scenes and Clips, forward and back: every step shows whole what it frames, clear of the step's card (which may cover part of a list as large as the window), with the panel open only for the steps about what is in it. The same for *show me* links of the guide to those places. When the tour or the card closes, the panel is as it was before."
-place = "Themes, Research, Scenes, Clips"
+text = "At 640 and 800 px, in the three styles, the tours of Ideas, Research, Scenes and Clips, forward and back: every step shows whole what it frames, clear of the step's card (which may cover part of a list as large as the window), with the panel open only for the steps about what is in it. The same for *show me* links of the guide to those places. When the tour or the card closes, the panel is as it was before."
+place = "Ideas, Research, Scenes, Clips"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
@@ -907,8 +907,8 @@ built = true
 
 [[check]]
 id = "Q886.01"
-text = "At 1260 x 780 and at 640 x 600, in the three interface styles: going through Performance, a video's Publish, **Settings › Keys**, Themes and an open scene's details with Tab to the end and back with Shift+Tab, the control with the ring is always whole on screen, its ring included; one taller than what shows it (a long text) shows its start."
-place = "Performance, Publish, Settings › Keys, Themes, Scenes"
+text = "At 1260 x 780 and at 640 x 600, in the three interface styles: going through Performance, a video's Publish, **Settings › Keys**, Ideas and an open scene's details with Tab to the end and back with Shift+Tab, the control with the ring is always whole on screen, its ring included; one taller than what shows it (a long text) shows its start."
+place = "Performance, Publish, Settings › Keys, Ideas, Scenes"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
@@ -1035,8 +1035,8 @@ built = true
 
 [[check]]
 id = "Q931.01"
-text = "At 640 x 600, in the three interface styles, on Scenes with a scene's details open: Tab and Shift+Tab go through the details and what the panel leaves in sight, and never to **Panel**, **Compose now** or **Plan again** under it. Esc closes the panel, and Tab then reaches **Plan again**. The same on Clips, on Themes and on Research, and with the jobs panel open: a button whose price the panel hides takes no ring. In Caderno, with the navigation's menu open, Tab comes round to the button that closes it, and Esc closes it from the title bar too."
-place = "Scenes, Clips, Themes, Research"
+text = "At 640 x 600, in the three interface styles, on Scenes with a scene's details open: Tab and Shift+Tab go through the details and what the panel leaves in sight, and never to **Panel**, **Compose now** or **Plan again** under it. Esc closes the panel, and Tab then reaches **Plan again**. The same on Clips, on Ideas and on Research, and with the jobs panel open: a button whose price the panel hides takes no ring. In Caderno, with the navigation's menu open, Tab comes round to the button that closes it, and Esc closes it from the title bar too."
+place = "Scenes, Clips, Ideas, Research"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
@@ -1073,16 +1073,16 @@ built = true
 
 [[check]]
 id = "Q869.01"
-text = "On a fresh install, after **Skip** on Overview's first steps, and again in a project with no channel, in the three interface styles, at 1260 x 780 and 640 x 600: Overview, Research, Themes, Videos and Performance each show an icon, what goes there, why it is empty and one button in the accent color, **Create a channel**. It opens Channels on the form of a new channel with the cursor in its name. In a project with no channel, Overview says that the project has no channel, not that there is no project."
-place = "Overview, Research, Themes, Videos, Performance"
+text = "On a fresh install, after **Skip** on Overview's first steps, and again in a project with no channel, in the three interface styles, at 1260 x 780 and 640 x 600: Overview, Research, Ideas, Videos and Performance each show an icon, what goes there, why it is empty and one button in the accent color, **Create a channel**. It opens Channels on the form of a new channel with the cursor in its name. In a project with no channel, Overview says that the project has no channel, not that there is no project."
+place = "Overview, Research, Ideas, Videos, Performance"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
 
 [[check]]
 id = "Q869.02"
-text = "With a channel and nothing else, Overview's first steps skipped: Themes has **Suggest themes** with its price in the list, Videos and Overview have **Open Ideas**, Performance has **Open Videos**, and each opens what it names. A new video's Script, Narration, Scenes, Clips and Publish say what makes them, with the button for it or the way to the stage before. No screen has two buttons in the accent color."
-place = "Themes, Videos, Performance, Scenes"
+text = "With a channel and nothing else, Overview's first steps skipped: Ideas has **Suggest ideas** with its price in the list, Videos and Overview have **Open Ideas**, Performance has **Open Videos**, and each opens what it names. A new video's Script, Narration, Scenes, Clips and Publish say what makes them, with the button for it or the way to the stage before. No screen has two buttons in the accent color."
+place = "Ideas, Videos, Performance, Scenes"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
@@ -1113,8 +1113,8 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q869.06"
-text = "At 640 x 600, on Themes with no idea, open **Jobs** and click the panel where the screen's button is beneath it: nothing starts. With **No project** open and a project made, Channels has **Open a project**, not a form to fill in."
-place = "Jobs, Themes, Channels"
+text = "At 640 x 600, on Ideas with no idea, open **Jobs** and click the panel where the screen's button is beneath it: nothing starts. With **No project** open and a project made, Channels has **Open a project**, not a form to fill in."
+place = "Jobs, Ideas, Channels"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
@@ -1135,8 +1135,8 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q902.02"
-text = "From a fresh install, with the steps' buttons alone and stand-in keys: **Create a channel** opens the form ready to type; back on Overview the step shows the channel's name with a check. **Connect** opens Settings on the keys. With Claude's key alone the step asks for TypeSafe's, and its button opens that key's row; with both, it is done. **Open Ideas** opens Themes. Approving an idea opens the video, and Overview then shows it with no steps."
-place = "Overview, Channels, Settings, Themes"
+text = "From a fresh install, with the steps' buttons alone and stand-in keys: **Create a channel** opens the form ready to type; back on Overview the step shows the channel's name with a check. **Connect** opens Settings on the keys. With Claude's key alone the step asks for TypeSafe's, and its button opens that key's row; with both, it is done. **Open Ideas** opens Ideas. Approving an idea opens the video, and Overview then shows it with no steps."
+place = "Overview, Channels, Settings, Ideas"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
@@ -1173,7 +1173,7 @@ built = true
 
 [[check]]
 id = "Q870.01"
-text = "In Portuguese and in English, with and without accents and in capitals: Ctrl+K, the name of each entry of the navigation as it is written there (*Ideas*, *Channels and accounts* and *Guide* among them) and Enter open that place. *Ideas* opens the tab seen last, and under it the list has **Ideas › Research** and **Ideas › Themes**. The same with **No project** open: the screen then offers a project."
+text = "In Portuguese and in English, with and without accents and in capitals: Ctrl+K, the name of each entry of the navigation as it is written there (*Ideas*, *Channels and accounts* and *Guide* among them) and Enter open that place. *Ideas* opens the tab of that name and stands once in the list, with **Ideas › Research** under it. The same with **No project** open: the screen then offers a project."
 place = "Every place"
 route = "journey"
 ticket = 533
@@ -1257,8 +1257,8 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q940.02"
-text = "On Themes, in Portuguese, add an idea of your own with the side panel open, at 1260 x 780 and 640 x 600: *Ideia adicionada…* is whole inside the panel."
-place = "Themes"
+text = "On Ideas, in Portuguese, add an idea of your own with the side panel open, at 1260 x 780 and 640 x 600: *Ideia adicionada…* is whole inside the panel."
+place = "Ideas"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
@@ -1319,7 +1319,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q944.02"
-text = "**New channel**, at 1260 and at 640 px, in the three interface styles: a press on the line of values under a closed group's name opens it. With *zz* typed as a graphics color, **Create channel** scrolls to the field and the red line under it, both whole over the bar. The tour of Channels, at **Themes and look**, opens that group and lights it; on a saved channel it lights the group that has them."
+text = "**New channel**, at 1260 and at 640 px, in the three interface styles: a press on the line of values under a closed group's name opens it. With *zz* typed as a graphics color, **Create channel** scrolls to the field and the red line under it, both whole over the bar. The tour of Channels, at **Ideas and look**, opens that group and lights it; on a saved channel it lights the group that has them."
 place = "Channels"
 route = "journey"
 ticket = 533
@@ -1358,7 +1358,7 @@ evidence = ["screen"]
 [[check]]
 id = "Q901.04"
 text = "On Videos, at 640, 1260 and 1920 px: **New video** opens Ideas. In a project with videos of two channels, picking one over the list leaves only its videos, and **All channels** brings the others back. A published video stands under **Published**, with its picture, the day its first post went up and the same views Performance shows for its posts; one with a post still scheduled stays under **In progress**."
-place = "Videos, Themes, Performance"
+place = "Videos, Ideas, Performance"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
@@ -1395,7 +1395,7 @@ evidence = ["screen"]
 
 [[line]]
 id = "Q879"
-title = "The last details of the stages, the widths and the tours"
+title = "One name for each thing, and the last details of the stages, the widths and the tours"
 issues = [879]
 built = true
 
@@ -1418,7 +1418,47 @@ evidence = ["screen"]
 [[check]]
 id = "Q879.03"
 text = "On Ideas, in the channel's videos: resting on a title shown whole says nothing more, and on a title that is cut it says the whole. In Portuguese at 1599 px, in the three interface styles, each account's preset chip is on the line of its network's name."
-place = "Themes, Channels and accounts"
+place = "Ideas, Channels and accounts"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.21"
+text = "In both languages: the tab beside **Research** is **Ideas**, its button is **Suggest ideas** (**Sugerir ideias**), and no screen, message or tour calls a video's idea a theme. Ctrl+K and *themes*, *personas*, and in Portuguese *temas*, *templates* and *personas*, each light the place under the name it has now, and *Ideas* is in the list once. In Portuguese the prompt templates are **Modelos de prompt** in the navigation, the Global library and the guide, whole at 640 wide in the three interface styles."
+place = "Ideas, Narrators, Prompt templates, Guide"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.22"
+text = "With the computer's clock moved, in both languages: something made 23 hours ago says the hours; 24 hours ago, *yesterday*; 47 hours ago, *yesterday* or *2 days ago* as the calendar has it; 6 days ago, the days; 8 days ago, the date. Rest the pointer on each: the exact day and time show. The same on a video's header, a template's versions, Performance, a check's line and an export."
+place = "Videos, Prompt templates, Performance, Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.23"
+text = "A ranked idea shows its priority and one confidence, its reasons show a score each, and **Details** has how sure the engine was of each one, the numbers it read and when it was ranked, to the minute. The same on an ad's angles. The rows of Videos and Overview say **Short** or **Long**, and a video's settings still say what each is."
+place = "Ideas, Products, Videos, Overview"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.24"
+text = "With no key for the writer: checking a script, its claims, the dossier's entries, a storyboard and the texts of the posts each say to save a key **to run this check**, and **Make version** says to save one to make the version, each with the way to the keys. In a list to choose from with a search box, the box says **Buscar na lista** in Portuguese."
+place = "Script, Dossier, Scenes, Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.25"
+text = "In Portuguese, with a picture of the edit replaced by a file that is no picture: the editor's line about the clip that needs attention gives its reason in Portuguese, and **Jobs › Details** keeps ffmpeg's words. A media bank's file that the bank no longer has says the file did not download and to pick another, not that a provider took a request."
+place = "Editor, Media, Jobs"
 route = "journey"
 ticket = 533
 evidence = ["screen"]

@@ -15,7 +15,7 @@ tour: overview
 
 The navigation (the sidebar) has two sections:
 
-- **Project**: Overview, Ideas ([Research](niche-research.md) and [Themes](themes-ranking.md) under two tabs), [Videos](projects.md), [Narrators](personas.md), [Products](products.md), [Templates](templates.md), Channels and accounts ([Channels](channels.md) and [Accounts](network-accounts.md) under two tabs) and [Performance](performance-metrics.md).
+- **Project**: Overview, Ideas ([Research](niche-research.md) and [Ideas](themes-ranking.md) under two tabs), [Videos](projects.md), [Narrators](personas.md), [Products](products.md), [Templates](templates.md), Channels and accounts ([Channels](channels.md) and [Accounts](network-accounts.md) under two tabs) and [Performance](performance-metrics.md).
 - **Global library**: [the characters, places, objects, styles, narrators, products and templates every project can use](global-library.md).
 
 Jobs, Costs, the Guide and Settings stay pinned at the foot of the sidebar.
@@ -40,14 +40,14 @@ Until Bardo has its first video, Overview shows three steps in place of the list
 
 1. **Create the first channel** opens [Channels](channels.md) on the form of a new one. With no project yet, the channel starts one too. Once done, the step shows the channel's name.
 2. **Connect the AI that does the work** says what is still missing before Bardo can suggest ideas: who writes them (a [key](api-keys.md) from Claude, OpenAI or Gemini, or a [plan](claude-plan.md) of yours that was checked) and the key of TypeSafe, which ranks them. If what you connected is not what writes the text yet, the button opens **Who does the work**, where you choose it. The keys for voice and pictures can wait until their turn comes.
-3. **Choose the first idea** opens [Themes](themes-ranking.md), to ask for ideas or to write your own, which needs no key. Approving one starts its video, and **Open video** takes you to it.
+3. **Choose the first idea** opens [Ideas](themes-ranking.md), to ask for ideas or to write your own, which needs no key. Approving one starts its video, and **Open video** takes you to it.
 
 You can take them in any order, and a step you did on another screen counts here. Under them are the 2-minute tour, bringing your settings [from another copy of Bardo](backup.md#settings-file), and **Skip**, which puts the steps away for good. They also go away by themselves with the first video, and do not show with **No project** open. If you skipped them and have no video yet, [bring the steps back](bardo:show/overview#overview-first-steps).
 
 <a id="empty"></a>
 ## Places with nothing yet
 
-A place with nothing in it yet says what goes there, why it is empty and, in the accent color, the button that fills it. With no video in progress, and the first steps gone, Overview has **Open Ideas**: a video starts from an idea you approve on [Themes](themes-ranking.md). In a project with no channel, Overview, Research, Themes, Videos and Performance have **Create a channel**, which opens [Channels](channels.md) on the form of a new one, ready for its name. With no project open they have **Open a project**, which opens the [switcher](your-projects.md); before you have any project they have **Create a channel** too, and your first channel starts one. A picture not made yet shows a picture's icon in its place.
+A place with nothing in it yet says what goes there, why it is empty and, in the accent color, the button that fills it. With no video in progress, and the first steps gone, Overview has **Open Ideas**: a video starts from an idea you approve on [Ideas](themes-ranking.md). In a project with no channel, Overview, Research, Themes, Videos and Performance have **Create a channel**, which opens [Channels](channels.md) on the form of a new one, ready for its name. With no project open they have **Open a project**, which opens the [switcher](your-projects.md); before you have any project they have **Create a channel** too, and your first channel starts one. A picture not made yet shows a picture's icon in its place.
 
 <a id="miniatures"></a>
 ## Miniatures
@@ -82,7 +82,7 @@ When the newest video in progress of a channel repeats most of what the channel'
 <a id="ideas"></a>
 ## Ideas waiting for you
 
-The row **Ideas waiting for you** counts the project's themes still to rank, the ranked ones waiting to be approved or discarded, and approved themes whose video is gone. **Open Ideas** goes to [Themes](themes-ranking.md).
+The row **Ideas waiting for you** counts the project's ideas still to rank, the ranked ones waiting to be approved or discarded, and approved ideas whose video is gone. **Open Ideas** goes to [Ideas](themes-ranking.md).
 
 <a id="project"></a>
 ## The project

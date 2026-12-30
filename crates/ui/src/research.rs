@@ -728,22 +728,20 @@ impl ResearchScreen {
         let stats = &result.statistics;
         let count = |n: Option<u64>| n.map_or_else(|| "—".to_owned(), |n| bardo.compact_count(n));
 
-        let mut footer = vec![
-            SharedString::from(bardo.text_with(
-                Text::ResearchSample,
-                &[
-                    ("videos", &stats.sample_size.to_string()),
-                    ("channels", &stats.channels.to_string()),
-                ],
-            )),
-            SharedString::from(format!(
-                "{} {}",
-                bardo.text(Text::ResearchFetched),
-                bardo.time_ago(result.fetched_at)
-            )),
-        ];
+        let mut sample = SharedString::from(bardo.text_with(
+            Text::ResearchSample,
+            &[
+                ("videos", &stats.sample_size.to_string()),
+                ("channels", &stats.channels.to_string()),
+            ],
+        ));
+        let fetched = SharedString::from(format!(
+            "{} {}",
+            bardo.text(Text::ResearchFetched),
+            bardo.time_ago(result.fetched_at)
+        ));
         if stats.sample_size == 0 {
-            footer[0] = tr(bardo, Text::ResearchNoUploads);
+            sample = tr(bardo, Text::ResearchNoUploads);
         }
 
         let figures = [
@@ -812,7 +810,13 @@ impl ResearchScreen {
                     .gap_y_1()
                     .text_caption()
                     .text_color(theme.muted_foreground)
-                    .children(footer.into_iter().map(|text| div().child(text)))
+                    .child(div().child(sample))
+                    .child(kit::dated(
+                        "niche-fetched",
+                        div().child(fetched),
+                        bardo,
+                        result.fetched_at,
+                    ))
                     .when(!result.fresh, |line| {
                         line.child(kit::chip(Tone::Warning, tr(bardo, Text::ResearchStale), cx))
                     }),

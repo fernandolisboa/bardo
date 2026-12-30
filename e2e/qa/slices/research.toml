@@ -17,24 +17,24 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q857.02"
-text = "A database from before this slice with a result an hour old: under **Short** and under **Long** its card says it is of videos of any length and that research can measure the format, and Themes says the same under the scores. **Run research** on Short fetches it, the card then says nothing of length, and under Long the older result still shows. With every result fetched 31 days ago, all are gone after the daily upkeep."
-place = "Research, Themes"
+text = "A database from before this slice with a result an hour old: under **Short** and under **Long** its card says it is of videos of any length and that research can measure the format, and Ideas says the same under the scores. **Run research** on Short fetches it, the card then says nothing of length, and under Long the older result still shows. With every result fetched 31 days ago, all are gone after the daily upkeep."
+place = "Research, Ideas"
 route = "journey"
 ticket = 534
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q857.03"
-text = "**Suggest ideas** on the second result of the second channel opens Themes with that channel and that niche picked in both lists, and the format whose results were on screen; no job starts and nothing is sent. The prompt of the next **Suggest themes**, on recordings, gives the numbers of that format and its length. With only the other format researched, Themes shows no scores and says so (Q859.03), and the prompt says research was not run."
-place = "Research, Themes"
+text = "**Suggest ideas** on the second result of the second channel opens Ideas with that channel and that niche picked in both lists, and the format whose results were on screen; no job starts and nothing is sent. The prompt of the next **Suggest ideas**, on recordings, gives the numbers of that format and its length. With only the other format researched, Ideas shows no scores and says so (Q859.03), and the prompt says research was not run."
+place = "Research, Ideas"
 route = "journey"
 ticket = 534
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q857.04"
-text = "The length control, a card and Themes' line under the scores, in Portuguese and English, in the three interface styles and in a window 640 wide: each is read whole, and Tab reaches the control and the button."
-place = "Research, Themes"
+text = "The length control, a card and the ideas' line under the scores, in Portuguese and English, in the three interface styles and in a window 640 wide: each is read whole, and Tab reaches the control and the button."
+place = "Research, Ideas"
 route = "journey"
 ticket = 534
 evidence = ["screen"]

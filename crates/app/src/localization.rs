@@ -147,7 +147,7 @@ impl LocalizationError {
                 Text::PlaceScenesNothing
             }
             LocalizationError::ScenesBusy => Text::ScenesBusy,
-            LocalizationError::MissingKey(_) => Text::ScriptMissingKey,
+            LocalizationError::MissingKey(_) => Text::VersionMissingKey,
             LocalizationError::OverBudget(_) => Text::BudgetReachedTitle,
             LocalizationError::Template(error) => error.message(),
             LocalizationError::Repository(_) => Text::VersionNotSaved,

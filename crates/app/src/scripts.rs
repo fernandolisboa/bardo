@@ -114,10 +114,7 @@ pub enum ScriptError {
 
 impl From<crate::checker::CheckHeld> for ScriptError {
     fn from(held: crate::checker::CheckHeld) -> Self {
-        match held {
-            crate::checker::CheckHeld::WriterKey => ScriptError::MissingKey(Provider::Claude),
-            crate::checker::CheckHeld::Checker(error) => ScriptError::Checker(error),
-        }
+        ScriptError::Checker(held.into())
     }
 }
 

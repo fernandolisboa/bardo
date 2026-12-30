@@ -487,7 +487,7 @@ impl OverviewScreen {
         let bardo = self.bardo.read(cx);
         // A highlight is as long as what was cut, which no format says.
         let format = (!video.is_highlight)
-            .then(|| Fact::new(tr(bardo, Text::VideoFormatName(video.format))));
+            .then(|| Fact::new(tr(bardo, Text::VideoFormatBrief(video.format))));
         [Fact::new(video.channel_name.clone())]
             .into_iter()
             .chain(format)
@@ -539,17 +539,6 @@ impl OverviewScreen {
         self.miniatures
             .miniature(video.picture.as_ref(), video.format)
             .titled(&video.title)
-    }
-
-    /// A video's facts with its format in a word.
-    fn facts_brief(&self, video: &VideoInProgress, cx: &App) -> Vec<Fact> {
-        let bardo = self.bardo.read(cx);
-        let format = (!video.is_highlight)
-            .then(|| Fact::new(tr(bardo, Text::VideoFormatBrief(video.format))));
-        [Fact::new(video.channel_name.clone())]
-            .into_iter()
-            .chain(format)
-            .collect()
     }
 
     /// The video touched last (*Resume*), with the step that moves it on
@@ -678,7 +667,6 @@ impl OverviewScreen {
             miniature: self.miniature(video),
             title: SharedString::from(video.title.clone()),
             facts: self.facts(video, cx),
-            facts_brief: self.facts_brief(video, cx),
             chips: self.chips(video, cx),
             stages: Some(StageLine::new(bardo, &video.stages, video.next.stage())),
             state: self.stage_line(video, true, cx),

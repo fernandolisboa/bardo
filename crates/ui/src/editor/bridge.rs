@@ -381,14 +381,20 @@ impl EditorScreen {
             )
             .children(
                 [
-                    checked_said(bardo, review),
-                    tr(bardo, Text::ClipReviewFramesOnly),
+                    (checked_said(bardo, review), Some(review.reviewed_at)),
+                    (tr(bardo, Text::ClipReviewFramesOnly), None),
                 ]
-                .map(|text| {
-                    div()
+                .map(|(text, at)| {
+                    let line = div()
                         .text_size(px(11.))
                         .text_color(color(TEXT_3))
-                        .child(text)
+                        .child(text);
+                    match at {
+                        Some(at) => {
+                            kit::dated("clip-review-checked", line, bardo, at).into_any_element()
+                        }
+                        None => line.into_any_element(),
+                    }
                 }),
             )
             .into_any_element()

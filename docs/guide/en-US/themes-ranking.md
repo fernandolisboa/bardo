@@ -1,14 +1,14 @@
 ---
 id: themes-ranking
-title: Themes and ranking
+title: Ideas and ranking
 group: strategy
 place: themes
 tour: themes
 ---
 
-# Themes and ranking
+# Ideas and ranking
 
-[Themes](bardo:go/themes) turns a niche into video ideas. Claude writes the ideas; the decision engine (TypeSafe) ranks them for your channel with its reasons; you decide which become videos. You need a Claude key to have ideas written and a TypeSafe key to have them ranked ([Your API keys](api-keys.md#providers)). [Show me the screen](bardo:tour/themes).
+[Ideas](bardo:go/themes) turns a niche into video ideas. Claude writes the ideas; the decision engine (TypeSafe) ranks them for your channel with its reasons; you decide which become videos. You need a Claude key to have ideas written and a TypeSafe key to have them ranked ([Your API keys](api-keys.md#providers)). [Show me the screen](bardo:tour/themes).
 
 <a id="pick"></a>
 ## Channel, niche and format
@@ -20,9 +20,9 @@ Ideas are written for one channel and one niche. The niches to choose from are t
 The research numbers are those of the picked format, or of videos of any length while there is only a result from an earlier version. Ideas and rankings read the same numbers. A niche you have not researched for the format says so (**Not researched for Short yet**): **Research for Short** opens Research on that length, where you run it, and **Suggest ideas** on its result brings you back.
 
 <a id="suggest"></a>
-## Suggest themes and rank again
+## Suggest ideas and rank again
 
-**Suggest themes** asks Claude for 10 ideas for videos of the picked format, written for the channel's niche, audience, style and language: a Short's fit one moment told whole, a long video's hold enough to open one question after another. Each idea has a title, an angle and the **first line** of its video, the words the narrator opens with. The decision engine then ranks every idea of the niche that has no ranking yet. Both run as a job; the estimated cost shows before you start, and a budget you set on [Costs](bardo:go/costs) asks first when the run would pass it.
+**Suggest ideas** asks Claude for 10 ideas for videos of the picked format, written for the channel's niche, audience, style and language: a Short's fit one moment told whole, a long video's hold enough to open one question after another. Each idea has a title, an angle and the **first line** of its video, the words the narrator opens with. The decision engine then ranks every idea of the niche that has no ranking yet. Both run as a job; the estimated cost shows before you start, and a budget you set on [Costs](bardo:go/costs) asks first when the run would pass it.
 
 **Rank again** shows when ideas are waiting: ones you edited, ones whose ranking failed, or ones ranked before your videos had numbers. It ranks only those, without asking for new ideas.
 
@@ -31,14 +31,14 @@ A ranking is made from YouTube data, so it goes with that data 30 days after it 
 <a id="learning"></a>
 ## Ideas that learn from your results
 
-The ideas learn from your channel's own results. Once a published video is two days old and its numbers are synced, the request tells Claude how your last videos did, 40 at most: each one's title, its niche, its views in the first week and where that stands against your channel's usual. Claude looks for what the best ones share and proposes more of that, copying none of them. A line under **Suggest themes** says how many videos count. **Suggest in the line of a style** learns from them too, within the style's territory. With none, nothing of this is sent and the ideas come from the channel, the niche and its research alone. It is the same list the ranking reads for [past performance](#reasons).
+The ideas learn from your channel's own results. Once a published video is two days old and its numbers are synced, the request tells Claude how your last videos did, 40 at most: each one's title, its niche, its views in the first week and where that stands against your channel's usual. Claude looks for what the best ones share and proposes more of that, copying none of them. A line under **Suggest ideas** says how many videos count. **Suggest in the line of a style** learns from them too, within the style's territory. With none, nothing of this is sent and the ideas come from the channel, the niche and its research alone. It is the same list the ranking reads for [past performance](#reasons).
 
 <a id="in-line"></a>
 ## Suggest in the line of a style
 
-**Suggest in the line of a style** ([show me](bardo:show/themes#themes-in-line)) shows beside **Suggest themes** when a [learned style](styles.md) of the project, or a global one, has a **Themes** section. Pick the style (the channel's [default style](channels.md#default-style) comes first when it has one) and **Suggest**: Claude proposes 10 new ideas in the style's territory, its subjects, kinds of angle and patterns of title and hook, written for the channel as any suggestion is. The subjects of the style's reference videos go with the request as ones never to retell, with every name the style keeps out of Themes left out ([Names kept out](styles.md#names)). The style's own name is not sent.
+**Suggest in the line of a style** ([show me](bardo:show/themes#themes-in-line)) shows beside **Suggest ideas** when a [learned style](styles.md) of the project, or a global one, has a **Themes** section. Pick the style (the channel's [default style](channels.md#default-style) comes first when it has one) and **Suggest**: Claude proposes 10 new ideas in the style's territory, its subjects, kinds of angle and patterns of title and hook, written for the channel as any suggestion is. The subjects of the style's reference videos go with the request as ones never to retell, with every name the style keeps out of Themes left out ([Names kept out](styles.md#names)). The style's own name is not sent.
 
-The decision engine ranks these ideas as it ranks any, with the same reasons. Each card says **In the line of** and the style's name, as it was named then. Approving one starts a video as any idea does: the style is not set on it, so the video follows its channel's default style or the one you choose for it ([Style for this video](projects.md#learned-style)). A plain **Suggest themes** sends nothing of any style, even on a channel with a default style.
+The decision engine ranks these ideas as it ranks any, with the same reasons. Each card says **In the line of** and the style's name, as it was named then. Approving one starts a video as any idea does: the style is not set on it, so the video follows its channel's default style or the one you choose for it ([Style for this video](projects.md#learned-style)). A plain **Suggest ideas** sends nothing of any style, even on a channel with a default style.
 
 When the Themes section holds a name the style keeps out (a newer reference video added it to the list), nothing is asked until you remove it, or allow it in Themes, on [Styles](styles.md#names).
 
@@ -50,12 +50,12 @@ When the Themes section holds a name the style keeps out (a newer reference vide
 <a id="ranking"></a>
 ## Priority and confidence
 
-Ideas are listed by **priority**, from 0 to 100, highest first. Each card leads with the idea's place in a round badge, then its title, its angle and the first line of its video, its tags, its reasons and its actions: the badge is tinted for a ranked idea, grey for one waiting to be ranked, and green, with a green border around the card, for an approved one. **Confidence** is how sure the decision engine was of its least certain answer: a high priority with low confidence is a good bet to check by hand.
+Ideas are listed by **priority**, from 0 to 100, highest first. Each card leads with the idea's place in a round badge, then its title, its angle and the first line of its video, its tags, its reasons and its actions: the badge is tinted for a ranked idea, grey for one waiting to be ranked, and green, with a green border around the card, for an approved one. **Confidence** is how sure the decision engine was of its least certain answer (**Details** has how sure it was of each): a high priority with low confidence is a good bet to check by hand.
 
 <a id="reasons"></a>
 ## How an idea is ranked
 
-The engine scores up to five reasons, each from 0 to 100 with its own confidence:
+The engine scores up to five reasons, each from 0 to 100:
 
 - **Holds a viewer**: whether the idea's first line, heard in the first seconds, would make a viewer of this channel stay. An idea with no first line is not asked this.
 - **Fit**: how well the idea suits the channel, its niche and its audience.
@@ -63,7 +63,7 @@ The engine scores up to five reasons, each from 0 to 100 with its own confidence
 - **Competition**: how crowded the angle is; less is better.
 - **Past performance**: how ideas like this one did on your channel, judged from your videos' first week of views.
 
-Priority weighs holding a viewer 30%, fit 30%, trend 20% and the room competition leaves 20%. With no first line, the other three weigh in the same proportions, and the card says the line is missing. Past performance joins once a published video is two days old and its numbers are synced: it takes 5% per such video, up to 25% from five videos, and the others share the rest in the same proportions. **Details** shows the numbers the engine read and which model ranked the idea, when.
+Priority weighs holding a viewer 30%, fit 30%, trend 20% and the room competition leaves 20%. With no first line, the other three weigh in the same proportions, and the card says the line is missing. Past performance joins once a published video is two days old and its numbers are synced: it takes 5% per such video, up to 25% from five videos, and the others share the rest in the same proportions. **Details** shows the numbers the engine read, how sure it was of each reason and which model ranked the idea, when.
 
 Ideas made in an earlier version have no first line and no format, and keep the reasons they had. They rank with the three weights above, become videos in the channel's format, and are judged on their opening once you write one with **Edit** and rank again.
 

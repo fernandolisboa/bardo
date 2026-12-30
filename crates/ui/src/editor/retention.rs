@@ -448,12 +448,17 @@ impl EditorScreen {
             }
             Some(over) => {
                 body.push(
-                    small(
-                        bardo.text_with(
-                            Text::RetentionRead,
-                            &[("when", &bardo.time_ago(over.read_at))],
+                    crate::kit::dated(
+                        "retention-read",
+                        small(
+                            bardo.text_with(
+                                Text::RetentionRead,
+                                &[("when", &bardo.time_ago(over.read_at))],
+                            ),
+                            TEXT_3,
                         ),
-                        TEXT_3,
+                        bardo,
+                        over.read_at,
                     )
                     .into_any_element(),
                 );

@@ -23,7 +23,7 @@ A niche full of Shorts says little about how a 10-minute video would do there, s
 - **Short** reads uploads under 4 minutes, YouTube's own filter for short videos, which takes in every Short.
 - **Long** reads uploads of 4 to 20 minutes.
 
-Pick the other to see its results and research it, at the same cost. A niche keeps one result for each, and neither replaces the other. [Themes](themes-ranking.md#pick) starts on the channel's format, and reads the one of the format picked there.
+Pick the other to see its results and research it, at the same cost. A niche keeps one result for each, and neither replaces the other. [Ideas](themes-ranking.md#pick) starts on the channel's format, and reads the one of the format picked there.
 
 <a id="seeds"></a>
 ## Niches or keywords
@@ -69,4 +69,4 @@ The scores compare niches in the same market and of the same length of video. Th
 <a id="next"></a>
 ## Next step
 
-**Suggest ideas**, on a niche's card, opens [Themes](bardo:go/themes) with the channel and that niche picked. It starts nothing: there, **Suggest themes** asks Claude for video ideas and the decision engine ranks them for your channel. See [Themes and ranking](themes-ranking.md). Once every niche of the list has numbers less than a week old, it is highlighted on the best one, since running the research again would bring nothing new.
+**Suggest ideas**, on a niche's card, opens [Ideas](bardo:go/themes) with the channel and that niche picked. It starts nothing: there, **Suggest ideas** asks Claude for video ideas and the decision engine ranks them for your channel. See [Ideas and ranking](themes-ranking.md). Once every niche of the list has numbers less than a week old, it is highlighted on the best one, since running the research again would bring nothing new.

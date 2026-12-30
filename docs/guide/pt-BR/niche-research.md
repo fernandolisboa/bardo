@@ -23,7 +23,7 @@ Um nicho cheio de Shorts diz pouco sobre como um vídeo de 10 minutos iria nele,
 - **Short** lê uploads de menos de 4 minutos, o filtro do próprio YouTube para vídeos curtos, em que cabe todo Short.
 - **Longo** lê uploads de 4 a 20 minutos.
 
-Escolha o outro para ver os resultados dele e pesquisá-lo, com o mesmo custo. Um nicho guarda um resultado de cada, e nenhum substitui o outro. [Temas](themes-ranking.md#pick) começa no formato do canal, e lê o do formato escolhido lá.
+Escolha o outro para ver os resultados dele e pesquisá-lo, com o mesmo custo. Um nicho guarda um resultado de cada, e nenhum substitui o outro. [Ideias](themes-ranking.md#pick) começa no formato do canal, e lê o do formato escolhido lá.
 
 <a id="seeds"></a>
 ## Nichos ou palavras-chave
@@ -69,4 +69,4 @@ As notas comparam nichos do mesmo mercado e da mesma duração de vídeo. Elas n
 <a id="next"></a>
 ## Próximo passo
 
-**Sugerir ideias**, no cartão de um nicho, abre [Temas](bardo:go/themes) com o canal e esse nicho escolhidos. Nada começa sozinho: lá, **Sugerir temas** pede ideias de vídeo ao Claude, e o motor de decisão as ranqueia para o seu canal. Veja [Temas e ranqueamento](themes-ranking.md). Quando todos os nichos da lista têm números de menos de uma semana, ele fica em destaque no melhor deles, porque pesquisar de novo não traria nada.
+**Sugerir ideias**, no cartão de um nicho, abre [Ideias](bardo:go/themes) com o canal e esse nicho escolhidos. Nada começa sozinho: lá, **Sugerir ideias** pede ideias de vídeo ao Claude, e o motor de decisão as ranqueia para o seu canal. Veja [Ideias e ranqueamento](themes-ranking.md). Quando todos os nichos da lista têm números de menos de uma semana, ele fica em destaque no melhor deles, porque pesquisar de novo não traria nada.

@@ -39,7 +39,7 @@ O Bardo usa os Serviços de API do YouTube, então pede que você aceite a [pol�
 - **Ler a política de privacidade** abre a política no Guia; **Política de privacidade online** abre a mesma página no site do guia, o endereço a informar nos formulários do Google.
 - **Aceitar a política de privacidade** registra que você aceitou esta versão. Quando a política muda, os recursos do YouTube voltam a esperar até você aceitar a nova, e uma barra sobre as telas avisa.
 - Os links abaixo levam aos [Termos de Serviço do YouTube](https://www.youtube.com/t/terms), com os quais você concorda ao usar os recursos do YouTube no Bardo, à [Política de Privacidade do Google](https://www.google.com/policies/privacy) e à [página de acesso](https://security.google.com/settings/security/permissions) da sua conta Google, onde você remove o acesso do Bardo.
-- **Apagar dados do YouTube…** pergunta antes e então apaga na hora a pesquisa de nichos, os ranqueamentos de temas e os números de posts que o Bardo leu do YouTube ([Apagar seus dados do YouTube](privacy.md#delete)). Nada muda no YouTube.
+- **Apagar dados do YouTube…** pergunta antes e então apaga na hora a pesquisa de nichos, os ranqueamentos de ideias e os números de posts que o Bardo leu do YouTube ([Apagar seus dados do YouTube](privacy.md#delete)). Nada muda no YouTube.
 
 O Bardo também apaga sozinho, uma vez por dia, o que as regras do YouTube não deixam mais guardar ([Onde fica guardado, e por quanto tempo](privacy.md#kept)).
 

@@ -22,6 +22,9 @@ use crate::{Bardo, CheckerOption, KeyState, Text};
 /// Why the model picked for the AI checks cannot do them now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum CheckerError {
+    /// The writer checks, and its own key is what is missing.
+    #[error("no key is saved for the writer, which does the AI checks")]
+    WriterKey,
     #[error("no key is saved for {0}, which does the AI checks")]
     MissingKey(TextProvider),
     /// Its provider offers the model no more, and names none in its place.
@@ -33,6 +36,7 @@ impl CheckerError {
     /// What a screen says of a start it stopped.
     pub fn message(self) -> Text {
         match self {
+            CheckerError::WriterKey => Text::CheckMissingKey,
             CheckerError::MissingKey(provider) => Text::CheckerMissingKey(provider),
             CheckerError::Gone(provider) => Text::CheckerGone(provider),
         }
@@ -45,6 +49,17 @@ pub(crate) enum CheckHeld {
     /// The writer's key, while the writer checks.
     WriterKey,
     Checker(CheckerError),
+}
+
+/// For who says it on a screen: a check says what the check needs, not
+/// what writing would (#879).
+impl From<CheckHeld> for CheckerError {
+    fn from(held: CheckHeld) -> Self {
+        match held {
+            CheckHeld::WriterKey => CheckerError::WriterKey,
+            CheckHeld::Checker(error) => error,
+        }
+    }
 }
 
 /// Has this thread check, and reads the key the check is paid with, until

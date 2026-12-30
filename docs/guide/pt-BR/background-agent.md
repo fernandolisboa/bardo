@@ -15,7 +15,7 @@ O Instagram não aceita horário de publicação vindo de apps, então o própri
 
 O agente envia o que o Bardo posta num horário marcado: Reels do Instagram. O YouTube publica sozinho os vídeos agendados, mesmo com o computador desligado, e os rascunhos do TikTok são postados pelo app do TikTok, então o agente não tem nada a fazer com eles.
 
-Ele usa os mesmos dados, contas e chaves do Bardo: nada é copiado, e suas chaves e tokens continuam no Gerenciador de Credenciais do Windows. O envio dele aparece em [Tarefas](jobs.md) e na etapa Publicar do projeto como qualquer outro.
+Ele usa os mesmos dados, contas e chaves do Bardo: nada é copiado, e suas chaves e tokens continuam no Gerenciador de Credenciais do Windows. O envio dele aparece em [Tarefas](jobs.md) e na etapa Publicação do projeto como qualquer outro.
 
 <a id="turn-on"></a>
 ## Ligar e desligar

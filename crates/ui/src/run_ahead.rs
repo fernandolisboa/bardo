@@ -1697,7 +1697,12 @@ impl RunAheadPanel {
                                     .flex_wrap()
                                     .gap_2()
                                     .items_center()
-                                    .child(kit::field_note(made, cx))
+                                    .child(kit::dated(
+                                        "unseen-made",
+                                        kit::field_note(made, cx),
+                                        bardo,
+                                        item.made_at,
+                                    ))
                                     .when(item.numbers, |row| {
                                         row.child(kit::chip(
                                             Tone::Warning,

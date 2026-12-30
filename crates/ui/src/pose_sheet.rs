@@ -2486,6 +2486,7 @@ impl Render for PoseSheetPanel {
                 tr(bardo, Text::PoseLook),
                 None,
                 kit::select(&self.look)
+                    .search_placeholder(tr(bardo, Text::SelectSearch))
                     .placeholder(tr(
                         bardo,
                         if self.choices.is_empty() {

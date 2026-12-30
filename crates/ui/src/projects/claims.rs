@@ -128,7 +128,8 @@ fn claims_findings(
             check.used.is_empty() && check.sensitive.is_empty() && !check.unbacked.is_empty(),
             |findings| findings.child(muted(cx, tr(bardo, Text::ScriptClaimsNoneUsed))),
         )
-        .child(
+        .child(kit::dated(
+            "claims-checked",
             div()
                 .text_caption()
                 .text_color(theme.muted_foreground)
@@ -140,7 +141,9 @@ fn claims_findings(
                     ),
                     bardo_app::model_name(&check.model)
                 ))),
-        )
+            bardo,
+            check.checked_at,
+        ))
 }
 
 impl ProjectsScreen {

@@ -224,7 +224,7 @@ why = "Same as the other plans; it runs Google's own program with your account."
 steps = [
   "Install the Antigravity command line and sign in to it, as the card's steps say.",
   "**Settings › Keys and plans › Google AI plan**: read the terms, tick the box, press **Check**.",
-  "Set **Text** to **Gemini** and **Google route** to **Google AI plan**; suggest themes and plan the scenes of a video.",
+  "Set **Text** to **Gemini** and **Google route** to **Google AI plan**; suggest ideas and plan the scenes of a video.",
   "In a terminal run `agy conversations list`.",
 ]
 expect = "The check passes and lists models and quota as `agy models` and `agy usage` do; both texts arrive; the list shows one conversation per request, none with a tool call; no `agy` is left running."

@@ -165,10 +165,7 @@ impl SceneGuideError {
 
 impl From<CheckHeld> for SceneGuideError {
     fn from(held: CheckHeld) -> Self {
-        match held {
-            CheckHeld::WriterKey => Self::MissingKey(Provider::Claude),
-            CheckHeld::Checker(error) => Self::Checker(error),
-        }
+        Self::Checker(held.into())
     }
 }
 

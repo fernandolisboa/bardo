@@ -116,6 +116,23 @@ pub(crate) struct ProxiesCheckpoint {
 pub(crate) struct ProxyFailure {
     pub(crate) file: String,
     pub(crate) detail: String,
+    /// What the editor says of it: `detail` is ffmpeg's, for *Details*.
+    #[serde(default)]
+    pub(crate) trouble: MediaTrouble,
+}
+
+/// Why the editor could not make what it needs of a file, for a screen to
+/// say in the interface's language (#879).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MediaTrouble {
+    /// It is not in the project's folder.
+    FileGone,
+    /// It is there and could not be read, or its copy not written.
+    #[default]
+    Unreadable,
+    /// The model that reads a still's depth is missing or did not run.
+    VisionModels,
 }
 
 pub(crate) struct ProxyHandler {
@@ -196,6 +213,7 @@ impl ProxyHandler {
                 failed.push(ProxyFailure {
                     file: order.file.clone(),
                     detail: "the file is missing from the project folder".into(),
+                    trouble: MediaTrouble::FileGone,
                 });
                 continue;
             }
@@ -206,6 +224,7 @@ impl ProxyHandler {
                 Err(error) => failed.push(ProxyFailure {
                     file: order.file.clone(),
                     detail: error.to_string(),
+                    trouble: MediaTrouble::Unreadable,
                 }),
             }
             cx.report_progress(Progress::of(done as u64 + 1, total as u64));

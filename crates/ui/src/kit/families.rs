@@ -878,7 +878,7 @@ pub fn choice_row(
     id: impl Into<gpui_kit::ElementId>,
     title: impl Into<SharedString>,
     detail: Option<SharedString>,
-    end: Option<SharedString>,
+    end: Option<AnyElement>,
     on_pick: impl Fn(&mut Window, &mut App) + 'static,
     window: &mut Window,
     cx: &mut App,

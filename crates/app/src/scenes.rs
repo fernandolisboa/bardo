@@ -235,10 +235,7 @@ impl From<crate::pictures::PictureNotReady> for SceneError {
 
 impl From<crate::checker::CheckHeld> for SceneError {
     fn from(held: crate::checker::CheckHeld) -> Self {
-        match held {
-            crate::checker::CheckHeld::WriterKey => SceneError::MissingKey(Provider::Claude),
-            crate::checker::CheckHeld::Checker(error) => SceneError::Checker(error),
-        }
+        SceneError::Checker(held.into())
     }
 }
 

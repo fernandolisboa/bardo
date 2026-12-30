@@ -4,7 +4,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use crate::{
     AdAnglesMissing, Destination, GuideGroup, NavEntry, NavSection, PostBlock, PostWhy, Stage,
@@ -33,7 +33,7 @@ use bardo_domain::{
     SceneFieldError, ScenesForm, ScenesView, ScheduleProblem, Score, ScriptFieldError, Share,
     ShotPlacement, SignInFailureKind, TakeMode, TemplateKind, TemplateProblem, TemplateVariable,
     ThemeFamily, ThemeFieldError, ThemeMode, TourId, TransitionKind, UiLanguage, UiStyle, UiTheme,
-    VideoFormat, Visibility, VoiceCategory, VoiceFlag,
+    VideoFormat, Visibility, VoiceCategory, VoiceFlag, Zone, days_between, local_time,
 };
 use bardo_domain::{
     BytePlusField, BytePlusFieldError, ChapterFieldError, ChapterProblem, LookAssetError,
@@ -964,6 +964,7 @@ pub enum Text {
     ThemesLearnFrom,
     ThemesLearnFromOne,
     ThemesBeforeHistory,
+    ThemesBeforeHistoryOne,
     ThemeNotRanked,
     /// Placeholder: `{model}`.
     ThemeRankedBy,
@@ -3264,7 +3265,10 @@ pub enum Text {
     /// Placeholder: `{n}`.
     FetchedHoursAgo,
     /// Placeholder: `{n}`.
+    FetchedYesterday,
     FetchedDaysAgo,
+    /// The day itself, once it is over a week ago.
+    FetchedOn,
     /// Placeholder: `{n}`, already formatted with the decimal separator.
     NumberThousands,
     /// Placeholder: `{n}`.
@@ -3525,6 +3529,8 @@ pub enum Text {
     EditorProblemNoImage,
     EditorProblemNoClip,
     EditorProblemFileGone,
+    EditorProblemUnreadable,
+    EditorProblemVisionModels,
     EditorProblemCancelled,
     EditorRetryProxies,
     EditorMediaOffline,
@@ -3994,6 +4000,15 @@ pub enum Text {
     CommandAskNotSent,
     /// Beside the place on display.
     CommandHere,
+    /// What a place was called before (#879): the search still finds it.
+    CommandFormerIdeas,
+    CommandFormerTemplates,
+    CommandFormerNarrators,
+    /// What the search box of a list to choose from says.
+    SelectSearch,
+    /// A check the writer does, with no key saved for the writer.
+    CheckMissingKey,
+    VersionMissingKey,
     /// The action picked in the palette is no longer offered by the
     /// screen, which changed under the list.
     CommandNotDone,
@@ -11610,6 +11625,7 @@ impl Text {
             Text::ThemesLearnFrom => "themes.learn_from",
             Text::ThemesLearnFromOne => "themes.learn_from_one",
             Text::ThemesBeforeHistory => "themes.before_history",
+            Text::ThemesBeforeHistoryOne => "themes.before_history_one",
             Text::ThemeNotRanked => "theme.not_ranked",
             Text::ThemeRankedBy => "theme.ranked_by",
             Text::ThemeTitle => "theme.title",
@@ -12496,7 +12512,9 @@ impl Text {
             Text::FetchedJustNow => "age.just_now",
             Text::FetchedMinutesAgo => "age.minutes",
             Text::FetchedHoursAgo => "age.hours",
+            Text::FetchedYesterday => "age.yesterday",
             Text::FetchedDaysAgo => "age.days",
+            Text::FetchedOn => "age.date",
             Text::NumberThousands => "number.thousands",
             Text::NumberMillions => "number.millions",
             Text::NumberBillions => "number.billions",
@@ -12720,6 +12738,8 @@ impl Text {
             Text::EditorProblemNoImage => "editor.problems.no_image",
             Text::EditorProblemNoClip => "editor.problems.no_clip",
             Text::EditorProblemFileGone => "editor.problems.file_gone",
+            Text::EditorProblemUnreadable => "editor.problems.unreadable",
+            Text::EditorProblemVisionModels => "editor.problems.vision_models",
             Text::EditorProblemCancelled => "editor.problems.cancelled",
             Text::EditorRetryProxies => "editor.problems.retry",
             Text::EditorMediaOffline => "editor.preview.offline",
@@ -13224,6 +13244,12 @@ impl Text {
             Text::CommandAsk => "command.ask",
             Text::CommandAskNotSent => "command.ask_not_sent",
             Text::CommandHere => "command.here",
+            Text::CommandFormerIdeas => "command.former_ideas",
+            Text::CommandFormerTemplates => "command.former_templates",
+            Text::CommandFormerNarrators => "command.former_narrators",
+            Text::SelectSearch => "command.in_list",
+            Text::CheckMissingKey => "checker.needs_key",
+            Text::VersionMissingKey => "versions.error.missing_key",
             Text::CommandNotDone => "command.not_done",
             Text::FormGroupRoom => "forms.room",
             Text::UiThemeNotSaved => "error.ui_theme_not_saved",
@@ -16414,14 +16440,23 @@ impl Catalog {
         }
     }
 
-    /// How long ago something happened, e.g. `3 h ago`.
-    pub fn age(&self, elapsed: Duration) -> String {
-        let minutes = elapsed.as_secs() / 60;
+    /// How long before `now` something happened, e.g. `3 h ago`: hours for
+    /// a day, then the days of `zone`'s calendar for a week, then the date.
+    /// A time in the future reads as just now.
+    pub fn age(&self, at: SystemTime, now: SystemTime, zone: &Zone) -> String {
+        let minutes = now.duration_since(at).unwrap_or_default().as_secs() / 60;
         let (text, n) = match minutes {
             0 => return self.get(Text::FetchedJustNow).into_owned(),
             1..60 => (Text::FetchedMinutesAgo, minutes),
-            60..2_880 => (Text::FetchedHoursAgo, minutes / 60),
-            _ => (Text::FetchedDaysAgo, minutes / 1_440),
+            60..1_440 => (Text::FetchedHoursAgo, minutes / 60),
+            _ => match days_between(at, now, zone) {
+                0 | 1 => return self.get(Text::FetchedYesterday).into_owned(),
+                days @ 2..=7 => (Text::FetchedDaysAgo, days.into()),
+                _ => {
+                    let date = self.date_here(&local_time(at, zone));
+                    return self.format(Text::FetchedOn, &[("date", &date)]);
+                }
+            },
         };
         self.format(text, &[("n", &n.to_string())])
     }
@@ -18387,6 +18422,7 @@ pub(crate) mod tests {
             Text::ThemesLearnFrom,
             Text::ThemesLearnFromOne,
             Text::ThemesBeforeHistory,
+            Text::ThemesBeforeHistoryOne,
             Text::ThemeNotRanked,
             Text::ThemeRankedBy,
             Text::ThemeTitle,
@@ -19029,7 +19065,9 @@ pub(crate) mod tests {
             Text::FetchedJustNow,
             Text::FetchedMinutesAgo,
             Text::FetchedHoursAgo,
+            Text::FetchedYesterday,
             Text::FetchedDaysAgo,
+            Text::FetchedOn,
             Text::NumberThousands,
             Text::NumberMillions,
             Text::NumberBillions,
@@ -19235,6 +19273,8 @@ pub(crate) mod tests {
             Text::EditorProblemNoImage,
             Text::EditorProblemNoClip,
             Text::EditorProblemFileGone,
+            Text::EditorProblemUnreadable,
+            Text::EditorProblemVisionModels,
             Text::EditorProblemCancelled,
             Text::EditorRetryProxies,
             Text::EditorMediaOffline,
@@ -20025,6 +20065,12 @@ pub(crate) mod tests {
             Text::CommandAsk,
             Text::CommandAskNotSent,
             Text::CommandHere,
+            Text::CommandFormerIdeas,
+            Text::CommandFormerTemplates,
+            Text::CommandFormerNarrators,
+            Text::SelectSearch,
+            Text::CheckMissingKey,
+            Text::VersionMissingKey,
             Text::CommandNotDone,
             Text::FormGroupRoom,
         ]);
@@ -24832,16 +24878,41 @@ pub(crate) mod tests {
 
     #[test]
     fn ages_pick_a_readable_unit() {
+        // A Wednesday, 15:00 on the computer's clock.
+        let zone = Zone::new(jiff::tz::TimeZone::get("America/Sao_Paulo").unwrap());
+        let now = SystemTime::UNIX_EPOCH + Duration::from_secs(1_791_396_000);
         let en = Catalog::load(UiLanguage::EnUs);
         let pt = Catalog::load(UiLanguage::PtBr);
-        let minutes = |m: u64| Duration::from_secs(m * 60);
-        assert_eq!(en.age(Duration::from_secs(30)), "just now");
-        assert_eq!(en.age(minutes(5)), "5 min ago");
-        assert_eq!(en.age(minutes(90)), "1 h ago");
-        assert_eq!(en.age(minutes(47 * 60)), "47 h ago");
-        assert_eq!(en.age(minutes(3 * 1_440)), "3 days ago");
-        assert_eq!(pt.age(minutes(3 * 1_440)), "há 3 dias");
-        assert_eq!(pt.age(minutes(5)), "há 5 min");
+        let hours = |h: u64| h * 3_600;
+        for (ago, in_en, in_pt) in [
+            (30, "just now", "agora há pouco"),
+            (300, "5 min ago", "há 5 min"),
+            (5_400, "1 h ago", "há 1 h"),
+            (hours(23), "23 h ago", "há 23 h"),
+            (hours(24), "yesterday", "ontem"),
+            (hours(38), "yesterday", "ontem"),
+            // 16:00 on Monday: two days of the calendar.
+            (hours(47), "2 days ago", "há 2 dias"),
+            (hours(6 * 24), "6 days ago", "há 6 dias"),
+            (hours(7 * 24), "7 days ago", "há 7 dias"),
+            (
+                hours(8 * 24),
+                "September 29, 2026",
+                "em 29 de setembro de 2026",
+            ),
+        ] {
+            let at = now - Duration::from_secs(ago);
+            assert_eq!(en.age(at, now, &zone), in_en, "{ago} s");
+            assert_eq!(pt.age(at, now, &zone), in_pt, "{ago} s");
+        }
+        // Late at night, 47 hours before is still yesterday.
+        let night = now + Duration::from_secs(hours(8) + 1_800);
+        let at = night - Duration::from_secs(hours(47));
+        assert_eq!(en.age(at, night, &zone), "yesterday");
+        assert_eq!(
+            en.age(now + Duration::from_secs(90), now, &zone),
+            "just now"
+        );
     }
 
     #[test]

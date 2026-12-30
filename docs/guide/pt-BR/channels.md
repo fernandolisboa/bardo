@@ -22,7 +22,7 @@ Um canal novo pede primeiro o nome e, depois, o nicho, o idioma, o país e o nar
 <a id="niche"></a>
 ## Nicho e temas
 
-- **Nicho**: do que o canal trata, em poucas palavras (por exemplo *história espacial*), até 100 caracteres. A [pesquisa](niche-research.md) dá nota a ele, e as [ideias de temas](themes-ranking.md) são escritas para ele.
+- **Nicho**: do que o canal trata, em poucas palavras (por exemplo *história espacial*), até 100 caracteres. A [pesquisa](niche-research.md) dá nota a ele, e as [ideias de vídeo](themes-ranking.md) são escritas para ele.
 - **Temas**: os assuntos a que o canal sempre volta, um por linha. Ideias e roteiros se apoiam neles, para um canal de história espacial ficar em missões, astronautas e descobertas.
 
 <a id="look"></a>
@@ -50,9 +50,9 @@ Cada projeto segue o estilo do canal, a não ser que escolha o próprio ([Projet
 Cada conta de rede do canal ainda pode postar em outro idioma; veja os [padrões de metadados](network-accounts.md#metadata).
 
 <a id="persona"></a>
-## Persona padrão
+## Narrador padrão
 
-A [persona](personas.md) que narra os vídeos do canal: a voz, o tom e o estilo de roteiro. Um projeto novo começa com ela, e o projeto pode escolher outro narrador. Uma persona pode narrar vários canais; **Sem persona padrão** deixa a escolha para cada projeto.
+O [narrador](personas.md) do canal: a voz, o tom e o estilo de roteiro. Um projeto novo começa com ele, e o projeto pode escolher outro narrador. O mesmo pode narrar vários canais; **Sem narrador padrão** deixa a escolha para cada projeto.
 
 <a id="format"></a>
 ## Formato do vídeo
@@ -70,7 +70,7 @@ Como os vídeos do canal são feitos: quais cenas viram clipes de IA e com qual 
 <a id="defaults"></a>
 ## Modelo de vídeo, legendas, transições e movimento
 
-- **Modelo de texto**: o modelo que escreve os vídeos do canal: roteiros, planos de cenas, prompts, títulos e descrições. Manter o padrão segue [quem escreve nas Configurações](ai-providers.md#text); só dá para escolher um modelo com a chave salva ou com o plano conectado, e o menu mostra quanto custa um roteiro com cada um. Temas, pesquisa e ângulos de anúncio ficam com o das Configurações.
+- **Modelo de texto**: o modelo que escreve os vídeos do canal: roteiros, planos de cenas, prompts, títulos e descrições. Manter o padrão segue [quem escreve nas Configurações](ai-providers.md#text); só dá para escolher um modelo com a chave salva ou com o plano conectado, e o menu mostra quanto custa um roteiro com cada um. Ideias, pesquisa e ângulos de anúncio ficam com o das Configurações.
 - **Revisão por IA**: o modelo que confere os roteiros, os anúncios e a mídia encontrada do canal ([Revisão por IA](ai-providers.md#checks)). Manter o padrão segue as Configurações; **O mesmo que escreve** faz o modelo de texto acima conferir o próprio trabalho, digam o que disserem as Configurações. O menu mostra quanto custa conferir um roteiro com cada um.
 - **Revisões que começam sozinhas**: quais [revisões por IA do seu trabalho](ai-reviews.md#by-itself) começam quando termina o trabalho que elas leem, em todo vídeo do canal. Todas desligadas até você marcar.
 - **Modelo de vídeo**: o modelo que anima as imagens das cenas do canal em clipes curtos, pelo Higgsfield, pelo Kling ou pelo Google, no [modo de produção](#production) **Tudo animado, modelo do canal**; os outros modos escolhem o seu modelo. Manter o padrão segue o primeiro provedor, na ordem Higgsfield, Kling, Google, com chave salva, e o modelo padrão desse provedor quando ele muda: só com uma chave do Kling ou do Gemini, os clipes vão para o Kling ou para o Gemini Omni Flash, nunca para um provedor sem chave. Um canal salvo com um modelo que o provedor descontinuou depois mostra o modelo que ficou no lugar. Qualquer cena pode escolher outro modelo na etapa [Clipes](clips.md#model).
@@ -79,7 +79,7 @@ Como os vídeos do canal são feitos: quais cenas viram clipes de IA e com qual 
 - **Clipes das cenas**: **Clipes finais direto** (o padrão) faz o clipe de cada cena na resolução do modelo; **Primeiro um rascunho em 480p** faz um rascunho barato que você aprova antes de pagar pelo final ([Rascunho primeiro](#clip-drafts)).
 - **Duração dos clipes** e **Esticar um clipe em até**: se um clipe um pouco mais curto que a cena é comprado e reproduzido em câmera lenta, e até quanto ([Duração dos clipes](#clip-length)).
 - **Profundidade da pesquisa do dossiê**: até onde os [dossiês](dossier.md#research) dos vídeos do canal são pesquisados: **Como em Configurações** segue [Configurações › Dossiê](dossier-settings.md#research-depth); **Rápida**, **Completa** ou **Exaustiva** trocam isso. Uma execução ainda pode escolher outra profundidade.
-- **Modelo de tomada**: o modelo que faz a persona interpretar cada tomada de uma captura, pelo Higgsfield, pelo BytePlus ModelArk ou pelo Kling: o Kling 3.0 Motion Control no Higgsfield, a não ser que você escolha outro. Qualquer tomada pode escolher outro ([Clipe interpretado](capture.md#performed)).
+- **Modelo de tomada**: o modelo que faz o narrador interpretar cada tomada de uma captura, pelo Higgsfield, pelo BytePlus ModelArk ou pelo Kling: o Kling 3.0 Motion Control no Higgsfield, a não ser que você escolha outro. Qualquer tomada pode escolher outro ([Clipe interpretado](capture.md#performed)).
 - **Estilo de legenda**: o visual das legendas nos projetos novos do canal. Cada projeto pode escolher outro estilo no [editor](editor.md#captions).
 - **Palavra falada**: a cor em que acende a palavra sendo dita, nos projetos novos do canal. **Amarelo** é o padrão de um canal novo; **Desligado** é onde começam os canais criados antes disso existir, para que seus cortes e renders fiquem como estavam. Cada projeto pode escolher outra cor no [editor](editor.md#captions).
 - **Transição padrão** e a **Duração** dela: o que o editor põe num corte quando você aperta **T** ou escolhe uma transição para um clipe; uma fusão de 0,5 s, a menos que você mude. Cada corte pode usar outra ([Transições](editor.md#transitions)).

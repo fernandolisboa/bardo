@@ -501,6 +501,7 @@ impl PerformanceScreen {
                 kit::SEPARATOR,
                 bardo.time_ago(publication.posted_at)
             )));
+            tile.text_tip = Some(bardo.exact_time(publication.posted_at).into());
             tile.measure = post.views().map(|views| Measure {
                 text: match views {
                     1 => tr(bardo, Text::MetricsOneView),

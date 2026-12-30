@@ -332,16 +332,17 @@ impl Typed {
     /// `rows` that answer what was typed, the best first, otherwise in
     /// the order given.
     fn keep(&self, rows: Vec<CommandRow>) -> Kept {
-        self.keep_by(rows, |_| None)
+        self.keep_by(rows, |_| Vec::new())
     }
 
-    /// [`Typed::keep`], where `also` gives a row another name it answers to.
-    fn keep_by(&self, rows: Vec<CommandRow>, also: impl Fn(&CommandRow) -> Option<String>) -> Kept {
+    /// [`Typed::keep`], where `also` gives a row the other names it answers to.
+    fn keep_by(&self, rows: Vec<CommandRow>, also: impl Fn(&CommandRow) -> Vec<String>) -> Kept {
         let mut kept: Kept = rows
             .into_iter()
             .filter_map(|row| {
-                let other = also(&row).and_then(|name| self.rank(&name));
-                let rank = self.rank(&row.label).into_iter().chain(other).min()?;
+                let others = also(&row);
+                let others = others.iter().filter_map(|name| self.rank(name));
+                let rank = self.rank(&row.label).into_iter().chain(others).min()?;
                 Some((rank, row))
             })
             .collect();
@@ -539,10 +540,12 @@ impl Bardo {
 
         let mut rows = Vec::new();
         for place in Destination::ALL {
-            // An entry with tabs, then each of them.
+            // An entry with tabs, then each of them. One named as its tab
+            // is not listed twice: the tab stands for both (#879).
             if let Some(entry) = place.entry()
                 && entry.has_tabs()
                 && entry.places()[0] == place
+                && !self.names_a_tab(entry)
             {
                 let within = entry.places().iter().any(|place| here(*place));
                 rows.push(self.entry_row(entry).whole(self.here(within)));
@@ -577,16 +580,21 @@ impl Bardo {
         }
         Ok(typed.keep_by(rows, |row| match row.target {
             // What most people look for there is a key, by that name.
-            CommandTarget::Place(GuidePlace::Settings(SettingsTab::Keys)) => Some(format!(
+            CommandTarget::Place(GuidePlace::Settings(SettingsTab::Keys)) => vec![format!(
                 "{} {}",
                 self.text(Text::DestinationName(Destination::Settings)),
                 self.text(Text::ProviderKeysTitle)
-            )),
-            // A tab answers to its own name as well as an entry does.
+            )],
+            // A tab answers to its own name as well as an entry does, and
+            // a place to the name it had before.
             CommandTarget::Place(GuidePlace::Screen(place)) => {
-                Some(self.text(Text::DestinationName(place)).into_owned())
+                [Some(Text::DestinationName(place)), former_name(place)]
+                    .into_iter()
+                    .flatten()
+                    .map(|name| self.text(name).into_owned())
+                    .collect()
             }
-            _ => None,
+            _ => Vec::new(),
         }))
     }
 
@@ -602,13 +610,22 @@ impl Bardo {
         )
     }
 
+    /// Whether a tab of `entry` has the entry's own name.
+    fn names_a_tab(&self, entry: NavEntry) -> bool {
+        let name = self.text(Text::NavEntryName(entry));
+        let mut places = entry.places().iter();
+        places.any(|place| self.text(Text::DestinationName(*place)) == name)
+    }
+
     /// A screen's name, under its entry's when it is a tab there: "Ideas ›
-    /// Themes".
+    /// Research". The tab named as its entry says it once: "Ideas".
     fn screen_name(&self, place: Destination) -> String {
         let name = self.text(Text::DestinationName(place));
         match place.entry().filter(|entry| entry.has_tabs()) {
-            Some(entry) => format!("{} › {name}", self.text(Text::NavEntryName(entry))),
-            None => name.into_owned(),
+            Some(entry) if self.text(Text::NavEntryName(entry)) != name => {
+                format!("{} › {name}", self.text(Text::NavEntryName(entry)))
+            }
+            _ => name.into_owned(),
         }
     }
 
@@ -764,6 +781,16 @@ impl Bardo {
                 }),
         );
         rows
+    }
+}
+
+/// What `place` was called before (#879), for who still looks for that.
+fn former_name(place: Destination) -> Option<Text> {
+    match place {
+        Destination::Themes => Some(Text::CommandFormerIdeas),
+        Destination::Templates => Some(Text::CommandFormerTemplates),
+        Destination::Narrators => Some(Text::CommandFormerNarrators),
+        _ => None,
     }
 }
 
@@ -927,7 +954,15 @@ mod tests {
                             let list = app.command_list(&typed, &ground).unwrap();
                             let row = lit(&list)
                                 .unwrap_or_else(|| panic!("{typed} lights nothing: {list:?}"));
-                            assert_eq!(opens(&row.target), places, "{typed} from {ground:?}");
+                            // A tab named as its entry stands for both.
+                            let named = |place: &&Destination| {
+                                app.text(Text::DestinationName(**place)) == name
+                            };
+                            let expected = match places.iter().find(named) {
+                                Some(tab) => vec![*tab],
+                                None => places.clone(),
+                            };
+                            assert_eq!(opens(&row.target), expected, "{typed} from {ground:?}");
                             assert_eq!(row.label, name);
                             assert_eq!(list.lit(), Some((0, 0)), "{typed}: not the first row");
                         }
@@ -937,7 +972,11 @@ mod tests {
                         let list = app.command_list(&name, &on(VIDEOS)).unwrap();
                         for tab in places {
                             let tab_name = app.text(Text::DestinationName(tab)).into_owned();
-                            let label = format!("{name} › {tab_name}");
+                            let label = if tab_name == name {
+                                name.clone()
+                            } else {
+                                format!("{name} › {tab_name}")
+                            };
                             let target = CommandTarget::Place(GuidePlace::Screen(tab));
                             assert_eq!(row(&list, &label).target, target);
                             let own = app.command_list(&tab_name, &on(VIDEOS)).unwrap();
@@ -1101,7 +1140,11 @@ mod tests {
                         .iter()
                         .filter(|other| GuidePlace::Screen(**other) != place)
                         .map(|other| {
-                            format!("{label} › {}", app.text(Text::DestinationName(*other)))
+                            let name = app.text(Text::DestinationName(*other));
+                            if name == label {
+                                return label.clone();
+                            }
+                            format!("{label} › {name}")
                         })
                         .collect()
                 })
@@ -1138,6 +1181,50 @@ mod tests {
         // What needs nothing stays in reach.
         let settings = app.command_list("settings", &on(VIDEOS)).unwrap();
         assert!(row(&settings, "Settings").blocked.is_none());
+    }
+
+    /// Issue #879: each place has one name, and the search still finds the
+    /// ones it had before.
+    #[test]
+    fn a_place_answers_to_the_name_it_had_before() {
+        for (language, former) in [
+            ("en-US", ["Themes", "Templates", "Personas"]),
+            ("pt-BR", ["Temas", "Templates", "personas"]),
+        ] {
+            let app = app(language);
+            let project = project(&app, "Channel");
+            app.switch_project(project).unwrap();
+            let places = [
+                Destination::Themes,
+                Destination::Templates,
+                Destination::Narrators,
+            ];
+            for (typed, place) in former.into_iter().zip(places) {
+                let list = app.command_list(typed, &on(VIDEOS)).unwrap();
+                let row = lit(&list).unwrap_or_else(|| panic!("{typed} lights nothing"));
+                assert_eq!(opens(&row.target), [place], "{typed}");
+                assert_eq!(row.label, app.text(Text::DestinationName(place)));
+            }
+        }
+    }
+
+    /// The list says a tab named as its entry once.
+    #[test]
+    fn ideas_is_listed_once_and_never_under_itself() {
+        for language in ["en-US", "pt-BR"] {
+            let app = app(language);
+            let project = project(&app, "Channel");
+            app.switch_project(project).unwrap();
+            let name = app.text(Text::NavEntryName(NavEntry::Ideas)).into_owned();
+            let research = on(GuidePlace::Screen(Destination::Research));
+            for typed in ["", &name] {
+                let list = app.command_list(typed, &research).unwrap();
+                let places = labels(list.of(CommandGroup::Places));
+                let ideas = places.iter().filter(|label| **label == name);
+                assert_eq!(ideas.count(), 1, "{typed:?}: {places:?}");
+                assert!(!places.contains(&format!("{name} › {name}").as_str()));
+            }
+        }
     }
 
     #[test]

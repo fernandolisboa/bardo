@@ -78,10 +78,7 @@ impl From<bardo_domain::DossierError> for DossierError {
 
 impl From<crate::checker::CheckHeld> for DossierError {
     fn from(held: crate::checker::CheckHeld) -> Self {
-        match held {
-            crate::checker::CheckHeld::WriterKey => DossierError::MissingKey,
-            crate::checker::CheckHeld::Checker(error) => DossierError::Checker(error),
-        }
+        DossierError::Checker(held.into())
     }
 }
 

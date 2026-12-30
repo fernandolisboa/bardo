@@ -202,15 +202,21 @@ impl ProjectsScreen {
                 ],
             )
         };
-        Some(
-            div()
-                .w_full()
-                .min_w_0()
-                .text_body()
-                .debug_selector(|| "post-line".into())
-                .child(SharedString::from(line))
-                .into_any_element(),
-        )
+        let dated = bardo
+            .text(says)
+            .contains("{when}")
+            .then(|| target.last.as_ref().map(|export| export.exported_at))
+            .flatten();
+        let line = div()
+            .w_full()
+            .min_w_0()
+            .text_body()
+            .debug_selector(|| "post-line".into())
+            .child(SharedString::from(line));
+        Some(match dated {
+            Some(at) => kit::dated("post-line", line, bardo, at).into_any_element(),
+            None => line.into_any_element(),
+        })
     }
 
     /// The buttons of `step`, the one that leads first.

@@ -8,7 +8,7 @@ tour: projects
 
 # Videos and stages
 
-A video project is one video on its way from an approved idea to a published post. [Videos](bardo:go/videos) starts on the list of the open project's videos; an open video shows who narrates it, its stages from the script to publishing, and what it has cost. Approving an idea on [Themes](themes-ranking.md#review) starts a project, and approving an [ad angle](products.md#angle-review) on Products starts an ad project. [Show me the screen](bardo:tour/projects).
+A video project is one video on its way from an approved idea to a published post. [Videos](bardo:go/videos) starts on the list of the open project's videos; an open video shows who narrates it, its stages from the script to publishing, and what it has cost. Approving an idea on [Ideas](themes-ranking.md#review) starts a project, and approving an [ad angle](products.md#angle-review) on Products starts an ad project. [Show me the screen](bardo:tour/projects).
 
 <a id="list"></a>
 ## The list of videos
@@ -33,7 +33,7 @@ The project's name heads the screen, with a menu beside it that lists the channe
 
 In the **⋯** menu on the right, **Archive…** puts the open video away: it leaves the list and becomes read-only, so no job of it runs and nothing of it publishes, while its published posts go on syncing their metrics ([Metrics sync](metrics-sync.md)). **Show archived**, in the same menu, lists the channel's archived videos instead, each marked **Archived**; **Unarchive**, in the same menu, brings the open one back.
 
-**Delete…**, also in the **⋯** menu, asks you to type the video's name. Its records leave Bardo and its folder goes to the Recycle Bin, unless the dialog says it will be deleted permanently: a folder on a removable or network drive, or larger than that drive's Recycle Bin holds, skips the bin. **Delete permanently** skips it on purpose. Its idea goes back to approved on [Themes](themes-ranking.md#restart), and may start another video. Nothing is deleted on the networks, its first week leaves the channel's past performance, and [Costs](costs.md#deleted) keeps its name.
+**Delete…**, also in the **⋯** menu, asks you to type the video's name. Its records leave Bardo and its folder goes to the Recycle Bin, unless the dialog says it will be deleted permanently: a folder on a removable or network drive, or larger than that drive's Recycle Bin holds, skips the bin. **Delete permanently** skips it on purpose. Its idea goes back to approved on [Ideas](themes-ranking.md#restart), and may start another video. Nothing is deleted on the networks, its first week leaves the channel's past performance, and [Costs](costs.md#deleted) keeps its name.
 
 Neither is possible while something is pending, and the dialog lists what to clear first:
 
@@ -53,7 +53,7 @@ What the cap has to say that needs you (the default cap offered to an older vide
 <a id="narrator"></a>
 ## The narrator
 
-The narrator is the persona that reads the video's narration, and its tone and script style shape the script Claude writes. A project uses its channel's default persona until you pick another one in **Narrator**, for this video only. Change the channel's default on [Channels](bardo:go/channels); create and tune narrators on [Personas](personas.md).
+The narrator reads the video's narration, and its tone and script style shape the script Claude writes. A project uses its channel's default narrator until you pick another one in **Narrator**, for this video only. Change the channel's default on [Channels](bardo:go/channels); create and tune narrators on [Narrators](personas.md).
 
 <a id="format"></a>
 ## Short or long
