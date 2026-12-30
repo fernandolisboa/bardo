@@ -2272,6 +2272,7 @@ pub(crate) mod tests {
     impl Render for WithMenu {
         fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
             div().size_full().child(more_menu(crate::parts::More {
+                back: None,
                 id: "more".into(),
                 name: "More actions".into(),
                 items: vec![crate::parts::MoreItem::new("Rename", None, |_, _| {})],

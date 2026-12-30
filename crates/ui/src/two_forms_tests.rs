@@ -7,6 +7,7 @@ use bardo_app::bardo_domain::{
     ChannelDraft, LearnedStyleDraft, LookDrawing, LookImage, PersonaDraft, PersonaId, PersonaLook,
     ProductDraft, ProjectDraft, Provider, TemplateKind, VoiceRef, WorldItemDraft, WorldKind,
 };
+use gpui_kit::component::input::Position;
 use gpui_kit::{AppContext as _, Entity, TestAppContext, VisualTestContext};
 
 use crate::form_tests::screen;
@@ -338,6 +339,21 @@ fn a_template_reads_the_same_in_both_places(cx: &mut TestAppContext) {
         form.accept_for_tests(window, cx);
     });
     assert_eq!(now(&mut forms), (last, mine), "saved with no look at it");
+
+    // Nothing changed elsewhere: the question a save asks leaves the words
+    // typed, and the place in them, as they were.
+    let (_, field) = project.read_with(forms.cx, |form, _| form.fields_for_tests());
+    field.update_in(forms.cx, |field, window, cx| {
+        field.set_value("One\nTwo\nThree", window, cx);
+        field.set_cursor_position(Position::new(1, 2), window, cx);
+    });
+    let place = field.read_with(forms.cx, |field, _| field.cursor());
+    assert_ne!(place, 0);
+    project.update_in(forms.cx, |form, window, cx| {
+        form.save_for_tests(window, cx);
+    });
+    let after = field.read_with(forms.cx, |field, _| field.cursor());
+    assert_eq!(after, place, "the caret stays");
 }
 
 /// The look has a save of its own: one kept in one place shows in the

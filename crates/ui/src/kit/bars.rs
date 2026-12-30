@@ -5,7 +5,7 @@
 //! here, by the rules of `bardo_app` (`fit_header`, `fit_tabs`,
 //! `fit_strip`), and placed by a [`line`].
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use bardo_app::{
@@ -386,13 +386,8 @@ pub fn more_menu(more: More) -> AnyElement {
 
 /// [`more_menu`] in a panel that closes on a click outside it: `on_open`
 /// is told as the menu opens and closes ([`super::MenuButton::on_open`]).
-/// Its button takes the keyboard back once `back` is set.
-pub fn more_menu_in_panel(more: More, on_open: super::OnOpen, back: &Rc<Cell<bool>>) -> AnyElement {
-    more_menu_with(
-        more,
-        |button| button.with_button(|button| button.taking_focus(back)),
-        Some(on_open),
-    )
+pub fn more_menu_in_panel(more: More, on_open: super::OnOpen) -> AnyElement {
+    more_menu_with(more, |button| button, Some(on_open))
 }
 
 /// [`more_menu`] on a surface with colors of its own (the editor, dark
@@ -420,11 +415,20 @@ fn more_menu_with(
     change: impl FnOnce(IconButton) -> IconButton,
     on_open: Option<super::OnOpen>,
 ) -> AnyElement {
-    let More { id, name, items } = more;
+    let More {
+        back,
+        id,
+        name,
+        items,
+    } = more;
     // A pointer to a row lights the button that opens the menu (#698).
     let anchors: Vec<TourAnchor> = items.iter().filter_map(|item| item.anchor).collect();
     let button = super::icon_button(id, IconName::Ellipsis, name, super::Rank::Quiet);
-    let button = change(button).opening(move |menu, _, _| {
+    let button = change(button).with_button(|button| match &back {
+        Some(back) => button.taking_focus(back),
+        None => button,
+    });
+    let button = button.opening(move |menu, _, _| {
         items.iter().fold(menu, |menu, item| {
             let on_click = Rc::clone(&item.on_click);
             let mut row = match item.disabled.clone() {

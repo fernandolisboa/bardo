@@ -1959,6 +1959,7 @@ impl ProductsScreen {
             items.extend(shared);
         }
         More {
+            back: None,
             id: "product-more".into(),
             name: tr(bardo, Text::FormItemActions),
             items,
@@ -2425,6 +2426,7 @@ impl Render for ProductsScreen {
         if archived > 0 {
             let screen = cx.entity().downgrade();
             header.more = Some(More {
+                back: None,
                 id: "products-more".into(),
                 name: tr(bardo, Text::VideoMoreActions),
                 items: vec![

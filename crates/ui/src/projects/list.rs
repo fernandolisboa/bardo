@@ -349,6 +349,7 @@ impl ProjectsScreen {
         }
         header.help.explain(tr(bardo, Text::VideoListHint), None);
         header.more = Some(More {
+            back: Some(Rc::clone(&self.removal_back)),
             id: "video-more".into(),
             name: tr(bardo, Text::VideoMoreActions),
             items: vec![archived_item],

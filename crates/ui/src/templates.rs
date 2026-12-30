@@ -87,6 +87,13 @@ impl TemplatesScreen {
         self.save(true, window, cx);
     }
 
+    /// *Save*, before any question is answered.
+    #[cfg(test)]
+    pub(crate) fn save_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save(false, window, cx);
+        assert!(self.confirm.is_some() || self.error.is_none());
+    }
+
     /// Two fields of the form.
     #[cfg(test)]
     pub(crate) fn fields_for_tests(&self) -> (Entity<TextareaState>, Entity<TextareaState>) {
@@ -243,6 +250,15 @@ impl TemplatesScreen {
         self.fill(instructions, prompt, window, cx);
     }
 
+    /// Whether the version in use is not the newest one read here.
+    fn saved_elsewhere(&self, cx: &App) -> bool {
+        let in_use = (self.bardo.read(cx)).template_in_use(self.kind, self.owner);
+        in_use.is_ok_and(|now| {
+            now.versions.first().map(|version| version.id)
+                != self.versions.first().map(|version| version.id)
+        })
+    }
+
     /// Whether what is typed is another text than `version`'s, as saving
     /// reads both.
     fn differs(&self, version: Option<TemplateVersionId>, cx: &App) -> bool {
@@ -333,6 +349,7 @@ impl TemplatesScreen {
         // An older version on show as it was is saved as it is.
         if self.differs(self.base, cx)
             && self.scope.owner(self.bardo.read(cx)) == (self.owner, self.no_project)
+            && self.saved_elsewhere(cx)
         {
             self.reload_as_typed(window, cx);
         }
@@ -358,6 +375,7 @@ impl TemplatesScreen {
             }
             Err(TemplateError::UsedByProjects(projects)) => {
                 self.confirm = Some(projects);
+                kit::show_answer();
                 self.notice = None;
             }
             Err(error) if !error.field_errors().is_empty() => {
@@ -624,6 +642,7 @@ impl TemplatesScreen {
     /// (#642): *Import from another project* and *Open item file…*.
     fn more(&self, cx: &mut Context<Self>) -> More {
         More {
+            back: None,
             id: "template-more".into(),
             name: tr(self.bardo.read(cx), Text::FormItemActions),
             items: ImportPanel::menu(&self.import, cx),

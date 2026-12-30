@@ -2033,6 +2033,7 @@ impl StylesScreen {
             items.extend(shared);
         }
         More {
+            back: None,
             id: "style-more".into(),
             name: tr(bardo, Text::FormItemActions),
             items,

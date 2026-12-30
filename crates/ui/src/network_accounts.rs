@@ -1529,6 +1529,7 @@ impl NetworkAccountsPanel {
                                         // *more* menu.
                                         let panel = cx.entity().downgrade();
                                         kit::more_menu(More {
+                                            back: None,
                                             id: ("account-more", network as usize).into(),
                                             name: tr(bardo, Text::FormItemActions),
                                             items: vec![MoreItem::new(

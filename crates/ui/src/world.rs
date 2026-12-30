@@ -1913,6 +1913,7 @@ impl WorldScreen {
             items.extend(shared);
         }
         More {
+            back: None,
             id: "world-item-more".into(),
             name: tr(bardo, Text::FormItemActions),
             items,
@@ -2253,6 +2254,7 @@ impl Render for WorldScreen {
             let screen = cx.entity().downgrade();
             header.more =
                 Some(More {
+                    back: None,
                     id: "world-more".into(),
                     name: tr(bardo, Text::VideoMoreActions),
                     items: vec![

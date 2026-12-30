@@ -113,9 +113,7 @@ struct Drawn {
 /// Something open over the screen, and what had the focus before it.
 struct Opened {
     over: WeakFocusHandle,
-    /// The nearest first: a menu it was opened from is gone by the time it
-    /// closes, and the button of that menu is not.
-    back: Vec<WeakFocusHandle>,
+    back: Option<WeakFocusHandle>,
 }
 
 #[derive(Default)]
@@ -125,8 +123,6 @@ struct Stops {
     /// What has the focus in this frame, and what had it before that.
     held: Option<WeakFocusHandle>,
     before: Option<WeakFocusHandle>,
-    /// The last control that had it and gave it to something else.
-    control: Option<WeakFocusHandle>,
     /// What has the focus and was not in the last frame.
     awaited: Option<WeakFocusHandle>,
     /// While a link has the focus, what had it before.
@@ -283,10 +279,6 @@ pub(super) fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
                 .is_some_and(|stop| stop.kind == Kind::Link);
             if stops.held.as_ref().is_none_or(|held| held != focused) {
                 stops.before = stops.held.replace(focused.downgrade());
-                let left = stops.before.as_ref().and_then(|it| it.upgrade());
-                if left.is_some_and(|left| stops.drawn.stop(&left).is_some()) {
-                    stops.control = stops.before.clone();
-                }
                 stops.before_link = stops.before.clone().filter(|_| on_link);
             }
         }
@@ -388,17 +380,16 @@ fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
             drawn,
             opened,
             before,
-            control,
             ..
         } = stops;
         let open = |over: &WeakFocusHandle| drawn.overs.iter().any(|it| it.focus == *over);
 
         // What closed, the last opened first.
         let mut backs = Vec::new();
-        opened.retain_mut(|it| {
+        opened.retain(|it| {
             let stays = open(&it.over);
             if !stays {
-                backs.insert(0, std::mem::take(&mut it.back));
+                backs.insert(0, it.back.clone());
             }
             stays
         });
@@ -414,10 +405,7 @@ fn settle(home: &FocusHandle, window: &mut Window, cx: &mut App) {
             opens = true;
             opened.push(Opened {
                 over: over.focus.clone(),
-                back: (outside.map(FocusHandle::downgrade).into_iter())
-                    .chain(before.clone())
-                    .chain(control.clone())
-                    .collect(),
+                back: outside.map(FocusHandle::downgrade).or(before.clone()),
             });
             if outside.is_some() {
                 entered = match over.holds {

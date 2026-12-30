@@ -1001,7 +1001,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **⋯** de um projeto ou de um vídeo, ou pela lixeira de um projeto
   arquivado, o diálogo deixava o teclado atrás dele, na lista. Agora o
   teclado fica nele, no campo do nome quando é para excluir, e o **Tab** não
-  sai dali. **Esc** e **Cancelar** voltam ao botão que abriu o diálogo.
+  sai dali. **Esc** e **Cancelar** voltam ao botão que abriu o diálogo. Com
+  a página rolada, o diálogo de um vídeo agora aparece desde o título, e
+  **Projetos arquivados** abre com o teclado na lista.
 - **O seletor de projetos pelo teclado** (#1004): Enter e Espaço fechavam a
   lista em vez de acionar o botão ou digitar o espaço, então o nome de um
   projeto novo não aceitava espaço e o Enter não o criava.

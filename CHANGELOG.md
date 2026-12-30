@@ -958,7 +958,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   menu of a project or of a video, or from the bin of an archived project,
   their dialog left the keyboard behind it, on the list. It now has the
   keyboard, a delete in the field for the name, and **Tab** stays inside.
-  **Esc** and **Cancel** go back to the button that opened it.
+  **Esc** and **Cancel** go back to the button that opened it. On a scrolled
+  page a video's dialog now comes into view from its title on, and
+  **Archived projects** opens with the keyboard in its list.
 - **The project switcher by keyboard** (#1004): Enter and Space closed the
   list instead of pressing the button or typing the space, so a new project's
   name took no space and Enter did not create it.

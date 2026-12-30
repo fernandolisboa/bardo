@@ -405,6 +405,7 @@ impl AnglesSection {
                     .child(kit::field_note(SharedString::from(summary), cx)),
             )
             .child(kit::more_menu(More {
+                back: None,
                 id: "loose-audience-more".into(),
                 name: tr(bardo, Text::FormItemActions),
                 items: edit.into_iter().chain([delete]).collect(),

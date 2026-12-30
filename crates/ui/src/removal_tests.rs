@@ -3,7 +3,9 @@
 
 use bardo_app::GuidePlace;
 use bardo_app::bardo_domain::{Stage, UiStyle};
-use gpui_kit::{Bounds, Modifiers, Pixels, TestAppContext};
+use gpui_kit::{
+    Bounds, Modifiers, Pixels, ScrollDelta, ScrollWheelEvent, TestAppContext, point, px,
+};
 
 use crate::attention_tests::shell_on;
 use crate::covered_tests::Screen;
@@ -41,6 +43,9 @@ fn pick(screen: &mut Screen, menu: &'static str, from_last: usize, by_key: bool)
         screen.reach(menu, |_| Some(at));
         screen.enter();
     } else {
+        // A click leaves the keyboard where it was: here, nowhere.
+        screen.cx.update(|window, cx| window.blur(cx));
+        redraw(screen);
         screen.cx.simulate_click(at.center(), Modifiers::none());
         screen.cx.run_until_parked();
     }
@@ -129,8 +134,18 @@ fn a_projects_dialogs_take_the_keyboard(cx: &mut TestAppContext) {
     // From the archived projects, back on the row's button.
     switcher.update_in(screen.cx, |it, window, cx| {
         it.show(window, cx);
-        it.show_archived_for_tests(cx);
     });
+    let archived = |screen: &mut Screen| {
+        redraw(screen);
+        let row = screen.cx.debug_bounds("project-archived").expect("the row");
+        screen.reach("the archived projects", |_| Some(row));
+        screen.enter();
+    };
+    archived(&mut screen);
+    assert!(is_on(&mut screen, "project-back"), "in the list");
+    screen.enter();
+    assert!(is_on(&mut screen, "project-archived"), "out of it");
+    screen.enter();
     let bin = |screen: &mut Screen| {
         redraw(screen);
         let bin = screen.cx.debug_bounds("project-delete").expect("Delete");
@@ -172,6 +187,43 @@ fn a_videos_dialogs_take_the_keyboard(cx: &mut TestAppContext) {
             screen.cx.run_until_parked();
             assert!(dialog(&mut screen).is_none(), "{said}");
             assert!(is_on(&mut screen, "video-more"), "{said}: back");
+        }
+    }
+
+    // On a scrolled page the dialog comes into sight from its title on, not
+    // only what has the keyboard; the name comes into sight as it is typed.
+    for style in UiStyle::ALL {
+        screen.open(*style, GuidePlace::Stage(Stage::Script), 1260., 780.);
+        screen.open(*style, GuidePlace::Stage(Stage::Render), 640., 600.);
+        for row in [ARCHIVE, DELETE] {
+            let said = format!("{style:?}, row {row}");
+            for _ in 0..3 {
+                redraw(&mut screen);
+                screen.cx.simulate_event(ScrollWheelEvent {
+                    position: point(px(460.), px(480.)),
+                    delta: ScrollDelta::Pixels(point(px(0.), px(-3000.))),
+                    ..Default::default()
+                });
+            }
+            pick(&mut screen, "video-more", row, true);
+            for _ in 0..4 {
+                redraw(&mut screen);
+            }
+            let card = screen.cx.debug_bounds("removal-card").expect("the card");
+            let header = screen.cx.debug_bounds("video-more").expect("the header");
+            assert!(card.top() >= header.bottom(), "{said}: {card:?}");
+            if row == DELETE {
+                screen.cx.simulate_input("not");
+                for _ in 0..3 {
+                    redraw(&mut screen);
+                }
+                let field = focused(&mut screen);
+                assert!(field.bottom() <= px(600.), "{said}: {field:?}");
+            } else {
+                assert!(card.bottom() <= px(600.), "{said}: {card:?}");
+            }
+            screen.cx.simulate_keystrokes("escape");
+            screen.cx.run_until_parked();
         }
     }
 }

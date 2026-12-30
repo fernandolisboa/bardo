@@ -75,6 +75,9 @@ impl RemovalPanel {
             |this, _, event: &InputEvent, window, cx| match event {
                 InputEvent::Change => {
                     this.error = None;
+                    // A dialog taller than its place opens on its title, with
+                    // the name under it: it shows as it is typed.
+                    kit::stepped();
                     cx.notify();
                 }
                 InputEvent::PressEnter { .. } => this.confirm(window, cx),

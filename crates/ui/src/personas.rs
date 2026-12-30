@@ -1860,6 +1860,7 @@ impl PersonasScreen {
             items.extend(shared);
         }
         More {
+            back: None,
             id: "persona-more".into(),
             name: tr(bardo, Text::FormItemActions),
             items,
