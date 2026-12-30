@@ -277,8 +277,12 @@ fn each_step_leads(videos: &Videos, ready: &Ready, what: &str, cx: &mut VisualTe
         file_only: true,
         ..target.clone()
     };
+    let kick_alone = ExportTarget {
+        file_only: true,
+        ..kick.clone()
+    };
     let (exported, posted) = (exported(target), posted(target));
-    let rows: [Row; 9] = [
+    let rows: [Row; 10] = [
         (
             "never rendered",
             &never,
@@ -334,6 +338,14 @@ fn each_step_leads(videos: &Videos, ready: &Ready, what: &str, cx: &mut VisualTe
             "post-export",
             &["post-accounts"],
             &["post-connect", "upload-review"],
+        ),
+        (
+            "only exports, no account",
+            &kick_alone,
+            None,
+            "post-export",
+            &[],
+            &["post-accounts", "post-connect", "upload-review"],
         ),
         (
             "exported",

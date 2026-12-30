@@ -298,7 +298,8 @@ impl PostStep {
             None if rendering => return Self::Wait,
             None => {}
         }
-        if target.file_only {
+        // An account on a network Bardo does not upload to changes nothing.
+        if target.file_only && target.network.signs_in() {
             return Self::Export(ByHand::NoAccount);
         }
         match review.map(UploadReview::block) {
