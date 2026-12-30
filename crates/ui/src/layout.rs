@@ -357,6 +357,14 @@ pub(crate) fn show_in_inspector(place: Destination, cx: &mut App) {
     }
 }
 
+/// Puts away the inspector of `place` where it lies over the collection:
+/// what is asked for is under it.
+pub(crate) fn put_inspector_away(place: Destination, cx: &mut App) {
+    if inspector_lies_over(cx) {
+        keep_inspector(place, false, cx);
+    }
+}
+
 /// A press on the screen while a pointer holds the inspector: the pointer
 /// goes, and the inspector stays as it was held, so what was pressed is
 /// still there for the click.

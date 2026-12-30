@@ -140,13 +140,18 @@ impl Rows {
         window: &mut Window,
         cx: &mut App,
     ) {
-        self.open = Some(provider);
-        self.last = Some(provider);
-        self.revealed.set(true);
+        self.show(provider);
         match input {
             Some(input) => input.update(cx, |input, cx| input.focus(window, cx)),
             None => self.focus.focus(window, cx),
         }
+    }
+
+    /// Opens the row of `provider` and leaves the keyboard where it is.
+    pub(crate) fn show(&mut self, provider: Provider) {
+        self.open = Some(provider);
+        self.last = Some(provider);
+        self.revealed.set(true);
     }
 
     pub(crate) fn close(&mut self) {

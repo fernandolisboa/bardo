@@ -10,7 +10,7 @@
 //! `move_loose_video`, `new_ad_products`).
 
 use bardo_app::bardo_domain::{
-    ChannelId, ProductId, ProductKind, SettingDifference, VideoProjectId,
+    ChannelId, ProductId, ProductKind, SettingDifference, ThemeIdea, VideoProjectId,
 };
 use bardo_app::{LooseVideoDraft, Text};
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -18,11 +18,12 @@ use gpui_kit::component::searchable_list::SearchableVec;
 use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{Disableable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClickEvent, Entity, SharedString, Subscription, Window, div};
+use gpui_kit::{AnyElement, App, ClickEvent, Entity, SharedString, Subscription, Window, div};
 
 use super::{Choice, ChoiceSelect, ProjectsScreen};
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::leaving::{Form, Then};
 use crate::shell::tr;
 
 /// *New loose video*, while open.
@@ -63,8 +64,50 @@ pub(super) struct MoveForm {
 }
 
 impl ProjectsScreen {
-    /// Opens *New loose video*.
+    /// The title typed in *New loose video*, while there is one.
+    #[cfg(test)]
+    pub(crate) fn loose_title_for_tests(&self, cx: &App) -> Option<String> {
+        let form = self.loose_form.as_ref()?;
+        Some(form.title.read(cx).value().to_string())
+    }
+
+    /// Whether *New loose video* holds words: it is kept then, for *No
+    /// project*, whatever shows in its place (#1007).
+    fn loose_typed(&self, cx: &App) -> bool {
+        (self.loose_form.as_ref()).is_some_and(|form| {
+            [&form.title, &form.angle]
+                .into_iter()
+                .any(|input| !input.read(cx).value().trim().is_empty())
+        })
+    }
+
+    /// Puts *New loose video* away, unless words would go with it.
+    pub(super) fn put_loose_form_away(&mut self, cx: &App) {
+        if !self.loose_typed(cx) {
+            self.loose_form = None;
+        }
+    }
+
+    fn loose_draft(&self, cx: &App) -> Option<LooseVideoDraft> {
+        let form = self.loose_form.as_ref()?;
+        Some(LooseVideoDraft {
+            title: form.title.read(cx).value().to_string(),
+            angle: form.angle.read(cx).value().to_string(),
+            copy_from: form.copy_from.read(cx).selected_value().copied().flatten(),
+        })
+    }
+
+    /// Opens *New loose video*; one with words in it comes back as it was.
     pub(super) fn start_loose_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.move_form = None;
+        self.new_ad = None;
+        if self.loose_typed(cx)
+            && let Some(form) = &self.loose_form
+        {
+            (form.title).update(cx, |title, cx| title.focus(window, cx));
+            cx.notify();
+            return;
+        }
         let bardo = self.bardo.read(cx);
         let title_placeholder = tr(bardo, Text::LooseIdeaTitlePlaceholder);
         let angle_placeholder = tr(bardo, Text::LooseIdeaAnglePlaceholder);
@@ -110,8 +153,6 @@ impl ProjectsScreen {
             ));
         }
         title.update(cx, |title, cx| title.focus(window, cx));
-        self.move_form = None;
-        self.new_ad = None;
         self.loose_form = Some(LooseForm {
             title,
             angle,
@@ -136,7 +177,7 @@ impl ProjectsScreen {
                 audiences: offer.audiences,
             })
             .collect();
-        self.loose_form = None;
+        self.put_loose_form_away(cx);
         self.move_form = None;
         self.new_ad = Some(NewAdForm {
             products,
@@ -160,7 +201,8 @@ impl ProjectsScreen {
                 kit::Rank::Quiet,
             )
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.close_loose_forms(cx);
+                this.new_ad = None;
+                cx.notify();
             }))
         };
         if form.unreadable {
@@ -225,13 +267,8 @@ impl ProjectsScreen {
     }
 
     fn create_loose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(form) = &self.loose_form else {
+        let Some(draft) = self.loose_draft(cx) else {
             return;
-        };
-        let draft = LooseVideoDraft {
-            title: form.title.read(cx).value().to_string(),
-            angle: form.angle.read(cx).value().to_string(),
-            copy_from: form.copy_from.read(cx).selected_value().copied().flatten(),
         };
         let started = self.bardo.update(cx, |bardo, cx| {
             let started = bardo.start_loose_video(draft);
@@ -283,7 +320,7 @@ impl ProjectsScreen {
                 this.pick_move_channel(*id, cx);
             },
         );
-        self.loose_form = None;
+        self.put_loose_form_away(cx);
         self.new_ad = None;
         self.move_form = Some(MoveForm {
             video,
@@ -348,26 +385,21 @@ impl ProjectsScreen {
         }
     }
 
-    fn close_loose_forms(&mut self, cx: &mut Context<Self>) {
-        self.loose_form = None;
-        self.move_form = None;
-        self.new_ad = None;
-        cx.notify();
-    }
-
     /// The open form, as a card over the stage.
     pub(super) fn loose_card(
         &self,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        let card = if let Some(form) = &self.loose_form {
-            self.render_loose_form(form, cx)
-        } else if let Some(form) = &self.new_ad {
+        let card = if let Some(form) = &self.new_ad {
             self.render_new_ad(form, window, cx)
-        } else {
-            let form = self.move_form.as_ref()?;
+        } else if let Some(form) = &self.move_form {
             self.render_move_form(form, cx)
+        } else {
+            // The list's (#698), and only *No project* has it.
+            let shows = self.loose && (self.lists_videos() || self.project.is_none());
+            let form = self.loose_form.as_ref().filter(|_| shows)?;
+            self.render_loose_form(form, cx)
         };
         // No wider than the content it sits over (#698).
         Some(
@@ -421,7 +453,8 @@ impl ProjectsScreen {
                                 )
                                 .on_click(cx.listener(
                                     |this, _: &ClickEvent, _, cx| {
-                                        this.close_loose_forms(cx);
+                                        this.loose_form = None;
+                                        cx.notify();
                                     },
                                 )),
                             )
@@ -508,7 +541,8 @@ impl ProjectsScreen {
                                 )
                                 .on_click(cx.listener(
                                     |this, _: &ClickEvent, _, cx| {
-                                        this.close_loose_forms(cx);
+                                        this.move_form = None;
+                                        cx.notify();
                                     },
                                 )),
                             )
@@ -529,6 +563,44 @@ impl ProjectsScreen {
             )
             .into_any_element()
     }
+}
+
+/// *New loose video*, for the question before another project opens (#1007).
+/// It is not a record's form: its save asks nothing in turn.
+impl Form for Entity<ProjectsScreen> {
+    fn unsaved(&self, cx: &App) -> bool {
+        let screen = self.read(cx);
+        screen.loose && screen.loose_typed(cx)
+    }
+
+    fn held(&self, cx: &App) -> Option<Text> {
+        let draft = self.read(cx).loose_draft(cx)?;
+        let errors = ThemeIdea::new(&draft.title, &draft.angle).err()?;
+        errors.first().map(|error| Text::ThemeFieldError(*error))
+    }
+
+    fn save(&self, window: &mut Window, cx: &mut App) {
+        self.update(cx, |screen, cx| screen.create_loose(window, cx));
+    }
+
+    fn drop_words(&self, _: &mut Window, cx: &mut App) {
+        self.update(cx, |screen, cx| {
+            screen.loose_form = None;
+            cx.notify();
+        });
+    }
+
+    fn show_words(&self, cx: &mut App) {
+        self.update(cx, |screen, cx| {
+            screen.new_ad = None;
+            screen.show_list(cx);
+            screen.show_list_top();
+        });
+    }
+
+    fn settle(&self, _: &mut App) {}
+
+    fn wait(&self, _: Then, _: &mut App) {}
 }
 
 impl ProjectsScreen {
