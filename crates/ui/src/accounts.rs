@@ -81,6 +81,32 @@ impl AccountsScreen {
         }
     }
 
+    /// Puts the keyboard at the accounts shown, so that Tab goes to their
+    /// first button: after a refusal that led here.
+    pub fn focus_accounts(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.channel.is_some() {
+            window.focus(&self.within, cx);
+        }
+    }
+
+    fn pick(&mut self, id: Option<ChannelId>, window: &mut Window, cx: &mut Context<Self>) {
+        self.channel = id;
+        let picked = id.and_then(|id| self.channels.iter().find(|channel| channel.id == id));
+        let name = picked
+            .map(|channel| SharedString::from(channel.details.name().to_owned()))
+            .unwrap_or_default();
+        let channel = picked.map(|channel| {
+            (
+                channel.id,
+                channel.details.language(),
+                channel.details.format(),
+            )
+        });
+        self.panel
+            .update(cx, |panel, cx| panel.set_channel(name, channel, window, cx));
+        cx.notify();
+    }
+
     /// Picks `id`, asking first where that would drop what was typed in an
     /// account of another channel.
     fn come_to(&mut self, id: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
@@ -106,32 +132,6 @@ impl AccountsScreen {
         self.panel.update(cx, |panel, cx| {
             leaving::ask(panel, Some(name), go, window, cx);
         });
-    }
-
-    /// Puts the keyboard at the accounts shown, so that Tab goes to their
-    /// first button: after a refusal that led here.
-    pub fn focus_accounts(&self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.channel.is_some() {
-            window.focus(&self.within, cx);
-        }
-    }
-
-    fn pick(&mut self, id: Option<ChannelId>, window: &mut Window, cx: &mut Context<Self>) {
-        self.channel = id;
-        let picked = id.and_then(|id| self.channels.iter().find(|channel| channel.id == id));
-        let name = picked
-            .map(|channel| SharedString::from(channel.details.name().to_owned()))
-            .unwrap_or_default();
-        let channel = picked.map(|channel| {
-            (
-                channel.id,
-                channel.details.language(),
-                channel.details.format(),
-            )
-        });
-        self.panel
-            .update(cx, |panel, cx| panel.set_channel(name, channel, window, cx));
-        cx.notify();
     }
 
     /// Whether the channel shown has network accounts: the screen offers
