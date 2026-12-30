@@ -983,7 +983,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   nunca mostra uma chave. Em **Temas** ela também vem antes de outro canal, e
   antes de outro nicho ou ideia no lugar da que está sendo editada. Os nichos
   digitados em **Pesquisa** ficam com o canal até você pesquisá-los, e um
-  vídeo avulso novo continua lá depois que você abre outro.
+  vídeo avulso novo continua lá depois que você abre outro. Uma chave ou um
+  orçamento é sempre salvo no projeto que está na tela: um orçamento digitado
+  depois de trocar de projeto podia ir para outro, ou para nenhum.
 - **Um item abre pelo começo** (#1004): antes ele abria na altura em que
   estava o anterior, com o nome fora da vista. Um clique ao lado da pergunta
   sobre texto não salvo não tira mais o teclado das respostas, e desarquivar

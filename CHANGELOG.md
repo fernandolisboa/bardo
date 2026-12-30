@@ -941,7 +941,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   On **Themes** it also comes before another channel, and before another
   niche or idea takes the place of the one being edited. Niches typed on
   **Research** stay with their channel until you research them, and a new
-  loose video is still there after you open another one.
+  loose video is still there after you open another one. A key or a budget
+  is always saved for the project on screen: a budget typed after changing
+  projects could go to another one, or nowhere.
 - **An item opens at its top** (#1004): it used to open as far down as the one
   before it, with its name out of sight. A click beside the question about
   words not saved no longer takes the keyboard off its answers, and

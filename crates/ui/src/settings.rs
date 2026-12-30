@@ -679,6 +679,13 @@ impl SettingsScreen {
         cx.notify();
     }
 
+    /// Another project opened: its keys and budgets, with nothing typed for
+    /// the one before.
+    pub fn project_switched(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.project_keys
+            .update(cx, |keys, cx| keys.follow_project(window, cx));
+    }
+
     /// Opens the Backup tab on importing a settings file: `file`'s
     /// password, or the file dialog.
     pub fn import_settings(

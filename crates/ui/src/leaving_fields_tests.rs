@@ -3,13 +3,14 @@
 //! them is a record's form (#1007).
 
 use bardo_app::bardo_domain::{
-    ChannelDraft, ChannelId, ProjectDraft, Provider, ThemeStatus, UiLanguage, UiStyle,
+    ChannelDraft, ChannelId, Money, ProjectDraft, Provider, ThemeStatus, UiLanguage, UiStyle,
 };
 use bardo_app::{Bardo, Destination, GuidePlace, KeyState, SettingsTab};
 use gpui_kit::{Entity, TestAppContext};
 
 use crate::attention_tests::shell_over;
 use crate::covered_tests::Screen;
+use crate::leading_tests::leads;
 use crate::leaving_project_tests::{
     on, open_name, press, redraw, shown, switch_to, type_on, typed,
 };
@@ -120,8 +121,7 @@ fn pick_channel(screen: &mut Screen, name: &str) {
 fn edit_first(screen: &mut Screen) {
     on(screen, Destination::Themes);
     press(screen, "edit-theme-0");
-    let title = themes(screen).read_with(screen.cx, |themes, _| themes.title_for_tests());
-    title.update_in(screen.cx, |title, window, cx| title.focus(window, cx));
+    // The title has the keyboard.
     screen.cx.simulate_input("q");
     screen.cx.run_until_parked();
 }
@@ -191,6 +191,7 @@ fn an_idea_asks_before_another_channel_or_idea(cx: &mut TestAppContext) {
     pick_channel(&mut screen, REEF);
     assert!(asks(&mut screen));
     assert_eq!(picked(&mut screen).0, Some(abyss), "still on screen");
+    assert_eq!(leads(screen.cx), "leaving-save", "not the form behind");
     click(&mut screen, "leaving-stay");
     assert_eq!(titles(&mut screen).1.as_deref(), Some("Glowing squid"));
     pick_channel(&mut screen, REEF);
@@ -210,6 +211,7 @@ fn an_idea_asks_before_another_channel_or_idea(cx: &mut TestAppContext) {
     let edited = titles(&mut screen).0.expect("the editor");
     press(&mut screen, "edit-theme-1");
     assert!(asks(&mut screen));
+    assert_eq!(leads(screen.cx), "leaving-save", "nor the editor");
     click(&mut screen, "leaving-stay");
     assert_eq!(titles(&mut screen).0, Some(edited.clone()));
     press(&mut screen, "edit-theme-1");
@@ -453,6 +455,12 @@ fn on_keys(screen: &mut Screen) {
 /// Types `text` as the key of `provider`.
 fn type_key(screen: &mut Screen, provider: Provider, text: &str) {
     on_keys(screen);
+    type_here(screen, provider, text);
+}
+
+/// The same with the keys on screen already: showing the place again would
+/// tell the panel of the project.
+fn type_here(screen: &mut Screen, provider: Provider, text: &str) {
     let field = keys(screen).read_with(screen.cx, |keys, _| keys.key_input(provider).clone());
     let text = text.to_owned();
     field.update_in(screen.cx, |field, window, cx| {
@@ -553,18 +561,45 @@ fn a_key_of_five_fields_is_saved_only_whole(cx: &mut TestAppContext) {
     switch_to(&mut screen, THERE);
     assert!(asks(&mut screen));
     assert!(screen.cx.debug_bounds("leaving-save").is_none());
+    let why = |screen: &mut Screen| {
+        (screen.shell).read_with(screen.cx, |shell, cx| {
+            shell.leaving_words_for_tests(cx)[0].to_string()
+        })
+    };
+    let said = why(&mut screen);
+    assert!(said.contains("all five BytePlus fields"), "{said}");
     click(&mut screen, "leaving-stay");
     assert_eq!(shown(&mut screen), Destination::Settings);
+    let marked = |screen: &mut Screen| {
+        keys(screen).read_with(screen.cx, |keys, _| keys.byteplus_marked_for_tests())
+    };
+    assert_eq!(marked(&mut screen), 3, "each empty field says so");
     let (tab, row) =
         (screen.shell).read_with(screen.cx, |shell, cx| shell.project_row_for_tests(cx));
     assert_eq!((tab, row), (SettingsTab::Project, Some(provider)));
+
+    // Filled in, one of them wrong: the question says how to write it.
+    let panel = keys(&mut screen);
+    panel.update_in(screen.cx, |keys, window, cx| {
+        let fields = [
+            "access-key-0123456789",
+            "secret-key-0123456789",
+            "My Bucket",
+        ];
+        keys.fill_byteplus_for_tests(&fields, window, cx)
+    });
+    screen.cx.run_until_parked();
+    switch_to(&mut screen, THERE);
+    let said = why(&mut screen);
+    assert!(said.contains("Bucket names are"), "{said}");
+    click(&mut screen, "leaving-stay");
+    assert_eq!(marked(&mut screen), 1);
 
     let fields = [
         "access-key-0123456789",
         "secret-key-0123456789",
         "my-bucket",
     ];
-    let panel = keys(&mut screen);
     panel.update_in(screen.cx, |keys, window, cx| {
         keys.fill_byteplus_for_tests(&fields, window, cx)
     });
@@ -573,6 +608,174 @@ fn a_key_of_five_fields_is_saved_only_whole(cx: &mut TestAppContext) {
     click(&mut screen, "leaving-save");
     assert_eq!(open_name(&mut screen).as_deref(), Some(THERE));
     assert!(own(&mut screen, HERE, provider).0);
+    assert_eq!(typed(&mut screen), []);
+}
+
+/// The budget the project called `name` has for `provider`.
+fn budget(screen: &mut Screen, name: &str, provider: Provider) -> Option<Money> {
+    let bardo = bardo(screen);
+    bardo.read_with(screen.cx, |bardo, _| {
+        let all = bardo.projects().unwrap();
+        let project = all.iter().find(|it| it.name() == name).unwrap().id;
+        let status = (bardo.project_keys(project).into_iter())
+            .find(|status| status.key.provider == provider)
+            .unwrap();
+        status.budget
+    })
+}
+
+/// Opens the budget of `provider` and types `amount`.
+fn type_budget(screen: &mut Screen, provider: Provider, amount: &str) {
+    press(screen, format!("key-row-{}", provider.code()).leak());
+    let id = provider as usize;
+    press(screen, format!("project-edit-budget-{id}").leak());
+    screen.cx.simulate_input(amount);
+    screen.cx.run_until_parked();
+}
+
+/// What is typed is saved for the project it was typed in, also after the
+/// project changed more than once with nothing typed: the panel followed
+/// only what else it heard of, and saved over another project's key.
+#[gpui_kit::test]
+fn what_is_typed_is_saved_for_the_project_open(cx: &mut TestAppContext) {
+    let mut screen = over(cx);
+    on_keys(&mut screen);
+    let (eleven, byteplus) = (Provider::ElevenLabs, Provider::BytePlus);
+    // Archives has a key of its own, and the panel has seen it saved.
+    type_here(&mut screen, eleven, KEY);
+    let ending = |screen: &mut Screen, name: &str| {
+        let bardo = bardo(screen);
+        bardo.read_with(screen.cx, |bardo, _| {
+            let all = bardo.projects().unwrap();
+            let project = all.iter().find(|it| it.name() == name).unwrap().id;
+            let status = (bardo.project_keys(project).into_iter())
+                .find(|status| status.key.provider == eleven)
+                .unwrap();
+            format!("{:?}", status.key.state)
+        })
+    };
+    switch_to(&mut screen, THERE);
+    click(&mut screen, "leaving-save");
+    let before = ending(&mut screen, HERE);
+    switch_to(&mut screen, HERE);
+    switch_to(&mut screen, THERE);
+    assert!(!asks(&mut screen));
+
+    type_here(&mut screen, eleven, "another-key-9876543210");
+    switch_to(&mut screen, HERE);
+    click(&mut screen, "leaving-save");
+    assert_eq!(open_name(&mut screen).as_deref(), Some(HERE));
+    assert_eq!(own(&mut screen, THERE, eleven), (true, false));
+    assert_eq!(ending(&mut screen, HERE), before, "its key is its own");
+
+    // Both have one now: each new key takes the place of its own project's.
+    let there = ending(&mut screen, THERE);
+    switch_to(&mut screen, THERE);
+    switch_to(&mut screen, HERE);
+    type_here(&mut screen, eleven, "a-third-key-1111122222");
+    switch_to(&mut screen, THERE);
+    click(&mut screen, "leaving-save");
+    assert_eq!(ending(&mut screen, THERE), there);
+    assert_ne!(ending(&mut screen, HERE), before);
+    switch_to(&mut screen, HERE);
+
+    switch_to(&mut screen, THERE);
+    switch_to(&mut screen, HERE);
+    switch_to(&mut screen, THERE);
+    let row = (screen.shell).read_with(screen.cx, |shell, cx| shell.project_row_for_tests(cx));
+    assert_eq!(row.1, None, "no row is left open for the next project");
+    type_budget(&mut screen, eleven, "8");
+    switch_to(&mut screen, HERE);
+    click(&mut screen, "leaving-save");
+    assert_eq!(own(&mut screen, THERE, eleven), (true, true));
+    assert_eq!(own(&mut screen, HERE, eleven), (true, false));
+
+    switch_to(&mut screen, THERE);
+    switch_to(&mut screen, HERE);
+    switch_to(&mut screen, THERE);
+    type_here(&mut screen, byteplus, KEY);
+    let fields = [
+        "access-key-0123456789",
+        "secret-key-0123456789",
+        "my-bucket",
+    ];
+    keys(&mut screen).update_in(screen.cx, |keys, window, cx| {
+        keys.fill_byteplus_for_tests(&fields, window, cx)
+    });
+    screen.cx.run_until_parked();
+    switch_to(&mut screen, HERE);
+    click(&mut screen, "leaving-save");
+    assert!(own(&mut screen, THERE, byteplus).0);
+    assert!(!own(&mut screen, HERE, byteplus).0);
+}
+
+/// The budget's own button too: it goes to the project on screen.
+#[gpui_kit::test]
+fn a_budget_is_set_for_the_project_on_screen(cx: &mut TestAppContext) {
+    let mut screen = over(cx);
+    on_keys(&mut screen);
+    let provider = Provider::ElevenLabs;
+    for name in [HERE, THERE] {
+        switch_to(&mut screen, name);
+        type_here(&mut screen, provider, KEY);
+        keys(&mut screen).update_in(screen.cx, |keys, window, cx| keys.save_typed(window, cx));
+        screen.cx.run_until_parked();
+    }
+    let save: &'static str = format!("project-save-budget-{}", provider as usize).leak();
+    for name in [HERE, THERE, HERE, THERE] {
+        switch_to(&mut screen, name);
+    }
+    switch_to(&mut screen, HERE);
+    type_budget(&mut screen, provider, "8");
+    press(&mut screen, save);
+    assert_eq!(budget(&mut screen, HERE, provider), Money::parse("8").ok());
+    assert_eq!(budget(&mut screen, THERE, provider), None);
+
+    // Both have one: the other's stays as it was, by the button and by the
+    // question.
+    switch_to(&mut screen, THERE);
+    type_budget(&mut screen, provider, "5");
+    press(&mut screen, save);
+    switch_to(&mut screen, HERE);
+    switch_to(&mut screen, THERE);
+    type_budget(&mut screen, provider, "");
+    let field = keys(&mut screen).read_with(screen.cx, |keys, _| keys.budget_input_for_tests());
+    field.update_in(screen.cx, |field, window, cx| {
+        field.set_value("7", window, cx)
+    });
+    switch_to(&mut screen, HERE);
+    click(&mut screen, "leaving-save");
+    assert_eq!(budget(&mut screen, HERE, provider), Money::parse("8").ok());
+    let there = budget(&mut screen, THERE, provider);
+    assert!(
+        there.is_some() && there != Money::parse("5").ok(),
+        "{there:?}"
+    );
+}
+
+/// A key never goes to a project it was not typed for: where one opens by
+/// itself, with no question, the field is emptied.
+#[gpui_kit::test]
+fn a_project_that_opens_by_itself_never_gets_a_key(cx: &mut TestAppContext) {
+    let mut screen = over(cx);
+    on_keys(&mut screen);
+    let provider = Provider::ElevenLabs;
+    type_here(&mut screen, provider, KEY);
+    let app = bardo(&mut screen);
+    app.read_with(screen.cx, |bardo, _| {
+        let there = bardo.projects().unwrap();
+        let there = there.iter().find(|it| it.name() == THERE).unwrap().id;
+        bardo.switch_project(there).unwrap();
+    });
+    // Before the shell hears of it, a save goes nowhere.
+    let panel = keys(&mut screen);
+    panel.update_in(screen.cx, |keys, window, cx| keys.save_typed(window, cx));
+    for name in [HERE, THERE] {
+        assert_eq!(own(&mut screen, name, provider), (false, false), "{name}");
+    }
+    on(&mut screen, Destination::Overview);
+    assert!(!asks(&mut screen));
+    assert_eq!(key_field(&mut screen, provider), "");
     assert_eq!(typed(&mut screen), []);
 }
 

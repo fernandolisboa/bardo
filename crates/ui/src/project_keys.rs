@@ -9,8 +9,8 @@
 use std::collections::HashMap;
 
 use bardo_app::bardo_domain::{
-    ApiKey, BYTEPLUS_DEFAULT_REGION, BytePlusCredentials, BytePlusField, BytePlusFieldError, Money,
-    ProjectId, Provider,
+    ApiKey, ApiKeyError, BYTEPLUS_DEFAULT_REGION, BytePlusCredentials, BytePlusField,
+    BytePlusFieldError, Money, ProjectId, Provider,
 };
 use bardo_app::{Bardo, Control, KeyState, ProjectKeyStatus, Text, TourAnchor};
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -156,16 +156,23 @@ impl ProjectKeysPanel {
         self.rows.get_mut(&provider).expect("a row per provider")
     }
 
+    fn open_project(&self, cx: &App) -> Option<ProjectId> {
+        let open = self.bardo.read(cx).open_project().ok().flatten();
+        open.map(|project| project.id)
+    }
+
+    /// The project what is typed goes to: none while another one is open
+    /// than the one it was typed for.
+    fn typed_for(&self, cx: &App) -> Option<ProjectId> {
+        self.project
+            .filter(|project| self.open_project(cx) == Some(*project))
+    }
+
     /// Another project opened: what was typed, failed or under test was
-    /// for the one before.
-    fn follow_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let open = self
-            .bardo
-            .read(cx)
-            .open_project()
-            .ok()
-            .flatten()
-            .map(|p| p.id);
+    /// for the one before. The shell says so as the project changes, which
+    /// `bardo` does not always tell.
+    pub(crate) fn follow_project(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let open = self.open_project(cx);
         if open != self.project {
             self.project = open;
             // A key typed for one project is never saved as another's.
@@ -235,17 +242,28 @@ impl ProjectKeysPanel {
         std::array::from_fn(|at| self.byteplus[at].1.read(cx).value())
     }
 
+    /// What is wrong with BytePlus's fields as typed.
+    fn byteplus_wrong(&self, cx: &App) -> Vec<BytePlusFieldError> {
+        let fields = self.byteplus_fields(cx);
+        let [key, access, secret, bucket, region] = fields.each_ref().map(|it| it.as_str());
+        BytePlusCredentials::compose(key, access, secret, bucket, region)
+            .err()
+            .unwrap_or_default()
+    }
+
     /// Why the key typed for `provider` cannot be saved.
     fn key_held(&self, provider: Provider, cx: &App) -> Option<Text> {
         if provider == Provider::YouTubeData && !self.bardo.read(cx).privacy_accepted() {
             return Some(Text::PrivacyNotAccepted);
         }
         if provider == Provider::BytePlus {
-            let fields = self.byteplus_fields(cx);
-            let [key, access, secret, bucket, region] = fields.each_ref().map(|it| it.as_str());
-            return BytePlusCredentials::compose(key, access, secret, bucket, region)
-                .err()
-                .map(|_| Text::BytePlusFieldsInvalid);
+            // An empty field first; one that is filled in wrong says how.
+            let wrong = self.byteplus_wrong(cx);
+            let empty = (wrong.iter()).any(|it| matches!(it, BytePlusFieldError::Required(_)));
+            return wrong.first().map(|first| match empty {
+                true => Text::ApiKeyError(ApiKeyError::NotBytePlusCredentials),
+                false => Text::BytePlusFieldError(*first),
+            });
         }
         let typed = self.rows[&provider].input.read(cx).value();
         let error = ApiKey::parse(provider, &typed).err()?;
@@ -276,7 +294,7 @@ impl ProjectKeysPanel {
 
     /// Saves every key typed and the budget, as their buttons do.
     pub(crate) fn save_typed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(project) = self.project else {
+        let Some(project) = self.typed_for(cx) else {
             return;
         };
         for provider in self.keys_typed(cx) {
@@ -291,13 +309,16 @@ impl ProjectKeysPanel {
         }
     }
 
-    /// Opens the row with what is typed: the one that cannot be saved
-    /// first.
+    /// Opens the row with what is typed, the one that cannot be saved
+    /// first, and marks what is wrong in BytePlus's fields.
     pub(crate) fn show_typed(&mut self, cx: &mut Context<Self>) {
         let held = self.first_held(cx).map(|(provider, _)| provider);
         let row = held
             .or_else(|| self.keys_typed(cx).first().copied())
             .or_else(|| self.budget_typed(cx));
+        if held == Some(Provider::BytePlus) {
+            self.byteplus_errors = self.byteplus_wrong(cx);
+        }
         if let Some(provider) = row {
             self.list.show(provider);
             cx.notify();
@@ -365,6 +386,12 @@ impl ProjectKeysPanel {
             let text = SharedString::from((*text).to_owned());
             input.update(cx, |input, cx| input.set_value(text, window, cx));
         }
+    }
+
+    /// How many of BytePlus's fields say what is wrong with them.
+    #[cfg(test)]
+    pub(crate) fn byteplus_marked_for_tests(&self) -> usize {
+        self.byteplus_errors.len()
     }
 
     #[cfg(test)]
@@ -530,7 +557,7 @@ impl ProjectKeysPanel {
     }
 
     fn save_budget(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let (Some(project), Some(provider)) = (self.project, self.editing_budget) else {
+        let (Some(project), Some(provider)) = (self.typed_for(cx), self.editing_budget) else {
             return;
         };
         let typed = self.budget_input.read(cx).value();

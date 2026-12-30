@@ -708,6 +708,7 @@ impl ThemesScreen {
         if layout::inspector_lies_over(cx) {
             layout::close_inspector(cx);
         }
+        self.title.update(cx, |title, cx| title.focus(window, cx));
         cx.notify();
     }
 
@@ -986,7 +987,7 @@ impl ThemesScreen {
                         kit::button(
                             "own-idea-save",
                             tr(bardo, Text::OwnIdeaSave),
-                            kit::Lead::Decision,
+                            kit::lead_if(!self.leaving.asks(), kit::Lead::Decision),
                         )
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, window, cx| this.save_own_idea(true, window, cx),
@@ -1878,7 +1879,7 @@ impl ThemesScreen {
                         kit::button(
                             "save-theme",
                             tr(bardo, Text::SaveTheme),
-                            kit::Lead::Decision,
+                            kit::lead_if(!self.leaving.asks(), kit::Lead::Decision),
                         )
                         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.save_edit(cx))),
                     )

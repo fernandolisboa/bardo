@@ -767,6 +767,8 @@ impl Shell {
             .update(cx, |world, cx| world.reload(window, cx));
         self.styles
             .update(cx, |styles, cx| styles.reload(window, cx));
+        self.settings
+            .update(cx, |settings, cx| settings.project_switched(window, cx));
         self.costs
             .update(cx, |costs, cx| costs.project_switched(window, cx));
         self.jobs
