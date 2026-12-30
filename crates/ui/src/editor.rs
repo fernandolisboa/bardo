@@ -191,6 +191,8 @@ pub struct EditorScreen {
     retention: retention::RetentionState,
     /// The inspector's body, so a tour can scroll a control into view.
     inspector_scroll: ScrollHandle,
+    /// The item the inspector was last drawn for.
+    inspected: Option<ItemRef>,
     pacing_list: pacing::PacingList,
     excerpts_form: excerpts::ExcerptsForm,
     /// The scene picked to cover a performed clip with, by the clip's
@@ -298,6 +300,7 @@ impl EditorScreen {
             cuts: suggestions::CutsState::default(),
             retention: retention::RetentionState::default(),
             inspector_scroll: ScrollHandle::new(),
+            inspected: None,
             pacing_list: pacing::PacingList::default(),
             excerpts_form,
             cover_scene: None,
@@ -764,6 +767,7 @@ impl EditorScreen {
             "]" => self.trim_to_playhead(Edge::End, cx),
             // Out of the buttons first.
             "escape" if on_control => window.focus(&self.tracks_focus, cx),
+            "escape" if self.leave_cut(cx) => {}
             "escape" => self.select(None, cx),
             "up" | "down" if !on_control => {
                 self.cover_scene = None;
@@ -1970,16 +1974,8 @@ impl EditorScreen {
         let can_play = editor.is_some_and(Editor::can_play);
         let playhead = editor.map_or(Duration::ZERO, Editor::playhead);
         let duration = editor.map_or(Duration::ZERO, |editor| editor.view().duration());
-        let transport = h_flex()
-            .min_h(px(44.))
-            .flex_wrap()
-            .px_3()
-            .py_1()
+        let buttons = h_flex()
             .gap_1()
-            .items_center()
-            .justify_center()
-            .border_t_1()
-            .border_color(color(HAIRLINE))
             .child(
                 tool_button("previous-frame", can_play, false)
                     .named(tr(bardo, Text::EditorPreviousFrame))
@@ -2027,7 +2023,18 @@ impl EditorScreen {
                             this.with_editor(cx, |editor| editor.step(1));
                         }))
                     }),
-            )
+            );
+        let transport = h_flex()
+            .min_h(px(44.))
+            .flex_wrap()
+            .px_3()
+            .py_1()
+            .gap_1()
+            .items_center()
+            .justify_center()
+            .border_t_1()
+            .border_color(color(HAIRLINE))
+            .child(kit::grouped(kit::Ways::Row, buttons))
             // On the narrowest preview the length goes under the playhead.
             .child(
                 h_flex()
@@ -3890,6 +3897,11 @@ impl Render for EditorScreen {
         {
             self.crop_drag = None;
         }
+        // Another item's controls are read from their top.
+        let selected = self.editor.as_ref().and_then(Editor::selection);
+        if std::mem::replace(&mut self.inspected, selected) != selected && selected.is_some() {
+            self.inspector_scroll.set_offset(Default::default());
+        }
         // Its keys work only while it has the keyboard.
         kit::falls_back_to(&self.focus);
         let view = self.editor.as_ref().map(|editor| editor.view().clone());
@@ -3897,6 +3909,7 @@ impl Render for EditorScreen {
         let root =
             v_flex()
                 .id("editor")
+                .relative()
                 .track_focus(&self.focus)
                 .size_full()
                 .bg(color(APP))
@@ -3908,6 +3921,7 @@ impl Render for EditorScreen {
                     gpui_kit::MouseButton::Left,
                     cx.listener(|this, _, window, cx| window.focus(&this.focus, cx)),
                 )
+                .child(kit::presses_in(&self.focus))
                 .child(top_bar);
         let root = Self::follow_timeline_edge(root, cx);
         let Some(view) = view else {

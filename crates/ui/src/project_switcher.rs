@@ -397,6 +397,7 @@ impl ProjectSwitcher {
         let bardo = self.bardo.read(cx);
         let selected = bardo.loose_open();
         kit::press_on(h_flex(), "project-row-loose")
+            .chosen(selected)
             .px_2()
             .py_1()
             .gap_2()
@@ -1101,6 +1102,7 @@ impl ProjectSwitcher {
                 .child(tr(bardo, Text::FolderNotFound))
         });
         kit::press_on(h_flex(), SharedString::from(format!("project-row-{key}")))
+            .chosen(selected)
             .px_2()
             .py_1()
             .gap_2()
@@ -1284,10 +1286,7 @@ impl ProjectSwitcher {
                         .text_color(look(cx).tokens.text2)
                         .child(tr(self.bardo.read(cx), title)),
                 )
-                .child(kit::grouped(
-                    kit::Ways::Column,
-                    v_flex().gap(kit::scaled(2.)).children(rows),
-                ))
+                .child(v_flex().gap(kit::scaled(2.)).children(rows))
                 .into_any_element(),
         )
     }
@@ -1449,10 +1448,17 @@ impl ProjectSwitcher {
                     .max_h(kit::scaled(380.))
                     .scrolls_y()
                     .gap_2()
-                    .children(self.group(Text::SwitcherFavorites, favorites, cx))
-                    .children(self.group(Text::SwitcherRecent, recent, cx))
-                    .children(self.group(Text::SwitcherAll, all, cx))
-                    .children(loose)
+                    // One list, whatever its headings: the arrows go on from
+                    // one to the next.
+                    .child(kit::grouped(
+                        kit::Ways::Column,
+                        v_flex()
+                            .gap_2()
+                            .children(self.group(Text::SwitcherFavorites, favorites, cx))
+                            .children(self.group(Text::SwitcherRecent, recent, cx))
+                            .children(self.group(Text::SwitcherAll, all, cx))
+                            .children(loose),
+                    ))
                     .children(empty.map(|text| {
                         div()
                             .px_2()

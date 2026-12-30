@@ -3429,62 +3429,64 @@ impl ProjectsScreen {
             .is_some_and(|shot| shot.aspect == AspectRatio::Landscape);
         let (thumb_w, thumb_h) = if wide { (96., 54.) } else { (54., 96.) };
         let thumb = |id: (&'static str, usize), path: PathBuf, picked: bool| {
-            kit::press(id)
-                .w(kit::scaled_px(thumb_w))
-                .h(kit::scaled_px(thumb_h))
-                .rounded_sm()
-                .overflow_hidden()
-                .border_2()
-                .border_color(if picked { theme.primary } else { theme.border })
-                .child(img(path).size_full().object_fit(ObjectFit::Cover))
+            let size = (kit::scaled_px(thumb_w), kit::scaled_px(thumb_h));
+            kit::picture_choice(id, path, size, picked, cx)
         };
-        let kept: Vec<_> = kinds
-            .kept_backdrops()
-            .enumerate()
-            .map(|(n, backdrop)| {
-                let id = backdrop.id;
-                let picked = look.drawn_backdrop() == Some(id);
-                let next = ShotLook {
-                    backdrop: ShotBackdrop::Drawn(id),
-                    ..look
-                };
-                v_flex()
-                    .gap_1()
-                    .items_center()
-                    .child(
-                        thumb(
-                            ("shot-backdrop-kept", index * 100 + n),
-                            bardo.shot_backdrop_path(project, backdrop),
-                            picked,
+        let kept: Vec<_> =
+            kinds
+                .kept_backdrops()
+                .enumerate()
+                .map(|(n, backdrop)| {
+                    let id = backdrop.id;
+                    let picked = look.drawn_backdrop() == Some(id);
+                    let next = ShotLook {
+                        backdrop: ShotBackdrop::Drawn(id),
+                        ..look
+                    };
+                    v_flex()
+                        .gap_1()
+                        .items_center()
+                        .child(
+                            thumb(
+                                ("shot-backdrop-kept", index * 100 + n),
+                                bardo.shot_backdrop_path(project, backdrop),
+                                picked,
+                            )
+                            .named(bardo.text_with(
+                                Text::ShotBackdropDrawnOne,
+                                &[("n", &(n + 1).to_string())],
+                            ))
+                            .when(!locked, |thumb| {
+                                thumb.cursor_pointer().on_click(cx.listener(set(next)))
+                            }),
                         )
-                        .when(!locked, |thumb| {
-                            thumb.cursor_pointer().on_click(cx.listener(set(next)))
-                        }),
-                    )
-                    // Refused, with its reason, while a scene shows it.
-                    .child(
-                        kit::button(
-                            ("discard-kept-backdrop", index * 100 + n),
-                            tr(bardo, Text::DiscardShotBackdrop),
-                            kit::Rank::Quiet,
+                        // Refused, with its reason, while a scene shows it.
+                        .child(
+                            kit::button(
+                                ("discard-kept-backdrop", index * 100 + n),
+                                tr(bardo, Text::DiscardShotBackdrop),
+                                kit::Rank::Quiet,
+                            )
+                            .disabled(locked)
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
+                                    this.scene_action(window, cx, |bardo, project| {
+                                        bardo.discard_shot_backdrop(project, id)
+                                    });
+                                },
+                            )),
                         )
-                        .disabled(locked)
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| {
-                                this.scene_action(window, cx, |bardo, project| {
-                                    bardo.discard_shot_backdrop(project, id)
-                                });
-                            },
-                        )),
-                    )
-                    .into_any_element()
-            })
-            .collect();
+                        .into_any_element()
+                })
+                .collect();
         let drawn = (!kept.is_empty()).then(|| {
             v_flex()
                 .gap_1()
                 .child(muted(cx, tr(bardo, Text::ShotBackdropDrawn)))
-                .child(h_flex().flex_wrap().gap_1().children(kept))
+                .child(kit::grouped(
+                    kit::Ways::Both,
+                    h_flex().flex_wrap().gap_2().children(kept),
+                ))
         });
         let waiting = kinds.backdrops_to_review().next().is_some();
         let review: Vec<_> = kinds

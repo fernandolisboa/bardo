@@ -289,6 +289,25 @@ pub fn presses() -> impl IntoElement {
     .absolute()
 }
 
+/// Sees, for a screen whose keys work only while `focus` has the keyboard, to
+/// the presses inside it: the button that had the ring does not take the next
+/// key (#1016). It fills the screen and draws nothing.
+pub fn presses_in(focus: &FocusHandle) -> impl IntoElement {
+    let focus = focus.clone();
+    gpui_kit::canvas(
+        |_, _, _| (),
+        move |bounds, (), window, _| {
+            window.on_mouse_event(move |press: &gpui_kit::MouseDownEvent, phase, window, cx| {
+                if phase == gpui_kit::DispatchPhase::Capture && bounds.contains(&press.position) {
+                    super::stops::leave_for(&focus, press.position, window, cx);
+                }
+            });
+        },
+    )
+    .absolute()
+    .inset_0()
+}
+
 /// Says that `focus` is at `bounds`, its ring included: when the keyboard
 /// just moved there, the scrolls around it bring it into view.
 /// That is `shows`: `bounds`, or more where something goes with it.

@@ -536,6 +536,34 @@ pub fn on_a_control(window: &Window, cx: &App) -> bool {
             .is_some_and(|focus| STOPS.with_borrow(|stops| stops.drawn.stop(&focus).is_some()))
 }
 
+/// Gives the keyboard to `home`, a screen whose keys work only while it has
+/// it, when the pointer presses at `at` and a control has the keyboard: what
+/// is pressed may keep the press to itself. What lies over the screen keeps
+/// what is its own, and a field what it types.
+pub(super) fn leave_for(
+    home: &FocusHandle,
+    at: gpui_kit::Point<Pixels>,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let Some(focused) = window.focused(cx) else {
+        return;
+    };
+    let leaves = STOPS.with_borrow(|stops| {
+        let drawn = &stops.drawn;
+        let button = (drawn.stop(&focused)).is_some_and(|stop| stop.kind != Kind::Other);
+        let mut overs = drawn.overs.iter().filter(|over| !over.card);
+        button
+            && !overs.any(|over| {
+                over.at.contains(&at)
+                    || (over.focus.upgrade()).is_some_and(|over| over.contains(&focused, window))
+            })
+    });
+    if leaves {
+        window.focus(home, cx);
+    }
+}
+
 pub(super) fn note_group(items: &[FocusHandle]) {
     STOPS.with_borrow_mut(|stops| stops.drawn.groups.push(items.to_vec()));
 }

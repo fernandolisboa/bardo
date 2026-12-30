@@ -9,14 +9,16 @@
 //! A key is the control's while the ring is on it. After a click there is no
 //! ring, and the keys are the screen's again: Space plays in the editor.
 
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use bardo_app::Side;
+use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, AnyView, App, ClickEvent, Div, ElementId, FocusHandle, Hsla, Interactivity,
-    KeyDownEvent, KeyUpEvent, MouseButton, Pixels, SharedString, Stateful, StyleRefinement, Window,
-    canvas, div,
+    KeyDownEvent, KeyUpEvent, MouseButton, ObjectFit, Pixels, SharedString, Stateful,
+    StyleRefinement, Window, canvas, div, img,
 };
 
 use super::families::{RING_OUT, ring_while};
@@ -100,6 +102,29 @@ pub fn press_over(base: Stateful<Div>, id: impl Into<ElementId>) -> Press {
         corner: None,
         clear: false,
     }
+}
+
+/// One picture of some to choose from, whole in its frame: the frame is the
+/// primary color's on the chosen one, and the ring stands clear of it, so a
+/// picture the keyboard is on does not look chosen. It needs 4 px around it.
+pub fn picture_choice(
+    id: impl Into<ElementId>,
+    path: PathBuf,
+    (width, height): (Pixels, Pixels),
+    chosen: bool,
+    cx: &App,
+) -> Press {
+    let theme = cx.theme();
+    press(id).chosen(chosen).clear_ring().child(
+        div()
+            .w(width)
+            .h(height)
+            .rounded_sm()
+            .overflow_hidden()
+            .border_2()
+            .border_color(if chosen { theme.primary } else { theme.border })
+            .child(img(path).size_full().object_fit(ObjectFit::Cover)),
+    )
 }
 
 /// See [`press`].

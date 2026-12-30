@@ -724,7 +724,8 @@ impl EditorScreen {
             .h(px(6.))
             .cursor_row_resize()
             .hover(|edge| edge.bg(color(OUTLINE)))
-            .tooltip(crate::kit::tip(tr(bardo, Text::EditorTimelineResize)))
+            .named(tr(bardo, Text::EditorTimelineResize))
+            .named_at(Side::Above)
             .on_drag(TimelineResize, |_, _, _, cx| cx.new(|_| Unseen))
             .on_click(cx.listener(|_, event: &ClickEvent, _, cx| {
                 if event.click_count() == 2 || matches!(event, ClickEvent::Keyboard(_)) {

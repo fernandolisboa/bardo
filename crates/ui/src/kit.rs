@@ -129,10 +129,10 @@ pub use miniature::{
 #[cfg(test)]
 pub(crate) use player::tests::bars;
 pub use player::{Heard, Mark, Player, PlayerAct, player, player_height};
-pub use press::{Press, Ways, grouped, press, press_on, press_over};
+pub use press::{Press, Ways, grouped, picture_choice, press, press_on, press_over};
 pub use reach::{
-    Button, Checkbox, LeadTo, Reached, Scrolls, answer_mark, follows, lead_to, reached, ring_shows,
-    show_answer, show_question, stepped,
+    Button, Checkbox, LeadTo, Reached, Scrolls, answer_mark, follows, lead_to, presses_in, reached,
+    ring_shows, show_answer, show_question, stepped,
 };
 pub use refusal::{
     action_to, field_refusal, note_said, said, said_as, said_key, said_to, tip_words, way_action,

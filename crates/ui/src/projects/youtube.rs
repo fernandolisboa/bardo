@@ -637,22 +637,22 @@ impl ProjectsScreen {
                                 BackgroundSource::Scene => Text::ThumbnailBackgroundScene,
                             },
                         );
-                        kit::press(("thumbnail-background", index))
-                            .chosen(picked)
-                            .named(label)
-                            .w(kit::scaled(96.))
-                            .h(kit::scaled(54.))
-                            .rounded_sm()
-                            .overflow_hidden()
-                            .cursor_pointer()
-                            .border_2()
-                            .border_color(if picked { theme.primary } else { theme.border })
-                            .child(
-                                img(choice.path.clone())
-                                    .size_full()
-                                    .object_fit(ObjectFit::Cover),
-                            )
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        // Which of them, by its place among those of its kind.
+                        let alike = |it: &&bardo_app::BackgroundChoice| {
+                            it.background.source == background.source
+                        };
+                        let nth = view.backgrounds[..=index].iter().filter(alike).count();
+                        kit::picture_choice(
+                            ("thumbnail-background", index),
+                            choice.path.clone(),
+                            (kit::scaled_px(96.), kit::scaled_px(54.)),
+                            picked,
+                            cx,
+                        )
+                        .named(format!("{label} {nth}"))
+                        .cursor_pointer()
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
                                 let background = background.clone();
                                 this.change_thumbnail(
                                     move |edit| edit.background = Some(background),
@@ -660,7 +660,8 @@ impl ProjectsScreen {
                                     window,
                                     cx,
                                 )
-                            }))
+                            },
+                        ))
                     }));
             kit::grouped(kit::Ways::Both, choices)
         };

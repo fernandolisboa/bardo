@@ -2285,12 +2285,12 @@ fn video_card(tile: VideoTile, cx: &App) -> kit::Press {
 const PUBLISHED_LEAST: f32 = 200.;
 
 pub(super) fn published_videos(id: ElementId, videos: Vec<VideoTile>, cx: &App) -> AnyElement {
-    card_grid(
+    let cards = card_grid(
         videos.into_iter().map(|tile| video_card(tile, cx)),
         PUBLISHED_LEAST,
     )
-    .id(id)
-    .into_any_element()
+    .id(id);
+    kit::grouped(kit::Ways::Both, cards)
 }
 
 /// How many cards a row of the widest window holds, less the one that is

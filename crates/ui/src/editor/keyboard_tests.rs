@@ -74,6 +74,11 @@ impl Screen<'_> {
         editor.read_with(self.cx, |it, _| it.editor.as_ref().unwrap().selection())
     }
 
+    fn on_the_editor(&mut self) -> bool {
+        let editor = self.editor();
+        (self.cx).update(|window, cx| editor.read(cx).focus.is_focused(window))
+    }
+
     fn playhead(&mut self) -> std::time::Duration {
         let editor = self.editor();
         editor.read_with(self.cx, |it, _| it.editor.as_ref().unwrap().playhead())
@@ -149,6 +154,24 @@ fn tab_goes_round_the_editor_and_its_keys_go_on_working(cx: &mut TestAppContext)
     screen.press("space");
     assert_eq!(snaps(&mut screen), !before);
     assert_eq!(screen.playhead(), start);
+    // A click on a track's switch, which keeps the press to itself: the next
+    // Space is the editor's, not the tool's that had the ring (#1016).
+    let at = screen
+        .cx
+        .debug_bounds("lane-mute-0")
+        .expect("the switch shows");
+    let muted = |screen: &mut Screen| {
+        let editor = screen.editor();
+        editor.read_with(screen.cx, |it, _| {
+            it.editor.as_ref().unwrap().view().timeline.clone()
+        })
+    };
+    let (before, mix) = (snaps(&mut screen), muted(&mut screen));
+    (screen.cx).simulate_click(at.center(), gpui_kit::Modifiers::none());
+    assert_ne!(muted(&mut screen), mix, "the click is the switch's");
+    assert!(screen.on_the_editor(), "the keys are the editor's again");
+    screen.press("space");
+    assert_eq!(snaps(&mut screen), before);
     screen.tab_to("finish");
     screen.press("right");
     assert!(screen.playhead() > start);

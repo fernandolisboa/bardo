@@ -7092,6 +7092,8 @@ pub enum Text {
     ShotBackdropFrom,
     ShotBackdropTo,
     ShotBackdropDrawn,
+    /// `{n}`: which of them.
+    ShotBackdropDrawnOne,
     DrawShotBackdrop,
     DrawShotBackdropHint,
     DrawingShotBackdrop,
@@ -15986,6 +15988,7 @@ impl Text {
             Text::ShotBackdropFrom => "scenes.look.from",
             Text::ShotBackdropTo => "scenes.look.to",
             Text::ShotBackdropDrawn => "scenes.look.drawn",
+            Text::ShotBackdropDrawnOne => "scenes.look.drawn_one",
             Text::DrawShotBackdrop => "scenes.look.draw",
             Text::DrawShotBackdropHint => "scenes.look.draw_hint",
             Text::DrawingShotBackdrop => "scenes.look.drawing",
@@ -21886,6 +21889,7 @@ pub(crate) mod tests {
         texts.push(Text::ShotBackdropFrom);
         texts.push(Text::ShotBackdropTo);
         texts.push(Text::ShotBackdropDrawn);
+        texts.push(Text::ShotBackdropDrawnOne);
         texts.push(Text::DrawShotBackdrop);
         texts.push(Text::DrawShotBackdropHint);
         texts.push(Text::DrawingShotBackdrop);

@@ -22,7 +22,15 @@ fn a_video_a_project_and_a_color_are_picked_by_key(cx: &mut TestAppContext) {
         ] {
             screen.open(*style, GuidePlace::Screen(place), 1260., 780.);
             let said = format!("{style:?}, {row}");
-            screen.round("tab", &said, |_, _, _| {});
+            let mut met = std::collections::BTreeSet::new();
+            screen.round("tab", &said, |screen, _, _| {
+                met.extend((0..12).filter(|n| {
+                    let row: String = format!("video-list-row-{n}");
+                    screen.is_on(Box::leak(row.into_boxed_str()))
+                }));
+            });
+            // In progress and published: a list each, one stop each.
+            assert!(met.len() <= 2, "{said}: {met:?}");
             screen.tab_to(row);
             screen.press("enter");
             let gone = screen.cx.debug_bounds(row).is_none();
