@@ -145,6 +145,7 @@ pub struct Shell {
     /// The navigation's scroll, kept across frames so the tour can bring
     /// a place into view.
     nav_scroll: ScrollHandle,
+    nav_open_row: Rc<crate::parts::OpenRow>,
     /// This month's spend for the navigation, and the job revision it was
     /// read at.
     spend: Option<SpendSummary>,
@@ -676,6 +677,7 @@ impl Shell {
             guide,
             guide_screen,
             nav_scroll: ScrollHandle::new(),
+            nav_open_row: Rc::default(),
             spend: None,
             spend_revision: 0,
             counts: NavCounts::default(),
@@ -2117,6 +2119,7 @@ impl Shell {
         }
         navigation.jobs_open = self.jobs_open;
         navigation.scroll = self.nav_scroll.clone();
+        navigation.open_row = Rc::clone(&self.nav_open_row);
         navigation.jobs = self.jobs.read(cx).active();
         navigation.jobs_line = jobs_line(bardo, navigation.jobs);
         if let Some(spend) = &self.spend {

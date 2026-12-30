@@ -791,13 +791,20 @@ impl ResearchScreen {
                         })),
                 )
             })
-            // Which uploads the numbers are of, on a line of its own.
-            .children(self.view.as_ref().map(|view| {
-                div()
-                    .text_caption()
-                    .text_color(theme.muted_foreground)
-                    .child(measured(bardo, result.format, view.format))
-            }))
+            // The panel says which uploads the numbers are of; a card only
+            // that its own are of others (#975).
+            .children(
+                self.view
+                    .as_ref()
+                    .filter(|view| result.format != Some(view.format))
+                    .map(|view| {
+                        div()
+                            .text_caption()
+                            .text_color(theme.muted_foreground)
+                            .debug_selector(|| "niche-measured".into())
+                            .child(measured(bardo, result.format, view.format))
+                    }),
+            )
             .child(
                 h_flex()
                     .flex_wrap()
@@ -968,6 +975,8 @@ mod tests {
             window.refresh();
             window.draw(cx).clear(cx);
         });
+        // The panel says which uploads were read, and no card again (#975).
+        assert!(cx.debug_bounds("niche-measured").is_none());
         let button = cx.debug_bounds("niche-ideas-1").expect("on screen");
         // Its row is as wide as the card; the button starts it.
         let on_it = gpui_kit::point(button.left() + kit::fixed(12.), button.center().y);

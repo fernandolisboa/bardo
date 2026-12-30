@@ -9,9 +9,7 @@ use std::rc::Rc;
 
 use std::time::Duration;
 
-use bardo_app::bardo_domain::{
-    ClaudeRoute, Job, JobId, JobState, Progress as JobProgress, Provider,
-};
+use bardo_app::bardo_domain::{ClaudeRoute, Job, JobId, JobState, Provider, WorkOrigin};
 use bardo_app::{
     Bardo, BudgetConsent, ClipsSent, Control, Destination, JobActionError, JobEnd, JobGroups,
     ProjectFilter, Side, SpendEstimate, Text, TourAnchor, job_failure,
@@ -359,33 +357,28 @@ impl JobsPanel {
             });
 
         // What the job is for, with the names it had then (#333).
-        let origin = job.origin();
-        let names: Vec<&str> = [
-            origin.project_name.as_deref(),
-            origin.channel_name.as_deref(),
-            origin.video_title.as_deref(),
-        ]
-        .into_iter()
-        .flatten()
-        .collect();
-        let origin = (!names.is_empty()).then(|| {
+        let origin = job_origin(job.origin(), self.filter).map(|names| {
+            let names = SharedString::from(names);
             div()
+                .relative()
                 .text_caption()
                 .text_color(theme.muted_foreground)
                 .truncate()
-                .child(SharedString::from(names.join(" · ")))
+                .child(names.clone())
+                .child(kit::whole_when_cut(
+                    SharedString::from(format!("job-origin-{id}")),
+                    names,
+                ))
         });
 
-        // Done jobs need no bar; others show it once there is progress.
-        let show_progress = state == JobState::Running
-            || (state != JobState::Done && job.progress() > JobProgress::ZERO);
-        let progress = show_progress.then(|| {
+        let progress = shows_progress(state, percent).then(|| {
             let bar = h_flex()
                 .gap_2()
                 .child(div().flex_1().child(kit::progress(
                     SharedString::from(format!("job-progress-{id}")),
                     f32::from(percent),
-                    None,
+                    // How far it got before it failed.
+                    (state == JobState::Failed).then_some(Tone::Danger),
                     cx,
                 )))
                 .child(
@@ -922,6 +915,34 @@ impl Render for JobsPanel {
     }
 }
 
+/// Whether a job shows its bar: while it runs, and where it stopped when
+/// it did part of its work. One that failed at its end is no finished one
+/// (#975).
+fn shows_progress(state: JobState, percent: u8) -> bool {
+    match state {
+        JobState::Running => true,
+        JobState::Done => false,
+        JobState::Queued | JobState::Failed | JobState::Cancelled => (1..100).contains(&percent),
+    }
+}
+
+/// What a job is for: its video first, since the line may be cut, then its
+/// channel, and its project only in a list of more than one.
+fn job_origin(origin: &WorkOrigin, filter: ProjectFilter) -> Option<String> {
+    let project = (filter == ProjectFilter::All)
+        .then_some(origin.project_name.as_deref())
+        .flatten();
+    let names: Vec<&str> = [
+        origin.video_title.as_deref(),
+        origin.channel_name.as_deref(),
+        project,
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    (!names.is_empty()).then(|| names.join(" · "))
+}
+
 /// Which controls a tour lights are tagged already: each on the first job
 /// that has one.
 #[derive(Default)]
@@ -929,4 +950,40 @@ struct Tagged {
     progress: bool,
     cancel: bool,
     retry: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_job_that_failed_never_shows_a_full_bar() {
+        assert!(!shows_progress(JobState::Failed, 100));
+        assert!(!shows_progress(JobState::Failed, 0));
+        assert!(shows_progress(JobState::Failed, 40));
+        assert!(!shows_progress(JobState::Cancelled, 100));
+        assert!(!shows_progress(JobState::Queued, 0));
+        assert!(shows_progress(JobState::Running, 0));
+        assert!(shows_progress(JobState::Running, 100));
+        assert!(!shows_progress(JobState::Done, 100));
+    }
+
+    #[test]
+    fn a_job_says_its_video_first_and_its_project_only_among_others() {
+        let origin = WorkOrigin {
+            project_name: Some("Bardo".into()),
+            channel_name: Some("Deep Space".into()),
+            video_title: Some("The probe".into()),
+            ..WorkOrigin::default()
+        };
+        assert_eq!(
+            job_origin(&origin, ProjectFilter::All).as_deref(),
+            Some("The probe · Deep Space · Bardo")
+        );
+        assert_eq!(
+            job_origin(&origin, ProjectFilter::NoProject).as_deref(),
+            Some("The probe · Deep Space")
+        );
+        assert_eq!(job_origin(&WorkOrigin::default(), ProjectFilter::All), None);
+    }
 }

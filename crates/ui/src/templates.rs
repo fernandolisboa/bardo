@@ -6,7 +6,6 @@
 //! project uses, its own or the global one, and says which; on the Global
 //! library's tab it edits the global templates (#339).
 
-use crate::kit::Tipped as _;
 use bardo_app::bardo_domain::{
     LibraryItem, LibraryKind, ProjectId, TemplateField, TemplateFieldError, TemplateKind,
     TemplateSource, TemplateVersion, TemplateVersionId,
@@ -14,15 +13,14 @@ use bardo_app::bardo_domain::{
 use std::rc::Rc;
 
 use bardo_app::{
-    Bardo, Control, Destination, SaveBlock, TemplateError, Text, TourAnchor, default_template,
+    BarSaid, Bardo, Control, Destination, MainSave, SaveBar, SaveBlock, TemplateError, Text,
+    TourAnchor, default_template,
 };
 use gpui_kit::component::input::TextareaState;
-use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, IconName, StyledExt as _, h_flex, v_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div,
+    AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Window, div,
 };
 
 use crate::appearance::look;
@@ -175,18 +173,39 @@ impl TemplatesScreen {
             self.instructions.read(cx).value().to_string(),
             self.prompt.read(cx).value().to_string(),
         );
-        let edited = self
-            .versions
-            .iter()
-            .find(|version| Some(version.id) == self.base)
-            .is_some_and(|base| {
-                (base.body.instructions(), base.body.prompt())
-                    != (typed.0.as_str(), typed.1.as_str())
-            });
+        let edited = self.differs(self.base, cx);
         self.reload(window, cx);
         if edited {
             self.fill(typed.0, typed.1, window, cx);
         }
+    }
+
+    /// Whether what is typed is another text than `version`'s, as saving
+    /// reads both.
+    fn differs(&self, version: Option<TemplateVersionId>, cx: &App) -> bool {
+        self.versions
+            .iter()
+            .find(|one| Some(one.id) == version)
+            .is_some_and(|one| {
+                one.body.instructions() != self.instructions.read(cx).value().trim()
+                    || one.body.prompt() != self.prompt.read(cx).value().trim()
+            })
+    }
+
+    /// Whether a save would make a new version: the text is not the current
+    /// one's. An older version's text on show is a change too.
+    fn changed(&self, cx: &App) -> bool {
+        self.differs(self.versions.first().map(|version| version.id), cx)
+    }
+
+    /// What *Save as new version* can do now, as in every form (#975).
+    fn bar(&self, cx: &App) -> SaveBar {
+        let linked = self.sharing.read(cx).is_linked();
+        // A template is always shown as saved (its current version), so
+        // only a project entry with none open counts as new (#411).
+        let block = SaveBlock::of(self.no_project, false, linked, false);
+        SaveBar::of(MainSave::of(block, false), None, self.changed(cx))
+            .asking(self.confirm.is_some())
     }
 
     /// Whether the template has versions to show: the screen offers its
@@ -196,6 +215,8 @@ impl TemplatesScreen {
     }
 
     fn load(&mut self, version: &TemplateVersion, window: &mut Window, cx: &mut Context<Self>) {
+        // A question about a text no longer there goes with it.
+        self.confirm = None;
         self.base = Some(version.id);
         self.fill(
             version.body.instructions().to_owned(),
@@ -518,10 +539,8 @@ impl TemplatesScreen {
         let source = self.render_source(cx);
         let versions = self.render_versions(cx);
         let confirm = self.render_confirm(cx);
-        let linked = self.sharing.read(cx).is_linked();
-        // A template is always shown as saved (its current version), so
-        // only a project entry with none open counts as new (#411).
-        let block = SaveBlock::of(self.no_project, false, linked, self.confirm.is_some());
+        let bar = self.bar(cx);
+        let changed = self.changed(cx);
         let shared = self.sharing.read(cx).has_content().then(|| {
             kit::anchor_in(
                 TourAnchor::Control(Control::LibrarySharing),
@@ -588,6 +607,27 @@ impl TemplatesScreen {
             .collect();
 
         let scroll = Some(&self.scroll);
+        let said = match (&self.notice, self.error) {
+            (_, Some(error)) => Some(library::bar_refused(error, bardo, cx)),
+            // What a save said is over once something changes again.
+            (Some(notice), None) if !changed => Some((
+                BarSaid::Done,
+                kit::notice(Tone::Success, notice.clone(), cx).into_any_element(),
+            )),
+            _ => None,
+        };
+        let save = kit::record_bar(
+            confirm.into_iter().collect(),
+            kit::Save {
+                id: "save-template",
+                label: tr(bardo, Text::SaveTemplate),
+                bar,
+                note: tr(bardo, bar.note(false)),
+            },
+            said,
+            cx.listener(|this, _: &ClickEvent, window, cx| this.save(false, window, cx)),
+            cx,
+        );
         v_flex()
             .gap_3()
             .children(
@@ -643,72 +683,44 @@ impl TemplatesScreen {
             ))
             .child(kit::anchor_in(
                 TourAnchor::Control(Control::TemplateActions),
-                h_flex()
-                    .gap_2()
-                    .flex_wrap()
-                    .child(
-                        kit::button(
-                            "save-template",
-                            tr(bardo, Text::SaveTemplate),
-                            kit::lead_if(
-                                !(self.confirm.is_some() || block.is_some()),
-                                kit::Lead::Decision,
-                            ),
-                        )
-                        .disabled(self.confirm.is_some() || block.is_some())
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                            this.save(false, window, cx)
+                v_flex().gap_2().child(save).child(
+                    kit::buttons()
+                        .children(changed.then(|| {
+                            kit::button(
+                                "revert-template",
+                                tr(bardo, Text::RevertTemplate),
+                                kit::Rank::Quiet,
+                            )
+                            .debug_selector(|| "revert-template".into())
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| {
+                                    this.notice = None;
+                                    this.reload(window, cx)
+                                },
+                            ))
                         }))
-                        .tip_if(
-                            gpui_kit::ElementId::from("save-template"),
-                            block.map(|block| tr(bardo, block.reason())),
+                        .child(
+                            kit::button(
+                                "default-template",
+                                tr(bardo, Text::DefaultTemplate),
+                                kit::Rank::Secondary,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, window, cx| {
+                                    let body = default_template(this.kind);
+                                    this.notice = None;
+                                    this.fill(
+                                        body.instructions().to_owned(),
+                                        body.prompt().to_owned(),
+                                        window,
+                                        cx,
+                                    );
+                                },
+                            )),
                         ),
-                    )
-                    .child(
-                        kit::button(
-                            "revert-template",
-                            tr(bardo, Text::RevertTemplate),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| {
-                                this.notice = None;
-                                this.reload(window, cx)
-                            },
-                        )),
-                    )
-                    .child(
-                        kit::button(
-                            "default-template",
-                            tr(bardo, Text::DefaultTemplate),
-                            kit::Rank::Secondary,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| {
-                                let body = default_template(this.kind);
-                                this.notice = None;
-                                this.fill(
-                                    body.instructions().to_owned(),
-                                    body.prompt().to_owned(),
-                                    window,
-                                    cx,
-                                );
-                            },
-                        )),
-                    ),
+                ),
                 scroll,
             ))
-            .children(block.map(|block| library::save_block_note(bardo, block, cx)))
-            .children(confirm)
-            .children(
-                self.notice
-                    .clone()
-                    .map(|notice| kit::notice(Tone::Success, notice, cx)),
-            )
-            .children(
-                self.error
-                    .map(|error| kit::said(Tone::Danger, error, bardo, cx)),
-            )
             .child(kit::anchor_in(
                 TourAnchor::Control(Control::TemplateVariables),
                 v_flex()
@@ -788,3 +800,6 @@ impl Render for TemplatesScreen {
         layout::screen(parts, cx)
     }
 }
+
+#[cfg(test)]
+mod form_tests;

@@ -29,7 +29,7 @@ Se o vídeo de origem for removido antes de o corte terminar, não sobra de onde
 <a id="video"></a>
 ## Assistir
 
-Depois de cortado, o vídeo toca aqui como está agora, no formato da edição ([mostrar](bardo:show/videos/highlight#highlight-video)). Ele fica ao lado dos cartões, ou acima deles numa janela estreita, e acompanha o que você muda neles: o som, o idioma das legendas, a abertura e o encerramento, o crédito na tela, o cartão no fim que você pediu. Nada é renderizado para tocar. **Abrir a edição** abre o editor no mesmo ponto.
+Depois de cortado, o vídeo toca aqui como está agora, no formato da edição ([mostrar](bardo:show/videos/highlight#highlight-video)). Ele fica ao lado dos cartões, ou acima deles numa janela estreita, e acompanha o que você muda neles: o som, o idioma das legendas, a abertura e o encerramento, o crédito na tela, o cartão no fim que você pediu. Nada é renderizado para tocar. **Abrir no editor** abre o editor no mesmo ponto.
 
 <a id="who-speaks"></a>
 ## Quem fala

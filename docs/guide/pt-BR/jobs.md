@@ -20,12 +20,12 @@ Uma tarefa que o Bardo começou sozinho, ao [adiantar](run-ahead.md) um vídeo, 
 <a id="filter"></a>
 ## Tarefas por projeto
 
-As tarefas rodam para o perfil inteiro, seja qual for o [projeto](your-projects.md) aberto. O filtro **Projeto** no alto do painel mostra as tarefas de um projeto, as que não são de nenhum projeto (um backup, uma atualização, a voz de uma persona, uma resposta do Pergunte ao Bardo) ou todas; ele começa no projeto aberto. Cada linha diz o projeto, o canal e o vídeo da tarefa, com os nomes que tinham quando ela entrou na fila. A contagem ao lado de **Tarefas** na navegação continua sendo do perfil inteiro.
+As tarefas rodam para o perfil inteiro, seja qual for o [projeto](your-projects.md) aberto. O filtro **Projeto** no alto do painel mostra as tarefas de um projeto, as que não são de nenhum projeto (um backup, uma atualização, a voz de uma persona, uma resposta do Pergunte ao Bardo) ou todas; ele começa no projeto aberto. Cada linha diz o vídeo e o canal da tarefa, e também o projeto em **Todos os projetos**, com os nomes que tinham quando ela entrou na fila. A contagem ao lado de **Tarefas** na navegação continua sendo do perfil inteiro.
 
 <a id="progress"></a>
 ## Progresso
 
-Uma tarefa em execução mostra uma barra e o percentual. As telas também mostram as próprias tarefas: uma etapa diz que está gerando, e o resultado aparece quando a tarefa termina, sem precisar olhar o painel.
+Uma tarefa em execução mostra uma barra e o percentual. Uma que falhou no meio fica com a barra onde parou, em vermelho. As telas também mostram as próprias tarefas: uma etapa diz que está gerando, e o resultado aparece quando a tarefa termina, sem precisar olhar o painel.
 
 <a id="cancel"></a>
 ## Cancelar

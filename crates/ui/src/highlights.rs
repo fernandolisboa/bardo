@@ -961,7 +961,7 @@ impl HighlightsScreen {
                     })),
                 );
                 tile.selected = self.form.id() == Some(id);
-                tile.title_one_line = true;
+                tile.title_lines = Some(1);
                 tile.title = Some(row.title.clone().into());
                 tile.time = (!row.awaits_file).then(|| bardo.clock(row.length.as_secs()).into());
                 tile.text = Some(if !row.author.is_empty() {

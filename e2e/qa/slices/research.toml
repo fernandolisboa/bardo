@@ -9,7 +9,7 @@ built = true
 
 [[check]]
 id = "Q857.01"
-text = "On Research, a channel of Shorts starts on **Short** and one of long videos on **Long**. On recordings, a run on each sends one search per niche, with `videoDuration` `short` and then `medium`, for the same quota. The same niche shows its own numbers under each, each card says which length it measured, and neither run changed the other's result. Run again within a week, each costs nothing."
+text = "On Research, a channel of Shorts starts on **Short** and one of long videos on **Long**. On recordings, a run on each sends one search per niche, with `videoDuration` `short` and then `medium`, for the same quota. The same niche shows its own numbers under each, the panel says which length was measured, and neither run changed the other's result. Run again within a week, each costs nothing."
 place = "Research"
 route = "journey"
 ticket = 534
@@ -17,7 +17,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q857.02"
-text = "A database from before this slice with a result an hour old: under **Short** and under **Long** its card says it is of videos of any length and that research can measure the format, and Themes says the same under the scores. **Run research** on Short fetches it, the card then says videos under 4 minutes, and under Long the older result still shows. With every result fetched 31 days ago, all are gone after the daily upkeep."
+text = "A database from before this slice with a result an hour old: under **Short** and under **Long** its card says it is of videos of any length and that research can measure the format, and Themes says the same under the scores. **Run research** on Short fetches it, the card then says nothing of length, and under Long the older result still shows. With every result fetched 31 days ago, all are gone after the daily upkeep."
 place = "Research, Themes"
 route = "journey"
 ticket = 534

@@ -59,7 +59,7 @@ Without a TypeSafe key, or when the engine does not answer, the first title writ
 <a id="thumbnail"></a>
 ## Thumbnail
 
-A long video's YouTube post has a **Thumbnail** ([show me](bardo:show/videos/publish#publish-thumbnail)) card in the inspector: the picture YouTube shows before the video plays, 1280 × 720. A Short has none, because YouTube takes a Short's thumbnail from the video.
+A long video's YouTube post has a **Thumbnail** ([show me](bardo:show/videos/publish#publish-thumbnail)) card in the inspector: the picture YouTube shows before the video plays, 1280 × 720. A Short has none, because YouTube takes a Short's thumbnail from the video; one line says so, and that it has no [chapters](#chapters) either.
 
 - **Write with Claude** writes the thumbnail's text (a short hook that adds to the title) and a prompt for its background, from the script and the Thumbnail [template](templates.md). It looks for the strongest concrete image or fact in the script and keeps the ending to itself. A [highlight](highlights.md) has no script, so its thumbnail is written from its title. The button shows what the call costs, the script included.
 - **Text** is drawn in big letters, up to 40 characters; leave it empty for the picture alone. Pick its **Text position** (top or bottom, left, middle or right) and its **Look**: Bold (white with a black outline), Yellow (yellow with a black outline) or Banner (white on a dark band). Each channel has a default look in its [form](channels.md#defaults).

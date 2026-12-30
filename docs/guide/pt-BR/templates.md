@@ -62,7 +62,7 @@ Escreva uma variável como `{{nome}}`; cada geração a troca pelo valor do proj
 <a id="save"></a>
 ## Salvar e recomeçar
 
-**Salvar como nova versão** guarda o seu texto como a próxima versão; quando nada mudou, nenhuma versão é criada. **Descartar alterações** volta à versão atual. **Carregar o padrão do Bardo** põe no editor o texto com que o Bardo veio, para salvar como nova versão se você quiser de volta.
+**Salvar como nova versão** guarda o seu texto como a próxima versão. Enquanto nada mudou ele fica desligado, e a linha ao lado diz **Sem alterações para salvar.** **Descartar alterações** aparece quando algo mudou, e volta à versão atual. **Carregar o padrão do Bardo** põe no editor o texto com que o Bardo veio, para salvar como nova versão se você quiser de volta.
 
 <a id="sharing"></a>
 ## Compartilhar com outros projetos
