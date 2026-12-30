@@ -917,12 +917,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   saved in the open item, Bardo now asks before another takes its place, by
   key or by click: **Save and open**, **Open without saving** or **Keep
   editing**. They used to go without a word.
-- **Words not saved are never replaced without a question** (#879): the
+- **More places ask before words not saved are replaced** (#879): the
   button for a new item, World's tabs (characters, places, objects), a
   template's older versions, another channel or account on Accounts and an
-  item opened from another screen used to drop what was typed. Each now asks first, as the lists do. **Save
-  anyway**, for a narrator or product in use, then opens what you had asked
-  for.
+  item opened from another screen used to drop what was typed. Each now
+  asks first, as the lists do. **Save anyway**, for a narrator or product in
+  use, then opens what you had asked for. Going to another place and back
+  keeps what was typed in a template, as it does everywhere else.
 - **More of the lists by keyboard** (#879): the question about words not
   saved opens with the keyboard on an answer; **←** and **→** move through
   items shown as cards; **Space** on the networks of Render and Publish ticks

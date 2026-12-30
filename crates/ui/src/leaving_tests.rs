@@ -214,6 +214,9 @@ fn an_older_version_asks_before_what_was_typed_goes(cx: &mut TestAppContext) {
         }
     });
     click(&mut screen, "leaving-stay");
+    place(&mut screen, Destination::Channels);
+    place(&mut screen, Destination::Templates);
+    assert!(changed(&mut screen), "another place, and back");
     press(&mut screen, "template-version-0");
     assert!(!asks(&mut screen), "the one it started from");
     assert!(changed(&mut screen), "the words are there");

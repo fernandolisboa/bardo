@@ -864,7 +864,7 @@ impl Shell {
                     .update(cx, |projects, cx| projects.reload(window, cx)),
                 Destination::Templates => self
                     .templates
-                    .update(cx, |templates, cx| templates.reload(window, cx)),
+                    .update(cx, |templates, cx| templates.come_back(window, cx)),
                 Destination::Costs => self.costs.update(cx, |costs, cx| costs.reload(cx)),
                 Destination::Settings | Destination::Jobs | Destination::Guide => {}
             }
@@ -959,7 +959,7 @@ impl Shell {
                 .update(cx, |products, cx| products.reload(window, cx)),
             LibraryTab::Templates => self
                 .global_templates
-                .update(cx, |templates, cx| templates.reload(window, cx)),
+                .update(cx, |templates, cx| templates.come_back(window, cx)),
         }
     }
 

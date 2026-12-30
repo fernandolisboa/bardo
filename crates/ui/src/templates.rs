@@ -184,6 +184,16 @@ impl TemplatesScreen {
         self.reload_as_typed(window, cx);
     }
 
+    /// The place comes back on screen: [`Self::reload`], with what is typed
+    /// and not saved kept while the same project is open.
+    pub fn come_back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.scope.owner(self.bardo.read(cx)).0 == self.owner {
+            self.reload_as_typed(window, cx);
+        } else {
+            self.reload(window, cx);
+        }
+    }
+
     /// [`Self::reload`], with what is typed and not saved kept in the
     /// editor.
     fn reload_as_typed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
