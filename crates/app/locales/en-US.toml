@@ -3617,7 +3617,7 @@ not_saved = "Couldn't save the setting. Try again."
 off_hint = "Metrics sync only when you select Sync now."
 
 [publication.link]
-empty = "Paste the post's link."
+empty = "The link is missing. Copy it from the post on {network} and paste it here."
 not_a_link = "That isn't a web address. Copy the post's link from {network}."
 other_network = "That's a {other} link. Paste the {network} post's link."
 other_site = "That link isn't from {network}."

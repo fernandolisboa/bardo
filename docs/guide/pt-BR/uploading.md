@@ -247,7 +247,7 @@ Um horário que já passou é recusado quando você confirma.
 A seção **Publicação**, logo abaixo do nome da rede, acompanha o post depois que ele está no ar:
 
 - Um envio vincula o post sozinho.
-- Para um post que você fez à mão, cole o link e escolha **Marcar como publicado**: depois da exportação, o campo do link é a primeira coisa abaixo do nome da rede. Sem link nele, ou com um que não é de um post nessa rede, o botão põe o teclado no campo e diz o motivo abaixo dele. **Trocar link** e **Desvincular** corrigem um link errado; desvincular remove os números dele no Bardo, e o post continua na rede.
+- Para um post que você fez à mão, cole o link e escolha **Marcar como publicado**: depois da exportação, o campo do link é a primeira coisa abaixo do nome da rede. Sem link nele, ou com um que não é de um post nessa rede, o botão põe o teclado no campo e diz o motivo abaixo dele; Enter no campo faz o mesmo que o botão. **Trocar link** e **Desvincular** corrigem um link errado; desvincular remove os números dele no Bardo, e o post continua na rede.
 - Um rascunho do TikTok mostra a legenda com **Copiar legenda**; depois de postar no app, marque como publicado com o link.
 
 Posts vinculados têm os números em [Desempenho](performance-metrics.md): os números públicos do YouTube com uma chave da YouTube Data API, e os números próprios de cada conta conectada.

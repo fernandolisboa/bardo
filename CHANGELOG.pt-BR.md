@@ -1733,7 +1733,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   envia.
 - **Marcar como publicado leva ao link** (#1019): sem link colado, ou com um
   que não é de um post na rede, o teclado vai para o campo e o motivo fica
-  logo abaixo dele. **Trocar link** abre com o teclado no campo.
+  logo abaixo dele. **Trocar link** abre com o teclado no campo, Enter nele
+  salva o link, e o teclado segue para **Abrir publicação**.
 
 ## 0.9.0
 

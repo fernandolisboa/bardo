@@ -274,6 +274,7 @@ impl ProjectsScreen {
                 self.music_error = None;
                 self.music_notice = Some(Text::MusicPromptSaved);
                 self.music_loaded = Some(prompt.text().to_owned());
+                self.back_to_music(window, cx);
             }
             Err(error) => {
                 self.music_error = Some(error.message());
@@ -292,7 +293,14 @@ impl ProjectsScreen {
         self.keep_unsaved(cx);
         self.music_error = None;
         self.music_notice = None;
+        self.back_to_music(window, cx);
         cx.notify();
+    }
+
+    /// The button pressed turns off: the keyboard goes back to the prompt,
+    /// not on to the paid one beside it (#1019).
+    fn back_to_music(&self, window: &mut Window, cx: &mut Context<Self>) {
+        kit::lead_to(kit::LeadTo::field(&self.music_editor, cx), window, cx);
     }
 
     /// Copies what the field holds: the prompt as the user sees it.

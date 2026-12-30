@@ -415,8 +415,8 @@ impl ThemesScreen {
     }
 
     /// Shows the idea `id` among those of its niche, with the keyboard on its
-    /// card: the next Tab goes to *Approve*. Asks first where going there would
-    /// drop what was typed. One that is gone, or decided meanwhile, leaves the
+    /// card: the next Tab goes to its first control. Asks first where going
+    /// there would drop what was typed. One that is gone, or decided meanwhile, leaves the
     /// screen as it is.
     pub fn show_idea(&mut self, id: ThemeId, window: &mut Window, cx: &mut Context<Self>) {
         let Ok(idea) = self.bardo.read(cx).theme(id) else {

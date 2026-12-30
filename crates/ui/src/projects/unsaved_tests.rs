@@ -10,7 +10,7 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{BudgetConsent, Destination, GuidePlace, ShowcasePlace, Stage, Text};
 use bardo_storage::Database;
-use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, size};
+use gpui_kit::{Entity, Focusable as _, Modifiers, TestAppContext, VisualTestContext, size};
 
 use super::ProjectsScreen;
 use super::publish_tests::{STYLES, render_ready, shows};
@@ -813,6 +813,16 @@ fn the_note_and_the_music_prompt_stay_with_their_video(cx: &mut TestAppContext) 
     fill(&mut e, "", "Slow strings, then bells.");
     e.cx.run_until_parked();
     assert!(click(&mut e, save));
+    // The keyboard is back in the prompt, not on to the paid button.
+    let in_prompt = |e: &mut Edited<'_>| {
+        e.screen.update_in(e.cx, |screen, window, cx| {
+            let prompt = screen.music_editor.focus_handle(cx);
+            let there = prompt.is_focused(window);
+            window.blur(cx);
+            there
+        })
+    };
+    assert!(in_prompt(&mut e), "after Save");
     e.screen.update(e.cx, |screen, _| {
         screen.music_notice = Some(Text::MusicPromptCopied)
     });
@@ -821,6 +831,7 @@ fn the_note_and_the_music_prompt_stay_with_their_video(cx: &mut TestAppContext) 
     fill(&mut e, "", "Slow strings.");
     e.cx.run_until_parked();
     assert!(!click(&mut e, "revert-music-prompt"));
+    assert!(in_prompt(&mut e), "after Discard changes");
     assert_eq!(held(&mut e).1, "Slow strings, then bells.");
     fill(&mut e, "", "Slow strings.");
     e.cx.run_until_parked();

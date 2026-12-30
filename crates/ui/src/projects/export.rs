@@ -432,6 +432,7 @@ impl ProjectsScreen {
     /// left open.
     pub(super) fn reset_post(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.post_editing = false;
+        self.post_after.set(false);
         self.post_confirm_remove = false;
         self.post_confirm_replace = false;
         self.post_error = None;
@@ -458,6 +459,7 @@ impl ProjectsScreen {
                 self.reset_post(window, cx);
                 self.export_error = None;
                 self.export_notice = Some(Text::PublicationSaved);
+                self.leave_link(window, cx);
             }
             Err(PublicationError::ReplacesUpload) => {
                 self.post_confirm_replace = true;
@@ -485,6 +487,11 @@ impl ProjectsScreen {
             .update(cx, |input, cx| input.set_value(url, window, cx));
         kit::lead_to(kit::LeadTo::field(&self.post_link, cx), window, cx);
         cx.notify();
+    }
+
+    /// The link's field just closed with the keyboard in it or beside it.
+    pub(super) fn leave_link(&self, window: &mut Window, cx: &mut Context<Self>) {
+        kit::lead_to(kit::LeadTo::Button(Rc::clone(&self.post_after)), window, cx);
     }
 
     pub(super) fn remove_post(

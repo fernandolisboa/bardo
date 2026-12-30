@@ -664,6 +664,9 @@ pub struct ProjectsScreen {
     post_link: Entity<InputState>,
     /// "Change link" was clicked on a linked post.
     post_editing: bool,
+    /// Gives the keyboard to what follows the link's field once it closes:
+    /// *Open post* (#1019).
+    post_after: Rc<Cell<bool>>,
     /// "Unlink" was clicked: the inspector asks first.
     post_confirm_remove: bool,
     /// Why the last link, unlink or sync did not happen, as said.
@@ -833,12 +836,24 @@ impl ProjectsScreen {
             cx.subscribe(&metadata_tags, move |this, _, event, cx| {
                 typed(this, event, cx)
             }),
-            cx.subscribe(&post_link, |this, _, event: &InputEvent, cx| {
-                if matches!(event, InputEvent::Change) && this.post_error.is_some() {
-                    this.post_error = None;
-                    cx.notify();
-                }
-            }),
+            cx.subscribe_in(
+                &post_link,
+                window,
+                |this, _, event: &InputEvent, window, cx| match event {
+                    InputEvent::Change if this.post_error.is_some() => {
+                        this.post_error = None;
+                        cx.notify();
+                    }
+                    InputEvent::PressEnter { .. } => {
+                        let view = this.export_view.as_ref();
+                        let shown = view.and_then(|view| this.shown_network(view));
+                        if let Some(network) = shown.map(|target| target.network) {
+                            this.mark_posted(network, false, window, cx);
+                        }
+                    }
+                    _ => {}
+                },
+            ),
             cx.subscribe(&schedule_date, |this, _, event: &InputEvent, cx| {
                 this.schedule_typed(event, cx)
             }),
@@ -1146,6 +1161,7 @@ impl ProjectsScreen {
             models: None,
             settings_focus: cx.focus_handle(),
             post_focus: cx.focus_handle(),
+            post_after: Rc::default(),
             ad_focus: cx.focus_handle(),
             channel: None,
             loose: false,

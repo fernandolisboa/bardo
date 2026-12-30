@@ -456,12 +456,12 @@ impl ProjectsScreen {
                         tr(bardo, Text::PublicationCancel),
                         kit::Rank::Quiet,
                     )
-                    .on_click(cx.listener(
-                        |this, _: &ClickEvent, window, cx| {
-                            this.reset_post(window, cx);
-                            cx.notify();
-                        },
-                    )),
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.reset_post(window, cx);
+                        this.leave_link(window, cx);
+                        cx.notify();
+                    }))
+                    .debug_selector(|| "post-cancel".into()),
                 )
             });
         v_flex()
@@ -553,6 +553,7 @@ impl ProjectsScreen {
                         tr(bardo, Text::PublicationOpen),
                         kit::lead_if(step == PostStep::Open, kit::Lead::NextStep),
                     )
+                    .taking_focus(&self.post_after)
                     .debug_selector(|| "post-open".into())
                     .on_click(move |_, _, cx| cx.open_url(&open)),
                 )
@@ -621,6 +622,10 @@ impl ProjectsScreen {
                             } else {
                                 button.ghost()
                             }
+                        })
+                        .map(|button| match linked {
+                            true => button,
+                            false => button.taking_focus(&self.post_after),
                         })
                         .debug_selector(|| "post-change".into())
                         .on_click(cx.listener(

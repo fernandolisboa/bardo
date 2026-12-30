@@ -3616,7 +3616,7 @@ not_saved = "Não foi possível salvar a configuração. Tente de novo."
 off_hint = "As métricas só sincronizam quando você seleciona Sincronizar agora."
 
 [publication.link]
-empty = "Cole o link da publicação."
+empty = "Falta o link. Copie-o da publicação no {network} e cole aqui."
 not_a_link = "Isso não é um endereço da web. Copie o link da publicação no {network}."
 other_network = "Esse link é do {other}. Cole o link da publicação no {network}."
 other_site = "Esse link não é do {network}."

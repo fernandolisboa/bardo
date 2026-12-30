@@ -1650,7 +1650,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   upload to Kick, which Bardo does not upload to.
 - **Mark as posted leads to the link** (#1019): with no link pasted, or one
   that is not a post on the network, the keyboard goes to the field and the
-  reason is right under it. **Change link** opens with the keyboard in it.
+  reason is right under it. **Change link** opens with the keyboard in it,
+  Enter in it saves the link, and the keyboard goes on to **Open post**.
 
 ## 0.9.0
 

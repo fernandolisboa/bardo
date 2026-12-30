@@ -636,7 +636,9 @@ impl ResearchScreen {
                 let oldest = view.kept_since(self.asked?)?;
                 let text =
                     Text::counted(view.rows.len(), Text::ResearchKeptOne, Text::ResearchKept);
-                let said = bardo.text_with(text, &[("when", &bardo.time_ago(oldest))]);
+                // "1 h ago" stays on one line.
+                let when = bardo.time_ago(oldest).replace(' ', "\u{a0}");
+                let said = bardo.text_with(text, &[("when", &when)]);
                 let said = kit::notice(Tone::Info, said, cx)
                     .relative()
                     .child(kit::reveal_once(
