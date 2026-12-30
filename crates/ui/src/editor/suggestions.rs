@@ -248,7 +248,6 @@ impl EditorScreen {
         cx.notify();
     }
 
-    /// Focuses a suggestion and puts the playhead on it.
     /// Closes the focused pin's popover. Says whether one was open.
     pub(super) fn leave_cut(&mut self, cx: &mut Context<Self>) -> bool {
         let open = self.suggestions().is_some() && self.cuts.focused.take().is_some();
@@ -258,6 +257,7 @@ impl EditorScreen {
         open
     }
 
+    /// Focuses a suggestion and puts the playhead on it.
     fn focus_cut(&mut self, index: usize, cx: &mut Context<Self>) {
         let at = self
             .suggestions()
