@@ -20,6 +20,9 @@ struct Screen {
     chosen: usize,
     can: bool,
     covered: bool,
+    /// The rows hold a button of the library too, and the tools have one
+    /// beside them.
+    more: bool,
     /// What was pressed, and the keys that reached the screen.
     did: Rc<RefCell<Vec<String>>>,
 }
@@ -53,7 +56,13 @@ impl Render for Screen {
                         cx.notify();
                     },
                 )))
+                .when(self.more, |row| {
+                    let name = format!("more {n}");
+                    row.child(button(("more", n), name.clone(), Rank::Quiet).on_click(did(name)))
+                })
         });
+        let beside = (self.more)
+            .then(|| button("beside", "Beside", Rank::Quiet).on_click(did("beside".into())));
         let keys = Rc::clone(&self.did);
         let screen = div()
             .id("screen")
@@ -72,7 +81,10 @@ impl Render for Screen {
             .flex_col()
             .items_start()
             .gap_2()
-            .child(grouped(Ways::Row, div().flex().children((0..4).map(tool))))
+            .child(grouped(
+                Ways::Row,
+                div().flex().children((0..4).map(tool)).children(beside),
+            ))
             .child(grouped(Ways::Both, div().flex().flex_col().children(rows)))
             .child(
                 press("alone")
@@ -107,6 +119,7 @@ fn screen(cx: &mut TestAppContext) -> (Entity<Screen>, &mut VisualTestContext) {
         chosen: 2,
         can: false,
         covered: false,
+        more: false,
         did: Rc::default(),
     });
     cx.simulate_resize(size(fixed(400.), fixed(400.)));
@@ -218,4 +231,34 @@ fn one_that_can_no_longer_be_pressed_keeps_the_keyboard(cx: &mut TestAppContext)
     cx.run_until_parked();
     assert_eq!(on(screen, cx), "");
     assert_eq!(did("right enter", screen, cx), ["tool 2"]);
+}
+
+#[gpui_kit::test]
+fn what_a_row_holds_comes_after_it_and_no_other_row_s_does(cx: &mut TestAppContext) {
+    let (screen, cx) = screen(cx);
+    let screen = &screen;
+    screen.update(cx, |screen, cx| {
+        screen.more = true;
+        cx.notify();
+    });
+    cx.run_until_parked();
+    let round = ["tool 2", "beside", "row 0", "more 0", "alone"];
+    let here = |keys: &str, cx: &mut VisualTestContext| {
+        did(keys, screen, cx);
+        // One of the library's lets the key through.
+        on(screen, cx).replace("!enter ", "")
+    };
+    // Twice round, and back.
+    for name in round.iter().chain(&round) {
+        assert_eq!(here("tab", cx), *name);
+    }
+    for name in round.iter().rev().skip(1) {
+        assert_eq!(here("shift-tab", cx), *name);
+    }
+    // On another row, by way of its own.
+    assert_eq!(here("tab tab", cx), "row 0");
+    assert_eq!(here("down down", cx), "row 1");
+    assert_eq!(here("tab", cx), "more 1");
+    assert_eq!(here("shift-tab", cx), "row 1");
+    assert_eq!(here("tab tab", cx), "alone");
 }

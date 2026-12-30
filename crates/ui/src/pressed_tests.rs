@@ -21,6 +21,8 @@ fn a_video_a_project_and_a_color_are_picked_by_key(cx: &mut TestAppContext) {
             (Destination::Overview, "overview-video-0"),
         ] {
             screen.open(*style, GuidePlace::Screen(place), 1260., 780.);
+            let said = format!("{style:?}, {row}");
+            screen.round("tab", &said, |_, _, _| {});
             screen.tab_to(row);
             screen.press("enter");
             let gone = screen.cx.debug_bounds(row).is_none();

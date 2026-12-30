@@ -664,7 +664,7 @@ const NAME_PRIORITY: usize = 200;
 
 /// What an item that shows no name says while the keyboard is on it: a
 /// tooltip shows on hover alone. It stands at the item's `side` (under it,
-/// or at its right), over whatever is there and whole in the window, and
+/// over it or at its right), over whatever is there and whole in the window, and
 /// gives way to a tooltip the pointer opens. The item must be `relative`.
 pub fn name_by_key(focus: &FocusHandle, name: SharedString, side: Side) -> impl IntoElement {
     NameByKey {
@@ -698,12 +698,16 @@ impl RenderOnce for NameByKey {
             .child(self.name);
         let name = gpui_kit::anchored()
             .snap_to_window_with_margin(super::scaled_px(4.))
+            .when(self.side == Side::Above, |name| {
+                name.anchor(gpui_kit::Anchor::BottomLeft)
+            })
             .child(name);
         div()
             .absolute()
             .map(|place| match self.side {
                 // Level with the item's middle.
                 Side::Right => place.left_full().h_full().ml_2().flex().items_center(),
+                Side::Above => place.bottom_full().left_0().mb_1(),
                 _ => place.top_full().left_0().mt_1(),
             })
             .child(gpui_kit::deferred(name).with_priority(NAME_PRIORITY))

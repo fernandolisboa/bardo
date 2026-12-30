@@ -103,6 +103,9 @@ pub(super) enum Holds {
 struct Walk {
     ways: Ways,
     items: Vec<Item>,
+    /// The other controls laid out among them, each a stop of its own: a
+    /// row's button only while the keyboard is on that row.
+    others: Vec<WeakFocusHandle>,
 }
 
 /// One of them.
@@ -112,6 +115,14 @@ struct Item {
     /// Whether it can be pressed, or is what is chosen.
     stops: bool,
     chosen: bool,
+}
+
+/// What Tab does with a control it comes to ([`Drawn::at_group`]).
+enum At {
+    /// Stops there, if it is in sight.
+    Free,
+    Pass,
+    Land(FocusHandle),
 }
 
 /// What is laid out in a frame, in order.
@@ -284,6 +295,75 @@ impl Drawn {
         (self.walks.iter()).position(|walk| walk.items.iter().any(|it| it.focus == *item))
     }
 
+    /// The group `focus` is laid out in, as one of its items or among them.
+    fn walk_around(&self, focus: &FocusHandle) -> Option<usize> {
+        self.walk_of(focus).or_else(|| {
+            (self.walks.iter()).position(|walk| walk.others.iter().any(|it| it == focus))
+        })
+    }
+
+    /// The item of `walk` that is `focus` or that `focus` is in.
+    fn row_of(&self, walk: usize, focus: &FocusHandle, window: &Window) -> Option<FocusHandle> {
+        let mut rows = self.walks[walk].items.iter().filter(|item| item.stops);
+        rows.find_map(|item| (item.focus.upgrade()).filter(|row| row.contains(focus, window)))
+    }
+
+    /// Whether `row` of `walk` has controls of its own.
+    fn holds_more(&self, walk: usize, row: &FocusHandle, window: &Window) -> bool {
+        let walk = &self.walks[walk];
+        let mut others = walk.others.iter().filter_map(WeakFocusHandle::upgrade);
+        others.any(|it| self.walk_of(&it).is_none() && row.contains(&it, window))
+    }
+
+    /// What Tab does at `now`, inside a group, on its way from `start`. A
+    /// group is entered at one place and left from any, by way of what the
+    /// row the keyboard is on holds.
+    fn at_group(
+        &self,
+        now: &FocusHandle,
+        start: Option<&FocusHandle>,
+        back: bool,
+        window: &Window,
+    ) -> At {
+        let Some(walk) = self.walk_around(now) else {
+            return At::Free;
+        };
+        let item = self.walk_of(now).is_some();
+        let row = self.row_of(walk, now, window);
+        if !item && row.is_none() {
+            return At::Free;
+        }
+        let from = start.filter(|start| self.walk_around(start) == Some(walk));
+        if let Some(from) = from {
+            let own = self.row_of(walk, from, window);
+            if !item {
+                return match own.is_some() && own == row {
+                    true => At::Free,
+                    false => At::Pass,
+                };
+            }
+            // Back from what a row holds to the row, and from a control
+            // beside the items to where they are entered.
+            return match own {
+                _ if !back || self.walk_of(from).is_some() => At::Pass,
+                Some(own) if own == *now => At::Free,
+                Some(_) => At::Pass,
+                None => self.landing(walk).map_or(At::Pass, At::Land),
+            };
+        }
+        match self.landing(walk) {
+            None => At::Pass,
+            // Back into a row by the last of what it holds.
+            Some(landing) if back && self.holds_more(walk, &landing, window) => {
+                match row == Some(landing) {
+                    true => At::Free,
+                    false => At::Pass,
+                }
+            }
+            Some(landing) => At::Land(landing),
+        }
+    }
+
     /// Whether the keyboard may go to `item`, and as what.
     fn may_take(&self, item: &Item) -> Option<FocusHandle> {
         let focus = item.focus.upgrade().filter(|_| item.stops)?;
@@ -349,6 +429,9 @@ pub(super) fn note(focus: &FocusHandle, bounds: Bounds<Pixels>, kind: Kind) {
             .rev()
             .fold(bounds, |bounds, view| scrolled_into(bounds, *view));
         let order = drawn.next();
+        if let Some(walk) = drawn.within.last() {
+            drawn.walks[*walk].others.push(focus.downgrade());
+        }
         drawn.stops.push(Stop {
             focus: focus.downgrade(),
             at,
@@ -366,6 +449,7 @@ pub(super) fn in_group<R>(ways: Ways, inside: impl FnOnce() -> R) -> R {
         drawn.walks.push(Walk {
             ways,
             items: Vec::new(),
+            others: Vec::new(),
         });
     });
     let laid_out = inside();
@@ -617,9 +701,6 @@ pub fn tab(back: bool, window: &mut Window, cx: &mut App) {
                 .as_ref()
                 .is_none_or(|start| dialog.contains(start, window))
         });
-    let from = start
-        .as_ref()
-        .and_then(|start| STOPS.with_borrow(|stops| stops.drawn.walk_of(start)));
     let mut first = None;
     loop {
         match back {
@@ -639,20 +720,21 @@ pub fn tab(back: bool, window: &mut Window, cx: &mut App) {
                 .as_ref()
                 .is_none_or(|dialog| dialog.contains(it, window))
         };
-        // A group is entered at one place, and left from any.
-        let walk = (now.as_ref())
+        let at = (now.as_ref())
             .filter(|now| inside(now))
-            .and_then(|now| STOPS.with_borrow(|stops| stops.drawn.walk_of(now)));
-        if let Some(walk) = walk {
-            let landing = (from != Some(walk))
-                .then(|| STOPS.with_borrow(|stops| stops.drawn.landing(walk)))
-                .flatten();
-            if let Some(landing) = landing {
+            .map_or(At::Free, |now| {
+                STOPS.with_borrow(|stops| (stops.drawn).at_group(now, start.as_ref(), back, window))
+            });
+        match at {
+            At::Free => {}
+            At::Pass => {
+                first = first.or(now);
+                continue;
+            }
+            At::Land(landing) => {
                 window.focus(&landing, cx);
                 return;
             }
-            first = first.or(now);
-            continue;
         }
         let stays = now.as_ref().is_some_and(|now| {
             inside(now) && STOPS.with_borrow(|stops| stops.drawn.cover_of(now).is_none())
