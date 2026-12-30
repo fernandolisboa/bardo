@@ -274,8 +274,15 @@ impl ProjectsScreen {
         let items = self.ad_items("ad-item", ad, cx);
         let bardo = self.bardo.read(cx);
         kit::card(cx)
+            .relative()
+            .debug_selector(|| "ad-review".into())
+            .track_focus(&self.ad_focus)
             .p_3()
             .gap_3()
+            .child(kit::reveal_once(
+                self.led_to.ad.clone(),
+                Some(&self.publish_scroll),
+            ))
             .child(
                 h_flex().gap_1().items_center().child(
                     div()

@@ -82,7 +82,7 @@ The access and refresh tokens are kept in Windows Credential Manager, keyed by p
 ## Uploading a video
 
 1. Render the project for the YouTube account and write its metadata.
-2. At the project's **Publish** stage, pick **YouTube** and select **Review upload**. The button stays off, with the reason under it, while the account is not connected, a render is running or out of date, or the metadata is missing or breaks YouTube's limits.
+2. At the project's **Publish** stage, pick **YouTube** and select **Review upload**. It is there, under the network's name, once the post can go; until then the line in its place says what comes first: the account to connect, a render that is running, missing or out of date, or texts that are missing or break YouTube's limits.
 3. The review shows the file, the connected channel, and the title, description (with the account's footer) and tags as YouTube gets them. Pick the visibility, answer **Made for kids**, and check **Altered or synthetic content** (already on when the narrator's voice is flagged as realistic). A long video with a saved [thumbnail](uploading.md#thumbnail) shows it with **Send this thumbnail**, ticked.
 4. If the project already has a YouTube post linked, tick the box that replaces it in Bardo; the post itself stays on YouTube.
 5. Select **Upload**. Nothing is sent before this. If the render, the cut or the metadata changed since the review opened, Bardo closes it and asks you to review again.

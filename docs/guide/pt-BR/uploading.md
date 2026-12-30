@@ -15,18 +15,37 @@ O que explica uma parte da etapa (o que Publicar prepara, os capítulos, a minia
 <a id="networks"></a>
 ## Um post por rede
 
-Cada [conta de rede](network-accounts.md) do canal é uma linha, com o @, o título ou a legenda do post, o estado e a última exportação. Escolha uma linha para ver o post dela no inspetor. A linha acima da lista conta as redes renderizadas, exportadas e publicadas, e diz se os textos estão escritos ou editados e quanto custou escrevê-los. Marque ali as redes a exportar; o título do inspetor diz **Incluída** numa rede marcada.
+Cada [conta de rede](network-accounts.md) do canal é uma linha, com o @, o título ou a legenda do post, o estado e a última exportação. Escolha uma linha para ver o post dela no inspetor, com [o que fazer agora](#next) primeiro. A linha acima da lista conta as redes renderizadas, exportadas e publicadas, e diz se os textos estão escritos ou editados e quanto custou escrevê-los. Marque ali as redes a exportar; o título do inspetor diz **Incluída** numa rede marcada.
 
-O post começa pelo que as pessoas veem primeiro: a miniatura (uma cena do vídeo até você salvar uma, e em toda rede que não recebe miniatura), o título ou a legenda cortados mais ou menos onde um celular corta, e a conta. Ele acompanha o que você digita. Nenhuma rede publica onde corta, e isso muda com a tela, então use como guia: ponha o que importa nas primeiras palavras.
+Os textos começam pelo que as pessoas veem primeiro: a miniatura (uma cena do vídeo até você salvar uma, e em toda rede que não recebe miniatura), o título ou a legenda cortados mais ou menos onde um celular corta, e a conta. Ele acompanha o que você digita. Nenhuma rede publica onde corta, e isso muda com a tela, então use como guia: ponha o que importa nas primeiras palavras.
 
-Um vídeo longo cujo post do YouTube vai sem [miniatura](#thumbnail), por não ter uma salva ou porque ela mudou depois, ou sem [capítulos](#chapters) na descrição, avisa isso na linha sob as etapas e na revisão do envio, cada aviso com um botão que leva ao cartão. Nada espera por eles, e o aviso some depois que o vídeo é publicado.
+Um vídeo longo cujo post do YouTube vai sem [miniatura](#thumbnail), por não ter uma salva ou porque ela mudou depois, ou sem [capítulos](#chapters) na descrição, avisa isso junto do [próximo passo](#next) do YouTube, na linha sob as etapas enquanto outra rede está escolhida e na revisão do envio, cada aviso com um botão que leva ao cartão. Nada espera por eles, e o aviso some depois que o vídeo é publicado.
 
-Uma rede precisa antes do arquivo da etapa [Render](render.md); até lá, a linha dela diz **Sem render**. **Pronta** quer dizer que o arquivo está lá, mostra o vídeo como está agora, e o post pode sair. **Desatualizada** quer dizer que a edição ou o preset mudou depois do render: o arquivo ainda pode ser [exportado](exporting.md#export) como está, e um envio espera um render novo. **Arquivo sumiu** quer dizer que o arquivo foi movido ou apagado: a rede não pode ser exportada nem enviada até você renderizar de novo, e **Abrir Renderização**, na linha sob as etapas e junto do arquivo da rede, leva você até lá. Enquanto um render ainda vai escrever o arquivo, a linha diz **Renderizando**.
+Uma rede precisa antes do arquivo da etapa [Render](render.md); até lá, a linha dela diz **Sem render**. **Pronta** quer dizer que o arquivo está lá, mostra o vídeo como está agora, e o post pode sair. **Desatualizada** quer dizer que a edição ou o preset mudou depois do render: o arquivo ainda pode ser [exportado](exporting.md#export) como está, e um envio espera um render novo. **Arquivo sumiu** quer dizer que o arquivo foi movido ou apagado: a rede não pode ser exportada nem enviada até você renderizar de novo, e **Abrir Renderização**, na linha sob as etapas e logo abaixo do nome da rede, leva você até lá. Enquanto um render ainda vai escrever o arquivo, a linha diz **Renderizando**.
+
+<a id="next"></a>
+## O que fazer agora
+
+Logo abaixo do nome da rede escolhida, **Publicação** diz em que pé o post está e põe em destaque a única coisa a fazer agora ([mostrar](bardo:show/videos/publish#publish-upload)):
+
+| A rede | O que vem em destaque | Ao lado |
+| --- | --- | --- |
+| Não tem arquivo, ou o arquivo sumiu ou está desatualizado | **Abrir Renderização** | |
+| Ainda não tem textos | **Escrever metadados**, acima da lista | |
+| Está pronta, com a conta conectada | **Revisar envio** | **Exportar** |
+| Está pronta, sem conta conectada | **Exportar** | **Conectar a conta** |
+| Está pronta, e o Bardo não envia para ela (Kick) | **Exportar** | |
+| É um anúncio com itens a confirmar, publicado à mão | **Ir para os itens do anúncio** | **Exportar**, desativado até lá |
+| Foi exportada e ainda não publicada | o campo do link do post, com **Marcar como publicado** | **Mostrar na pasta**, e **Revisar envio** quando ele pode ir |
+| Tem um envio agendado, parado, com falha ou que perdeu o horário | **Mudar horário**, **Retomar**, **Tentar de novo** ou **Postar agora** | o que mais [o estado dele](#states) oferece |
+| Está publicada | **Abrir publicação** | **Trocar link**, **Desvincular** |
+
+Um envio cuja conta não está conectada começa por **Conectar a conta**. O que a rede pede que você diga sobre [conteúdo sintético](#disclosure), e a miniatura ou os capítulos que ainda faltam num post do YouTube, também aparecem ali, até o post ser enviado. Os textos vêm depois, seguidos dos capítulos e da miniatura de um vídeo longo e, por fim, do arquivo que vai sair com os créditos dele.
 
 <a id="video"></a>
 ## O arquivo que vai sair
 
-Os textos do post ficam junto do arquivo renderizado que eles acompanham ([mostrar](bardo:show/videos/publish#publish-video)). Aperte play para ver e ouvir exatamente o que vai ser publicado, no formato da rede, antes de confirmar qualquer coisa. **Desatualizado** ao lado do título quer dizer que a edição mudou depois do render: o que toca continua sendo o arquivo que seria publicado. **Abrir a edição** abre o editor no mesmo ponto. Se o arquivo foi movido ou apagado, isso aparece no lugar do player: [renderize a rede de novo](render.md#last).
+O arquivo renderizado toca abaixo dos textos do post, ao lado dos detalhes dele, dos créditos e da última exportação ([mostrar](bardo:show/videos/publish#publish-video)). Aperte play para ver e ouvir exatamente o que vai ser publicado, no formato da rede, antes de confirmar qualquer coisa. **Desatualizado** ao lado do título quer dizer que a edição mudou depois do render: o que toca continua sendo o arquivo que seria publicado. **Abrir a edição** abre o editor no mesmo ponto. Se o arquivo foi movido ou apagado, isso aparece no lugar do player: [renderize a rede de novo](render.md#last).
 
 <a id="metadata"></a>
 ## Metadados e seus limites
@@ -91,7 +110,7 @@ Um [corte](highlights.md) não tem roteiro narrado, então o Bardo não escreve 
 <a id="disclosure"></a>
 ## Conteúdo sintético
 
-Quando a voz do narrador está marcada como clone ou voz sintética realista, ou o corte usa um clipe interpretado de uma aparência realista ([Usar um clipe interpretado](capture.md#use)), ou a voz de um corte foi [trocada pela de um narrador](highlights.md#sound) ou [dublada](highlights.md#languages), ou um narrador desses fala [antes ou depois de um corte](highlights.md#narrated), cada rede pede que você diga isso, e o Bardo lembra você no post de cada rede:
+Quando a voz do narrador está marcada como clone ou voz sintética realista, ou o corte usa um clipe interpretado de uma aparência realista ([Usar um clipe interpretado](capture.md#use)), ou a voz de um corte foi [trocada pela de um narrador](highlights.md#sound) ou [dublada](highlights.md#languages), ou um narrador desses fala [antes ou depois de um corte](highlights.md#narrated), cada rede pede que você diga isso, e o Bardo lembra você no post de cada rede, junto do [próximo passo](#next):
 
 - **YouTube**: "Conteúdo alterado ou sintético", que a revisão do envio marca para você.
 - **Instagram**: o rótulo "Informações de IA", que a revisão marca para você.
@@ -148,7 +167,7 @@ Um vídeo que mostra [trechos citados](editor.md#excerpts) de obras que você co
 <a id="review"></a>
 ## A revisão do envio
 
-Uma conta conectada oferece **Revisar envio**. O botão fica desligado, com o motivo embaixo, enquanto a conta não está conectada, o render está em andamento ou desatualizado, os metadados faltam ou passam dos limites da rede, ou o arquivo não atende aos requisitos da rede. A revisão mostra exatamente o que vai:
+Uma conta conectada oferece **Revisar envio**, logo abaixo do nome da rede, assim que o post pode ir. Até lá, a linha ali diz o que vem antes: a conta a conectar, um render em andamento, que falta ou está desatualizado, textos que faltam ou passam dos limites da rede, ou um arquivo que não atende aos requisitos dela. A revisão abre no mesmo lugar e mostra exatamente o que vai:
 
 - o arquivo, a conta e o título, a descrição e as tags (ou a legenda) do jeito que a rede os recebe;
 - no YouTube, a [miniatura](#thumbnail) salva com **Enviar esta miniatura**, marcado;
@@ -220,15 +239,15 @@ Um horário que já passou é recusado quando você confirma.
 <a id="export"></a>
 ## Exportar
 
-**Exportar** grava uma pasta por rede escolhida com o arquivo renderizado e um arquivo de metadados para copiar, para postar à mão em qualquer uma das cinco redes. É o jeito de postar na Kick, e funciona para as outras também. Veja [Exportação](exporting.md).
+**Exportar** grava uma pasta por rede escolhida com o arquivo renderizado e um arquivo de metadados para copiar, para postar à mão em qualquer uma das cinco redes. É o jeito de postar na Kick, e funciona para as outras também. **Exportar**, abaixo do nome de uma rede, exporta só ela; **Exportar (n)**, acima da lista, exporta todas as marcadas. Veja [Exportação](exporting.md).
 
 <a id="post"></a>
 ## A publicação
 
-A seção **Publicação** acompanha o post da rede depois que ele está no ar:
+A seção **Publicação**, logo abaixo do nome da rede, acompanha o post depois que ele está no ar:
 
 - Um envio vincula o post sozinho.
-- Para um post que você fez à mão, cole o link e escolha **Marcar como publicado**. **Trocar link** e **Desvincular** corrigem um link errado; desvincular remove os números dele no Bardo, e o post continua na rede.
+- Para um post que você fez à mão, cole o link e escolha **Marcar como publicado**: depois da exportação, o campo do link é a primeira coisa abaixo do nome da rede. **Trocar link** e **Desvincular** corrigem um link errado; desvincular remove os números dele no Bardo, e o post continua na rede.
 - Um rascunho do TikTok mostra a legenda com **Copiar legenda**; depois de postar no app, marque como publicado com o link.
 
 Posts vinculados têm os números em [Desempenho](performance-metrics.md): os números públicos do YouTube com uma chave da YouTube Data API, e os números próprios de cada conta conectada.

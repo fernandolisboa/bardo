@@ -11,7 +11,7 @@ Uma exportação é um pacote pronto para postar: para cada rede, o arquivo rend
 <a id="choose"></a>
 ## Escolher as redes
 
-As redes listadas são as contas do canal e toda rede sem conta que já tem um arquivo renderizado ([Redes e presets](render.md#targets)): um arquivo que você publica por conta própria, então a linha dela diz que ele nunca é enviado. A linha de cada rede tem uma caixa: marque as redes a exportar. Redes ainda não exportadas, ou cuja última exportação está desatualizada, já vêm marcadas. Uma rede pode ser exportada quando tem um arquivo renderizado que continua no lugar, os metadados escritos e dentro dos limites da rede ([Metadados e seus limites](uploading.md#metadata)) e os [créditos](uploading.md#credits) cabem no texto ou no cartão em que o arquivo termina; até lá, a linha dela diz o que ainda falta, e salvar ou reverter edições não salvas vem antes.
+As redes listadas são as contas do canal e toda rede sem conta que já tem um arquivo renderizado ([Redes e presets](render.md#targets)): um arquivo que você publica por conta própria, então a linha dela diz que ele nunca é enviado. A linha de cada rede tem uma caixa: marque as redes a exportar. Redes ainda não exportadas, ou cuja última exportação está desatualizada, já vêm marcadas. Para exportar só a rede escolhida na lista, use **Exportar** abaixo do nome dela: as marcas das outras ficam como estão. Uma rede pode ser exportada quando tem um arquivo renderizado que continua no lugar, os metadados escritos e dentro dos limites da rede ([Metadados e seus limites](uploading.md#metadata)) e os [créditos](uploading.md#credits) cabem no texto ou no cartão em que o arquivo termina; até lá, a linha dela diz o que ainda falta, e salvar ou reverter edições não salvas vem antes.
 
 <a id="export"></a>
 ## Exportar
@@ -30,7 +30,7 @@ A exportação de cada projeto tem uma pasta, com uma pasta por rede dentro, com
 - o `excerpts.txt`, só quando o vídeo mostra [trechos citados](editor.md#excerpts) de obras que você comenta: um [registro](editor.md#excerpts-record) de cada um, para você guardar;
 - na pasta do YouTube, o `thumbnail.jpg` quando o projeto tem uma [miniatura](uploading.md#thumbnail) salva, para aplicar no YouTube Studio.
 
-**Mostrar na pasta** abre a pasta, e **Detalhes** mostra o caminho dela. O inspetor também tem **Copiar** ao lado de cada campo, para colar direto do Bardo.
+**Mostrar na pasta** abre a pasta: fica abaixo do nome da rede até você colar o link do post, e depois ao lado da última exportação, onde **Detalhes** mostra o caminho dela. O inspetor também tem **Copiar** ao lado de cada campo, para colar direto do Bardo.
 
 <a id="outdated"></a>
 ## Desatualizada
@@ -55,4 +55,4 @@ Cada formato ganha uma pasta na pasta de exportação do projeto, `Ads/4x5`, `Ad
 <a id="post"></a>
 ## Depois de postar à mão
 
-Com o post no ar, cole o link dele na seção **Publicação** da rede e escolha **Marcar como publicado**, para o Bardo acompanhar os números dele em [Desempenho](bardo:go/performance). Veja [A publicação](uploading.md#post).
+Com o post no ar, cole o link dele na seção **Publicação** da rede, logo abaixo do nome dela, e escolha **Marcar como publicado**, para o Bardo acompanhar os números dele em [Desempenho](bardo:go/performance). Veja [A publicação](uploading.md#post).

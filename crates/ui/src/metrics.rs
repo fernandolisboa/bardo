@@ -547,9 +547,19 @@ pub fn sync_notices(bardo: &Bardo, status: &MetricsStatus, id: &'static str) -> 
 /// The post's state: when it went up, or that the last sync did not find
 /// it, with that moment beside.
 pub fn post_state(bardo: &Bardo, post: &PublishedPost, id: &str, cx: &App) -> Div {
+    state_of(bardo, post, id, true, cx)
+}
+
+/// [`post_state`] over a button that connects the account: a refused
+/// sign-in takes no other one.
+pub fn post_state_over_connect(bardo: &Bardo, post: &PublishedPost, id: &str, cx: &App) -> Div {
+    state_of(bardo, post, id, false, cx)
+}
+
+fn state_of(bardo: &Bardo, post: &PublishedPost, id: &str, way_out: bool, cx: &App) -> Div {
     let publication = &post.publication;
     if let Some(state) = bardo.upload_state(publication) {
-        return upload_state(bardo, post, &state, id, cx);
+        return upload_state(bardo, post, &state, id, way_out, cx);
     }
     let missing = publication.missing_since.is_some();
     let row = h_flex().gap_2().items_center().flex_wrap();
@@ -654,6 +664,7 @@ fn upload_state(
     post: &PublishedPost,
     state: &UploadState,
     id: &str,
+    way_out: bool,
     cx: &App,
 ) -> Div {
     let publication = &post.publication;
@@ -757,6 +768,10 @@ fn upload_state(
     };
     let row = row.children(when.map(|(text, at)| {
         div()
+            // Its own width at most: a long date wraps in a narrow window.
+            .min_w_0()
+            .max_w_full()
+            .debug_selector(|| "upload-when".into())
             .text_body()
             .text_color(look(cx).tokens.text2)
             .child(SharedString::from(
@@ -815,7 +830,7 @@ fn upload_state(
     if let UploadState::Failed { failure, .. } = state {
         let says = bardo.upload_failure_text(failure, publication.network());
         column = column.child(match failure {
-            UploadFailure::ReconnectNeeded => {
+            UploadFailure::ReconnectNeeded if way_out => {
                 kit::said_as(Tone::Danger, Text::UploadFailureReconnect, says, bardo, cx)
             }
             _ => kit::notice(Tone::Danger, says, cx),

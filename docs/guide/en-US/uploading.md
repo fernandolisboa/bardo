@@ -15,18 +15,37 @@ What explains a part of the stage (what Publish prepares, the chapters, the thum
 <a id="networks"></a>
 ## One post per network
 
-Each [network account](network-accounts.md) of the channel is a row, with its handle, the post's title or caption, its state and its last export. Pick a row to see its post in the inspector. The line over the list counts the networks rendered, exported and posted, and says whether the texts are written or edited and what writing them cost. Tick the networks to export there; the inspector's heading says **Included** for one that is ticked.
+Each [network account](network-accounts.md) of the channel is a row, with its handle, the post's title or caption, its state and its last export. Pick a row to see its post in the inspector, [what to do next](#next) with it first. The line over the list counts the networks rendered, exported and posted, and says whether the texts are written or edited and what writing them cost. Tick the networks to export there; the inspector's heading says **Included** for one that is ticked.
 
-The post starts with what people see first: its thumbnail (a scene of the video until you save one, and for every network that takes no thumbnail), its title or caption cut about where a phone cuts it, and the account. It follows what you type. No network publishes where it cuts, and it changes with the screen, so take it as a guide: put what matters in the first words.
+Its texts start with what people see first: the thumbnail (a scene of the video until you save one, and for every network that takes no thumbnail), the title or caption cut about where a phone cuts it, and the account. It follows what you type. No network publishes where it cuts, and it changes with the screen, so take it as a guide: put what matters in the first words.
 
-A long video whose YouTube post goes without a [thumbnail](#thumbnail), none saved or changed since it was, or without [chapters](#chapters) in its description, says so on the line under the stages and in the upload review, each with a button that goes to its card. Nothing waits for them, and the notice goes once the video is posted.
+A long video whose YouTube post goes without a [thumbnail](#thumbnail), none saved or changed since it was, or without [chapters](#chapters) in its description, says so with YouTube's [next step](#next), on the line under the stages while another network is picked, and in the upload review, each with a button that goes to its card. Nothing waits for them, and the notice goes once the video is posted.
 
-A network needs its file from the [Render](render.md) stage first; until then its row says **Not rendered**. **Ready** means that the file is there, shows the video as it is now, and its post can go. **Out of date** means that the edit or the preset changed after the file was rendered: it can still be [exported](exporting.md#export) as it is, and an upload waits for a new render. **File gone** means that the file was moved or deleted: the network can be neither exported nor uploaded until you render it again, and **Open Render**, on the line under the stages and beside the network's file, takes you there. While a render has the file to write, the row says **Rendering**.
+A network needs its file from the [Render](render.md) stage first; until then its row says **Not rendered**. **Ready** means that the file is there, shows the video as it is now, and its post can go. **Out of date** means that the edit or the preset changed after the file was rendered: it can still be [exported](exporting.md#export) as it is, and an upload waits for a new render. **File gone** means that the file was moved or deleted: the network can be neither exported nor uploaded until you render it again, and **Open Render**, on the line under the stages and under the network's name, takes you there. While a render has the file to write, the row says **Rendering**.
+
+<a id="next"></a>
+## What to do next
+
+Right under the picked network's name, **Post** says where the post stands and leads with the one thing to do next ([show me](bardo:show/videos/publish#publish-upload)):
+
+| The network | What leads | Beside it |
+| --- | --- | --- |
+| Has no file, or its file is gone or out of date | **Open Render** | |
+| Has no texts yet | **Write metadata**, over the list | |
+| Is ready, with its account connected | **Review upload** | **Export** |
+| Is ready, with no account connected | **Export** | **Connect the account** |
+| Is ready, and Bardo doesn't upload to it (Kick) | **Export** | |
+| Is an ad with items to acknowledge, posted by hand | **Go to the ad's items** | **Export**, off until then |
+| Was exported and is not posted | the field for the post's link, with **Mark as posted** | **Show in folder**, and **Review upload** when it can go |
+| Has an upload that is scheduled, stopped, failed or missed | **Change time**, **Resume**, **Retry** or **Post now** | what else [its state](#states) offers |
+| Is posted | **Open post** | **Change link**, **Unlink** |
+
+An upload whose account is not connected leads with **Connect the account** first. What the network asks you to say about [synthetic content](#disclosure), and the thumbnail or chapters a YouTube post still goes without, are said there too, until the post is sent. The texts come after it, then a long video's chapters and thumbnail, then the file that goes out with its credits.
 
 <a id="video"></a>
 ## The file that goes out
 
-The post's texts stand with the rendered file they go with ([show me](bardo:show/videos/publish#publish-video)). Press play to watch and hear exactly what will be posted, in the network's shape, before you confirm anything. **Out of date** beside its title means the edit changed after it was rendered: what plays is still the file that would be posted. **Open the edit** opens the editor at the same moment. If the file was moved or deleted, it says so in the player's place: [render the network again](render.md#last).
+The rendered file plays under the post's texts, beside its details, its credits and its last export ([show me](bardo:show/videos/publish#publish-video)). Press play to watch and hear exactly what will be posted, in the network's shape, before you confirm anything. **Out of date** beside its title means the edit changed after it was rendered: what plays is still the file that would be posted. **Open the edit** opens the editor at the same moment. If the file was moved or deleted, it says so in the player's place: [render the network again](render.md#last).
 
 <a id="metadata"></a>
 ## Metadata and its limits
@@ -91,7 +110,7 @@ A [highlight](highlights.md) has no narrated script, so Bardo writes no chapters
 <a id="disclosure"></a>
 ## Synthetic content
 
-When the narrator's voice is flagged as a clone or a realistic synthetic voice, or the cut uses a performed clip of a realistic look ([Using a performed clip](capture.md#use)), or a highlight's voice was [changed into a narrator's](highlights.md#sound) or [dubbed](highlights.md#languages), or such a narrator speaks [before or after a highlight](highlights.md#narrated), each network asks you to say so, and Bardo reminds you on every network's post:
+When the narrator's voice is flagged as a clone or a realistic synthetic voice, or the cut uses a performed clip of a realistic look ([Using a performed clip](capture.md#use)), or a highlight's voice was [changed into a narrator's](highlights.md#sound) or [dubbed](highlights.md#languages), or such a narrator speaks [before or after a highlight](highlights.md#narrated), each network asks you to say so, and Bardo reminds you on every network's post, beside its [next step](#next):
 
 - **YouTube**: "Altered or synthetic content", which the upload review ticks for you.
 - **Instagram**: the AI info label, which the review ticks for you.
@@ -148,7 +167,7 @@ A video that shows [excerpts](editor.md#excerpts) of works you comment on also h
 <a id="review"></a>
 ## The upload review
 
-A connected account offers **Review upload**. The button stays off, with the reason under it, while the account is not connected, the render is running or out of date, the metadata is missing or breaks the network's limits, or the file doesn't meet the network's specs. The review then shows exactly what goes:
+A connected account offers **Review upload**, right under the network's name, once its post can go. Until then the line there says what comes first: the account to connect, a render that is running, missing or out of date, texts that are missing or break the network's limits, or a file that doesn't meet the network's specs. The review opens in the same place and shows exactly what goes:
 
 - the file, the account, and the title, description and tags (or the caption) as the network gets them;
 - on YouTube, the saved [thumbnail](#thumbnail) with **Send this thumbnail**, ticked;
@@ -220,15 +239,15 @@ A time that has already passed is refused when you confirm.
 <a id="export"></a>
 ## Export
 
-**Export** writes one folder per chosen network with the rendered file and a metadata file to copy from, for posting by hand on any of the five networks. It is the way to post on Kick, and works for the others too. See [Exporting](exporting.md).
+**Export** writes one folder per chosen network with the rendered file and a metadata file to copy from, for posting by hand on any of the five networks. It is the way to post on Kick, and works for the others too. **Export**, under a network's name, exports that one alone; **Export (n)**, over the list, exports every ticked one. See [Exporting](exporting.md).
 
 <a id="post"></a>
 ## The post
 
-The **Post** section follows the network's post once it is up:
+The **Post** section, under the network's name, follows the network's post once it is up:
 
 - An upload links its post by itself.
-- For a post you made by hand, paste its link and select **Mark as posted**. **Change link** and **Unlink** fix a wrong one; unlinking drops its numbers in Bardo, and the post stays on the network.
+- For a post you made by hand, paste its link and select **Mark as posted**: once the network is exported, the field for the link is the first thing under its name. **Change link** and **Unlink** fix a wrong one; unlinking drops its numbers in Bardo, and the post stays on the network.
 - A TikTok draft shows its caption with **Copy caption**; once you post it in the app, mark it as posted with its link.
 
 Linked posts get their numbers on [Performance](performance-metrics.md): YouTube's public numbers with a YouTube Data API key, and each connected account's own numbers.

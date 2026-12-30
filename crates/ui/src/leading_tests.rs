@@ -11,7 +11,7 @@ use crate::{kit, layout};
 
 const STYLES: [UiStyle; 3] = [UiStyle::Bancada, UiStyle::Palco, UiStyle::Caderno];
 
-fn open(shell: &Entity<Shell>, place: GuidePlace, cx: &mut VisualTestContext) {
+pub(crate) fn open(shell: &Entity<Shell>, place: GuidePlace, cx: &mut VisualTestContext) {
     cx.simulate_resize(size(kit::fixed(1260.), kit::fixed(780.)));
     shell.update_in(cx, |shell, window, cx| {
         shell.show_place(ShowcasePlace::Place(place), window, cx);
@@ -20,7 +20,7 @@ fn open(shell: &Entity<Shell>, place: GuidePlace, cx: &mut VisualTestContext) {
 }
 
 /// The name of the button that leads the window.
-fn leads(cx: &mut VisualTestContext) -> String {
+pub(crate) fn leads(cx: &mut VisualTestContext) -> String {
     // A lead that changed is granted in the frame after.
     for _ in 0..2 {
         cx.run_until_parked();
@@ -35,7 +35,7 @@ fn leads(cx: &mut VisualTestContext) -> String {
 }
 
 /// `selector` is whole inside the window.
-fn in_view(selector: &'static str, said: &str, cx: &mut VisualTestContext) {
+pub(crate) fn in_view(selector: &'static str, said: &str, cx: &mut VisualTestContext) {
     let button = cx
         .debug_bounds(selector)
         .unwrap_or_else(|| panic!("no {selector}: {said}"));
