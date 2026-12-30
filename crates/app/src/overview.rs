@@ -1593,6 +1593,7 @@ mod tests {
             let space = app
                 .create_channel(ChannelDraft {
                     name: "Space Archives".into(),
+                    niche: "space history".into(),
                     ..ChannelDraft::default()
                 })
                 .unwrap();
@@ -1630,16 +1631,16 @@ mod tests {
             let other = app
                 .create_channel(ChannelDraft {
                     name: "Sea Archives".into(),
-                    niche: "sea".into(),
+                    niche: "space history".into(),
                     ..ChannelDraft::default()
                 })
                 .unwrap();
-            let shown = Some((other.id, "sea"));
+            let shown = Some((other.id, "space history"));
             assert_eq!(app.where_ideas_wait(shown).unwrap(), there);
             // The one on screen first, once it has one.
             theme(&app, other.id, "Nautilus");
             let found = app.where_ideas_wait(shown).unwrap();
-            assert_eq!(found.map(|(channel, _)| channel), Some(space.id));
+            assert_eq!(found.map(|(channel, _)| channel), Some(other.id));
 
             // Another project counts its own, which is nothing yet.
             app.create_project(bardo_domain::ProjectDraft {

@@ -4596,7 +4596,7 @@ body = "Quanto as tomadas interpretadas deste vídeo já custaram, comparado ao 
 
 [tour.capture.takes]
 title = "As tomadas"
-body = "A gravação é dividida em tomadas de 4 a 30 segundos em fins de frase e pausas. Cada uma vira um clipe interpretado. Ao lado do número ela diz em que ponto está, e o próximo passo dela tem o botão em destaque. Cortar antes ou Cortar depois, entre duas tomadas, move o corte delas."
+body = "A gravação é dividida em tomadas de 4 a 30 segundos em fins de frase e pausas. Cada uma vira um clipe interpretado. Ao lado do número ela diz em que ponto está, e o próximo passo dela tem o botão em destaque: a etapa abre com ele à vista. Cortar antes ou Cortar depois, entre duas tomadas, move o corte delas."
 
 [tour.capture.analysis]
 title = "O modo e a análise"

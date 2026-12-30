@@ -3,10 +3,10 @@ use bardo_domain::{
 };
 
 use super::*;
-use crate::BudgetConsent;
 use crate::scenes::tests::{Harness, done};
 use crate::testing::FigureAnswer;
 use crate::world::tests::{character, owner};
+use crate::{BudgetConsent, UiLanguage};
 
 const ROSA: &str = "A woman in her seventies, white hair in a bun, green wool shawl";
 const LOOK: Look = Look::Style(VisualStyle::InkDrawing);
@@ -133,6 +133,33 @@ fn a_pose_drawn_again_waits_beside_the_one_in_use_with_its_mouths_at_stake() {
         "keeping it takes the mouths away, so it is asked alone"
     );
     assert_eq!(card(&after, explain).mouths_at_stake(), stake);
+}
+
+#[test]
+fn the_pose_that_waited_longest_comes_first() {
+    let (_h, app, rosa) = start();
+    let waiting = || screen(&app, &rosa).waiting_poses();
+    assert!(waiting().is_empty());
+    draw(&app, &rosa, &[PoseSlot::FIRST], false);
+    assert_eq!(waiting(), [PoseSlot::FIRST.pose]);
+    keep_plain(&app, &rosa);
+    assert!(waiting().is_empty(), "what is in use does not wait");
+
+    let step = PoseSlot::second_step();
+    draw(&app, &rosa, &step, false);
+    draw(&app, &rosa, &[PoseSlot::FIRST], true);
+    let left = waiting();
+    assert_eq!(left.len(), step.len() + 1);
+    assert_eq!(left.last(), Some(&PoseSlot::FIRST.pose));
+    let (en, pt) = (UiLanguage::EnUs, UiLanguage::PtBr);
+    let line = |language, count| {
+        let mut app = _h.start();
+        app.set_ui_language(language).unwrap();
+        app.poses_waiting_line(count)
+    };
+    assert_eq!(line(en, 0), None);
+    assert_ne!(line(en, 1), line(en, 2));
+    assert!(line(pt, 2).unwrap().contains('2'));
 }
 
 #[test]

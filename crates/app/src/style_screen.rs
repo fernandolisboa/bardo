@@ -855,6 +855,24 @@ mod tests {
     }
 
     #[test]
+    fn the_oldest_text_that_can_be_accepted_leads() {
+        let at = |field, seconds| {
+            let mut review = review(field);
+            review.pending.written_at += std::time::Duration::from_secs(seconds);
+            review
+        };
+        let music = StyleField::Section(StyleSection::Music);
+        let visual = StyleField::Section(StyleSection::Visual);
+        let pending = [at(visual, 9), at(music, 3), at(StyleField::RenderLine, 9)];
+        assert_eq!(oldest_waiting(&pending, |_| true), Some(music));
+        // Written together: the first on the form.
+        let rest = |field| field != music;
+        assert_eq!(oldest_waiting(&pending, rest), Some(StyleField::RenderLine));
+        assert_eq!(oldest_waiting(&pending, |_| false), None);
+        assert_eq!(oldest_waiting(&[], |_| true), None);
+    }
+
+    #[test]
     fn the_text_tab_counts_the_texts_waiting() {
         let mut app = app();
         app.set_ui_language(UiLanguage::EnUs).unwrap();
