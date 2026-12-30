@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use bardo_app::Side;
-use gpui_kit::component::ActiveTheme as _;
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, AnyView, App, ClickEvent, Div, ElementId, FocusHandle, Hsla, Interactivity,
@@ -105,7 +105,7 @@ pub fn press_over(base: Stateful<Div>, id: impl Into<ElementId>) -> Press {
 }
 
 /// One picture of some to choose from, whole in its frame: the frame is the
-/// primary color's on the chosen one, and the ring stands clear of it, so a
+/// primary color's on the chosen one, with a tick, and the ring stands clear of it, so a
 /// picture the keyboard is on does not look chosen. It needs 4 px around it.
 pub fn picture_choice(
     id: impl Into<ElementId>,
@@ -123,7 +123,19 @@ pub fn picture_choice(
             .overflow_hidden()
             .border_2()
             .border_color(if chosen { theme.primary } else { theme.border })
-            .child(img(path).size_full().object_fit(ObjectFit::Cover)),
+            .child(img(path).size_full().object_fit(ObjectFit::Cover))
+            .when(chosen, |frame| {
+                frame.relative().child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .right_0()
+                        .p(super::scaled(2.))
+                        .bg(theme.primary)
+                        .text_color(theme.primary_foreground)
+                        .child(Icon::new(IconName::Check).size(super::scaled(12.))),
+                )
+            }),
     )
 }
 
