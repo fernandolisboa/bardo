@@ -1507,22 +1507,21 @@ impl HighlightsScreen {
                 .filter(|(_, highlight)| highlight.state == state)
                 .filter(|_| !folds || self.finding.discarded)
                 .map(|(ix, highlight)| {
+                    // Its details are a card already.
+                    let open = self.finding.opened_id() == Some(highlight.id);
+                    let carded = cards.is_some() && !open;
                     let row = {
                         let leads = leads == Some(highlight.id);
-                        self.highlight_row(ix, highlight, leads, is_narrow(window), cx)
+                        self.highlight_row(ix, highlight, leads, is_narrow(window), carded, cx)
                     };
-                    if cards.is_none() {
-                        return row.into_any_element();
+                    if cards.is_none() || carded {
+                        return row;
                     }
-                    if self.finding.opened_id() == Some(highlight.id) {
-                        // Its details are a card already, and are read.
-                        return div()
-                            .col_span_full()
-                            .max_w(kit::scaled(layout::page_measure(cx)))
-                            .child(row)
-                            .into_any_element();
-                    }
-                    kit::card(cx).p_2().child(row).into_any_element()
+                    div()
+                        .col_span_full()
+                        .max_w(kit::scaled(layout::page_measure(cx)))
+                        .child(row)
+                        .into_any_element()
                 })
                 .collect();
             let group = v_flex().w_full().gap_1().child(heading);
@@ -1552,13 +1551,15 @@ impl HighlightsScreen {
     }
 
     /// A highlight: its picture, title, length, score and reason, and what
-    /// can be done with it; open, with its fields under it.
+    /// can be done with it; open, with its fields under it. `carded`, it is
+    /// a card as a whole, which the pointer lights.
     fn highlight_row(
         &self,
         ix: usize,
         highlight: &Highlight,
         leads: bool,
         narrow: bool,
+        carded: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
@@ -1849,7 +1850,19 @@ impl HighlightsScreen {
                 )
                 .child(buttons)
         };
-        let row = kit::list_row(("highlight", ix), open, cx)
+        let row = if carded {
+            let hover = crate::appearance::look(cx).tokens.hover;
+            kit::card(cx)
+                .id(("highlight", ix))
+                .debug_selector(move || format!("highlight-card-{ix}"))
+                .flex_1()
+                .p_3()
+                .cursor_pointer()
+                .hover(move |card| card.bg(hover))
+        } else {
+            kit::list_row(("highlight", ix), open, cx)
+        };
+        let row = row
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| toggle(this, window, cx)))
             .child(words);
         let detail = self

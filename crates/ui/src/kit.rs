@@ -1011,22 +1011,48 @@ pub fn floating(cx: &App) -> Div {
 
 /// The bar that says a list of `scroll` holds more than it shows, laid
 /// over the `relative` box around the list: always there while the list
-/// scrolls, for where nothing else would say so.
-pub fn scroll_mark(scroll: &ScrollHandle) -> Div {
-    div().absolute().inset_0().child(
-        Scrollbar::vertical(scroll)
-            .mode(ScrollbarMode::Always)
-            // The thumb alone: a filled track would touch the end of the
-            // longest lines.
-            .styles(|styles| {
-                let clear = gpui_kit::transparent_black();
-                styles
-                    .track(|track| track.bg(clear).border_color(clear))
-                    .track_hover(|track| track.bg(clear).border_color(clear))
-                    .track_active(|track| track.bg(clear).border_color(clear))
-            }),
+/// scrolls, for where nothing else would say so. A list a few px taller
+/// than its room, less than a line, hides nothing to scroll to: no bar.
+pub fn scroll_mark(scroll: &ScrollHandle) -> impl IntoElement + use<> {
+    let scroll = scroll.clone();
+    // Asked once the list, drawn before it, knows its room in this frame.
+    gpui_kit::canvas(
+        move |bounds, window, cx| {
+            (scroll.max_offset().y > fixed(MARKED_FROM)).then(|| {
+                let bar = Scrollbar::vertical(&scroll)
+                    .mode(ScrollbarMode::Always)
+                    // The thumb alone: a filled track would touch the end
+                    // of the longest lines.
+                    .styles(|styles| {
+                        let clear = gpui_kit::transparent_black();
+                        styles
+                            .track(|track| track.bg(clear).border_color(clear))
+                            .track_hover(|track| track.bg(clear).border_color(clear))
+                            .track_active(|track| track.bg(clear).border_color(clear))
+                    });
+                let mut layer = div()
+                    .debug_selector(|| "scroll-mark".into())
+                    .relative()
+                    .size_full()
+                    .child(bar)
+                    .into_any_element();
+                layer.prepaint_as_root(bounds.origin, bounds.size.into(), window, cx);
+                layer
+            })
+        },
+        |_, layer, window, cx| {
+            if let Some(mut layer) = layer {
+                layer.paint(window, cx);
+            }
+        },
     )
+    .absolute()
+    .inset_0()
+    .size_full()
 }
+
+/// How much more than its room a list holds before [`scroll_mark`] says so.
+pub const MARKED_FROM: f32 = 6.;
 
 /// A [`card`] that pads itself and spaces what it holds by the density on
 /// screen. A screen never pads a panel or spaces its rows with a helper

@@ -1354,6 +1354,76 @@ ticket = 533
 evidence = ["screen"]
 
 [[line]]
+id = "Q879"
+title = "The last details of the stages, the widths and the tours"
+issues = [879]
+built = true
+
+[[check]]
+id = "Q879.01"
+text = "In Caderno, on Scenes, at 1260, 1599 and 1920 px: a narration shown whole at 1260 is whole at the wider sizes, and where the prompt stands beside it the prompts of every row start at one line. In the three interface styles at 1600 px, a highlight of a source lights up as a whole card under the pointer and a click at its edge opens it, and in **Settings › Networks** both columns start on one line under **App credentials**."
+place = "Scenes, Highlights, Settings"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.02"
+text = "On Videos, with a video open, its tour starts on the list, goes to the open video with **Next**, and **Skip** on any step gives back the video. In Palco at 1260 px, the Overview's tour scrolls to **Ideas waiting for you** and lights the card alone. In the guide, **Show me** beside **New video** lights that button on the list."
+place = "Videos, Overview, Guide"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.03"
+text = "On Ideas, in the channel's videos: resting on a title shown whole says nothing more, and on a title that is cut it says the whole. In Portuguese at 1599 px, in the three interface styles, each account's preset chip is on the line of its network's name."
+place = "Themes, Channels and accounts"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.31"
+text = "At 640 and 800 wide, in Bancada and Palco, with a new clip to review and the side panel closed: the button over the scenes is highlighted, says **Review scene N** and opens the panel on that clip, where **Use new clip** is highlighted instead. The same on Scenes with a new picture, in both languages."
+place = "Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.32"
+text = "On a source with moments suggested and videos already made: **Suggested** comes before **Videos made**, and **Keep** of the first is in view at 640, 800 and 1260 wide. Reach it with Tab and press Enter several times: each press keeps one more moment and the ring goes to the next, and after the last to **Make N highlights**. The same on **Discard**, which never keeps one. Decide with the mouse: the ring does not appear."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q879.33"
+text = "From a refusal, **Open Accounts** and **Open About**: the page shows the channel's accounts and the privacy policy, and the first Tab goes to a button in them, at 640 and 1260 wide."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.34"
+text = "On Publish: a network exported before the last edit says so under its name, with **Open Render** beside **Show in folder**; Kick, on Render, says Bardo doesn't upload to it and suggests no account. On Capture, **Open the edit** under a take in use opens the editor on **Media**. On Script, Ctrl+A leaves the notes where they are."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q879.35"
+text = "With a post on X or a Reel scheduled in Bardo for some minutes ahead: **Change time** is highlighted with **Stop** beside it. Double-click it: the form opens with the keyboard on the date, and the post is not stopped. Give it a later time: the state shows the new one, nothing goes out at the old one, and the post goes out once at the new one, also after closing and opening Bardo in between. A time already past is refused."
+place = "Publish"
+route = "real-account"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[line]]
 id = "Q904"
 title = "The narration's wave"
 issues = [904]
@@ -1696,52 +1766,6 @@ place = "Research"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
-
-[[line]]
-id = "Q879"
-title = "What the reviews left on the stages"
-built = true
-issues = [879]
-
-[[check]]
-id = "Q879.31"
-text = "At 640 and 800 wide, in Bancada and Palco, with a new clip to review and the side panel closed: the button over the scenes is highlighted, says **Review scene N** and opens the panel on that clip, where **Use new clip** is highlighted instead. The same on Scenes with a new picture, in both languages."
-place = "Clips"
-route = "journey"
-ticket = 535
-evidence = ["screen"]
-
-[[check]]
-id = "Q879.32"
-text = "On a source with moments suggested and videos already made: **Suggested** comes before **Videos made**, and **Keep** of the first is in view at 640, 800 and 1260 wide. Reach it with Tab and press Enter several times: each press keeps one more moment and the ring goes to the next, and after the last to **Make N highlights**. The same on **Discard**, which never keeps one. Decide with the mouse: the ring does not appear."
-place = "Highlights"
-route = "journey"
-ticket = 535
-evidence = ["screen", "state"]
-
-[[check]]
-id = "Q879.33"
-text = "From a refusal, **Open Accounts** and **Open About**: the page shows the channel's accounts and the privacy policy, and the first Tab goes to a button in them, at 640 and 1260 wide."
-place = "Settings"
-route = "journey"
-ticket = 535
-evidence = ["screen"]
-
-[[check]]
-id = "Q879.34"
-text = "On Publish: a network exported before the last edit says so under its name, with **Open Render** beside **Show in folder**; Kick, on Render, says Bardo doesn't upload to it and suggests no account. On Capture, **Open the edit** under a take in use opens the editor on **Media**. On Script, Ctrl+A leaves the notes where they are."
-place = "Publish"
-route = "journey"
-ticket = 535
-evidence = ["screen", "state"]
-
-[[check]]
-id = "Q879.35"
-text = "With a post on X or a Reel scheduled in Bardo for some minutes ahead: **Change time** is highlighted with **Stop** beside it. Double-click it: the form opens with the keyboard on the date, and the post is not stopped. Give it a later time: the state shows the new one, nothing goes out at the old one, and the post goes out once at the new one, also after closing and opening Bardo in between. A time already past is refused."
-place = "Publish"
-route = "real-account"
-ticket = 535
-evidence = ["screen", "state"]
 
 [[line]]
 id = "Q984"

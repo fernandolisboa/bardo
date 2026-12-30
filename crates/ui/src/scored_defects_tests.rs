@@ -174,3 +174,39 @@ fn the_tooltip_says_the_whole_only_of_what_is_cut(cx: &mut TestAppContext) {
     assert!(cut(long, 1));
     assert!(cut(long, 2));
 }
+
+/// A list of one thing to pick, `1` px wide.
+struct Pick(&'static str, f32);
+
+impl Render for Pick {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let row = kit::choice_row(
+            "pick",
+            self.0,
+            Some("a detail longer than its title".into()),
+            None,
+            |_, _| (),
+            window,
+            cx,
+        );
+        div().child(div().w(kit::fixed(self.1)).child(row))
+    }
+}
+
+/// A row that shows its title whole does not say it again, to the pointer
+/// or to the keyboard (#879).
+#[gpui_kit::test]
+fn a_row_to_pick_says_its_title_only_while_it_is_cut(cx: &mut TestAppContext) {
+    cx.update(|cx| {
+        let bardo = headless::bardo();
+        gpui_kit::init(cx);
+        crate::appearance::init(UiStyle::Bancada, crate::appearance::Choices::of(&bardo), cx);
+        kit::init_stops(cx);
+    });
+    let title = "The whales that sing in the dark";
+    for (width, cut) in [(600., false), (120., true)] {
+        let (_, cx) = cx.add_window_view(|_, _| Pick(title, width));
+        let says = cx.debug_bounds("whole-when-cut").is_some();
+        assert_eq!(says, cut, "at {width}");
+    }
+}

@@ -1665,9 +1665,9 @@ impl SettingsScreen {
         // menu; the tour lights the title.
         let kept = FormGroup::new(tr(bardo, Text::AppCredentialsTitle))
             .head_anchor(TourAnchor::Control(Control::CredentialsWhy));
-        // Half of the networks in each column, the first under the title.
-        let second = 1 + apps.len().div_ceil(2);
-        self.tab_form_split(std::iter::once(kept).chain(apps).collect(), second, cx)
+        // Half of the networks in each column, under the title of both.
+        let second = apps.len().div_ceil(2);
+        layout::place_form_under(kept, apps, second, Some(&self.scroll), cx)
     }
 
     /// A provider's key as a field of the form: the provider's name with

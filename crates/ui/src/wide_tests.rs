@@ -6,10 +6,14 @@
 use std::path::Path;
 
 use bardo_app::bardo_domain::{ScenesForm, Stage, UiStyle};
-use bardo_app::{Destination, GuidePlace, SettingsTab, ShowcasePlace};
+use bardo_app::{
+    CatalogPlace, Control, Destination, GuidePlace, PointerTarget, SettingsTab, ShowcasePlace,
+    TourAnchor,
+};
 use gpui_kit::{Bounds, Entity, Pixels, TestAppContext, VisualTestContext, size};
 
 use crate::form_tests::press;
+use crate::guide::GuideEvent;
 use crate::parts::scenes::READING_WIDTH;
 use crate::shell::Shell;
 use crate::{appearance, kit, layout};
@@ -63,6 +67,8 @@ fn a_wide_window_is_used(style: UiStyle, cx: &mut TestAppContext) {
     videos_fill_the_page(style, &shell, cx);
     records_take_two_columns(style, &shell, cx);
     what_is_read_stands_in_the_middle(style, &shell, cx);
+    a_title_stands_over_both_its_columns(style, &shell, cx);
+    a_highlight_is_its_card(style, &shell, cx);
 }
 
 fn pages_fill_from_1200(style: UiStyle, cx: &mut TestAppContext) {
@@ -198,6 +204,7 @@ fn scenes_take_the_page(style: UiStyle, shell: &Entity<Shell>, cx: &mut VisualTe
         widen(UNDER_FILLED, cx);
         let open = cx.debug_bounds("reading-open").expect(&said);
         assert!(open.size.width <= measure, "{said}: {open:?}");
+        let mut opens_with = kit::fixed(0.);
         for width in [FILLED_FROM, OPENS_AT, UNDER, FROM, WIDE] {
             widen(width, cx);
             let open = cx.debug_bounds("reading-open").expect(&said);
@@ -212,6 +219,7 @@ fn scenes_take_the_page(style: UiStyle, shell: &Entity<Shell>, cx: &mut VisualTe
                 ends_with_the_header(open, width, &said);
             }
             let mut prompts = Vec::new();
+            let mut narrations = Vec::new();
             for row in 0..5 {
                 let Some(whole) = cx.debug_bounds(format!("reading-row-{row}").leak()) else {
                     continue;
@@ -221,6 +229,7 @@ fn scenes_take_the_page(style: UiStyle, shell: &Entity<Shell>, cx: &mut VisualTe
                     .debug_bounds(format!("reading-text-{row}").leak())
                     .expect(&said);
                 assert!(text.size.width <= measure, "{said} at {width}: {text:?}");
+                narrations.push(text.size.width);
                 // At the window it is reviewed at, the prompt has a column.
                 let prompt = cx.debug_bounds(format!("reading-prompt-{row}").leak());
                 assert_eq!(prompt.is_some(), width >= UNDER, "{said} at {width}");
@@ -234,6 +243,16 @@ fn scenes_take_the_page(style: UiStyle, shell: &Entity<Shell>, cx: &mut VisualTe
             // others do.
             prompts.dedup();
             assert!(prompts.len() <= 1, "{said} at {width}: {prompts:?}");
+            // A narration whole in the window Bardo opens in is whole in a
+            // wider one.
+            let least = narrations.into_iter().min().expect(&said);
+            if width == OPENS_AT {
+                opens_with = least;
+            }
+            assert!(
+                width < OPENS_AT || least >= opens_with,
+                "{said} at {width}: {least:?}, {opens_with:?} at {OPENS_AT}"
+            );
         }
     }
     cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
@@ -355,6 +374,52 @@ fn records_take_two_columns(style: UiStyle, shell: &Entity<Shell>, cx: &mut Visu
             assert!(second.right() <= kit::fixed(width), "{said} at {width}");
         }
     }
+}
+
+/// Settings › Networks names the apps of both columns, so it is over both.
+fn a_title_stands_over_both_its_columns(
+    style: UiStyle,
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+) {
+    let place = GuidePlace::Settings(SettingsTab::Networks);
+    show(ShowcasePlace::Place(place), shell, cx);
+    widen(WIDE, cx);
+    let title = TourAnchor::Control(Control::CredentialsWhy);
+    let title = cx.update(|window, cx| crate::tour::find(title, window, cx));
+    let title = title.expect("the title").bounds;
+    let first = cx.debug_bounds("place-first").expect("a column");
+    let second = cx.debug_bounds("place-second").expect("a second");
+    assert!(title.bottom() <= first.top(), "{style:?}: {title:?}");
+    assert_eq!(first.top(), second.top(), "{style:?}");
+}
+
+/// Where highlights are cards, the card itself takes the pointer: nothing
+/// smaller lights inside it (#879).
+fn a_highlight_is_its_card(style: UiStyle, shell: &Entity<Shell>, cx: &mut VisualTestContext) {
+    let highlights = TourAnchor::Control(Control::SourceHighlights);
+    let place = GuidePlace::Screen(Destination::Highlights);
+    show(ShowcasePlace::Place(place), shell, cx);
+    let card = |cx: &mut VisualTestContext| {
+        (0..8).find_map(|ix| cx.debug_bounds(format!("highlight-card-{ix}").leak()))
+    };
+    widen(WIDE, cx);
+    let target = PointerTarget::new(CatalogPlace::At(place), highlights).unwrap();
+    shell.update_in(cx, |shell, window, cx| {
+        shell.show_pointer(target, window, cx);
+        shell.guide_event(GuideEvent::PointerDone, window, cx);
+    });
+    cx.run_until_parked();
+    let at = card(cx).unwrap_or_else(|| panic!("no card in {style:?}"));
+    // Its padding is the card's: a press at its edge opens it.
+    let edge = at.origin + gpui_kit::point(kit::fixed(3.), kit::fixed(3.));
+    let before = cx.debug_bounds("highlight-card-0").is_some();
+    assert!(before, "{style:?}: the first is a card while closed");
+    cx.simulate_click(edge, gpui_kit::Modifiers::none());
+    cx.run_until_parked();
+    assert_ne!(card(cx), Some(at), "{style:?}: the open one is no card");
+    widen(UNDER, cx);
+    assert_eq!(card(cx), None, "{style:?}: rows under 1600 px");
 }
 
 fn what_is_read_stands_in_the_middle(

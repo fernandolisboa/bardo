@@ -13,7 +13,7 @@ A video project is one video on its way from an approved idea to a published pos
 <a id="list"></a>
 ## The list of videos
 
-Videos starts on the list: every video of the open project, across its channels, newest first. Each row has the video's [miniature](overview.md#miniatures), its title, channel and format (an ad and a concept say so with a mark), a line of its stages with a few words on the one that waits, and its next step. A click on a row opens the video where you left it; the button on the row, **Continue** or **Open**, goes straight to the stage of its next step, with what a paid step would cost beside it. In a window from 1600 px wide the rows are cards, as they always are in the Palco [style](settings.md#interface-style).
+Videos starts on the list ([show me](bardo:show/videos#listed-videos)): every video of the open project, across its channels, newest first. Each row has the video's [miniature](overview.md#miniatures), its title, channel and format (an ad and a concept say so with a mark), a line of its stages with a few words on the one that waits, and its next step. A click on a row opens the video where you left it; the button on the row, **Continue** or **Open**, goes straight to the stage of its next step, with what a paid step would cost beside it. In a window from 1600 px wide the rows are cards, as they always are in the Palco [style](settings.md#interface-style).
 
 What is published stands apart, under **Published**: a smaller card for each video, with its picture, the day its first post went up and its views, once they are [synced](metrics-sync.md). A video with a post still on its way or waiting for its time stays with the others.
 

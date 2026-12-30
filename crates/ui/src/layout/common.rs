@@ -1133,11 +1133,14 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                 .flex_1()
                 .min_h_0()
                 .scrolls_y()
-                .when_some(scroll, |page, scroll| page.track_scroll(&scroll))
+                .when_some(scroll.clone(), |page, scroll| page.track_scroll(&scroll))
                 .px(kit::scaled(PAGE_PAD))
                 .pb_6()
                 .pt(kit::scaled(page_top(bar.is_some(), fit.frame, cx)))
                 .gap_4();
+            // What a tour lights below the fold is scrolled into view.
+            let [first, last] = crate::tour::scrolls(scroll.as_ref());
+            let page = page.child(first);
             let page = match read {
                 Some(width) => page.items_center().child(
                     v_flex()
@@ -1159,6 +1162,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                     }))
                     .child(row),
             }
+            .child(last)
             .tour_anchor(TourAnchor::Content, Side::Right, None);
             let foot = foot.map(|foot| {
                 let measure = match read {

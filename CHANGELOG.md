@@ -978,6 +978,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   scenes take the width of the page: an open scene has its pictures beside
   its details, and a wide window shows the prompt beside the narration.
 
+- **Wide windows and tours, the last details** (#879): in the reading view
+  a window about 1600 px wide cut a scene's narration that a narrower one
+  showed whole; the narration now keeps its width and the prompt takes the
+  rest. From 1600 px, a highlight lights up as a whole card under the
+  pointer, and **Settings › Networks** has its two columns start on one
+  line, under a title that covers both. A tour's light, and **Show me**,
+  scroll to what is below the end of any page, as the ideas on the Overview
+  in Palco. The Videos tour starts on the list of videos, and one left
+  halfway gives back the list or the video that was open; **Show me** on
+  **New video** no longer opens a video instead. The Scenes tour's longest
+  step fits without scrolling. A video's row on Ideas repeats its title
+  under the pointer only when it is cut.
+
 - **One of a thing reads in the singular** (#966): *Render 1 files now?*,
   *Generate 1 images*, *1 clips have no media* and thirty other lines now
   say one file, one image, one clip, in both languages. Lines with several
