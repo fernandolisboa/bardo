@@ -72,6 +72,8 @@ mod persona_look;
 mod personas;
 mod picture_picker;
 #[cfg(test)]
+mod place_tours_tests;
+#[cfg(test)]
 mod polish_tests;
 mod pose_sheet;
 mod priced_picker;

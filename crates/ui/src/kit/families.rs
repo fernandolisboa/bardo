@@ -34,6 +34,7 @@ use gpui_kit::{
     SharedString, Window, div,
 };
 
+use super::line::{Cut, cut_probe, while_cut};
 use super::{Asked, Button, Rank, TextRoles as _, Tipped as _, Tone, control_class, fixed, scaled};
 use crate::appearance::{Tokens, look, tokens};
 use crate::parts::{Action, Fact, Price};
@@ -725,18 +726,27 @@ pub fn choice(
     window: &mut Window,
     cx: &mut App,
 ) -> gpui_kit::Stateful<Div> {
-    choice_named(id, name, chosen, content, true, on_pick, window, cx)
+    choice_named(id, name, chosen, content, Says::Name, on_pick, window, cx)
 }
 
-/// [`choice`]; `tipped` says its name in a tooltip, which a choice that
-/// shows its name whole needs not.
+/// When a choice says its name over what it shows: in a tooltip, and
+/// while the keyboard is on it.
+enum Says {
+    Name,
+    /// It shows its name whole.
+    Nothing,
+    /// While what it shows is cut.
+    WhenCut(Cut),
+}
+
+/// [`choice`], which `says` its name when what it shows does not.
 #[allow(clippy::too_many_arguments)]
 fn choice_named(
     id: impl Into<gpui_kit::ElementId>,
     name: impl Into<SharedString>,
     chosen: bool,
     content: impl IntoElement,
-    tipped: bool,
+    says: Says,
     on_pick: impl Fn(&mut Window, &mut App) + 'static,
     window: &mut Window,
     cx: &mut App,
@@ -750,7 +760,21 @@ fn choice_named(
         })
         .read(cx)
         .clone();
-    let named = name_by_key(&focus, name.clone(), Side::Below);
+    let named = |name: &SharedString| name_by_key(&focus, name.clone(), Side::Below);
+    let (tip, named) = match says {
+        Says::Name => (true, Some(named(&name).into_any_element())),
+        Says::Nothing => (false, None),
+        Says::WhenCut(cut) => {
+            let whole = div()
+                .id("whole")
+                .debug_selector(|| "whole-when-cut".into())
+                .relative()
+                .size_full()
+                .tooltip(super::tip(name.clone()))
+                .child(named(&name));
+            (false, Some(while_cut(cut, whole).into_any_element()))
+        }
+    };
     let on_pick = Rc::new(on_pick);
     let by_key = Rc::clone(&on_pick);
     div()
@@ -763,7 +787,7 @@ fn choice_named(
         .aria_label(name.clone())
         .aria_selected(chosen)
         .cursor_pointer()
-        .when(tipped, |choice| choice.tooltip(super::tip(name)))
+        .when(tip, |choice| choice.tooltip(super::tip(name)))
         .on_click(move |_, window, cx| on_pick(window, cx))
         .on_key_down(move |event: &gpui_kit::KeyDownEvent, window, cx| {
             if !event.keystroke.modifiers.modified()
@@ -779,7 +803,7 @@ fn choice_named(
             let choice = choice.child(super::gauge::Gauge);
             choice
         })
-        .child(named)
+        .children(named)
         .child(focus_ring_while(focus, tokens().focus, true))
 }
 
@@ -830,7 +854,7 @@ pub fn target_choice(
         name,
         chosen,
         content,
-        false,
+        Says::Nothing,
         move |window, cx| {
             if !held {
                 on_pick(window, cx);
@@ -861,6 +885,7 @@ pub fn choice_row(
 ) -> gpui_kit::Stateful<Div> {
     let title: SharedString = title.into();
     let t = look(cx).tokens;
+    let cut = Cut::default();
     let content = h_flex()
         .w_full()
         .min_h(t.control)
@@ -878,13 +903,15 @@ pub fn choice_row(
                 .min_w_0()
                 .child(
                     div()
+                        .relative()
                         .min_w_0()
                         .overflow_hidden()
                         .whitespace_nowrap()
                         .text_ellipsis()
                         .text_body()
                         .text_color(t.text)
-                        .child(title.clone()),
+                        .child(title.clone())
+                        .child(cut_probe(title.clone(), Rc::clone(&cut))),
                 )
                 .children(detail.map(|detail| {
                     div()
@@ -904,10 +931,19 @@ pub fn choice_row(
                 .text_color(t.text2)
                 .child(end)
         }));
-    // The title may end in "…": the tooltip says it whole.
-    choice_named(id, title, false, content, true, on_pick, window, cx)
-        .w_full()
-        .rounded(t.radius)
+    // Where the title ends in "…", the tooltip says it whole.
+    choice_named(
+        id,
+        title,
+        false,
+        content,
+        Says::WhenCut(cut),
+        on_pick,
+        window,
+        cx,
+    )
+    .w_full()
+    .rounded(t.radius)
 }
 
 /// An action as its icon alone (a plus when it has none), its label in

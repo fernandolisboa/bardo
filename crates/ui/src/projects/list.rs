@@ -436,16 +436,20 @@ impl ProjectsScreen {
                     layout::published_videos("video-list-published", published, cx),
                 ));
             }
-            parts
-                .content
-                .extend(sections.into_iter().map(|(heading, list)| {
-                    v_flex()
-                        .w_full()
-                        .gap_2()
-                        .children(heading)
-                        .child(list)
-                        .into_any_element()
-                }));
+            let sections = sections.into_iter().enumerate();
+            parts.content.extend(sections.map(|(ix, (heading, list))| {
+                let section = v_flex().w_full().gap_2().children(heading).child(list);
+                if ix > 0 {
+                    return section.into_any_element();
+                }
+                kit::anchor_in(
+                    TourAnchor::Control(Control::ListedVideos),
+                    section,
+                    Some(&self.list.scroll),
+                )
+                .w_full()
+                .into_any_element()
+            }));
         }
         layout::screen(parts, cx)
     }

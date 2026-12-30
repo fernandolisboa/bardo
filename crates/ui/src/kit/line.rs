@@ -17,6 +17,9 @@
 //! same by the same rule and starts each further line with
 //! [`Piece::next_line`].
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, GlobalElementId,
@@ -181,32 +184,77 @@ pub fn whole_when_cut(id: impl Into<ElementId>, text: SharedString) -> impl Into
     let id = id.into();
     gpui_kit::canvas(
         move |bounds, window, cx| {
-            // In the box's own text style, which a layer inherits.
-            let mut line = gpui_kit::div()
-                .whitespace_nowrap()
-                .child(text.clone())
-                .into_any_element();
-            let cut = needs(&mut line, window, cx) > bounds.size.width + laid_slack() && {
-                // More lines than the box shows. The box's own limit is
-                // the layer's too, unless it says another.
-                let wide = AvailableSpace::Definite(bounds.size.width);
-                let mut whole = gpui_kit::div()
-                    .w(bounds.size.width)
-                    .whitespace_normal()
-                    .line_clamp(MANY_LINES)
-                    .child(text.clone())
-                    .into_any_element();
-                let room = size(wide, AvailableSpace::MaxContent);
-                let needs = whole.layout_as_root(room, window, cx).height;
-                needs > bounds.size.height + laid_slack()
-            };
-            cut.then(|| {
+            is_cut(&text, bounds, window, cx).then(|| {
                 let mut layer = gpui_kit::div()
                     .id(id)
                     .debug_selector(|| "whole-when-cut".into())
                     .size_full()
                     .tooltip(super::tip(text))
                     .into_any_element();
+                layer.prepaint_as_root(bounds.origin, bounds.size.into(), window, cx);
+                layer
+            })
+        },
+        |_, layer, window, cx| {
+            if let Some(mut layer) = layer {
+                layer.paint(window, cx);
+            }
+        },
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
+}
+
+/// Whether a box at `bounds` is smaller than the `text` it holds, on one
+/// line or on a few. Asked by a layer over the box, which has its text
+/// style.
+fn is_cut(text: &SharedString, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) -> bool {
+    let mut line = gpui_kit::div()
+        .whitespace_nowrap()
+        .child(text.clone())
+        .into_any_element();
+    needs(&mut line, window, cx) > bounds.size.width + laid_slack() && {
+        // More lines than the box shows. The box's own limit is the
+        // layer's too, unless it says another.
+        let wide = AvailableSpace::Definite(bounds.size.width);
+        let mut whole = gpui_kit::div()
+            .w(bounds.size.width)
+            .whitespace_normal()
+            .line_clamp(MANY_LINES)
+            .child(text.clone())
+            .into_any_element();
+        let room = size(wide, AvailableSpace::MaxContent);
+        let needs = whole.layout_as_root(room, window, cx).height;
+        needs > bounds.size.height + laid_slack()
+    }
+}
+
+/// Whether a text is cut in this frame, told by [`cut_probe`] to what is
+/// drawn after it.
+pub(super) type Cut = Rc<Cell<bool>>;
+
+/// A layer over a `relative` box that holds `text`, which says in `cut`
+/// whether the box is smaller than it.
+pub(super) fn cut_probe(text: SharedString, cut: Cut) -> impl IntoElement {
+    gpui_kit::canvas(
+        move |bounds, window, cx| cut.set(is_cut(&text, bounds, window, cx)),
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
+}
+
+/// A layer over a `relative` box, after the one that fills `cut`: `whole`
+/// while the text is cut, nothing while it shows whole.
+pub(super) fn while_cut(cut: Cut, whole: impl IntoElement + 'static) -> impl IntoElement {
+    gpui_kit::canvas(
+        move |bounds, window, cx| {
+            cut.get().then(|| {
+                let mut layer = gpui_kit::div().size_full().child(whole).into_any_element();
                 layer.prepaint_as_root(bounds.origin, bounds.size.into(), window, cx);
                 layer
             })

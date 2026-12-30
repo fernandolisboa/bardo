@@ -393,9 +393,9 @@ const OPEN_GAP: f32 = 24.;
 const OPEN_REST_LEAST: f32 = 440.;
 /// The least each of two columns beside an open scene's pictures is.
 const OPEN_COLUMN_LEAST: f32 = 400.;
-/// The least a row's narration and its prompt have each, where they stand
-/// beside each other.
-const ROW_TEXT_LEAST: f32 = 440.;
+/// The least a row's prompt has beside its narration, which keeps the whole
+/// measure: a wider window never cuts a narration a narrower one shows.
+const ROW_PROMPT_LEAST: f32 = 300.;
 
 /// How an open scene of the reading view shares its width, in px at 100%.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -438,7 +438,8 @@ impl OpenColumns {
 fn prompt_beside(room: Option<f32>, slot: f32) -> bool {
     let others = READING_TIME_WIDTH + STATE_WIDTH + slot + 4. * ROW_GAP;
     room.is_some_and(|room| {
-        room - 2. * ROWS_PADDING - 2. * OPEN_PADDING - others >= 2. * ROW_TEXT_LEAST
+        let texts = room - 2. * ROWS_PADDING - 2. * OPEN_PADDING - others;
+        texts >= READING_WIDTH + ROW_PROMPT_LEAST
     })
 }
 
@@ -571,7 +572,10 @@ pub fn reading(
                 .child({
                     let said = v_flex()
                         .debug_selector(move || format!("reading-text-{place}"))
-                        .flex_1()
+                        .map(|said| match beside {
+                            true => said.flex_none().w(measure),
+                            false => said.flex_1(),
+                        })
                         .min_w_0()
                         .max_w(measure)
                         .children(title.map(|title| div().font_semibold().truncate().child(title)))
