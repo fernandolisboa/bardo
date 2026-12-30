@@ -211,14 +211,49 @@ fn moments_are_kept_one_after_the_other_by_keyboard(cx: &mut TestAppContext) {
     assert!(before >= 2, "{before} suggested");
     let mut screen = crate::covered_tests::Screen { shell, cx };
     let focus = screen.reach("the first", |screen| screen.cx.debug_bounds("keep-leads"));
+    let kept =
+        |cx: &mut VisualTestContext| sources.read_with(cx, |sources, _| sources.kept_for_tests());
+    let kept_before = kept(screen.cx);
     for left in (0..before).rev() {
         screen.enter();
         leads(screen.cx);
         assert_eq!(waiting(screen.cx), left, "Enter decides the next one");
     }
-    // With none left the last keeps it, and Tab goes on from there.
+    assert_eq!(kept(screen.cx), kept_before + before);
+    // With none left the button that makes them has it.
     let held = screen.cx.update(|window, cx| window.focused(cx));
     assert!(held.is_some_and(|held| held != focus));
+    screen.enter();
+    let asks = sources.read_with(screen.cx, |sources, _| sources.asks_batch_for_tests());
+    assert!(asks, "Enter goes on to making them");
+}
+
+/// Enter on *Discard* goes on to the next *Discard*: it never keeps one.
+#[gpui_kit::test]
+fn moments_are_discarded_one_after_the_other_by_keyboard(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Screen(Destination::Highlights), cx);
+    let sources = shell.read_with(cx, |shell, _| shell.sources().clone());
+    sources.update_in(cx, |sources, window, cx| {
+        sources.open_for_tests(true, window, cx)
+    });
+    cx.simulate_resize(size(kit::fixed(1260.), kit::fixed(780.)));
+    let count = |cx: &mut VisualTestContext| {
+        sources.read_with(cx, |sources, _| {
+            (sources.suggested_for_tests(), sources.kept_for_tests())
+        })
+    };
+    let (before, kept) = count(cx);
+    let mut screen = crate::covered_tests::Screen { shell, cx };
+    screen.reach("the first", |screen| {
+        screen.cx.debug_bounds("discard-leads")
+    });
+    for left in (0..before).rev() {
+        screen.enter();
+        leads(screen.cx);
+        assert_eq!(count(screen.cx), (left, kept));
+    }
 }
 
 #[gpui_kit::test]

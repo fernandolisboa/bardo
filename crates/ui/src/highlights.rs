@@ -1563,6 +1563,18 @@ impl HighlightsScreen {
     pub(crate) fn suggested_for_tests(&self) -> usize {
         self.finding.suggested()
     }
+
+    /// How many of its moments are kept and not a video yet.
+    #[cfg(all(test, feature = "showcase"))]
+    pub(crate) fn kept_for_tests(&self) -> usize {
+        self.batch_count()
+    }
+
+    /// Whether the form that makes them is open.
+    #[cfg(all(test, feature = "showcase"))]
+    pub(crate) fn asks_batch_for_tests(&self) -> bool {
+        self.asks_batch()
+    }
 }
 
 impl RecordForm for HighlightsScreen {

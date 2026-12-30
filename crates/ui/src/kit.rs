@@ -497,6 +497,26 @@ pub fn icon_button(
     }
 }
 
+/// The whole form of an [`icon_button`], with its name beside the icon. With
+/// the same id the two are one control: the keyboard stays on it as one
+/// takes the other's place.
+pub fn icon_button_named(
+    id: impl Into<ElementId>,
+    icon: impl Into<Icon>,
+    name: impl Into<SharedString>,
+    rank: impl Into<Asked>,
+) -> IconButton {
+    let id = id.into();
+    let name = name.into();
+    IconButton {
+        button: button(id.clone(), name.clone(), rank).icon(icon.into()),
+        id,
+        name,
+        says: None,
+        tipped: false,
+    }
+}
+
 /// What [`icon_button`] builds: the button in the box that shows its
 /// tooltip. It takes what a screen sets on an icon button; one that opens
 /// a menu goes through [`IconButton::opening`], and any other change to

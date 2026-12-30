@@ -15,7 +15,7 @@ O que explica uma parte da etapa (quanto custam as tomadas do vídeo, as tomadas
 <a id="player"></a>
 ## Assistir à gravação
 
-A gravação toca no alto da etapa, com imagem e som, a partir de uma cópia leve que o Bardo faz na primeira vez, para que uma gravação longa ou em 4K também possa ser percorrida. Cada tomada tem uma marca sobre a onda do som, onde ela começa: a dica diz qual é a tomada e em que ponto ela está, e selecionar a marca leva a gravação até lá e rola a página em direção à tomada, até onde o player continua à vista. A marca fica cheia enquanto a tomada tem algo para você resolver.
+A gravação toca no alto da etapa, com imagem e som, a partir de uma cópia leve que o Bardo faz na primeira vez, para que uma gravação longa ou em 4K também possa ser percorrida. Cada tomada tem uma marca sobre a onda do som, onde ela começa: a dica diz qual é a tomada e em que ponto ela está, e selecionar a marca leva a gravação até lá e rola a página em direção à tomada, até onde o player continua à vista. Uma linha abaixo da onda diz então qual é a tomada e em que ponto ela está, e **Ir para a tomada** rola até ela. A marca fica cheia enquanto a tomada tem algo para você resolver.
 
 Uma linha embaixo reúne os fatos: o arquivo e a duração, a voz, quanto as tomadas interpretadas custaram comparado ao [teto](#spend), e a [tomada de teste](#test). Um vídeo toca por vez: tocar a gravação pausa o vídeo de uma tomada, e vice-versa. **Detalhes** traz o tamanho da imagem e os quadros por segundo, quanto do roteiro a gravação diz e a frase que você confirmou.
 

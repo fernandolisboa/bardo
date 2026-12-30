@@ -152,7 +152,7 @@ Quando um vídeo é privado, não listado, bloqueado ou saiu do ar, a busca falh
 Os cortes ficam em **Sugeridos**, com a melhor nota primeiro, **Mantidos** e **Descartados**, que fica recolhido. Cada um mostra um quadro, o título, onde ele começa no vídeo, a duração, a nota, o tipo de momento e por que foi sugerido. Enquanto há sugeridos, eles vêm primeiro, antes dos [vídeos criados](#results) de outros.
 
 - **Reproduzir** toca o corte do início e para no fim dele.
-- **Manter** e **Descartar** decidem. Você pode mudar de ideia quando quiser: um corte descartado pode ser mantido depois, e clicar de novo no sinal de mantido devolve o corte às sugestões. Pelo teclado, cada decisão passa para a próxima sugestão, então Enter mantém uma depois da outra.
+- **Manter** e **Descartar** decidem. Você pode mudar de ideia quando quiser: um corte descartado pode ser mantido depois, e clicar de novo no sinal de mantido devolve o corte às sugestões. Pelo teclado, cada decisão passa para o mesmo botão da próxima sugestão, então Enter mantém, ou descarta, uma depois da outra.
 - Clique em um corte para abri-lo. Mude o **Título** e a **Frase de abertura**, as palavras na tela nos primeiros segundos. Os dois são salvos quando você sai do campo.
 - Os botões ao lado de **Início** e **Fim** movem cada ponta por uma palavra ou por uma frase. Onde nada foi lido, elas andam meio segundo ou 5 segundos.
 - As respostas às perguntas também estão ali, de 0 a 100. A nota é do corte como foi sugerido, e não muda quando você move as pontas.

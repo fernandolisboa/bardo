@@ -1568,32 +1568,26 @@ fn inspector_opener(
             icons::Lucide::PanelRightClose
         })
     };
-    let named = |name: SharedString| {
+    // One id for both forms, of which one shows: opened by its name, it is
+    // then an icon, and the keyboard is still on it.
+    let form = |button: kit::IconButton| {
         div()
             .debug_selector(|| "inspector-open".into())
-            .child(
-                kit::button(
-                    "inspector-open",
-                    name,
-                    kit::lead_if(leads, kit::Lead::Decision),
-                )
-                .icon(icon())
-                .on_click(press),
-            )
+            .child(button.on_click(press))
             .into_any_element()
     };
-    let whole = named(name.clone());
+    let asked = kit::lead_if(leads, kit::Lead::Decision);
+    let whole = form(kit::icon_button_named(
+        "inspector-open",
+        icon(),
+        name.clone(),
+        asked,
+    ));
     if leads {
         return (whole, None);
     }
-    let short = div()
-        .debug_selector(|| "inspector-open".into())
-        .child(
-            kit::icon_button("inspector-open-short", icon(), name, kit::Rank::Secondary)
-                .on_click(press),
-        )
-        .into_any_element();
-    (whole, Some(short))
+    let short = kit::icon_button("inspector-open", icon(), name, kit::Rank::Secondary);
+    (whole, Some(form(short)))
 }
 
 /// The least height of what fills a page beside its inspector, in px at

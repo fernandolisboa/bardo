@@ -1477,7 +1477,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q972.02"
-text = "On Capture, with a recording of several takes: each has a mark on the wave where it starts, with its number and state in the tooltip. Clicking one moves the recording there and scrolls towards that take, which has the accent's edge, without taking the player out of sight. Each take's picture is of that take."
+text = "On Capture, with a recording of several takes: each has a mark on the wave where it starts, with its number and state in the tooltip. Clicking one moves the recording there and scrolls towards that take, which has the accent's edge, without taking the player out of sight. A line under the wave names the take and its state, and **Go to the take** shows it even when it does not fit beside the player. Each take's picture is of that take."
 place = "Capture"
 route = "journey"
 ticket = 533
@@ -1713,7 +1713,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q879.32"
-text = "On a source with moments suggested and videos already made: **Suggested** comes before **Videos made**, and **Keep** of the first is in view at 640, 800 and 1260 wide. Reach it with Tab and press Enter several times: each press keeps one more moment and the ring goes to the next. Decide with the mouse: the ring does not appear."
+text = "On a source with moments suggested and videos already made: **Suggested** comes before **Videos made**, and **Keep** of the first is in view at 640, 800 and 1260 wide. Reach it with Tab and press Enter several times: each press keeps one more moment and the ring goes to the next, and after the last to **Make N highlights**. The same on **Discard**, which never keeps one. Decide with the mouse: the ring does not appear."
 place = "Highlights"
 route = "journey"
 ticket = 535
@@ -1737,7 +1737,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q879.35"
-text = "With a post on X or a Reel scheduled in Bardo for some minutes ahead: **Change time** is highlighted with **Stop** beside it. Give it a later time: the state shows the new one, nothing goes out at the old one, and the post goes out once at the new one, also after closing and opening Bardo in between. A time already past is refused."
+text = "With a post on X or a Reel scheduled in Bardo for some minutes ahead: **Change time** is highlighted with **Stop** beside it. Double-click it: the form opens with the keyboard on the date, and the post is not stopped. Give it a later time: the state shows the new one, nothing goes out at the old one, and the post goes out once at the new one, also after closing and opening Bardo in between. A time already past is refused."
 place = "Publish"
 route = "real-account"
 ticket = 535

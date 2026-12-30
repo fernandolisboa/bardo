@@ -214,8 +214,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   Background offers what a highlight can have, a drawn one.
 - **Suggested moments come first, and Enter goes through them** (#879):
   while a source has moments to decide on, they stand before the videos
-  made of others. **Keep** or **Discard** by keyboard moves on to the next
-  one, instead of staying beside the one just decided.
+  made of others. **Keep** or **Discard** by keyboard moves on to the same
+  button of the next one, and after the last to **Make N highlights**.
 
 ### Captions
 
@@ -1423,7 +1423,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   fold into one line, and one that is off says which step comes before it. A recording whose file is gone says so, and its takes stay.
 - **Capture keeps the player in sight** (#879): selecting a take's mark
   scrolls towards the take only as far as the recording's player stays on
-  screen. **Open the edit**, under a take in use, opens the editor on its
+  screen; a line under the wave names it, and **Go to the take** goes all
+  the way. **Open the edit**, under a take in use, opens the editor on its
   Media tab, where the clip is. A take is no longer offered **Analyze**
   when the recording's file is gone.
 
@@ -1503,7 +1504,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A post that Bardo will send takes another time** (#879): a Reel or a
   post on X scheduled in Bardo has **Change time** beside **Stop**, as a
   video scheduled on YouTube has. If its file was already sent ahead, only
-  the time changes.
+  the time changes. While its account is not connected, the post says so,
+  since it would fail at its time.
 - **Publish says what is true of each post** (#879): an export older than
   the last change to the video says so, with **Open Render** beside it; a
   video scheduled on YouTube no longer asks first for an account it does

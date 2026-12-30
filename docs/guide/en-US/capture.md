@@ -15,7 +15,7 @@ What explains a part of the stage (what the video's takes cost, the takes, a tak
 <a id="player"></a>
 ## Watching the recording
 
-The recording plays at the top of the stage, picture and sound, from a light copy Bardo makes of it the first time, so that a long or a 4K one can be gone through too. Every take has a mark over the sound's wave where it starts: its tooltip says which take it is and where it stands, and selecting it moves the recording there and scrolls towards that take, as far as the player stays in sight. The mark is full while the take has something for you to deal with.
+The recording plays at the top of the stage, picture and sound, from a light copy Bardo makes of it the first time, so that a long or a 4K one can be gone through too. Every take has a mark over the sound's wave where it starts: its tooltip says which take it is and where it stands, and selecting it moves the recording there and scrolls towards that take, as far as the player stays in sight. A line under the wave then names the take and says where it stands, and **Go to the take** scrolls all the way to it. The mark is full while the take has something for you to deal with.
 
 One line under it holds the facts: the file and its length, the voice, what the performed takes cost against their [cap](#spend), and the [test take](#test). One video plays at a time: playing the recording pauses a take's video, and the other way around. **Details** has the picture's size and frame rate, how much of the script the recording says, and the sentence you confirmed.
 

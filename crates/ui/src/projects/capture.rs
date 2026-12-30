@@ -1298,6 +1298,47 @@ impl ProjectsScreen {
         takes.iter().rposition(|take| take.start <= at + NEARLY)
     }
 
+    /// The take a mark led to and where it stands, under the wave: with the
+    /// player kept in sight, a tall page may not reach it. Its button does.
+    fn went_to_line(&self, takes: usize, cx: &Context<Self>) -> Option<AnyElement> {
+        let went_to = self.capture.went_to.as_ref()?;
+        let index = (0..takes).find(|index| went_to.is(index))?;
+        let stand = self.take_stands().get(index).copied()?;
+        let bardo = self.bardo.read(cx);
+        let name = bardo.text_with(Text::CaptureTake, &[("n", &(index + 1).to_string())]);
+        Some(
+            h_flex()
+                .w_full()
+                .gap_2()
+                .flex_wrap()
+                .items_center()
+                .debug_selector(|| "went-to-take".into())
+                .child(
+                    div()
+                        .text_body()
+                        .font_semibold()
+                        .child(SharedString::from(name)),
+                )
+                .child(kit::chip(stand_tone(stand), tr(bardo, stand.text()), cx))
+                .child(
+                    kit::button(
+                        "show-take",
+                        tr(bardo, Text::CaptureShowTake),
+                        kit::Rank::Quiet,
+                    )
+                    .debug_selector(|| "show-take".into())
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
+                            let page = this.page_scroll.clone();
+                            this.capture.went_to = Some(kit::Picked::new(index, page));
+                            cx.notify();
+                        },
+                    )),
+                )
+                .into_any_element(),
+        )
+    }
+
     /// Takes the recording to where take `index` starts, and the page
     /// towards the take, as far as the player stays in sight.
     pub(super) fn go_to_take(&mut self, index: usize, cx: &mut Context<Self>) {
@@ -1518,6 +1559,7 @@ impl ProjectsScreen {
                     .child(player)
                     .child(seen.absolute().top_0().left_0().size_full())
             }))
+            .children(self.went_to_line(takes.len(), cx))
             .child(kit::anchor_in(
                 TourAnchor::Control(Control::CaptureTest),
                 facts,

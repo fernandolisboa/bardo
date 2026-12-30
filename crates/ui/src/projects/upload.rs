@@ -283,8 +283,14 @@ impl ProjectsScreen {
         self.schedule_edit = Some(edit);
         self.schedule_notice = None;
         self.upload_error = None;
-        // The button pressed is gone: Tab goes on in what it opened.
-        window.focus(&self.post_focus, cx);
+        // The button pressed is gone: the keyboard goes on in what it
+        // opened, at the date where there is one to type.
+        if matches!(edit, ScheduleEdit::Change | ScheduleEdit::NewTime) {
+            self.schedule_date
+                .update(cx, |date, cx| date.focus(window, cx));
+        } else {
+            window.focus(&self.post_focus, cx);
+        }
         cx.notify();
     }
 
@@ -591,6 +597,9 @@ impl ProjectsScreen {
             actions.push(self.change_time_button(at, leads, cx));
         }
         match upload {
+            // Another time is being typed where *Stop* was: a second click on
+            // *Change time* never lands on it.
+            Some(_) if active && !idle => {}
             Some((job, _)) if active => {
                 actions.push(
                     kit::button(
@@ -774,9 +783,12 @@ impl ProjectsScreen {
         let state = (now.replaces.as_ref())
             .and_then(|publication| self.bardo.read(cx).upload_state(publication));
         // A draft in the inbox is posted in the app, and the network makes
-        // a scheduled video public by itself.
-        let goes_on = state.as_ref().is_some_and(|state| {
-            state.is_active() || matches!(state, UploadState::DraftSent | UploadState::Scheduled(_))
+        // a scheduled video public by itself. One that Bardo posts at its
+        // time would fail then.
+        let goes_on = state.as_ref().is_some_and(|state| match state {
+            UploadState::Due(_) => false,
+            UploadState::DraftSent | UploadState::Scheduled(_) => true,
+            state => state.is_active(),
         });
         account_block(now).filter(|_| !goes_on)
     }

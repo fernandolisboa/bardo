@@ -470,7 +470,7 @@ impl HighlightsScreen {
     }
 
     /// The kept highlights that are no video yet.
-    fn batch_count(&self) -> usize {
+    pub(super) fn batch_count(&self) -> usize {
         self.shown_highlights().map_or(0, |view| {
             view.highlights
                 .iter()
@@ -1260,6 +1260,7 @@ impl HighlightsScreen {
             says,
             kit::lead_if(!left, kit::Lead::NextStep),
         )
+        .taking_focus(&self.finding.next.make)
         .disabled(self.is_missing())
         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
             if this.awaits_file() {

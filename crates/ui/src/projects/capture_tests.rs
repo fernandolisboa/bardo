@@ -139,6 +139,7 @@ fn a_mark_goes_to_its_take(cx: &mut TestAppContext) {
     let (screen, cx) = open(folder.path(), Some(&starts), cx);
     until("a picture", &screen, cx, with_picture);
     let last = cx.debug_bounds("capture-take-5").unwrap();
+    let player = cx.debug_bounds("stage-video").unwrap();
     assert!(last.top() > kit::fixed(780.), "{last:?}");
 
     act(&screen, PlayerAct::Mark(5), cx);
@@ -151,8 +152,8 @@ fn a_mark_goes_to_its_take(cx: &mut TestAppContext) {
         assert_eq!(screen.take_playing(takes.takes.as_slice()), Some(5));
     });
     // The page went towards it, and the player is still there to listen.
-    let after = cx.debug_bounds("capture-take-5").unwrap();
-    assert!(after.top() < last.top(), "{after:?} {last:?}");
+    let after = cx.debug_bounds("stage-video").unwrap();
+    assert!(after.top() < player.top(), "{after:?} {player:?}");
     let seen = |id: &'static str, cx: &mut VisualTestContext| {
         let at = cx.debug_bounds(id).unwrap();
         assert!(
@@ -167,6 +168,17 @@ fn a_mark_goes_to_its_take(cx: &mut TestAppContext) {
     cx.run_until_parked();
     seen("stage-video", cx);
     seen("take-stand-0", cx);
+    // The line under the wave names one that does not, and its button goes
+    // all the way.
+    act(&screen, PlayerAct::Mark(5), cx);
+    screen.update(cx, |_, cx| cx.notify());
+    cx.run_until_parked();
+    seen("show-take", cx);
+    let go = cx.debug_bounds("show-take").unwrap();
+    cx.simulate_click(go.center(), gpui_kit::Modifiers::none());
+    screen.update(cx, |_, cx| cx.notify());
+    cx.run_until_parked();
+    seen("take-stand-5", cx);
 }
 
 /// The takes are what the stage is for: the first shows with no scrolling.

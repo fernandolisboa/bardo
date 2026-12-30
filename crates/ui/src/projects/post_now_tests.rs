@@ -663,8 +663,18 @@ fn a_post_that_waits_in_bardo_takes_another_time(cx: &mut TestAppContext) {
     cx.simulate_click(at.center(), Modifiers::none());
     cx.run_until_parked();
     assert!(cx.debug_bounds("schedule-change").is_none());
-    videos.update_in(cx, |screen, window, _| {
+    let stop = cx.debug_bounds("upload-stop");
+    assert!(stop.is_none(), "a second click would stop the post");
+    videos.update_in(cx, |screen, window, cx| {
         assert!(screen.schedule_edit.is_some());
-        assert!(screen.post_focus.is_focused(window), "Tab goes on in it");
+        let date = screen.schedule_date.read(cx);
+        assert!(gpui_kit::Focusable::focus_handle(date, cx).is_focused(window));
+        screen.schedule_edit = None;
+        cx.notify();
     });
+    // Without its account it would fail at its time.
+    review.connection = ConnectionState::NotConnected;
+    show(&videos, &target, Some(&review), cx);
+    assert_eq!(leads(cx), "post-connect");
+    assert!(cx.debug_bounds("schedule-change").is_some());
 }

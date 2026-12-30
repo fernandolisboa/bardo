@@ -222,8 +222,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Os momentos sugeridos vêm primeiro, e Enter passa por eles** (#879):
   enquanto um vídeo de origem tem momentos para decidir, eles ficam antes
   dos vídeos criados de outros. **Manter** ou **Descartar** pelo teclado
-  passa para o próximo, em vez de parar ao lado do que acabou de ser
-  decidido.
+  passa para o mesmo botão do próximo e, depois do último, para **Criar N
+  cortes**.
 
 ### Legendas
 
@@ -1495,7 +1495,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   ficam.
 - **A Captura mantém o player à vista** (#879): selecionar a marca de uma
   tomada rola a página em direção a ela só até onde o player da gravação
-  continua na tela. **Abrir a edição**, abaixo de uma tomada em uso, abre o
+  continua na tela; uma linha abaixo da onda diz qual é, e **Ir para a
+  tomada** leva até ela. **Abrir a edição**, abaixo de uma tomada em uso, abre o
   editor na aba Mídia, onde está o clipe. Uma tomada não oferece mais
   **Analisar** quando o arquivo da gravação sumiu.
 
@@ -1577,7 +1578,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Um post que o Bardo vai enviar aceita outro horário** (#879): um Reel
   ou um post no X agendado no Bardo tem **Mudar horário** ao lado de
   **Parar**, como um vídeo agendado no YouTube. Se o arquivo já foi enviado
-  antes da hora, só o horário muda.
+  antes da hora, só o horário muda. Enquanto a conta dele não estiver
+  conectada, o post avisa, porque falharia na hora.
 - **Publicar diz o que vale para cada post** (#879): uma exportação mais
   antiga que a última mudança do vídeo avisa, com **Abrir Renderização** ao
   lado; um vídeo agendado no YouTube não pede mais primeiro uma conta de
