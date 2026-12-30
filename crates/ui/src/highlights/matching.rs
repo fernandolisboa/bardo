@@ -300,6 +300,11 @@ impl HighlightsScreen {
         cx.notify();
     }
 
+    /// Whether a file is being lined up, which takes the form's place.
+    pub(super) fn lines_up(&self) -> bool {
+        self.matching.held.is_some()
+    }
+
     /// The question in place of the source's form, while a file is held.
     pub(super) fn match_inspector(
         &mut self,

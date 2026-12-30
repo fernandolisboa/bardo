@@ -2,7 +2,7 @@
 //! scrolling (#968), in the window Bardo opens in.
 
 use bardo_app::bardo_domain::{ScenesForm, UiStyle, VideoFormat};
-use bardo_app::{Destination, GuidePlace, ShowcasePlace, Stage};
+use bardo_app::{Destination, GuidePlace, NavEntry, ShowcasePlace, Stage};
 use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, point, px, size};
 
 use crate::attention_tests::shell_on;
@@ -338,4 +338,246 @@ fn with_every_niche_measured_ideas_lead(cx: &mut TestAppContext) {
         niches.type_for_tests("lost satellites", window, cx)
     });
     assert_eq!(leads(cx), "run-research");
+}
+
+/// The small windows a page's leading button is in view in as it opens
+/// (#1020).
+const SMALL: [(f32, f32); 2] = [(640., 600.), (800., 700.)];
+
+/// Runs `check` in every style and small window, once `open` opened its
+/// page there.
+fn in_small_windows(
+    cx: &mut VisualTestContext,
+    mut open: impl FnMut(&mut VisualTestContext),
+    mut check: impl FnMut(&str, &mut VisualTestContext),
+) {
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, style.scenes(), cx));
+        for (width, height) in SMALL {
+            cx.simulate_resize(size(kit::fixed(width), kit::fixed(height)));
+            cx.run_until_parked();
+            open(cx);
+            check(&format!("{style:?} at {width}"), cx);
+        }
+    }
+}
+
+#[gpui_kit::test]
+fn a_text_that_waits_leads_its_style(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Screen(Destination::Styles), cx);
+    let styles = shell.read_with(cx, |shell, _| shell.styles_for_tests());
+    in_small_windows(
+        cx,
+        |cx| {
+            styles.update_in(cx, |styles, window, cx| {
+                styles.open_again_for_tests(window, cx)
+            })
+        },
+        |said, cx| {
+            let lead = leads(cx);
+            assert!(lead.starts_with("pending-accept"), "{lead}: {said}");
+            in_view("pending-leads", said, cx);
+        },
+    );
+    // One by one: what is left leads, or nothing does while it holds a name
+    // to take out. A new style never does.
+    cx.simulate_resize(size(kit::fixed(1260.), kit::fixed(2300.)));
+    let waiting =
+        |cx: &mut VisualTestContext| styles.read_with(cx, |styles, _| styles.waiting_for_tests());
+    let before = waiting(cx);
+    let mut led = 0;
+    while leads(cx).starts_with("pending-accept") {
+        led += 1;
+        let left = waiting(cx);
+        let row = cx.debug_bounds("pending-leads").unwrap();
+        let button = row.origin + point(kit::fixed(12.), row.size.height / 2.);
+        cx.simulate_click(button, Modifiers::none());
+        assert_eq!(waiting(cx), left - 1);
+    }
+    assert!(led > 0 && led <= before);
+    let lead = leads(cx);
+    match waiting(cx) {
+        0 => assert_eq!(lead, "new-learned-style"),
+        _ => assert_eq!(lead, ""),
+    }
+}
+
+#[gpui_kit::test]
+fn a_pose_that_waits_leads_its_character(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Screen(Destination::World), cx);
+    let world = shell.read_with(cx, |shell, _| shell.world_for_tests());
+    in_small_windows(
+        cx,
+        |cx| {
+            world.update(cx, |world, cx| world.leave_poses_for_tests(cx));
+        },
+        |said, cx| {
+            assert_eq!(leads(cx), "pose-go-0", "{said}");
+            in_view("pose-go-0", said, cx);
+            // It leads to what is to be kept.
+            let button = cx.debug_bounds("pose-go-0").unwrap();
+            cx.simulate_click(button.center(), Modifiers::none());
+            let lead = leads(cx);
+            assert!(lead.starts_with("pose-keep"), "{lead}: {said}");
+            in_view("pose-leads", said, cx);
+        },
+    );
+    let row = cx.debug_bounds("pose-leads").unwrap();
+    let keep = row.origin + point(kit::fixed(12.), row.size.height / 2.);
+    cx.simulate_click(keep, Modifiers::none());
+    assert_eq!(leads(cx), "new-character");
+    assert!(cx.debug_bounds("poses-waiting").is_none());
+}
+
+#[gpui_kit::test]
+fn ideas_opens_on_the_ideas_that_wait(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Screen(Destination::Overview), cx);
+    let to = |cx: &mut VisualTestContext| {
+        shell.read_with(cx, |shell, _| shell.leads_to_for_tests(NavEntry::Ideas))
+    };
+    assert_eq!(to(cx), Destination::Themes);
+    // Where one waits, whatever Ideas showed before.
+    let themes = shell.read_with(cx, |shell, _| shell.themes_for_tests());
+    shell.update_in(cx, |shell, window, cx| {
+        shell.press_place_for_tests(Destination::Themes, window, cx)
+    });
+    cx.run_until_parked();
+    assert!(themes.read_with(cx, |themes, _| themes.shows_waiting_for_tests()));
+    // A tab the user goes to there is where the entry stays.
+    shell.update_in(cx, |shell, window, cx| {
+        shell.press_place_for_tests(Destination::Research, window, cx)
+    });
+    assert_eq!(to(cx), Destination::Research);
+    // With none, the tab last shown.
+    shell.update_in(cx, |shell, window, cx| {
+        shell.press_place_for_tests(Destination::World, window, cx)
+    });
+    shell.update(cx, |shell, _| shell.count_ideas_for_tests(1));
+    assert_eq!(to(cx), Destination::Themes);
+    shell.update(cx, |shell, _| shell.count_ideas_for_tests(0));
+    assert_eq!(to(cx), Destination::Research);
+}
+
+#[gpui_kit::test]
+fn a_highlight_s_way_on_is_in_view_in_a_small_window(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    in_small_windows(
+        cx,
+        |cx| {
+            shell.update_in(cx, |shell, window, cx| {
+                let place = GuidePlace::Stage(Stage::Highlight);
+                shell.show_place(ShowcasePlace::Place(place), window, cx);
+            })
+        },
+        |said, cx| {
+            assert_eq!(leads(cx), "edit-highlight-video", "{said}");
+            in_view("edit-highlight-video", said, cx);
+            in_view("render-highlight-video", said, cx);
+        },
+    );
+}
+
+#[gpui_kit::test]
+fn capture_opens_with_its_next_step_in_view(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    let show = |stage, cx: &mut VisualTestContext| {
+        shell.update_in(cx, |shell, window, cx| {
+            let place = GuidePlace::Stage(stage);
+            shell.show_place(ShowcasePlace::Place(place), window, cx);
+        });
+        cx.run_until_parked();
+    };
+    in_small_windows(
+        cx,
+        |cx| {
+            show(Stage::Narration, cx);
+            show(Stage::Capture, cx);
+        },
+        |said, cx| {
+            assert_eq!(leads(cx), "control-build-0", "{said}");
+            in_view("control-build-0", said, cx);
+            // From then on the page is the user's.
+            let scroll = shell.read_with(cx, |shell, cx| {
+                shell.videos().read(cx).page_scroll_for_tests()
+            });
+            scroll.set_offset(point(px(0.), px(0.)));
+            leads(cx);
+            assert_eq!(scroll.offset().y, px(0.), "{said}");
+        },
+    );
+}
+
+#[gpui_kit::test]
+fn a_source_opens_with_its_name_and_the_moment_to_decide_on(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Screen(Destination::Highlights), cx);
+    let sources = shell.read_with(cx, |shell, _| shell.sources().clone());
+    in_small_windows(
+        cx,
+        |cx| {
+            for suggested in [false, true] {
+                sources.update_in(cx, |sources, window, cx| {
+                    sources.open_for_tests(suggested, window, cx)
+                });
+                cx.run_until_parked();
+            }
+        },
+        |said, cx| {
+            let lead = leads(cx);
+            assert!(lead.starts_with("keep-highlight"), "{lead}: {said}");
+            in_view("keep-leads", said, cx);
+            let bar = cx.debug_bounds("source-player").expect("the player");
+            let keep = cx.debug_bounds("keep-leads").unwrap();
+            assert!(keep.bottom() <= bar.top(), "under the player: {said}");
+        },
+    );
+    // Its name is over the tabs of every one of them.
+    for tab in 0..3 {
+        sources.update_in(cx, |sources, window, cx| {
+            sources.press_tab_for_tests(tab, window, cx)
+        });
+        leads(cx);
+        assert!(cx.debug_bounds("form-title").is_some(), "tab {tab}");
+    }
+}
+
+/// Beside the list and the jobs panel the player keeps inside its card.
+#[gpui_kit::test]
+fn the_source_s_player_fits_beside_the_jobs_panel(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Screen(Destination::Highlights), cx);
+    let sources = shell.read_with(cx, |shell, _| shell.sources().clone());
+    sources.update_in(cx, |sources, window, cx| {
+        sources.open_for_tests(true, window, cx)
+    });
+    shell.update_in(cx, |shell, window, cx| {
+        shell.show_place(
+            ShowcasePlace::Place(GuidePlace::Screen(Destination::Jobs)),
+            window,
+            cx,
+        )
+    });
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, style.scenes(), cx));
+        for width in [900., 1000., 1100., 1260., 1400., 1600.] {
+            cx.simulate_resize(size(kit::fixed(width), kit::fixed(780.)));
+            leads(cx);
+            let bar = cx.debug_bounds("source-player").expect("the player");
+            let button = cx.debug_bounds("source-picture-size").expect("its size");
+            assert!(
+                button.right() <= bar.right(),
+                "{style:?} at {width}: {button:?} past {bar:?}"
+            );
+        }
+    }
 }

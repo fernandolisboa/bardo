@@ -9,9 +9,11 @@
 //! starts a frame with [`begin_frame`] each time it draws.
 
 use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
 use bardo_app::{Lead, Leads, Rank};
-use gpui_kit::{App, ElementId, Window};
+use gpui_kit::prelude::*;
+use gpui_kit::{App, Bounds, ElementId, Pixels, ScrollHandle, Window, canvas};
 
 thread_local! {
     /// Who leads the window. Bardo has one window, drawn on this thread.
@@ -53,6 +55,47 @@ pub fn lead_if(leads: bool, lead: Lead) -> Asked {
 }
 
 thread_local! {
+    /// Where the button that leads is in the frame being drawn.
+    static LEADER_AT: Cell<Option<Bounds<Pixels>>> = const { Cell::new(None) };
+}
+
+/// The button that leads the window is at `bounds`.
+pub(super) fn leader_at(bounds: Bounds<Pixels>) {
+    LEADER_AT.set(Some(bounds));
+}
+
+/// What is kept clear around the button that comes into view, in px at 100%.
+const AROUND_LEADER: f32 = 12.;
+
+/// An invisible last child of what `scroll` scrolls: a page that opened,
+/// which set `opened`, scrolls just enough to have the button that leads it
+/// in view (#1020). Once: from then on the scroll is the user's, also when
+/// nothing led the page as it opened. A button of the page's foot, drawn
+/// after it, is in view already.
+pub fn show_leader(opened: &Rc<Cell<bool>>, scroll: &ScrollHandle) -> impl IntoElement {
+    let (opened, scroll) = (Rc::clone(opened), scroll.clone());
+    canvas(
+        move |_, window, _| {
+            // The page is drawn once more when its lead is another than the
+            // one before it: the button to show is that frame's.
+            if !opened.get() || LEADS.with_borrow(Leads::unsettled) {
+                return;
+            }
+            opened.set(false);
+            let around = super::scaled_px(AROUND_LEADER);
+            if let Some(at) = LEADER_AT.get().map(|at| at.dilate(around))
+                && crate::tour::scroll_into_view(super::uncovered(at), &scroll)
+            {
+                // A refresh asked for while a frame is drawn is dropped.
+                window.on_next_frame(|window, _| window.refresh());
+            }
+        },
+        |_, (), _, _| (),
+    )
+    .absolute()
+}
+
+thread_local! {
     /// What is being built is not shown.
     static UNSHOWN: Cell<bool> = const { Cell::new(false) };
 }
@@ -81,6 +124,7 @@ pub(super) fn rank(asked: Asked, id: &ElementId) -> Rank {
 /// window is drawn once more.
 pub fn begin_frame(window: &mut Window, _: &mut App) {
     LEADS.with_borrow_mut(Leads::begin_frame);
+    LEADER_AT.set(None);
     window.on_next_frame(|window, _| {
         if LEADS.with_borrow(Leads::unsettled) {
             window.refresh();

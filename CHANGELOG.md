@@ -1135,6 +1135,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   a price that is a ceiling says "at most" as its button does, and the
   synthetic-content line of an upload's review wraps instead of being cut.
 
+- **What waits for you comes first, and its button is in view**
+  (#1020): with texts written by Bardo waiting, **Styles** led with *New
+  learned style*; now it opens on the oldest text, with **Accept** as the
+  main button. A character of **World** with a pose to review says so
+  under its name, with the way to it. **Ideas**, in the navigation, opens
+  on the ideas while any waits. In a small window, **Open in the editor**
+  of a highlight stays at the foot of the page, the player leaves no
+  blank half beside it, and **Capture** and the sources of **Highlights**
+  open with their next button in view. An open source shows its whole
+  name over its tabs, and its player fits beside the jobs panel.
+
 ### Composed scenes
 
 - **The scene plan can propose composed scenes** (#474): with **Propose

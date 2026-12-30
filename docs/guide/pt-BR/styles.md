@@ -65,7 +65,7 @@ As abas:
 - **Vídeos de referência**: os [vídeos com que o estilo é aprendido](#reference-videos), as análises deles e **Adicionar vídeos de referência**.
 - **Uso e compartilhamento**: [onde o estilo é usado](#delete) e o [compartilhamento](#sharing) dele: **Compartilhável**, e o que uma cópia vinculada segue.
 
-Quando o Bardo escreveu texto que espera por você, o nome da aba Texto conta isso (*Texto · 3 esperando*) em qualquer aba, e uma linha no topo da aba diz *3 textos esperando por você* com um botão por campo: cada um leva ao [texto pendente](#pending) daquele campo.
+Quando o Bardo escreveu texto que espera por você, o nome da aba Texto conta isso (*Texto · 3 esperando*) em qualquer aba, e uma linha no topo da aba diz *3 textos esperando por você* com um botão por campo: cada um leva ao [texto pendente](#pending) daquele campo. O estilo abre com o texto que espera há mais tempo à vista, e o **Aceitar** dele é o botão principal da tela.
 
 <a id="sections"></a>
 ## Nome e seções

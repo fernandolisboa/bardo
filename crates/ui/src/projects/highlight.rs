@@ -19,14 +19,15 @@ use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
 };
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, Entity, SharedString, Subscription, Window, div};
+use gpui_kit::{AnyElement, App, ClickEvent, Div, Entity, SharedString, Subscription, Window, div};
 
-use super::{OpenSource, ProjectsScreen, muted};
+use super::{OpenSource, ProjectsScreen, muted, stage_video};
 use crate::batches::BatchesMoved;
 use crate::caption_languages::{CaptionFields, CaptionsAsked};
 use crate::highlights::{how_it_goes, open_keys};
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::layout;
 use crate::miniatures::MiniatureLoader;
 use crate::narrated::{PartFields, PartMoved};
 use crate::shell::tr;
@@ -447,8 +448,13 @@ impl ProjectsScreen {
             .into_any_element()
     }
 
-    /// The Highlight stage.
-    pub(super) fn highlight_page(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    /// The Highlight stage. `video` is its player where that has no pane of
+    /// its own: what is said of the cut stands beside it.
+    pub(super) fn highlight_page(
+        &self,
+        video: Option<AnyElement>,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
         let Some(stage) = &self.highlight else {
             return Vec::new();
         };
@@ -494,14 +500,17 @@ impl ProjectsScreen {
                 ),
             ))
             .into_any_element();
-        [title]
+        let cut = lit(
+            TourAnchor::Control(Control::HighlightCut),
+            self.cut_card(stage, cx),
+        );
+        let first = [title].into_iter().chain(problem).chain(ask).chain([cut]);
+        let first: Vec<AnyElement> = match video {
+            Some(_) => vec![stage_video::beside(video, stage_video::FACTS, first)],
+            None => first.collect(),
+        };
+        first
             .into_iter()
-            .chain(problem)
-            .chain(ask)
-            .chain([lit(
-                TourAnchor::Control(Control::HighlightCut),
-                self.cut_card(stage, cx),
-            )])
             .chain(
                 self.parts_card(cx)
                     .map(|card| lit(TourAnchor::Control(Control::HighlightParts), card)),
@@ -525,6 +534,47 @@ impl ProjectsScreen {
                 ),
             ])
             .collect()
+    }
+
+    /// The page's foot where the player has no pane of its own and pushes
+    /// the rest down: the way on, once the highlight is cut (#1020).
+    pub(super) fn highlight_foot(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let stage = self.highlight.as_ref()?;
+        if stage.making != MakingState::Ready || !layout::inspector_lies_over(cx) {
+            return None;
+        }
+        let bar = kit::save_bar(Vec::new(), self.ways_on(stage, cx), None, None);
+        Some(bar.into_any_element())
+    }
+
+    /// What to do with a highlight that is cut.
+    fn ways_on(&self, stage: &HighlightStage, cx: &mut Context<Self>) -> Div {
+        let bardo = self.bardo.read(cx);
+        h_flex()
+            .flex_wrap()
+            .gap_2()
+            .items_center()
+            .child(
+                kit::button(
+                    "edit-highlight-video",
+                    tr(bardo, Text::HighlightVideoEdit),
+                    // What its narrator says comes first.
+                    kit::lead_if(!stage.waits_for_text, kit::Lead::NextStep),
+                )
+                .debug_selector(|| "edit-highlight-video".into())
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.open_edit(cx))),
+            )
+            // The cut is ready to render as it is.
+            .child(
+                kit::button(
+                    "render-highlight-video",
+                    tr(bardo, Text::HighlightVideoRender),
+                    kit::Rank::Quiet,
+                )
+                .on_click(
+                    cx.listener(|this, _: &ClickEvent, _, cx| this.pick_stage(Stage::Render, cx)),
+                ),
+            )
     }
 
     /// Where it was cut from, how the cut goes and what is said in it.
@@ -647,7 +697,7 @@ impl ProjectsScreen {
             .children(words)
             .children(following)
             .children(touches)
-            .child(making)
+            .children(making)
             .into_any_element()
     }
 
@@ -770,7 +820,7 @@ impl ProjectsScreen {
     }
 
     /// How the cut goes, or the way on once it is there.
-    fn making(&self, stage: &HighlightStage, cx: &mut Context<Self>) -> AnyElement {
+    fn making(&self, stage: &HighlightStage, cx: &mut Context<Self>) -> Option<AnyElement> {
         let ready = stage.making == MakingState::Ready;
         if let Some(says) = &stage.halted {
             let lost = !stage.source_there && !ready;
@@ -782,18 +832,16 @@ impl ProjectsScreen {
                 self.halted(says, stage.halted_way, !ready, cx)
             });
             let ways = (lost || ready).then(|| self.cut_stands(stage, cx));
-            return v_flex()
-                .gap_3()
-                .children(halted)
-                .children(ways)
-                .into_any_element();
+            let both = v_flex().gap_3().children(halted).children(ways.flatten());
+            return Some(both.into_any_element());
         }
         self.cut_stands(stage, cx)
     }
 
-    fn cut_stands(&self, stage: &HighlightStage, cx: &mut Context<Self>) -> AnyElement {
+    /// `None` once it is cut, where the page's foot has the way on.
+    fn cut_stands(&self, stage: &HighlightStage, cx: &mut Context<Self>) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
-        match &stage.making {
+        let stands = match &stage.making {
             MakingState::Waiting => h_flex()
                 .gap_2()
                 .items_center()
@@ -804,34 +852,8 @@ impl ProjectsScreen {
                         .child(tr(bardo, Text::BatchWaiting(MakingStep::Cut))),
                 )
                 .into_any_element(),
-            MakingState::Ready => {
-                h_flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .items_center()
-                    .child(
-                        kit::button(
-                            "edit-highlight-video",
-                            tr(bardo, Text::HighlightVideoEdit),
-                            // What its narrator says comes first.
-                            kit::lead_if(!stage.waits_for_text, kit::Lead::NextStep),
-                        )
-                        .debug_selector(|| "edit-highlight-video".into())
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.open_edit(cx))),
-                    )
-                    // The cut is ready to render as it is.
-                    .child(
-                        kit::button(
-                            "render-highlight-video",
-                            tr(bardo, Text::HighlightVideoRender),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| this.pick_stage(Stage::Render, cx),
-                        )),
-                    )
-                    .into_any_element()
-            }
+            MakingState::Ready if layout::inspector_lies_over(cx) => return None,
+            MakingState::Ready => self.ways_on(stage, cx).into_any_element(),
             MakingState::Stopping => h_flex()
                 .gap_2()
                 .items_center()
@@ -914,7 +936,8 @@ impl ProjectsScreen {
                     )
                     .into_any_element()
             }
-        }
+        };
+        Some(stands)
     }
 
     // What a narrator says around it.

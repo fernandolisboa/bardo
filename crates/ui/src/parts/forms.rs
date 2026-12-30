@@ -38,6 +38,8 @@ pub struct FormHeading {
     pub more: Option<More>,
     /// What a tour or a pointer lights the *more* button as.
     pub more_anchor: Option<TourAnchor>,
+    /// Never cut, however many lines it takes.
+    pub whole: bool,
 }
 
 impl FormHeading {
@@ -49,6 +51,7 @@ impl FormHeading {
             notes: Vec::new(),
             more: None,
             more_anchor: None,
+            whole: false,
         }
     }
 
@@ -60,6 +63,13 @@ impl FormHeading {
             (Some(saved), "") => SharedString::from(saved.to_owned()),
             (Some(_), typed) => SharedString::from(typed.to_owned()),
         })
+    }
+
+    /// The title on as many lines as it takes: a name given elsewhere, which
+    /// no field of the record shows.
+    pub fn whole(mut self) -> Self {
+        self.whole = true;
+        self
     }
 
     pub fn picture(mut self, picture: Option<AnyElement>) -> Self {

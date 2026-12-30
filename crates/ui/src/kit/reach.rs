@@ -574,6 +574,8 @@ pub struct Reached<T: IntoElement + 'static> {
     takes: Option<Rc<Cell<bool>>>,
     /// The form's *Save*.
     saves: bool,
+    /// Drawn as the window's primary action.
+    leads: bool,
 }
 
 /// The kit's button: the library's, [`Reached`].
@@ -595,6 +597,7 @@ pub fn reached<T: IntoElement + 'static>(
         corner: None,
         takes: None,
         saves: false,
+        leads: false,
     }
 }
 
@@ -610,6 +613,7 @@ impl<T: IntoElement + 'static> Reached<T> {
             corner: None,
             takes: None,
             saves: false,
+            leads: false,
         }
     }
 
@@ -631,6 +635,13 @@ impl<T: IntoElement + 'static> Reached<T> {
     /// keyboard back to it.
     pub fn saves(mut self) -> Self {
         self.saves = true;
+        self
+    }
+
+    /// The window's primary action, which says where it is
+    /// ([`super::lead::show_leader`]).
+    pub(super) fn leading(mut self) -> Self {
+        self.leads = true;
         self
     }
 
@@ -672,6 +683,7 @@ impl<T: IntoElement + 'static> RenderOnce for Reached<T> {
                 focus,
                 kind: self.kind,
                 corner: self.corner.unwrap_or_else(|| tokens().radius),
+                leads: self.leads,
             },
         }
     }
@@ -837,6 +849,7 @@ enum What {
         focus: FocusHandle,
         kind: Kind,
         corner: Pixels,
+        leads: bool,
     },
     /// Something over the screen, which holds what is focused in it, and
     /// whether it keeps the focus ([`super::stops`]).
@@ -954,7 +967,12 @@ impl Element for Around {
             What::Over(..) | What::Beside(_) | What::Group(_) => {}
             What::Scroll(scroll) => answer(scroll, before, window),
             What::List(list) => answer_in_list(list, before, window),
-            What::Control { focus, kind, .. } => {
+            What::Control {
+                focus, kind, leads, ..
+            } => {
+                if *leads {
+                    super::lead::leader_at(bounds);
+                }
                 ask_for(focus, ringed(bounds), ringed(bounds), *kind, window);
             }
         }
@@ -975,6 +993,7 @@ impl Element for Around {
             focus,
             kind,
             corner,
+            ..
         } = &self.what
         else {
             return;

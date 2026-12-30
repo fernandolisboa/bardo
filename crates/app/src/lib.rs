@@ -530,7 +530,7 @@ pub use style_learning::{
 };
 pub use style_screen::{
     LearnBlock, LearnForm, NewStyleStep, StyleHelp, StyleItemAction, StyleShown, StyleTab,
-    StylesView, learned_part_holds, waiting_fields,
+    StylesView, learned_part_holds, oldest_waiting, waiting_fields,
 };
 pub use style_settings::{
     SettingValue, SuggestionRow, Suggestions, motion_pattern_name, setting_label, suggested_value,

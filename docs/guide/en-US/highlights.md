@@ -22,6 +22,8 @@ The list holds the sources of the open project, or those added under **No projec
 - **No file**: the file is not where it was. See [Find a file again](#locate).
 - **No credit yet**: nobody is credited. This is a reminder and stops nothing.
 
+Pick a source to open it: its whole name stands over its tabs, **Details**, **Highlights** and **Transcript**, with the menu that removes it.
+
 **New source video…** opens an empty form. Dropping a video file on the screen opens it with that file. Drop one video at a time.
 
 <a id="file"></a>
@@ -149,7 +151,7 @@ When a video is private, unlisted, blocked or gone, the search fails, and **Deta
 <a id="review"></a>
 ## Review the highlights
 
-The highlights stand under **Suggested**, with the best score first, **Kept** and **Discarded**, which stays folded. Each shows a frame, its title, where it starts in the video, its length, its score, what kind of moment it is and why it was suggested. While some are suggested they come first, before the [videos made](#results) of others.
+The highlights stand under **Suggested**, with the best score first, **Kept** and **Discarded**, which stays folded. Each shows a frame, its title, where it starts in the video, its length, its score, what kind of moment it is and why it was suggested. While some are suggested they come first, before the [videos made](#results) of others and the buttons that ask for more, and the source opens with the first **Keep** in view.
 
 - **Play** plays it from its start and stops at its end.
 - **Keep** and **Discard** decide. You can change your mind at any time: a discarded one can be kept later, and pressing the check of a kept suggestion puts it back among the suggestions. By keyboard, each decision moves on to the same button of the next suggestion, so Enter keeps them, or discards them, one after the other.
@@ -182,7 +184,7 @@ The video keeps its own copy of everything, so it goes on working when you remov
 <a id="batch"></a>
 ## Make all of them at once
 
-Once you have kept some, **Make N highlights…** at the top of the **Highlights** tab makes a video of every kept one that has none yet. You answer once for all of them:
+Once you have kept some, **Make N highlights…**, at the top of the **Highlights** tab or, while some still wait, right after **Suggested**, makes a video of every kept one that has none yet. You answer once for all of them:
 
 - **How far to go**. **Ready to edit** cuts each one and stops there. **Rendered** also makes the files for the channel's networks, or one file in the video's own shape when there is no account. **Rendered with posts written** also writes the titles and descriptions. Nothing is uploaded or scheduled: that is [Schedule…](#posting), later.
 - **Shape**: 9:16 or 16:9.

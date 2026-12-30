@@ -20,7 +20,7 @@ A navegação (a barra lateral) tem duas seções:
 
 Tarefas, Custos, o Guia e as Configurações continuam fixos no pé da barra lateral.
 
-Um número à direita de uma entrada conta o que espera ali: em **Ideias**, as ideias esperando você; em **Vídeos**, os vídeos em andamento. São os mesmos que esta tela lista, e uma entrada sem nada para contar não mostra número. **Tarefas** conta as tarefas na fila ou em execução, e **Custos** mostra o total deste mês; quando um orçamento está quase no fim ou foi atingido, uma marca aparece antes do valor. Aponte para um número para saber o que ele conta, e para o valor para saber quanto dos orçamentos do mês já foi usado.
+Um número à direita de uma entrada conta o que espera ali: em **Ideias**, as ideias esperando você; em **Vídeos**, os vídeos em andamento. São os mesmos que esta tela lista, e uma entrada sem nada para contar não mostra número. **Tarefas** conta as tarefas na fila ou em execução, e **Custos** mostra o total deste mês; quando um orçamento está quase no fim ou foi atingido, uma marca aparece antes do valor. Enquanto alguma ideia espera, **Ideias** abre nelas em vez de abrir em Pesquisa, em um canal e nicho que tenha uma. Aponte para um número para saber o que ele conta, e para o valor para saber quanto dos orçamentos do mês já foi usado.
 
 A **linha de tarefas**, à direita da barra de título, diz em poucas palavras o que está em andamento ("2 tarefas em andamento"); clique nela para abrir ou fechar o painel [Tarefas](jobs.md).
 

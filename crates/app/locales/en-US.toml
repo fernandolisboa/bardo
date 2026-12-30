@@ -4516,7 +4516,7 @@ body = "The part of the longer video this one is. Bardo cuts it into a file of i
 
 [tour.highlight.video]
 title = "How it looks now"
-body = "The video plays here as it is, and changes with what you set on the cards. Nothing is rendered to play it. Open in the editor, on the card of the cut, goes to the same moment."
+body = "The video plays here as it is, and changes with what you set on the cards. Nothing is rendered to play it. Open in the editor goes to the same moment."
 
 [tour.highlight.parts]
 title = "What your channel adds"
@@ -4597,7 +4597,7 @@ body = "What this video's performed takes cost so far, against its cap (US$ 10 u
 
 [tour.capture.takes]
 title = "The takes"
-body = "The recording is split into takes of 4 to 30 seconds at sentence ends and pauses. Each becomes one performed clip. Beside its number it says where it stands, and its next step has the button that stands out. Cut earlier or Cut later between two takes moves their cut."
+body = "The recording is split into takes of 4 to 30 seconds at sentence ends and pauses. Each becomes one performed clip. Beside its number it says where it stands, and its next step has the button that stands out: the stage opens with it in view. Cut earlier or Cut later between two takes moves their cut."
 
 [tour.capture.analysis]
 title = "Its mode and analysis"
@@ -7643,6 +7643,8 @@ over_budget = "Drawing it goes past this month's budget."
 title = "Pose sheet"
 hint = "The character drawn once as a few poses on a see-through ground, some with the mouth open, for composed scenes to show with the same face every time. There is one sheet per look. Each step shows its price first, and nothing is drawn from a picture you have not kept."
 look = "Look"
+waiting_one = "1 pose waiting for you"
+waiting_many = "{count} poses waiting for you"
 look_one = "{look} · 1 picture"
 look_many = "{look} · {n} pictures"
 drawn_with = "Drawn with {model}"
@@ -9753,7 +9755,6 @@ summary = "{language} · {country}"
 place_hint = "Source videos are long videos of yours or of others, such as a podcast, a talk or a stream, that highlights are taken from. Each file stays where it is on this computer."
 new = "New source video…"
 new_title = "New source video"
-edit_title = "Source video"
 empty = "No source videos yet"
 empty_why = "Choose a long video in the form, or drop its file here."
 open_project = "Source videos are kept in a project, with the highlights cut from them."

@@ -13,7 +13,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    LibraryItem, LibraryKind, Look, ProjectId, ReferencePictureId, Sharing, StyleChoice,
+    LibraryItem, LibraryKind, Look, PoseKey, ProjectId, ReferencePictureId, Sharing, StyleChoice,
     WorldItemDetails, WorldItemDraft, WorldItemFieldError, WorldItemId, WorldKind,
 };
 use bardo_app::{
@@ -299,6 +299,14 @@ impl WorldScreen {
     #[cfg(test)]
     pub(crate) fn fields_for_tests(&self) -> (Entity<InputState>, Entity<TextareaState>) {
         (self.name.clone(), self.never.clone())
+    }
+
+    /// The open character as it opens: at the top, with no pose picked.
+    #[cfg(test)]
+    pub(crate) fn leave_poses_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.form_scroll.set_offset(Default::default());
+        self.poses
+            .update(cx, |poses, cx| poses.start_over_for_tests(cx));
     }
 
     #[cfg(test)]
@@ -1357,6 +1365,57 @@ impl WorldScreen {
             .into_any_element()
     }
 
+    /// The picture whose *Keep* leads: the first of those that wait.
+    fn first_waiting_picture(&self) -> Option<ReferencePictureId> {
+        if self.confirm_delete || self.confirm_drops.is_some() {
+            return None;
+        }
+        (self.editing_card()?.pictures.iter())
+            .find(|view| !view.picture.kept)
+            .map(|view| view.picture.id)
+    }
+
+    /// The line under a character's name that counts the poses that wait,
+    /// with a way to each. The way to the one that waits longest leads
+    /// until the user is there (#1020).
+    fn render_waiting_poses(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let waiting = self.waiting_poses(cx);
+        let leads = !self.changed(cx)
+            && self.first_waiting_picture().is_none()
+            && !self.confirm_delete
+            && self.confirm_drops.is_none()
+            && !self.leaving.asks()
+            && !self.poses.read(cx).is_answering();
+        let line = self.bardo.read(cx).poses_waiting_line(waiting.len())?;
+        let ways: Vec<AnyElement> = (waiting.into_iter().enumerate())
+            .map(|(ix, (pose, name))| {
+                kit::button(
+                    ("pose-go", ix),
+                    name,
+                    kit::lead_if(leads && ix == 0, kit::Lead::Decision),
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.poses.update(cx, |poses, cx| poses.go_to(pose, cx));
+                }))
+                .into_any_element()
+            })
+            .collect();
+        Some(
+            kit::waiting_line(line, cx)
+                .debug_selector(|| "poses-waiting".to_owned())
+                .children(ways)
+                .into_any_element(),
+        )
+    }
+
+    /// The poses of the edited character that wait for the user.
+    fn waiting_poses(&self, cx: &App) -> Vec<(PoseKey, SharedString)> {
+        if !self.shows_poses() {
+            return Vec::new();
+        }
+        self.poses.read(cx).waiting(self.bardo.read(cx))
+    }
+
     fn render_picture(&self, ix: usize, view: &PictureView, cx: &mut Context<Self>) -> AnyElement {
         let id = view.picture.id;
         let kept = view.picture.kept;
@@ -1378,7 +1437,10 @@ impl WorldScreen {
                     kit::button(
                         ("keep-world-picture", ix),
                         tr(bardo, Text::WorldPictureKeep),
-                        kit::Lead::Decision,
+                        kit::lead_if(
+                            self.first_waiting_picture() == Some(id),
+                            kit::Lead::Decision,
+                        ),
                     )
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.keep(id, cx))),
                 )
@@ -1949,6 +2011,7 @@ impl WorldScreen {
             .clone()
             .map(|(looks, videos, poses)| self.render_drops(&looks, videos, poses, cx));
         let more = self.more(cx);
+        let waiting_poses = self.render_waiting_poses(cx);
         let [on_appearance, on_notes, on_owner] = [
             kit::holds_focus(&self.appearance, window, cx),
             kit::holds_focus(&self.always, window, cx) || kit::holds_focus(&self.never, window, cx),
@@ -2001,6 +2064,7 @@ impl WorldScreen {
         // About the whole item, under the heading. The sharing panel
         // comes up here while a form one of its actions opened waits.
         let mut notices: Vec<AnyElement> = Vec::new();
+        notices.extend(waiting_poses);
         if self.import.read(cx).has_content() {
             notices.push(self.import.clone().into_any_element());
         }
@@ -2220,8 +2284,13 @@ impl Render for WorldScreen {
             }
             if self.shows_poses() {
                 let unsaved = self.dirty(cx);
-                self.poses
-                    .update(cx, |poses, cx| poses.set_unsaved(unsaved, cx));
+                let outranked = self.first_waiting_picture().is_some()
+                    || self.confirm_delete
+                    || self.confirm_drops.is_some();
+                self.poses.update(cx, |poses, cx| {
+                    poses.set_unsaved(unsaved, cx);
+                    poses.set_outranked(outranked, cx);
+                });
                 body.push(
                     kit::anchor_in(
                         TourAnchor::Control(Control::WorldPoseSheet),
@@ -2244,6 +2313,7 @@ impl Render for WorldScreen {
             }
         }
         let archived = self.archived_count();
+        let waits = self.first_waiting_picture().is_some() || !self.waiting_poses(cx).is_empty();
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::World, cx);
         header.help.explain(
@@ -2304,9 +2374,10 @@ impl Render for WorldScreen {
                 "new-character",
                 tr(bardo, kind_texts(kind).new),
                 // Not over a new one's form, where the user is, nor over
-                // edits it would throw away.
+                // edits it would throw away, nor while something of the open
+                // one waits: that is answered first.
                 kit::lead_if(
-                    self.editing.is_some() && !self.changed(cx),
+                    self.editing.is_some() && !self.changed(cx) && !waits,
                     kit::Lead::Create,
                 ),
                 cx.listener(|this, _: &ClickEvent, window, cx| {

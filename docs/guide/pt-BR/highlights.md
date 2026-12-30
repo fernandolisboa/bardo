@@ -22,6 +22,8 @@ A lista traz os vídeos de origem do projeto aberto, ou os adicionados em **Sem 
 - **Sem arquivo**: o arquivo não está onde estava. Veja [Encontrar um arquivo de novo](#locate).
 - **Sem créditos ainda**: ninguém recebeu os créditos. É um lembrete e não impede nada.
 
+Escolha um vídeo de origem para abri-lo: o nome inteiro fica acima das abas, **Detalhes**, **Cortes** e **Transcrição**, com o menu que o remove.
+
 **Novo vídeo de origem…** abre um formulário vazio. Soltar um arquivo de vídeo na tela abre o formulário com esse arquivo. Solte um vídeo por vez.
 
 <a id="file"></a>
@@ -149,7 +151,7 @@ Quando um vídeo é privado, não listado, bloqueado ou saiu do ar, a busca falh
 <a id="review"></a>
 ## Revisar os cortes
 
-Os cortes ficam em **Sugeridos**, com a melhor nota primeiro, **Mantidos** e **Descartados**, que fica recolhido. Cada um mostra um quadro, o título, onde ele começa no vídeo, a duração, a nota, o tipo de momento e por que foi sugerido. Enquanto há sugeridos, eles vêm primeiro, antes dos [vídeos criados](#results) de outros.
+Os cortes ficam em **Sugeridos**, com a melhor nota primeiro, **Mantidos** e **Descartados**, que fica recolhido. Cada um mostra um quadro, o título, onde ele começa no vídeo, a duração, a nota, o tipo de momento e por que foi sugerido. Enquanto há sugeridos, eles vêm primeiro, antes dos [vídeos criados](#results) de outros e dos botões que pedem mais, e o vídeo de origem abre com o primeiro **Manter** à vista.
 
 - **Reproduzir** toca o corte do início e para no fim dele.
 - **Manter** e **Descartar** decidem. Você pode mudar de ideia quando quiser: um corte descartado pode ser mantido depois, e clicar de novo no sinal de mantido devolve o corte às sugestões. Pelo teclado, cada decisão passa para o mesmo botão da próxima sugestão, então Enter mantém, ou descarta, uma depois da outra.
@@ -182,7 +184,7 @@ O vídeo guarda a própria cópia de tudo, então continua funcionando quando vo
 <a id="batch"></a>
 ## Criar todos de uma vez
 
-Depois que você mantém alguns, **Criar N cortes…**, no topo da aba **Cortes**, cria um vídeo de cada corte mantido que ainda não tem um. Você responde uma vez por todos:
+Depois que você mantém alguns, **Criar N cortes…**, no topo da aba **Cortes** ou, enquanto ainda há sugestões, logo depois de **Sugeridos**, cria um vídeo de cada corte mantido que ainda não tem um. Você responde uma vez por todos:
 
 - **Até onde ir**. **Pronto para editar** corta cada um e para ali. **Renderizado** também faz os arquivos para as redes do canal, ou um arquivo no formato do próprio vídeo quando não há conta. **Renderizado com posts escritos** também escreve os títulos e as descrições. Nada é enviado nem agendado: isso é [Agendar…](#posting), depois.
 - **Formato**: 9:16 ou 16:9.

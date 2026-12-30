@@ -54,7 +54,7 @@ Antes de pagar pela voz, o provedor escolhido em [Transcrição](ai-providers.md
 
 A captura é dividida em tomadas de 4 a 30 segundos. As tomadas começam e terminam em fins de frase, ou em pausas de 300 ms ou mais dentro de uma frase longa, e as frases são agrupadas até 30 segundos. Cada tomada mostra uma imagem do meio dela, suas palavras, onde começa e termina na gravação e quanto dura.
 
-Ao lado do número, a tomada diz em que ponto está: *A analisar*, *Vídeo de controle a aprovar*, *Prompt a escrever*, *Rascunho para revisar*, *Na mídia*. O botão desse passo se destaca dos outros da tomada, e a primeira tomada que espera por você fica com o botão principal da tela. Um botão apagado diz, na dica, qual passo vem antes.
+Ao lado do número, a tomada diz em que ponto está: *A analisar*, *Vídeo de controle a aprovar*, *Prompt a escrever*, *Rascunho para revisar*, *Na mídia*. O botão desse passo se destaca dos outros da tomada, e a primeira tomada que espera por você fica com o botão principal da tela, que está à vista quando a etapa abre. Um botão apagado diz, na dica, qual passo vem antes.
 
 O que está pronto se recolhe em uma linha abaixo do texto da tomada, como **4 etapas prontas**, que diz quais são e o modelo de tomada; selecione-a para ver ou mudar essas etapas. Uma etapa que falhou, ou que encontrou algo que você ainda não aprovou, fica aberta.
 

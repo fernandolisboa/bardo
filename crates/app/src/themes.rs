@@ -1240,7 +1240,7 @@ impl Bardo {
 
     /// The niches themes can be proposed for: the last research run's
     /// seeds, or the channel's niche before any run.
-    fn theme_niches(&self, channel: &Channel) -> Result<Vec<Niche>, ThemeError> {
+    pub(crate) fn theme_niches(&self, channel: &Channel) -> Result<Vec<Niche>, ThemeError> {
         let mut niches = self.research.seeds(channel.id)?;
         if niches.is_empty()
             && let Ok(niche) = Niche::new(channel.details.niche())

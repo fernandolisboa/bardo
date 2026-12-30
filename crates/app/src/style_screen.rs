@@ -306,6 +306,24 @@ pub fn waiting_fields(pending: &[PendingReview]) -> Vec<StyleField> {
         .collect()
 }
 
+/// The text that has waited longest among those `can` be accepted as they
+/// are, the first on the form where two were written together: accepting it
+/// leads the page.
+pub fn oldest_waiting(
+    pending: &[PendingReview],
+    can: impl Fn(StyleField) -> bool,
+) -> Option<StyleField> {
+    waiting_fields(pending)
+        .into_iter()
+        .filter(|field| can(*field))
+        .min_by_key(|field| {
+            pending
+                .iter()
+                .find(|review| review.pending.field == *field)
+                .map(|review| review.pending.written_at)
+        })
+}
+
 impl Bardo {
     /// A style tab's label; the Text tab counts the texts that wait, so
     /// they show from the other tabs too.

@@ -64,7 +64,22 @@ pub struct PosePlace {
     pub missing: Option<PoseView>,
 }
 
+impl PoseView {
+    /// Whether a mouth came back as the pose had it, with nothing to show.
+    pub fn is_unchanged(&self) -> bool {
+        (self.picture.drawing())
+            .and_then(|drawing| drawing.mouth.as_ref())
+            .is_some_and(|found| found.patch.is_none())
+    }
+}
+
 impl PosePlace {
+    /// The picture the user can keep here: one that waits with something
+    /// to show.
+    pub fn to_keep(&self) -> Option<&PoseView> {
+        self.waiting.as_ref().filter(|view| !view.is_unchanged())
+    }
+
     pub fn is_empty(&self) -> bool {
         self.kept.is_none() && self.waiting.is_none() && self.missing.is_none()
     }
@@ -87,6 +102,15 @@ pub struct PoseCard {
 }
 
 impl PoseCard {
+    /// What of it waits to be kept: the pose, then its mouths as they open.
+    pub fn to_keep(&self) -> impl Iterator<Item = (PoseSlot, &PoseView)> {
+        let own = std::iter::once((PoseSlot::pose(self.key), &self.place));
+        let mouths =
+            (self.mouths.iter()).map(|(mouth, place)| (PoseSlot::mouth(self.key, *mouth), place));
+        own.chain(mouths)
+            .filter_map(|(slot, place)| Some((slot, place.to_keep()?)))
+    }
+
     /// Whether a mouth drawn again waits beside the one in use.
     pub fn compares_mouths(&self) -> bool {
         self.mouths
@@ -254,6 +278,20 @@ impl PoseScreen {
             .collect()
     }
 
+    /// The poses with something to keep, the longest waiting first. A
+    /// linked copy settles nothing.
+    pub fn waiting_poses(&self) -> Vec<PoseKey> {
+        if self.linked {
+            return Vec::new();
+        }
+        let since = |card: &PoseCard| card.to_keep().map(|(_, view)| view.picture.at).min();
+        let mut waiting: Vec<_> = (self.poses.iter())
+            .filter_map(|card| Some((since(card)?, card.key)))
+            .collect();
+        waiting.sort_by_key(|(since, _)| *since);
+        waiting.into_iter().map(|(_, key)| key).collect()
+    }
+
     /// The waiting pictures that may be kept in one click: they carry no
     /// mark and take nothing's place.
     pub fn plainly_kept(&self) -> Vec<PosePictureId> {
@@ -405,6 +443,15 @@ impl Bardo {
         match sheet.and_then(|sheet| sheet.own_pose(key)) {
             Some(own) => own.name().to_owned(),
             None => self.text(Text::PoseName(key)).into_owned(),
+        }
+    }
+
+    /// The line that counts the poses waiting; `None` when none does.
+    pub fn poses_waiting_line(&self, waiting: usize) -> Option<String> {
+        match waiting {
+            0 => None,
+            1 => Some(self.text(Text::PoseWaitingOne).into_owned()),
+            many => Some(self.text_with(Text::PoseWaitingMany, &[("count", &many.to_string())])),
         }
     }
 

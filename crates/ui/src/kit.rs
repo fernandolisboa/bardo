@@ -114,14 +114,14 @@ use gpui_kit::component::searchable_list::{
     SearchableListDelegate, SearchableListItem, SearchableVec,
 };
 use gpui_kit::component::select::{Select, SelectState};
-use gpui_kit::component::{Icon, IconName, Sizable as _, Size, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, Size, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     Anchor, AnyElement, App, BoxShadow, Context, Div, ElementId, Entity, Hsla, Pixels, Rems,
     ScrollHandle, SharedString, Stateful, Window, div, rems,
 };
 pub use held::{buttons, text_width, with_mark};
-pub use lead::{Asked, Leading, lead_if};
+pub use lead::{Asked, Leading, lead_if, show_leader};
 pub use line::{Piece, line, needs, whole_when_cut};
 pub use miniature::{
     miniature, miniature_filling, miniature_in_shape, picture, picture_wide, stage_segments,
@@ -286,7 +286,7 @@ fn stock_button(id: impl Into<ElementId>, asked: impl Into<Asked>) -> Button {
     #[cfg(test)]
     let button = button.debug_selector(|| named);
     let button = match rank {
-        Rank::Primary => button.primary(),
+        Rank::Primary => button.primary().leading(),
         Rank::Secondary => button,
         Rank::Quiet => button.ghost(),
         Rank::Danger => button.danger(),
@@ -1398,6 +1398,18 @@ pub fn anchor_in(
         .relative()
         .child(element)
         .tour_anchor(anchor, Side::Below, scroll)
+}
+
+/// A line that counts what waits for the user on a page, for the ways to
+/// each to follow it.
+pub fn waiting_line(line: String, cx: &App) -> Div {
+    h_flex().flex_wrap().gap_2().items_center().child(
+        div()
+            .text_body()
+            .font_semibold()
+            .text_color(cx.theme().info)
+            .child(SharedString::from(line)),
+    )
 }
 
 /// An invisible layer over its parent, which has to be `relative`, that
