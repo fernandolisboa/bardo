@@ -27,7 +27,7 @@ use bardo_domain::{
 };
 
 use crate::jobs::JobActionError;
-use crate::{Bardo, Text};
+use crate::{Bardo, Text, UploadState};
 
 /// A scheduled post whose due time passed without it, as the app lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -206,6 +206,50 @@ impl Bardo {
         self.requeue_missed(&missed, publication, starts_at)
     }
 
+    /// Gives a post that waits for its due time another one, which must be
+    /// ahead. One Bardo is already sending or posting keeps its time.
+    pub fn change_due(&self, id: PublicationId, due: SystemTime) -> Result<(), MissedPostError> {
+        check_publish_time(due, SystemTime::now()).map_err(MissedPostError::Schedule)?;
+        let due = crate::publications::whole_millis(due);
+        let waiting = || -> Result<Publication, MissedPostError> {
+            self.publications
+                .publication(id)?
+                .filter(|publication| publication.owner == self.profile.id)
+                .filter(|publication| publication.due().is_some())
+                .ok_or(MissedPostError::NotMissed)
+        };
+        let publication = waiting()?;
+        let waits = matches!(self.upload_state(&publication), Some(UploadState::Due(_)));
+        let job = (publication.upload())
+            .filter(|_| waits)
+            .map(|upload| upload.job)
+            .ok_or(MissedPostError::NotMissed)?;
+        // The job is taken off the queue first, so that no run reads the
+        // old time. Should Bardo close here, the post is stopped and says so.
+        if !self.jobs.cancel_waiting(job)? {
+            return Err(MissedPostError::NotMissed);
+        }
+        // Read again: a run may have moved it on before that.
+        let moved = waiting().and_then(|before| {
+            let mut after = before.clone();
+            let upload = after.upload_mut().ok_or(MissedPostError::NotMissed)?;
+            upload
+                .move_due(due)
+                .map_err(|_| MissedPostError::NotMissed)?;
+            match self.publications.save_upload(&after)? {
+                true => Ok(()),
+                false => Err(MissedPostError::NotMissed),
+            }
+        });
+        let next = match &moved {
+            Ok(()) => Some(due),
+            Err(_) => publication.due(),
+        };
+        let starts_at = next.map(prepare_at).filter(|at| *at > SystemTime::now());
+        self.jobs.retry_at(job, starts_at)?;
+        moved
+    }
+
     /// Saves the post queued again and queues its job for `starts_at`. A
     /// job that cannot be queued leaves the post `missed`, as it was.
     fn requeue_missed(
@@ -254,7 +298,7 @@ mod tests {
     use crate::publications::whole_millis;
     use crate::scenes::tests::{done, wait_done};
     use crate::uploads::reel_tests::{ready, review, state, upload};
-    use crate::{UploadChoices, UploadReviewError, UploadState};
+    use crate::{UploadChoices, UploadReviewError};
 
     const MINUTE: Duration = Duration::from_secs(60);
     const DAY: Duration = Duration::from_secs(24 * 60 * 60);
@@ -468,6 +512,67 @@ mod tests {
         assert_eq!(upload(&s).upload().unwrap().claimed_at, None);
         std::thread::sleep(Duration::from_millis(50));
         assert!(nothing_sent(&s));
+    }
+
+    #[test]
+    fn a_post_that_waits_takes_another_time() {
+        let s = ready();
+        let id = schedule(&s, SystemTime::now() + 2 * DAY);
+        let publication = upload(&s).id;
+        assert!(matches!(
+            s.app.change_due(publication, SystemTime::now() - MINUTE),
+            Err(MissedPostError::Schedule(ScheduleProblem::Past))
+        ));
+        let later = whole_millis(SystemTime::now() + 4 * DAY);
+        s.app.change_due(publication, later).unwrap();
+        assert_eq!(state(&s), UploadState::Due(later));
+        let waiting = job(&s, id);
+        assert_eq!(waiting.state(), JobState::Queued);
+        assert_eq!(waiting.run_at(), Some(prepare_at(later)));
+        assert!(nothing_sent(&s));
+
+        // Sooner, it goes at the new time, once.
+        let soon = whole_millis(SystemTime::now() + Duration::from_millis(1500));
+        s.app.change_due(publication, soon).unwrap();
+        done(&s.app, id);
+        assert_eq!(state(&s), UploadState::Published);
+        assert_eq!(s.h.reels.published.lock().unwrap().len(), 1);
+        assert!(upload(&s).upload().unwrap().claimed_at.unwrap() >= soon);
+        assert!(matches!(
+            s.app.change_due(publication, later),
+            Err(MissedPostError::NotMissed)
+        ));
+    }
+
+    #[test]
+    fn a_post_sent_ahead_of_its_time_moves_and_is_not_sent_again() {
+        let s = ready();
+        let (id, _) = schedule_in(&s, MINUTE);
+        wait_until("processed and waiting", || {
+            matches!(state(&s), UploadState::Due(_)) && s.h.reels.files.lock().unwrap().len() == 1
+        });
+        let publication = upload(&s).id;
+        let soon = whole_millis(SystemTime::now() + Duration::from_millis(1500));
+        s.app.change_due(publication, soon).unwrap();
+        done(&s.app, id);
+        assert_eq!(state(&s), UploadState::Published);
+        assert_eq!(s.h.reels.files.lock().unwrap().len(), 1, "sent once");
+        assert_eq!(s.h.reels.published.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_stopped_or_missed_post_does_not_take_another_time_this_way() {
+        let s = ready();
+        let id = schedule(&s, SystemTime::now() + 2 * DAY);
+        s.app.cancel_job(id).unwrap();
+        let later = SystemTime::now() + 3 * DAY;
+        let refused = s.app.change_due(upload(&s).id, later);
+        assert!(matches!(refused, Err(MissedPostError::NotMissed)));
+        assert_eq!(state(&s), UploadState::Stopped);
+        let (s, _, due) = missed_while_closed();
+        let refused = s.app.change_due(upload(&s).id, later);
+        assert!(matches!(refused, Err(MissedPostError::NotMissed)));
+        assert_eq!(state(&s), UploadState::Missed(due));
     }
 
     #[test]

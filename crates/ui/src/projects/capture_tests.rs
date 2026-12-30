@@ -139,6 +139,7 @@ fn a_mark_goes_to_its_take(cx: &mut TestAppContext) {
     let (screen, cx) = open(folder.path(), Some(&starts), cx);
     until("a picture", &screen, cx, with_picture);
     let last = cx.debug_bounds("capture-take-5").unwrap();
+    let player = cx.debug_bounds("stage-video").unwrap();
     assert!(last.top() > kit::fixed(780.), "{last:?}");
 
     act(&screen, PlayerAct::Mark(5), cx);
@@ -150,11 +151,34 @@ fn a_mark_goes_to_its_take(cx: &mut TestAppContext) {
         let takes = screen.narration.as_ref().unwrap().capture.as_ref().unwrap();
         assert_eq!(screen.take_playing(takes.takes.as_slice()), Some(5));
     });
-    let last = cx.debug_bounds("take-stand-5").unwrap();
-    assert!(
-        last.top() > kit::fixed(0.) && last.bottom() < kit::fixed(780.),
-        "{last:?}"
-    );
+    // The page went towards it, and the player is still there to listen.
+    let after = cx.debug_bounds("stage-video").unwrap();
+    assert!(after.top() < player.top(), "{after:?} {player:?}");
+    let seen = |id: &'static str, cx: &mut VisualTestContext| {
+        let at = cx.debug_bounds(id).unwrap();
+        assert!(
+            at.top() >= kit::fixed(0.) && at.bottom() < kit::fixed(780.),
+            "{id}: {at:?}"
+        );
+    };
+    seen("stage-video", cx);
+    // One that fits beside it is in view.
+    act(&screen, PlayerAct::Mark(0), cx);
+    screen.update(cx, |_, cx| cx.notify());
+    cx.run_until_parked();
+    seen("stage-video", cx);
+    seen("take-stand-0", cx);
+    // The line under the wave names one that does not, and its button goes
+    // all the way.
+    act(&screen, PlayerAct::Mark(5), cx);
+    screen.update(cx, |_, cx| cx.notify());
+    cx.run_until_parked();
+    seen("show-take", cx);
+    let go = cx.debug_bounds("show-take").unwrap();
+    cx.simulate_click(go.center(), gpui_kit::Modifiers::none());
+    screen.update(cx, |_, cx| cx.notify());
+    cx.run_until_parked();
+    seen("take-stand-5", cx);
 }
 
 /// The takes are what the stage is for: the first shows with no scrolling.
@@ -200,8 +224,9 @@ fn the_first_take_is_in_view_in_every_style(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn a_recording_that_is_gone_leaves_its_takes(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
-    let (screen, cx) = open(folder.path(), None, cx);
+    let (screen, cx) = open(folder.path(), Some(&[0, 12]), cx);
     until("a picture", &screen, cx, with_picture);
+    assert!(cx.debug_bounds("take-analyze-0").is_some());
     let path = screen.update(cx, |screen, cx| {
         let view = screen.narration.as_ref().unwrap();
         let bardo = screen.bardo.read(cx);
@@ -218,6 +243,9 @@ fn a_recording_that_is_gone_leaves_its_takes(cx: &mut TestAppContext) {
     });
     assert!(cx.debug_bounds("stage-video").is_some());
     assert!(cx.debug_bounds("take-stand-0").is_some());
+    // Nothing of it can be analyzed, so nothing asks for that.
+    assert!(cx.debug_bounds("take-analyze-0").is_none());
+    assert_eq!(kit::lead::on_screen().0, None);
 
     // The way out: another one is imported on Narration.
     let narration = cx.debug_bounds("recording-gone-narration").unwrap();

@@ -13,7 +13,7 @@ Um projeto de vídeo é um vídeo no caminho entre uma ideia aprovada e uma publ
 <a id="list"></a>
 ## A lista de vídeos
 
-Vídeos começa na lista: todos os vídeos do projeto aberto, de todos os canais, do mais novo ao mais antigo. Cada linha traz a [miniatura](overview.md#miniatures) do vídeo, o título, o canal e o formato (um anúncio e um conceito levam uma marca), uma linha com as etapas e poucas palavras sobre a que espera, e o próximo passo. Um clique na linha abre o vídeo onde você o deixou; o botão da linha, **Continuar** ou **Abrir**, vai direto à etapa do próximo passo, com o custo de um passo pago ao lado. Numa janela a partir de 1600 px de largura as linhas são cartões, como sempre são no [estilo](settings.md#interface-style) Palco.
+Vídeos começa na lista ([mostre para mim](bardo:show/videos#listed-videos)): todos os vídeos do projeto aberto, de todos os canais, do mais novo ao mais antigo. Cada linha traz a [miniatura](overview.md#miniatures) do vídeo, o título, o canal e o formato (um anúncio e um conceito levam uma marca), uma linha com as etapas e poucas palavras sobre a que espera, e o próximo passo. Um clique na linha abre o vídeo onde você o deixou; o botão da linha, **Continuar** ou **Abrir**, vai direto à etapa do próximo passo, com o custo de um passo pago ao lado. Numa janela a partir de 1600 px de largura as linhas são cartões, como sempre são no [estilo](settings.md#interface-style) Palco.
 
 O que está publicado fica à parte, em **Publicados**: um cartão menor para cada vídeo, com a imagem, o dia em que a primeira publicação foi ao ar e as visualizações, depois de [sincronizadas](metrics-sync.md). Um vídeo com uma publicação ainda a caminho ou esperando a hora fica com os outros.
 

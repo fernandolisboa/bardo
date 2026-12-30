@@ -2160,7 +2160,7 @@ impl Bardo {
         let (_, notes) = self.pass_at_most(&topic, &indexes);
         calls.extend(self.dossier_review_ahead(&video, &dossier, Some(notes * passes as u64))?);
         if let Err(estimate) = self.check_video_budget(video.id, &calls, consent)? {
-            return Err(DossierError::OverBudget(Box::new(estimate)));
+            return Err(DossierError::OverBudget(Box::new(estimate.at_its_most())));
         }
         let payload = ResearchPayload {
             project: video.id.to_string(),
@@ -2244,7 +2244,7 @@ impl Bardo {
         );
         let calls = [bible_call(&topic, &dossier, true)];
         if let Err(estimate) = self.check_video_budget(video.id, &calls, consent)? {
-            return Err(DossierError::OverBudget(Box::new(estimate)));
+            return Err(DossierError::OverBudget(Box::new(estimate.at_its_most())));
         }
         let payload = ResearchPayload {
             project: video.id.to_string(),

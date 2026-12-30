@@ -1008,6 +1008,9 @@ impl ProjectsScreen {
         if target.file_only {
             let why = if review.loose {
                 Text::LooseExportOnly
+            } else if !target.network.signs_in() {
+                // An account there would upload nothing.
+                Text::RenderNoUpload
             } else {
                 Text::RenderFileOnly
             };

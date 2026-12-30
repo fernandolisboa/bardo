@@ -499,12 +499,12 @@ kind = "only"
 why = "Sleep, sign-out and the clock of a real evening do not exist on a runner that lives for an hour."
 steps = [
   "**Settings › Publishing › Publish while Bardo is closed**: on.",
-  "Schedule a Reel 20 minutes ahead and an X post 30 minutes ahead, then close Bardo and leave the computer on.",
+  "Schedule a Reel 20 minutes ahead and an X post 30 minutes ahead, press **Change time** on the X post once to push it 10 minutes, then close Bardo and leave the computer on.",
   "Schedule another Reel 20 minutes ahead and put the computer to sleep until 20 minutes after its time.",
   "Schedule one Reel for tomorrow at about this hour, sign out of Windows and sign in again.",
 ]
-expect = "The first two go out on time, once each. After waking, the third is posted within 15 minutes or listed as missed, never twice. Tomorrow's goes out."
-covers = ["S6.01", "S10.27", "S10.29", "S10.31", "S10.38", "S10.39", "S10.44", "S10.63"]
+expect = "The first two go out on time, once each, the X post at its new time. After waking, the third is posted within 15 minutes or listed as missed, never twice. Tomorrow's goes out."
+covers = ["Q879.35", "S6.01", "S10.27", "S10.29", "S10.31", "S10.38", "S10.39", "S10.44", "S10.63"]
 
 [[item]]
 id = "M31"

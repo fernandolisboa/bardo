@@ -5,9 +5,9 @@
 use std::time::{Duration, SystemTime};
 
 use bardo_app::bardo_domain::{
-    AdReviewItem, Export, Job, JobId, JobKind, Network, PostLink, Publication, PublicationId,
-    PublicationKind, Render, RenderId, RenderRepository as _, Upload, UploadFailure, UploadStatus,
-    VideoFormat, VideoProject, Visibility,
+    AdReviewItem, Export, Job, JobId, JobKind, JobRepository as _, Network, PostLink, Publication,
+    PublicationId, PublicationKind, Render, RenderId, RenderRepository as _, Upload, UploadFailure,
+    UploadStatus, VideoFormat, VideoProject, Visibility,
 };
 use bardo_app::{
     Bardo, ConnectionState, ExportTarget, GuidePlace, PublishedPost, Stage, Text, UploadReview,
@@ -149,6 +149,10 @@ fn posted(target: &ExportTarget) -> ExportTarget {
     }
 }
 
+fn upload_is_scheduled(publication: &Publication) -> bool {
+    (publication.upload()).is_some_and(|upload| upload.status == UploadStatus::Scheduled)
+}
+
 /// What an upload that is not over offers leads: its time, another go, or
 /// now.
 fn each_state_leads(videos: &Videos, ready: &Ready, what: &str, cx: &mut VisualTestContext) {
@@ -190,6 +194,9 @@ fn each_state_leads(videos: &Videos, ready: &Ready, what: &str, cx: &mut VisualT
         let mut review = ready.review.clone();
         review.network = network;
         review.replaces = Some(post.publication.clone());
+        // The network goes on with a scheduled one by itself; Bardo sends
+        // the others.
+        let away = upload_is_scheduled(&post.publication);
         show(videos, &target, Some(&review), cx);
         for style in STYLES {
             cx.update(|_, cx| layout::show(style, style.scenes(), cx));
@@ -206,8 +213,14 @@ fn each_state_leads(videos: &Videos, ready: &Ready, what: &str, cx: &mut VisualT
         assert!(cx.debug_bounds("post-connect").is_none(), "{what}");
         review.connection = ConnectionState::NotConnected;
         show(videos, &target, Some(&review), cx);
-        assert_eq!(leads(cx), "post-connect", "{what}");
-        in_view(lead, what, cx);
+        if away {
+            assert_ne!(leads(cx), "post-connect", "{what}");
+            in_view("post-connect", what, cx);
+            assert!(cx.debug_bounds(lead).is_none(), "{what}");
+        } else {
+            assert_eq!(leads(cx), "post-connect", "{what}");
+            in_view(lead, what, cx);
+        }
         assert!(cx.debug_bounds("way-out-accounts").is_none(), "{what}");
     }
     // One whose account was refused says so with its own state, once.
@@ -282,7 +295,15 @@ fn each_step_leads(videos: &Videos, ready: &Ready, what: &str, cx: &mut VisualTe
         ..kick.clone()
     };
     let (exported, posted) = (exported(target), posted(target));
-    let rows: [Row; 10] = [
+    let older = ExportTarget {
+        render_current: false,
+        ..exported.clone()
+    };
+    let kick_older = ExportTarget {
+        network: Network::Kick,
+        ..older.clone()
+    };
+    let rows: [Row; 12] = [
         (
             "never rendered",
             &never,
@@ -353,6 +374,22 @@ fn each_step_leads(videos: &Videos, ready: &Ready, what: &str, cx: &mut VisualTe
             Some(&unconnected),
             "post-mark",
             &[],
+            &["post-export"],
+        ),
+        (
+            "exported before the video changed",
+            &older,
+            Some(&unconnected),
+            "post-mark",
+            &["export-render-again"],
+            &["post-export"],
+        ),
+        (
+            "exported before the video changed, to a network with no upload",
+            &kick_older,
+            None,
+            "post-mark",
+            &["export-render-again"],
             &["post-export"],
         ),
         (
@@ -582,4 +619,62 @@ fn the_review_opens_under_the_networks_name(cx: &mut TestAppContext) {
         assert!(!bardo.jobs().iter().any(|job| job.kind() == JobKind::Upload));
         assert_eq!(bardo.text(Text::UploadOpenReview), "Review upload");
     });
+}
+
+/// One Bardo posts at its time takes another, before *Stop*, and the change
+/// opens where it was asked for (#879).
+#[gpui_kit::test]
+fn a_post_that_waits_in_bardo_takes_another_time(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let due = SystemTime::now() + Duration::from_secs(48 * 60 * 60);
+    let mut job = None;
+    let bardo = crate::headless::showcase_changed(folder.path(), |bardo, db| {
+        let queued = Job::scheduled(bardo.profile().id, JobKind::Upload, "{}", due);
+        job = Some(queued.id());
+        db.save(&queued).unwrap();
+    });
+    let (shell, cx) = crate::attention_tests::shell_over(bardo, cx);
+    open(&shell, GuidePlace::Stage(Stage::Publish), cx);
+    let videos = shell.read_with(cx, |shell, _| shell.videos().clone());
+    let ready = ready(folder.path(), &videos, cx);
+    let mut target = posted(&ready.target);
+    target.network = Network::X;
+    let post = target.posted.as_mut().unwrap();
+    post.publication.network = Network::X;
+    post.publication.link = None;
+    post.publication.kind = PublicationKind::Uploaded(Upload {
+        publish_at: Some(due),
+        ..Upload::queued(Visibility::Public, job.unwrap())
+    });
+    let mut review = ready.review.clone();
+    review.network = Network::X;
+    review.replaces = Some(post.publication.clone());
+    show(&videos, &target, Some(&review), cx);
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, style.scenes(), cx));
+        let said = format!("{style:?}");
+        assert_eq!(leads(cx), "schedule-change", "{said}");
+        in_view("schedule-change", &said, cx);
+        let change = cx.debug_bounds("schedule-change").unwrap();
+        let stop = cx.debug_bounds("upload-stop").expect("Stop beside it");
+        assert!(change.right() <= stop.left(), "{said}");
+    }
+    let at = cx.debug_bounds("schedule-change").unwrap();
+    cx.simulate_click(at.center(), Modifiers::none());
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("schedule-change").is_none());
+    let stop = cx.debug_bounds("upload-stop");
+    assert!(stop.is_none(), "a second click would stop the post");
+    videos.update_in(cx, |screen, window, cx| {
+        assert!(screen.schedule_edit.is_some());
+        let date = screen.schedule_date.read(cx);
+        assert!(gpui_kit::Focusable::focus_handle(date, cx).is_focused(window));
+        screen.schedule_edit = None;
+        cx.notify();
+    });
+    // Without its account it would fail at its time.
+    review.connection = ConnectionState::NotConnected;
+    show(&videos, &target, Some(&review), cx);
+    assert_eq!(leads(cx), "post-connect");
+    assert!(cx.debug_bounds("schedule-change").is_some());
 }

@@ -503,6 +503,13 @@ fn publish_stage(exports: &ExportSummary) -> StageStatus {
             StageState::Partial
         };
         StageStatus::new(Stage::Publish, state, StageNote::Exported(exports.exported))
+    } else if exports.to_render > 0 {
+        // No file left to post is of the video as it is now.
+        StageStatus::new(
+            Stage::Publish,
+            StageState::Attention,
+            StageNote::RenderOutdated(exports.to_render),
+        )
     } else {
         StageStatus::new(Stage::Publish, StageState::Open, StageNote::ExportReady)
     }
@@ -1247,6 +1254,15 @@ mod tests {
                 ..ExportSummary::default()
             }),
             (StageState::Open, StageNote::ExportReady)
+        );
+        // Every file is of an earlier cut: they are to be rendered again.
+        assert_eq!(
+            publish_stage(ExportSummary {
+                rendered: 2,
+                to_render: 2,
+                ..ExportSummary::default()
+            }),
+            (StageState::Attention, StageNote::RenderOutdated(2))
         );
         assert_eq!(
             publish_stage(ExportSummary {

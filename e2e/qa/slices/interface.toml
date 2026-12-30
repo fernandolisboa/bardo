@@ -632,52 +632,6 @@ ticket = 533
 evidence = ["screen"]
 
 [[line]]
-id = "Q879"
-title = "Words not saved, and the rest of the lists by keyboard"
-issues = [879]
-built = true
-
-[[check]]
-id = "Q879.01"
-text = "On Channels, World, Narrators, Products, Styles (learned) and Highlights, type in the open item without saving and press the button for a new one: a question says that starting a new one drops the words. Save and start new saves them and opens the empty form, Start new without saving drops them, Keep editing and Esc leave everything as it was. The same question comes for another tab of World and names it, and for an older version of a template and names the version. On Accounts, with an account's form changed, it comes for another channel and for the Edit of another account. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
-place = "Channels, World, Narrators, Products, Styles, Highlights, Templates"
-route = "journey"
-ticket = 533
-evidence = ["screen"]
-
-[[check]]
-id = "Q879.02"
-text = "The question opens with the ring on its first answer, and Enter runs it. With the name emptied it opens on Keep editing instead. On a narrator that a video uses, Save and open shows the notice about the uses, and Save anyway then opens the narrator asked for. A save that is refused leaves the ring on the list. Where the form asks or refuses out of sight (Save and open on a global template with its text changed; an account with abc as its bitrate, then another channel), its question or the field with the red line comes into view."
-place = "Narrators, Channels"
-route = "journey"
-ticket = 533
-evidence = ["screen"]
-
-[[check]]
-id = "Q879.03"
-text = "In Palco at a width where the items are cards two across, ← and → go through them in reading order. On Render and Publish, with the ring on the list, Space ticks the box of the open network and Space again clears it; a network that cannot be chosen stays as it is."
-place = "World, Render, Publish"
-route = "journey"
-ticket = 533
-evidence = ["screen"]
-
-[[check]]
-id = "Q879.04"
-text = "With the keyboard alone, Tab stops once on the tabs under the header of Channels and of the Global library: ← → Home and End move the ring and open nothing, Enter and Space open the tab with the ring and keep the ring there."
-place = "Channels, Accounts, Global library"
-route = "journey"
-ticket = 533
-evidence = ["screen"]
-
-[[check]]
-id = "Q879.05"
-text = "With more channels than the window shows and the open one near the end, open Channels with the mouse: the open row is in sight. Make the window shorter and narrower: it stays in sight. Scroll the list by hand: it stays where it was put. Ctrl+K to a page near the end of Settings: its row in the list is whole in sight. The accounts of a channel show under its name."
-place = "Channels, Settings, Accounts"
-route = "journey"
-ticket = 533
-evidence = ["screen"]
-
-[[line]]
 id = "Q971"
 title = "A record under its name and its picture"
 built = true
@@ -1400,6 +1354,116 @@ ticket = 533
 evidence = ["screen"]
 
 [[line]]
+id = "Q879"
+title = "The last details: words not saved, lists by keyboard, stages, widths and tours"
+issues = [879]
+built = true
+
+[[check]]
+id = "Q879.01"
+text = "In Caderno, on Scenes, at 1260, 1599 and 1920 px: a narration shown whole at 1260 is whole at the wider sizes, and where the prompt stands beside it the prompts of every row start at one line. In the three interface styles at 1600 px, a highlight of a source lights up as a whole card under the pointer and a click at its edge opens it, and in **Settings › Networks** both columns start on one line under **App credentials**."
+place = "Scenes, Highlights, Settings"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.02"
+text = "On Videos, with a video open, its tour starts on the list, goes to the open video with **Next**, and **Skip** on any step gives back the video. In Palco at 1260 px, the Overview's tour scrolls to **Ideas waiting for you** and lights the card alone. In the guide, **Show me** beside **New video** lights that button on the list."
+place = "Videos, Overview, Guide"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.03"
+text = "On Ideas, in the channel's videos: resting on a title shown whole says nothing more, and on a title that is cut it says the whole. In Portuguese at 1599 px, in the three interface styles, each account's preset chip is on the line of its network's name."
+place = "Themes, Channels and accounts"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.11"
+text = "On Channels, World, Narrators, Products, Styles (learned) and Highlights, type in the open item without saving and press the button for a new one: a question says that starting a new one drops the words. Save and start new saves them and opens the empty form, Start new without saving drops them, Keep editing and Esc leave everything as it was. The same question comes for another tab of World and names it, and for an older version of a template and names the version. On Accounts, with an account's form changed, it comes for another channel and for the Edit of another account. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
+place = "Channels, World, Narrators, Products, Styles, Highlights, Templates"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.12"
+text = "The question opens with the ring on its first answer, and Enter runs it. With the name emptied it opens on Keep editing instead. On a narrator that a video uses, Save and open shows the notice about the uses, and Save anyway then opens the narrator asked for. A save that is refused leaves the ring on the list. Where the form asks or refuses out of sight (Save and open on a global template with its text changed; an account with abc as its bitrate, then another channel), its question or the field with the red line comes into view."
+place = "Narrators, Channels"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.13"
+text = "In Palco at a width where the items are cards two across, ← and → go through them in reading order. On Render and Publish, with the ring on the list, Space ticks the box of the open network and Space again clears it; a network that cannot be chosen stays as it is."
+place = "World, Render, Publish"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.14"
+text = "With the keyboard alone, Tab stops once on the tabs under the header of Channels and of the Global library: ← → Home and End move the ring and open nothing, Enter and Space open the tab with the ring and keep the ring there."
+place = "Channels, Accounts, Global library"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.15"
+text = "With more channels than the window shows and the open one near the end, open Channels with the mouse: the open row is in sight. Make the window shorter and narrower: it stays in sight. Scroll the list by hand: it stays where it was put. Ctrl+K to a page near the end of Settings: its row in the list is whole in sight. The accounts of a channel show under its name."
+place = "Channels, Settings, Accounts"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.31"
+text = "At 640 and 800 wide, in Bancada and Palco, with a new clip to review and the side panel closed: the button over the scenes is highlighted, says **Review scene N** and opens the panel on that clip, where **Use new clip** is highlighted instead. The same on Scenes with a new picture, in both languages."
+place = "Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.32"
+text = "On a source with moments suggested and videos already made: **Suggested** comes before **Videos made**, and **Keep** of the first is in view at 640, 800 and 1260 wide. Reach it with Tab and press Enter several times: each press keeps one more moment and the ring goes to the next, and after the last to **Make N highlights**. The same on **Discard**, which never keeps one. Decide with the mouse: the ring does not appear."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q879.33"
+text = "From a refusal, **Open Accounts** and **Open About**: the page shows the channel's accounts and the privacy policy, and the first Tab goes to a button in them, at 640 and 1260 wide."
+place = "Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q879.34"
+text = "On Publish: a network exported before the last edit says so under its name, with **Open Render** beside **Show in folder**; Kick, on Render, says Bardo doesn't upload to it and suggests no account. On Capture, **Open the edit** under a take in use opens the editor on **Media**. On Script, Ctrl+A leaves the notes where they are."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q879.35"
+text = "With a post on X or a Reel scheduled in Bardo for some minutes ahead: **Change time** is highlighted with **Stop** beside it. Double-click it: the form opens with the keyboard on the date, and the post is not stopped. Give it a later time: the state shows the new one, nothing goes out at the old one, and the post goes out once at the new one, also after closing and opening Bardo in between. A time already past is refused."
+place = "Publish"
+route = "real-account"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[line]]
 id = "Q904"
 title = "The narration's wave"
 issues = [904]
@@ -1523,7 +1587,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q972.02"
-text = "On Capture, with a recording of several takes: each has a mark on the wave where it starts, with its number and state in the tooltip. Clicking one moves the recording there and scrolls to that take, which has the accent's edge. Each take's picture is of that take."
+text = "On Capture, with a recording of several takes: each has a mark on the wave where it starts, with its number and state in the tooltip. Clicking one moves the recording there and scrolls towards that take, which has the accent's edge, without taking the player out of sight. A line under the wave names the take and its state, and **Go to the take** shows it even when it does not fit beside the player. Each take's picture is of that take."
 place = "Capture"
 route = "journey"
 ticket = 533

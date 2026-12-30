@@ -219,6 +219,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   corte não tem essas etapas. O cartão Capítulos agora diz como digitar
   os tempos na descrição por conta própria, e o Fundo da miniatura
   oferece o que um corte pode ter, um fundo desenhado.
+- **Os momentos sugeridos vêm primeiro, e Enter passa por eles** (#879):
+  enquanto um vídeo de origem tem momentos para decidir, eles ficam antes
+  dos vídeos criados de outros. **Manter** ou **Descartar** pelo teclado
+  passa para o mesmo botão do próximo e, depois do último, para **Criar N
+  cortes**.
 
 ### Legendas
 
@@ -1034,6 +1039,21 @@ as versões anteriores estão só no `CHANGELOG.md`.
   as cenas ocupam a largura da página: uma cena aberta tem as imagens ao
   lado dos detalhes, e uma janela larga mostra o prompt ao lado da narração.
 
+- **Janelas largas e tours, os últimos detalhes** (#879): na leitura, uma
+  janela de uns 1600 px de largura cortava a narração de uma cena que uma
+  mais estreita mostrava inteira; agora a narração mantém a largura e o
+  prompt fica com o resto. A partir de 1600 px, um destaque acende como um
+  cartão inteiro sob o ponteiro, e **Configurações › Redes** tem as duas
+  colunas começando na mesma linha, sob um título que cobre as duas. A luz
+  de um tour, e o **Mostre para mim**, rolam até o que está abaixo do fim
+  de qualquer página, como as ideias na Visão geral no Palco. O tour dos
+  Vídeos começa na lista de vídeos, e um tour deixado no meio devolve a
+  lista ou o vídeo que estava aberto; **Mostre para mim** em **Novo vídeo**
+  não abre mais um vídeo no lugar. O passo mais longo do tour das Cenas cabe
+  sem rolar. O selo do preset de uma conta agora diz **Preset da rede** e
+  cabe ao lado do nome. A linha de um vídeo em Ideias só repete o título
+  sob o ponteiro quando ele está cortado.
+
 - **Uma coisa só aparece no singular** (#966): *Renderizar 1 arquivos
   agora?*, *Gerar 1 imagens*, *1 clipes estão sem mídia* e outras trinta
   linhas agora dizem um arquivo, uma imagem, um clipe, nos dois idiomas.
@@ -1063,6 +1083,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   em destaque. Na Pesquisa, com todos os nichos medidos, **Sugerir
   ideias** no melhor deles fica em destaque, em vez de pesquisar de novo.
   Uma aba ou uma cena que você escolheu continua aberta.
+- **O próximo passo aparece numa janela estreita, e o teclado começa onde o
+  botão levou** (#879): em Clipes e Cenas, com o painel fechado, o botão
+  que o abre vem em destaque e diz **Revisar a cena N** enquanto essa cena
+  tem algo para decidir. **Abrir Contas** e **Abrir Sobre**, ao lado de uma
+  recusa, levam o teclado ao que abriram. Selecionar o roteiro inteiro com
+  Ctrl+A não move mais as notas ao lado, a pergunta sobre um preço que é um
+  teto diz "no máximo" como o botão dela, e a linha de conteúdo sintético
+  da revisão de um envio quebra em vez de ser cortada.
 
 ### Cenas compostas
 
@@ -1495,6 +1523,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
   se recolhem em uma linha, e um botão apagado diz qual passo vem antes.
   Se o arquivo da gravação sumiu, o player avisa e as tomadas
   ficam.
+- **A Captura mantém o player à vista** (#879): selecionar a marca de uma
+  tomada rola a página em direção a ela só até onde o player da gravação
+  continua na tela; uma linha abaixo da onda diz qual é, e **Ir para a
+  tomada** leva até ela. **Abrir a edição**, abaixo de uma tomada em uso, abre o
+  editor na aba Mídia, onde está o clipe. Uma tomada não oferece mais
+  **Analisar** quando o arquivo da gravação sumiu.
 
 ### Render e Publicação
 
@@ -1571,6 +1605,19 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Publicação mantém o post dentro do painel numa janela estreita**
   (#994): em Palco com 640 px de largura, a legenda, as tags, **Copiar** e
   **Escrever este de novo** passavam da borda direita.
+- **Um post que o Bardo vai enviar aceita outro horário** (#879): um Reel
+  ou um post no X agendado no Bardo tem **Mudar horário** ao lado de
+  **Parar**, como um vídeo agendado no YouTube. Se o arquivo já foi enviado
+  antes da hora, só o horário muda. Enquanto a conta dele não estiver
+  conectada, o post avisa, porque falharia na hora.
+- **Publicar diz o que vale para cada post** (#879): uma exportação mais
+  antiga que a última mudança do vídeo avisa, com **Abrir Renderização** ao
+  lado; um vídeo agendado no YouTube não pede mais primeiro uma conta de
+  que não precisa para ficar público; um post que já está no ar oferece
+  **Enviar de novo**; e uma recusa não é dita duas vezes. Quando toda rede
+  que falta precisa ser renderizada de novo, a etapa Publicar avisa. Render
+  não sugere mais uma conta para enviar ao Kick, para onde o Bardo não
+  envia.
 
 ## 0.9.0
 

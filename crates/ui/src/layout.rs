@@ -282,6 +282,12 @@ pub(crate) fn inspector_closed(cx: &App) -> bool {
     !inspector_over(cx).is_open(shown_place(cx))
 }
 
+/// Whether the inspector of the scenes is out of sight: it lies over them
+/// and is put away.
+pub(crate) fn scene_inspector_hidden(cx: &App) -> bool {
+    inspector_lies_over(cx) && inspector_closed(cx) && !scenes_form(cx).opens_in_place()
+}
+
 /// The names of the button that closes the inspector over the collection
 /// and of the one that opens it where the screen names none.
 pub(crate) fn inspector_labels(cx: &App) -> (SharedString, SharedString) {
@@ -743,6 +749,33 @@ pub fn place_form(
         crate::kit::form_groups(others, from, columns, scroll, cx),
         cx,
     )
+}
+
+/// [`place_form`] under `head`, a group that names all of `groups`: over
+/// both columns where there are two, so they start level.
+pub fn place_form_under(
+    head: crate::parts::FormGroup,
+    mut groups: Vec<crate::parts::FormGroup>,
+    second: usize,
+    scroll: Option<&gpui_kit::ScrollHandle>,
+    cx: &App,
+) -> AnyElement {
+    if !place_in_columns(cx) {
+        groups.insert(0, head);
+        return place_form(groups, second + 1, scroll, cx);
+    }
+    let columns = page_form_columns(cx);
+    let others = groups.split_off(second.min(groups.len()));
+    v_flex()
+        .w_full()
+        .gap_4()
+        .children(crate::kit::form_groups([head], 0, columns, scroll, cx))
+        .child(place_columns(
+            crate::kit::form_groups(groups, 1, columns, scroll, cx),
+            crate::kit::form_groups(others, 1 + second, columns, scroll, cx),
+            cx,
+        ))
+        .into_any_element()
 }
 
 /// Whether records and texts use the room of a window of the largest class (#901):

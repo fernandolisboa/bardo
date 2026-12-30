@@ -7,7 +7,7 @@ use std::rc::Rc;
 use bardo_app::bardo_domain::{Channel, ChannelId};
 use bardo_app::{Bardo, Destination, Text};
 use gpui_kit::prelude::*;
-use gpui_kit::{App, ClickEvent, Entity, FocusHandle, SharedString, Window};
+use gpui_kit::{App, ClickEvent, Entity, FocusHandle, SharedString, Window, div};
 
 use crate::empties;
 use crate::kit::{self, Tone};
@@ -25,6 +25,7 @@ pub struct AccountsScreen {
     load_failed: bool,
     channel: Option<ChannelId>,
     panel: Entity<NetworkAccountsPanel>,
+    within: FocusHandle,
 }
 
 impl AccountsScreen {
@@ -37,6 +38,7 @@ impl AccountsScreen {
             load_failed: false,
             channel: None,
             panel,
+            within: cx.focus_handle(),
         };
         screen.reload(window, cx);
         screen
@@ -104,6 +106,14 @@ impl AccountsScreen {
         self.panel.update(cx, |panel, cx| {
             leaving::ask(panel, Some(name), go, window, cx);
         });
+    }
+
+    /// Puts the keyboard at the accounts shown, so that Tab goes to their
+    /// first button: after a refusal that led here.
+    pub fn focus_accounts(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.channel.is_some() {
+            window.focus(&self.within, cx);
+        }
     }
 
     fn pick(&mut self, id: Option<ChannelId>, window: &mut Window, cx: &mut Context<Self>) {
@@ -185,7 +195,14 @@ impl Render for AccountsScreen {
         parts.room = PageRoom::Filled;
         parts.inspector = self.channel.is_some().then(|| {
             let mut inspector = Inspector::new(Vec::new());
-            inspector.wide = vec![self.panel.clone().into_any_element()];
+            inspector.wide = vec![
+                div()
+                    .w_full()
+                    .track_focus(&self.within)
+                    .debug_selector(|| "accounts-shown".into())
+                    .child(self.panel.clone())
+                    .into_any_element(),
+            ];
             inspector
         });
         parts.overlay = (self.panel).update(cx, |panel, cx| leaving::question(panel, cx));

@@ -8,7 +8,7 @@
 //! lead on screen is drawn primary and every other secondary. The shell
 //! starts a frame with [`begin_frame`] each time it draws.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use bardo_app::{Lead, Leads, Rank};
 use gpui_kit::{App, ElementId, Window};
@@ -52,10 +52,25 @@ pub fn lead_if(leads: bool, lead: Lead) -> Asked {
     }
 }
 
+thread_local! {
+    /// What is being built is not shown.
+    static UNSHOWN: Cell<bool> = const { Cell::new(false) };
+}
+
+/// What `build` makes, for a place that is `shown` or not: a panel put
+/// away is built, for what it says of itself, and leads nothing.
+pub fn built<T>(shown: bool, build: impl FnOnce() -> T) -> T {
+    let before = UNSHOWN.replace(!shown || UNSHOWN.get());
+    let made = build();
+    UNSHOWN.set(before);
+    made
+}
+
 /// The rank `id` is drawn with.
 pub(super) fn rank(asked: Asked, id: &ElementId) -> Rank {
     match asked {
         Asked::Rank(rank) => rank,
+        Asked::Lead(_) if UNSHOWN.get() => Rank::Secondary,
         Asked::Lead(lead) => LEADS.with_borrow_mut(|leads| leads.claim(lead, id.clone())),
     }
 }

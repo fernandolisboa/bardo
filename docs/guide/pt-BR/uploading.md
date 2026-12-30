@@ -36,11 +36,11 @@ Logo abaixo do nome da rede escolhida, **Publicação** diz em que pé o post es
 | Está pronta, sem conta conectada | **Exportar** | **Conectar a conta** |
 | Está pronta, e o Bardo não envia para ela (Kick) | **Exportar** | |
 | É um anúncio com itens a confirmar, publicado à mão | **Ir para os itens do anúncio** | **Exportar**, desativado até lá |
-| Foi exportada e ainda não publicada | o campo do link do post, com **Marcar como publicado** | **Mostrar na pasta**, e **Revisar envio** quando ele pode ir |
+| Foi exportada e ainda não publicada | o campo do link do post, com **Marcar como publicado** | **Mostrar na pasta**, **Revisar envio** quando ele pode ir, e **Abrir Renderização** quando o vídeo mudou desde então |
 | Tem um envio agendado, parado, com falha ou que perdeu o horário | **Mudar horário**, **Retomar**, **Tentar de novo** ou **Postar agora** | o que mais [o estado dele](#states) oferece |
 | Está publicada | **Abrir publicação** | **Trocar link**, **Desvincular** |
 
-Um envio cuja conta não está conectada começa por **Conectar a conta**. O que a rede pede que você diga sobre [conteúdo sintético](#disclosure), e a miniatura ou os capítulos que ainda faltam num post do YouTube, também aparecem ali, até o post ser enviado. Os textos vêm depois, seguidos dos capítulos e da miniatura de um vídeo longo e, por fim, do arquivo que vai sair com os créditos dele.
+Um envio cuja conta não está conectada começa por **Conectar a conta**; um vídeo já agendado no YouTube fica público sem ela, então ali o botão só aparece ao lado. Um post que já está no ar oferece **Enviar de novo** no lugar de **Revisar envio**. O que a rede pede que você diga sobre [conteúdo sintético](#disclosure), e a miniatura ou os capítulos que ainda faltam num post do YouTube, também aparecem ali, até o post ser enviado. Os textos vêm depois, seguidos dos capítulos e da miniatura de um vídeo longo e, por fim, do arquivo que vai sair com os créditos dele.
 
 <a id="video"></a>
 ## O arquivo que vai sair
@@ -230,7 +230,7 @@ A etapa Publicação de um anúncio tem um cartão **Antes de este anúncio sair
 Cada rede agenda do seu jeito:
 
 - O **YouTube** aceita um horário de publicação. Na revisão, escolha **Agendar** e digite a data e a hora, lidas no fuso horário do seu computador: o Bardo envia o vídeo como privado e o YouTube o torna público nesse horário sozinho, mesmo com o Bardo e o computador desligados. Até lá, **Mudar horário** e **Cancelar agendamento** mudam isso no YouTube. Mais em [Agendar no YouTube](connect-youtube.md#schedule).
-- O **Instagram** não aceita horário de publicação de apps. Com **Agendar**, o Bardo envia o arquivo antes e publica o Reel ele mesmo nesse horário, então deixe o Bardo aberto e o computador ligado, ou ligue o [agente em segundo plano](background-agent.md), que envia com o Bardo fechado. Se nenhum dos dois estiver rodando, nada é postado e o Bardo pergunta o que fazer quando abrir: veja [Posts perdidos](missed-posts.md).
+- O **Instagram** não aceita horário de publicação de apps. Com **Agendar**, o Bardo envia o arquivo antes e publica o Reel ele mesmo nesse horário, então deixe o Bardo aberto e o computador ligado, ou ligue o [agente em segundo plano](background-agent.md), que envia com o Bardo fechado. Até lá, **Mudar horário** dá outro horário a ele. Se nenhum dos dois estiver rodando, nada é postado e o Bardo pergunta o que fazer quando abrir: veja [Posts perdidos](missed-posts.md).
 - O **X** também não recebe horário de publicação de apps: agenda como o Instagram, com o Bardo fazendo o post no horário. Veja [Agendar um post](connect-x.md#schedule).
 - O **TikTok** recebe um rascunho na sua caixa de entrada, nunca um post. Você cola a legenda, escolhe quem pode assistir e posta ou agenda no app do TikTok. O Bardo não agenda rascunhos.
 

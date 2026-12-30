@@ -1529,6 +1529,9 @@ pub struct Inspector {
     /// What the toolbar's button that opens it is called, where a narrow
     /// window lays it over the collection (#876): what the user does there.
     pub opener: Option<SharedString>,
+    /// Whether what leads the screen is in it (a clip to use or not): the
+    /// button that opens it leads in its place while it is closed (#879).
+    pub decides: bool,
 }
 
 /// The line that names the item in the inspector: "Scene 4", its time
@@ -1639,12 +1642,21 @@ impl Inspector {
             wide: Vec::new(),
             under: false,
             opener: None,
+            decides: false,
         }
     }
 
     /// Names the button that opens it in a narrow window.
     pub fn opened_by(mut self, name: impl Into<SharedString>) -> Self {
         self.opener = Some(name.into());
+        self
+    }
+
+    /// The button that opens it leads, by a name of its own, while it is
+    /// closed.
+    pub fn decides(mut self, name: impl Into<SharedString>) -> Self {
+        self.opener = Some(name.into());
+        self.decides = true;
         self
     }
 

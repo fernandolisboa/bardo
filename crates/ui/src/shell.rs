@@ -10,7 +10,7 @@ use bardo_app::{
 use bardo_app::{
     Bardo, CatalogPlace, CommandTarget, Destination, GuidePlace, GuideRef, HelpPointer, NavCounts,
     PointerMove, PointerTarget, ScreenTour, SettingsTab, SetupTarget, SpendSummary, Stage, Text,
-    TourMove, TourPlace, WayOut,
+    TourAnchor, TourMove, TourPlace, WayOut,
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::input::Escape as InputEscape;
@@ -140,6 +140,8 @@ pub struct Shell {
     /// The first-run offer, the help menu and the guided tour, over the
     /// screens.
     guide: Entity<Guide>,
+    /// Whether Videos showed its list, not a video, when the tour started.
+    listed_before_tour: bool,
     /// The user guide, a screen of its own.
     guide_screen: Entity<GuideScreen>,
     /// The navigation's scroll, kept across frames so the tour can bring
@@ -469,6 +471,7 @@ impl Shell {
                     };
                     editor.update(cx, |editor, cx| match event.at {
                         EditorAt::Cut => {}
+                        EditorAt::Media => editor.show_media(cx),
                         EditorAt::Moment(at) => editor.seek_into_view(at, cx),
                         EditorAt::Still(at) => editor.show_pacing(Some(at), cx),
                         EditorAt::Excerpts(excerpt) => editor.show_excerpts_at(excerpt, cx),
@@ -675,6 +678,7 @@ impl Shell {
             runs_ahead,
             update_notes,
             guide,
+            listed_before_tour: false,
             guide_screen,
             nav_scroll: ScrollHandle::new(),
             nav_open_row: Rc::default(),
@@ -1000,6 +1004,10 @@ impl Shell {
         // In the editor, Resume tour is out of reach: its tours go back to
         // the step they closed on.
         let in_editor = self.editor.is_some();
+        let listed = self.projects.read(cx).lists_videos();
+        if matches!(event, GuideEvent::Start(_) | GuideEvent::Resume) {
+            self.listed_before_tour = listed;
+        }
         let moved = self.bardo.update(cx, |bardo, _| match event {
             GuideEvent::Start(tour @ (TourId::Editor | TourId::EditorMore)) if in_editor => {
                 bardo.continue_tour(tour, from, missed_open).ok()
@@ -1050,6 +1058,14 @@ impl Shell {
                 self.show(origin, window, cx);
             }
             _ => {}
+        }
+        // A tour left goes back to the list, or to the video, it started on.
+        if matches!(moved, Some(TourMove::Left(_))) && listed != self.listed_before_tour {
+            let listed = self.listed_before_tour;
+            self.projects.update(cx, |projects, cx| match listed {
+                true => projects.show_list(cx),
+                false => projects.leave_list(cx),
+            });
         }
         self.guide.update(cx, |guide, cx| guide.moved(cx));
         match event {
@@ -1110,6 +1126,11 @@ impl Shell {
         self.close_editor(window, cx);
         match place {
             TourPlace::Screen(place) => self.reveal(place, window, cx),
+            TourPlace::VideoList => {
+                self.pick(Destination::Videos, window, cx);
+                self.projects
+                    .update(cx, |projects, cx| projects.show_list(cx));
+            }
             TourPlace::Stage(stage) => {
                 self.pick(Destination::Videos, window, cx);
                 self.projects
@@ -1269,16 +1290,16 @@ impl Shell {
         let Ok(page) = self.bardo.read(cx).help_page(conversation) else {
             return;
         };
-        let place = page
+        let pointed = page
             .turns
             .get(turn)
             .and_then(|shown| shown.steps.get(step))
             .and_then(|shown| shown.pointer)
-            .map(|pointer| pointer.place);
+            .map(|pointer| (pointer.place, pointer.anchor));
         let moved = self.panel_step(cx, |bardo, state, missed| {
             bardo.follow_panel_step(&page, turn, step, state, missed)
         });
-        self.panel_moved(moved, place, window, cx);
+        self.panel_moved(moved, pointed, window, cx);
     }
 
     /// The Ask panel's *Next step*.
@@ -1291,16 +1312,16 @@ impl Shell {
         let Ok(page) = self.bardo.read(cx).help_page(following.conversation) else {
             return;
         };
-        let place = page
+        let pointed = page
             .turns
             .get(following.turn)
             .and_then(|shown| shown.steps.get(following.step + 1))
             .and_then(|shown| shown.pointer)
-            .map(|pointer| pointer.place);
+            .map(|pointer| (pointer.place, pointer.anchor));
         let moved = self.panel_step(cx, |bardo, state, missed| {
             bardo.next_panel_step(&page, state, missed)
         });
-        self.panel_moved(moved, place, window, cx);
+        self.panel_moved(moved, pointed, window, cx);
     }
 
     /// Runs a step of the Ask panel against where the user is.
@@ -1326,12 +1347,12 @@ impl Shell {
     fn panel_moved(
         &mut self,
         moved: Option<PointerMove>,
-        place: Option<CatalogPlace>,
+        pointed: Option<(CatalogPlace, Option<TourAnchor>)>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        match place {
-            Some(place) => self.pointer_moved(moved, place, window, cx),
+        match pointed {
+            Some((place, anchor)) => self.pointer_moved(moved, place, anchor, window, cx),
             None => cx.notify(),
         }
     }
@@ -1792,7 +1813,7 @@ impl Shell {
             cx.notify();
             moved.ok()
         });
-        self.pointer_moved(moved, target.place, window, cx);
+        self.pointer_moved(moved, target.place, Some(target.anchor), window, cx);
     }
 
     /// An answer's *Show me* (#422): its pointer, with the step's text and
@@ -1813,7 +1834,7 @@ impl Shell {
             cx.notify();
             moved.ok()
         });
-        self.pointer_moved(moved, pointer.place, window, cx);
+        self.pointer_moved(moved, pointer.place, pointer.anchor, window, cx);
     }
 
     /// Opens the place a pointer named, once it is on.
@@ -1821,6 +1842,7 @@ impl Shell {
         &mut self,
         moved: Option<PointerMove>,
         place: CatalogPlace,
+        anchor: Option<TourAnchor>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -1841,11 +1863,14 @@ impl Shell {
         if self.screen == Destination::Overview {
             self.overview.update(cx, |overview, cx| overview.reload(cx));
         }
-        // What a pointer lights on Videos is on the open video, under the
-        // list.
+        // Most of what a pointer lights on Videos is on the open video,
+        // under the list; the rest is over the list.
         if place != CatalogPlace::EveryScreen && self.screen == Destination::Videos {
-            self.projects
-                .update(cx, |projects, cx| projects.leave_list(cx));
+            let listed = anchor.is_some_and(TourAnchor::on_the_video_list);
+            self.projects.update(cx, |projects, cx| match listed {
+                true => projects.show_list(cx),
+                false => projects.leave_list(cx),
+            });
         }
         cx.notify();
     }
@@ -1951,11 +1976,16 @@ impl Shell {
             WayOut::Key(provider) => self.settings.update(cx, |settings, cx| {
                 settings.open_key_row(provider, true, window, cx);
             }),
+            WayOut::About => self
+                .settings
+                .update(cx, |settings, cx| settings.seek_privacy(window, cx)),
             WayOut::Accounts => {
                 if let Some(channel) = channel {
                     self.accounts
                         .update(cx, |accounts, cx| accounts.show(channel, window, cx));
                 }
+                self.accounts
+                    .update(cx, |accounts, cx| accounts.focus_accounts(window, cx));
             }
             WayOut::Channels => {
                 if let Some(channel) = channel {

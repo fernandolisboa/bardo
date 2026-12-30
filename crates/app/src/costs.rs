@@ -157,6 +157,16 @@ impl SpendEstimate {
             .sum()
     }
 
+    /// The same estimate, said as the most each provider may charge: for
+    /// the question behind a button that already says *at most*.
+    #[must_use]
+    pub(crate) fn at_its_most(mut self) -> Self {
+        for provider in &mut self.providers {
+            provider.at_most = true;
+        }
+        self
+    }
+
     /// Whether the total is the most it may be, not what it usually is.
     pub fn at_most(&self) -> bool {
         self.providers.iter().any(|provider| provider.at_most)

@@ -884,21 +884,23 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         && let Some(inspector) = inspector.as_ref().filter(|inspector| !inspector.under)
     {
         let named = inspector.opener.clone();
-        let (whole, short) = inspector_opener(named, cx);
+        let leads = inspector.decides;
+        let (whole, short) = inspector_opener(named, leads, cx);
         match toolbar.take() {
             Some(given) if tools.is_none() => {
                 toolbar = Some(
                     h_flex()
                         .gap_2()
                         .child(div().flex_1().min_w_0().child(given))
-                        .child(short)
+                        .child(short.unwrap_or(whole))
                         .into_any_element(),
                 );
             }
             given => {
                 toolbar = given;
                 let tools = tools.get_or_insert_default();
-                tools.shorter.push((tools.controls.len(), short));
+                let at = tools.controls.len();
+                tools.shorter.extend(short.map(|short| (at, short)));
                 tools.controls.push(whole);
             }
         }
@@ -1131,11 +1133,14 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                 .flex_1()
                 .min_h_0()
                 .scrolls_y()
-                .when_some(scroll, |page, scroll| page.track_scroll(&scroll))
+                .when_some(scroll.clone(), |page, scroll| page.track_scroll(&scroll))
                 .px(kit::scaled(PAGE_PAD))
                 .pb_6()
                 .pt(kit::scaled(page_top(bar.is_some(), fit.frame, cx)))
                 .gap_4();
+            // What a tour lights below the fold is scrolled into view.
+            let [first, last] = crate::tour::scrolls(scroll.as_ref());
+            let page = page.child(first);
             let page = match read {
                 Some(width) => page.items_center().child(
                     v_flex()
@@ -1157,6 +1162,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                     }))
                     .child(row),
             }
+            .child(last)
             .tour_anchor(TourAnchor::Content, Side::Right, None);
             let foot = foot.map(|foot| {
                 let measure = match read {
@@ -1543,7 +1549,13 @@ fn opens_in_place(collection: Option<&Collection>, cx: &App) -> bool {
 /// The toolbar's button that opens the inspector over the collection, and
 /// puts it away again: by name, and as its icon for a bar too short for
 /// the name.
-fn inspector_opener(name: Option<SharedString>, cx: &App) -> (AnyElement, AnyElement) {
+///
+/// Where it leads it keeps its name: an icon alone does not say what waits.
+fn inspector_opener(
+    name: Option<SharedString>,
+    leads: bool,
+    cx: &App,
+) -> (AnyElement, Option<AnyElement>) {
     let name = name.unwrap_or_else(|| super::inspector_labels(cx).1);
     let closed = super::inspector_closed(cx);
     let press = move |_: &gpui_kit::ClickEvent, _: &mut Window, cx: &mut App| {
@@ -1560,22 +1572,26 @@ fn inspector_opener(name: Option<SharedString>, cx: &App) -> (AnyElement, AnyEle
             icons::Lucide::PanelRightClose
         })
     };
-    let whole = div()
-        .debug_selector(|| "inspector-open".into())
-        .child(
-            kit::button("inspector-open", name.clone(), kit::Rank::Secondary)
-                .icon(icon())
-                .on_click(press),
-        )
-        .into_any_element();
-    let short = div()
-        .debug_selector(|| "inspector-open".into())
-        .child(
-            kit::icon_button("inspector-open-short", icon(), name, kit::Rank::Secondary)
-                .on_click(press),
-        )
-        .into_any_element();
-    (whole, short)
+    // One id for both forms, of which one shows: opened by its name, it is
+    // then an icon, and the keyboard is still on it.
+    let form = |button: kit::IconButton| {
+        div()
+            .debug_selector(|| "inspector-open".into())
+            .child(button.on_click(press))
+            .into_any_element()
+    };
+    let asked = kit::lead_if(leads, kit::Lead::Decision);
+    let whole = form(kit::icon_button_named(
+        "inspector-open",
+        icon(),
+        name.clone(),
+        asked,
+    ));
+    if leads {
+        return (whole, None);
+    }
+    let short = kit::icon_button("inspector-open", icon(), name, kit::Rank::Secondary);
+    (whole, Some(form(short)))
 }
 
 /// The least height of what fills a page beside its inspector, in px at
@@ -2011,6 +2027,7 @@ fn inspector_body(inspector: Inspector, room: RecordRoom, fit: Fit, cx: &App) ->
         wide,
         under: _,
         opener: _,
+        decides: _,
     } = inspector;
     let scroll = scroll.as_ref();
     let heading = heading.map(|heading| kit::inspector_heading(heading, cx));

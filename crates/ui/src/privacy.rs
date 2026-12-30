@@ -4,6 +4,8 @@
 //! YouTube section of Settings › About. What is kept, refused and deleted
 //! lives in `bardo_app`; the daily upkeep runs off the UI thread.
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::UPKEEP_EVERY;
@@ -14,8 +16,8 @@ use bardo_app::{
 use gpui_kit::component::{Icon, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, ElementId, Entity, ScrollHandle, Subscription, Task, WeakEntity,
-    Window, div,
+    AnyElement, App, ClickEvent, ElementId, Entity, FocusHandle, ScrollHandle, Subscription, Task,
+    WeakEntity, Window, div,
 };
 
 use crate::appearance::look;
@@ -217,6 +219,9 @@ pub struct PrivacyPanel {
     confirming: bool,
     /// What the last deletion did.
     note: Option<(Tone, Text)>,
+    within: FocusHandle,
+    /// Something led here: it is brought into view.
+    sought: Rc<Cell<bool>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -229,8 +234,18 @@ impl PrivacyPanel {
             scroll,
             confirming: false,
             note: None,
+            within: cx.focus_handle(),
+            sought: Rc::default(),
             _subscriptions: subscriptions,
         }
+    }
+
+    /// Brings the policy into view, with the keyboard at it: after a
+    /// refusal that led here.
+    pub fn seek(&self, window: &mut Window, cx: &mut Context<Self>) {
+        self.sought.set(true);
+        window.focus(&self.within, cx);
+        cx.notify();
     }
 
     fn delete(&mut self, cx: &mut Context<Self>) {
@@ -333,7 +348,7 @@ impl Render for PrivacyPanel {
         };
         let accepting = self.bardo.clone();
         // The policy as a group of the About form.
-        layout::page_group(
+        let group = layout::page_group(
             FormGroup::new(tr(bardo, Text::PrivacyTitle))
                 .note(FieldHint::always(tr(bardo, Text::PrivacySummary)))
                 .body(h_flex().child(state))
@@ -398,6 +413,16 @@ impl Render for PrivacyPanel {
             2,
             Some(&self.scroll),
             cx,
-        )
+        );
+        div()
+            .relative()
+            .w_full()
+            .track_focus(&self.within)
+            .debug_selector(|| "privacy-policy".into())
+            .child(group)
+            .child(kit::reveal_once(
+                Rc::clone(&self.sought),
+                Some(&self.scroll),
+            ))
     }
 }

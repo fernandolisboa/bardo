@@ -501,6 +501,26 @@ pub fn icon_button(
     }
 }
 
+/// The whole form of an [`icon_button`], with its name beside the icon. With
+/// the same id the two are one control: the keyboard stays on it as one
+/// takes the other's place.
+pub fn icon_button_named(
+    id: impl Into<ElementId>,
+    icon: impl Into<Icon>,
+    name: impl Into<SharedString>,
+    rank: impl Into<Asked>,
+) -> IconButton {
+    let id = id.into();
+    let name = name.into();
+    IconButton {
+        button: button(id.clone(), name.clone(), rank).icon(icon.into()),
+        id,
+        name,
+        says: None,
+        tipped: false,
+    }
+}
+
 /// What [`icon_button`] builds: the button in the box that shows its
 /// tooltip. It takes what a screen sets on an icon button; one that opens
 /// a menu goes through [`IconButton::opening`], and any other change to
@@ -995,22 +1015,48 @@ pub fn floating(cx: &App) -> Div {
 
 /// The bar that says a list of `scroll` holds more than it shows, laid
 /// over the `relative` box around the list: always there while the list
-/// scrolls, for where nothing else would say so.
-pub fn scroll_mark(scroll: &ScrollHandle) -> Div {
-    div().absolute().inset_0().child(
-        Scrollbar::vertical(scroll)
-            .mode(ScrollbarMode::Always)
-            // The thumb alone: a filled track would touch the end of the
-            // longest lines.
-            .styles(|styles| {
-                let clear = gpui_kit::transparent_black();
-                styles
-                    .track(|track| track.bg(clear).border_color(clear))
-                    .track_hover(|track| track.bg(clear).border_color(clear))
-                    .track_active(|track| track.bg(clear).border_color(clear))
-            }),
+/// scrolls, for where nothing else would say so. A list a few px taller
+/// than its room, less than a line, hides nothing to scroll to: no bar.
+pub fn scroll_mark(scroll: &ScrollHandle) -> impl IntoElement + use<> {
+    let scroll = scroll.clone();
+    // Asked once the list, drawn before it, knows its room in this frame.
+    gpui_kit::canvas(
+        move |bounds, window, cx| {
+            (scroll.max_offset().y > fixed(MARKED_FROM)).then(|| {
+                let bar = Scrollbar::vertical(&scroll)
+                    .mode(ScrollbarMode::Always)
+                    // The thumb alone: a filled track would touch the end
+                    // of the longest lines.
+                    .styles(|styles| {
+                        let clear = gpui_kit::transparent_black();
+                        styles
+                            .track(|track| track.bg(clear).border_color(clear))
+                            .track_hover(|track| track.bg(clear).border_color(clear))
+                            .track_active(|track| track.bg(clear).border_color(clear))
+                    });
+                let mut layer = div()
+                    .debug_selector(|| "scroll-mark".into())
+                    .relative()
+                    .size_full()
+                    .child(bar)
+                    .into_any_element();
+                layer.prepaint_as_root(bounds.origin, bounds.size.into(), window, cx);
+                layer
+            })
+        },
+        |_, layer, window, cx| {
+            if let Some(mut layer) = layer {
+                layer.paint(window, cx);
+            }
+        },
     )
+    .absolute()
+    .inset_0()
+    .size_full()
 }
+
+/// How much more than its room a list holds before [`scroll_mark`] says so.
+pub const MARKED_FROM: f32 = 6.;
 
 /// A [`card`] that pads itself and spaces what it holds by the density on
 /// screen. A screen never pads a panel or spaces its rows with a helper
@@ -1354,13 +1400,31 @@ pub fn reveal_once(
     pending: Rc<std::cell::Cell<bool>>,
     scroll: Option<&ScrollHandle>,
 ) -> impl IntoElement {
+    reveal_beside(pending, scroll, None)
+}
+
+/// [`reveal_once`], scrolling down only as far as what is drawn at `keep`
+/// stays in view.
+fn reveal_beside(
+    pending: Rc<std::cell::Cell<bool>>,
+    scroll: Option<&ScrollHandle>,
+    keep: Option<KeptInView>,
+) -> impl IntoElement {
     let scroll = scroll.cloned();
     gpui_kit::canvas(
         move |bounds, window, _| {
             if pending.replace(false)
                 && let Some(scroll) = &scroll
-                && crate::tour::scroll_into_view(uncovered(bounds), scroll)
             {
+                let from = scroll.offset();
+                if !crate::tour::scroll_into_view(uncovered(bounds), scroll) {
+                    return;
+                }
+                if let Some(keep) = keep.as_ref().and_then(|keep| keep.get()) {
+                    let most = (scroll.bounds().top() - keep.top()).min(Pixels::ZERO);
+                    let to = scroll.offset();
+                    scroll.set_offset(gpui_kit::point(to.x, to.y.max(from.y + most)));
+                }
                 // A refresh asked for while a frame is drawn is dropped.
                 window.on_next_frame(|window, _| window.refresh());
             }
@@ -1379,7 +1443,11 @@ pub struct Picked<T> {
     thing: T,
     pending: Rc<std::cell::Cell<bool>>,
     scroll: ScrollHandle,
+    keep: Option<KeptInView>,
 }
+
+/// Where something that has to stay in view is drawn.
+type KeptInView = Rc<std::cell::Cell<Option<gpui_kit::Bounds<Pixels>>>>;
 
 impl<T: PartialEq> Picked<T> {
     pub fn new(thing: T, scroll: ScrollHandle) -> Self {
@@ -1387,7 +1455,14 @@ impl<T: PartialEq> Picked<T> {
             thing,
             pending: Rc::new(std::cell::Cell::new(true)),
             scroll,
+            keep: None,
         }
+    }
+
+    /// Scrolls to it only as far as what is drawn at `keep` stays in view.
+    pub fn keeping(mut self, keep: KeptInView) -> Self {
+        self.keep = Some(keep);
+        self
     }
 
     /// Whether `thing` is the one.
@@ -1397,8 +1472,10 @@ impl<T: PartialEq> Picked<T> {
 
     /// The layer over `thing` (see [`reveal_once`]) when it is the one.
     pub fn reveal(&self, thing: &T) -> Option<AnyElement> {
-        self.is(thing)
-            .then(|| reveal_once(Rc::clone(&self.pending), Some(&self.scroll)).into_any_element())
+        self.is(thing).then(|| {
+            let pending = Rc::clone(&self.pending);
+            reveal_beside(pending, Some(&self.scroll), self.keep.clone()).into_any_element()
+        })
     }
 }
 

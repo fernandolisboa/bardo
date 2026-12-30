@@ -95,7 +95,18 @@ struct Opened {
     _typed: [Subscription; 2],
 }
 
+/// Where the keyboard goes after a decision made with it: the same button of
+/// the next moment, or *Make N highlights* once none is left.
+#[derive(Default)]
+pub(super) struct NextFocus {
+    keep: Rc<Cell<bool>>,
+    discard: Rc<Cell<bool>>,
+    pub(super) make: Rc<Cell<bool>>,
+}
+
 pub(super) struct Finding {
+    /// What takes the keyboard's focus as it is drawn, after a decision.
+    pub(super) next: NextFocus,
     source: Option<SourceVideoId>,
     view: Option<HighlightsView>,
     /// What `view` was read by.
@@ -182,6 +193,11 @@ enum AskedFor {
 }
 
 impl Finding {
+    /// How many moments wait for a decision.
+    pub(super) fn suggested(&self) -> usize {
+        (self.view.as_ref()).map_or(0, |view| view.count(HighlightState::Suggested))
+    }
+
     pub(super) fn new(window: &mut Window, cx: &mut Context<HighlightsScreen>) -> Self {
         let count = cx.new(|cx| SelectState::new(SearchableVec::new(Vec::new()), None, window, cx));
         let length =
@@ -227,6 +243,7 @@ impl Finding {
             }
         }));
         Self {
+            next: NextFocus::default(),
             source: None,
             view: None,
             seen: Seen::default(),
@@ -806,6 +823,19 @@ impl HighlightsScreen {
         self.changed_highlight(decided, cx);
     }
 
+    /// After a decision made by keyboard the same one of the next moment
+    /// takes the focus, so Enter goes through them and never decides the
+    /// other way; with none left, the button that makes what was kept.
+    fn next_by_key(&self, made: HighlightState, event: &ClickEvent) {
+        let next = &self.finding.next;
+        let left = self.keep_leads().is_some();
+        let discards = made == HighlightState::Discarded;
+        let key = event.is_keyboard();
+        next.keep.set(key && left && !discards);
+        next.discard.set(key && left && discards);
+        next.make.set(key && !left && self.batch_count() > 0);
+    }
+
     fn move_end(&mut self, id: HighlightId, asked: EndMove, cx: &mut Context<Self>) {
         self.keep_words(cx);
         let moved = self
@@ -904,8 +934,12 @@ impl HighlightsScreen {
             let needs = self.needs_file("choose-to-make", Text::HighlightMakeNeedsFile, None, cx);
             inspector.body.push(needs.into_any_element());
         }
+        // The moments to decide on come before the videos made (#879).
+        let mut groups = self.groups(window, cx);
+        let first = usize::from(self.finding.suggested() > 0);
+        inspector.wide.extend(groups.drain(..first));
         inspector.wide.extend(self.results(window, cx));
-        inspector.wide.extend(self.groups(window, cx));
+        inspector.wide.extend(groups);
         inspector.pinned = match self.results_foot(window, cx) {
             Some(foot) => Some(foot),
             None => self.player_foot(window, cx),
@@ -1417,11 +1451,10 @@ impl HighlightsScreen {
     }
 
     /// The highlights: suggested, kept, and the discarded behind a link.
-    fn groups(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let view = self.finding.view.as_ref()?;
-        if view.highlights.is_empty() {
-            return None;
-        }
+    fn groups(&self, window: &Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let Some(view) = self.finding.view.as_ref() else {
+            return Vec::new();
+        };
         let leads = self.keep_leads();
         // From 1600 px they are cards that share the width of their row,
         // and the open one takes a row for itself (#901).
@@ -1474,22 +1507,21 @@ impl HighlightsScreen {
                 .filter(|(_, highlight)| highlight.state == state)
                 .filter(|_| !folds || self.finding.discarded)
                 .map(|(ix, highlight)| {
+                    // Its details are a card already.
+                    let open = self.finding.opened_id() == Some(highlight.id);
+                    let carded = cards.is_some() && !open;
                     let row = {
                         let leads = leads == Some(highlight.id);
-                        self.highlight_row(ix, highlight, leads, is_narrow(window), cx)
+                        self.highlight_row(ix, highlight, leads, is_narrow(window), carded, cx)
                     };
-                    if cards.is_none() {
-                        return row.into_any_element();
+                    if cards.is_none() || carded {
+                        return row;
                     }
-                    if self.finding.opened_id() == Some(highlight.id) {
-                        // Its details are a card already, and are read.
-                        return div()
-                            .col_span_full()
-                            .max_w(kit::scaled(layout::page_measure(cx)))
-                            .child(row)
-                            .into_any_element();
-                    }
-                    kit::card(cx).p_2().child(row).into_any_element()
+                    div()
+                        .col_span_full()
+                        .max_w(kit::scaled(layout::page_measure(cx)))
+                        .child(row)
+                        .into_any_element()
                 })
                 .collect();
             let group = v_flex().w_full().gap_1().child(heading);
@@ -1506,24 +1538,28 @@ impl HighlightsScreen {
                 _ => group.children(rows),
             })
         })
-        .collect::<Vec<_>>();
-        Some(
-            kit::anchor(
-                TourAnchor::Control(Control::SourceHighlights),
-                v_flex().gap_4().children(groups),
-            )
-            .into_any_element(),
-        )
+        .enumerate()
+        .map(|(ix, group)| match ix {
+            // A tour lights the first of them.
+            0 => {
+                let anchor = TourAnchor::Control(Control::SourceHighlights);
+                kit::anchor(anchor, group).into_any_element()
+            }
+            _ => group.into_any_element(),
+        });
+        groups.collect()
     }
 
     /// A highlight: its picture, title, length, score and reason, and what
-    /// can be done with it; open, with its fields under it.
+    /// can be done with it; open, with its fields under it. `carded`, it is
+    /// a card as a whole, which the pointer lights.
     fn highlight_row(
         &self,
         ix: usize,
         highlight: &Highlight,
         leads: bool,
         narrow: bool,
+        carded: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
@@ -1642,15 +1678,18 @@ impl HighlightsScreen {
             } else {
                 (Text::HighlightKeep, HighlightState::Kept)
             };
-            let press = cx.listener(move |this, _: &ClickEvent, _, cx| {
+            let press = cx.listener(move |this, event: &ClickEvent, _, cx| {
                 cx.stop_propagation();
                 this.decide(id, state, cx);
+                this.next_by_key(state, event);
             });
+            let next = &self.finding.next.keep;
             // In a column of ticks, a filled one alone reads as already
             // kept: the one that leads says its name where it has room.
             if leads && !narrow {
                 kit::button(("keep-highlight", ix), tr(bardo, says), kit::Lead::Decision)
                     .icon(IconName::Check)
+                    .taking_focus(next)
                     .on_click(press)
                     .into_any_element()
             } else {
@@ -1659,15 +1698,17 @@ impl HighlightsScreen {
                 } else {
                     kit::Asked::from(kit::Rank::Quiet)
                 };
-                kit::icon_button(
+                let keep = kit::icon_button(
                     ("keep-highlight", ix),
                     IconName::Check,
                     tr(bardo, says),
                     rank,
                 )
-                .with_button(|button| button.selected(kept))
-                .on_click(press)
-                .into_any_element()
+                .with_button(|button| button.selected(kept));
+                let keep = keep.when(leads, |keep| {
+                    keep.with_button(|button| button.taking_focus(next))
+                });
+                keep.on_click(press).into_any_element()
             }
         };
         let keep = div()
@@ -1684,12 +1725,22 @@ impl HighlightsScreen {
                 tr(bardo, Text::HighlightDiscard),
                 kit::Rank::Quiet,
             )
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            .when(leads, |discard| {
+                let next = &self.finding.next.discard;
+                discard.with_button(|button| button.taking_focus(next))
+            })
+            .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
                 cx.stop_propagation();
                 this.decide(id, HighlightState::Discarded, cx);
+                this.next_by_key(HighlightState::Discarded, event);
             }))
             .into_any_element()
         };
+        let discard = div()
+            .when(leads, |discard| {
+                discard.debug_selector(|| "discard-leads".to_owned())
+            })
+            .child(discard);
         let toggle = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
             this.open_highlight((!open).then_some(id), window, cx)
         };
@@ -1799,7 +1850,19 @@ impl HighlightsScreen {
                 )
                 .child(buttons)
         };
-        let row = kit::list_row(("highlight", ix), open, cx)
+        let row = if carded {
+            let hover = crate::appearance::look(cx).tokens.hover;
+            kit::card(cx)
+                .id(("highlight", ix))
+                .debug_selector(move || format!("highlight-card-{ix}"))
+                .flex_1()
+                .p_3()
+                .cursor_pointer()
+                .hover(move |card| card.bg(hover))
+        } else {
+            kit::list_row(("highlight", ix), open, cx)
+        };
+        let row = row
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| toggle(this, window, cx)))
             .child(words);
         let detail = self

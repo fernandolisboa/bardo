@@ -100,7 +100,7 @@ The look is as good as X's list: a post can take a moment to show there. If X th
 <a id="schedule"></a>
 ## Scheduling a post
 
-X takes no publish time from apps, so in the review **When** offers **Once processed** or **Schedule**, as for a Reel. With **Schedule**, Bardo sends the file up to 23 hours ahead and makes the post itself at the date and time you type.
+X takes no publish time from apps, so in the review **When** offers **Once processed** or **Schedule**, as for a Reel. With **Schedule**, Bardo sends the file up to 23 hours ahead and makes the post itself at the date and time you type. Until then, **Change time**, on Publish, gives it another.
 
 Keep Bardo open at that time and the computer on, or turn on the [background agent](background-agent.md), which posts it with Bardo closed while you are signed in to Windows. If neither runs then, nothing is posted: the next time Bardo opens, it lists the post among the [missed posts](missed-posts.md).
 

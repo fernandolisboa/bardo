@@ -100,6 +100,16 @@ impl TourAnchor {
             _ => false,
         }
     }
+
+    /// Whether Videos draws it over its list, not over an open video.
+    pub fn on_the_video_list(self) -> bool {
+        matches!(
+            self,
+            Self::Control(
+                Control::ListedVideos | Control::NewVideo | Control::LooseNew | Control::LooseNewAd
+            )
+        )
+    }
 }
 
 /// A screen's own control a tour step lights, where a part is too broad.
@@ -657,6 +667,8 @@ pub enum Control {
     VideoList,
     /// Videos: *New video*, over the list (#901).
     NewVideo,
+    /// Videos: the videos of the list, those in progress first (#879).
+    ListedVideos,
     /// Themes: *Write my own idea*.
     OwnIdea,
     /// Overview: the steps of the first use (#902).
@@ -807,7 +819,10 @@ pub enum Control {
 /// A place a step opens before it shows, so its anchor is on screen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TourPlace {
+    /// A screen; Videos on the open video, which lies under its list.
     Screen(Destination),
+    /// Videos on its list of videos.
+    VideoList,
     /// A stage of the open video project.
     Stage(Stage),
     /// A tab of the Settings screen.
@@ -1116,18 +1131,23 @@ pub const PERFORMANCE: Tour = {
     }
 };
 
-/// Projects: the project and its narrator, its format, length, visual
-/// style and production mode, changing them in the settings popup, the
-/// stages and how they open, and what the project has cost.
+/// Projects: the list of videos, then the open one: the project and its
+/// narrator, its format, length, visual style and production mode, changing
+/// them in the settings popup, the stages and how they open, and what the
+/// project has cost.
 pub const PROJECTS: Tour = {
     const AT: Destination = Destination::Videos;
     const PAGE: &str = "projects";
     const HEADER: WhenMissing = WhenMissing::LightPart(TourAnchor::Header);
     Tour {
         id: TourId::Projects,
-        version: 12,
+        version: 13,
         place: Some(TourPlace::Screen(AT)),
         steps: &[
+            TourStep::at("list", control(Control::ListedVideos))
+                .on(TourPlace::VideoList)
+                .missing(HEADER)
+                .learn(PAGE, "list"),
             on(AT, "switcher", control(Control::ProjectSwitcher))
                 .missing(HEADER)
                 .learn(PAGE, "switch"),
@@ -3883,11 +3903,19 @@ mod tests {
             let Some(place) = tour.place else {
                 continue;
             };
-            assert!((3..=7).contains(&tour.len()), "{:?}", tour.id);
+            // Videos has a step for its list before those of a video.
+            let most = if tour.id == TourId::Projects { 8 } else { 7 };
+            assert!((3..=most).contains(&tour.len()), "{:?}", tour.id);
             for step in tour.steps {
+                let on_the_list = tour.id == TourId::Projects && step.key == "list";
+                let opens = if on_the_list {
+                    TourPlace::VideoList
+                } else {
+                    place
+                };
                 assert_eq!(
                     step.place,
-                    Some(place),
+                    Some(opens),
                     "{:?} {}: opens its place, so a resumed tour shows it",
                     tour.id,
                     step.key

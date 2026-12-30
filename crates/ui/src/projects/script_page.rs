@@ -467,10 +467,14 @@ impl ProjectsScreen {
         if caret == self.page.caret || !self.editor.focus_handle(cx).is_focused(window) {
             return;
         }
+        // Selecting all of it goes nowhere: not in the text, nor among
+        // the notes.
+        let selected = self.editor.read(cx).selected_range();
+        if !text.is_empty() && selected == (0..text.len()) {
+            return;
+        }
         self.page.caret = caret;
-        let sheet = self.editor.read(cx);
-        // Selecting all of it goes nowhere.
-        if sheet.selected_range() != (0..text.len()) && self.page.to_caret.get().is_none() {
+        if self.page.to_caret.get().is_none() {
             self.page.to_caret.set(Some(CaretMove::Moved));
             cx.notify();
         }

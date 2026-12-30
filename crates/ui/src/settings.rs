@@ -641,6 +641,11 @@ impl SettingsScreen {
         self.tab
     }
 
+    /// Goes to the privacy policy, on *About* ([`crate::privacy::PrivacyPanel::seek`]).
+    pub fn seek_privacy(&self, window: &mut Window, cx: &mut Context<Self>) {
+        self.privacy.update(cx, |panel, cx| panel.seek(window, cx));
+    }
+
     /// The tab's form, with no setup screen over them.
     pub fn show_tab(&mut self, tab: SettingsTab, cx: &mut Context<Self>) {
         if tab == SettingsTab::Keys && self.tab != tab {
@@ -1660,9 +1665,9 @@ impl SettingsScreen {
         // menu; the tour lights the title.
         let kept = FormGroup::new(tr(bardo, Text::AppCredentialsTitle))
             .head_anchor(TourAnchor::Control(Control::CredentialsWhy));
-        // Half of the networks in each column, the first under the title.
-        let second = 1 + apps.len().div_ceil(2);
-        self.tab_form_split(std::iter::once(kept).chain(apps).collect(), second, cx)
+        // Half of the networks in each column, under the title of both.
+        let second = apps.len().div_ceil(2);
+        layout::place_form_under(kept, apps, second, Some(&self.scroll), cx)
     }
 
     /// A provider's key as a field of the form: the provider's name with
