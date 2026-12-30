@@ -63,4 +63,4 @@ Na etapa [Publicação](bardo:go/videos/publish), o Claude escreve o título, a 
 <a id="after"></a>
 ## 9. Veja como foi
 
-[Desempenho](bardo:go/performance) mostra os números de cada vídeo e como a primeira semana dele se compara com o normal do canal. O ranking de ideias também lê esses números, então as próximas ideias são pesadas pelo que deu certo.
+[Desempenho](bardo:go/performance) mostra os números de cada vídeo e como a primeira semana dele se compara com o normal do canal. O ranqueamento de ideias também lê esses números, então as próximas ideias são pesadas pelo que deu certo.

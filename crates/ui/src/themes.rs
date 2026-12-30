@@ -45,7 +45,7 @@ const POLL_EVERY: Duration = Duration::from_millis(100);
 const IDEA_TITLE_MIN_WIDTH: f32 = 200.;
 /// The least a reason of a ranking takes, so that those of two rows stand
 /// in the same columns.
-const REASON_MIN_WIDTH: f32 = 136.;
+const REASON_MIN_WIDTH: f32 = 100.;
 
 /// *Approve and run ahead…* (#511) started this video: open it with its run
 /// form.
@@ -1480,9 +1480,14 @@ impl ThemesScreen {
                         ranking
                             .performance
                             .map(|past| cell(Text::ThemePerformance, past.reason)),
-                    )
-                    .child(details.self_end());
-                Some(row.into_any_element())
+                    );
+                Some(
+                    v_flex()
+                        .gap_1()
+                        .child(row)
+                        .child(details)
+                        .into_any_element(),
+                )
             }
             None if approved => None,
             // A sentence, so a line that wraps and not a chip.

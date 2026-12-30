@@ -19,7 +19,7 @@ A biblioteca tem cinco abas:
 - **Estilos**: o catálogo de estilos visuais e os estilos aprendidos que qualquer projeto pode usar ([Estilos](styles.md)).
 - **Narradores**: as vozes e rostos que falam nos seus vídeos ([Narradores](personas.md)).
 - **Produtos**: os produtos que seus anúncios mostram, com briefings e imagens ([Produtos](products.md)).
-- **Modelos**: as instruções a partir das quais o Claude escreve ([Modelos de prompt](templates.md)).
+- **Modelos de prompt**: as instruções a partir das quais o Claude escreve ([o que cada um faz](templates.md)).
 
 <a id="libraries"></a>
 ## O que cada uma guarda

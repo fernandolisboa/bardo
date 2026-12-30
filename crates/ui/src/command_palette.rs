@@ -537,7 +537,7 @@ impl CommandPalette {
                 self.place.place.map_or(ACTION, place)
             }
             CommandTarget::Place(at) => place(*at),
-            CommandTarget::Entry(entry) => icons::destination(entry.places()[0]),
+            CommandTarget::Entry(entry) => icons::entry(entry.places()[0]),
             CommandTarget::Video(_) => icons::destination(Destination::Videos),
             CommandTarget::Project(_) => PROJECT,
             CommandTarget::NoProject => NO_PROJECT,

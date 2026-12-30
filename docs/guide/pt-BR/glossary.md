@@ -31,7 +31,7 @@ As palavras que o Bardo usa, em termos simples.
 
 **Produto**: algo que você anuncia: um produto digital ou físico, um serviço ou uma ideia, descrito uma vez num briefing com os fatos que você garante, até três imagens e um logo ([Produtos](products.md)).
 
-**Desempenho passado**: como foram os vídeos do próprio canal, do jeito que o ranking e o pedido de novas ideias leem: a primeira semana de cada vídeo comparada com o normal do canal.
+**Desempenho passado**: como foram os vídeos do próprio canal, do jeito que o ranqueamento e o pedido de novas ideias leem: a primeira semana de cada vídeo comparada com o normal do canal.
 
 **Primeira semana**: as views de um vídeo sete dias depois de ele ir ao ar.
 

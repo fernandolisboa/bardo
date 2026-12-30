@@ -542,7 +542,7 @@ pub(super) fn nav_rows_as(
                 .when(selected, |dot| dot.bg(t.accent))
                 .into_any_element()
         } else {
-            Icon::new(icons::destination(item.home))
+            Icon::new(icons::entry(item.home))
                 .size(kit::scaled(NAV_ICON))
                 .flex_none()
                 .into_any_element()

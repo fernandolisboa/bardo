@@ -1972,7 +1972,7 @@ minutes = "{n} min ago"
 hours = "{n} h ago"
 yesterday = "yesterday"
 days = "{n} days ago"
-date = "{date}"
+date = "{month} {day}, {year}"
 
 [number]
 thousands = "{n}K"
@@ -2130,7 +2130,7 @@ not_on_v4 = "No effect on Eleven v4."
 percent = "{n}%"
 
 [persona.confirm]
-title = "This narrator is the default of {n} channel(s)"
+title = "Channels this narrator is the default of: {n}"
 hint = "Saving changes the narrator of every channel below. To change only one channel, duplicate the narrator and edit the copy."
 save = "Save for all of them"
 cancel = "Keep editing"
@@ -2202,6 +2202,20 @@ invalid = "Type an amount in US dollars, like 12.50 or 1250."
 ambiguous = "Three digits after a point or a comma can mean thousands. Type 1250 for thousands, or 1.2500 for decimals."
 too_precise = "Use at most six decimal places."
 too_large = "That amount is too large."
+
+[month_brief]
+1 = "Jan"
+2 = "Feb"
+3 = "Mar"
+4 = "Apr"
+5 = "May"
+6 = "Jun"
+7 = "Jul"
+8 = "Aug"
+9 = "Sep"
+10 = "Oct"
+11 = "Nov"
+12 = "Dec"
 
 [month]
 format = "{month} {year}"
@@ -7266,7 +7280,7 @@ hint = "World, styles, narrators, products and templates every project can use. 
 global_source = "Global"
 global_tag = "Global"
 global_note = "From the global library: this project uses it by reference, so editing it changes it everywhere it is used. Bring it into the project to change it here only."
-uses_title = "Used in {n} place(s). Saving changes it in all of them:"
+uses_title = "Places where it is used: {n}. Saving changes it in all of them:"
 save_anyway = "Save anyway"
 cancel = "Cancel"
 bring = "Bring into the project"

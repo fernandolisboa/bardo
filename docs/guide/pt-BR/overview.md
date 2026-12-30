@@ -82,7 +82,7 @@ Quando o vídeo em andamento mais novo de um canal repete a maior parte do que o
 <a id="ideas"></a>
 ## Ideias esperando você
 
-A linha **Ideias esperando você** conta as ideias do projeto ainda sem ranking, as ranqueadas esperando aprovação ou descarte e as aprovadas cujo vídeo não existe mais. **Abrir Ideias** vai para [Ideias](themes-ranking.md).
+A linha **Ideias esperando você** conta as ideias do projeto ainda sem ranqueamento, as ranqueadas esperando aprovação ou descarte e as aprovadas cujo vídeo não existe mais. **Abrir Ideias** vai para [Ideias](themes-ranking.md).
 
 <a id="project"></a>
 ## O projeto

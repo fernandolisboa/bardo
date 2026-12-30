@@ -37,7 +37,7 @@ Com a OpenAI ou o Gemini, **Modelo principal** escolhe o modelo com que toda tar
 | OpenAI | GPT-6.2 Sol, GPT-6.3 Astra | GPT-6 Luna |
 | Gemini | Gemini 4 Neon, Gemini 4 Carbon, Gemini Helium | Gemini 3.5 Flash-Lite |
 
-O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você escolheu o rápido lá. O modelo mais forte custa mais, e o Gemini Helium custa metade do Gemini 4 Neon, para vídeos mais simples: a estimativa antes de cada job mostra o preço, e [Custos](costs.md) registra cada resposta no provedor e no modelo que a escreveu.
+O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você escolheu o rápido lá. O modelo mais forte custa mais, e o Gemini Helium custa metade do Gemini 4 Neon, para vídeos mais simples: a estimativa antes de cada tarefa mostra o preço, e [Custos](costs.md) registra cada resposta no provedor e no modelo que a escreveu.
 
 <a id="checks"></a>
 ## Revisão por IA
@@ -171,7 +171,7 @@ Não há ajuste de quem narra: a voz do narrador decide. Uma voz da sua conta na
 <a id="failures"></a>
 ## Quando um provedor falha
 
-Um provedor que falha, fica sem crédito ou não tem chave falha o job com o motivo, que [Jobs](jobs.md) mostra começando pelo nome do provedor. O Bardo nunca manda o pedido para outro provedor por conta própria: os modelos de texto foram afinados em um modelo, e o mesmo pedido seria pago duas vezes. Resolva o que o motivo diz, ou escolha outro provedor aqui, e rode o job de novo.
+Um provedor que falha, fica sem crédito ou não tem chave para a tarefa com o motivo, que [Tarefas](jobs.md) mostra começando pelo nome do provedor. O Bardo nunca manda o pedido para outro provedor por conta própria: os modelos de texto foram afinados em um modelo, e o mesmo pedido seria pago duas vezes. Resolva o que o motivo diz, ou escolha outro provedor aqui, e rode a tarefa de novo.
 
 <a id="privacy"></a>
 ## O que é enviado

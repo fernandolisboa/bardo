@@ -181,7 +181,7 @@ Uma faixa composta enquanto o Bardo [adiantava](run-ahead.md#extras) o vídeo en
 
 Na aba **Outros idiomas**, **Versões em outros idiomas** ([mostrar](bardo:show/videos/script#script-versions)) faz o mesmo vídeo de novo para outro canal seu com outro idioma ou país, como um canal em inglês para os Estados Unidos e um em português para o Brasil. Antes, o vídeo precisa da narração e das cenas planejadas nessa narração. Cada canal possível aparece com o idioma, o país e o narrador (o narrador padrão do canal) e quanto custa a adaptação; **Fazer versão** inicia o job.
 
-O Claude adapta em vez de traduzir, a partir do **modelo de localização** ([Modelos de prompt](templates.md#kinds)): expressões, unidades, moedas, datas e referências do novo país, com os fatos mantidos e cada frase com mais ou menos o mesmo tempo de fala. Ele responde com um título e uma frase adaptada para cada frase da narração, para que cada cena siga a sua frase; qualquer outra resposta faz o job falhar e nada é criado. Só então a versão começa como um projeto desse canal, com:
+O Claude adapta em vez de traduzir, a partir do **modelo de localização** ([Modelos de prompt](templates.md#kinds)): expressões, unidades, moedas, datas e referências do novo país, com os fatos mantidos e cada frase com mais ou menos o mesmo tempo de fala. Ele responde com um título e uma frase adaptada para cada frase da narração, para que cada cena siga a sua frase; qualquer outra resposta faz a tarefa falhar e nada é criado. Só então a versão começa como um projeto desse canal, com:
 
 - o roteiro e o título adaptados, para você revisar e editar como qualquer roteiro;
 - o [texto de abertura na tela](editor.md#opening-text), também adaptado, quando o original mostra um;

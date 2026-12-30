@@ -1375,7 +1375,7 @@ longer = "{seconds} mais longo que a tomada."
 shorter = "{seconds} mais curto que a tomada."
 draft_note = "Um rascunho barato vem antes; aprove-o para fazer a versão final em 1080p."
 final_paid_note = "A versão final é paga mesmo que você não a use."
-make_hint = "Cada rascunho e versão final é um job pago do provedor do modelo de tomada, estimado pela duração da tomada (por segundo no Higgsfield, por token na BytePlus). Assista com a voz da tomada antes de aprovar ou usar. Depois de parar de esperar, Verificar de novo retoma o mesmo pedido em vez de pagar outro."
+make_hint = "Cada rascunho e versão final é uma tarefa paga do provedor do modelo de tomada, estimado pela duração da tomada (por segundo no Higgsfield, por token na BytePlus). Assista com a voz da tomada antes de aprovar ou usar. Depois de parar de esperar, Verificar de novo retoma o mesmo pedido em vez de pagar outro."
 used = "Na aba Mídia do editor: {n}."
 used_now = "Adicionado à aba Mídia do editor. Coloque-o no corte a partir dela."
 realistic_note = "A aparência parece uma pessoa real: um corte que usa os clipes interpretados dela liga o aviso de conteúdo sintético."
@@ -1972,7 +1972,7 @@ minutes = "há {n} min"
 hours = "há {n} h"
 yesterday = "ontem"
 days = "há {n} dias"
-date = "em {date}"
+date = "em {day} {month} {year}"
 
 [number]
 thousands = "{n} mil"
@@ -2130,7 +2130,7 @@ not_on_v4 = "Sem efeito no Eleven v4."
 percent = "{n}%"
 
 [persona.confirm]
-title = "Este narrador é o padrão de {n} canal(is)"
+title = "Canais em que este narrador é o padrão: {n}"
 hint = "Salvar muda o narrador de todos os canais abaixo. Para mudar só um canal, duplique o narrador e edite a cópia."
 save = "Salvar para todos"
 cancel = "Continuar editando"
@@ -2203,6 +2203,20 @@ ambiguous = "Três dígitos depois do ponto ou da vírgula podem ser milhares. D
 too_precise = "Use no máximo seis casas decimais."
 too_large = "Esse valor é grande demais."
 
+[month_brief]
+1 = "jan."
+2 = "fev."
+3 = "mar."
+4 = "abr."
+5 = "maio"
+6 = "jun."
+7 = "jul."
+8 = "ago."
+9 = "set."
+10 = "out."
+11 = "nov."
+12 = "dez."
+
 [month]
 format = "{month} de {year}"
 1 = "janeiro"
@@ -2268,7 +2282,7 @@ not_loaded = "Não foi possível carregar os custos. Reinicie o Bardo para tenta
 not_saved = "Não foi possível salvar. Tente de novo."
 not_paid = "Este provedor é gratuito dentro da cota, então não tem orçamento."
 providers_title = "Por provedor"
-providers_hint = "Defina um orçamento mensal por provedor. A partir de 80% as telas onde você gera avisam uma vez; quando um job atingiria o orçamento, o Bardo pergunta antes de começar."
+providers_hint = "Defina um orçamento mensal por provedor. A partir de 80% as telas onde você gera avisam uma vez; quando uma tarefa atingiria o orçamento, o Bardo pergunta antes de começar."
 channels_title = "Por canal"
 videos_title = "Vídeos mais caros"
 unknown_channel = "Canal desconhecido"
@@ -3969,7 +3983,7 @@ per_video_off_hint = "O que os vídeos já escolheram fica guardado, sem uso."
 
 [ai_providers.group]
 writing = "Escrita e revisão"
-research = "Pesquisa e ranking"
+research = "Pesquisa e ranqueamento"
 pictures = "Imagens e modelos de cada vídeo"
 recordings = "Voz e vídeos de referência"
 routes = "Chave ou plano"
@@ -4403,7 +4417,7 @@ body = "Os vídeos começados a partir das ideias deste canal. Clique em um para
 
 [tour.themes.own]
 title = "Sua própria ideia"
-body = "Escrever minha ideia acrescenta uma ideia que você digita às ideias deste nicho: um título e, se quiser, um ângulo e a primeira frase do vídeo. Ela entra sem ranking: ranqueie as ideias para ver onde ela fica e aprove como qualquer outra."
+body = "Escrever minha ideia acrescenta uma ideia que você digita às ideias deste nicho: um título e, se quiser, um ângulo e a primeira frase do vídeo. Ela entra sem ranqueamento: ranqueie as ideias para ver onde ela fica e aprove como qualquer outra."
 
 [tour.performance]
 name = "Tour do Desempenho"
@@ -4832,7 +4846,7 @@ body = "Mude o quadro, o tamanho, o codec, o bitrate, a duração máxima ou o l
 
 [tour.render.render]
 title = "Renderizar"
-body = "Renderizar pergunta mais uma vez, porque substitui o último arquivo de cada rede. Depois um único job renderiza todas em segundo plano, com o progresso aqui; cancele e retome depois se precisar. Com tudo renderizado, Ir para a publicação fica no lugar dele."
+body = "Renderizar pergunta mais uma vez, porque substitui o último arquivo de cada rede. Depois uma única tarefa renderiza todas em segundo plano, com o progresso aqui; cancele e retome depois se precisar. Com tudo renderizado, Ir para a publicação fica no lugar dele."
 
 [tour.render.last]
 title = "O último arquivo"
@@ -7040,8 +7054,8 @@ title = "Exportar para anúncios"
 hint = "Renderiza o corte nos formatos que os gerenciadores de anúncios pedem, cada um na sua pasta com o vídeo e o ad.txt, os textos para colar. O Bardo nunca envia nada a um gerenciador de anúncios."
 shape = "{shape} ({size})"
 texts_title = "Textos para o gerenciador de anúncios"
-texts_hint = "Escritos uma vez para todos os formatos pelo job que escreve os textos dos posts, e conferidos com as afirmações junto com eles."
-texts_none = "Gere os textos dos posts primeiro: o mesmo job escreve estes."
+texts_hint = "Escritos uma vez para todos os formatos pela tarefa que escreve os textos dos posts, e conferidos com as afirmações junto com eles."
+texts_none = "Gere os textos dos posts primeiro: a mesma tarefa escreve estes."
 primary = "Texto principal"
 headline = "Título"
 count = "{n} de {max} caracteres"
@@ -7265,7 +7279,7 @@ hint = "Mundo, estilos, narradores, produtos e modelos de prompt que todo projet
 global_source = "Global"
 global_tag = "Global"
 global_note = "Da biblioteca global: este projeto usa por referência, então editar muda em todo lugar onde é usado. Traga para o projeto para mudar só aqui."
-uses_title = "Usado em {n} lugar(es). Salvar muda em todos eles:"
+uses_title = "Lugares em que é usado: {n}. Salvar muda em todos eles:"
 save_anyway = "Salvar mesmo assim"
 cancel = "Cancelar"
 bring = "Trazer para o projeto"
@@ -7918,7 +7932,7 @@ open_videos = "Mostrar os vídeos avulsos"
 [own_idea]
 button = "Escrever minha ideia"
 title = "Sua própria ideia"
-hint = "Ela entra nas ideias deste nicho, no formato escolhido acima (outro canal usa o dele), sem ranking até você ranquear."
+hint = "Ela entra nas ideias deste nicho, no formato escolhido acima (outro canal usa o dele), sem ranqueamento até você ranquear."
 channel = "Canal"
 save = "Adicionar a ideia"
 cancel = "Cancelar"

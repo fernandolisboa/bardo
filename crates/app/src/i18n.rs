@@ -3285,6 +3285,8 @@ pub enum Text {
     MonthFormat,
     /// 1 to 12.
     MonthName(u8),
+    /// The same in a few letters, for the date an age ends in.
+    MonthBrief(u8),
     MeterName(Meter),
     MeterUnit(Meter),
     CostsTitle,
@@ -12529,6 +12531,7 @@ impl Text {
             },
             Text::MonthFormat => "month.format",
             Text::MonthName(number) => return format!("month.{number}").into(),
+            Text::MonthBrief(number) => return format!("month_brief.{number}").into(),
             Text::MeterName(meter) => return format!("meter.{}", meter.code()).into(),
             Text::MeterUnit(meter) => return format!("meter.unit.{}", meter.code()).into(),
             Text::CostsTitle => "costs.title",
@@ -16451,8 +16454,16 @@ impl Catalog {
                 0 | 1 => return self.get(Text::FetchedYesterday).into_owned(),
                 days @ 2..=7 => (Text::FetchedDaysAgo, days.into()),
                 _ => {
-                    let date = self.date_here(&local_time(at, zone));
-                    return self.format(Text::FetchedOn, &[("date", &date)]);
+                    // Short: it stands where "3 h ago" does.
+                    let local = local_time(at, zone);
+                    return self.format(
+                        Text::FetchedOn,
+                        &[
+                            ("month", &self.get(Text::MonthBrief(local.month))),
+                            ("day", &local.day.to_string()),
+                            ("year", &local.year.to_string()),
+                        ],
+                    );
                 }
             },
         };
@@ -19988,6 +19999,7 @@ pub(crate) mod tests {
             .map(Text::RateFieldError),
         );
         texts.extend((1..=12).map(Text::MonthName));
+        texts.extend((1..=12).map(Text::MonthBrief));
         texts.extend(Meter::ALL.map(Text::MeterName));
         texts.extend(Meter::ALL.map(Text::MeterUnit));
         texts.push(Text::SettingsKeysTab);
@@ -24892,11 +24904,7 @@ pub(crate) mod tests {
             (hours(47), "2 days ago", "há 2 dias"),
             (hours(6 * 24), "6 days ago", "há 6 dias"),
             (hours(7 * 24), "7 days ago", "há 7 dias"),
-            (
-                hours(8 * 24),
-                "September 29, 2026",
-                "em 29 de setembro de 2026",
-            ),
+            (hours(8 * 24), "Sep 29, 2026", "em 29 set. 2026"),
         ] {
             let at = now - Duration::from_secs(ago);
             assert_eq!(en.age(at, now, &zone), in_en, "{ago} s");
