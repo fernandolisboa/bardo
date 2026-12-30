@@ -46,7 +46,7 @@ Writing a [custom scene](scenes.md#custom) counts what it usually takes, then th
 <a id="budgets"></a>
 ## Budgets
 
-**Budgets** ([show me](bardo:show/costs#costs-budgets)) lists each paid provider: what the app's key spent, its budget, and how much of that budget is used. Providers with no spending and no budget wait behind one line, **7 without use**, that opens to list them; in a month with nothing spent and no budget they are all there: open it to set the first one. **Set budget** gives a provider a monthly limit in US dollars (in a narrow window it is a **+**); **Change** and **Remove** edit it.
+**Budgets** ([show me](bardo:show/costs#costs-budgets)) lists each paid provider: what the app's key spent, its budget, and how much of that budget is used. Providers with no spending and no budget wait behind one line, **7 without use**, that opens to list them; in a month with nothing spent and no budget they are all there: open it to set the first one. **Set budget** gives a provider a monthly limit in US dollars (in a narrow window it is a **+**); **Change** and **Remove** edit it. Each row has a field of its own: an amount you typed waits in its row while you open another's, here and in the rates.
 
 In every amount field (budgets, rates and a video's cap), the cents come after a point or a comma, and thousands take no separator: 12.50 or 12,50, 1250. Bardo refuses an amount that reads two ways, like 1,000 (a thousand or one), instead of guessing.
 

@@ -46,7 +46,7 @@ Escrever uma [cena livre](scenes.md#custom) conta o que costuma levar e depois o
 <a id="budgets"></a>
 ## Orçamentos
 
-**Orçamentos** ([mostrar](bardo:show/costs#costs-budgets)) lista cada provedor pago: quanto a chave do app gastou, o orçamento dele e quanto desse orçamento foi usado. Provedores sem gasto e sem orçamento esperam atrás de uma linha, **7 sem uso**, que abre para listá-los; num mês sem gasto e sem orçamento, todos ficam ali: abra a linha para definir o primeiro. **Definir orçamento** dá ao provedor um limite mensal em dólares (numa janela estreita, é um **+**); **Alterar** e **Remover** mudam esse limite.
+**Orçamentos** ([mostrar](bardo:show/costs#costs-budgets)) lista cada provedor pago: quanto a chave do app gastou, o orçamento dele e quanto desse orçamento foi usado. Provedores sem gasto e sem orçamento esperam atrás de uma linha, **7 sem uso**, que abre para listá-los; num mês sem gasto e sem orçamento, todos ficam ali: abra a linha para definir o primeiro. **Definir orçamento** dá ao provedor um limite mensal em dólares (numa janela estreita, é um **+**); **Alterar** e **Remover** mudam esse limite. Cada linha tem o seu campo: um valor digitado espera na linha dele enquanto você abre o de outra, aqui e nas tarifas.
 
 Em todo campo de valor (orçamentos, tarifas e o teto de um vídeo), os centavos vêm depois de uma vírgula ou de um ponto, e os milhares ficam sem separador: 12,50 ou 12.50, 1250. O Bardo recusa um valor que dá para ler de dois jeitos, como 1.000 (mil ou um), em vez de adivinhar.
 

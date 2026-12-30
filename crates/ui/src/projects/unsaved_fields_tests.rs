@@ -23,8 +23,11 @@ use super::unsaved_tests::kept_of;
 use crate::kit;
 use crate::shell::Shell;
 
+mod chat;
 mod composed_form;
 mod custom_form;
+mod dossier;
+mod who_appears;
 
 const TYPED: &str = "Água fria. ";
 
@@ -514,6 +517,10 @@ impl ProjectsScreen {
                 PostText::Description => area(&self.metadata_description),
                 PostText::Tags => line(&self.metadata_tags),
             },
+            TypedText::Scene(plan, index, SceneText::Chat(target)) => {
+                let field = self.chat_field_for_tests(plan, index, target);
+                field.map(Field::Area)
+            }
             TypedText::Scene(plan, index, text) => (self.editing_scene
                 == Some((plan, index, text)))
             .then(|| Field::Area(self.scene_editor.clone())),
@@ -523,6 +530,14 @@ impl ProjectsScreen {
             TypedText::Chapter(start, _) => (self.chapter_editing == Some(start)
                 && self.chapter_field(start) == Some(field))
             .then(|| Field::Line(self.chapter_title.clone())),
+            TypedText::Dossier(of) => {
+                let field = self.dossier.read(cx).field_for_tests(of, cx);
+                field.map(Field::Line)
+            }
+            TypedText::Appears(item) => {
+                let field = self.who_appears.read(cx).field_for_tests(item);
+                field.map(Field::Line)
+            }
             TypedText::Script | TypedText::ScriptNote | TypedText::MusicPrompt => None,
         }
     }

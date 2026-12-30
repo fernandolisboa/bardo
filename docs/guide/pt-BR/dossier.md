@@ -220,6 +220,15 @@ Depois que um roteiro é escrito, a [checagem do dossiê](script.md#dossier-chec
 
 Uma pessoa marcada como fato ou mito é uma **pessoa real**. Uma pessoa real nunca é nomeada num prompt enviado a um modelo que desenha ou anima: prompts de imagem das cenas, prompts de movimento, retratos do elenco, fundos de miniatura, edições de imagem ou clipe pelo chat da cena e pontes. O planejador de cenas é instruído a mostrar pessoas reais pelo papel, pela época e pelo cenário, nunca pelo nome ou pela aparência. Um prompt que contém o nome completo de uma pessoa real, como palavras inteiras e sem diferenciar maiúsculas e acentos, é marcado onde você o vê ou edita (os prompts de imagem e de movimento de uma cena, o prompt da miniatura, uma opção do chat da cena, a nota de uma ponte) e não é enviado até o nome sair; a etapa que o enviaria falha e diz por quê. A verificação cobre só as pessoas que o dossiê nomeia: uma pessoa real que ele não tem fica por sua conta.
 
+<a id="unsaved"></a>
+## O que você digitou e não salvou
+
+O que você digita nas três abas fica com o vídeo dele, como [em toda etapa](projects.md#unsaved): uma pergunta, uma entrada sendo adicionada ou editada, um termo de mídia, o que um candidato mostra e o formulário de uma [importação declarada](#declared-imports). Abra outro vídeo ou projeto, ou feche o Bardo, e está lá quando você volta; enquanto isso, a etapa diz **não salvo** na faixa.
+
+Cada pergunta, entrada, termo e arquivo guarda o seu próprio texto. Quando você abre outro, um aviso diz qual está esperando, e **Mostrar** volta a ele, na aba dele. Se ele foi removido nesse meio-tempo, por exemplo uma entrada excluída por outro caminho, o aviso guarda o texto para **Copiar** ou **Descartar alterações**.
+
+A instrução de uma [execução da pesquisa](#research) e o desejo para a [bíblia da história](#story-bible) ficam nos campos até você clicar no botão que os envia, e saem de lá depois de enviados: uma execução paga nunca lê um texto que você não vê. Um arquivo que você está importando continua sendo importado quando você sai do vídeo dele.
+
 <a id="travel"></a>
 ## Versões, pacotes e backups
 

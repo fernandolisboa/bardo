@@ -1102,6 +1102,15 @@ custom_aside = "You typed this for {name} and did not save it, and the scene sho
 change_away = "{name} has words you typed and did not send. The scene stays as it is until you press Write the change."
 while_written = "{name} has words you typed and did not send or save. They are kept while this scene is written."
 change_waits = "{name} has words you did not send. Send or cancel them first."
+question = "Open question “{said}”"
+question_new = "New question"
+entry = "Entry “{said}”"
+term = "Media term “{said}”"
+term_new = "New media term"
+basis = "Basis of {said}"
+look = "Look of “{said}”"
+dossier_unreadable = "{name}: what you filled in and did not save was kept by another version of Bardo, and this one cannot read it. The dossier is as you last saved it. Open that version to go on with it, or discard it."
+chat_away = "{name} has words you typed and did not send. Nothing changes in the scene until you press Send and apply an answer."
 rewrite_waits = "{name} has edits you did not save. Write the scene from scratch with them, or cancel them first."
 
 [script.page]

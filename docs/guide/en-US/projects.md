@@ -174,15 +174,17 @@ Nothing is thrown away when an earlier stage changes. What was made from it show
 <a id="unsaved"></a>
 ## Text you have not saved
 
-Text you typed on a stage and did not save stays with its video: the [script](script.md#unsaved), a [brief](brief.md#words)'s words, a scene's [prompts](scenes.md#scene) and [motion](clips.md#motion), a composed scene's [form](scenes.md#composed), what a [custom scene](scenes.md#custom) must show and a change you ask for on it, a [take's prompt](capture.md#take-prompt), the lines of an ad's [end card](scenes.md#end-card), and on Publish each network's [post](uploading.md#metadata), the [thumbnail](uploading.md#thumbnail)'s text and prompt, a [chapter](uploading.md#chapters)'s name and an ad's [texts for the ad manager](exporting.md#ads). Open another video or another project, or close Bardo: it is in its field when you come back, marked **Not saved**, and the stage says **not saved** on the strip. **Save** keeps it, and the button beside it (**Discard changes**, **Revert** or **Cancel**) goes back to what was saved.
+Text you typed on a stage and did not save stays with its video: the [script](script.md#unsaved), a [brief](brief.md#words)'s words, what you typed on the [Dossier](dossier.md#unsaved), what is particular to someone who [appears](scenes.md#who-appears) in the video, a scene's [prompts](scenes.md#scene) and [motion](clips.md#motion), a composed scene's [form](scenes.md#composed), what a [custom scene](scenes.md#custom) must show and a change you ask for on it, a [take's prompt](capture.md#take-prompt), the lines of an ad's [end card](scenes.md#end-card), and on Publish each network's [post](uploading.md#metadata), the [thumbnail](uploading.md#thumbnail)'s text and prompt, a [chapter](uploading.md#chapters)'s name and an ad's [texts for the ad manager](exporting.md#ads). Open another video or another project, or close Bardo: it is in its field when you come back, marked **Not saved**, and the stage says **not saved** on the strip. **Save** keeps it, and the button beside it (**Discard changes**, **Revert** or **Cancel**) goes back to what was saved.
+
+What is sent and never saved is kept too, without a mark: a request in a scene's [chat](scenes.md#chat), and what you ask of one run of the [research](dossier.md#research) or of the [story bible](dossier.md#story-bible).
 
 Until you save, everything else goes by the text as saved: what is drawn, animated, checked, rendered, exported and posted. A project you [export](your-projects.md) takes the saved texts only.
 
 Sometimes the text is not in sight or has nowhere to go, and a [notice](#attention) says so:
 
-- **Not saved: …** when it is somewhere you are not looking at, such as another scene or another network. **Show** goes to it.
+- **Not saved: …** when it is somewhere you are not looking at, such as another scene, another network or a tab of the Dossier. **Show** goes to it.
 - **Changed under your edits: …** when the saved text was written again meanwhile. The field keeps your edits and the notice shows the new text. Save to put yours in its place, or discard yours to use the new one.
-- **Text not saved and left over: …** when what you typed it for is gone, for example a scene you edited before planning again. It never goes into another scene, take or chapter: **Copy** it, or **Discard changes**.
+- **Text not saved and left over: …** when what you typed it for is gone, for example a scene you edited before planning again, or an entry of the dossier that was deleted. It never goes into another scene, take, chapter or entry: **Copy** it, or **Discard changes**.
 
 <a id="attention"></a>
 ## What needs your attention

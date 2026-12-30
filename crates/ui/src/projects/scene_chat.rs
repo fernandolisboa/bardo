@@ -16,7 +16,7 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
     Applied, ChatOptionKind, ChatPlacement, ChatTarget, JobFailure, SceneChatMessageId,
-    ScenePlanId, SceneText, VideoProjectId,
+    ScenePlanId, SceneText, TypedText, UnsavedText, VideoProjectId,
 };
 use bardo_app::{
     AppliedState, BudgetConsent, ChatAvailability, ChatLine, Control, SceneChatView, SceneError,
@@ -29,7 +29,8 @@ use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     Anchor, AnyElement, App, Bounds, ClickEvent, DragMoveEvent, Edges, Entity, MouseButton,
-    MouseDownEvent, Pixels, Point, SharedString, Window, anchored, canvas, div, point, relative,
+    MouseDownEvent, Pixels, Point, SharedString, Subscription, Window, anchored, canvas, div,
+    point, relative,
 };
 
 use super::ProjectsScreen;
@@ -116,6 +117,10 @@ pub(super) struct SceneChat {
     /// The request being typed; made again on each open, so its
     /// placeholder is in the language of the moment.
     input: Option<Entity<TextareaState>>,
+    _typed: Option<Subscription>,
+    /// What the box holds from the next frame on: the words kept of the
+    /// scene the chat just moved to (#1011).
+    refill: Option<String>,
     error: Option<Text>,
     /// A request or an option held back at a budget, and what it costs.
     ask: Option<(ChatAsk, SpendEstimate)>,
@@ -139,6 +144,8 @@ impl SceneChat {
             target: ChatTarget::Image,
             view: None,
             input: None,
+            _typed: None,
+            refill: None,
             error: None,
             ask: None,
             dock_height: DOCK_HEIGHT,
@@ -174,6 +181,10 @@ impl SceneChat {
     }
 }
 
+fn chat_field((plan, index): (ScenePlanId, usize), target: ChatTarget) -> TypedText {
+    TypedText::Scene(plan, index, SceneText::Chat(target))
+}
+
 impl ProjectsScreen {
     /// Reads the open chat again, after the scenes did; a chat whose plan
     /// went closes.
@@ -187,6 +198,9 @@ impl ProjectsScreen {
             .and_then(|view| view.plan.as_ref())
             .map(|plan| plan.id);
         if current != Some(plan) {
+            if let Some((field, typed)) = self.chat_typed(cx) {
+                self.keep_text(field, typed);
+            }
             self.scene_chat.reset();
             return;
         }
@@ -199,7 +213,74 @@ impl ProjectsScreen {
         }
     }
 
-    fn open_scene_chat(
+    /// What is typed in the open chat and not sent, about what it is.
+    pub(super) fn chat_typed(&self, cx: &App) -> Option<(TypedText, Option<UnsavedText>)> {
+        let chat = &self.scene_chat;
+        let input = chat.input.as_ref()?;
+        let text = match &chat.refill {
+            Some(kept) => kept.clone(),
+            None => input.read(cx).value().to_string(),
+        };
+        let typed = (!text.trim().is_empty()).then(|| UnsavedText {
+            text,
+            over: String::new(),
+        });
+        Some((chat_field(chat.open?, chat.target), typed))
+    }
+
+    /// The chat turns to `to`, open on another scene or target until now.
+    /// What is typed goes along, unless `to` has words of its own: then each
+    /// keeps its own. What the box holds next.
+    fn turn_chat_to(&mut self, to: TypedText, cx: &App) -> String {
+        let kept = (self.unsaved.kept(to)).map(|kept| kept.text.clone());
+        let Some((of, typed)) = self.chat_typed(cx).filter(|(of, _)| *of != to) else {
+            let typed = self.chat_typed(cx).and_then(|(_, typed)| typed);
+            return typed.map(|typed| typed.text).or(kept).unwrap_or_default();
+        };
+        match (kept, typed) {
+            (None, Some(typed)) => {
+                self.settle_text(of);
+                typed.text
+            }
+            (kept, typed) => {
+                self.keep_text(of, typed);
+                kept.unwrap_or_default()
+            }
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn chat_field_for_tests(
+        &self,
+        plan: ScenePlanId,
+        index: usize,
+        target: ChatTarget,
+    ) -> Option<Entity<TextareaState>> {
+        let open = self.scene_chat.is_open(plan, index) && self.scene_chat.target == target;
+        self.scene_chat.input.clone().filter(|_| open)
+    }
+
+    /// Fills the box with the words kept of the scene the chat moved to.
+    pub(super) fn refill_scene_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some((text, input)) =
+            (self.scene_chat.refill.take()).zip(self.scene_chat.input.clone())
+        {
+            input.update(cx, |input, cx| input.set_value(text, window, cx));
+        }
+    }
+
+    /// Puts the keyboard in the chat's box, in view.
+    pub(super) fn write_in_scene_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(input) = &self.scene_chat.input {
+            input.update(cx, |input, cx| input.focus(window, cx));
+        }
+        // In the inspector the chat comes last, below the notes.
+        if self.chat_shown(cx) == ChatPlacement::Beside {
+            self.inspector_scroll.scroll_to_bottom();
+        }
+    }
+
+    pub(super) fn open_scene_chat(
         &mut self,
         index: usize,
         target: ChatTarget,
@@ -214,7 +295,11 @@ impl ProjectsScreen {
         ) else {
             return;
         };
-        self.scene_chat.reset();
+        // Open on this scene already, it only turns to `target`.
+        if self.scene_chat.open != Some((plan, index)) {
+            self.keep_unsaved(cx);
+            self.scene_chat.reset();
+        }
         self.scene_chat.open = Some((plan, index));
         // The chat speaks of the scene in the inspector, which stays put.
         self.selected_scene = Some(index);
@@ -237,40 +322,31 @@ impl ProjectsScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let typed = self
-            .scene_chat
-            .input
-            .as_ref()
-            .filter(|_| self.scene_chat.open_index() == Some(index))
-            .map(|input| input.read(cx).value().trim().to_owned())
-            .filter(|typed| !typed.is_empty() && !typed.contains(&said));
         self.open_scene_chat(index, target, window, cx);
-        let text = match typed {
-            Some(typed) => format!("{typed}\n{said}"),
-            None => said,
-        };
         if let Some(input) = &self.scene_chat.input {
             input.update(cx, |input, cx| {
+                let typed = input.value().trim().to_owned();
+                let text = match typed.as_str() {
+                    "" => said,
+                    typed if typed.contains(&said) => return,
+                    typed => format!("{typed}\n{said}"),
+                };
                 input.set_value(text, window, cx);
-                input.focus(window, cx);
             });
         }
-        // In the inspector the chat comes last, below the notes.
-        if self.chat_shown(cx) == ChatPlacement::Beside {
-            self.inspector_scroll.scroll_to_bottom();
-        }
+        self.unsaved.touched();
+        self.write_in_scene_chat(window, cx);
     }
 
     fn set_chat_target(&mut self, target: ChatTarget, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(open) = self.scene_chat.open else {
+            return;
+        };
+        let typed = self.turn_chat_to(chat_field(open, target), cx);
         self.scene_chat.target = target;
         self.scene_chat.error = None;
         self.scene_chat.ask = None;
-        let typed = self
-            .scene_chat
-            .input
-            .as_ref()
-            .map(|input| input.read(cx).value().to_string())
-            .unwrap_or_default();
+        self.scene_chat.refill = None;
         let placeholder = self
             .bardo
             .read(cx)
@@ -279,17 +355,21 @@ impl ProjectsScreen {
                 ChatTarget::Clip => Text::SceneChatPlaceholderClip,
             })
             .to_string();
-        self.scene_chat.input = Some(cx.new(|cx| {
+        let input = cx.new(|cx| {
             let mut input = TextareaState::new(window, cx)
                 .auto_grow(2, 6)
                 .placeholder(placeholder);
             input.set_value(typed, window, cx);
             input
-        }));
+        });
+        self.scene_chat._typed = Some(cx.subscribe(&input, Self::kept_as_typed));
+        self.scene_chat.input = Some(input);
         cx.notify();
     }
 
+    /// Closes the chat; what is typed in it waits for *Show*.
     pub(super) fn close_scene_chat(&mut self, cx: &mut Context<Self>) {
+        self.keep_unsaved(cx);
         self.scene_chat.reset();
         cx.notify();
     }
@@ -436,6 +516,9 @@ impl ProjectsScreen {
         if open == index || !self.chat_shown(cx).follows_selection() {
             return;
         }
+        let target = self.scene_chat.target;
+        let next = self.turn_chat_to(chat_field((plan, index), target), cx);
+        self.scene_chat.refill = Some(next);
         self.scene_chat.open = Some((plan, index));
         // The new scene's picture places the box from the next frame.
         self.scene_chat.picked.set(None);
@@ -738,7 +821,7 @@ impl ProjectsScreen {
                 && match text {
                     SceneText::Composed | SceneText::Subject => true,
                     // It changes a page, which the chat never touches.
-                    SceneText::Change(_) | SceneText::ChangeSent(_) => false,
+                    SceneText::Change(_) | SceneText::ChangeSent(_) | SceneText::Chat(_) => false,
                     text => match scene_stage(text) {
                         Stage::Clips => clip,
                         _ => image,

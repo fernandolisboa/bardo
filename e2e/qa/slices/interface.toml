@@ -732,6 +732,44 @@ ticket = 533
 evidence = ["screen", "state"]
 
 [[line]]
+id = "Q1011"
+title = "Words typed on the Dossier, in the chat and as amounts"
+issues = [1011]
+built = true
+
+[[check]]
+id = "Q1011.01"
+text = "On the Dossier of a video, type without saving: an instruction for the research, a wish for the story bible, a new question, a change to a question, a new entry, a change to an entry with another kind and mark, a new media term, a change to a term, a candidate's look, and the form of a file being declared. After each, open another video: no field there holds it. Come back, open another project and come back, and close Bardo by its close button and open it: each is in its field, or one **Show** away on its tab, and the strip says **not saved**, except for the instruction and the wish alone. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
+place = "Dossier"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1011.02"
+text = "With an entry's text changed and not saved, open the form of another entry: it holds that entry's own words, a notice names the first, and **Show** opens it as it was typed. The same with two questions, two media terms and two declared files. **Cancel** and **Save** leave no notice for theirs. Delete an entry with changes not saved: nothing is left over. On recordings, start a research with an instruction typed: the run reads it and the field is empty after, also after another video and back. Import a large video on the Media tab and open another video at once: the file is listed on the first when it ends, and its form does not come back."
+place = "Dossier"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1011.03"
+text = "In the video's settings, pick two characters under **Who appears** and type an instruction for each: after another video, another project and a restart both are there, and a notice on Scenes opens the settings. In a scene's chat type a request and do not send it; close the chat, or open another video and come back: the notice's **Show** opens the chat with it, for the picture or the clip as it was, and nothing was sent or charged. Turn the chat to the clip or, docked at the bottom, pick another scene: the words go along, unless some already wait there. Plan the scenes again: the notice keeps the words to copy or discard."
+place = "Scenes, Clips"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1011.04"
+text = "In Costs, press **Set budget** for one provider, type an amount, then press it for another and type: both fields hold their amounts, one **Save** leads, and each saves its own row. The same with **Edit** in two rates, and with the budgets of two keys in Settings, This project, where opening another project asks once and **Save and open** saves both for the project they were typed in. A field opened and left as it was closes when another opens. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
+place = "Costs, Settings"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[line]]
 id = "Q971"
 title = "A record under its name and its picture"
 built = true

@@ -12,10 +12,12 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use bardo_app::bardo_domain::{
-    BasisDetail, BasisKind, DeclarationDraft, MediaAssetId, MediaKind, VideoProjectId,
+    BasisDetail, BasisKind, DeclarationDraft, DossierText, MediaAssetId, MediaKind, Said as Told,
+    TypedText, VideoProjectId,
 };
 use bardo_app::{
-    Bardo, Control, CreditItem, DeclaredItem, DossierMedia, OwnFootage, Text, TourAnchor,
+    Bardo, Control, CreditItem, DeclaredImportError, DeclaredItem, DossierMedia, KeptBasis,
+    KeptForm as _, OwnFootage, Text, TourAnchor,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
@@ -24,10 +26,11 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, Entity, EventEmitter, PathPromptOptions, SharedString,
-    Subscription, Task, Window, div,
+    AnyElement, App, ClickEvent, Div, Entity, EventEmitter, PathPromptOptions, ScrollHandle,
+    SharedString, Subscription, Task, Window, div,
 };
 
+use crate::aside::{Aside, Reveal, Stands, Words, form_words, named, reveal, tells_of};
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
@@ -42,6 +45,15 @@ enum Target {
     /// An imported picture or footage: a declared import, or footage
     /// imported in the editor.
     Existing(MediaAssetId),
+}
+
+impl Target {
+    fn text(&self) -> DossierText {
+        match self {
+            Target::New(path) => DossierText::NewImport(Told::of(&path.to_string_lossy())),
+            Target::Existing(asset) => DossierText::Import(*asset),
+        }
+    }
 }
 
 /// A section under the candidates, closed until the user opens it.
@@ -100,6 +112,12 @@ pub struct DossierMediaPanel {
     media: Option<DossierMedia>,
     /// The form, while open, with the file's name.
     form: Option<(Target, String)>,
+    /// What the form opened with, as saved.
+    form_was: DeclarationDraft,
+    /// What was typed in the form for a file it is not open on now (#1011).
+    aside: Aside,
+    /// The form *Show* opened, not in view yet.
+    shown_words: Option<Reveal>,
     basis: BasisKind,
     confirmed: bool,
     detail: Entity<InputState>,
@@ -113,11 +131,12 @@ pub struct DossierMediaPanel {
     open: BTreeSet<Section>,
     /// The declared import *Remove* asks about.
     asking_remove: Option<MediaAssetId>,
-    /// A file being copied and read.
-    importing: Option<Task<()>>,
+    /// The files being copied and read, each for its video: leaving the
+    /// video stops none.
+    importing: Vec<(VideoProjectId, PathBuf, Task<()>)>,
     /// The media terms, the bank search and the pool.
     pool: Entity<MediaPoolPanel>,
-    _typed: Subscription,
+    _typed: Vec<Subscription>,
 }
 
 impl DossierMediaPanel {
@@ -131,7 +150,10 @@ impl DossierMediaPanel {
         };
         let pool = cx.new(|cx| MediaPoolPanel::new(bardo.clone(), window, cx));
         let detail = cx.new(|cx| InputState::new(window, cx));
-        let typed = cx.subscribe_in(
+        let credit = cx.new(|cx| InputState::new(window, cx).placeholder(credit_hint));
+        let notice = cx.new(|cx| InputState::new(window, cx).placeholder(notice_hint));
+        let mut typed = tells_of(&[&detail, &credit, &notice], cx);
+        typed.push(cx.subscribe_in(
             &detail,
             window,
             |this, _, event: &InputEvent, window, cx| {
@@ -139,22 +161,25 @@ impl DossierMediaPanel {
                     this.fill_credit(window, cx);
                 }
             },
-        );
+        ));
         Self {
             bardo,
             video: None,
             media: None,
             form: None,
+            form_was: nothing(),
+            aside: Aside::default(),
+            shown_words: None,
             basis: BasisKind::PublisherRules,
             confirmed: false,
             detail,
             credit_filled: String::new(),
-            credit: cx.new(|cx| InputState::new(window, cx).placeholder(credit_hint)),
-            notice: cx.new(|cx| InputState::new(window, cx).placeholder(notice_hint)),
+            credit,
+            notice,
             said: None,
             open: BTreeSet::new(),
             asking_remove: None,
-            importing: None,
+            importing: Vec::new(),
             pool,
             _typed: typed,
         }
@@ -178,7 +203,7 @@ impl DossierMediaPanel {
             self.said = None;
             self.open.clear();
             self.asking_remove = None;
-            self.importing = None;
+            self.aside.clear();
             self.close_form(window, cx);
         }
         self.pool
@@ -224,7 +249,7 @@ impl DossierMediaPanel {
         // would hide what holds the other actions back.
         let working = match &self.form {
             Some((target, _)) => self.section_of(target) == section,
-            None => self.importing.is_some() && section == Section::Declared,
+            None => self.is_importing() && section == Section::Declared,
         };
         working
             || self.open.contains(&section)
@@ -297,8 +322,13 @@ impl DossierMediaPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.aside.put(self.form_typed(cx));
         self.close_form(window, cx);
-        if let Some(draft) = draft {
+        self.form_was = draft.unwrap_or_else(nothing);
+        let kept = self.aside.take_form::<KeptBasis>(target.text());
+        let draft = kept.map_or_else(|| self.form_was.clone(), |kept| kept.draft);
+        self.confirmed = draft.confirmed;
+        {
             self.basis = draft.basis;
             if draft.basis == BasisKind::Commentary && draft.credit_line == draft.detail {
                 self.credit_filled = draft.detail.clone();
@@ -322,6 +352,7 @@ impl DossierMediaPanel {
     /// Asks for one file, then opens the form for it.
     fn choose_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open.insert(Section::Declared);
+        let asked = self.video;
         let chosen = cx.prompt_for_paths(PathPromptOptions {
             files: true,
             directories: false,
@@ -342,12 +373,12 @@ impl DossierMediaPanel {
                 Ok(Ok(None)) | Err(_) => None,
             };
             if let Some(path) = path {
-                let name = path
-                    .file_name()
-                    .map(|name| name.to_string_lossy().into_owned())
-                    .unwrap_or_default();
+                let name = file_name(&path);
                 let _ = this.update_in(cx, |this, window, cx| {
-                    this.open_form(Target::New(path), name, None, window, cx);
+                    // Another video opened meanwhile: it is not its file.
+                    if this.video == asked {
+                        this.open_form(Target::New(path), name, None, window, cx);
+                    }
                 });
             }
         })
@@ -411,6 +442,7 @@ impl DossierMediaPanel {
                 match saved {
                     Ok(_) => {
                         self.close_form(window, cx);
+                        self.aside.forget(DossierText::Import(asset));
                         self.said = Some(Said::Done(Text::DeclaredDone));
                     }
                     Err(error) => {
@@ -431,29 +463,61 @@ impl DossierMediaPanel {
                     }
                 };
                 self.said = None;
-                self.importing = Some(cx.spawn_in(window, async move |this, cx| {
+                let file = path.clone();
+                let task = cx.spawn_in(window, async move |this, cx| {
+                    let copied = file.clone();
                     let result = cx
                         .background_executor()
-                        .spawn(async move { import.run(&path, &draft) })
+                        .spawn(async move { import.run(&copied, &draft) })
                         .await;
                     let _ = this.update_in(cx, |this, window, cx| {
-                        this.importing = None;
-                        match result {
-                            Ok(_) => {
-                                this.close_form(window, cx);
-                                this.said = Some(Said::Done(Text::DeclaredDone));
-                            }
-                            Err(error) => {
-                                let says = this.bardo.read(cx).declared_error_text(&error);
-                                this.said = Some(Said::Error(says.into()));
-                            }
-                        }
-                        this.reload(cx);
+                        this.importing
+                            .retain(|(of, path, _)| (*of, path) != (video, &file));
+                        this.imported(video, Target::New(file), result.map(|_| ()), window, cx);
                     });
-                }));
+                });
+                self.importing.push((video, path, task));
                 cx.notify();
             }
         }
+    }
+
+    /// The import of a file for `video` ended.
+    fn imported(
+        &mut self,
+        video: VideoProjectId,
+        target: Target,
+        result: Result<(), DeclaredImportError>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let here = self.video == Some(video);
+        match result {
+            // Its form went with its video: what is kept of it is saved now.
+            Ok(()) if !here => {
+                let of = TypedText::Dossier(target.text());
+                let _ = self.bardo.read(cx).keep_unsaved_text(video, of, None);
+            }
+            Ok(()) => {
+                if matches!(&self.form, Some((open, _)) if *open == target) {
+                    self.close_form(window, cx);
+                }
+                self.aside.forget(target.text());
+                self.said = Some(Said::Done(Text::DeclaredDone));
+            }
+            Err(error) if here => {
+                let says = self.bardo.read(cx).declared_error_text(&error);
+                self.said = Some(Said::Error(says.into()));
+            }
+            // The form is there, as it was, when the video opens again.
+            Err(_) => {}
+        }
+        self.reload(cx);
+    }
+
+    /// Whether a file of the video on screen is being copied and read.
+    fn is_importing(&self) -> bool {
+        (self.importing.iter()).any(|(of, ..)| Some(*of) == self.video)
     }
 
     fn remove(&mut self, asset: MediaAssetId, window: &mut Window, cx: &mut Context<Self>) {
@@ -463,12 +527,12 @@ impl DossierMediaPanel {
         self.asking_remove = None;
         let bardo = self.bardo.read(cx);
         self.said = Some(match bardo.remove_declared_import(video, asset) {
-            Ok(()) => Said::Done(Text::DeclaredRemoved),
+            Ok(()) => {
+                self.discard(DossierText::Import(asset), window, cx);
+                Said::Done(Text::DeclaredRemoved)
+            }
             Err(error) => Said::Error(bardo.declared_error_text(&error).into()),
         });
-        if matches!(&self.form, Some((Target::Existing(open), _)) if *open == asset) {
-            self.close_form(window, cx);
-        }
         self.reload(cx);
     }
 
@@ -578,10 +642,14 @@ impl DossierMediaPanel {
             },
             &[("name", name)],
         );
-        let busy = self.importing.is_some();
+        let busy = self.is_importing();
+        let shown = (self.shown_words.as_ref())
+            .map(|(pending, page)| kit::reveal_once(pending.clone(), Some(page)));
         kit::well(cx)
             .p_3()
             .gap_3()
+            .relative()
+            .children(shown)
             .child(kit::section_heading(title))
             // What the picked basis asks for always shows under the
             // buttons, with the guide's link where an ⓘ stood.
@@ -649,8 +717,9 @@ impl DossierMediaPanel {
                         .disabled(busy)
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, window, cx| {
-                                this.close_form(window, cx);
-                                cx.notify();
+                                if let Some((target, _)) = &this.form {
+                                    this.discard(target.text(), window, cx);
+                                }
                             },
                         )),
                     )
@@ -865,6 +934,210 @@ fn item_ix(asset: MediaAssetId) -> usize {
     asset.as_uuid().as_u128() as usize
 }
 
+/// What a new declaration opens with.
+fn nothing() -> DeclarationDraft {
+    DeclarationDraft {
+        basis: BasisKind::PublisherRules,
+        detail: String::new(),
+        credit_line: String::new(),
+        notice: String::new(),
+        confirmed: false,
+    }
+}
+
+/// What is typed and not saved (#1011).
+impl DossierMediaPanel {
+    fn form_typed(&self, cx: &App) -> Option<Words> {
+        let (target, _) = self.form.as_ref()?;
+        let kept = |file, draft| KeptBasis { file, draft };
+        let draft = self.draft(cx);
+        let was = &self.form_was;
+        let (typed, file) = match target {
+            Target::New(path) => {
+                let typed = !kept(None, draft.clone()).words().is_empty();
+                (typed, Some(path.clone()))
+            }
+            // The tick alone is no edit.
+            Target::Existing(_) => {
+                let confirmed = was.confirmed;
+                let as_saved = DeclarationDraft {
+                    confirmed,
+                    ..draft.clone()
+                };
+                (as_saved != *was, None)
+            }
+        };
+        let was = file.is_none().then(|| kept(None, was.clone()));
+        typed.then(|| form_words(target.text(), &kept(file, draft), was.as_ref()))
+    }
+
+    /// What is typed on the tab and not saved.
+    pub fn typed(&self, cx: &App) -> Vec<Words> {
+        let mut all = self.aside.with([self.form_typed(cx)]);
+        all.extend(self.pool.read(cx).typed(cx));
+        all
+    }
+
+    /// The name of the file `asset`, and its declaration, if any.
+    fn stored(&self, asset: MediaAssetId) -> Option<(String, Option<DeclarationDraft>)> {
+        let media = self.media.as_ref()?;
+        let declared = (media.declared.iter()).find(|item| item.asset.id == asset);
+        let own = || (media.own_footage.iter()).find(|item| item.asset.id == asset);
+        declared
+            .map(|item| (item.asset.name.clone(), Some(item.declaration.draft())))
+            .or_else(|| own().map(|item| (item.asset.name.clone(), None)))
+    }
+
+    /// The file chosen for the form put aside as `of`.
+    fn file_of(&self, of: DossierText) -> Option<PathBuf> {
+        match &self.form {
+            Some((Target::New(path), _)) if Target::New(path.clone()).text() == of => {
+                Some(path.clone())
+            }
+            _ => KeptBasis::read(&self.aside.get(of)?.text)?.file,
+        }
+    }
+
+    /// Where what was typed for `of` is, on the tab.
+    pub fn stands(&self, of: DossierText, cx: &App) -> Option<Stands> {
+        let open = (self.form.as_ref()).is_some_and(|(target, _)| target.text() == of);
+        let unreadable =
+            (self.aside.get(of)).is_some_and(|words| KeptBasis::read(&words.text).is_none());
+        Some(match of {
+            DossierText::NewImport(_) => Stands::of(self.file_of(of).is_some(), open),
+            DossierText::Import(_) if unreadable => Stands::Gone,
+            DossierText::Import(asset) => {
+                self.media.as_ref()?;
+                Stands::of(self.stored(asset).is_some(), open)
+            }
+            _ => return self.pool.read(cx).stands(of),
+        })
+    }
+
+    /// Puts in the fields what was kept of the video, which just opened.
+    /// Says whether an editor opened.
+    pub fn take_kept(
+        &mut self,
+        kept: Vec<Words>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let (ours, pool): (Vec<_>, Vec<_>) = (kept.into_iter())
+            .partition(|(of, _)| matches!(of, DossierText::NewImport(_) | DossierText::Import(_)));
+        for words in ours {
+            self.aside.put(Some(words));
+        }
+        let first = (self.aside.texts()).find(|of| self.stands(*of, cx) == Some(Stands::Away));
+        if let Some(of) = first {
+            self.show_words(of, None, window, cx);
+        }
+        let opened = (self.pool).update(cx, |panel, cx| panel.take_kept(pool, window, cx));
+        first.is_some() || opened
+    }
+
+    /// Opens the editor of `of` on what was typed for it, in view on `page`.
+    pub fn show_words(
+        &mut self,
+        of: DossierText,
+        page: Option<&ScrollHandle>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let target = match of {
+            DossierText::NewImport(_) => self.file_of(of).map(Target::New),
+            DossierText::Import(asset) => Some(Target::Existing(asset)),
+            _ => {
+                (self.pool).update(cx, |pool, cx| pool.show_words(of, page, window, cx));
+                return;
+            }
+        };
+        let open = |target: &Target| matches!(&self.form, Some((open, _)) if open == target);
+        if let Some(target) = target.filter(|target| !open(target)) {
+            let (name, draft) = match &target {
+                Target::New(path) => (file_name(path), None),
+                Target::Existing(asset) => match self.stored(*asset) {
+                    Some(stored) => stored,
+                    None => return,
+                },
+            };
+            self.open_form(target, name, draft, window, cx);
+        }
+        self.shown_words = page.map(reveal);
+        if page.is_some() {
+            (self.detail).update(cx, |detail, cx| detail.focus(window, cx));
+        }
+        cx.notify();
+    }
+
+    /// *Cancel* or *Discard*: what was typed for `of` goes.
+    pub fn discard(&mut self, of: DossierText, window: &mut Window, cx: &mut Context<Self>) {
+        self.aside.forget(of);
+        if (self.form.as_ref()).is_some_and(|(target, _)| target.text() == of) {
+            self.close_form(window, cx);
+        }
+        (self.pool).update(cx, |pool, cx| pool.discard(of, window, cx));
+        cx.notify();
+    }
+
+    #[cfg(test)]
+    pub(crate) fn field_for_tests(&self, of: DossierText, cx: &App) -> Option<Entity<InputState>> {
+        match of {
+            DossierText::NewImport(_) | DossierText::Import(_) => {
+                (self.form.as_ref()?.0.text() == of).then(|| self.credit.clone())
+            }
+            of => self.pool.read(cx).field_for_tests(of),
+        }
+    }
+
+    /// The first declared import and the first own footage.
+    #[cfg(test)]
+    pub(crate) fn assets_for_tests(&self) -> [MediaAssetId; 2] {
+        let media = self.media.as_ref().unwrap();
+        [media.declared[0].asset.id, media.own_footage[0].asset.id]
+    }
+
+    /// Chooses `path` to import, as the file dialog answers.
+    #[cfg(test)]
+    pub(crate) fn choose_for_tests(
+        &mut self,
+        path: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let name = file_name(&path);
+        self.open_form(Target::New(path), name, None, window, cx);
+    }
+
+    /// Ticks the confirmation and presses *Import*.
+    #[cfg(test)]
+    pub(crate) fn save_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.basis = BasisKind::Permission;
+        self.confirmed = true;
+        (self.detail).update(cx, |detail, cx| detail.set_value("Ana", window, cx));
+        self.save(window, cx);
+    }
+
+    /// The name of what `words` were typed in.
+    pub fn name_of(&self, words: &Words, cx: &App) -> String {
+        let name = match words.0 {
+            DossierText::NewImport(_) => self.file_of(words.0).map(|file| file_name(&file)),
+            DossierText::Import(asset) => self.stored(asset).map(|(name, _)| name),
+            _ => return self.pool.read(cx).name_of(words, cx),
+        };
+        let bardo = self.bardo.read(cx);
+        match name {
+            Some(name) => bardo.text_with(Text::UnsavedBasis, &[("said", &named(&name))]),
+            None => bardo.text(Text::DeclaredBasis).into_owned(),
+        }
+    }
+}
+
+fn file_name(path: &std::path::Path) -> String {
+    let name = path.file_name();
+    name.map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
 impl Render for DossierMediaPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let said = self.render_said(cx);
@@ -914,7 +1187,7 @@ impl Render for DossierMediaPanel {
                 .text_color(theme.muted_foreground)
                 .child(tr(bardo, text))
         };
-        let busy = self.form.is_some() || self.importing.is_some();
+        let busy = self.form.is_some() || self.is_importing();
         let add = kit::anchor(
             TourAnchor::Control(Control::DossierDeclare),
             kit::button_with_icon(

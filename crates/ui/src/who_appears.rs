@@ -9,7 +9,9 @@
 //! an idea just approved asks for the choice on Themes.
 
 use crate::kit::Tipped as _;
-use bardo_app::bardo_domain::{VideoProjectId, WorldItem, WorldItemId, WorldKind, WorldPick};
+use bardo_app::bardo_domain::{
+    UnsavedText, VideoProjectId, WorldItem, WorldItemId, WorldKind, WorldPick,
+};
 use bardo_app::{Bardo, Text, WhoAppears};
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, StyledExt as _, h_flex, v_flex};
@@ -41,6 +43,19 @@ struct Picked {
     saved: String,
 }
 
+impl Picked {
+    /// What is typed and not saved.
+    fn typed(&self, cx: &App) -> Option<String> {
+        let typed = self.instruction.read(cx).value().to_string();
+        (typed.trim() != self.saved).then_some(typed)
+    }
+
+    /// Whether what is typed is neither what was saved nor `now`, which is.
+    fn is_typed_over(&self, now: &str, cx: &App) -> bool {
+        self.typed(cx).is_some_and(|typed| typed.trim() != now)
+    }
+}
+
 pub struct WhoAppearsPanel {
     bardo: Entity<Bardo>,
     video: Option<VideoProjectId>,
@@ -48,6 +63,10 @@ pub struct WhoAppearsPanel {
     shown: WhoAppears,
     changed_after_plan: bool,
     notice: Option<Notice>,
+    /// Those the user took off the video here: what was typed for them goes.
+    let_go: Vec<WorldItemId>,
+    /// The video whose words, kept while it was closed, the fields took in.
+    holds: Option<VideoProjectId>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -62,6 +81,8 @@ impl WhoAppearsPanel {
             shown: WhoAppears::default(),
             changed_after_plan: false,
             notice: None,
+            let_go: Vec::new(),
+            holds: None,
             _subscriptions: Vec::new(),
         }
     }
@@ -88,6 +109,11 @@ impl WhoAppearsPanel {
     ) {
         if self.video != video {
             self.notice = None;
+            self.let_go.clear();
+            self.holds = None;
+            // Someone of the global library may be in both: what is typed
+            // is of the one video.
+            self.picked.clear();
         }
         self.video = video;
         let read = video.map(|video| self.bardo.read(cx).who_appears(video));
@@ -114,8 +140,11 @@ impl WhoAppearsPanel {
                 .position(|p| p.character.id == character.id)
                 .map(|ix| old.swap_remove(ix));
             let picked = match kept {
-                Some(mut kept) if kept.saved == instruction => {
+                Some(mut kept)
+                    if kept.saved == instruction || kept.is_typed_over(&instruction, cx) =>
+                {
                     kept.character = character;
+                    kept.saved = instruction;
                     kept
                 }
                 _ => {
@@ -161,9 +190,52 @@ impl WhoAppearsPanel {
 
     /// Whether an instruction is typed and not saved.
     pub fn dirty(&self, cx: &App) -> bool {
-        self.picked
-            .iter()
-            .any(|picked| picked.instruction.read(cx).value().trim() != picked.saved)
+        self.picked.iter().any(|picked| picked.typed(cx).is_some())
+    }
+
+    /// The video whose words, kept while it was closed, are in the fields.
+    pub fn holds(&self) -> Option<VideoProjectId> {
+        self.holds
+    }
+
+    /// The instruction typed for each and not saved; `None` for one saved,
+    /// or let go of here (#1011).
+    pub fn typed(&self, cx: &App) -> Vec<(WorldItemId, Option<UnsavedText>)> {
+        let picked = self.picked.iter().map(|picked| {
+            let words = picked.typed(cx).map(|text| UnsavedText {
+                text,
+                over: picked.saved.clone(),
+            });
+            (picked.character.id, words)
+        });
+        let let_go = (self.let_go.iter())
+            .filter(|gone| (self.picked.iter()).all(|picked| picked.character.id != **gone));
+        picked.chain(let_go.map(|gone| (*gone, None))).collect()
+    }
+
+    /// Puts in the fields what was kept of the video, which just opened.
+    pub fn take_kept(
+        &mut self,
+        kept: Vec<(WorldItemId, String)>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.holds = self.video;
+        for (item, text) in kept {
+            let picked = (self.picked.iter()).find(|picked| picked.character.id == item);
+            if let Some(picked) = picked {
+                (picked.instruction).update(cx, |field, cx| field.set_value(text, window, cx));
+            }
+        }
+        cx.notify();
+    }
+
+    /// The name of `item`, while the video may show it.
+    pub fn name_of(&self, item: WorldItemId) -> Option<&str> {
+        let picked = self.picked.iter().map(|picked| &picked.character);
+        let other = self.shown.available.iter();
+        let mut all = picked.chain(other);
+        all.find(|of| of.id == item).map(|of| of.name())
     }
 
     fn set(&mut self, picks: Vec<WorldPick>, window: &mut Window, cx: &mut Context<Self>) {
@@ -203,6 +275,40 @@ impl WhoAppearsPanel {
         self.set(picks, window, cx);
     }
 
+    #[cfg(test)]
+    pub(crate) fn field_for_tests(&self, item: WorldItemId) -> Option<Entity<InputState>> {
+        let picked = (self.picked.iter()).find(|picked| picked.character.id == item);
+        picked.map(|picked| picked.instruction.clone())
+    }
+
+    /// Picks the first `count` items that may be, and says which.
+    #[cfg(test)]
+    pub(crate) fn pick_for_tests(
+        &mut self,
+        count: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<WorldItemId> {
+        let items = self.shown.available.iter().map(|item| item.id);
+        let items: Vec<WorldItemId> = items.take(count).collect();
+        for item in &items {
+            if self.field_for_tests(*item).is_none() {
+                self.add(*item, window, cx);
+            }
+        }
+        items
+    }
+
+    #[cfg(test)]
+    pub(crate) fn remove_for_tests(
+        &mut self,
+        item: WorldItemId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.remove(item, window, cx);
+    }
+
     /// Picks `item` and types its instruction, not saved.
     #[cfg(test)]
     pub(crate) fn pick_and_type_for_tests(
@@ -223,6 +329,7 @@ impl WhoAppearsPanel {
     fn remove(&mut self, character: WorldItemId, window: &mut Window, cx: &mut Context<Self>) {
         let mut picks = self.picks(cx);
         picks.retain(|pick| pick.item != character);
+        self.let_go.push(character);
         self.set(picks, window, cx);
     }
 

@@ -986,6 +986,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   vídeo avulso novo continua lá depois que você abre outro. Uma chave ou um
   orçamento é sempre salvo no projeto que está na tela: um orçamento digitado
   depois de trocar de projeto podia ir para outro, ou para nenhum.
+- **O que você digita no Dossiê fica guardado** (#1011): uma instrução para
+  a pesquisa, um desejo para a bíblia da história, uma pergunta, uma
+  entrada, um termo de mídia, a aparência de um candidato e o formulário de
+  uma importação declarada se perdiam quando outro vídeo ou projeto era
+  aberto, e alguns quando outra entrada ou termo era. Agora cada um fica com
+  o vídeo dele, também depois de fechar o Bardo, e um aviso leva aos que não
+  estão à vista. O mesmo vale para um pedido digitado no chat de uma cena e
+  não enviado, e para o que é particular de quem aparece no vídeo. Um
+  arquivo sendo importado continua quando você abre outro vídeo. Em Custos e
+  nas chaves de um projeto, um orçamento ou uma tarifa sendo digitados não
+  são mais trocados pelos de outra linha: cada linha tem o seu campo, e a
+  pergunta antes de abrir outro projeto salva todos.
 - **Um item abre pelo começo** (#1004): antes ele abria na altura em que
   estava o anterior, com o nome fora da vista. Um clique ao lado da pergunta
   sobre texto não salvo não tira mais o teclado das respostas, e desarquivar

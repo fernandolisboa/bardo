@@ -944,6 +944,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   loose video is still there after you open another one. A key or a budget
   is always saved for the project on screen: a budget typed after changing
   projects could go to another one, or nowhere.
+- **What you type on the Dossier is kept** (#1011): an instruction for the
+  research, a wish for the story bible, a question, an entry, a media term,
+  a candidate's look and the form of a declared import were lost when
+  another video or project opened, and some when another entry or term did.
+  Each now stays with its video, also after Bardo closes, and a notice goes
+  back to the ones not in sight. So do a request typed in a scene's chat and
+  not sent, and what is particular to someone who appears in the video. A
+  file being imported goes on when you open another video. In Costs and in a
+  project's keys, a budget or a rate being typed is no longer replaced by
+  another row's: each row has its own field, and the question before another
+  project opens saves them all.
 - **An item opens at its top** (#1004): it used to open as far down as the one
   before it, with its name out of sight. A click beside the question about
   words not saved no longer takes the keyboard off its answers, and

@@ -8,8 +8,8 @@
 use std::time::{Duration, Instant};
 
 use bardo_app::bardo_domain::{
-    BriefWord, CameraField, CardLine, Network, PlacementText, PostText, Scene, ScenePlanId,
-    SceneText, ThumbnailText, TypedText, UnsavedText, VideoProjectId, lined_script,
+    BriefWord, CameraField, CardLine, ChatTarget, Network, PlacementText, PostText, Scene,
+    ScenePlanId, SceneText, ThumbnailText, TypedText, UnsavedText, VideoProjectId, lined_script,
 };
 use bardo_app::{KeptDraft, PostLack, ScriptError, Stage, Text, scene_states};
 use gpui_kit::component::{h_flex, v_flex};
@@ -20,6 +20,9 @@ use gpui_kit::{
 
 use super::ProjectsScreen;
 use super::export::split_tags;
+pub(super) use crate::aside::Stands;
+use crate::aside::Words;
+use crate::dossier::{is_sent, words_of};
 use crate::kit::{self, Scrolls as _, TextRoles as _, Tone};
 use crate::parts::{Action, Notice};
 use crate::shell::tr;
@@ -81,11 +84,23 @@ fn same(field: TypedText, typed: &str, saved: &str) -> bool {
     }
 }
 
+/// Whether `field` is no text of the video: it is sent, never saved.
+fn only_sent(field: TypedText) -> bool {
+    match field {
+        TypedText::ScriptNote | TypedText::Scene(_, _, SceneText::Chat(_)) => true,
+        TypedText::Dossier(of) => is_sent(of),
+        _ => false,
+    }
+}
+
 /// The stage a text is typed on.
 fn stage_of(field: TypedText) -> Stage {
     match field {
         TypedText::Script | TypedText::ScriptNote | TypedText::MusicPrompt => Stage::Script,
         TypedText::Brief(_) => Stage::Brief,
+        TypedText::Dossier(_) => Stage::Dossier,
+        // The planner goes by it; its field is in the video's settings.
+        TypedText::Appears(_) => Stage::Scenes,
         TypedText::Card(_) => Stage::Scenes,
         TypedText::Scene(_, _, text) => scene_stage(text),
         TypedText::Take(..) => Stage::Capture,
@@ -99,8 +114,11 @@ fn stage_of(field: TypedText) -> Stage {
 /// The stage whose inspector edits `text` of a scene.
 pub(super) fn scene_stage(text: SceneText) -> Stage {
     match text {
-        SceneText::Motion | SceneText::Camera(_) => Stage::Clips,
+        SceneText::Motion | SceneText::Camera(_) | SceneText::Chat(ChatTarget::Clip) => {
+            Stage::Clips
+        }
         SceneText::Image
+        | SceneText::Chat(ChatTarget::Image)
         | SceneText::Cast(_)
         | SceneText::Place(_)
         | SceneText::Composed
@@ -109,17 +127,6 @@ pub(super) fn scene_stage(text: SceneText) -> Stage {
         | SceneText::Change(_)
         | SceneText::ChangeSent(_) => Stage::Scenes,
     }
-}
-
-/// Where a text not saved is.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Stands {
-    /// In its field, on the stage.
-    InField,
-    /// Out of sight: its field opens on a click.
-    Away,
-    /// What it was typed for changed or is gone.
-    Gone,
 }
 
 impl Unsaved {
@@ -377,7 +384,79 @@ impl ProjectsScreen {
                     (field, unsaved)
                 }),
         );
+        fields.extend(self.chat_typed(cx));
+        fields.extend(self.panel_fields(cx));
         fields
+    }
+
+    /// The dossier's and who appears', whose panels alone know what they
+    /// hold. What is kept of a field they no longer have words for was
+    /// saved or let go of there.
+    fn panel_fields(&self, cx: &App) -> Vec<(TypedText, Option<UnsavedText>)> {
+        let mut fields = Vec::new();
+        let Some(id) = self.unsaved.of else {
+            return fields;
+        };
+        let who = self.who_appears.read(cx);
+        if who.holds() == Some(id) {
+            let typed = who.typed(cx).into_iter();
+            fields.extend(typed.map(|(item, words)| (TypedText::Appears(item), words)));
+        }
+        let dossier = self.dossier.read(cx);
+        if dossier.holds() == Some(id) {
+            let typed = dossier.typed(cx).into_iter();
+            fields.extend(typed.map(|(of, words)| (TypedText::Dossier(of), Some(words))));
+            let gone: Vec<_> = (self.kept_of_dossier())
+                .map(|(of, _)| TypedText::Dossier(of))
+                .filter(|kept| fields.iter().all(|(field, _)| field != kept))
+                .collect();
+            fields.extend(gone.into_iter().map(|field| (field, None)));
+        }
+        fields
+    }
+
+    fn kept_of_dossier(&self) -> impl Iterator<Item = Words> {
+        self.unsaved
+            .kept
+            .iter()
+            .filter_map(|kept| match kept.field {
+                TypedText::Dossier(of) => Some((of, kept.text.clone()?)),
+                _ => None,
+            })
+    }
+
+    /// The dossier shows the video that just opened: what was kept of its
+    /// words goes in their fields.
+    pub(super) fn fill_dossier(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dossier.read(cx).holds() == self.unsaved.of {
+            return;
+        }
+        let kept = self.kept_of_dossier().collect();
+        (self.dossier).update(cx, |panel, cx| panel.take_kept(kept, window, cx));
+    }
+
+    /// The same of who appears.
+    pub(super) fn fill_who_appears(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.who_appears.read(cx).holds() == self.unsaved.of {
+            return;
+        }
+        let kept = (self.unsaved.kept.iter())
+            .filter_map(|kept| match kept.field {
+                TypedText::Appears(item) => Some((item, kept.text.as_ref()?.text.clone())),
+                _ => None,
+            })
+            .collect();
+        (self.who_appears).update(cx, |panel, cx| panel.take_kept(kept, window, cx));
+    }
+
+    /// Something was typed in a panel, or was saved there.
+    pub(super) fn panel_moved(&mut self, cx: &mut Context<Self>) {
+        let moved = (self.panel_fields(cx).iter())
+            .any(|(field, words)| self.unsaved.kept(*field) != words.as_ref());
+        if moved {
+            self.unsaved.touched();
+            cx.notify();
+        }
     }
 
     /// Every text of the video not saved, as it is now: whether it is in
@@ -400,7 +479,7 @@ impl ProjectsScreen {
     /// script is no text of the video: it is sent, never saved.
     pub(super) fn unsaved_stages(&self, cx: &App) -> Vec<Stage> {
         (self.unsaved_now(cx).into_iter())
-            .filter(|(field, ..)| *field != TypedText::ScriptNote)
+            .filter(|(field, ..)| !only_sent(*field))
             .map(|(field, ..)| self.said_on(field))
             .collect()
     }
@@ -410,9 +489,9 @@ impl ProjectsScreen {
     pub(super) fn stages_to_save(&self, cx: &App) -> Vec<Stage> {
         (self.unsaved_now(cx).into_iter())
             .filter(|(field, in_field, _)| {
-                *field != TypedText::ScriptNote
+                !only_sent(*field)
                     && !matches!(field, TypedText::Scene(_, _, SceneText::Change(_)))
-                    && self.stands(*field, *in_field) != Some(Stands::Gone)
+                    && self.stands(*field, *in_field, cx) != Some(Stands::Gone)
             })
             .map(|(field, ..)| self.said_on(field))
             .collect()
@@ -450,7 +529,7 @@ impl ProjectsScreen {
                 TypedText::Thumbnail(_) | TypedText::Chapter(..) => Network::YouTube,
                 _ => return false,
             };
-            of(network) && self.stands(*field, *in_field) != Some(Stands::Gone)
+            of(network) && self.stands(*field, *in_field, cx) != Some(Stands::Gone)
         })
     }
 
@@ -468,7 +547,7 @@ impl ProjectsScreen {
     pub(super) fn post_texts_unsaved(&self, network: Network, cx: &App) -> bool {
         (self.unsaved_now(cx).iter()).any(|(field, in_field, _)| {
             matches!(field, TypedText::Post(of, _) if *of == network)
-                && self.stands(*field, *in_field) != Some(Stands::Gone)
+                && self.stands(*field, *in_field, cx) != Some(Stands::Gone)
         })
     }
 
@@ -570,6 +649,7 @@ impl ProjectsScreen {
         self.keep_unsaved(cx);
         self.drop_composed_form(cx);
         self.custom_form = None;
+        self.scene_chat.reset();
         let Unsaved {
             of,
             kept,
@@ -646,7 +726,7 @@ impl ProjectsScreen {
         }
         let kept: Vec<TypedText> = (self.unsaved_now(cx).into_iter())
             .filter(|(field, in_field, _)| {
-                !in_field && self.stands(*field, false) == Some(Stands::Away)
+                !in_field && self.stands(*field, false, cx) == Some(Stands::Away)
             })
             .map(|(field, ..)| field)
             .collect();
@@ -654,6 +734,8 @@ impl ProjectsScreen {
         let mut placed = false;
         for field in kept {
             let free = match field {
+                // The user closed it, or left it: *Show* opens it.
+                TypedText::Scene(_, _, SceneText::Chat(_)) => false,
                 TypedText::Scene(..) => self.editing_scene.is_none() && !placed,
                 TypedText::Take(..) => self.capture.editing_prompt.is_none(),
                 TypedText::Chapter(..) => self.chapter_editing.is_none(),
@@ -698,7 +780,7 @@ impl ProjectsScreen {
             .map(|kept| kept.field)
             .find(|field| match field {
                 TypedText::Scene(_, index, text) => {
-                    here(*index, *text) && self.stands(*field, false) == Some(Stands::Away)
+                    here(*index, *text) && self.stands(*field, false, cx) == Some(Stands::Away)
                 }
                 _ => false,
             });
@@ -717,7 +799,7 @@ impl ProjectsScreen {
         let (field, _, unsaved) = (self.unsaved_now(cx).into_iter()).find(|(field, ..)| {
             matches!(field, TypedText::Scene(_, index, text) if goes_by(*index, *text))
                 && self
-                    .stands(*field, false)
+                    .stands(*field, false, cx)
                     .is_some_and(|stands| stands != Stands::Gone)
         })?;
         let name = self.name_of(field, &unsaved, cx);
@@ -742,6 +824,16 @@ impl ProjectsScreen {
         cx: &mut Context<Self>,
     ) {
         match field {
+            TypedText::Dossier(of) => {
+                let page = self.page_scroll.clone();
+                self.dossier.update(cx, |dossier, cx| {
+                    dossier.show_words(of, Some(&page), window, cx);
+                });
+            }
+            TypedText::Appears(_) => self.open_settings(window, cx),
+            TypedText::Scene(_, index, SceneText::Chat(target)) => {
+                self.open_scene_chat(index, target, window, cx);
+            }
             TypedText::Scene(_, index, text) => {
                 self.edit_scene(index, text, window, cx);
                 self.selected_scene = Some(index);
@@ -849,8 +941,20 @@ impl ProjectsScreen {
 
     /// Where the text typed for `field` is; `None` while what it was
     /// typed for could not be read.
-    fn stands(&self, field: TypedText, in_field: bool) -> Option<Stands> {
+    fn stands(&self, field: TypedText, in_field: bool, cx: &App) -> Option<Stands> {
         let there = match field {
+            TypedText::Dossier(of) => return self.dossier.read(cx).stands(of, cx),
+            TypedText::Appears(_) => {
+                let open = self.bardo.read(cx).video_settings_open(self.project);
+                return Some(Stands::of(in_field, open));
+            }
+            TypedText::Scene(plan, index, text @ SceneText::Chat(_)) => {
+                let scenes = self.scenes.as_ref()?;
+                let there = (scenes.plan.as_ref())
+                    .is_some_and(|now| now.id == plan && now.scene(index).is_ok());
+                let shown = self.shown_scene_index(&scene_states(scenes, scene_stage(text)));
+                return Some(Stands::of(there, in_field).on(shown == Some(index)));
+            }
             TypedText::Scene(plan, index, SceneText::Composed) => {
                 let scenes = self.scenes.as_ref()?;
                 let ours = (scenes.plan.as_ref()).is_some_and(|now| now.id == plan)
@@ -953,6 +1057,8 @@ impl ProjectsScreen {
                     SceneText::Composed => Text::ComposedTitle,
                     SceneText::Subject | SceneText::SubjectAside => Text::CustomSubject,
                     SceneText::Change(_) | SceneText::ChangeSent(_) => Text::CustomChangeLabel,
+                    SceneText::Chat(ChatTarget::Image) => Text::SceneChatTitle,
+                    SceneText::Chat(ChatTarget::Clip) => Text::SceneChatTitleClip,
                 };
                 let name = format!("{scene} · {}", bardo.text(label));
                 return match self.version_changed(field) {
@@ -961,6 +1067,16 @@ impl ProjectsScreen {
                 };
             }
             TypedText::Take(_, index, _) => return nth(Text::UnsavedTakeName, index),
+            TypedText::Dossier(of) => {
+                return self.dossier.read(cx).name_of(&(of, unsaved.clone()), cx);
+            }
+            TypedText::Appears(item) => {
+                let title = bardo.text(Text::WhoAppearsTitle);
+                return match self.who_appears.read(cx).name_of(item) {
+                    Some(name) => format!("{title} · {name}"),
+                    None => title.into_owned(),
+                };
+            }
             TypedText::Chapter(..) => {
                 return bardo.text_with(Text::UnsavedChapterName, &[("title", &unsaved.over)]);
             }
@@ -1016,7 +1132,7 @@ impl ProjectsScreen {
         let mut notices = Vec::new();
         for (field, in_field, unsaved) in texts.iter().filter(|(field, ..)| here(*field)) {
             let field = *field;
-            let Some(stands) = self.stands(field, *in_field) else {
+            let Some(stands) = self.stands(field, *in_field, cx) else {
                 continue;
             };
             if let TypedText::Scene(plan, index, SceneText::Composed) = field {
@@ -1092,6 +1208,7 @@ impl ProjectsScreen {
         let says = match field {
             TypedText::Scene(_, _, SceneText::Composed) => Text::UnsavedFormAway,
             TypedText::Scene(_, _, SceneText::Change(_)) => Text::UnsavedChangeAway,
+            TypedText::Scene(_, _, SceneText::Chat(_)) => Text::UnsavedChatAway,
             _ => Text::UnsavedAway,
         };
         self.unsaved_notice(field, &name, (Text::UnsavedAwayShort, says), cx)
@@ -1114,6 +1231,7 @@ impl ProjectsScreen {
                         }
                         // It waits for *Custom*, on its scene.
                         SceneText::SubjectAside | SceneText::ChangeSent(_) => {}
+                        SceneText::Chat(_) => {}
                         text if scene_stage(text) == Stage::Scenes => {
                             this.put_new_custom_aside(index, cx);
                             this.put_new_form_aside(plan, index, cx);
@@ -1121,6 +1239,9 @@ impl ProjectsScreen {
                         _ => {}
                     }
                     this.pick_scene(index, cx);
+                    if matches!(text, SceneText::Chat(_)) {
+                        this.write_in_scene_chat(window, cx);
+                    }
                 }
                 crate::layout::fold_attention(cx);
                 cx.notify();
@@ -1190,11 +1311,22 @@ impl ProjectsScreen {
     }
 
     fn left_over(&self, field: TypedText, unsaved: &UnsavedText, cx: &Context<Self>) -> Notice {
-        let says = (Text::UnsavedGoneShort, Text::UnsavedGone);
-        self.unsaved_notice(field, &self.name_of(field, unsaved, cx), says, cx)
-            .body(quoted(field, "left", &unsaved.text, cx))
-            .action(self.copy_left_over(field, unsaved.text.clone(), cx))
-            .action(self.discard_left_over(field, cx))
+        let words = match field {
+            TypedText::Dossier(of) => words_of(of, &unsaved.text),
+            _ => Some(unsaved.text.clone()),
+        };
+        let says = match words {
+            Some(_) => Text::UnsavedGone,
+            None => Text::UnsavedDossierUnreadable,
+        };
+        let name = self.name_of(field, unsaved, cx);
+        let mut notice = self.unsaved_notice(field, &name, (Text::UnsavedGoneShort, says), cx);
+        if let Some(words) = words {
+            notice = notice
+                .body(quoted(field, "left", &words, cx))
+                .action(self.copy_left_over(field, words, cx));
+        }
+        notice.action(self.discard_left_over(field, cx))
     }
 
     fn copy_left_over(&self, field: TypedText, text: String, cx: &App) -> Action {
@@ -1219,6 +1351,9 @@ impl ProjectsScreen {
                 }
                 if let TypedText::Scene(plan, index, text) = field {
                     this.editing_scene.take_if(|of| *of == (plan, index, text));
+                }
+                if let TypedText::Dossier(of) = field {
+                    (this.dossier).update(cx, |dossier, cx| dossier.discard(of, window, cx));
                 }
                 this.close_custom_text(field, cx);
                 this.settle_text(field);

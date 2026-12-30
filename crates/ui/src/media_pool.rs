@@ -14,12 +14,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    BankCode, BankFailure, CandidateId, CandidateState, FoundKind, LookProblem, MAX_MEDIA_TERMS,
-    MediaTerm, UnseenThing, VideoProjectId, Warning, is_https, on_a_network,
+    BankCode, BankFailure, CandidateId, CandidateState, DossierText, FoundKind, LookProblem,
+    MAX_MEDIA_TERMS, MediaTerm, UnsavedText, UnseenThing, VideoProjectId, Warning, is_https,
+    on_a_network,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, Control, Download, MediaPool, MediaPoolError, MediaReviewError,
-    MediaReviewPlan, PoolItem, SpendEstimate, Standing, Text, TourAnchor, UnseenList,
+    Bardo, BudgetConsent, Control, Download, KeptForm as _, MediaPool, MediaPoolError,
+    MediaReviewError, MediaReviewPlan, PoolItem, SpendEstimate, Standing, Text, TourAnchor,
+    UnseenList,
 };
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::input::InputState;
@@ -30,9 +32,10 @@ use gpui_kit::component::{
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Div, Entity, EventEmitter, Image, ImageFormat, ObjectFit,
-    SharedString, Task, Window, div, img,
+    ScrollHandle, SharedString, Subscription, Task, Window, div, img,
 };
 
+use crate::aside::{Aside, Reveal, Stands, Words, form_words, named, reveal, tells_of};
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
@@ -86,7 +89,7 @@ pub struct MediaPoolPanel {
     new_shows: Entity<InputState>,
     editing: Option<usize>,
     /// The term being edited, as it was when its form opened.
-    editing_was: String,
+    editing_was: MediaTerm,
     /// The form a new term is typed in is open.
     adding: bool,
     edit_term: Entity<InputState>,
@@ -102,6 +105,12 @@ pub struct MediaPoolPanel {
     /// The candidate whose look line is being edited.
     editing_look: Option<CandidateId>,
     look_input: Entity<InputState>,
+    /// The look being edited, as it was when its line opened.
+    look_was: String,
+    /// What was typed for a term or a look whose editor is on another.
+    aside: Aside,
+    /// The editor *Show* opened, not in view yet.
+    shown_words: Option<(DossierText, Reveal)>,
     preview: Option<(CandidateId, Preview)>,
     _preview_task: Option<Task<()>>,
     /// What a run ahead approved and nobody looked at.
@@ -114,6 +123,7 @@ pub struct MediaPoolPanel {
     fetched: bool,
     revision: u64,
     _poll: Task<()>,
+    _typed: Vec<Subscription>,
 }
 
 /// The user decided on a candidate a run ahead had approved: it is no
@@ -140,6 +150,15 @@ impl MediaPoolPanel {
                 }
             }
         });
+        let new_term = cx.new(|cx| InputState::new(window, cx).placeholder(term_hint.clone()));
+        let new_shows = cx.new(|cx| InputState::new(window, cx).placeholder(shows_hint.clone()));
+        let edit_term = cx.new(|cx| InputState::new(window, cx).placeholder(term_hint));
+        let edit_shows = cx.new(|cx| InputState::new(window, cx).placeholder(shows_hint));
+        let look_input = cx.new(|cx| InputState::new(window, cx).placeholder(look_hint));
+        let typed = tells_of(
+            &[&new_term, &new_shows, &edit_term, &edit_shows, &look_input],
+            cx,
+        );
         Self {
             bardo,
             video: None,
@@ -147,20 +166,23 @@ impl MediaPoolPanel {
             dossier_busy: false,
             pool: None,
             ticked: BTreeSet::new(),
-            new_term: cx.new(|cx| InputState::new(window, cx).placeholder(term_hint.clone())),
-            new_shows: cx.new(|cx| InputState::new(window, cx).placeholder(shows_hint.clone())),
+            new_term,
+            new_shows,
             editing: None,
-            editing_was: String::new(),
+            editing_was: no_term(),
             adding: false,
-            edit_term: cx.new(|cx| InputState::new(window, cx).placeholder(term_hint)),
-            edit_shows: cx.new(|cx| InputState::new(window, cx).placeholder(shows_hint)),
+            edit_term,
+            edit_shows,
             said: None,
             show_rejected: false,
             show_watermarked: false,
             review_plan: None,
             review_ask: None,
             editing_look: None,
-            look_input: cx.new(|cx| InputState::new(window, cx).placeholder(look_hint)),
+            look_input,
+            look_was: String::new(),
+            aside: Aside::default(),
+            shown_words: None,
             preview: None,
             _preview_task: None,
             unseen: UnseenList::default(),
@@ -169,6 +191,7 @@ impl MediaPoolPanel {
             fetched: false,
             revision: 0,
             _poll: poll,
+            _typed: typed,
         }
     }
 
@@ -190,6 +213,7 @@ impl MediaPoolPanel {
             self.show_watermarked = false;
             self.review_ask = None;
             self.editing_look = None;
+            self.aside.clear();
             self.preview = None;
             self._preview_task = None;
             if let Some((_, stop)) = self.fetching.take() {
@@ -229,18 +253,19 @@ impl MediaPoolPanel {
         }
         let count = self.terms.as_ref().map_or(0, Vec::len);
         self.ticked.retain(|at| *at < count);
-        // A research run may have rewritten the terms under an open form:
-        // it closes rather than save over, or remove, another term.
-        if let Some(at) = self.editing {
-            let same = self
-                .terms
-                .as_ref()
-                .and_then(|terms| terms.get(at))
-                .is_some_and(|term| term.term == self.editing_was);
-            if !same {
-                self.editing = None;
+        // A research run may have rewritten the terms under an open form: it
+        // goes on with its own term, or closes rather than save over, or
+        // remove, another. What was typed is put aside then.
+        let now = self.editing.map(|_| {
+            (self.terms.iter().flatten()).position(|term| term.term == self.editing_was.term)
+        });
+        if let Some(now) = now {
+            if now.is_none() {
+                self.aside.put(self.edited_term(cx));
             }
+            self.editing = now;
         }
+        let bardo = self.bardo.read(cx);
         self.unseen = bardo.unseen_list(video).unwrap_or_default();
         match bardo.media_pool(video) {
             Ok(pool) => self.pool = Some(pool),
@@ -248,6 +273,13 @@ impl MediaPoolPanel {
                 self.pool = None;
                 self.said = Some(Said::Error(error.message()));
             }
+        }
+        if let Some(pool) = &self.pool
+            && let Some(id) = self.editing_look
+            && !(pool.item(id)).is_some_and(|item| item.candidate.review.is_some())
+        {
+            self.aside.put(self.edited_look(cx));
+            self.editing_look = None;
         }
         let plan = bardo.media_review_plan(video).ok().flatten();
         // A question past a budget holds only for the run it priced.
@@ -350,9 +382,11 @@ impl MediaPoolPanel {
         let Some(term) = self.terms.as_ref().and_then(|terms| terms.get(at)).cloned() else {
             return;
         };
+        self.aside.put(self.edited_term(cx));
         self.editing = Some(at);
-        self.editing_was = term.term.clone();
+        self.editing_was = term.clone();
         self.adding = false;
+        let term = self.aside.take_form(form_of(&term)).unwrap_or(term);
         self.edit_term
             .update(cx, |input, cx| input.set_value(term.term, window, cx));
         self.edit_shows
@@ -373,6 +407,7 @@ impl MediaPoolPanel {
         {
             Ok(_) => {
                 self.editing = None;
+                self.aside.forget(form_of(&self.editing_was));
                 self.said = None;
             }
             Err(error) => {
@@ -386,9 +421,14 @@ impl MediaPoolPanel {
 
     fn remove_term(&mut self, at: usize, cx: &mut Context<Self>) {
         let Some(video) = self.video else { return };
+        let gone = (self.terms.as_ref().and_then(|terms| terms.get(at))).map(form_of);
         match self.bardo.read(cx).remove_dossier_media_term(video, at) {
             Ok(_) => {
-                self.editing = None;
+                // One being edited goes on, where it is now.
+                self.editing.take_if(|editing| *editing == at);
+                if let Some(gone) = gone {
+                    self.aside.forget(gone);
+                }
                 // The ticks after it move up with their terms.
                 self.ticked = self
                     .ticked
@@ -493,7 +533,10 @@ impl MediaPoolPanel {
             .and_then(|item| item.candidate.review.as_ref())
             .map(|review| review.look.clone())
             .unwrap_or_default();
+        self.aside.put(self.edited_look(cx));
         self.editing_look = Some(candidate);
+        self.look_was = look.clone();
+        let look = (self.aside.take(DossierText::Look(candidate))).unwrap_or(look);
         self.look_input
             .update(cx, |input, cx| input.set_value(look, window, cx));
         cx.notify();
@@ -507,6 +550,7 @@ impl MediaPoolPanel {
         self.said = match self.bardo.read(cx).edit_look_line(video, candidate, &look) {
             Ok(()) => {
                 self.editing_look = None;
+                self.aside.forget(DossierText::Look(candidate));
                 Some(Said::Done(Text::ReviewLookSaved))
             }
             Err(error) => Some(Said::Error(error.message())),
@@ -642,6 +686,7 @@ impl MediaPoolPanel {
                 .selected(self.adding)
                 .disabled(busy || terms.len() >= MAX_MEDIA_TERMS)
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.aside.put(this.edited_term(cx));
                     this.adding = !this.adding;
                     this.editing = None;
                     cx.notify();
@@ -676,6 +721,8 @@ impl MediaPoolPanel {
                 .flex_wrap()
                 .gap_2()
                 .items_center()
+                .relative()
+                .children(self.reveal(self.term_open()))
                 .child(field(term))
                 .child(field(shows))
                 .child(
@@ -712,11 +759,11 @@ impl MediaPoolPanel {
                         tr(bardo, Text::DossierCancel),
                         kit::Rank::Quiet,
                     )
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.editing = None;
-                        this.adding = false;
-                        cx.notify();
-                    })),
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
+                            this.discard(this.term_open(), window, cx);
+                        },
+                    )),
                 )
                 .into_any_element(),
         )
@@ -946,6 +993,8 @@ impl MediaPoolPanel {
         let look: AnyElement = if self.editing_look == Some(id) {
             v_flex()
                 .gap_1()
+                .relative()
+                .children(self.reveal(DossierText::Look(id)))
                 .child(kit::input(&self.look_input))
                 .child(
                     h_flex()
@@ -968,9 +1017,8 @@ impl MediaPoolPanel {
                                 kit::Rank::Quiet,
                             )
                             .on_click(cx.listener(
-                                |this, _: &ClickEvent, _, cx| {
-                                    this.editing_look = None;
-                                    cx.notify();
+                                move |this, _: &ClickEvent, window, cx| {
+                                    this.discard(DossierText::Look(id), window, cx);
                                 },
                             )),
                         ),
@@ -1485,6 +1533,7 @@ impl MediaPoolPanel {
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, _, cx| {
                                 this.show_watermarked = !this.show_watermarked;
+                                this.aside.put(this.edited_look(cx));
                                 this.editing_look = None;
                                 cx.notify();
                             },
@@ -1516,6 +1565,7 @@ impl MediaPoolPanel {
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, _, cx| {
                                 this.show_rejected = !this.show_rejected;
+                                this.aside.put(this.edited_look(cx));
                                 this.editing_look = None;
                                 cx.notify();
                             },
@@ -1530,6 +1580,241 @@ impl MediaPoolPanel {
                 column.child(h_flex().flex_wrap().gap_x_3().children(credits))
             })
             .into_any_element()
+    }
+}
+
+fn no_term() -> MediaTerm {
+    MediaTerm {
+        term: String::new(),
+        shows: String::new(),
+    }
+}
+
+/// The form of `term`, which has no id of its own.
+fn form_of(term: &MediaTerm) -> DossierText {
+    DossierText::Term(bardo_app::bardo_domain::Said::of(&term.term))
+}
+
+/// What is typed and not saved (#1011).
+impl MediaPoolPanel {
+    fn reveal(&self, open: DossierText) -> Option<AnyElement> {
+        let (_, (pending, page)) = self.shown_words.as_ref().filter(|(of, _)| *of == open)?;
+        Some(kit::reveal_once(pending.clone(), Some(page)).into_any_element())
+    }
+
+    fn typed_term(term: &Entity<InputState>, shows: &Entity<InputState>, cx: &App) -> MediaTerm {
+        MediaTerm {
+            term: Self::term_text(term, cx),
+            shows: Self::term_text(shows, cx),
+        }
+    }
+
+    /// The form open now.
+    fn term_open(&self) -> DossierText {
+        match self.editing {
+            Some(_) => form_of(&self.editing_was),
+            None => DossierText::NewTerm,
+        }
+    }
+
+    fn edited_term(&self, cx: &App) -> Option<Words> {
+        self.editing?;
+        let (typed, was) = (
+            Self::typed_term(&self.edit_term, &self.edit_shows, cx),
+            &self.editing_was,
+        );
+        (typed != *was).then(|| form_words(form_of(was), &typed, Some(was)))
+    }
+
+    fn edited_look(&self, cx: &App) -> Option<Words> {
+        let typed = Self::term_text(&self.look_input, cx);
+        let words = UnsavedText {
+            text: typed,
+            over: self.look_was.clone(),
+        };
+        (words.text.trim() != words.over.trim())
+            .then_some((DossierText::Look(self.editing_look?), words))
+    }
+
+    pub fn typed(&self, cx: &App) -> Vec<Words> {
+        let new = Self::typed_term(&self.new_term, &self.new_shows, cx);
+        let new = (!new.words().is_empty()).then(|| form_words(DossierText::NewTerm, &new, None));
+        (self.aside).with([new, self.edited_term(cx), self.edited_look(cx)])
+    }
+
+    /// Whether what was typed for `of` cannot be read.
+    fn is_unreadable(&self, of: DossierText) -> bool {
+        matches!(of, DossierText::NewTerm | DossierText::Term(_))
+            && (self.aside.get(of)).is_some_and(|words| MediaTerm::read(&words.text).is_none())
+    }
+
+    fn term_at(&self, of: DossierText) -> Option<usize> {
+        (self.terms.iter().flatten()).position(|term| form_of(term) == of)
+    }
+
+    pub fn stands(&self, of: DossierText) -> Option<Stands> {
+        Some(match of {
+            of if self.is_unreadable(of) => Stands::Gone,
+            DossierText::NewTerm => {
+                self.terms.as_ref()?;
+                Stands::of(true, self.adding && self.editing.is_none())
+            }
+            DossierText::Term(_) => {
+                self.terms.as_ref()?;
+                let at = self.term_at(of);
+                Stands::of(at.is_some(), at == self.editing)
+            }
+            DossierText::Look(id) => {
+                let pool = self.pool.as_ref()?;
+                let item = (pool.item(id)).filter(|item| item.candidate.review.is_some());
+                Stands::of(item.is_some(), self.editing_look == Some(id))
+            }
+            _ => return None,
+        })
+    }
+
+    /// Puts in the fields what was kept of the video, which just opened.
+    /// Says whether an editor opened.
+    pub fn take_kept(
+        &mut self,
+        kept: Vec<Words>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        for words in kept {
+            self.aside.put(Some(words));
+        }
+        let texts: Vec<DossierText> = self.aside.texts().collect();
+        let mut opened = false;
+        for of in texts {
+            let look = matches!(of, DossierText::Look(_));
+            let taken = match look {
+                true => self.editing_look.is_some(),
+                false => self.editing.is_some() || self.adding,
+            };
+            if !taken && self.stands(of) == Some(Stands::Away) {
+                self.show_words(of, None, window, cx);
+                opened = true;
+            } else if of == DossierText::NewTerm {
+                // Its own fields, under *Add term*.
+                self.fill_new_term(window, cx);
+            }
+        }
+        opened
+    }
+
+    fn fill_new_term(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(term) = self.aside.take_form::<MediaTerm>(DossierText::NewTerm) {
+            (self.new_term).update(cx, |input, cx| input.set_value(term.term, window, cx));
+            (self.new_shows).update(cx, |input, cx| input.set_value(term.shows, window, cx));
+        }
+    }
+
+    /// Opens the editor of `of` on what was typed for it, in view on `page`.
+    pub fn show_words(
+        &mut self,
+        of: DossierText,
+        page: Option<&ScrollHandle>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.shown_words = page.map(|page| (of, reveal(page)));
+        let field = match of {
+            DossierText::NewTerm => {
+                self.fill_new_term(window, cx);
+                self.aside.put(self.edited_term(cx));
+                self.editing = None;
+                self.adding = true;
+                &self.new_term
+            }
+            DossierText::Term(_) => {
+                if let Some(at) = self.term_at(of).filter(|at| self.editing != Some(*at)) {
+                    self.edit_term(at, window, cx);
+                }
+                &self.edit_term
+            }
+            DossierText::Look(id) => {
+                let lists = |items: &[PoolItem]| items.iter().any(|item| item.candidate.id == id);
+                if let Some(pool) = &self.pool {
+                    self.show_watermarked |= lists(&pool.watermarked);
+                    self.show_rejected |= lists(&pool.rejected);
+                }
+                if self.editing_look != Some(id) {
+                    self.edit_look(id, window, cx);
+                }
+                &self.look_input
+            }
+            _ => return,
+        };
+        if page.is_some() {
+            let field = field.clone();
+            field.update(cx, |field, cx| field.focus(window, cx));
+        }
+        cx.notify();
+    }
+
+    /// *Cancel* or *Discard*: what was typed for `of` goes.
+    pub fn discard(&mut self, of: DossierText, window: &mut Window, cx: &mut Context<Self>) {
+        self.aside.forget(of);
+        match of {
+            DossierText::NewTerm => {
+                self.adding = false;
+                for input in [&self.new_term, &self.new_shows] {
+                    input.update(cx, |input, cx| input.set_value("", window, cx));
+                }
+            }
+            DossierText::Term(_) if self.editing.is_some() && self.term_open() == of => {
+                self.editing = None;
+            }
+            DossierText::Look(id) => {
+                self.editing_look.take_if(|open| *open == id);
+            }
+            _ => {}
+        }
+        cx.notify();
+    }
+
+    #[cfg(test)]
+    pub(crate) fn field_for_tests(&self, of: DossierText) -> Option<Entity<InputState>> {
+        match of {
+            DossierText::NewTerm => Some(self.new_term.clone()),
+            DossierText::Term(_) => {
+                (self.editing.is_some() && self.term_open() == of).then(|| self.edit_term.clone())
+            }
+            DossierText::Look(id) => {
+                (self.editing_look == Some(id)).then(|| self.look_input.clone())
+            }
+            _ => None,
+        }
+    }
+
+    /// The first candidate with a look line, of those shown.
+    #[cfg(test)]
+    pub(crate) fn reviewed_for_tests(&self) -> CandidateId {
+        let mut shown = self.pool.as_ref().unwrap().shown.iter();
+        let item = shown.find(|item| item.candidate.review.is_some());
+        item.expect("a reviewed one").candidate.id
+    }
+
+    /// The name of what `words` were typed in.
+    pub fn name_of(&self, (of, words): &Words, cx: &App) -> String {
+        let bardo = self.bardo.read(cx);
+        let said = |text, said: &str| bardo.text_with(text, &[("said", &named(said))]);
+        match of {
+            DossierText::Term(_) => {
+                let was = MediaTerm::read(&words.over).unwrap_or_else(no_term);
+                said(Text::UnsavedTerm, &was.term)
+            }
+            DossierText::Look(id) => {
+                let item = self.pool.as_ref().and_then(|pool| pool.item(*id));
+                let title = item.map(|item| item.candidate.title.as_str());
+                match title.filter(|title| !title.is_empty()) {
+                    Some(title) => said(Text::UnsavedLook, title),
+                    None => said(Text::UnsavedLook, &bardo.text(Text::PoolUntitled)),
+                }
+            }
+            _ => bardo.text(Text::UnsavedNewTerm).into_owned(),
+        }
     }
 }
 

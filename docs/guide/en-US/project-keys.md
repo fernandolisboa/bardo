@@ -24,7 +24,7 @@ Work outside a project (a loose video, a global narrator or product) always uses
 <a id="budgets"></a>
 ## Budgets
 
-A provider with the project's own key can have its own monthly budget, set in the key's row. What that key pays counts only against it, never against the app's budget for the provider, and the app's budget counts only what the app's key pays. As with the app's budgets ([Costs](costs.md#budgets)), Bardo asks before a step that would take the project's budget past it. Removing the key removes its budget with it.
+A provider with the project's own key can have its own monthly budget, set in the key's row. What that key pays counts only against it, never against the app's budget for the provider, and the app's budget counts only what the app's key pays. As with the app's budgets ([Costs](costs.md#budgets)), Bardo asks before a step that would take the project's budget past it. Removing the key removes its budget with it. A budget you typed waits in its row while you open another provider's.
 
 [Costs](costs.md#project-keys) shows each project's own keys this month, with what they paid against their budgets, and each call notes which key paid it.
 

@@ -84,7 +84,7 @@ impl Open<'_> {
         self.scene(index, SceneText::Change(Said::of(page)))
     }
 
-    fn press_notice(&mut self, button: &str, field: TypedText) {
+    pub(super) fn press_notice(&mut self, button: &str, field: TypedText) {
         let button = format!("{button}-{}", field.code());
         if !self.shows(&button) {
             self.click("attention-see-all");

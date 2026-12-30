@@ -150,6 +150,7 @@ fn scene_text(plan: &ScenePlan, index: usize, text: SceneText) -> Option<String>
         SceneText::Composed
         | SceneText::Subject
         | SceneText::SubjectAside
+        | SceneText::Chat(_)
         | SceneText::Change(_)
         | SceneText::ChangeSent(_) => return None,
     })
@@ -436,6 +437,7 @@ impl ProjectsScreen {
             SceneText::Composed
             | SceneText::Subject
             | SceneText::SubjectAside
+            | SceneText::Chat(_)
             | SceneText::Change(_)
             | SceneText::ChangeSent(_) => Err(SceneError::Busy),
         });
@@ -1166,6 +1168,7 @@ impl ProjectsScreen {
                 SceneText::Motion
                 | SceneText::Camera(_)
                 | SceneText::SubjectAside
+                | SceneText::Chat(_)
                 | SceneText::Change(_)
                 | SceneText::ChangeSent(_) => false,
             })
@@ -1231,6 +1234,7 @@ impl ProjectsScreen {
                     SceneText::Cast(_)
                     | SceneText::Place(_)
                     | SceneText::SubjectAside
+                    | SceneText::Chat(_)
                     | SceneText::Change(_)
                     | SceneText::ChangeSent(_) => false,
                 }

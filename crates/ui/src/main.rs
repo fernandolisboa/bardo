@@ -7,9 +7,11 @@
 
 mod accounts;
 mod ad_angles;
+mod amounts;
 mod appearance;
 mod appearance_choices;
 mod appearance_panel;
+mod aside;
 #[cfg(test)]
 mod attention_tests;
 mod backup;

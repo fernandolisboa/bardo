@@ -886,7 +886,8 @@ pub use touches::{
 pub use tour::{TourId, TourProgress, TourProgressRepository, TourState};
 pub use transition::{PlayedTransition, Transition, TransitionKind, UnknownTransition};
 pub use typed_text::{
-    BriefWord, CardLine, PlacementText, PostText, Said, SceneText, ThumbnailText, TypedText,
+    BriefWord, CardLine, DossierText, PlacementText, PostText, Said, SceneText, ThumbnailText,
+    TypedText,
 };
 pub use update::{
     DownloadError, InstallerRunner, InstallerStore, InvalidVersion, PreRelease, Release,

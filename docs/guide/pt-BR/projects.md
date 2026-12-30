@@ -174,15 +174,17 @@ Nada é jogado fora quando uma etapa anterior muda. O que foi feito a partir del
 <a id="unsaved"></a>
 ## Texto que você não salvou
 
-O texto que você digitou numa etapa e não salvou fica com o vídeo dele: o [roteiro](script.md#unsaved), as palavras de um [briefing](brief.md#words), os [prompts](scenes.md#scene) e o [movimento](clips.md#motion) de uma cena, o [formulário](scenes.md#composed) de uma cena composta, o que uma [cena livre](scenes.md#custom) deve mostrar e uma mudança que você pede nela, o [prompt de uma tomada](capture.md#take-prompt), as linhas do [cartão final](scenes.md#end-card) de um anúncio e, na Publicação, o [post](uploading.md#metadata) de cada rede, o texto e o prompt da [miniatura](uploading.md#thumbnail), o nome de um [capítulo](uploading.md#chapters) e os [textos para o gerenciador de anúncios](exporting.md#ads). Abra outro vídeo ou outro projeto, ou feche o Bardo: ele está no campo quando você volta, marcado como **Não salvo**, e a etapa diz **não salvo** na faixa. **Salvar** guarda o texto, e o botão ao lado (**Descartar alterações**, **Reverter** ou **Cancelar**) volta ao que estava salvo.
+O texto que você digitou numa etapa e não salvou fica com o vídeo dele: o [roteiro](script.md#unsaved), as palavras de um [briefing](brief.md#words), o que você digitou no [Dossiê](dossier.md#unsaved), o que é particular de quem [aparece](scenes.md#who-appears) no vídeo, os [prompts](scenes.md#scene) e o [movimento](clips.md#motion) de uma cena, o [formulário](scenes.md#composed) de uma cena composta, o que uma [cena livre](scenes.md#custom) deve mostrar e uma mudança que você pede nela, o [prompt de uma tomada](capture.md#take-prompt), as linhas do [cartão final](scenes.md#end-card) de um anúncio e, na Publicação, o [post](uploading.md#metadata) de cada rede, o texto e o prompt da [miniatura](uploading.md#thumbnail), o nome de um [capítulo](uploading.md#chapters) e os [textos para o gerenciador de anúncios](exporting.md#ads). Abra outro vídeo ou outro projeto, ou feche o Bardo: ele está no campo quando você volta, marcado como **Não salvo**, e a etapa diz **não salvo** na faixa. **Salvar** guarda o texto, e o botão ao lado (**Descartar alterações**, **Reverter** ou **Cancelar**) volta ao que estava salvo.
+
+O que é enviado e nunca salvo também fica guardado, sem marca: um pedido no [chat](scenes.md#chat) de uma cena, e o que você pede para uma execução da [pesquisa](dossier.md#research) ou da [bíblia da história](dossier.md#story-bible).
 
 Enquanto você não salva, todo o resto segue o texto salvo: o que é desenhado, animado, checado, renderizado, exportado e postado. Um projeto que você [exporta](your-projects.md) leva só os textos salvos.
 
 Às vezes o texto não está à vista ou não tem mais para onde ir, e um [aviso](#attention) diz isso:
 
-- **Não salvo: …** quando ele está onde você não está olhando, como outra cena ou outra rede. **Mostrar** leva até ele.
+- **Não salvo: …** quando ele está onde você não está olhando, como outra cena, outra rede ou uma aba do Dossiê. **Mostrar** leva até ele.
 - **Mudou durante a sua edição: …** quando o texto salvo foi escrito de novo nesse meio-tempo. O campo mantém as suas edições e o aviso mostra o novo texto. Salve para colocar o seu no lugar dele, ou descarte o seu para usar o novo.
-- **Texto não salvo que sobrou: …** quando aquilo para que você o digitou não existe mais, por exemplo uma cena que você editou antes de planejar de novo. Ele nunca vai para outra cena, tomada ou capítulo: use **Copiar** ou **Descartar alterações**.
+- **Texto não salvo que sobrou: …** quando aquilo para que você o digitou não existe mais, por exemplo uma cena que você editou antes de planejar de novo, ou uma entrada do dossiê que foi excluída. Ele nunca vai para outra cena, tomada, capítulo ou entrada: use **Copiar** ou **Descartar alterações**.
 
 <a id="attention"></a>
 ## O que pede a sua atenção

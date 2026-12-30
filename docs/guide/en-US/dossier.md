@@ -220,6 +220,15 @@ Once a script is written, the [dossier check](script.md#dossier-check) ties what
 
 A person marked fact or myth is a **real person**. A real person is never named in a prompt sent to a model that draws or animates: scene image prompts, motion prompts, cast portraits, thumbnail backgrounds, scene chat edits of an image or clip, and bridges. The scene planner is told to show real people by role, era and setting, never by name or likeness. A prompt that holds a real person's full name, as whole words and ignoring case and accents, is marked where you see or edit it (a scene's image and motion prompts, the thumbnail prompt, a scene chat option, a bridge's note) and is not sent until the name is gone; the step that would send it fails and says why. The check covers only the people the dossier names: a real person it does not hold is yours to notice.
 
+<a id="unsaved"></a>
+## What you typed and did not save
+
+What you type on the three tabs stays with its video, as [on every stage](projects.md#unsaved): a question, an entry being added or edited, a media term, what a candidate shows, and the form of a [declared import](#declared-imports). Open another video or project, or close Bardo, and it is there when you come back; the stage says **not saved** on the strip meanwhile.
+
+Each question, entry, term and file keeps its own words. When you open another one, a notice names the one that waits, and **Show** goes back to it, on its tab. If it was removed meanwhile, for example an entry deleted in another way, the notice keeps the words to **Copy** or **Discard changes**.
+
+The instruction of a [research run](#research) and the wish for the [story bible](#story-bible) stay in their fields until you press the button that sends them, and are gone from there once sent, so a paid run never reads words you do not see. A file you are importing goes on being imported when you leave its video.
+
 <a id="travel"></a>
 ## Versions, packages and backups
 

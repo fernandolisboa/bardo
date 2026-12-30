@@ -1102,6 +1102,15 @@ custom_aside = "{name}: você digitou este texto e não salvou, e agora a cena m
 change_away = "{name} tem um texto que você digitou e não enviou. A cena fica como está até você clicar em Escrever a mudança."
 while_written = "{name} tem um texto que você digitou e não enviou nem salvou. Ele fica guardado enquanto esta cena é escrita."
 change_waits = "{name} tem um texto que você não enviou. Envie ou cancele antes."
+question = "Pergunta em aberto “{said}”"
+question_new = "Pergunta nova"
+entry = "Entrada “{said}”"
+term = "Termo de mídia “{said}”"
+term_new = "Termo de mídia novo"
+basis = "Base de {said}"
+look = "Aparência de “{said}”"
+dossier_unreadable = "{name}: o que você preencheu e não salvou foi guardado por outra versão do Bardo, e esta não consegue ler. O dossiê está como você salvou da última vez. Abra aquela versão para continuar de onde parou, ou descarte."
+chat_away = "{name} tem um texto que você digitou e não enviou. Nada muda na cena até você clicar em Enviar e aplicar uma resposta."
 rewrite_waits = "{name} tem edições que você não salvou. Escreva a cena do zero com elas ou cancele antes."
 
 [script.page]

@@ -21,6 +21,7 @@ use gpui_kit::{
     Subscription, Task, Window, div, relative,
 };
 
+use crate::amounts::{Amounts, Of};
 use crate::appearance::look;
 use crate::guide;
 use crate::icons::{self, Lucide};
@@ -71,13 +72,9 @@ pub struct CostsScreen {
     /// Why the last change did not happen.
     error: Option<Text>,
     notice: Option<Text>,
-    /// The provider whose budget is open in `budget_input`.
-    editing_budget: Option<Provider>,
-    budget_input: Entity<InputState>,
-    budget_error: Option<Text>,
-    editing_rate: Option<RateKey>,
-    rate_input: Entity<InputState>,
-    rate_error: Option<Text>,
+    /// The budgets and the prices being typed, each in its own row.
+    budgets: Amounts<Provider>,
+    rates: Amounts<RateKey>,
     new_provider: Provider,
     new_meter: Meter,
     new_model: Entity<InputState>,
@@ -97,8 +94,6 @@ pub struct CostsScreen {
 
 impl CostsScreen {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let budget_input = cx.new(|cx| InputState::new(window, cx));
-        let rate_input = cx.new(|cx| InputState::new(window, cx));
         let new_model = cx.new(|cx| InputState::new(window, cx));
         let new_price = cx.new(|cx| InputState::new(window, cx));
         let poll = cx.spawn(async move |this, cx| {
@@ -127,7 +122,7 @@ impl CostsScreen {
                 },
             ),
         ];
-        for input in [&budget_input, &rate_input, &new_model, &new_price] {
+        for input in [&new_model, &new_price] {
             subscriptions.push(cx.subscribe_in(input, window, Self::on_input));
         }
         let month = bardo.read(cx).current_month();
@@ -141,12 +136,8 @@ impl CostsScreen {
             view: None,
             error: None,
             notice: None,
-            editing_budget: None,
-            budget_input,
-            budget_error: None,
-            editing_rate: None,
-            rate_input,
-            rate_error: None,
+            budgets: Amounts::default(),
+            rates: Amounts::default(),
             new_provider: Provider::Claude,
             new_meter: Meter::InputTokens,
             new_model,
@@ -164,30 +155,20 @@ impl CostsScreen {
         screen
     }
 
-    /// Typing clears the last error; Enter saves what is open.
+    /// Typing clears the last error; Enter adds the price.
     fn on_input(
         &mut self,
-        input: &Entity<InputState>,
+        _: &Entity<InputState>,
         event: &InputEvent,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         match event {
             InputEvent::Change => {
-                self.budget_error = None;
-                self.rate_error = None;
                 self.add_error = None;
                 cx.notify();
             }
-            InputEvent::PressEnter { .. } => {
-                if *input == self.budget_input {
-                    self.save_budget(cx);
-                } else if *input == self.rate_input {
-                    self.save_rate(cx);
-                } else {
-                    self.add_rate(window, cx);
-                }
-            }
+            InputEvent::PressEnter { .. } => self.add_rate(window, cx),
             _ => {}
         }
     }
@@ -225,8 +206,6 @@ impl CostsScreen {
     /// Placeholders follow the interface language.
     fn relabel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         for (input, text) in [
-            (&self.budget_input, Text::BudgetPlaceholder),
-            (&self.rate_input, Text::RatePricePlaceholder),
             (&self.new_model, Text::RateModelPlaceholder),
             (&self.new_price, Text::RatePricePlaceholder),
         ] {
@@ -235,6 +214,11 @@ impl CostsScreen {
                 input.set_placeholder(placeholder, window, cx)
             });
         }
+        let bardo = self.bardo.read(cx);
+        let [budget, price] =
+            [Text::BudgetPlaceholder, Text::RatePricePlaceholder].map(|text| tr(bardo, text));
+        self.budgets.relabel(&budget, window, cx);
+        self.rates.relabel(&price, window, cx);
         cx.notify();
     }
 
@@ -277,36 +261,35 @@ impl CostsScreen {
             .budget
             .map(|budget| bardo.amount_typed(budget))
             .unwrap_or_default();
-        self.budget_input.update(cx, |input, cx| {
-            input.set_value(typed, window, cx);
-            input.focus(window, cx);
-        });
-        self.editing_budget = Some(spend.provider);
-        self.budget_error = None;
+        let placeholder = tr(bardo, Text::BudgetPlaceholder);
+        let of = Of {
+            list: |this: &mut Self| &mut this.budgets,
+            save: |this, provider, _, cx| this.save_budget(*provider, cx),
+        };
+        (self.budgets).open(spend.provider, typed, placeholder, of, window, cx);
         self.notice = None;
         cx.notify();
     }
 
-    fn save_budget(&mut self, cx: &mut Context<Self>) {
-        let Some(provider) = self.editing_budget else {
+    fn save_budget(&mut self, provider: Provider, cx: &mut Context<Self>) {
+        let Some(budget) = self.budgets.get_mut(&provider) else {
             return;
         };
-        let typed = self.budget_input.read(cx).value();
+        let typed = budget.typed(cx);
         match self.bardo.read(cx).set_budget(provider, &typed) {
             Ok(_) => {
-                self.editing_budget = None;
-                self.budget_error = None;
+                self.budgets.close(&provider);
                 self.done(Text::BudgetSaved, cx);
             }
             Err(error) => {
-                self.budget_error = Some(error.message());
+                budget.error = Some(error.message());
                 cx.notify();
             }
         }
     }
 
     fn remove_budget(&mut self, provider: Provider, cx: &mut Context<Self>) {
-        self.editing_budget = None;
+        self.budgets.close(&provider);
         match self.bardo.read(cx).remove_budget(provider) {
             Ok(()) => self.done(Text::BudgetRemoved, cx),
             Err(error) => {
@@ -317,40 +300,41 @@ impl CostsScreen {
     }
 
     fn edit_rate(&mut self, row: &RateRow, window: &mut Window, cx: &mut Context<Self>) {
-        let typed = self.bardo.read(cx).amount_typed(row.rate.price);
-        self.rate_input.update(cx, |input, cx| {
-            input.set_value(typed, window, cx);
-            input.focus(window, cx);
-        });
-        self.editing_rate = Some(RateKey::of(row));
-        self.rate_error = None;
+        let bardo = self.bardo.read(cx);
+        let typed = bardo.amount_typed(row.rate.price);
+        let placeholder = tr(bardo, Text::RatePricePlaceholder);
+        let of = Of {
+            list: |this: &mut Self| &mut this.rates,
+            save: |this, key, _, cx| this.save_rate(key, cx),
+        };
+        (self.rates).open(RateKey::of(row), typed, placeholder, of, window, cx);
         self.notice = None;
         cx.notify();
     }
 
-    fn save_rate(&mut self, cx: &mut Context<Self>) {
-        let Some(key) = self.editing_rate.clone() else {
+    fn save_rate(&mut self, key: &RateKey, cx: &mut Context<Self>) {
+        let Some(price) = self.rates.get_mut(key) else {
             return;
         };
-        let typed = self.rate_input.read(cx).value();
+        let typed = price.typed(cx);
         match self
             .bardo
             .read(cx)
             .save_rate(key.provider, &key.model, key.meter, &typed)
         {
             Ok(_) => {
-                self.editing_rate = None;
+                self.rates.close(key);
                 self.done(Text::RateSaved, cx);
             }
             Err(error) => {
-                self.rate_error = Some(error.message());
+                price.error = Some(error.message());
                 cx.notify();
             }
         }
     }
 
     fn reset_rate(&mut self, key: RateKey, cx: &mut Context<Self>) {
-        self.editing_rate = None;
+        self.rates.close(&key);
         match self
             .bardo
             .read(cx)
@@ -885,20 +869,19 @@ impl CostsScreen {
         let t = look(cx).tokens;
         let mono = theme.mono_font_family.clone();
         let provider = spend.provider;
-        let editing = self.editing_budget == Some(provider);
         let level_tone = match spend.level {
             Some(BudgetLevel::Reached) => Some(Tone::Danger),
             Some(BudgetLevel::Warning) => Some(Tone::Warning),
             _ => None,
         };
 
-        let usage: AnyElement = if editing {
+        let usage: AnyElement = if let Some(budget) = self.budgets.get(&provider) {
             // The amount on a line of its own and the buttons under
             // it, wrapping: in a narrow window nothing goes over the
             // amounts beside (#653).
             v_flex()
                 .gap_1()
-                .child(div().w_full().child(kit::input(&self.budget_input)))
+                .child(div().w_full().child(kit::input(budget.input())))
                 .child(
                     h_flex()
                         .gap_2()
@@ -907,11 +890,11 @@ impl CostsScreen {
                             kit::button(
                                 ("save-budget", provider as usize),
                                 tr(bardo, Text::SaveBudget),
-                                kit::Lead::Decision,
+                                kit::lead_if(self.budgets.leads(&provider), kit::Lead::Decision),
                             )
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| this.save_budget(cx)),
-                            ),
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| this.save_budget(provider, cx),
+                            )),
                         )
                         .child(
                             kit::button(
@@ -920,16 +903,16 @@ impl CostsScreen {
                                 kit::Rank::Quiet,
                             )
                             .on_click(cx.listener(
-                                |this, _: &ClickEvent, _, cx| {
-                                    this.editing_budget = None;
-                                    this.budget_error = None;
+                                move |this, _: &ClickEvent, _, cx| {
+                                    this.budgets.close(&provider);
                                     cx.notify();
                                 },
                             )),
                         ),
                 )
                 .children(
-                    self.budget_error
+                    budget
+                        .error
                         .map(|error| kit::said(Tone::Danger, error, bardo, cx).text_caption()),
                 )
                 .into_any_element()
@@ -1011,36 +994,39 @@ impl CostsScreen {
         };
 
         let row = spend.clone();
-        let actions = (!editing && spend.budget.is_some()).then(|| {
-            // Side by side at any width: the column never goes under both.
-            h_flex()
-                .debug_selector(|| "budget-actions".into())
-                .flex_none()
-                .justify_end()
-                .gap_1()
-                .child(
-                    kit::icon_button(
-                        ("change-budget", provider as usize),
-                        Lucide::Pencil,
-                        tr(bardo, Text::ChangeBudget),
-                        kit::Rank::Quiet,
+        let actions =
+            (self.budgets.get(&provider).is_none() && spend.budget.is_some()).then(|| {
+                // Side by side at any width: the column never goes under both.
+                h_flex()
+                    .debug_selector(|| "budget-actions".into())
+                    .flex_none()
+                    .justify_end()
+                    .gap_1()
+                    .child(
+                        kit::icon_button(
+                            ("change-budget", provider as usize),
+                            Lucide::Pencil,
+                            tr(bardo, Text::ChangeBudget),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.edit_budget(&row, window, cx)
+                            },
+                        )),
                     )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| this.edit_budget(&row, window, cx),
-                    )),
-                )
-                .child(
-                    kit::icon_button(
-                        ("remove-budget", provider as usize),
-                        Lucide::Trash,
-                        tr(bardo, Text::RemoveBudget),
-                        kit::Rank::Quiet,
+                    .child(
+                        kit::icon_button(
+                            ("remove-budget", provider as usize),
+                            Lucide::Trash,
+                            tr(bardo, Text::RemoveBudget),
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| this.remove_budget(provider, cx),
+                        )),
                     )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, _, cx| this.remove_budget(provider, cx),
-                    )),
-                )
-        });
+            });
 
         // What projects' own keys paid is in the month, not in this row's
         // figure: it has lines and budgets of its own under the table.
@@ -1511,7 +1497,6 @@ impl CostsScreen {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let key = RateKey::of(row);
-        let editing = self.editing_rate.as_ref() == Some(&key);
         let rate = &row.rate;
         let model = if rate.model.is_empty() {
             tr(bardo, Text::RateAllModels)
@@ -1524,25 +1509,22 @@ impl CostsScreen {
             _ => None,
         };
 
-        let price: AnyElement = if editing {
+        let price: AnyElement = if let Some(price) = self.rates.get(&key) {
+            let (saved, left) = (key.clone(), key.clone());
             v_flex()
                 .gap_1()
                 .child(
                     kit::buttons()
-                        .child(
-                            div()
-                                .w(kit::scaled(120.))
-                                .child(kit::input(&self.rate_input)),
-                        )
+                        .child(div().w(kit::scaled(120.)).child(kit::input(price.input())))
                         .child(
                             kit::button(
                                 ("save-rate", ix),
                                 tr(bardo, Text::SaveRate),
-                                kit::Lead::Decision,
+                                kit::lead_if(self.rates.leads(&key), kit::Lead::Decision),
                             )
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| this.save_rate(cx)),
-                            ),
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| this.save_rate(&saved, cx),
+                            )),
                         )
                         .child(
                             kit::button(
@@ -1551,16 +1533,16 @@ impl CostsScreen {
                                 kit::Rank::Quiet,
                             )
                             .on_click(cx.listener(
-                                |this, _: &ClickEvent, _, cx| {
-                                    this.editing_rate = None;
-                                    this.rate_error = None;
+                                move |this, _: &ClickEvent, _, cx| {
+                                    this.rates.close(&left);
                                     cx.notify();
                                 },
                             )),
                         ),
                 )
                 .children(
-                    self.rate_error
+                    price
+                        .error
                         .map(|error| kit::said(Tone::Danger, error, bardo, cx).text_caption()),
                 )
                 .into_any_element()
@@ -2033,6 +2015,76 @@ mod tests {
         cx.run_until_parked();
         let row = cx.debug_bounds(claude).expect("over the line");
         assert!(row.bottom() <= cx.debug_bounds("costs-unused").unwrap().top());
+    }
+
+    /// The budget or the price typed for one row stays while another's
+    /// field opens (#1011), and each *Save* saves its own.
+    #[gpui_kit::test]
+    fn an_amount_typed_is_not_replaced_by_another_rows(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            let paper = UiThemePreference::fixed(UiTheme::Paper);
+            appearance::init(UiStyle::Bancada, Choices::themed(paper), cx);
+        });
+        let bardo = cx.new(|_| headless::bardo());
+        let (screen, cx) = cx.add_window_view(|window, cx| CostsScreen::new(bardo, window, cx));
+        cx.simulate_resize(gpui_kit::size(kit::fixed(1260.), kit::fixed(1600.)));
+        let (spends, rates) = screen.read_with(cx, |screen, _| {
+            let view = screen.view.as_ref().unwrap();
+            let rates = &view.rates;
+            (
+                [view.providers[0].clone(), view.providers[1].clone()],
+                [rates[0].clone(), rates[1].clone()],
+            )
+        });
+        let providers = [spends[0].provider, spends[1].provider];
+        let keys = [RateKey::of(&rates[0]), RateKey::of(&rates[1])];
+        for (at, amount) in ["8", "5"].into_iter().enumerate() {
+            screen.update_in(cx, |screen, window, cx| {
+                screen.edit_budget(&spends[at], window, cx)
+            });
+            screen.update_in(cx, |screen, window, cx| {
+                screen.edit_rate(&rates[at], window, cx)
+            });
+            screen.update_in(cx, |screen, window, cx| {
+                let budget = screen.budgets.get(&providers[at]).unwrap().input();
+                budget.update(cx, |input, cx| input.set_value(amount, window, cx));
+                let price = screen.rates.get(&keys[at]).unwrap().input();
+                price.update(cx, |input, cx| input.set_value("77", window, cx));
+            });
+            cx.run_until_parked();
+        }
+        screen.read_with(cx, |screen, cx| {
+            let budgets = providers.map(|it| screen.budgets.get(&it).unwrap().typed(cx));
+            assert_eq!(budgets, ["8", "5"]);
+            for key in &keys {
+                assert!(screen.rates.get(key).unwrap().is_changed(cx));
+            }
+            assert!(screen.budgets.leads(&providers[1]));
+            assert!(!screen.budgets.leads(&providers[0]));
+        });
+        // The first saved, the second is still being typed.
+        screen.update_in(cx, |screen, window, cx| {
+            screen.save_budget(providers[0], cx);
+            screen.save_rate(&keys[0], cx);
+            screen.edit_rate(&rates[1], window, cx);
+        });
+        cx.run_until_parked();
+        screen.read_with(cx, |screen, cx| {
+            let view = screen.view.as_ref().unwrap();
+            let budget = |of| {
+                (view.providers.iter())
+                    .find(|it| it.provider == of)
+                    .unwrap()
+                    .budget
+            };
+            assert!(budget(providers[0]).is_some());
+            assert!(budget(providers[1]).is_none());
+            assert!(screen.budgets.get(&providers[0]).is_none());
+            assert_eq!(screen.budgets.get(&providers[1]).unwrap().typed(cx), "5");
+            assert!(screen.rates.get(&keys[0]).is_none());
+            assert!(screen.rates.get(&keys[1]).is_some());
+        });
     }
 
     /// Two lines, and no more, for a title with room under it.

@@ -932,6 +932,13 @@ impl ProjectsScreen {
             }),
         );
         let dossier = cx.new(|cx| DossierPanel::new(bardo.clone(), window, cx));
+        // What is typed in these panels is kept with the video too (#1011).
+        let media = dossier.read(cx).media().clone();
+        let pool = media.read(cx).pool().clone();
+        subscriptions.push(cx.observe(&who_appears, |this, _, cx| this.panel_moved(cx)));
+        subscriptions.push(cx.observe(&dossier, |this, _, cx| this.panel_moved(cx)));
+        subscriptions.push(cx.observe(&media, |this, _, cx| this.panel_moved(cx)));
+        subscriptions.push(cx.observe(&pool, |this, _, cx| this.panel_moved(cx)));
         // A change to the dossier changes the stages' marks and what the
         // script and scene plan read: read the video again.
         subscriptions.push(cx.subscribe_in(
@@ -2368,12 +2375,14 @@ impl ProjectsScreen {
         self.dossier_started = self
             .dossier
             .update(cx, |panel, cx| panel.show(Some(id), window, cx));
+        self.fill_dossier(window, cx);
         self.real_people = self.bardo.read(cx).real_people(id).unwrap_or_default();
         self.load_narration(id, cx);
         self.load_versions(id, cx);
         self.load_scenes(id, cx);
         self.who_appears
             .update(cx, |panel, cx| panel.show(Some(id), window, cx));
+        self.fill_who_appears(window, cx);
         self.load_end_card(id, window, cx);
         self.load_music(id, window, cx);
         self.load_render(id, cx);
@@ -5158,6 +5167,7 @@ impl Render for ProjectsScreen {
                 self.prepare_found_slider(current, window, cx);
                 self.prepare_composed_form(current, window, cx);
                 self.prepare_custom_form(current, window, cx);
+                self.refill_scene_chat(window, cx);
                 self.scene_parts(current, &mut parts, cx)
             }
             Stage::Render => self.render_parts(&mut parts, cx),
