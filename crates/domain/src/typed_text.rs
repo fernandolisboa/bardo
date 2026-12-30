@@ -5,7 +5,10 @@ use std::time::Duration;
 
 use uuid::Uuid;
 
-use crate::{CameraField, CaptureId, Network, ScenePlanId};
+use crate::{
+    CameraField, CandidateId, CaptureId, ChatTarget, DossierEntryId, MediaAssetId, Network,
+    ScenePlanId, WorldItemId,
+};
 
 /// A text of a video that is typed, then saved.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -29,6 +32,36 @@ pub enum TypedText {
     /// The title of the chapter that starts there in the narration, while
     /// it says that.
     Chapter(Duration, Said),
+    /// A text or a form of the video's dossier (#1011).
+    Dossier(DossierText),
+    /// How someone of the World appears in the video (#1011).
+    Appears(WorldItemId),
+}
+
+/// What is typed on the Dossier stage. A form is kept whole, as one text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DossierText {
+    /// What the next research looks into first: sent, never saved.
+    Instruction,
+    /// What the story bible should be: sent, never saved.
+    Wish,
+    NewQuestion,
+    /// An open question, while it says that.
+    Question(Said),
+    /// The form of a new entry.
+    NewEntry,
+    /// The form of an entry.
+    Entry(DossierEntryId),
+    /// The form of a file chosen to import, told by its path.
+    NewImport(Said),
+    /// The basis declared for a picture or footage already imported.
+    Import(MediaAssetId),
+    /// The form of a new search term.
+    NewTerm,
+    /// The form of a search term, while it says that.
+    Term(Said),
+    /// The look line of a found candidate.
+    Look(CandidateId),
 }
 
 /// Words, told apart from others. Takes and chapters have no id of their
@@ -101,6 +134,8 @@ pub enum SceneText {
     /// The same, typed for a scene that is not custom and shows another kind
     /// since: it waits for *Custom* to be picked again.
     SubjectAside,
+    /// What is typed in the chat about the scene, not sent (#1011).
+    Chat(ChatTarget),
     /// The change asked for of a version of a custom scene, told by the
     /// version's page.
     Change(Said),
@@ -117,6 +152,7 @@ impl SceneText {
             Self::Composed
                 | Self::Subject
                 | Self::SubjectAside
+                | Self::Chat(_)
                 | Self::Change(_)
                 | Self::ChangeSent(_)
         )
@@ -149,6 +185,14 @@ const NAMED: [(TypedText, &str); 12] = [
         TypedText::Thumbnail(ThumbnailText::Prompt),
         "thumbnail_prompt",
     ),
+];
+
+const DOSSIER: [(DossierText, &str); 5] = [
+    (DossierText::Instruction, "instruction"),
+    (DossierText::Wish, "wish"),
+    (DossierText::NewQuestion, "new_question"),
+    (DossierText::NewEntry, "new_entry"),
+    (DossierText::NewTerm, "new_term"),
 ];
 
 const POST: [(PostText, &str); 3] = [
@@ -196,6 +240,7 @@ impl TypedText {
                     SceneText::Composed => "composed".to_owned(),
                     SceneText::Subject => "subject".to_owned(),
                     SceneText::SubjectAside => "subject_aside".to_owned(),
+                    SceneText::Chat(target) => format!("chat:{}", target.code()),
                     SceneText::Change(page) => format!("change:{:016x}", page.0),
                     SceneText::ChangeSent(page) => format!("change_sent:{:016x}", page.0),
                 };
@@ -207,6 +252,19 @@ impl TypedText {
             TypedText::Chapter(start, said) => {
                 format!("chapter:{}:{:016x}", start.as_nanos(), said.0)
             }
+            TypedText::Dossier(text) => {
+                let text = match text {
+                    DossierText::Question(said) => format!("question:{:016x}", said.0),
+                    DossierText::Entry(entry) => format!("entry:{entry}"),
+                    DossierText::NewImport(path) => format!("new_import:{:016x}", path.0),
+                    DossierText::Import(asset) => format!("import:{asset}"),
+                    DossierText::Term(said) => format!("term:{:016x}", said.0),
+                    DossierText::Look(candidate) => format!("look:{candidate}"),
+                    named => code_of(&DOSSIER, named).to_owned(),
+                };
+                format!("dossier:{text}")
+            }
+            TypedText::Appears(item) => format!("appears:{item}"),
             named => code_of(&NAMED, named).to_owned(),
         }
     }
@@ -235,6 +293,7 @@ impl TypedText {
                     ["composed"] => SceneText::Composed,
                     ["subject"] => SceneText::Subject,
                     ["subject_aside"] => SceneText::SubjectAside,
+                    ["chat", target] => SceneText::Chat(ChatTarget::from_code(target)?),
                     ["change", page] => SceneText::Change(said(page)?),
                     ["change_sent", page] => SceneText::ChangeSent(said(page)?),
                     _ => return None,
@@ -246,6 +305,17 @@ impl TypedText {
             ["chapter", start, words] => {
                 TypedText::Chapter(Duration::from_nanos(start.parse().ok()?), said(words)?)
             }
+            ["dossier", text @ ..] => TypedText::Dossier(match text {
+                [name] => of_code(&DOSSIER, name)?,
+                ["question", words] => DossierText::Question(said(words)?),
+                ["entry", entry] => DossierText::Entry(id(entry)?.into()),
+                ["new_import", path] => DossierText::NewImport(said(path)?),
+                ["import", asset] => DossierText::Import(id(asset)?.into()),
+                ["term", words] => DossierText::Term(said(words)?),
+                ["look", candidate] => DossierText::Look(id(candidate)?.into()),
+                _ => return None,
+            }),
+            ["appears", item] => TypedText::Appears(id(item)?.into()),
             _ => return None,
         })
     }
@@ -271,6 +341,8 @@ mod tests {
                 SceneText::Composed,
                 SceneText::Subject,
                 SceneText::SubjectAside,
+                SceneText::Chat(ChatTarget::Image),
+                SceneText::Chat(ChatTarget::Clip),
                 SceneText::Change(Said::of("<html>")),
                 SceneText::Change(Said::of("<html >")),
                 SceneText::ChangeSent(Said::of("<html>")),
@@ -288,6 +360,17 @@ mod tests {
             all.push(TypedText::Chapter(Duration::ZERO, said));
             all.push(TypedText::Chapter(Duration::from_millis(61_250), said));
         }
+        let dossier = [
+            DossierText::Question(Said::of("Who?")),
+            DossierText::Entry(DossierEntryId::new()),
+            DossierText::NewImport(Said::of("/a.png")),
+            DossierText::Import(MediaAssetId::new()),
+            DossierText::Term(Said::of("Who?")),
+            DossierText::Look(CandidateId::new()),
+        ];
+        let named = DOSSIER.map(|(text, _)| text);
+        all.extend((named.into_iter().chain(dossier)).map(TypedText::Dossier));
+        all.push(TypedText::Appears(WorldItemId::new()));
         let mut codes: Vec<String> = all.iter().map(|text| text.code()).collect();
         for (text, code) in all.iter().zip(&codes) {
             assert_eq!(TypedText::from_code(code), Some(*text), "{code}");
@@ -301,6 +384,9 @@ mod tests {
             "post:orkut:title",
             "scene:1:2:image",
             "take:x:1:0",
+            "dossier:novel",
+            "dossier:entry:x",
+            "appears:x",
         ] {
             assert_eq!(TypedText::from_code(unknown), None, "{unknown}");
         }

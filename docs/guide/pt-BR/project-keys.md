@@ -24,7 +24,7 @@ O trabalho fora de um projeto (um vídeo avulso, um narrador ou produto global) 
 <a id="budgets"></a>
 ## Orçamentos
 
-Um provedor com chave própria do projeto pode ter um orçamento mensal próprio, definido na linha da chave. O que essa chave paga conta só nele, nunca no orçamento do app para o provedor, e o orçamento do app conta só o que a chave do app paga. Como nos orçamentos do app ([Custos](costs.md#budgets)), o Bardo pergunta antes de uma etapa que passaria do orçamento do projeto. Remover a chave remove o orçamento junto.
+Um provedor com chave própria do projeto pode ter um orçamento mensal próprio, definido na linha da chave. O que essa chave paga conta só nele, nunca no orçamento do app para o provedor, e o orçamento do app conta só o que a chave do app paga. Como nos orçamentos do app ([Custos](costs.md#budgets)), o Bardo pergunta antes de uma etapa que passaria do orçamento do projeto. Remover a chave remove o orçamento junto. Um orçamento digitado espera na linha dele enquanto você abre o de outro provedor.
 
 [Custos](costs.md#project-keys) mostra as chaves próprias de cada projeto no mês, com o que pagaram contra os orçamentos, e cada chamada registra qual chave pagou.
 

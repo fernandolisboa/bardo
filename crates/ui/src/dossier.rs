@@ -21,8 +21,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    CandidateId, ConfirmedAll, Dossier, DossierEntry, DossierEntryId, EntryDraft, EntryFieldError,
-    EntryKind, EntryOrigin, EntryState, FindingWeight, Finish, JobId, JobState,
+    CandidateId, ConfirmedAll, Dossier, DossierEntry, DossierEntryId, DossierText, EntryDraft,
+    EntryFieldError, EntryKind, EntryOrigin, EntryState, FindingWeight, Finish, JobId, JobState,
     MAX_DOSSIER_QUESTIONS, Mark, Marks, Money, ResearchDepth, ResearchLimits, UnseenThing,
     VideoProjectId,
 };
@@ -42,6 +42,7 @@ use gpui_kit::{
     SharedString, Subscription, Task, Window, div,
 };
 
+use crate::aside::{Aside, tells_of};
 use crate::dossier_media::DossierMediaPanel;
 use crate::findings::{ChecksStand, Note, checks_button, fold, note_ruled};
 use crate::guide;
@@ -124,6 +125,15 @@ enum Form {
     Edit(DossierEntryId),
 }
 
+impl Form {
+    fn text(self) -> DossierText {
+        match self {
+            Form::Add => DossierText::NewEntry,
+            Form::Edit(entry) => DossierText::Entry(entry),
+        }
+    }
+}
+
 /// Which entries the list shows.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct Filter {
@@ -163,6 +173,13 @@ pub struct DossierPanel {
     /// The entry the unseen list led to.
     picked: Option<kit::Picked<DossierEntryId>>,
     form: Option<Form>,
+    /// What the form opened with, as saved.
+    form_was: EntryDraft,
+    /// What was typed for an entry or a question whose editor is on another
+    /// now (#1011).
+    aside: Aside,
+    /// The video whose words, kept while it was closed, the fields took in.
+    holds: Option<VideoProjectId>,
     form_mark: Mark,
     form_kind: EntryKind,
     name: Entity<InputState>,
@@ -194,15 +211,15 @@ pub struct DossierPanel {
     bible_ask: Option<SpendEstimate>,
     /// A question typed to add.
     new_question: Entity<InputState>,
-    /// The question being edited, by position, and its text.
-    editing_question: Option<usize>,
+    /// The question being edited, as it is saved: a run may move it.
+    editing_question: Option<String>,
     question_edit: Entity<InputState>,
     /// Who does the video's AI checks.
     checker: Option<String>,
     /// The review of the entries shows, under the bar whose button opens it.
     review_open: bool,
-    /// The page *Add an entry* opened its form in: the name, which takes
-    /// the keyboard, is brought into view there once.
+    /// The page *Add an entry* opened its form in, or *Show* an editor: the
+    /// field that takes the keyboard is brought into view there once.
     name_shown: Option<(Rc<Cell<bool>>, ScrollHandle)>,
     /// A review of the entries past a budget, asking first.
     review_ask: Option<SpendEstimate>,
@@ -246,18 +263,22 @@ impl DossierPanel {
         // Typing clears what the last save was refused with.
         for input in [&name, &when, &address] {
             subscriptions.push(cx.subscribe(input, |this, _, event: &InputEvent, cx| {
-                if matches!(event, InputEvent::Change) && !this.field_errors.is_empty() {
+                if matches!(event, InputEvent::Change) {
                     this.field_errors.clear();
                     cx.notify();
                 }
             }));
         }
         subscriptions.push(cx.subscribe(&text, |this, _, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change) && !this.field_errors.is_empty() {
+            if matches!(event, InputEvent::Change) {
                 this.field_errors.clear();
                 cx.notify();
             }
         }));
+        subscriptions.extend(tells_of(
+            &[&instruction, &wish, &new_question, &question_edit],
+            cx,
+        ));
         Self {
             bardo,
             video: None,
@@ -271,6 +292,9 @@ impl DossierPanel {
             filter: Filter::default(),
             picked: None,
             form: None,
+            form_was: no_entry(Mark::Fact),
+            aside: Aside::default(),
+            holds: None,
             form_mark: Mark::Fact,
             form_kind: EntryKind::Event,
             name,
@@ -344,6 +368,8 @@ impl DossierPanel {
             self.review_refused = None;
             self.dismissed = None;
             self.editing_question = None;
+            self.aside.clear();
+            self.holds = None;
             self.instruction
                 .update(cx, |input, cx| input.set_value("", window, cx));
             self.wish
@@ -396,6 +422,7 @@ impl DossierPanel {
         if self.review().is_none_or(|review| review.flagged == 0) {
             self.filter.with_notes = false;
         }
+        self.leave_gone(cx);
         // A mark the video no longer uses filters nothing: its tab is gone.
         if let Some(mark) = self.filter.mark
             && !self.dossier().is_some_and(|d| d.marks().uses(mark))
@@ -568,8 +595,10 @@ impl DossierPanel {
         let Some(question) = self.dossier().and_then(|d| d.questions().get(index)) else {
             return;
         };
-        let text = question.text.clone();
-        self.editing_question = Some(index);
+        let was = question.text.clone();
+        self.aside.put(self.question_typed(cx));
+        let text = (self.aside.take(kept::question(&was))).unwrap_or_else(|| was.clone());
+        self.editing_question = Some(was);
         self.question_edit
             .update(cx, |input, cx| input.set_value(text, window, cx));
         self.notice = None;
@@ -577,7 +606,7 @@ impl DossierPanel {
     }
 
     fn save_question(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let (Some(video), Some(index)) = (self.video, self.editing_question) else {
+        let (Some(video), Some(index)) = (self.video, self.question_open()) else {
             return;
         };
         let text = self.question_edit.read(cx).value().to_string();
@@ -585,12 +614,16 @@ impl DossierPanel {
             .bardo
             .read(cx)
             .edit_dossier_question(video, index, &text);
+        if edited.is_ok()
+            && let Some(was) = self.editing_question.take()
+        {
+            self.aside.forget(kept::question(&was));
+        }
         if self
             .changed(edited, |_| Notice::Done(Text::DossierSaved), window, cx)
             .is_some()
         {
             self.notice = None;
-            self.editing_question = None;
         }
     }
 
@@ -605,7 +638,6 @@ impl DossierPanel {
             return;
         };
         let moved = self.bardo.read(cx).move_dossier_question(video, index, to);
-        self.editing_question = None;
         if self
             .changed(moved, |_| Notice::Done(Text::DossierSaved), window, cx)
             .is_some()
@@ -618,8 +650,12 @@ impl DossierPanel {
         let Some(video) = self.video else {
             return;
         };
+        let gone = (self.dossier().and_then(|d| d.questions().get(index)))
+            .map(|question| kept::question(&question.text));
         let removed = self.bardo.read(cx).remove_dossier_question(video, index);
-        self.editing_question = None;
+        if let Some(gone) = gone.filter(|_| removed.is_ok()) {
+            self.discard(gone, window, cx);
+        }
         if self
             .changed(removed, |_| Notice::Done(Text::DossierSaved), window, cx)
             .is_some()
@@ -848,22 +884,17 @@ impl DossierPanel {
             Form::Add => {
                 let marks = self.dossier().map(Dossier::marks).unwrap_or_default();
                 // A new entry starts with the first mark the video uses.
-                let mark = marks.marks().first().copied().unwrap_or(Mark::Fact);
-                EntryDraft {
-                    mark,
-                    kind: EntryKind::Event,
-                    name: String::new(),
-                    when: String::new(),
-                    text: String::new(),
-                    address: String::new(),
-                }
+                no_entry(marks.marks().first().copied().unwrap_or(Mark::Fact))
             }
             Form::Edit(id) => match self.dossier().and_then(|d| d.entry(id)) {
                 Some(entry) => EntryDraft::of(entry),
                 None => return,
             },
         };
+        self.aside.put(self.form_typed(cx));
         self.form = Some(form);
+        self.form_was = draft.clone();
+        let draft = self.aside.take_form(form.text()).unwrap_or(draft);
         self.form_mark = draft.mark;
         self.form_kind = draft.kind;
         self.fill_inputs(&draft, window, cx);
@@ -876,15 +907,7 @@ impl DossierPanel {
     fn close_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.form = None;
         self.field_errors.clear();
-        let empty = EntryDraft {
-            mark: Mark::Fact,
-            kind: EntryKind::Event,
-            name: String::new(),
-            when: String::new(),
-            text: String::new(),
-            address: String::new(),
-        };
-        self.fill_inputs(&empty, window, cx);
+        self.fill_inputs(&no_entry(Mark::Fact), window, cx);
     }
 
     fn fill_inputs(&mut self, draft: &EntryDraft, window: &mut Window, cx: &mut Context<Self>) {
@@ -949,7 +972,7 @@ impl DossierPanel {
             }
         };
         if saved {
-            self.close_form(window, cx);
+            self.discard(form.text(), window, cx);
         }
     }
 
@@ -980,10 +1003,10 @@ impl DossierPanel {
             return;
         };
         self.asking_delete = None;
-        if self.form == Some(Form::Edit(entry)) {
-            self.close_form(window, cx);
-        }
         let deleted = self.bardo.read(cx).delete_dossier_entry(video, entry);
+        if deleted.is_ok() {
+            self.discard(DossierText::Entry(entry), window, cx);
+        }
         self.changed(
             deleted,
             |_| Notice::Done(Text::DossierDeletedNotice),
@@ -1623,7 +1646,8 @@ impl DossierPanel {
         let questions = dossier.questions();
         let last = questions.len().saturating_sub(1);
         let rows = questions.iter().enumerate().map(|(ix, question)| {
-            let editing = self.editing_question == Some(ix);
+            let editing = self.editing_question.as_ref() == Some(&question.text);
+            let shown = editing.then(|| self.reveal()).flatten();
             let text: AnyElement = if editing {
                 kit::input(&self.question_edit).into_any_element()
             } else {
@@ -1650,9 +1674,10 @@ impl DossierPanel {
                         ))
                         .child(
                             act("dossier-question-cancel", Text::DossierCancel).on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| {
-                                    this.editing_question = None;
-                                    cx.notify();
+                                cx.listener(|this, _: &ClickEvent, window, cx| {
+                                    if let Some(was) = &this.editing_question {
+                                        this.discard(kept::question(was), window, cx);
+                                    }
                                 }),
                             ),
                         )
@@ -1696,6 +1721,8 @@ impl DossierPanel {
                 .py_1()
                 .border_b_1()
                 .border_color(theme.border)
+                .relative()
+                .children(shown)
                 .child(
                     h_flex()
                         .gap_2()
@@ -1718,9 +1745,12 @@ impl DossierPanel {
                 .child(actions)
         });
         let full = questions.len() >= MAX_DOSSIER_QUESTIONS;
+        let shown = self.question_open().is_none().then(|| self.reveal());
         let add = h_flex()
             .gap_2()
             .items_center()
+            .relative()
+            .children(shown.flatten())
             .child(
                 div()
                     .flex_1()
@@ -1961,8 +1991,7 @@ impl DossierPanel {
                     .child(name_error.unwrap_or_else(|| hint(Text::DossierFieldNameHint)))
                     .children(link)
                     .into_any_element();
-                let shown = (self.name_shown.as_ref())
-                    .map(|(pending, page)| kit::reveal_once(pending.clone(), Some(page)));
+                let shown = self.reveal();
                 well.child(
                     div()
                         .debug_selector(|| "dossier-form-name".into())
@@ -1984,12 +2013,22 @@ impl DossierPanel {
                     below(EntryFieldError::WhenTooLong, Text::DossierFieldWhenHint),
                 ))
             })
-            .child(kit::field(
-                tr(bardo, Text::DossierFieldText),
-                None,
-                kit::text_area(&self.text).into_any_element(),
-                Some(text_error.unwrap_or_else(|| hint(Text::DossierFieldTextHint))),
-            ))
+            .child(
+                div()
+                    .relative()
+                    .child(kit::field(
+                        tr(bardo, Text::DossierFieldText),
+                        None,
+                        kit::text_area(&self.text).into_any_element(),
+                        Some(text_error.unwrap_or_else(|| hint(Text::DossierFieldTextHint))),
+                    ))
+                    // With no name, the form is found by its text.
+                    .children(
+                        (!self.form_kind.has_name())
+                            .then(|| self.reveal())
+                            .flatten(),
+                    ),
+            )
             .child(kit::field(
                 tr(bardo, Text::DossierFieldAddress),
                 None,
@@ -2019,8 +2058,9 @@ impl DossierPanel {
                         )
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, window, cx| {
-                                this.close_form(window, cx);
-                                cx.notify();
+                                if let Some(form) = this.form {
+                                    this.discard(form.text(), window, cx);
+                                }
                             },
                         )),
                     ),
@@ -3115,6 +3155,18 @@ impl DossierPanel {
     }
 }
 
+/// What a new entry's form opens with.
+fn no_entry(mark: Mark) -> EntryDraft {
+    EntryDraft {
+        mark,
+        kind: EntryKind::Event,
+        name: String::new(),
+        when: String::new(),
+        text: String::new(),
+        address: String::new(),
+    }
+}
+
 /// What the bar opens stands at the top of the page, which may be scrolled
 /// away under it.
 fn to_top(page: &ScrollHandle) {
@@ -3169,6 +3221,9 @@ impl Render for DossierPanel {
             .into_any_element()
     }
 }
+
+mod kept;
+pub(crate) use kept::{is_sent, words_of};
 
 #[cfg(test)]
 mod bar_tests;

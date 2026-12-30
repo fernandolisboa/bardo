@@ -79,6 +79,28 @@ fn an_ads_brief_keeps_its_button_under_the_page(cx: &mut TestAppContext) {
     in_view("brief-lead", "confirmed", cx);
 }
 
+/// With an amount typed on each tab of Costs, the *Save* of the tab on
+/// screen leads and the hidden one's does not take its place (#1011).
+#[gpui_kit::test]
+fn the_save_of_the_tab_on_screen_leads(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Screen(Destination::Costs), cx);
+    let costs = shell.read_with(cx, |shell, _| shell.costs_for_tests());
+    costs.update_in(cx, |costs, window, cx| {
+        costs.type_amounts_for_tests(window, cx)
+    });
+    for (rates, save) in [
+        (false, "save-budget"),
+        (true, "save-rate"),
+        (false, "save-budget"),
+    ] {
+        costs.update(cx, |costs, cx| costs.show_rates_for_tests(rates, cx));
+        let lead = leads(cx);
+        assert!(lead.starts_with(save), "{lead}, not {save}");
+    }
+}
+
 #[gpui_kit::test]
 fn once_everything_chosen_is_rendered_publish_leads(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();

@@ -73,6 +73,7 @@ pub mod i18n;
 mod index_leads;
 mod item_file;
 mod jobs;
+mod kept_forms;
 mod learned_look;
 mod learned_styles;
 mod library;
@@ -376,6 +377,7 @@ pub use jobs::{
     ClaudeRouteOffer, JobActionError, JobContext, JobEnd, JobGroups, JobHandler, JobSettings,
     TestJob, job_failure,
 };
+pub use kept_forms::{KeptBasis, KeptForm};
 pub use learned_look::LookUse;
 pub use learned_styles::{LearnedStyleError, LearnedStyleUse, PendingReview};
 pub use library::{LibraryUse, MainSave, SaveBlock, usable_in};

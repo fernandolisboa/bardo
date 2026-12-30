@@ -21,6 +21,7 @@ use gpui_kit::{
     Task, Window, div,
 };
 
+use crate::amounts::{Amounts, Of};
 use crate::appearance::look;
 use crate::guide;
 use crate::kit::TextRoles as _;
@@ -54,12 +55,8 @@ pub struct ProjectKeysPanel {
     /// stay in their fields after a save, unlike the secrets.
     byteplus_was: HashMap<BytePlusField, SharedString>,
     byteplus_errors: Vec<BytePlusFieldError>,
-    /// The provider whose budget is open in `budget_input`.
-    editing_budget: Option<Provider>,
-    /// What the budget's field opened on.
-    budget_was: SharedString,
-    budget_input: Entity<InputState>,
-    budget_error: Option<Text>,
+    /// The budgets being typed, each in its provider's row.
+    budgets: Amounts<Provider>,
     /// Around what the open row says of the budget: takes the keyboard
     /// when the button that had it goes.
     budget_focus: FocusHandle,
@@ -114,22 +111,6 @@ impl ProjectKeysPanel {
                 (field, input)
             })
             .collect();
-        let placeholder = tr(bardo.read(cx), Text::BudgetPlaceholder);
-        let budget_input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
-        subscriptions.push(
-            cx.subscribe_in(
-                &budget_input,
-                window,
-                |this, _, event, window, cx| match event {
-                    InputEvent::Change => {
-                        this.budget_error = None;
-                        cx.notify();
-                    }
-                    InputEvent::PressEnter { .. } => this.save_budget(window, cx),
-                    _ => {}
-                },
-            ),
-        );
         let project = bardo.read(cx).open_project().ok().flatten().map(|p| p.id);
         Self {
             bardo,
@@ -143,10 +124,7 @@ impl ProjectKeysPanel {
                 SharedString::from(BYTEPLUS_DEFAULT_REGION),
             )]),
             byteplus_errors: Vec::new(),
-            editing_budget: None,
-            budget_was: SharedString::default(),
-            budget_input,
-            budget_error: None,
+            budgets: Amounts::default(),
             budget_focus: cx.focus_handle(),
             _subscriptions: subscriptions,
         }
@@ -201,8 +179,7 @@ impl ProjectKeysPanel {
             self.byteplus_was.insert(*field, empty.into());
         }
         self.byteplus_errors.clear();
-        self.editing_budget = None;
-        self.budget_error = None;
+        self.budgets.clear();
         cx.notify();
     }
 
@@ -230,12 +207,14 @@ impl ProjectKeysPanel {
             .collect()
     }
 
-    /// The provider whose budget is open with another amount than the one
-    /// saved.
-    fn budget_typed(&self, cx: &App) -> Option<Provider> {
-        let typed = self.budget_input.read(cx).value();
-        self.editing_budget
-            .filter(|_| typed.trim() != self.budget_was.trim())
+    /// The providers whose budget is open with another amount than the one
+    /// saved, in the order of the rows.
+    fn budgets_typed(&self, cx: &App) -> Vec<Provider> {
+        Provider::with_keys()
+            .filter(|provider| {
+                (self.budgets.get(provider)).is_some_and(|budget| budget.is_changed(cx))
+            })
+            .collect()
     }
 
     fn byteplus_fields(&self, cx: &App) -> [SharedString; 5] {
@@ -270,29 +249,32 @@ impl ProjectKeysPanel {
         Some(Text::ApiKeyError(error))
     }
 
-    /// Why the budget typed cannot be saved.
-    fn budget_held(&self, cx: &App) -> Option<Text> {
-        let error = Money::parse(&self.budget_input.read(cx).value()).err()?;
+    /// Why the budget typed for `provider` cannot be saved.
+    fn budget_held(&self, provider: Provider, cx: &App) -> Option<Text> {
+        let error = Money::parse(&self.budgets.get(&provider)?.typed(cx)).err()?;
         Some(Text::MoneyError(error))
     }
 
     /// Whether a key or a budget is typed and not saved (#1007).
     pub(crate) fn unsaved(&self, cx: &App) -> bool {
-        self.budget_typed(cx).is_some() || !self.keys_typed(cx).is_empty()
+        !self.budgets_typed(cx).is_empty() || !self.keys_typed(cx).is_empty()
     }
 
     /// Why what is typed cannot be saved, and in which row.
     fn first_held(&self, cx: &App) -> Option<(Provider, Text)> {
         let key = (self.keys_typed(cx).into_iter())
             .find_map(|provider| Some((provider, self.key_held(provider, cx)?)));
-        key.or_else(|| Some((self.budget_typed(cx)?, self.budget_held(cx)?)))
+        key.or_else(|| {
+            (self.budgets_typed(cx).into_iter())
+                .find_map(|provider| Some((provider, self.budget_held(provider, cx)?)))
+        })
     }
 
     pub(crate) fn save_held(&self, cx: &App) -> Option<Text> {
         self.first_held(cx).map(|(_, why)| why)
     }
 
-    /// Saves every key typed and the budget, as their buttons do.
+    /// Saves every key and every budget typed, as their buttons do.
     pub(crate) fn save_typed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(project) = self.typed_for(cx) else {
             return;
@@ -304,8 +286,8 @@ impl ProjectKeysPanel {
                 self.save(project, provider, window, cx);
             }
         }
-        if self.budget_typed(cx).is_some() {
-            self.save_budget(window, cx);
+        for provider in self.budgets_typed(cx) {
+            self.save_budget(provider, window, cx);
         }
     }
 
@@ -315,7 +297,7 @@ impl ProjectKeysPanel {
         let held = self.first_held(cx).map(|(provider, _)| provider);
         let row = held
             .or_else(|| self.keys_typed(cx).first().copied())
-            .or_else(|| self.budget_typed(cx));
+            .or_else(|| self.budgets_typed(cx).first().copied());
         if held == Some(Provider::BytePlus) {
             self.byteplus_errors = self.byteplus_wrong(cx);
         }
@@ -370,8 +352,8 @@ impl ProjectKeysPanel {
     }
 
     #[cfg(test)]
-    pub(crate) fn budget_input_for_tests(&self) -> Entity<InputState> {
-        self.budget_input.clone()
+    pub(crate) fn budget_input_for_tests(&self, provider: Provider) -> Entity<InputState> {
+        self.budgets.get(&provider).unwrap().input().clone()
     }
 
     /// Fills BytePlus's fields after the first with `texts`, in order.
@@ -408,8 +390,9 @@ impl ProjectKeysPanel {
     /// Closes what is open: the budget being typed, else the row, with the
     /// keyboard on the button that opens it again; `false` when neither is.
     pub fn leave_row(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        if self.editing_budget.is_some() && self.editing_budget == self.list.opened() {
-            self.close_budget(window, cx);
+        let open = self.list.opened();
+        if let Some(provider) = open.filter(|open| self.budgets.get(open).is_some()) {
+            self.close_budget(provider, window, cx);
             return true;
         }
         let left = self.list.leave(window, cx);
@@ -494,8 +477,9 @@ impl ProjectKeysPanel {
         });
         // The budgets every screen names once follow at once (#462).
         crate::spend::refresh_budgets(&self.bardo, cx);
-        if self.editing_budget == Some(provider) {
-            self.editing_budget = None;
+        // With no key of the project's own there is no budget to set.
+        if result.is_ok() {
+            self.budgets.close(&provider);
         }
         let row = self.row_mut(provider);
         row.testing = None;
@@ -545,22 +529,22 @@ impl ProjectKeysPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.budget_was = budget.unwrap_or_default().into();
-        let budget = self.budget_was.clone();
-        self.budget_input.update(cx, |input, cx| {
-            input.set_value(budget, window, cx);
-            input.focus(window, cx);
-        });
-        self.editing_budget = Some(provider);
-        self.budget_error = None;
+        let placeholder = tr(self.bardo.read(cx), Text::BudgetPlaceholder);
+        let of = Of {
+            list: |this: &mut Self| &mut this.budgets,
+            save: |this, provider, window, cx| this.save_budget(*provider, window, cx),
+        };
+        let was = budget.unwrap_or_default();
+        (self.budgets).open(provider, was, placeholder, of, window, cx);
         cx.notify();
     }
 
-    fn save_budget(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let (Some(project), Some(provider)) = (self.typed_for(cx), self.editing_budget) else {
+    fn save_budget(&mut self, provider: Provider, window: &mut Window, cx: &mut Context<Self>) {
+        let budget = self.budgets.get(&provider);
+        let (Some(project), Some(budget)) = (self.typed_for(cx), budget) else {
             return;
         };
-        let typed = self.budget_input.read(cx).value();
+        let typed = budget.typed(cx);
         let result = self.bardo.update(cx, |bardo, cx| {
             let result = bardo.set_project_budget(project, provider, &typed);
             cx.notify();
@@ -569,8 +553,12 @@ impl ProjectKeysPanel {
         // The budgets every screen names once follow at once (#462).
         crate::spend::refresh_budgets(&self.bardo, cx);
         match result {
-            Ok(()) => self.close_budget(window, cx),
-            Err(error) => self.budget_error = Some(error.message()),
+            Ok(()) => self.close_budget(provider, window, cx),
+            Err(error) => {
+                if let Some(budget) = self.budgets.get_mut(&provider) {
+                    budget.error = Some(error.message());
+                }
+            }
         }
         cx.notify();
     }
@@ -589,15 +577,14 @@ impl ProjectKeysPanel {
         });
         // The budgets every screen names once follow at once (#462).
         crate::spend::refresh_budgets(&self.bardo, cx);
-        self.close_budget(window, cx);
-        self.budget_error = result.err().map(|error| error.message());
+        self.close_budget(provider, window, cx);
+        self.row_mut(provider).error = result.err().map(|error| error.message());
     }
 
     /// Puts the budget's field away, with the keyboard on the budget's
     /// button.
-    fn close_budget(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.editing_budget = None;
-        self.budget_error = None;
+    fn close_budget(&mut self, provider: Provider, window: &mut Window, cx: &mut Context<Self>) {
+        self.budgets.close(&provider);
         self.budget_focus.focus(window, cx);
         // The button is there once the row is drawn again.
         cx.on_next_frame(window, |_, window, cx| {
@@ -662,20 +649,15 @@ impl ProjectKeysPanel {
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let tokens = look(cx).tokens;
-        let editing = self.editing_budget == Some(provider);
         let id = provider as usize;
-        let body: AnyElement = if editing {
+        let body: AnyElement = if let Some(open) = self.budgets.get(&provider) {
             v_flex()
                 .gap_1()
                 .child(
                     h_flex()
                         .gap_2()
                         .flex_wrap()
-                        .child(
-                            div()
-                                .w(kit::scaled(220.))
-                                .child(kit::input(&self.budget_input)),
-                        )
+                        .child(div().w(kit::scaled(220.)).child(kit::input(open.input())))
                         .child(
                             kit::button(
                                 ("project-save-budget", id),
@@ -683,7 +665,9 @@ impl ProjectKeysPanel {
                                 kit::Lead::Decision,
                             )
                             .on_click(cx.listener(
-                                |this, _: &ClickEvent, window, cx| this.save_budget(window, cx),
+                                move |this, _: &ClickEvent, window, cx| {
+                                    this.save_budget(provider, window, cx)
+                                },
                             )),
                         )
                         .child(
@@ -693,12 +677,14 @@ impl ProjectKeysPanel {
                                 kit::Rank::Quiet,
                             )
                             .on_click(cx.listener(
-                                |this, _: &ClickEvent, window, cx| this.close_budget(window, cx),
+                                move |this, _: &ClickEvent, window, cx| {
+                                    this.close_budget(provider, window, cx)
+                                },
                             )),
                         ),
                 )
                 .children(
-                    self.budget_error
+                    open.error
                         .map(|error| kit::said(Tone::Danger, error, bardo, cx).text_caption()),
                 )
                 .into_any_element()
@@ -979,6 +965,8 @@ impl Render for ProjectKeysPanel {
         let open = self.open_row(&statuses, cx);
         let budget_of = first_budget(&statuses).map(|status| status.key.provider);
         let button = button_width(self.bardo.read(cx), window, cx);
+        let mut typed = self.keys_typed(cx);
+        typed.extend(self.budgets_typed(cx));
         let keys: Vec<AnyElement> = statuses
             .into_iter()
             .enumerate()
@@ -1001,7 +989,12 @@ impl Render for ProjectKeysPanel {
                     bardo,
                     cx,
                 )
-                .wrong(wrong);
+                .wrong(wrong)
+                .unsaved(
+                    open != Some(provider) && typed.contains(&provider),
+                    bardo,
+                    cx,
+                );
                 self.list
                     .draw(row, first, open, button, &self.scroll, toggle, bardo, cx)
             })

@@ -540,7 +540,8 @@ fn a_projects_key_and_budget_ask_before_another_project(cx: &mut TestAppContext)
     let at = screen.cx.debug_bounds(save).expect("the budget's field");
     let window = screen.cx.update(|window, _| window.viewport_size());
     assert!(at.top() >= kit::fixed(0.) && at.bottom() <= window.height);
-    let field = keys(&mut screen).read_with(screen.cx, |keys, _| keys.budget_input_for_tests());
+    let field =
+        keys(&mut screen).read_with(screen.cx, |keys, _| keys.budget_input_for_tests(provider));
     field.update_in(screen.cx, |field, window, cx| {
         field.set_value("8", window, cx)
     });
@@ -739,7 +740,8 @@ fn a_budget_is_set_for_the_project_on_screen(cx: &mut TestAppContext) {
     switch_to(&mut screen, HERE);
     switch_to(&mut screen, THERE);
     type_budget(&mut screen, provider, "");
-    let field = keys(&mut screen).read_with(screen.cx, |keys, _| keys.budget_input_for_tests());
+    let field =
+        keys(&mut screen).read_with(screen.cx, |keys, _| keys.budget_input_for_tests(provider));
     field.update_in(screen.cx, |field, window, cx| {
         field.set_value("7", window, cx)
     });
@@ -881,4 +883,81 @@ fn a_project_that_opens_by_itself_keeps_a_changed_source(cx: &mut TestAppContext
     on(&mut screen, Destination::Highlights);
     assert!(!asks(&mut screen));
     assert_eq!(typed(&mut screen), [Destination::Highlights]);
+}
+
+/// Two providers' budgets typed at once are both kept (#1011): opening the
+/// second's field replaced the first's. The question saves both.
+#[gpui_kit::test]
+fn a_budget_typed_is_not_replaced_by_another_providers(cx: &mut TestAppContext) {
+    let mut screen = over(cx);
+    on_keys(&mut screen);
+    let [one, two] = [Provider::ElevenLabs, Provider::Gemini];
+    // Only a key of the project's own has a budget.
+    for provider in [one, two] {
+        type_here(&mut screen, provider, KEY);
+        keys(&mut screen).update_in(screen.cx, |keys, window, cx| keys.save_typed(window, cx));
+        screen.cx.run_until_parked();
+    }
+    type_budget(&mut screen, one, "8");
+    type_budget(&mut screen, two, "5");
+    let amounts = |screen: &mut Screen| {
+        keys(screen).read_with(screen.cx, |keys, cx| {
+            [one, two].map(|it| keys.budget_input_for_tests(it).read(cx).value().to_string())
+        })
+    };
+    assert_eq!(amounts(&mut screen), ["8", "5"]);
+    assert_eq!(typed(&mut screen), [Destination::Settings]);
+    // The row that is closed says what waits in it.
+    redraw(&mut screen);
+    let marked = [one, two].map(|it| {
+        let mark: &'static str = format!("key-row-unsaved-{}", it.code()).leak();
+        screen.cx.debug_bounds(mark).is_some()
+    });
+    assert_eq!(marked, [true, false]);
+
+    switch_to(&mut screen, THERE);
+    assert!(asks(&mut screen));
+    click(&mut screen, "leaving-stay");
+    assert_eq!(amounts(&mut screen), ["8", "5"]);
+
+    // One that is no amount stays, and nothing of the other is lost.
+    let set = |screen: &mut Screen, provider: Provider, amount: &'static str| {
+        let field =
+            keys(screen).read_with(screen.cx, |keys, _| keys.budget_input_for_tests(provider));
+        field.update_in(screen.cx, |field, window, cx| {
+            field.set_value(amount, window, cx)
+        });
+        screen.cx.run_until_parked();
+    };
+    set(&mut screen, one, "8x");
+    switch_to(&mut screen, THERE);
+    assert!(screen.cx.debug_bounds("leaving-save").is_none());
+    click(&mut screen, "leaving-stay");
+    set(&mut screen, one, "8");
+    switch_to(&mut screen, THERE);
+    click(&mut screen, "leaving-save");
+    assert_eq!(open_name(&mut screen).as_deref(), Some(THERE));
+    for provider in [one, two] {
+        assert!(own(&mut screen, HERE, provider).1);
+        assert!(!own(&mut screen, THERE, provider).1);
+    }
+    assert_eq!(typed(&mut screen), []);
+
+    // A field left as it opened closes when another opens.
+    switch_to(&mut screen, HERE);
+    on_keys(&mut screen);
+    let edit = |screen: &mut Screen, provider: Provider| {
+        let button: &'static str = format!("project-edit-budget-{}", provider as usize).leak();
+        redraw(screen);
+        if screen.cx.debug_bounds(button).is_none() {
+            press(screen, format!("key-row-{}", provider.code()).leak());
+        }
+        press(screen, button);
+    };
+    edit(&mut screen, one);
+    edit(&mut screen, two);
+    let save: &'static str = format!("project-save-budget-{}", one as usize).leak();
+    press(&mut screen, "key-row-elevenlabs");
+    redraw(&mut screen);
+    assert!(screen.cx.debug_bounds(save).is_none());
 }
