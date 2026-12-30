@@ -171,70 +171,84 @@ impl EditorScreen {
         self.bridge_notes.of(timeline.bridge_note(plan, index)?)
     }
 
-    /// The notes whose cut is gone, over the timeline.
-    pub(super) fn render_notes_left_over(
+    /// The first note whose cut is gone, over the timeline, and how many
+    /// there are: one at a time, not to take the preview's room.
+    pub(super) fn render_note_left_over(
         &self,
         view: &EditorView,
         cx: &Context<Self>,
-    ) -> Vec<AnyElement> {
-        let Some((plan, timeline)) = cut_of(view) else {
-            return Vec::new();
-        };
+    ) -> Option<AnyElement> {
+        let (plan, timeline) = cut_of(view)?;
+        let left = self.bridge_notes.left_over(plan, timeline);
+        let &(field, note) = left.first()?;
         let bardo = self.bardo.read(cx);
-        let button = |id: String, text: Text| {
-            tool_button(SharedString::from(id.clone()), true, false)
-                .debug_selector(move || id)
+        let button = |id: &'static str, text: Text| {
+            tool_button(id, true, false)
+                .debug_selector(move || id.into())
                 .border_1()
                 .border_color(color(OUTLINE))
                 .child(tr(bardo, text))
         };
-        (self.bridge_notes.left_over(plan, timeline).into_iter())
-            .enumerate()
-            .map(|(n, (field, note))| {
-                let copied = note.to_owned();
-                let copy = button(format!("bridge-note-copy-{n}"), Text::MetadataCopy).on_click(
-                    move |_: &ClickEvent, _, cx| {
-                        cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
-                    },
-                );
-                let discard = button(format!("bridge-note-discard-{n}"), Text::UnsavedDiscard)
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.bridge_notes.set(field, None);
-                        this.bridge_notes.keep(this.bardo.read(cx));
-                        cx.notify();
-                    }));
-                h_flex()
-                    .debug_selector(|| "bridge-note-left-over".into())
-                    .px_3()
-                    .py_1p5()
-                    .gap_2()
-                    .items_start()
-                    .bg(color(RAISED))
-                    .border_b_1()
-                    .border_color(color(HAIRLINE))
-                    .child(icon(IconName::Info, TEXT_2))
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .min_w_0()
-                            .gap_1p5()
-                            .items_start()
-                            .child(
-                                label(tr(bardo, Text::EditorBridgeNoteLeftOver), TEXT_2)
-                                    .whitespace_normal(),
-                            )
-                            .child(
-                                div()
-                                    .text_size(px(12.))
-                                    .text_color(color(TEXT))
-                                    .child(SharedString::from(note.to_owned())),
-                            )
-                            .child(h_flex().flex_wrap().gap_1().child(copy).child(discard)),
-                    )
-                    .into_any_element()
-            })
-            .collect()
+        let note = SharedString::from(note.to_owned());
+        let copied = note.to_string();
+        let copy = button("bridge-note-copy", Text::MetadataCopy).on_click(
+            move |_: &ClickEvent, _, cx| {
+                cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
+            },
+        );
+        let discard = button("bridge-note-discard", Text::EditorBridgeDiscard).on_click(
+            cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.bridge_notes.set(field, None);
+                this.bridge_notes.keep(this.bardo.read(cx));
+                cx.notify();
+            }),
+        );
+        let said = tr(bardo, Text::EditorBridgeNoteLeftOver);
+        let said = match left.len() {
+            1 => said,
+            all => format!("{said} (1/{all})").into(),
+        };
+        Some(
+            h_flex()
+                .debug_selector(|| "bridge-note-left-over".into())
+                .px_3()
+                .py_1p5()
+                .gap_2()
+                .items_start()
+                .bg(color(RAISED))
+                .border_b_1()
+                .border_color(color(HAIRLINE))
+                .child(icon(IconName::Info, TEXT_2))
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .gap_1()
+                        .child(label(said, TEXT_2).whitespace_normal())
+                        .child(two_lines("bridge-note-gone", note.clone(), note, TEXT)),
+                )
+                .child(h_flex().flex_none().gap_1().child(copy).child(discard))
+                .into_any_element(),
+        )
     }
+}
+
+/// `said`, cut after two lines, with `whole` as its tooltip.
+pub(super) fn two_lines(
+    id: &'static str,
+    said: SharedString,
+    whole: SharedString,
+    tone: EditorColor,
+) -> impl IntoElement {
+    div()
+        .id(id)
+        .debug_selector(move || id.into())
+        .text_size(px(12.))
+        .text_color(color(tone))
+        .line_clamp(2)
+        .text_ellipsis()
+        .child(said)
+        .tooltip(crate::kit::tip(whole))
 }
 
 #[cfg(test)]

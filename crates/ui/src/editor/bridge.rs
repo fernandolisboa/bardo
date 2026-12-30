@@ -17,7 +17,7 @@ use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, MouseButton, MouseDownEvent, SharedString, Window, div, px,
 };
 
-use super::bridge_notes::cut_of;
+use super::bridge_notes::{cut_of, two_lines};
 use super::tokens::*;
 use super::{EditorScreen, color, icon, label, tool_button};
 use crate::findings::{checked_said, dismissed_said, folded, folded_said, notes_said};
@@ -117,11 +117,12 @@ impl EditorScreen {
                     }));
                 let waits = self.waiting_note(view, index).map(|note| {
                     let said = bardo.text_with(Text::EditorBridgeNoteWaits, &[("note", note)]);
-                    div()
-                        .debug_selector(|| "bridge-note-waits".into())
-                        .text_size(px(12.))
-                        .text_color(color(TEXT_2))
-                        .child(SharedString::from(said))
+                    two_lines(
+                        "bridge-note-waits",
+                        said.into(),
+                        note.to_owned().into(),
+                        TEXT_2,
+                    )
                 });
                 v_flex()
                     .gap_1p5()

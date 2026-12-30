@@ -3454,7 +3454,7 @@ impl EditorScreen {
         let reuse = (view.reuse.as_ref()).map(|reuse| reuse_line(bardo, reuse, cx));
         let pacing = self.render_pacing_banner(cx);
         let excerpts = self.render_excerpts_banner(cx);
-        let left_over = self.render_notes_left_over(view, cx);
+        let left_over = self.render_note_left_over(view, cx);
         if problems.is_empty()
             && !view.stale
             && error.is_none()
@@ -3463,7 +3463,7 @@ impl EditorScreen {
             && reuse.is_none()
             && pacing.is_none()
             && excerpts.is_none()
-            && left_over.is_empty()
+            && left_over.is_none()
         {
             return None;
         }

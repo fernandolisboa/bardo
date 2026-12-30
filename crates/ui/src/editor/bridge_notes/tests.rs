@@ -248,13 +248,15 @@ fn a_note_whose_cut_is_gone_is_said_copied_and_discarded(cx: &mut TestAppContext
     let (bardo, video) = ready(folder.path());
     let mut cutting = Cutting::over(bardo, video.id, cx);
     leave_note(&mut cutting, 3, NOTE);
+    leave_note(&mut cutting, 4, OTHER);
+    // The clip between the two cuts.
     cutting.edit(3, EditAction::DeleteSelection);
     // Its panel does not go to the cut that took the place.
     assert!(!cutting.shows("bridge-make"));
     assert!(cutting.shows("bridge-note-left-over"));
     cutting.open_bridge(3);
     assert_eq!(cutting.note(), "");
-    cutting.click("bridge-note-copy-0");
+    cutting.click("bridge-note-copy");
     let copied = cutting.cx.read_from_clipboard().and_then(|it| it.text());
     assert_eq!(copied.as_deref(), Some(NOTE));
     assert!(cutting.shows("bridge-note-left-over"), "copying keeps it");
@@ -264,7 +266,13 @@ fn a_note_whose_cut_is_gone_is_said_copied_and_discarded(cx: &mut TestAppContext
     cutting.open_bridge(3);
     assert_eq!(cutting.note(), NOTE);
     cutting.edit(3, EditAction::DeleteSelection);
-    cutting.click("bridge-note-discard-0");
+    cutting.click("bridge-note-discard");
+    assert_eq!(cutting.on_disk(video.id), [OTHER]);
+    // One at a time.
+    cutting.click("bridge-note-copy");
+    let copied = cutting.cx.read_from_clipboard().and_then(|it| it.text());
+    assert_eq!(copied.as_deref(), Some(OTHER));
+    cutting.click("bridge-note-discard");
     assert!(!cutting.shows("bridge-note-left-over"));
     assert_eq!(cutting.on_disk(video.id), [""; 0]);
 }
