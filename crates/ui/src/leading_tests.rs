@@ -334,16 +334,37 @@ fn with_every_niche_measured_ideas_lead(cx: &mut TestAppContext) {
         in_view("niche-ideas-0", &format!("{style:?}"), cx);
     }
     let niches = shell.read_with(cx, |shell, _| shell.niches().clone());
-    // Run again, it measures nothing and says so (#1019).
+    // Run again, it measures nothing and says so, in view (#1019).
     assert!(cx.debug_bounds("research-kept").is_none());
-    niches.update(cx, |niches, cx| niches.run_for_tests(cx));
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-    while cx.debug_bounds("research-kept").is_none() {
-        assert!(std::time::Instant::now() < deadline, "it says nothing");
-        std::thread::sleep(std::time::Duration::from_millis(5));
-        cx.executor()
-            .advance_clock(std::time::Duration::from_millis(100));
+    for (style, (width, height)) in STYLES
+        .into_iter()
+        .flat_map(|style| [(640., 600.), (1260., 780.)].map(|size| (style, size)))
+    {
+        cx.update(|_, cx| {
+            layout::show(style, style.scenes(), cx);
+            layout::open_inspector(cx);
+        });
+        cx.simulate_resize(gpui_kit::size(kit::fixed(width), kit::fixed(height)));
         cx.run_until_parked();
+        niches.update(cx, |niches, cx| niches.run_for_tests(cx));
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        let mut frames = 0;
+        while frames < 3 {
+            assert!(std::time::Instant::now() < deadline, "it says nothing");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            cx.executor()
+                .advance_clock(std::time::Duration::from_millis(100));
+            cx.run_until_parked();
+            if cx.debug_bounds("research-kept").is_some() {
+                frames += 1;
+                cx.update(|window, cx| window.draw(cx).clear(cx));
+            }
+        }
+        let said = cx.debug_bounds("research-kept").unwrap();
+        assert!(
+            said.top() >= kit::fixed(0.) && said.bottom() <= kit::fixed(height),
+            "{style:?} at {width}: {said:?}"
+        );
     }
     niches.update_in(cx, |niches, window, cx| {
         niches.type_for_tests("lost satellites", window, cx)

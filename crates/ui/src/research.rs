@@ -6,7 +6,9 @@
 use crate::empties;
 use crate::icons;
 use crate::parts::Fact;
+use std::cell::Cell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::time::{Duration, SystemTime};
 
 use bardo_app::bardo_domain::{
@@ -117,6 +119,8 @@ pub struct ResearchScreen {
     /// When the last run was asked for, while what it answers is about what
     /// is on screen: one that measures nothing says so (#1019).
     asked: Option<SystemTime>,
+    /// Brings what it says into view: in a small window it is under the fold.
+    reveal_kept: Rc<Cell<bool>>,
     revision: u64,
     _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
@@ -176,6 +180,7 @@ impl ResearchScreen {
             seed_errors: Vec::new(),
             error: None,
             asked: None,
+            reveal_kept: Rc::default(),
             revision,
             _poll: poll,
             _subscriptions: subscriptions,
@@ -390,6 +395,7 @@ impl ResearchScreen {
                 self.seed_errors.clear();
                 self.error = None;
                 self.asked = Some(asked);
+                self.reveal_kept.set(true);
             }
             Err(error) => {
                 self.seed_errors = error.seed_errors().to_vec();
@@ -631,8 +637,13 @@ impl ResearchScreen {
                 let text =
                     Text::counted(view.rows.len(), Text::ResearchKeptOne, Text::ResearchKept);
                 let said = bardo.text_with(text, &[("when", &bardo.time_ago(oldest))]);
-                let said =
-                    kit::notice(Tone::Info, said, cx).debug_selector(|| "research-kept".into());
+                let said = kit::notice(Tone::Info, said, cx)
+                    .relative()
+                    .child(kit::reveal_once(
+                        Rc::clone(&self.reveal_kept),
+                        Some(&self.panel_scroll),
+                    ))
+                    .debug_selector(|| "research-kept".into());
                 Some(kit::dated("research-kept", said, bardo, oldest).into_any_element())
             }
             JobState::Cancelled => None,
@@ -959,7 +970,6 @@ impl Render for ResearchScreen {
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
-    use std::rc::Rc;
     use std::sync::Arc;
 
     use bardo_app::bardo_domain::{
