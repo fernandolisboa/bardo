@@ -1261,11 +1261,7 @@ impl ThemesScreen {
         // The page's title and its tab name the list already (#879).
         if discarded > 0 {
             let line = bardo.text_with(
-                Text::counted(
-                    discarded,
-                    Text::ThemesDiscardedOne,
-                    Text::ThemesDiscarded,
-                ),
+                Text::counted(discarded, Text::ThemesDiscardedOne, Text::ThemesDiscarded),
                 &[("n", &discarded.to_string())],
             );
             collection.controls = vec![
