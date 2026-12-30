@@ -34,17 +34,18 @@ use bardo_app::{
 use gpui_kit::component::{ActiveTheme as _, IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Bounds, ClickEvent, Div, DragMoveEvent, Global, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, ScrollWheelEvent, Stateful, Window, canvas, div, fill,
-    pattern_slash, point, px, size,
+    AnyElement, Bounds, ClickEvent, Div, DragMoveEvent, Global, KeyDownEvent, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, ScrollWheelEvent, Stateful, Window,
+    canvas, div, fill, pattern_slash, point, px, size,
 };
 
 use super::retention::RETENTION_ROW;
 use super::tokens::*;
 use super::{EditorEvent, EditorScreen, clip_name, color, icon, label, sync_line, tool_button};
 use crate::appearance::EditorColor;
-use crate::kit::Scrolls as _;
-use crate::kit::{Piece, line, more_menu_inked, needs};
+use crate::kit::{
+    Piece, Scrolls as _, Ways, grouped, line, more_menu_inked, needs, press, press_on,
+};
 use crate::narrated::place_name;
 use crate::parts::{More, MoreItem};
 use crate::shell::tr;
@@ -417,6 +418,9 @@ pub(super) fn keep_bounds(kept: Rc<Cell<Bounds<Pixels>>>) -> impl IntoElement {
     .inset_0()
 }
 
+/// How much taller or shorter ↑ and ↓ on its edge make the timeline.
+const RESIZE_STEP: f32 = 24.;
+
 /// The height the user dragged the timeline to, in px, for every video
 /// opened until Bardo closes; `None` for its share of the window.
 #[derive(Default)]
@@ -604,11 +608,14 @@ impl EditorScreen {
             .flex_1()
             .min_h_0()
             .items_start()
-            .child(headers)
+            .child(grouped(Ways::Both, headers))
             .child(
-                v_flex()
-                    .id("timeline-lanes")
-                    .relative()
+                // Named where its keys are read: its own name would lie over
+                // the ruler.
+                press_on(v_flex(), "timeline-lanes")
+                    .ringed(color(TEXT), px(0.))
+                    .place(&self.tracks_focus)
+                    .aria_label(tr(self.bardo.read(cx), Text::EditorTracks))
                     .flex_1()
                     .min_w_0()
                     .overflow_hidden()
@@ -704,11 +711,12 @@ impl EditorScreen {
     }
 
     /// The timeline's top edge, which makes it taller or shorter as it is
-    /// dragged; a double click gives it its usual height again.
+    /// dragged, or by ↑ and ↓ on it; a double click, or Enter, gives it its
+    /// usual height again.
     pub(super) fn render_timeline_edge(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        div()
-            .id("timeline-edge")
+        press("timeline-edge")
+            .ringed(color(TEXT), px(0.))
             .absolute()
             .top(px(-3.))
             .left_0()
@@ -719,10 +727,26 @@ impl EditorScreen {
             .tooltip(crate::kit::tip(tr(bardo, Text::EditorTimelineResize)))
             .on_drag(TimelineResize, |_, _, _, cx| cx.new(|_| Unseen))
             .on_click(cx.listener(|_, event: &ClickEvent, _, cx| {
-                if event.click_count() == 2 {
+                if event.click_count() == 2 || matches!(event, ClickEvent::Keyboard(_)) {
                     cx.default_global::<DraggedHeight>().0 = None;
                     cx.notify();
                 }
+            }))
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                let by = match event.keystroke.key.as_str() {
+                    "up" => RESIZE_STEP,
+                    "down" => -RESIZE_STEP,
+                    _ => return,
+                };
+                if event.keystroke.modifiers.modified() || !crate::kit::ring_shows() {
+                    return;
+                }
+                cx.stop_propagation();
+                let (room, banners) = this.timeline_room(window);
+                let (least, most) = pane_range(room, banners, this.ruler_height());
+                let height = this.timeline_height(window, cx) + by;
+                cx.default_global::<DraggedHeight>().0 = Some(height.clamp(least, most));
+                cx.notify();
             }))
             .into_any_element()
     }
@@ -764,10 +788,12 @@ impl EditorScreen {
             .child(
                 tool_button("tool-split", editing, false)
                     .child(tr(self.bardo.read(cx), Text::EditorToolSplit))
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        let reach = this.timeline.snap_reach();
-                        this.edit(EditAction::SplitAtPlayhead { reach }, cx);
-                    })),
+                    .when(editing, |button| {
+                        button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                            let reach = this.timeline.snap_reach();
+                            this.edit(EditAction::SplitAtPlayhead { reach }, cx);
+                        }))
+                    }),
             )
             .tour_anchor(TourAnchor::Control(Control::EditorTools), Side::Above, None)
             .into_any_element();
@@ -784,13 +810,13 @@ impl EditorScreen {
         let more_tools = tr(bardo, Text::EditorMoreTools);
         let zoom = |id: &'static str, mark: IconName, name: Text, factor: f32| {
             tool_button(id, true, false)
+                .named(tr(bardo, name))
                 .child(icon(mark, TEXT_2))
-                .tooltip(crate::kit::tip(tr(bardo, name)))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.zoom_timeline(factor, this.timeline.width() / 2., cx);
                 }))
         };
-        let mut zooms = h_flex()
+        let zooms = h_flex()
             .gap_1()
             .child(zoom(
                 "zoom-out",
@@ -803,8 +829,8 @@ impl EditorScreen {
                 IconName::Plus,
                 Text::EditorZoomIn,
                 ZOOM_STEP,
-            ))
-            .into_any_element();
+            ));
+        let mut zooms = grouped(Ways::Row, zooms);
         let gap = px(4.);
         let line = line(px(TOOLBAR - 1.), gap, move |room, window, cx| {
             let first = needs(&mut head, window, cx) + gap;
@@ -850,7 +876,13 @@ impl EditorScreen {
                     .px_3()
                     .child(label(timecode(playhead), ACCENT).font_family(mono)),
             )
-            .child(h_flex().flex_1().min_w_0().px_2().child(line))
+            .child(
+                h_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .px_2()
+                    .child(grouped(Ways::Row, line)),
+            )
             .into_any_element()
     }
 
@@ -919,7 +951,7 @@ impl EditorScreen {
         };
         let on = self.tool_is_on(tool);
         let button = tool_button(tool.id(), editing, on)
-            .relative()
+            .when(lit.is_some(), |button| button.switched(on))
             .children(lit.map(|lit| {
                 div()
                     .size(px(6.))
@@ -1014,8 +1046,10 @@ impl EditorScreen {
                 .text_ellipsis()
         };
         let switch = |id: &'static str, place: usize, short: Text, on: bool, set: EditAction| {
-            div()
-                .id((id, place))
+            press((id, place))
+                .ringed(color(TEXT), px(3.))
+                .clear_ring()
+                .switched(on)
                 .w(px(18.))
                 .h(px(16.))
                 .flex()
@@ -1063,8 +1097,8 @@ impl EditorScreen {
                 muted: !excerpts.muted,
                 ..excerpts
             });
-            return header
-                .id("video-header")
+            return press_on(header, "video-header")
+                .ringed(color(TEXT), px(0.))
                 .cursor_pointer()
                 .hover(|style| style.bg(color(RAISED)))
                 .child(chip)
@@ -1088,7 +1122,7 @@ impl EditorScreen {
                         excerpts.muted,
                         set,
                     )
-                    .tooltip(crate::kit::tip(tr(bardo, Text::ExcerptsSoundMute))),
+                    .named(tr(bardo, Text::ExcerptsSoundMute)),
                 )
                 // Under it, the other tracks have their solo.
                 .child(div().flex_none().w(px(18.)))
@@ -1126,10 +1160,10 @@ impl EditorScreen {
             readout(bardo.text_with(Text::EditorDuckReadout, &[("depth", &depth)]))
         });
         let silent = !mix.is_audible(lane);
-        header
-            .id(("lane-header", lane as usize))
+        press_on(header, ("lane-header", lane as usize))
+            .ringed(color(TEXT), px(0.))
+            .chosen(picked)
             .cursor_pointer()
-            .relative()
             .when(picked, |header| {
                 header.bg(color(RAISED)).child(
                     div()
@@ -1178,17 +1212,19 @@ impl EditorScreen {
             let bardo = self.bardo.read(cx);
             // Where the video would do with some, the way to it (#856).
             let go = view.lacks_music().then(|| {
-                label(tr(bardo, Text::MusicGo), ACCENT)
-                    .id("editor-go-to-music")
-                    .debug_selector(|| "editor-go-to-music".into())
-                    .text_size(px(11.))
-                    .cursor_pointer()
-                    .hover(|link| link.text_color(color(TEXT)))
-                    // The lanes under it would move the playhead.
-                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                    .on_click(
-                        cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(EditorEvent::OpenMusic)),
-                    )
+                press_on(
+                    label(tr(bardo, Text::MusicGo), ACCENT),
+                    "editor-go-to-music",
+                )
+                .ringed(color(TEXT), px(3.))
+                .clear_ring()
+                .debug_selector(|| "editor-go-to-music".into())
+                .text_size(px(11.))
+                .cursor_pointer()
+                .hover(|link| link.text_color(color(TEXT)))
+                // The lanes under it would move the playhead.
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .on_click(cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(EditorEvent::OpenMusic)))
             });
             elements.push(
                 h_flex()

@@ -18,7 +18,7 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     BudgetConsent, ControlPlayer, EditAction, Editor, EditorView, FootageMap, FootageReading,
-    ReadingError, ReadingStatus, SourceReadingState, SpendEstimate, Text, reading_failure,
+    ReadingError, ReadingStatus, Side, SourceReadingState, SpendEstimate, Text, reading_failure,
     sound_name,
 };
 use gpui_kit::component::input::{Input, InputEvent, InputState};
@@ -39,7 +39,7 @@ use super::{
 use crate::guide;
 use crate::highlights::{Player, how_it_goes, in_sight, reveal};
 use crate::icons::Lucide;
-use crate::kit::{self, Scrolls as _};
+use crate::kit::{self, Press, Scrolls as _, Ways, grouped, press};
 use crate::shell::tr;
 use crate::spend::{budget_question, usual_price};
 
@@ -555,6 +555,16 @@ impl EditorScreen {
         }
     }
 
+    /// ← and →: the footage `by` seconds on, playing or not.
+    fn seek_map(&mut self, by: f32, cx: &mut Context<Self>) {
+        let Some(map) = self.map.as_mut() else {
+            return;
+        };
+        map.until = None;
+        let to = (map.position().as_secs_f32() + by).clamp(0., map.asset.duration.as_secs_f32());
+        self.with_map_player(cx, |player| player.go(Duration::from_secs_f32(to)));
+    }
+
     fn toggle_map(&mut self, cx: &mut Context<Self>) {
         self.with_map_player(cx, |player| {
             if player.is_playing() {
@@ -786,6 +796,8 @@ impl EditorScreen {
         };
         match key {
             "space" => self.toggle_map(cx),
+            "left" => self.seek_map(-1., cx),
+            "right" => self.seek_map(1., cx),
             "i" => self.mark_map_point(false, cx),
             "o" => self.mark_map_point(true, cx),
             "escape" if map.mark.is_some() || map.describing.is_some() => self.clear_map_mark(cx),
@@ -938,7 +950,10 @@ impl EditorScreen {
                 None => div()
                     .flex_1()
                     .min_h_0()
-                    .child(crate::kit::follows(items.size_full(), &map.list))
+                    .child(grouped(
+                        Ways::Both,
+                        crate::kit::follows(items.size_full(), &map.list),
+                    ))
                     .into_any_element(),
             });
         let body = if narrow {
@@ -1001,6 +1016,7 @@ impl EditorScreen {
             .children(picture.map(|image| img(image).size_full().object_fit(ObjectFit::Contain)));
         let playing = map.is_playing();
         let toggle = tool_button("map-play", true, false)
+            .named_at(Side::Above)
             .child(icon(
                 if playing {
                     IconName::Pause
@@ -1009,14 +1025,14 @@ impl EditorScreen {
                 },
                 TEXT,
             ))
-            .tooltip(crate::kit::tip(tr(
+            .named(tr(
                 bardo,
                 if playing {
                     Text::ReadingPause
                 } else {
                     Text::ReadingPlay
                 },
-            )))
+            ))
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_map(cx)));
         let at = if map.held {
             Duration::from_secs_f32(map.seek.read(cx).value().start().max(0.))
@@ -1046,15 +1062,13 @@ impl EditorScreen {
         ]
         .map(|(end, id, glyph, name, key)| {
             tool_button(id, true, false)
+                .named_at(Side::Above)
                 .child(
                     gpui_kit::component::Icon::new(glyph)
                         .size_4()
                         .text_color(color(TEXT)),
                 )
-                .tooltip(crate::kit::tip(SharedString::from(format!(
-                    "{} ({key})",
-                    bardo.text(name)
-                ))))
+                .named(SharedString::from(format!("{} ({key})", bardo.text(name))))
                 .on_click(
                     cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_map_point(end, cx)),
                 )
@@ -1098,7 +1112,7 @@ impl EditorScreen {
                     .child(toggle)
                     .child(time)
                     .child(div().flex_1())
-                    .child(h_flex().gap_1().children(points)),
+                    .child(grouped(Ways::Row, h_flex().gap_1().children(points))),
             )
             .children(error.map(|error| super::refusal(error, TEXT_2, bardo)));
         if narrow {
@@ -1156,7 +1170,7 @@ impl EditorScreen {
         let play = stretch.map(|stretch| {
             tool_button("map-play-mark", true, false)
                 .child(icon(IconName::Play, TEXT_2))
-                .tooltip(crate::kit::tip(tr(bardo, Text::ReadingPlay)))
+                .named(tr(bardo, Text::ReadingPlay))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.play_map_from(stretch.start, Some(stretch.end), cx)
                 }))
@@ -1204,7 +1218,7 @@ impl EditorScreen {
         });
         let clear = tool_button("map-clear", true, false)
             .child(icon(IconName::Close, TEXT_2))
-            .tooltip(crate::kit::tip(tr(bardo, Text::HighlightMarkClear)))
+            .named(tr(bardo, Text::HighlightMarkClear))
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.clear_map_mark(cx)));
         let note = if !has_cut && stretch.is_some() {
             Some(Text::FootageNoCut)
@@ -1311,25 +1325,28 @@ impl EditorScreen {
             label(says, TEXT_2).flex_none().ml_1()
         });
         let any = !map.hits.is_empty();
-        let steps = asked.then(|| {
-            [
-                (
-                    "map-previous-hit",
-                    IconName::ChevronUp,
-                    Text::ReadingPrevious,
-                    -1,
-                ),
-                ("map-next-hit", IconName::ChevronDown, Text::ReadingNext, 1),
-            ]
-            .map(|(id, glyph, name, by)| {
-                tool_button(id, any, false)
-                    .child(icon(glyph, TEXT_2))
-                    .tooltip(crate::kit::tip(tr(bardo, name)))
-                    .on_click(
-                        cx.listener(move |this, _: &ClickEvent, _, cx| this.step_map_hit(by, cx)),
-                    )
-            })
-        });
+        let steps =
+            asked.then(|| {
+                [
+                    (
+                        "map-previous-hit",
+                        IconName::ChevronUp,
+                        Text::ReadingPrevious,
+                        -1,
+                    ),
+                    ("map-next-hit", IconName::ChevronDown, Text::ReadingNext, 1),
+                ]
+                .map(|(id, glyph, name, by)| {
+                    tool_button(id, any, false)
+                        .child(icon(glyph, TEXT_2))
+                        .named(tr(bardo, name))
+                        .when(any, |button| {
+                            button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.step_map_hit(by, cx)
+                            }))
+                        })
+                })
+            });
         h_flex()
             .relative()
             .flex_none()
@@ -1631,8 +1648,9 @@ impl EditorScreen {
         let heard = map.is_playing() && map.heard.1 == Some(index);
         let marked = map.mark.is_some_and(|mark| mark.holds_moment(index));
         let (width, height) = if narrow { COMPACT_PICTURE } else { PICTURE };
-        let picture = div()
-            .id(("moment-picture", index))
+        let picture = press(("moment-picture", index))
+            .ringed(color(TEXT), px(3.))
+            .chosen(marked)
             .flex_none()
             .w(px(width))
             .h(px(height))
@@ -1651,8 +1669,9 @@ impl EditorScreen {
             .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
                 this.moment_picked(index, event.modifiers().shift, cx)
             }));
-        let time = div()
-            .id(("moment-time", index))
+        let time = press(("moment-time", index))
+            .ringed(color(TEXT), px(3.))
+            .clear_ring()
             .text_size(px(11.))
             .text_color(color(if heard { ACCENT } else { TEXT_3 }))
             .cursor_pointer()
@@ -1818,14 +1837,10 @@ impl EditorScreen {
 /// A line of small text that wraps.
 /// A button that puts what is marked on the cut; the `first` thing to do
 /// stands out.
-fn add_button(
-    id: &'static str,
-    text: SharedString,
-    enabled: bool,
-    first: bool,
-) -> gpui_kit::Stateful<gpui_kit::Div> {
-    div()
-        .id(id)
+fn add_button(id: &'static str, text: SharedString, enabled: bool, first: bool) -> Press {
+    press(id)
+        .ringed(color(TEXT), px(4.))
+        .when(enabled && first, Press::clear_ring)
         .flex_none()
         .h(px(28.))
         .px_3()

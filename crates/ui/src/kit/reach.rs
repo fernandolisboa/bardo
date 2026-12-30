@@ -36,6 +36,7 @@ use gpui_kit::{
     Point, ScrollHandle, SharedString, Stateful, StyleRefinement, WeakFocusHandle, Window, point,
 };
 
+use super::press::Ways;
 use super::stops::{Holds, Kind};
 use super::{fixed, scaled_px, tokens};
 
@@ -287,7 +288,7 @@ pub(super) fn ask(
     ask_for(focus, bounds, shows, Kind::Other, window);
 }
 
-fn ask_for(
+pub(super) fn ask_for(
     focus: &FocusHandle,
     bounds: Bounds<Pixels>,
     shows: Bounds<Pixels>,
@@ -787,6 +788,8 @@ enum What {
     /// Something over the screen, which holds what is focused in it, and
     /// whether it keeps the focus ([`super::stops`]).
     Over(FocusHandle, Holds),
+    /// Items the keyboard goes through as one ([`super::press`]).
+    Group(Ways),
     /// Something that opens in the screen and covers nothing of it.
     Beside(FocusHandle),
 }
@@ -815,6 +818,13 @@ impl Around {
         Self {
             child,
             what: What::Over(focus, holds),
+        }
+    }
+
+    pub(super) fn group(child: AnyElement, ways: Ways) -> Self {
+        Self {
+            child,
+            what: What::Group(ways),
         }
     }
 
@@ -882,12 +892,15 @@ impl Element for Around {
                     self.child.prepaint(window, cx);
                 });
             }
+            What::Group(ways) => {
+                super::stops::in_group(*ways, || self.child.prepaint(window, cx));
+            }
             What::Control { .. } | What::Over(..) | What::Beside(_) => {
                 self.child.prepaint(window, cx);
             }
         }
         match &self.what {
-            What::Over(..) | What::Beside(_) => {}
+            What::Over(..) | What::Beside(_) | What::Group(_) => {}
             What::Scroll(scroll) => answer(scroll, before, window),
             What::List(list) => answer_in_list(list, before, window),
             What::Control { focus, kind, .. } => {

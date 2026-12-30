@@ -22,7 +22,7 @@ use gpui_kit::{
 
 use super::tokens::*;
 use super::{EditorScreen, color, icon, label, side_width, tool_button};
-use crate::kit::Scrolls as _;
+use crate::kit::{Scrolls as _, Ways, grouped, press_on};
 use crate::shell::tr;
 use crate::tour::Anchored as _;
 
@@ -228,7 +228,7 @@ impl EditorScreen {
         let unavailable = self.retention_unavailable(bardo).filter(|_| editing);
         let enabled = editing && unavailable.is_none();
         tool_button("toggle-retention", enabled, on)
-            .relative()
+            .switched(on)
             .when(!on, |button| {
                 button.border_1().border_color(color(HAIRLINE))
             })
@@ -506,9 +506,10 @@ impl EditorScreen {
                             .into_any_element(),
                     );
                 }
-                for (index, drop) in over.drops.iter().enumerate() {
-                    body.push(self.render_drop_row(bardo, over, index, drop, mono.clone(), cx));
-                }
+                let rows = (over.drops.iter().enumerate()).map(|(index, drop)| {
+                    self.render_drop_row(bardo, over, index, drop, mono.clone(), cx)
+                });
+                body.push(grouped(Ways::Column, v_flex().gap_2().children(rows)));
             }
         }
         v_flex()
@@ -554,8 +555,9 @@ impl EditorScreen {
         let focused = self.retention.focused == Some(index);
         let clickable = over.lined_up && drop.span.is_some();
         let place = over.lined_up.then(|| drop_place(bardo, drop));
-        h_flex()
-            .id(("retention-row", index))
+        press_on(h_flex(), ("retention-row", index))
+            .ringed(color(TEXT), px(4.))
+            .chosen(focused)
             .gap_2()
             .px_2()
             .py_1p5()

@@ -784,6 +784,7 @@ fn choice_named(
         .cursor_pointer()
         .when(tip, |choice| choice.tooltip(super::tip(name)))
         .on_click(move |_, window, cx| on_pick(window, cx))
+        .capture_key_up(super::press::own_keys)
         .on_key_down(move |event: &gpui_kit::KeyDownEvent, window, cx| {
             if !event.keystroke.modifiers.modified()
                 && matches!(event.keystroke.key.as_str(), "enter" | "space")
@@ -1062,14 +1063,14 @@ pub fn focus_ring_while(focus: FocusHandle, color: Hsla, outside: bool) -> impl 
     } else {
         (fixed(0.), fixed(0.))
     };
-    ring_while(focus, color, out, radius, None)
+    ring_while(focus.clone(), color, out, radius, asks(focus, None))
 }
 
 /// [`focus_ring_while`] just inside the edge of an item whose corners are
 /// `radius`: for items that stand one against the other, where the next
 /// one would be drawn over a ring outside.
 pub fn focus_ring_in(focus: FocusHandle, color: Hsla, radius: Pixels) -> impl IntoElement {
-    ring_while(focus, color, fixed(0.), radius, None)
+    ring_while(focus.clone(), color, fixed(0.), radius, asks(focus, None))
 }
 
 /// [`focus_ring_in`] for an item that brings along what stands over it, from
@@ -1080,7 +1081,13 @@ pub fn focus_ring_under(
     radius: Pixels,
     above: Above,
 ) -> impl IntoElement {
-    ring_while(focus, color, fixed(0.), radius, Some(above))
+    ring_while(
+        focus.clone(),
+        color,
+        fixed(0.),
+        radius,
+        asks(focus, Some(above)),
+    )
 }
 
 /// Where what goes with an item starts: [`Above::mark`] tells it.
@@ -1118,19 +1125,25 @@ impl Above {
     }
 }
 
-fn ring_while(
+/// Says where `focus` is, with what goes with it, for the scrolls.
+fn asks(focus: FocusHandle, above: Option<Above>) -> impl FnOnce(Bounds<Pixels>, &Window) {
+    move |bounds, window| {
+        let shows = above.map_or(bounds, |above| above.with(bounds));
+        super::reach::ask(&focus, bounds, shows, window);
+    }
+}
+
+/// The ring, drawn while `focus` has the keyboard; `note` tells where it is
+/// as it is laid out.
+pub(super) fn ring_while(
     focus: FocusHandle,
     color: Hsla,
     out: Pixels,
     radius: Pixels,
-    above: Option<Above>,
+    note: impl FnOnce(Bounds<Pixels>, &Window) + 'static,
 ) -> impl IntoElement {
-    let reached = focus.clone();
     gpui_kit::canvas(
-        move |bounds, window, _| {
-            let shows = above.map_or(bounds, |above| above.with(bounds));
-            super::reach::ask(&reached, bounds, shows, window);
-        },
+        move |bounds, window, _| note(bounds, window),
         move |bounds, (), window, _| {
             if focus.is_focused(window) && super::reach::ring_shows() {
                 let mask = window.content_mask().bounds;

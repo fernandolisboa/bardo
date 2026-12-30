@@ -83,7 +83,6 @@ pub(crate) fn shell_at_first(
     cx.update(|cx| {
         gpui_kit::init(cx);
         appearance::init(UiStyle::Bancada, appearance::Choices::of(&bardo), cx);
-        crate::editor::init(cx);
         crate::guide_screen::init(cx);
         crate::command_palette::init(cx);
         crate::kit::init_stops(cx);

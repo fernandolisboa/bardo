@@ -16,7 +16,7 @@ use super::{
     label, tool_button,
 };
 use crate::guide;
-use crate::kit;
+use crate::kit::{self, Ways, grouped};
 use crate::shell::tr;
 use crate::tour::Anchored as _;
 
@@ -138,7 +138,7 @@ impl EditorScreen {
             let at = stretch.at;
             let here = stretch.holds(playhead);
             tool_button(("pacing-stretch", index), true, here)
-                .relative()
+                .chosen(here)
                 .w_full()
                 .justify_start()
                 .child(SharedString::from(bardo.still_stretch_text(&stretch)))
@@ -187,7 +187,10 @@ impl EditorScreen {
                         )),
                 )
                 .child(small(bardo.pacing_basis_text(pacing)))
-                .child(v_flex().gap_0p5().children(rows).children(more))
+                .child(grouped(
+                    Ways::Column,
+                    v_flex().gap_0p5().children(rows).children(more),
+                ))
                 .into_any_element(),
         )
     }

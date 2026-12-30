@@ -6,7 +6,7 @@
 //! `Bardo`; accepting cuts the picture like a manual split, so undo takes
 //! it back.
 //!
-//! A, R and Tab accept, reject and move to the next suggestion while the
+//! A, R and N accept, reject and move to the next suggestion while the
 //! suggestions show. Accepting or rejecting the focused one moves on to the
 //! next.
 
@@ -21,28 +21,18 @@ use gpui_kit::component::progress::Progress;
 use gpui_kit::component::{ActiveTheme as _, IconName, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, KeyBinding, MouseButton, PathBuilder, SharedString, actions,
-    canvas, div, fill, point, px, size,
+    AnyElement, App, ClickEvent, MouseButton, PathBuilder, SharedString, canvas, div, fill, point,
+    px, size,
 };
 
 use super::timeline::PIN_ROW;
 use super::tokens::*;
 use super::{EditorScreen, color, icon, label, side_width, tool_button};
 use crate::appearance::EditorColor;
-use crate::kit::Scrolls as _;
+use crate::kit::{Press, Scrolls as _, Ways, grouped, press, press_on};
 use crate::shell::tr;
 use crate::spend::{MonthBudgets, budget_question, usual_price};
 use crate::tour::Anchored as _;
-
-actions!(cut_suggestions, [NextCut]);
-
-/// The key context the editor takes while suggestions show, so Tab moves
-/// between them instead of between focusable elements.
-pub(super) const CONTEXT: &str = "CutSuggestions";
-
-pub(super) fn init(cx: &mut App) {
-    cx.bind_keys([KeyBinding::new("tab", NextCut, Some(CONTEXT))]);
-}
 
 /// What one click of the floor's − or + changes: 0.10.
 const FLOOR_STEP: u8 = 10;
@@ -135,9 +125,10 @@ fn diamond(ink: EditorColor) -> AnyElement {
 }
 
 /// A button filled with the accent: the popover's Accept.
-fn primary_button(id: impl Into<gpui_kit::ElementId>) -> gpui_kit::Stateful<gpui_kit::Div> {
-    div()
-        .id(id)
+fn primary_button(id: impl Into<gpui_kit::ElementId>) -> Press {
+    press(id)
+        .ringed(color(TEXT), px(4.))
+        .clear_ring()
         .h(px(28.))
         .px_2()
         .flex()
@@ -290,14 +281,14 @@ impl EditorScreen {
             .map(|item| item.index)
     }
 
-    /// Tab: the next pending suggestion.
-    pub(super) fn next_cut(&mut self, cx: &mut Context<Self>) {
+    /// N: the next pending suggestion.
+    fn next_cut(&mut self, cx: &mut Context<Self>) {
         if let Some(next) = self.next_pending(self.cuts.focused) {
             self.focus_cut(next, cx);
         }
     }
 
-    /// A and R while the suggestions show; whether the key was theirs.
+    /// A, R and N while the suggestions show; whether the key was theirs.
     pub(super) fn cut_key(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
         if !self.cuts.on {
             return false;
@@ -305,6 +296,7 @@ impl EditorScreen {
         match (key, self.cuts.focused) {
             ("a", Some(index)) => self.accept_cut(index, cx),
             ("r", Some(index)) => self.reject_cut(index, cx),
+            ("n", _) => self.next_cut(cx),
             _ => return false,
         }
         true
@@ -354,7 +346,7 @@ impl EditorScreen {
         let count = self.pending_cuts();
         let running = self.suggestions().is_some_and(SuggestionsView::is_running);
         tool_button("toggle-cuts", editing, on)
-            .relative()
+            .switched(on)
             .when(!on, |button| {
                 button.border_1().border_color(color(HAIRLINE))
             })
@@ -547,7 +539,8 @@ impl EditorScreen {
                             .text_color(color(TEXT_2))
                             .child(reasons_text(bardo, item.reasons)),
                     )
-                    .child(
+                    .child(grouped(
+                        Ways::Row,
                         h_flex()
                             .flex_wrap()
                             .gap_1()
@@ -576,7 +569,7 @@ impl EditorScreen {
                                         }),
                                     ),
                             ),
-                    )
+                    ))
                     .into_any_element(),
             )
         });
@@ -740,8 +733,10 @@ impl EditorScreen {
         });
 
         let floor = view.floor;
-        let floor_button = |id: &'static str, glyph: IconName, to: Option<Score>| {
+        let floor_name = bardo.text(Text::CutsFloor).into_owned();
+        let floor_button = |id: &'static str, glyph: IconName, says: Text, to: Option<Score>| {
             tool_button(id, to.is_some(), false)
+                .aria_label(bardo.text_with(says, &[("name", &floor_name)]))
                 .h(px(24.))
                 .min_w(px(24.))
                 .px_1()
@@ -760,19 +755,30 @@ impl EditorScreen {
             .justify_between()
             .gap_2()
             .child(label(tr(bardo, Text::CutsFloor), TEXT_3))
-            .child(
+            .child(grouped(
+                Ways::Row,
                 h_flex()
                     .gap_1()
                     .items_center()
-                    .child(floor_button("cuts-floor-less", IconName::Minus, lower))
+                    .child(floor_button(
+                        "cuts-floor-less",
+                        IconName::Minus,
+                        Text::EditorStepLess,
+                        lower,
+                    ))
                     .child(
                         label(bardo.score(floor), TEXT)
                             .font_family(mono.clone())
                             .min_w(px(48.))
                             .text_center(),
                     )
-                    .child(floor_button("cuts-floor-more", IconName::Plus, higher)),
-            );
+                    .child(floor_button(
+                        "cuts-floor-more",
+                        IconName::Plus,
+                        Text::EditorStepMore,
+                        higher,
+                    )),
+            ));
         let hidden = view.hidden();
         let hidden_row = (hidden > 0).then(|| {
             h_flex()
@@ -874,7 +880,7 @@ impl EditorScreen {
                     })
                     .children(accept_strong.map(|button| h_flex().child(button)))
                     .children(empty)
-                    .child(v_flex().gap_1().children(rows)),
+                    .child(grouped(Ways::Both, v_flex().gap_1().children(rows))),
             )
             .into_any_element()
     }
@@ -958,6 +964,8 @@ impl EditorScreen {
                 .gap_1()
                 .child(
                     tool_button(("cut-accept", index), true, false)
+                        .named(tr(bardo, Text::CutsAcceptRow))
+                        .named_at(Side::Left)
                         .child(icon(IconName::Check, TEXT_2))
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             cx.stop_propagation();
@@ -966,6 +974,8 @@ impl EditorScreen {
                 )
                 .child(
                     tool_button(("cut-reject", index), true, false)
+                        .named(tr(bardo, Text::CutsRejectRow))
+                        .named_at(Side::Left)
                         .child(icon(IconName::Close, TEXT_2))
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             cx.stop_propagation();
@@ -988,8 +998,9 @@ impl EditorScreen {
             ),
         };
         let text_ink = if rejected { TEXT_3 } else { TEXT };
-        h_flex()
-            .id(("cut-row", index))
+        press_on(h_flex(), ("cut-row", index))
+            .ringed(color(TEXT), px(4.))
+            .chosen(focused)
             .gap_2()
             .px_2()
             .py_1p5()

@@ -24,6 +24,7 @@ use gpui_kit::{
 
 use super::tokens::*;
 use super::{EditorScreen, color, icon, label, tool_button};
+use crate::kit::{Press, Ways, grouped};
 use crate::shell::tr;
 use crate::tour::Anchored as _;
 
@@ -531,7 +532,10 @@ impl EditorScreen {
             v_flex()
                 .gap_1p5()
                 .child(label(tr(bardo, Text::EditorFraming), TEXT_3))
-                .child(h_flex().flex_wrap().gap_1().children(choices))
+                .child(grouped(
+                    Ways::Both,
+                    h_flex().flex_wrap().gap_1().children(choices),
+                ))
                 .children(placed.map(|(value, less, more)| {
                     self.stepper(
                         "crop-x",
@@ -582,7 +586,12 @@ impl EditorScreen {
             window,
         };
         let step = |id: &'static str, glyph: IconName, enabled: bool, forward: bool| {
+            let says = match forward {
+                true => Text::EditorFramingShotNext,
+                false => Text::EditorFramingShotPrevious,
+            };
             tool_button(id, enabled, false)
+                .named(tr(bardo, says))
                 .h(px(24.))
                 .min_w(px(24.))
                 .px_1()
@@ -608,7 +617,8 @@ impl EditorScreen {
             .gap_2()
             .child(label(which, TEXT_2))
             .when(shot.shots > 1, |row| {
-                row.child(
+                row.child(grouped(
+                    Ways::Row,
                     h_flex()
                         .gap_1()
                         .child(step(
@@ -623,7 +633,7 @@ impl EditorScreen {
                             shot.place + 1 < shot.shots,
                             true,
                         )),
-                )
+                ))
             });
         let one = self.one_window(shot);
         let follows = matches!(shot.pick, None | Some(ShotWindow::Speaker));
@@ -687,10 +697,13 @@ impl EditorScreen {
         } else {
             Text::EditorFramingShotHint
         };
-        head.child(h_flex().flex_wrap().gap_1().children(picks))
-            .child(position)
-            .child(hint(tr(bardo, says)))
-            .into_any_element()
+        head.child(grouped(
+            Ways::Both,
+            h_flex().flex_wrap().gap_1().children(picks),
+        ))
+        .child(position)
+        .child(hint(tr(bardo, says)))
+        .into_any_element()
     }
 }
 
@@ -713,14 +726,15 @@ pub(super) fn outlined(shape: gpui_kit::Div, line: Hsla) -> gpui_kit::Div {
     )
 }
 
-/// One of a row of choices.
+/// One of a row of choices, which goes in [`grouped`].
 pub(super) fn chip(
     id: impl Into<gpui_kit::ElementId>,
     enabled: bool,
     active: bool,
     name: SharedString,
-) -> gpui_kit::Stateful<gpui_kit::Div> {
+) -> Press {
     tool_button(id, enabled, active)
+        .chosen(active)
         .h(px(24.))
         .border_1()
         .border_color(color(OUTLINE))

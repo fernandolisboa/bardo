@@ -327,7 +327,6 @@ fn main() -> anyhow::Result<()> {
         .run(move |cx: &mut App| {
             gpui_kit::init(cx);
             appearance::init(bardo.ui_style(), appearance::Choices::of(&bardo), cx);
-            editor::init(cx);
             guide_screen::init(cx);
             command_palette::init(cx);
             kit::init_stops(cx);
