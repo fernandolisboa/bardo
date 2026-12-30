@@ -4421,7 +4421,7 @@ name = "Videos tour"
 
 [tour.projects.list]
 title = "Your videos"
-body = "Every video of the open project, newest first, each with its picture, the stage it is at and its next step. A click opens one where you left it; its button goes straight to the next step. New video, at the top, goes to Ideas, where a video starts. With videos in more than one channel, the choice over the list shows one channel or all of them, and what is already posted stands apart under Published."
+body = "Every video of the project, or of one channel, with its next step. New video goes to Ideas, where one starts. The published ones stand apart."
 
 [tour.projects.switcher]
 title = "Your video"

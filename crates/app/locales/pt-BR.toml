@@ -4420,7 +4420,7 @@ name = "Tour dos Vídeos"
 
 [tour.projects.list]
 title = "Seus vídeos"
-body = "Todos os vídeos do projeto aberto, do mais novo ao mais antigo, cada um com a imagem, a etapa em que está e o próximo passo. Um clique abre o vídeo onde você o deixou; o botão dele vai direto ao próximo passo. Novo vídeo, no alto, leva a Ideias, onde um vídeo começa. Com vídeos em mais de um canal, a escolha acima da lista mostra um canal ou todos, e o que já foi publicado fica à parte, em Publicados."
+body = "Todos os vídeos do projeto, ou de um canal, com o próximo passo. Novo vídeo leva a Ideias, onde um começa. Os publicados ficam à parte."
 
 [tour.projects.switcher]
 title = "Seu vídeo"
