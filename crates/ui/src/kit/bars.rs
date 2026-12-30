@@ -5,7 +5,7 @@
 //! here, by the rules of `bardo_app` (`fit_header`, `fit_tabs`,
 //! `fit_strip`), and placed by a [`line`].
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use bardo_app::{
@@ -386,8 +386,13 @@ pub fn more_menu(more: More) -> AnyElement {
 
 /// [`more_menu`] in a panel that closes on a click outside it: `on_open`
 /// is told as the menu opens and closes ([`super::MenuButton::on_open`]).
-pub fn more_menu_in_panel(more: More, on_open: super::OnOpen) -> AnyElement {
-    more_menu_with(more, |button| button, Some(on_open))
+/// Its button takes the keyboard back once `back` is set.
+pub fn more_menu_in_panel(more: More, on_open: super::OnOpen, back: &Rc<Cell<bool>>) -> AnyElement {
+    more_menu_with(
+        more,
+        |button| button.with_button(|button| button.taking_focus(back)),
+        Some(on_open),
+    )
 }
 
 /// [`more_menu`] on a surface with colors of its own (the editor, dark

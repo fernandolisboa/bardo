@@ -213,6 +213,7 @@ mod touches;
 mod touches_tests;
 mod tour;
 mod transition;
+mod typed_over;
 mod typed_text;
 mod update;
 mod upload;

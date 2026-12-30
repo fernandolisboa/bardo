@@ -236,6 +236,12 @@ pub struct ProductsScreen {
 }
 
 impl ProductsScreen {
+    /// Two fields of the form.
+    #[cfg(test)]
+    pub(crate) fn fields_for_tests(&self) -> (Entity<InputState>, Entity<TextareaState>) {
+        (self.name.clone(), self.audience.clone())
+    }
+
     #[cfg(test)]
     pub(crate) fn scroll_for_tests(&self) -> ScrollHandle {
         self.form_scroll.clone()
@@ -398,16 +404,43 @@ impl ProductsScreen {
                 .find(|p| p.id == id)
                 .map(|p| p.brief.clone());
             match stored {
-                // Changed elsewhere: show it, unless the form holds edits
-                // of the user's own.
+                // Changed elsewhere: show it, under what the user typed.
                 Some(stored) if self.filled.as_ref() != Some(&stored) && !self.dirty(cx) => {
                     self.edit(id, window, cx)
                 }
-                Some(_) => self.pictures_pending = true,
+                Some(stored) => {
+                    self.catch_up(stored, window, cx);
+                    self.pictures_pending = true;
+                }
                 None => self.start_new(window, cx),
             }
         }
         cx.notify();
+    }
+
+    /// The product on the form as it is stored now.
+    fn stored(&self, cx: &App) -> Option<ProductBrief> {
+        let id = self.editing?;
+        let all = self.bardo.read(cx).library_products(self.owner).ok()?;
+        all.into_iter().find(|it| it.id == id).map(|it| it.brief)
+    }
+
+    /// Takes in what changed elsewhere since the form was filled, under what
+    /// was typed here: a save writes the whole form (#1008).
+    fn catch_up(&mut self, stored: ProductBrief, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(filled) = self.filled.as_ref().filter(|filled| **filled != stored) else {
+            return;
+        };
+        let now = ProductDraft::from(&stored);
+        let draft = (self.draft(cx)).typed_over(&ProductDraft::from(filled), &now);
+        self.field_errors.clear();
+        self.confirm = None;
+        self.bring = None;
+        self.fill(&draft, window, cx);
+        let shown = (self.editing).map(|id| (LibraryItem::Product(id), stored.name().to_owned()));
+        self.sharing
+            .update(cx, |sharing, cx| sharing.show(shown, cx));
+        self.filled = Some(stored);
     }
 
     /// Whether the form differs from the saved brief it was filled from.
@@ -718,6 +751,9 @@ impl ProductsScreen {
         }
         if self.no_project && self.editing.is_none() {
             return false;
+        }
+        if let Some(stored) = self.stored(cx) {
+            self.catch_up(stored, window, cx);
         }
         let draft = self.draft(cx);
         let bardo = self.bardo.read(cx);

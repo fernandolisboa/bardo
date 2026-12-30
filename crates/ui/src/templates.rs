@@ -81,6 +81,18 @@ pub struct TemplatesScreen {
 }
 
 impl TemplatesScreen {
+    /// *Save*, with the question about the projects that use it accepted.
+    #[cfg(test)]
+    pub(crate) fn accept_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save(true, window, cx);
+    }
+
+    /// Two fields of the form.
+    #[cfg(test)]
+    pub(crate) fn fields_for_tests(&self) -> (Entity<TextareaState>, Entity<TextareaState>) {
+        (self.instructions.clone(), self.prompt.clone())
+    }
+
     #[cfg(test)]
     pub(crate) fn scroll_for_tests(&self) -> ScrollHandle {
         self.scroll.clone()
@@ -209,10 +221,26 @@ impl TemplatesScreen {
             self.prompt.read(cx).value().to_string(),
         );
         let edited = self.differs(self.base, cx);
+        // Typed over the version in use, a text left as it was follows it
+        // when a newer one was saved elsewhere (#1008). Over an older one,
+        // both texts are the user's choice.
+        let read = (self.versions.first())
+            .filter(|version| Some(version.id) == self.base)
+            .map(|version| version.body.clone());
         self.reload(window, cx);
-        if edited {
-            self.fill(typed.0, typed.1, window, cx);
+        if !edited {
+            return;
         }
+        let (mut instructions, mut prompt) = typed;
+        if let (Some(read), Some(now)) = (read, self.versions.first()) {
+            if instructions.trim() == read.instructions() {
+                instructions = now.body.instructions().to_owned();
+            }
+            if prompt.trim() == read.prompt() {
+                prompt = now.body.prompt().to_owned();
+            }
+        }
+        self.fill(instructions, prompt, window, cx);
     }
 
     /// Whether what is typed is another text than `version`'s, as saving
@@ -301,6 +329,12 @@ impl TemplatesScreen {
     fn save(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) {
         if !confirmed {
             self.leaving.forget();
+        }
+        // An older version on show as it was is saved as it is.
+        if self.differs(self.base, cx)
+            && self.scope.owner(self.bardo.read(cx)) == (self.owner, self.no_project)
+        {
+            self.reload_as_typed(window, cx);
         }
         let instructions = self.instructions.read(cx).value();
         let prompt = self.prompt.read(cx).value();

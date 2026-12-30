@@ -990,6 +990,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   estava o anterior, com o nome fora da vista. Um clique ao lado da pergunta
   sobre texto não salvo não tira mais o teclado das respostas, e desarquivar
   um projeto não troca mais o projeto aberto.
+- **Um item aberto em dois lugares aparece igual nos dois** (#1008): um
+  narrador renomeado em **Narradores** do projeto mantinha o nome antigo na
+  **Biblioteca global**, e salvar ali trazia o nome antigo de volta. O mesmo
+  acontecia com os outros dados e a aparência dele, e com produtos,
+  personagens, lugares, objetos, estilos e modelos de prompt. Agora o que
+  você não mexeu segue o que foi salvo no outro lugar, e o que você digitou
+  continua lá para salvar.
+- **Arquivar e Excluir ficam com o teclado** (#1010): abertos pelo menu
+  **⋯** de um projeto ou de um vídeo, ou pela lixeira de um projeto
+  arquivado, o diálogo deixava o teclado atrás dele, na lista. Agora o
+  teclado fica nele, no campo do nome quando é para excluir, e o **Tab** não
+  sai dali. **Esc** e **Cancelar** voltam ao botão que abriu o diálogo.
 - **O seletor de projetos pelo teclado** (#1004): Enter e Espaço fechavam a
   lista em vez de acionar o botão ou digitar o espaço, então o nome de um
   projeto novo não aceitava espaço e o Enter não o criava.

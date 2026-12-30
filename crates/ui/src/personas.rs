@@ -245,6 +245,24 @@ pub struct PersonasScreen {
 }
 
 impl PersonasScreen {
+    /// *Save anyway*, to the question about where it is used.
+    #[cfg(test)]
+    pub(crate) fn accept_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.confirm_save(window, cx);
+    }
+
+    /// The description of the look.
+    #[cfg(test)]
+    pub(crate) fn look_for_tests(&self, cx: &App) -> Entity<TextareaState> {
+        self.look.read(cx).description_for_tests()
+    }
+
+    /// Two fields of the form.
+    #[cfg(test)]
+    pub(crate) fn fields_for_tests(&self) -> (Entity<InputState>, Entity<TextareaState>) {
+        (self.name.clone(), self.tone.clone())
+    }
+
     #[cfg(test)]
     pub(crate) fn scroll_for_tests(&self) -> ScrollHandle {
         self.form_scroll.clone()
@@ -384,9 +402,47 @@ impl PersonasScreen {
                 Some(first) => self.edit(first, window, cx),
                 None => self.start_new(window, cx),
             }
+        } else if let Some(id) = self.editing {
+            // It may have been changed in the project or in the global
+            // library, where the same narrator has a form too.
+            if let Some(stored) = self.stored(cx) {
+                if stored != self.pristine && !self.changed(cx) {
+                    self.edit(id, window, cx);
+                } else {
+                    self.catch_up(stored, window, cx);
+                }
+            }
+            self.look
+                .update(cx, |look, cx| look.show(Some(id), window, cx));
         }
         self.reload_usage(cx);
         cx.notify();
+    }
+
+    /// The narrator on the form as it is stored now.
+    fn stored(&self, cx: &App) -> Option<PersonaDraft> {
+        let id = self.editing?;
+        let all = self.bardo.read(cx).narrators(self.owner).ok()?;
+        let persona = all.iter().find(|persona| persona.id == id)?;
+        Some(PersonaDraft::from(&persona.details))
+    }
+
+    /// Takes in what changed elsewhere since the form was filled, under what
+    /// was typed here: a save writes the whole form.
+    fn catch_up(&mut self, stored: PersonaDraft, window: &mut Window, cx: &mut Context<Self>) {
+        if stored == self.pristine {
+            return;
+        }
+        let draft = self.draft(cx).typed_over(&self.pristine, &stored);
+        self.reset_feedback();
+        self.fill(&draft, window, cx);
+        self.pristine = stored;
+        let shown = self.editing.zip(self.edited_persona()).map(|(id, it)| {
+            let name = it.details.name().to_owned();
+            (LibraryItem::Narrator(id), name)
+        });
+        self.sharing
+            .update(cx, |sharing, cx| sharing.show(shown, cx));
     }
 
     /// A sharing change: the list re-reads, and shows an arrived item.
@@ -603,6 +659,9 @@ impl PersonasScreen {
         }
         if self.no_project && self.editing.is_none() {
             return;
+        }
+        if let Some(stored) = self.stored(cx) {
+            self.catch_up(stored, window, cx);
         }
         let draft = self.draft(cx);
         let bardo = self.bardo.read(cx);

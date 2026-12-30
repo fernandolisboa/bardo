@@ -63,7 +63,7 @@ Before a project's folder goes to the Recycle Bin, Bardo writes the project's re
 
 Nothing is deleted on the networks, and [Costs](costs.md#deleted) keeps the project's spending under its name until you forget it.
 
-Archiving and deleting are refused while something is pending, and the dialog lists what to clear first:
+In both dialogs, **Esc** or **Cancel** goes back with nothing changed. Archiving and deleting are refused while something is pending, and the dialog lists what to clear first:
 
 - a post waiting in Bardo for its time ([schedule](uploading.md)),
 - a post waiting on its network to go public later,

@@ -12,8 +12,8 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Task, Window,
-    div,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, FocusHandle, KeyDownEvent, SharedString,
+    Subscription, Task, Window, div,
 };
 
 use crate::appearance::look;
@@ -48,10 +48,12 @@ pub struct RemovalPanel {
     compress: bool,
     permanent: bool,
     typed: Entity<InputState>,
+    /// Holds the keyboard while the dialog is open.
+    focus: FocusHandle,
     error: Option<Text>,
     /// The deletion running in the background.
     running: Option<Task<()>>,
-    _subscription: Subscription,
+    _subscriptions: [Subscription; 2],
 }
 
 impl EventEmitter<RemovalEvent> for RemovalPanel {}
@@ -79,9 +81,17 @@ impl RemovalPanel {
                 _ => {}
             },
         );
+        let focus = cx.focus_handle();
         if mode == RemovalMode::Delete {
             typed.update(cx, |typed, cx| typed.focus(window, cx));
         }
+        // The menu it was opened from may take the keyboard as it closes:
+        // the dialog gets it back, and a delete starts on the name.
+        let start = cx.on_focus(&focus, window, |this, window, cx| {
+            if this.mode == RemovalMode::Delete {
+                this.typed.update(cx, |typed, cx| typed.focus(window, cx));
+            }
+        });
         let mut panel = Self {
             bardo,
             target,
@@ -92,12 +102,18 @@ impl RemovalPanel {
             compress: false,
             permanent: false,
             typed,
+            focus,
             error: None,
             running: None,
-            _subscription: subscription,
+            _subscriptions: [subscription, start],
         };
         panel.refresh(cx);
         panel
+    }
+
+    #[cfg(test)]
+    pub fn typed_for_tests(&self, cx: &App) -> String {
+        self.typed.read(cx).value().to_string()
     }
 
     /// Reads again what blocks it and, for a delete, where its folder goes.
@@ -375,39 +391,53 @@ impl Render for RemovalPanel {
             .loading(running)
             .disabled(!ready)
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.confirm(window, cx)));
-        v_flex()
-            .gap_3()
-            .child(kit::section_heading(SharedString::from(self.title(bardo))))
-            .child(
-                div()
-                    .text_caption()
-                    .text_color(t.text2)
-                    .child(SharedString::from(self.hint(bardo))),
-            )
-            .children(self.render_blocks(bardo, cx))
-            .children(compress)
-            .children(self.folder_line(bardo, cx))
-            .children(permanent)
-            .children(name_field)
-            .children(error)
-            .child(
-                h_flex()
-                    .gap_2()
-                    .justify_end()
-                    .child(
-                        kit::button(
-                            "removal-cancel",
-                            tr(bardo, Text::ProjectFormCancel),
-                            kit::Rank::Quiet,
+        let on_keys = cx.listener(|this, event: &KeyDownEvent, _, cx| {
+            if event.keystroke.key == "escape" && this.running.is_none() {
+                cx.stop_propagation();
+                cx.emit(RemovalEvent::Cancelled);
+            }
+        });
+        let dialog =
+            v_flex()
+                .id("removal")
+                .debug_selector(|| "removal".into())
+                .key_context(kit::DIALOG_IN_POPOVER)
+                .on_key_down(on_keys)
+                .gap_3()
+                .child(kit::section_heading(SharedString::from(self.title(bardo))))
+                .child(
+                    div()
+                        .text_caption()
+                        .text_color(t.text2)
+                        .child(SharedString::from(self.hint(bardo))),
+                )
+                .children(self.render_blocks(bardo, cx))
+                .children(compress)
+                .children(self.folder_line(bardo, cx))
+                .children(permanent)
+                .children(name_field)
+                .children(error)
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .justify_end()
+                        .child(
+                            kit::button(
+                                "removal-cancel",
+                                tr(bardo, Text::ProjectFormCancel),
+                                kit::Rank::Quiet,
+                            )
+                            .disabled(running)
+                            .on_click(cx.listener(
+                                |_, _: &ClickEvent, _, cx| cx.emit(RemovalEvent::Cancelled),
+                            )),
                         )
-                        .disabled(running)
-                        .on_click(
-                            cx.listener(|_, _: &ClickEvent, _, cx| {
-                                cx.emit(RemovalEvent::Cancelled)
-                            }),
-                        ),
-                    )
-                    .child(confirm),
-            )
+                        .child(confirm),
+                );
+        if delete {
+            kit::dialog(dialog, &self.focus)
+        } else {
+            kit::question(dialog, &self.focus, false)
+        }
     }
 }
