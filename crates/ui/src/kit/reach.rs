@@ -94,6 +94,11 @@ struct Following {
     /// the question closes: that does not scroll away from the answer, which
     /// comes into view again, moved by the hint the field shows.
     answered: bool,
+    /// The app gave the keyboard to this control ([`lead_to`]), which comes
+    /// into view for this many frames more, whatever was pressed.
+    led: Option<(WeakFocusHandle, u8)>,
+    /// The button that [`lead_to`] waits for takes the keyboard as it draws.
+    leads_button: bool,
 }
 
 /// Whether the frame drawn brings [`answer_mark`] into view: the one after
@@ -109,6 +114,54 @@ enum Answer {
 thread_local! {
     /// Bardo has one window, drawn on this thread.
     static FOLLOWING: RefCell<Following> = RefCell::default();
+    /// The first answer of a card a save is answered with takes the
+    /// keyboard ([`show_question`]).
+    static QUESTION: Rc<Cell<bool>> = Rc::default();
+}
+
+/// How many frames [`lead_to`] keeps its control in sight: the first, and
+/// one after whatever else scrolled in it.
+const LED_FRAMES: u8 = 2;
+/// The name over a field, which comes into view with it.
+const LABEL_OVER_FIELD: f32 = 28.;
+
+/// A control the app gives the keyboard to.
+#[derive(Clone)]
+pub enum LeadTo {
+    /// One whose state is at hand: a field, a select.
+    Field(FocusHandle),
+    /// One with [`Reached::taking_focus`] on this.
+    Button(Rc<Cell<bool>>),
+}
+
+impl LeadTo {
+    pub fn field(state: &impl gpui_kit::Focusable, cx: &App) -> Self {
+        Self::Field(state.focus_handle(cx))
+    }
+}
+
+/// Gives the keyboard to `to`, and brings it into view with its name: where
+/// what is to be done next is not where the user pressed (#1012). A click
+/// asked for it as well as a key, so both scroll.
+pub fn lead_to(to: LeadTo, window: &mut Window, cx: &mut App) {
+    match to {
+        LeadTo::Field(focus) => {
+            window.focus(&focus, cx);
+            led(&focus);
+        }
+        LeadTo::Button(asked) => {
+            asked.set(true);
+            FOLLOWING.with_borrow_mut(|following| following.leads_button = true);
+        }
+    }
+    window.refresh();
+}
+
+fn led(focus: &FocusHandle) {
+    FOLLOWING.with_borrow_mut(|following| {
+        following.led = Some((focus.downgrade(), LED_FRAMES));
+        following.leads_button = false;
+    });
 }
 
 /// Starts a frame of the window. The window's root calls it as it renders,
@@ -120,6 +173,9 @@ pub fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
     FOLLOWING.with_borrow_mut(|following| {
         following.asked = None;
         following.tip_drawn = false;
+        if following.answer != Answer::Asked {
+            QUESTION.with(|asked| asked.set(false));
+        }
         following.answer = match following.answer {
             Answer::Asked => Answer::Drawn,
             Answer::None | Answer::Drawn => Answer::None,
@@ -148,6 +204,7 @@ pub(super) fn keyed() {
         following.by_key = true;
         following.tip = None;
         following.answered = false;
+        following.led = None;
     });
 }
 
@@ -206,6 +263,7 @@ pub fn presses() -> impl IntoElement {
                 if phase == gpui_kit::DispatchPhase::Capture
                     && FOLLOWING.with_borrow_mut(|it| {
                         it.answered = false;
+                        it.led = None;
                         std::mem::take(&mut it.by_key)
                     })
                 {
@@ -242,12 +300,33 @@ fn ask_for(
     }
     #[cfg(test)]
     seen::note(focus, bounds, window);
-    FOLLOWING.with_borrow_mut(|following| {
-        if std::mem::take(&mut following.moved) {
+    let again = FOLLOWING.with_borrow_mut(|following| {
+        let led = match &mut following.led {
+            Some((led, frames)) if *led == *focus => {
+                *frames -= 1;
+                Some(*frames > 0)
+            }
+            _ => None,
+        };
+        if led == Some(false) {
+            following.led = None;
+        }
+        if std::mem::take(&mut following.moved) || led.is_some() {
+            let mut shows = shows;
+            if led.is_some() && kind == Kind::Other {
+                let label = scaled_px(LABEL_OVER_FIELD);
+                shows.origin.y -= label;
+                shows.size.height += label;
+            }
             following.asked = Some(super::uncovered(shows));
             following.asks += 1;
         }
+        led == Some(true)
     });
+    if again {
+        // A refresh asked for while a frame is drawn is dropped.
+        window.on_next_frame(|window, _| window.refresh());
+    }
 }
 
 /// Says that `shows` is to be in sight whatever has the focus: the scrolls
@@ -263,6 +342,13 @@ pub(super) fn show(shows: Bounds<Pixels>) {
 /// (the first [`answer_mark`]) comes into view in the next frame.
 pub fn show_answer() {
     FOLLOWING.with_borrow_mut(|following| following.answer = Answer::Asked);
+}
+
+/// [`show_answer`] for a question of the form's own: its first answer
+/// ([`Reached::answers`]) takes the keyboard too.
+pub fn show_question() {
+    show_answer();
+    QUESTION.with(|asked| asked.set(true));
 }
 
 /// An invisible layer over what a form answers a save with, which has to be
@@ -490,6 +576,13 @@ impl<T: IntoElement + 'static> Reached<T> {
         self
     }
 
+    /// The first answer of a question a save is answered with: takes the
+    /// keyboard as the question opens ([`show_question`]).
+    pub fn answers(self) -> Self {
+        let asked = QUESTION.with(Rc::clone);
+        self.taking_focus(&asked)
+    }
+
     /// The library's control changed by `change`.
     pub fn with(mut self, change: impl FnOnce(T) -> T) -> Self {
         self.control = change(self.control);
@@ -512,7 +605,12 @@ impl<T: IntoElement + 'static> RenderOnce for Reached<T> {
         };
         if self.takes.is_some_and(|takes| takes.replace(false)) {
             let focus = focus.clone();
-            window.defer(cx, move |window, cx| window.focus(&focus, cx));
+            window.defer(cx, move |window, cx| {
+                window.focus(&focus, cx);
+                if FOLLOWING.with_borrow(|following| following.leads_button) {
+                    led(&focus);
+                }
+            });
         }
         Around {
             child: self.control.into_any_element(),
@@ -689,6 +787,8 @@ enum What {
     /// Something over the screen, which holds what is focused in it, and
     /// whether it keeps the focus ([`super::stops`]).
     Over(FocusHandle, Holds),
+    /// Something that opens in the screen and covers nothing of it.
+    Beside(FocusHandle),
 }
 
 /// The corner of the ring round a control whose own is `corner`, where an
@@ -715,6 +815,13 @@ impl Around {
         Self {
             child,
             what: What::Over(focus, holds),
+        }
+    }
+
+    pub(super) fn beside(child: AnyElement, focus: FocusHandle) -> Self {
+        Self {
+            child,
+            what: What::Beside(focus),
         }
     }
 }
@@ -764,18 +871,23 @@ impl Element for Around {
         if let What::Over(focus, holds) = &self.what {
             super::stops::note_over(focus, bounds, *holds);
         }
+        if let What::Beside(focus) = &self.what {
+            let nowhere = point(fixed(-1e6), fixed(-1e6));
+            let nothing = Bounds::from_corners(nowhere, nowhere);
+            super::stops::note_over(focus, nothing, Holds::Nothing);
+        }
         match &self.what {
             What::Scroll(_) | What::List(_) => {
                 super::stops::in_view(bounds, || {
                     self.child.prepaint(window, cx);
                 });
             }
-            What::Control { .. } | What::Over(..) => {
+            What::Control { .. } | What::Over(..) | What::Beside(_) => {
                 self.child.prepaint(window, cx);
             }
         }
         match &self.what {
-            What::Over(..) => {}
+            What::Over(..) | What::Beside(_) => {}
             What::Scroll(scroll) => answer(scroll, before, window),
             What::List(list) => answer_in_list(list, before, window),
             What::Control { focus, kind, .. } => {

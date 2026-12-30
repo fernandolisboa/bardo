@@ -18,6 +18,7 @@ use bardo_app::bardo_domain::{
     GenerationPresets, Persona, PersonaDetails, PersonaDraft, PersonaFieldError, PersonaId,
     Provider, ThemeFamily, Voice, VoiceCategory, VoiceFlag, VoiceRef,
 };
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -206,6 +207,9 @@ pub struct PersonasScreen {
     realistic_voice: bool,
     sliders: Vec<(Preset, Entity<SliderState>)>,
     picker_open: bool,
+    /// *Choose voice* takes the keyboard as it draws: the voice is what is
+    /// missing.
+    to_voices: Rc<Cell<bool>>,
     /// The voice listing in flight; dropping it cancels the wait.
     listing: Option<Task<()>>,
     /// An export or import dialog that is open.
@@ -355,6 +359,7 @@ impl PersonasScreen {
             voice: None,
             sliders,
             picker_open: false,
+            to_voices: Rc::default(),
             listing: None,
             dialog: None,
             picker_error: None,
@@ -685,6 +690,7 @@ impl PersonasScreen {
                 self.field_errors.clear();
                 self.notice = None;
                 self.confirm = Some(uses);
+                kit::show_question();
             }
             Err(error) => self.show_error(&error),
         }
@@ -1289,6 +1295,7 @@ impl PersonasScreen {
             .gap_2()
             .child(
                 kit::button("toggle-voices", tr(bardo, toggle), kit::Rank::Secondary)
+                    .taking_focus(&self.to_voices)
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_picker(cx))),
             )
             .when(self.picker_open, |row| {
@@ -2166,6 +2173,31 @@ impl RecordForm for PersonasScreen {
 
     fn drop_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.start_new(window, cx);
+    }
+
+    fn to_fix(&self, cx: &App) -> Option<kit::LeadTo> {
+        let look = self.look.read(cx);
+        if look.unsaved(cx) {
+            return Some(look.to_save(cx));
+        }
+        let missing = self.missing(cx);
+        let wrong = |fields: &[PersonaFieldError]| {
+            (self.field_errors.iter()).any(|error| fields.contains(error))
+                || (fields.iter()).any(|error| missing == Some(Text::PersonaFieldError(*error)))
+        };
+        if wrong(NAME_ERRORS) {
+            return Some(kit::LeadTo::field(&self.name, cx));
+        }
+        if wrong(VOICE_ERRORS) {
+            return Some(kit::LeadTo::Button(Rc::clone(&self.to_voices)));
+        }
+        [
+            (TONE_ERRORS, &self.tone),
+            (SCRIPT_STYLE_ERRORS, &self.script_style),
+        ]
+        .into_iter()
+        .find(|(errors, _)| wrong(errors))
+        .map(|(_, field)| kit::LeadTo::field(field, cx))
     }
 }
 

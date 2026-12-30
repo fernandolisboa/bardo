@@ -378,6 +378,15 @@ impl AnglesSection {
         angle || (self.audience_form.as_ref()).is_some_and(|form| form.typed(cx))
     }
 
+    /// The first field typed in and not saved.
+    pub fn to_save(&self, cx: &App) -> Option<kit::LeadTo> {
+        if let Some(form) = self.audience_form.as_ref().filter(|form| form.typed(cx)) {
+            return Some(form.to_save(cx));
+        }
+        self.editing.as_ref()?;
+        Some(kit::LeadTo::field(&self.title, cx))
+    }
+
     fn save_edit(&mut self, cx: &mut Context<Self>) {
         let Some(editing) = self.editing.as_ref() else {
             return;

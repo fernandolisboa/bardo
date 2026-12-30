@@ -414,6 +414,12 @@ pub struct ChannelsScreen {
 }
 
 impl ChannelsScreen {
+    /// The name and the niche.
+    #[cfg(test)]
+    pub(crate) fn fields_for_tests(&self) -> (Entity<InputState>, Entity<InputState>) {
+        (self.name.clone(), self.niche.clone())
+    }
+
     #[cfg(test)]
     pub(crate) fn scroll_for_tests(&self) -> ScrollHandle {
         self.form_scroll.clone()
@@ -2532,6 +2538,33 @@ impl RecordForm for ChannelsScreen {
         self.default_style
             .update(cx, |panel, cx| panel.show(None, window, cx));
         self.start_new(window, cx);
+    }
+
+    fn to_fix(&self, cx: &App) -> Option<kit::LeadTo> {
+        let style = self.default_style.read(cx);
+        if style.dirty() {
+            return style.to_save(cx);
+        }
+        if self.missing(cx) == Some(Text::ChannelNeedsProject) {
+            return None;
+        }
+        let wrong = |fields: &[ChannelFieldError]| {
+            (self.field_errors.iter()).any(|error| fields.contains(error))
+        };
+        if self.missing(cx).is_some() || wrong(NAME_ERRORS) {
+            return Some(kit::LeadTo::field(&self.name, cx));
+        }
+        if wrong(NICHE_ERRORS) {
+            return Some(kit::LeadTo::field(&self.niche, cx));
+        }
+        [
+            (THEME_ERRORS, &self.themes),
+            (AESTHETIC_NOTES_ERRORS, &self.aesthetic_notes),
+        ]
+        .into_iter()
+        .find(|(errors, _)| wrong(errors))
+        .map(|(_, field)| kit::LeadTo::field(field, cx))
+        .or_else(|| self.graphics.read(cx).wrong_colour(cx))
     }
 }
 

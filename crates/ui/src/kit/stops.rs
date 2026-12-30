@@ -570,6 +570,36 @@ impl RenderOnce for LiesOver {
     }
 }
 
+/// `card`, a question a form answers its *Save* with, in the form: it comes
+/// into view as it opens ([`super::show_question`]), and as it closes the
+/// keyboard goes back to what had it before. It covers nothing.
+pub fn asking(id: impl Into<ElementId>, card: Div) -> Asking {
+    Asking {
+        id: id.into(),
+        card,
+    }
+}
+
+/// See [`asking`].
+#[derive(IntoElement)]
+pub struct Asking {
+    id: ElementId,
+    card: Div,
+}
+
+impl RenderOnce for Asking {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = window
+            .use_keyed_state((self.id, "asking"), cx, |_, cx| cx.focus_handle())
+            .read(cx)
+            .clone();
+        let card = (self.card.relative())
+            .child(super::answer_mark(0.))
+            .track_focus(&focus);
+        Around::beside(card.into_any_element(), focus)
+    }
+}
+
 /// `layer`, which lies between the screen and a panel that `focus` holds
 /// (a press on it puts the panel away): what is behind it takes no focus.
 pub fn behind(layer: impl IntoElement, focus: Option<FocusHandle>) -> AnyElement {

@@ -231,6 +231,12 @@ impl StyleUsePanel {
         self.draft != self.saved
     }
 
+    /// Where the choice not saved is made.
+    pub fn to_save(&self, cx: &App) -> Option<kit::LeadTo> {
+        let select = self.select.as_ref()?;
+        Some(kit::LeadTo::field(select, cx))
+    }
+
     fn read(&mut self, cx: &mut Context<Self>) {
         let bardo = self.bardo.read(cx);
         self.unavailable = None;

@@ -827,7 +827,10 @@ impl HighlightsScreen {
                 };
                 self.file_given(file, said, window, cx);
             }
-            Err(SourceVideoError::AnotherFile) => self.another = Some(file),
+            Err(SourceVideoError::AnotherFile) => {
+                self.another = Some(file);
+                kit::show_question();
+            }
             Err(error) => self.fail(error),
         }
         cx.notify();
@@ -936,6 +939,7 @@ impl HighlightsScreen {
             Err(SourceVideoError::AnotherVideo { highlights, kept }) => {
                 self.notice = None;
                 self.other_link = Some((highlights, kept));
+                kit::show_question();
             }
             Err(error) => {
                 tracing::info!("the source was not saved: {error}");
@@ -1255,26 +1259,27 @@ impl HighlightsScreen {
         answers: [AnyElement; 2],
         cx: &App,
     ) -> AnyElement {
-        kit::card(cx)
-            .p_4()
-            .gap_2()
-            .border_color(tone)
-            .relative()
-            .child(kit::answer_mark(0.))
-            .child(
-                div()
-                    .text_heading()
-                    .font_semibold()
-                    .child(SharedString::from(title)),
-            )
-            .child(
-                div()
-                    .text_body()
-                    .text_color(cx.theme().muted_foreground)
-                    .child(SharedString::from(text)),
-            )
-            .child(h_flex().flex_wrap().gap_2().pt_1().children(answers))
-            .into_any_element()
+        kit::asking(
+            "source-asks",
+            kit::card(cx)
+                .p_4()
+                .gap_2()
+                .border_color(tone)
+                .child(
+                    div()
+                        .text_heading()
+                        .font_semibold()
+                        .child(SharedString::from(title)),
+                )
+                .child(
+                    div()
+                        .text_body()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(SharedString::from(text)),
+                )
+                .child(h_flex().flex_wrap().gap_2().pt_1().children(answers)),
+        )
+        .into_any_element()
     }
 
     fn ask_another(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -1289,6 +1294,7 @@ impl HighlightsScreen {
                 tr(bardo, Text::SourceOtherUse),
                 kit::Rank::Secondary,
             )
+            .answers()
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.another = None;
                 this.locate(id, file.clone(), true, window, cx);
@@ -1330,6 +1336,7 @@ impl HighlightsScreen {
                 tr(bardo, Text::SourceOtherLinkUse),
                 kit::Rank::Secondary,
             )
+            .answers()
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.other_link = None;
                 this.form.accept_another_video();
@@ -1644,6 +1651,11 @@ impl RecordForm for HighlightsScreen {
     fn show_words(&mut self, cx: &mut Context<Self>) {
         self.tab = SourceTab::Details;
         cx.notify();
+    }
+
+    /// What it refuses is a file or a link, said beside *Save*.
+    fn to_fix(&self, _: &App) -> Option<kit::LeadTo> {
+        None
     }
 }
 

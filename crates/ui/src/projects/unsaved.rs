@@ -101,6 +101,8 @@ fn stage_of(field: TypedText) -> Stage {
         TypedText::Dossier(_) => Stage::Dossier,
         // The planner goes by it; its field is in the video's settings.
         TypedText::Appears(_) => Stage::Scenes,
+        // The editor keeps and shows its own (#1013).
+        TypedText::Bridge(..) => Stage::Edit,
         TypedText::Card(_) => Stage::Scenes,
         TypedText::Scene(_, _, text) => scene_stage(text),
         TypedText::Take(..) => Stage::Capture,
@@ -691,6 +693,8 @@ impl ProjectsScreen {
         match self.bardo.read(cx).unsaved_texts(id) {
             Ok(texts) => {
                 self.unsaved.kept = (texts.into_iter())
+                    // The editor's own (#1013).
+                    .filter(|(field, _)| !matches!(field, TypedText::Bridge(..)))
                     .map(|(field, text)| Kept {
                         field,
                         text: Some(text),
@@ -949,6 +953,8 @@ impl ProjectsScreen {
     /// typed for could not be read.
     fn stands(&self, field: TypedText, in_field: bool, cx: &App) -> Option<Stands> {
         let there = match field {
+            // Never kept here: the editor shows its own.
+            TypedText::Bridge(..) => return None,
             TypedText::Dossier(of) => return self.dossier.read(cx).stands(of, cx),
             TypedText::Appears(_) => {
                 let open = self.bardo.read(cx).video_settings_open(self.project);
@@ -1108,6 +1114,7 @@ impl ProjectsScreen {
             TypedText::Script | TypedText::ScriptNote | TypedText::MusicPrompt => {
                 Text::StageName(Stage::Script)
             }
+            TypedText::Bridge(..) => Text::EditorBridge,
         };
         bardo.text(label).into()
     }

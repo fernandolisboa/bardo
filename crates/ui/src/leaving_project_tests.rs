@@ -313,8 +313,8 @@ fn save_anyway_then_opens_the_project(cx: &mut TestAppContext) {
     assert_eq!(typed(&mut screen), []);
 }
 
-/// The same without leaving the place: the keyboard goes back to the field
-/// typed in, and the save's question stays in sight all the same.
+/// The same without leaving the place: the save's question is in sight with
+/// the keyboard on it, not on the field typed in (#1012).
 #[gpui_kit::test]
 fn the_save_s_question_shows_over_the_field_typed_in(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
@@ -340,8 +340,12 @@ fn the_save_s_question_shows_over_the_field_typed_in(cx: &mut TestAppContext) {
         screen.cx.run_until_parked();
         redraw(&mut screen);
         redraw(&mut screen);
-        let now = screen.cx.update(|window, cx| window.focused(cx));
-        assert_eq!(now, field, "the field has the keyboard again");
+        let on = screen
+            .cx
+            .update(|window, cx| kit::reach::seen::focused(window, cx));
+        let on = on.expect("something has the keyboard").bounds.center();
+        let answer = screen.cx.debug_bounds("template-save-confirm").unwrap();
+        assert!(answer.contains(&on), "its first answer has the keyboard");
         let at = screen.cx.debug_bounds("save-asks").expect("its question");
         let window = screen.cx.update(|window, _| window.viewport_size());
         assert!(

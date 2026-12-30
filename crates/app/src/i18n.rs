@@ -3598,6 +3598,9 @@ pub enum Text {
     EditorBridgeModel,
     EditorBridgeLength,
     EditorBridgeNote,
+    /// {note}: what is typed for the bridge of this cut and not sent.
+    EditorBridgeNoteWaits,
+    EditorBridgeNoteLeftOver,
     EditorBridgeNotePlaceholder,
     /// Placeholder: `{price}`.
     EditorBridgePrice,
@@ -7302,6 +7305,8 @@ pub enum Text {
     LeavingDropNew,
     /// {places}: where the words are.
     LeavingBodyProject,
+    /// The same, with the project that opens by its name.
+    LeavingBodyProjectNamed,
     LeavingHeldIn,
     LeavingSaveArchive,
     LeavingDropArchive,
@@ -8095,6 +8100,7 @@ impl Text {
             Text::LeavingSaveNew => "leaving.save_new",
             Text::LeavingDropNew => "leaving.drop_new",
             Text::LeavingBodyProject => "leaving.body_project",
+            Text::LeavingBodyProjectNamed => "leaving.body_project_named",
             Text::LeavingHeldIn => "leaving.held_in",
             Text::LeavingSaveArchive => "leaving.save_archive",
             Text::LeavingDropArchive => "leaving.drop_archive",
@@ -12823,6 +12829,8 @@ impl Text {
             Text::EditorBridgeModel => "editor.bridge.model",
             Text::EditorBridgeLength => "editor.bridge.length",
             Text::EditorBridgeNote => "editor.bridge.note",
+            Text::EditorBridgeNoteWaits => "editor.bridge.note_waits",
+            Text::EditorBridgeNoteLeftOver => "editor.bridge.note_left_over",
             Text::EditorBridgeNotePlaceholder => "editor.bridge.note_placeholder",
             Text::EditorBridgePrice => "editor.bridge.price",
             Text::EditorBridgeNoPrice => "editor.bridge.no_price",
@@ -19374,6 +19382,8 @@ pub(crate) mod tests {
             Text::EditorBridgeModel,
             Text::EditorBridgeLength,
             Text::EditorBridgeNote,
+            Text::EditorBridgeNoteWaits,
+            Text::EditorBridgeNoteLeftOver,
             Text::EditorBridgeNotePlaceholder,
             Text::EditorBridgePrice,
             Text::EditorBridgeNoPrice,
@@ -23124,6 +23134,7 @@ pub(crate) mod tests {
             Text::LeavingSaveNew,
             Text::LeavingDropNew,
             Text::LeavingBodyProject,
+            Text::LeavingBodyProjectNamed,
             Text::LeavingHeldIn,
             Text::LeavingSaveArchive,
             Text::LeavingDropArchive,

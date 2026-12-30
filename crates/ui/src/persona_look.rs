@@ -226,6 +226,14 @@ impl LookSection {
             || (!failed && self.asked_with.as_deref() == Some(typed.as_str()))
     }
 
+    /// The first field typed in and not used yet.
+    pub fn to_save(&self, cx: &App) -> kit::LeadTo {
+        match self.description_is_kept(cx) {
+            true => kit::LeadTo::field(&self.asset_id, cx),
+            false => kit::LeadTo::field(&self.description, cx),
+        }
+    }
+
     /// Whether something typed here was not used yet.
     pub fn unsaved(&self, cx: &App) -> bool {
         self.persona.is_some()

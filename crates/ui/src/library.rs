@@ -118,41 +118,43 @@ pub fn confirm_uses<T: 'static>(
             tr(bardo, Text::LibraryCancel),
         )
     };
-    kit::card(cx)
-        .p_4()
-        .gap_2()
-        .border_color(warning)
-        .relative()
-        .debug_selector(|| "save-asks".into())
-        .child(kit::answer_mark(0.))
-        .child(div().text_heading().font_semibold().child(title))
-        .children(lines.into_iter().map(|line| div().text_body().child(line)))
-        .child(
-            kit::buttons()
-                .pt_1()
-                .child(
-                    kit::button(
-                        ElementId::Name(format!("{id}-confirm").into()),
-                        save,
-                        kit::Rank::Secondary,
+    kit::asking(
+        SharedString::from(format!("{id}-asks")),
+        kit::card(cx)
+            .p_4()
+            .gap_2()
+            .border_color(warning)
+            .debug_selector(|| "save-asks".into())
+            .child(div().text_heading().font_semibold().child(title))
+            .children(lines.into_iter().map(|line| div().text_body().child(line)))
+            .child(
+                kit::buttons()
+                    .pt_1()
+                    .child(
+                        kit::button(
+                            ElementId::Name(format!("{id}-confirm").into()),
+                            save,
+                            kit::Rank::Secondary,
+                        )
+                        .warning()
+                        .answers()
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| on_confirm(this, window, cx),
+                        )),
                     )
-                    .warning()
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| on_confirm(this, window, cx),
-                    )),
-                )
-                .child(
-                    kit::button(
-                        ElementId::Name(format!("{id}-cancel").into()),
-                        cancel,
-                        kit::Rank::Quiet,
-                    )
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, window, cx| on_cancel(this, window, cx),
-                    )),
-                ),
-        )
-        .into_any_element()
+                    .child(
+                        kit::button(
+                            ElementId::Name(format!("{id}-cancel").into()),
+                            cancel,
+                            kit::Rank::Quiet,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| on_cancel(this, window, cx),
+                        )),
+                    ),
+            ),
+    )
+    .into_any_element()
 }
 
 /// *Bring into the project* in progress: the copy's name, and why the last

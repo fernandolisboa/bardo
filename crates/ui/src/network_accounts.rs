@@ -1818,6 +1818,32 @@ impl RecordForm for NetworkAccountsPanel {
         self.editing = None;
         cx.notify();
     }
+
+    fn to_fix(&self, cx: &App) -> Option<kit::LeadTo> {
+        let wrong = |fields: &[NetworkAccountFieldError]| {
+            (self.field_errors.iter()).any(|error| fields.contains(error))
+        };
+        if wrong(HANDLE_ERRORS) {
+            return Some(kit::LeadTo::field(&self.handle, cx));
+        }
+        if wrong(VISIBILITY_ERRORS) {
+            return Some(kit::LeadTo::field(&self.visibility, cx));
+        }
+        if wrong(TAG_ERRORS) {
+            return Some(kit::LeadTo::field(&self.tags, cx));
+        }
+        if wrong(FOOTER_ERRORS) {
+            return Some(kit::LeadTo::field(&self.footer, cx));
+        }
+        [
+            (BITRATE_ERRORS, &self.bitrate),
+            (DURATION_ERRORS, &self.max_duration),
+            (LOUDNESS_ERRORS, &self.loudness),
+        ]
+        .into_iter()
+        .find(|(errors, _)| wrong(errors))
+        .map(|(_, field)| kit::LeadTo::field(field, cx))
+    }
 }
 
 impl Render for NetworkAccountsPanel {

@@ -107,9 +107,13 @@ struct OwnIdea {
 type Typed = [SharedString; 3];
 
 /// Why an idea of `typed` cannot be saved.
-fn wrong_with([title, angle, first_line]: &Typed) -> Option<Text> {
+fn wrong_with(typed: &Typed) -> Option<Text> {
+    first_wrong(typed).map(Text::ThemeFieldError)
+}
+
+fn first_wrong([title, angle, first_line]: &Typed) -> Option<ThemeFieldError> {
     let errors = ThemeIdea::opening_with(title, angle, first_line).err()?;
-    errors.first().map(|error| Text::ThemeFieldError(*error))
+    errors.first().copied()
 }
 
 /// A run the screen can start.
@@ -463,6 +467,26 @@ impl ThemesScreen {
     #[cfg(test)]
     pub(crate) fn title_for_tests(&self) -> Entity<InputState> {
         self.title.clone()
+    }
+
+    /// Opens *Write my own idea* with a title and an angle.
+    #[cfg(test)]
+    pub(crate) fn write_own_for_tests(
+        &mut self,
+        [title, angle]: [&str; 2],
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.start_own_idea(window, cx);
+        let form = self.own_idea.as_ref().expect("the form");
+        for (input, text) in [(&form.title, title), (&form.angle, angle)] {
+            input.update(cx, |input, cx| input.set_value(text.to_owned(), window, cx));
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn own_title_for_tests(&self) -> Entity<InputState> {
+        self.own_idea.as_ref().expect("the form").title.clone()
     }
 
     /// The titles typed in the editor and under *Write my own idea*, of
@@ -2228,6 +2252,28 @@ impl RecordForm for ThemesScreen {
             self.reveal_own.set(true);
         }
         cx.notify();
+    }
+
+    fn to_fix(&self, cx: &App) -> Option<kit::LeadTo> {
+        let edit = self.edited(cx).then(|| self.in_editor(cx));
+        if let Some(wrong) = edit.as_ref().and_then(first_wrong) {
+            return Some(match wrong {
+                ThemeFieldError::TitleRequired | ThemeFieldError::TitleTooLong => {
+                    kit::LeadTo::field(&self.title, cx)
+                }
+                ThemeFieldError::AngleTooLong => kit::LeadTo::field(&self.angle, cx),
+                ThemeFieldError::FirstLineTooLong => kit::LeadTo::field(&self.first_line, cx),
+            });
+        }
+        let wrong = self.own_typed(cx).as_ref().and_then(first_wrong)?;
+        let form = self.own_idea.as_ref()?;
+        Some(match wrong {
+            ThemeFieldError::TitleRequired | ThemeFieldError::TitleTooLong => {
+                kit::LeadTo::field(&form.title, cx)
+            }
+            ThemeFieldError::AngleTooLong => kit::LeadTo::field(&form.angle, cx),
+            ThemeFieldError::FirstLineTooLong => kit::LeadTo::field(&form.first_line, cx),
+        })
     }
 }
 

@@ -338,7 +338,10 @@ impl ProjectSwitcher {
         let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
             this.switch_now(id, window, cx)
         };
-        self.leave(Away::Open, go, window, cx);
+        let projects = self.bardo.read(cx).projects().unwrap_or_default();
+        let name = projects.into_iter().find(|project| project.id == id);
+        let name = name.map(|project| SharedString::from(project.name().to_owned()));
+        self.leave(Away::Open(name), go, window, cx);
     }
 
     fn switch_now(&mut self, id: ProjectId, window: &mut Window, cx: &mut Context<Self>) {
@@ -361,7 +364,8 @@ impl ProjectSwitcher {
             self.set_open(false, window, cx);
             return;
         }
-        self.leave(Away::Open, Self::open_loose_now, window, cx);
+        let name = tr(self.bardo.read(cx), Text::LooseSwitcherRow);
+        self.leave(Away::Open(Some(name)), Self::open_loose_now, window, cx);
     }
 
     fn open_loose_now(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -655,8 +659,10 @@ impl ProjectSwitcher {
     }
 
     fn create(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.form.is_some() {
-            self.leave(Away::Open, Self::create_now, window, cx);
+        if let Some(form) = &self.form {
+            let name = form.name.read(cx).value().trim().to_owned();
+            let name = (!name.is_empty()).then(|| SharedString::from(name));
+            self.leave(Away::Open(name), Self::create_now, window, cx);
         }
     }
 
@@ -845,7 +851,7 @@ impl ProjectSwitcher {
                 let go = move |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| {
                     this.open_folder_now(&folder, cx)
                 };
-                this.leave(Away::Open, go, window, cx);
+                this.leave(Away::Open(None), go, window, cx);
             },
         );
     }

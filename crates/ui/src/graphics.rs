@@ -840,6 +840,17 @@ impl GraphicsForm {
         cx.notify();
     }
 
+    /// The first colour typed that is none.
+    pub fn wrong_colour(&self, cx: &App) -> Option<kit::LeadTo> {
+        let wrong = |(colour, _): &(Colour, &Entity<InputState>)| {
+            let typed = self.typed(*colour, cx);
+            let empty = *colour == Colour::GroundEnd && typed.trim().is_empty();
+            !empty && Rgb::parse(typed.trim()).is_none()
+        };
+        let (_, field) = (Colour::ALL.into_iter().zip(&self.colours)).find(wrong)?;
+        Some(kit::LeadTo::field(field, cx))
+    }
+
     #[cfg(test)]
     pub fn type_a_wrong_colour(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.colours[0].update(cx, |input, cx| input.set_value("zz", window, cx));

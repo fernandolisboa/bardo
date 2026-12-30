@@ -127,8 +127,8 @@ pub use miniature::{
 pub(crate) use player::tests::bars;
 pub use player::{Heard, Mark, Player, PlayerAct, player, player_height};
 pub use reach::{
-    Button, Checkbox, Reached, Scrolls, answer_mark, follows, reached, ring_shows, show_answer,
-    stepped,
+    Button, Checkbox, LeadTo, Reached, Scrolls, answer_mark, follows, lead_to, reached, ring_shows,
+    show_answer, show_question, stepped,
 };
 pub use refusal::{
     action_to, field_refusal, note_said, said, said_as, said_key, said_to, tip_words, way_action,
@@ -142,8 +142,8 @@ pub use stock::{
     Tipped, checkbox, checkbox_alone, dated, menu_item, menu_item_held, progress, tip,
 };
 pub use stops::{
-    CONTEXT as SHELL_CONTEXT, DIALOG_IN_POPOVER, IN_POPOVER, NextStop, PreviousStop, behind,
-    dialog, init as init_stops, lies_over, question, tab,
+    CONTEXT as SHELL_CONTEXT, DIALOG_IN_POPOVER, IN_POPOVER, NextStop, PreviousStop, asking,
+    behind, dialog, init as init_stops, lies_over, question, tab,
 };
 pub use stuck::stuck;
 pub(crate) use stuck::uncovered;

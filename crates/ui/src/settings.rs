@@ -4868,6 +4868,10 @@ impl leaving::Form for Entity<SettingsScreen> {
         });
     }
 
+    fn to_fix(&self, cx: &App) -> Option<kit::LeadTo> {
+        self.read(cx).project_keys.read(cx).to_fix(cx)
+    }
+
     fn settle(&self, _: &mut App) {}
 
     fn wait(&self, _: Then, _: &mut App) {}

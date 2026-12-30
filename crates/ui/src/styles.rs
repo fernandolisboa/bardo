@@ -597,9 +597,13 @@ impl StylesScreen {
     /// Whether a pending text was edited and not accepted: it has buttons
     /// of its own.
     fn pending_edited(&self, cx: &App) -> bool {
-        self.pending.iter().any(|review| {
-            pending_ix(review.pending.field).is_some_and(|ix| {
-                self.pending_areas[ix].read(cx).value() != review.pending.text.as_str()
+        self.first_pending_edited(cx).is_some()
+    }
+
+    fn first_pending_edited(&self, cx: &App) -> Option<usize> {
+        self.pending.iter().find_map(|review| {
+            pending_ix(review.pending.field).filter(|ix| {
+                self.pending_areas[*ix].read(cx).value() != review.pending.text.as_str()
             })
         })
     }
@@ -703,6 +707,7 @@ impl StylesScreen {
             }
             Err(LearnedStyleError::LookInUse(used)) => {
                 self.confirm_line = Some((LineChange::Accept(field), used));
+                kit::show_question();
             }
             Err(error) => self.notice = Some(Notice::Error(error.message())),
         }
@@ -861,6 +866,7 @@ impl StylesScreen {
             LearnedStyleError::InUse(uses) => self.confirm_delete = Some(uses),
             LearnedStyleError::LookInUse(used) => {
                 self.confirm_line = Some((LineChange::Save, used));
+                kit::show_question();
             }
             LearnedStyleError::Invalid(errors) => {
                 self.field_errors = errors;
@@ -1501,62 +1507,64 @@ impl StylesScreen {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        kit::card(cx)
-            .p_4()
-            .gap_2()
-            .border_color(cx.theme().warning)
-            .relative()
-            .child(kit::answer_mark(0.))
-            .child(
-                div()
-                    .text_heading()
-                    .font_semibold()
-                    .child(tr(bardo, Text::LearnedLookChangeTitle)),
-            )
-            .child(div().text_body().child(SharedString::from(bardo.text_with(
-                Text::LearnedLookChangeBody,
-                &[
-                    ("videos", &used.videos.to_string()),
-                    ("pictures", &used.pictures.to_string()),
-                ],
-            ))))
-            .child(
-                kit::buttons()
-                    .pt_1()
-                    .child(
-                        kit::button(
-                            "confirm-render-line",
-                            tr(bardo, Text::LearnedLookChangeConfirm),
-                            kit::Rank::Secondary,
+        kit::asking(
+            "render-line-asks",
+            kit::card(cx)
+                .p_4()
+                .gap_2()
+                .border_color(cx.theme().warning)
+                .child(
+                    div()
+                        .text_heading()
+                        .font_semibold()
+                        .child(tr(bardo, Text::LearnedLookChangeTitle)),
+                )
+                .child(div().text_body().child(SharedString::from(bardo.text_with(
+                    Text::LearnedLookChangeBody,
+                    &[
+                        ("videos", &used.videos.to_string()),
+                        ("pictures", &used.pictures.to_string()),
+                    ],
+                ))))
+                .child(
+                    kit::buttons()
+                        .pt_1()
+                        .child(
+                            kit::button(
+                                "confirm-render-line",
+                                tr(bardo, Text::LearnedLookChangeConfirm),
+                                kit::Rank::Secondary,
+                            )
+                            .warning()
+                            .answers()
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| match change {
+                                    LineChange::Save => {
+                                        this.save_seen(true, window, cx);
+                                        leaving::saved(this, window, cx);
+                                    }
+                                    LineChange::Accept(field) => {
+                                        this.accept_pending_seen(field, true, window, cx)
+                                    }
+                                },
+                            )),
                         )
-                        .warning()
-                        .on_click(cx.listener(
-                            move |this, _: &ClickEvent, window, cx| match change {
-                                LineChange::Save => {
-                                    this.save_seen(true, window, cx);
-                                    leaving::saved(this, window, cx);
-                                }
-                                LineChange::Accept(field) => {
-                                    this.accept_pending_seen(field, true, window, cx)
-                                }
-                            },
-                        )),
-                    )
-                    .child(
-                        kit::button(
-                            "cancel-render-line",
-                            tr(bardo, Text::LibraryCancel),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.confirm_line = None;
-                                cx.notify();
-                            },
-                        )),
-                    ),
-            )
-            .into_any_element()
+                        .child(
+                            kit::button(
+                                "cancel-render-line",
+                                tr(bardo, Text::LibraryCancel),
+                                kit::Rank::Quiet,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
+                                    this.confirm_line = None;
+                                    cx.notify();
+                                },
+                            )),
+                        ),
+                ),
+        )
+        .into_any_element()
     }
 
     fn render_delete(&self, uses: &[LearnedStyleUse], cx: &mut Context<Self>) -> AnyElement {
@@ -2385,7 +2393,27 @@ impl RecordForm for StylesScreen {
 
     fn show_words(&mut self, cx: &mut Context<Self>) {
         self.part = Part::Learned;
+        self.tab = StyleTab::Text;
+        if let Some(ix) = self.first_pending_edited(cx) {
+            self.pending_open[ix] = true;
+        }
         cx.notify();
+    }
+
+    fn to_fix(&self, cx: &App) -> Option<kit::LeadTo> {
+        if let Some(ix) = self.first_pending_edited(cx) {
+            return Some(kit::LeadTo::field(&self.pending_areas[ix], cx));
+        }
+        let wrong = |field| self.field_errors.iter().any(|error| error.field == field);
+        if self.name.read(cx).value().trim().is_empty() || wrong(StyleField::Name) {
+            return Some(kit::LeadTo::field(&self.name, cx));
+        }
+        if wrong(StyleField::RenderLine) {
+            return Some(kit::LeadTo::field(&self.render_line, cx));
+        }
+        (StyleSection::ALL.into_iter().zip(&self.sections))
+            .find(|(section, _)| wrong(StyleField::Section(*section)))
+            .map(|(_, area)| kit::LeadTo::field(area, cx))
     }
 }
 

@@ -270,6 +270,23 @@ impl ProjectKeysPanel {
         })
     }
 
+    /// The first field to put right, in the row [`Self::show_typed`] opens.
+    pub(crate) fn to_fix(&self, cx: &App) -> Option<kit::LeadTo> {
+        let (provider, _) = self.first_held(cx)?;
+        let key = self.key_typed(provider, cx) && self.key_held(provider, cx).is_some();
+        if !key {
+            let budget = self.budgets.get(&provider)?;
+            return Some(kit::LeadTo::field(budget.input(), cx));
+        }
+        if provider != Provider::BytePlus {
+            return Some(kit::LeadTo::field(self.key_input(provider), cx));
+        }
+        let wrong = self.byteplus_wrong(cx);
+        let (_, field) = (self.byteplus.iter())
+            .find(|(field, _)| wrong.iter().any(|error| error.field() == *field))?;
+        Some(kit::LeadTo::field(field, cx))
+    }
+
     pub(crate) fn save_held(&self, cx: &App) -> Option<Text> {
         self.first_held(cx).map(|(_, why)| why)
     }
@@ -368,6 +385,12 @@ impl ProjectKeysPanel {
             let text = SharedString::from((*text).to_owned());
             input.update(cx, |input, cx| input.set_value(text, window, cx));
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn byteplus_input_for_tests(&self, field: BytePlusField) -> Entity<InputState> {
+        let found = self.byteplus.iter().find(|(it, _)| *it == field);
+        found.expect("its field").1.clone()
     }
 
     /// How many of BytePlus's fields say what is wrong with them.

@@ -832,7 +832,12 @@ impl DossierMediaPanel {
                                 Some(draft.clone()),
                                 window,
                                 cx,
-                            )
+                            );
+                            let words = match this.basis.detail() {
+                                Some(_) => &this.detail,
+                                None => &this.credit,
+                            };
+                            kit::lead_to(kit::LeadTo::field(words, cx), window, cx);
                         },
                     )),
                 )

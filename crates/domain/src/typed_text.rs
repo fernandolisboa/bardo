@@ -36,6 +36,11 @@ pub enum TypedText {
     Dossier(DossierText),
     /// How someone of the World appears in the video (#1011).
     Appears(WorldItemId),
+    /// The note for an AI bridge over a cut (#1013): sent, never saved. The
+    /// cut is told by the two pictures around it, of a plan, and by which
+    /// one it is of those between the same two
+    /// ([`Timeline::noted_cut`](crate::Timeline::noted_cut)).
+    Bridge(ScenePlanId, Said, usize),
 }
 
 /// What is typed on the Dossier stage. A form is kept whole, as one text.
@@ -265,6 +270,9 @@ impl TypedText {
                 format!("dossier:{text}")
             }
             TypedText::Appears(item) => format!("appears:{item}"),
+            TypedText::Bridge(plan, pictures, nth) => {
+                format!("bridge:{plan}:{:016x}:{nth}", pictures.0)
+            }
             named => code_of(&NAMED, named).to_owned(),
         }
     }
@@ -316,6 +324,9 @@ impl TypedText {
                 _ => return None,
             }),
             ["appears", item] => TypedText::Appears(id(item)?.into()),
+            ["bridge", plan, pictures, nth] => {
+                TypedText::Bridge(id(plan)?.into(), said(pictures)?, nth.parse().ok()?)
+            }
             _ => return None,
         })
     }
@@ -371,6 +382,9 @@ mod tests {
         let named = DOSSIER.map(|(text, _)| text);
         all.extend((named.into_iter().chain(dossier)).map(TypedText::Dossier));
         all.push(TypedText::Appears(WorldItemId::new()));
+        for nth in [0, 2] {
+            all.push(TypedText::Bridge(plan, Said::of("0|1"), nth));
+        }
         let mut codes: Vec<String> = all.iter().map(|text| text.code()).collect();
         for (text, code) in all.iter().zip(&codes) {
             assert_eq!(TypedText::from_code(code), Some(*text), "{code}");
@@ -387,6 +401,7 @@ mod tests {
             "dossier:novel",
             "dossier:entry:x",
             "appears:x",
+            "bridge:x:0:0",
         ] {
             assert_eq!(TypedText::from_code(unknown), None, "{unknown}");
         }

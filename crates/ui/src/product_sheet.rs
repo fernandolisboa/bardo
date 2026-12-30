@@ -459,6 +459,50 @@ impl SheetSection {
             || !self.new_claim.read(cx).value().trim().is_empty()
     }
 
+    /// The first field typed in and not saved.
+    pub fn to_save(&self, cx: &App) -> Option<kit::LeadTo> {
+        let sheet = self.sheet()?;
+        if self.dirty(cx) && !self.refill {
+            let saved = sheet.text();
+            let other = |typed: &str, saved: &str| typed.trim() != saved.trim();
+            if other(&self.summary.read(cx).value(), &saved.summary) {
+                return Some(kit::LeadTo::field(&self.summary, cx));
+            }
+            if other(&self.category.read(cx).value(), &saved.category) {
+                return Some(kit::LeadTo::field(&self.category, cx));
+            }
+            let cells = [
+                (saved.segments.iter())
+                    .map(|it| vec![&*it.name, &*it.wants, &*it.holds_back])
+                    .collect::<Vec<_>>(),
+                (saved.objections.iter())
+                    .map(|it| vec![&*it.objection, &*it.answer])
+                    .collect(),
+                (saved.alternatives.iter())
+                    .map(|it| vec![&*it.name, &*it.differs])
+                    .collect(),
+            ];
+            for (rows, saved) in self.rows.iter().zip(&cells) {
+                for (at, row) in rows.iter().enumerate() {
+                    for (cell, input) in row.iter().enumerate() {
+                        let saved = saved.get(at).and_then(|row| row.get(cell));
+                        if other(&input.read(cx).value(), saved.copied().unwrap_or_default()) {
+                            return Some(kit::LeadTo::field(input, cx));
+                        }
+                    }
+                }
+            }
+            if other(&self.looks.read(cx).value(), &saved.looks) {
+                return Some(kit::LeadTo::field(&self.looks, cx));
+            }
+        }
+        if !self.new_claim.read(cx).value().trim().is_empty() {
+            return Some(kit::LeadTo::field(&self.new_claim, cx));
+        }
+        let edit = self.editing.as_ref()?;
+        Some(kit::LeadTo::field(&edit.text, cx))
+    }
+
     /// Reloads when this product's run moved; a run that ended shows what
     /// it added.
     fn poll(&mut self, cx: &mut Context<Self>) {

@@ -16,8 +16,9 @@
 use std::time::{Duration, SystemTime};
 
 use crate::{
-    Edit, EditError, FPS, ItemRef, JobId, ProfileId, Provider, RepositoryError, Timeline,
-    VideoItem, VideoProjectId, VideoSource, frame_at, frame_time, min_length, nearest_frame,
+    Edit, EditError, FPS, ItemRef, JobId, PartPlace, Picture, ProfileId, Provider, RepositoryError,
+    Said, ScenePlanId, Timeline, TypedText, VideoItem, VideoProjectId, VideoSource, frame_at,
+    frame_time, min_length, nearest_frame,
 };
 
 uuid_id!(
@@ -152,12 +153,45 @@ fn side_key(item: &VideoItem) -> String {
     )
 }
 
+/// What the two pictures around cut `cut` show, whatever their trim, their
+/// place or the file a scene is drawn in now: a note typed for a bridge
+/// there stays with the cut through edits of either (#1013).
+fn pictures_around(timeline: &Timeline, cut: usize) -> Option<Said> {
+    let shows = |item: &VideoItem| match &item.picture {
+        Picture::Scene(scene) => format!("scene:{scene}"),
+        Picture::Footage(file) => format!("footage:{file}"),
+        Picture::Piece => "piece".to_owned(),
+        Picture::Narrated(PartPlace::Opening) => "opening".to_owned(),
+        Picture::Narrated(PartPlace::Closing) => "closing".to_owned(),
+    };
+    let before = timeline.video.get(cut.checked_sub(1)?)?;
+    let after = timeline.video.get(cut)?;
+    // No file name holds a line break.
+    Some(Said::of(&format!("{}\n{}", shows(before), shows(after))))
+}
+
 /// How many frames a bridge of `seconds` runs.
 pub fn bridge_frames(seconds: u32) -> u64 {
     u64::from(seconds) * u64::from(FPS)
 }
 
 impl Timeline {
+    /// The name of the note typed for a bridge over cut `cut`, in the cut of
+    /// `plan`.
+    pub fn bridge_note(&self, plan: ScenePlanId, cut: usize) -> Option<TypedText> {
+        let pictures = pictures_around(self, cut)?;
+        let nth = (1..cut)
+            .filter(|before| pictures_around(self, *before) == Some(pictures))
+            .count();
+        Some(TypedText::Bridge(plan, pictures, nth))
+    }
+
+    /// The cut a note for a bridge was typed for, by the index of the
+    /// picture after it; `None` once it is gone.
+    pub fn noted_cut(&self, plan: ScenePlanId, note: TypedText) -> Option<usize> {
+        (1..self.video.len()).find(|cut| self.bridge_note(plan, *cut) == Some(note))
+    }
+
     /// The stretch a bridge of `seconds` covers over the cut before
     /// picture `cut`: half its frames from the end of the picture before,
     /// the rest from the start of the one after. Each picture keeps at
@@ -414,6 +448,38 @@ mod tests {
                 )
             })
             .collect()
+    }
+
+    /// A note goes with its cut whatever its place or its pictures' trim, and
+    /// two cuts between the same two pictures keep theirs apart (#1013).
+    #[test]
+    fn a_note_for_a_bridge_stays_with_its_cut() {
+        let plan = ScenePlanId::new();
+        let mut timeline = cut();
+        assert_eq!(timeline.bridge_note(plan, 0), None);
+        assert_eq!(timeline.bridge_note(plan, 4), None);
+        let note = timeline.bridge_note(plan, 2).unwrap();
+        assert_eq!(timeline.noted_cut(plan, note), Some(2));
+        assert_eq!(timeline.noted_cut(ScenePlanId::new(), note), None);
+
+        timeline.video[2].duration = ms(700);
+        timeline.video[2].source = bridge_item("clip.mp4").source;
+        assert_eq!(timeline.noted_cut(plan, note), Some(2));
+        let gone = timeline.video.remove(0);
+        assert_eq!(timeline.noted_cut(plan, note), Some(1));
+        timeline.video.insert(0, gone);
+
+        // The same two pictures again, at the end.
+        let again = [timeline.video[1].clone(), timeline.video[2].clone()];
+        timeline.video.extend(again);
+        let second = timeline.bridge_note(plan, 5).unwrap();
+        assert_ne!(second, note);
+        assert_eq!(timeline.noted_cut(plan, second), Some(5));
+        assert_eq!(timeline.noted_cut(plan, note), Some(2));
+
+        timeline.video.truncate(4);
+        timeline.video.remove(2);
+        assert_eq!(timeline.noted_cut(plan, note), None);
     }
 
     #[test]

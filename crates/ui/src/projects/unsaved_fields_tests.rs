@@ -538,7 +538,10 @@ impl ProjectsScreen {
                 let field = self.who_appears.read(cx).field_for_tests(item);
                 field.map(Field::Line)
             }
-            TypedText::Script | TypedText::ScriptNote | TypedText::MusicPrompt => None,
+            TypedText::Script
+            | TypedText::ScriptNote
+            | TypedText::MusicPrompt
+            | TypedText::Bridge(..) => None,
         }
     }
 }
