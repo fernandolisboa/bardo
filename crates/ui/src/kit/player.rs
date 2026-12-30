@@ -590,7 +590,7 @@ pub(crate) mod tests {
 
     /// The pointer's `click_count`th press in a row at `position`, let go
     /// before another frame is drawn.
-    fn tap(position: Point<Pixels>, click_count: usize, cx: &mut VisualTestContext) {
+    pub(crate) fn tap(position: Point<Pixels>, click_count: usize, cx: &mut VisualTestContext) {
         cx.update(|window, cx| {
             let button = MouseButton::Left;
             window.dispatch_event(

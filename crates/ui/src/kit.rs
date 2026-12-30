@@ -50,7 +50,7 @@ mod line;
 mod miniature;
 #[cfg(test)]
 pub(crate) mod paid_drawn;
-mod player;
+pub(crate) mod player;
 mod press;
 #[cfg(test)]
 mod press_tests;
@@ -121,7 +121,7 @@ use gpui_kit::{
     ScrollHandle, SharedString, Stateful, Window, div, rems,
 };
 pub use held::{buttons, text_width, with_mark};
-pub use lead::{Asked, Leading, lead_if, show_leader};
+pub use lead::{Asked, Leading, Reveal, lead_if, reveal_settled, show_leader};
 pub use line::{Piece, line, needs, whole_when_cut};
 pub use miniature::{
     miniature, miniature_filling, miniature_in_shape, picture, picture_wide, stage_segments,

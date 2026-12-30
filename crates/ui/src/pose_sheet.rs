@@ -213,7 +213,12 @@ pub struct PoseSheetPanel {
     /// The section itself does, when another screen led to it.
     show_section: Rc<Cell<bool>>,
     /// And the *Keep* of a pose reached from the line that says it waits.
-    show_keep: Rc<Cell<bool>>,
+    show_keep: Rc<kit::Reveal>,
+    /// It takes the keyboard too: the next Tab goes on from there.
+    keep_focus: Rc<Cell<bool>>,
+    /// The mouths of the pose gone to are still being laid over it, and
+    /// what they show over *Keep* moves it.
+    arriving: bool,
     /// The user came to the poses: the *Keep* of the picked one may lead.
     /// Until then the way to it does, over the form.
     reached: bool,
@@ -300,6 +305,8 @@ impl PoseSheetPanel {
             show_answer: Rc::default(),
             show_section: Rc::default(),
             show_keep: Rc::default(),
+            keep_focus: Rc::default(),
+            arriving: false,
             reached: false,
             outranked: false,
             stills: HashMap::new(),
@@ -396,7 +403,10 @@ impl PoseSheetPanel {
     /// Opens `pose` with what waits of it in view.
     pub fn go_to(&mut self, pose: PoseKey, cx: &mut Context<Self>) {
         self.pick(pose, cx);
-        self.show_keep.set(true);
+        self.show_keep.ask();
+        self.keep_focus.set(true);
+        self.arriving = self.faces.is_none() && !self.faces_failed && !self.faces_of.0.is_empty();
+        cx.notify();
     }
 
     /// `buttons` of `slot`; those of the picture that waits first come into
@@ -408,10 +418,7 @@ impl PoseSheetPanel {
         buttons
             .relative()
             .debug_selector(|| "pose-leads".to_owned())
-            .child(kit::reveal_once(
-                Rc::clone(&self.show_keep),
-                Some(&self.scroll),
-            ))
+            .child(kit::reveal_settled(&self.show_keep, &self.scroll))
     }
 
     /// Whether what the character's own part of the page asks for leads
@@ -442,7 +449,9 @@ impl PoseSheetPanel {
     fn start_over(&mut self) {
         self.picked = PoseKey::Rest;
         self.reached = false;
-        self.show_keep.set(false);
+        self.show_keep.forget();
+        self.keep_focus.set(false);
+        self.arriving = false;
         self.ticks.clear();
         self.ask = None;
         self.confirm_sheet = false;
@@ -792,6 +801,9 @@ impl PoseSheetPanel {
                 this.free_faces(cx);
                 this.faces = made.ok().and_then(Faces::of);
                 this.faces_failed = this.faces.is_none();
+                if std::mem::take(&mut this.arriving) {
+                    this.show_keep.ask();
+                }
                 if this
                     .faces
                     .as_ref()
@@ -1664,6 +1676,9 @@ impl PoseSheetPanel {
                 ),
                 kit::lead_if(self.leads(slot), kit::Lead::Decision),
             )
+            .when(self.to_keep() == Some(slot), |keep| {
+                keep.taking_focus(&self.keep_focus)
+            })
             .disabled(self.ask.is_some())
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 if asks {
@@ -1822,6 +1837,9 @@ impl PoseSheetPanel {
                             tr(bardo, Text::PoseKeep),
                             kit::lead_if(self.leads(slot), kit::Lead::Decision),
                         )
+                        .when(self.to_keep() == Some(slot), |keep| {
+                            keep.taking_focus(&self.keep_focus)
+                        })
                         .disabled(self.ask.is_some())
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                             this.keep(&[id], Place::Picked(slot), window, cx)

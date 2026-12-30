@@ -1694,6 +1694,11 @@ impl HighlightsScreen {
             };
             let press = cx.listener(move |this, event: &ClickEvent, _, cx| {
                 cx.stop_propagation();
+                // The next moment takes the place of this one, under the
+                // pointer: a double click decides on one alone.
+                if event.click_count() > 1 {
+                    return;
+                }
                 this.decide(id, state, cx);
                 this.next_by_key(state, event);
             });
@@ -1745,6 +1750,9 @@ impl HighlightsScreen {
             })
             .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
                 cx.stop_propagation();
+                if event.click_count() > 1 {
+                    return;
+                }
                 this.decide(id, HighlightState::Discarded, cx);
                 this.next_by_key(HighlightState::Discarded, event);
             }))

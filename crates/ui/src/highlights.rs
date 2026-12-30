@@ -164,7 +164,7 @@ pub struct HighlightsScreen {
     form_scroll: ScrollHandle,
     /// A source, or its *Highlights*, just opened: the *Keep* that leads
     /// comes into view.
-    opened: Rc<std::cell::Cell<bool>>,
+    opened: Rc<kit::Reveal>,
     link: Entity<InputState>,
     author: Entity<InputState>,
     title: Entity<InputState>,
@@ -492,7 +492,7 @@ impl HighlightsScreen {
         let form = self.bardo.read(cx).source_video_form(id);
         match form {
             Ok(form) => {
-                self.opened.set(true);
+                self.opened.ask();
                 self.open_form(form, window, cx)
             }
             Err(error) => self.notice = Some(Notice::Problem(error.message())),

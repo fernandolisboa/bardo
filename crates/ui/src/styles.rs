@@ -12,7 +12,7 @@
 //! `bardo_app` and `bardo_domain`; this file maps the form to a
 //! `LearnedStyleDraft` and results back to the screen.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -172,7 +172,7 @@ pub struct StylesScreen {
     pending_spots: Rc<RefCell<[Option<Bounds<Pixels>>; PENDING_FIELDS]>>,
     /// The buttons that answer the text that leads come into view once: a
     /// style opened on them.
-    show_waiting: Rc<Cell<bool>>,
+    show_waiting: Rc<kit::Reveal>,
     /// The catalog style whose words show.
     browsing: VisualStyle,
     styles: Vec<LearnedStyle>,
@@ -550,7 +550,10 @@ impl StylesScreen {
         self.load_pending(window, cx);
         // One with a text waiting opens with its buttons in sight.
         if opens {
-            self.show_waiting.set(!self.pending.is_empty());
+            match self.pending.is_empty() {
+                true => self.show_waiting.forget(),
+                false => self.show_waiting.ask(),
+            }
         }
         cx.notify();
     }
@@ -1360,10 +1363,7 @@ impl StylesScreen {
                         .when(leads, |row| {
                             row.relative()
                                 .debug_selector(|| "pending-leads".to_owned())
-                                .child(kit::reveal_once(
-                                    Rc::clone(&self.show_waiting),
-                                    Some(&self.form_scroll),
-                                ))
+                                .child(kit::reveal_settled(&self.show_waiting, &self.form_scroll))
                         })
                         .child(
                             kit::button(

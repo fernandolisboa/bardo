@@ -1029,7 +1029,7 @@ impl HighlightsScreen {
         // Only *Highlights* shows the results' player.
         self.close_results(window, cx);
         self.form_scroll.set_offset(Default::default());
-        self.opened.set(true);
+        self.opened.ask();
         match tab {
             SourceTab::Details => {
                 self.close_player(window, cx);

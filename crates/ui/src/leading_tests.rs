@@ -1,7 +1,7 @@
 //! What leads a stage is its next step, and it is in view without
 //! scrolling (#968), in the window Bardo opens in.
 
-use bardo_app::bardo_domain::{ScenesForm, UiStyle, VideoFormat};
+use bardo_app::bardo_domain::{ScenesForm, StyleField, UiStyle, VideoFormat};
 use bardo_app::{Destination, GuidePlace, NavEntry, ShowcasePlace, Stage};
 use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, point, px, size};
 
@@ -404,6 +404,43 @@ fn a_text_that_waits_leads_its_style(cx: &mut TestAppContext) {
     }
 }
 
+/// A form's text areas grow to what they hold once they are drawn: what is
+/// low in it comes into view all the same, the first time it opens.
+#[gpui_kit::test]
+fn a_text_low_in_a_style_never_drawn_comes_into_view(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    let bardo = shell.read_with(cx, |shell, _| shell.bardo());
+    let first = bardo.read_with(cx, |bardo, _| {
+        let project = bardo.open_project().unwrap().map(|project| project.id);
+        for style in bardo.learned_styles(project).unwrap() {
+            let waits = bardo.style_pending_text(style.id).unwrap();
+            if waits.is_empty() {
+                continue;
+            }
+            let line = StyleField::RenderLine;
+            assert!(waits.iter().any(|review| review.pending.field == line));
+            bardo.discard_pending_text(style.id, line).unwrap();
+            return waits.len();
+        }
+        panic!("a style with a text waiting");
+    });
+    assert!(first > 1);
+    cx.simulate_resize(size(kit::fixed(640.), kit::fixed(600.)));
+    shell.update_in(cx, |shell, window, cx| {
+        let place = GuidePlace::Screen(Destination::Styles);
+        shell.show_place(ShowcasePlace::Place(place), window, cx);
+    });
+    let lead = leads(cx);
+    assert!(lead.starts_with("pending-accept"), "{lead}");
+    leads(cx);
+    in_view("pending-leads", "first drawn", cx);
+    let row = cx.debug_bounds("pending-leads").unwrap();
+    let styles = shell.read_with(cx, |shell, _| shell.styles_for_tests());
+    let view = styles.read_with(cx, |styles, _| styles.scroll_for_tests().bounds());
+    assert!(row.bottom() <= view.bottom(), "{row:?} under {view:?}");
+}
+
 #[gpui_kit::test]
 fn a_pose_that_waits_leads_its_character(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
@@ -423,6 +460,10 @@ fn a_pose_that_waits_leads_its_character(cx: &mut TestAppContext) {
             cx.simulate_click(button.center(), Modifiers::none());
             let lead = leads(cx);
             assert!(lead.starts_with("pose-keep"), "{lead}: {said}");
+            in_view("pose-leads", said, cx);
+            // The keyboard came along: Tab goes on from there.
+            cx.simulate_keystrokes("tab");
+            leads(cx);
             in_view("pose-leads", said, cx);
         },
     );
@@ -540,6 +581,17 @@ fn a_source_opens_with_its_name_and_the_moment_to_decide_on(cx: &mut TestAppCont
             assert!(keep.bottom() <= bar.top(), "under the player: {said}");
         },
     );
+    // The next moment takes the place of the one kept: a double click keeps
+    // one alone.
+    let waiting =
+        |cx: &mut VisualTestContext| sources.read_with(cx, |it, _| it.suggested_for_tests());
+    let before = waiting(cx);
+    assert!(before > 1);
+    let keep = cx.debug_bounds("keep-leads").unwrap().center();
+    for click_count in [1, 2] {
+        kit::player::tests::tap(keep, click_count, cx);
+    }
+    assert_eq!(waiting(cx), before - 1);
     // Its name is over the tabs of every one of them.
     for tab in 0..3 {
         sources.update_in(cx, |sources, window, cx| {

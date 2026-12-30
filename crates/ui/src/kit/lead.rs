@@ -67,27 +67,79 @@ pub(super) fn leader_at(bounds: Bounds<Pixels>) {
 /// What is kept clear around the button that comes into view, in px at 100%.
 const AROUND_LEADER: f32 = 12.;
 
+/// What is to come into view once: asked for until it stands still, as what
+/// is over it gets its height in the frames after the first (a text area
+/// grows to what it holds).
+#[derive(Default)]
+pub struct Reveal {
+    asked: Cell<bool>,
+    /// Where it was in the content, and how far that scrolled.
+    last: Cell<Option<(Pixels, Pixels)>>,
+}
+
+impl Reveal {
+    pub fn ask(&self) {
+        self.asked.set(true);
+        self.last.set(None);
+    }
+
+    pub fn forget(&self) {
+        self.asked.set(false);
+    }
+
+    /// Scrolls `scroll` for `bounds` to show, and again in the next frame
+    /// until it is where it was in the one before.
+    fn show(&self, bounds: Bounds<Pixels>, scroll: &ScrollHandle, window: &Window) {
+        let stands = bounds.top() - scroll.bounds().top() - scroll.offset().y;
+        let now = (stands, scroll.max_offset().y);
+        let moved = crate::tour::scroll_into_view(super::uncovered(bounds), scroll);
+        if self.last.replace(Some(now)) == Some(now) {
+            self.asked.set(false);
+            if !moved {
+                return;
+            }
+        }
+        // A refresh asked for while a frame is drawn is dropped.
+        window.on_next_frame(|window, _| window.refresh());
+    }
+}
+
+/// An invisible layer over its parent, which has to be `relative`, that
+/// brings it into `scroll`'s view once `reveal` asked for it: for what is
+/// drawn for the first time with the page over it. What opens on a click in
+/// a page already there has [`super::reveal_once`].
+pub fn reveal_settled(reveal: &Rc<Reveal>, scroll: &ScrollHandle) -> impl IntoElement {
+    let (reveal, scroll) = (Rc::clone(reveal), scroll.clone());
+    canvas(
+        move |bounds, window, _| {
+            if reveal.asked.get() {
+                reveal.show(bounds, &scroll, window);
+            }
+        },
+        |_, (), _, _| (),
+    )
+    .absolute()
+    .inset_0()
+}
+
 /// An invisible last child of what `scroll` scrolls: a page that opened,
-/// which set `opened`, scrolls just enough to have the button that leads it
+/// which asked `opened`, scrolls just enough to have the button that leads it
 /// in view (#1020). Once: from then on the scroll is the user's, also when
 /// nothing led the page as it opened. A button of the page's foot, drawn
 /// after it, is in view already.
-pub fn show_leader(opened: &Rc<Cell<bool>>, scroll: &ScrollHandle) -> impl IntoElement {
+pub fn show_leader(opened: &Rc<Reveal>, scroll: &ScrollHandle) -> impl IntoElement {
     let (opened, scroll) = (Rc::clone(opened), scroll.clone());
     canvas(
         move |_, window, _| {
             // The page is drawn once more when its lead is another than the
             // one before it: the button to show is that frame's.
-            if !opened.get() || LEADS.with_borrow(Leads::unsettled) {
+            if !opened.asked.get() || LEADS.with_borrow(Leads::unsettled) {
                 return;
             }
-            opened.set(false);
             let around = super::scaled_px(AROUND_LEADER);
-            if let Some(at) = LEADER_AT.get().map(|at| at.dilate(around))
-                && crate::tour::scroll_into_view(super::uncovered(at), &scroll)
-            {
-                // A refresh asked for while a frame is drawn is dropped.
-                window.on_next_frame(|window, _| window.refresh());
+            match LEADER_AT.get() {
+                Some(at) => opened.show(at.dilate(around), &scroll, window),
+                None => opened.forget(),
             }
         },
         |_, (), _, _| (),
