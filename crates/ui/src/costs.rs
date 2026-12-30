@@ -1986,6 +1986,35 @@ impl Render for CostsScreen {
 }
 
 #[cfg(test)]
+impl CostsScreen {
+    /// The first provider's budget and the first rate being typed, with the
+    /// providers not used this month folded.
+    pub(crate) fn type_amounts_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let view = self.view.as_ref().unwrap();
+        let (spend, rate) = (view.providers[0].clone(), view.rates[0].clone());
+        self.edit_budget(&spend, window, cx);
+        self.edit_rate(&rate, window, cx);
+        for input in [
+            self.budgets.get(&spend.provider).unwrap().input().clone(),
+            self.rates.get(&RateKey::of(&rate)).unwrap().input().clone(),
+        ] {
+            input.update(cx, |input, cx| input.set_value("77", window, cx));
+        }
+        self.unused_open = false;
+        cx.notify();
+    }
+
+    pub(crate) fn show_rates_for_tests(&mut self, rates: bool, cx: &mut Context<Self>) {
+        self.tab = if rates {
+            CostsTab::Rates
+        } else {
+            CostsTab::Budgets
+        };
+        cx.notify();
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use bardo_app::bardo_domain::{UiStyle, UiTheme, UiThemePreference};
     use gpui_kit::{Modifiers, TestAppContext};
@@ -2073,17 +2102,6 @@ mod tests {
             assert!(screen.budgets.leads(&providers[1]));
             assert!(!screen.budgets.leads(&providers[0]));
         });
-        // One *Save* leads, on the tab that is open; with the group folded
-        // again, a budget being typed stays in sight.
-        for (tab, lead) in [(CostsTab::Budgets, "budget"), (CostsTab::Rates, "rate")] {
-            screen.update(cx, |screen, cx| {
-                screen.tab = tab;
-                screen.unused_open = false;
-                cx.notify();
-            });
-            let leads = crate::leading_tests::leads(cx);
-            assert!(leads.contains(lead), "{leads}");
-        }
         // The first saved, the second is still being typed.
         screen.update_in(cx, |screen, window, cx| {
             screen.save_budget(providers[0], cx);

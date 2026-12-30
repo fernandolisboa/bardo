@@ -2975,6 +2975,11 @@ impl Shell {
     }
 
     #[cfg(test)]
+    pub(crate) fn costs_for_tests(&self) -> Entity<CostsScreen> {
+        self.costs.clone()
+    }
+
+    #[cfg(test)]
     pub(crate) fn switcher_for_tests(&self) -> Entity<ProjectSwitcher> {
         self.switcher.clone()
     }

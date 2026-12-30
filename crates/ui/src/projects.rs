@@ -394,6 +394,8 @@ pub struct ProjectsScreen {
     show_archived: bool,
     /// The archive or delete dialog of the open video, while open.
     removal: Option<(Entity<RemovalPanel>, Subscription)>,
+    /// Set as that dialog closes: the menu it came from takes the keyboard.
+    removal_back: Rc<Cell<bool>>,
     /// Who appears in the open video, on the Scenes stage (#337).
     who_appears: Entity<WhoAppearsPanel>,
     /// Style for this video (#383), in the settings popup.
@@ -1156,6 +1158,7 @@ impl ProjectsScreen {
             archived: Default::default(),
             show_archived: false,
             removal: None,
+            removal_back: Rc::default(),
             who_appears,
             learned_style,
             graphics,
@@ -2900,6 +2903,7 @@ impl ProjectsScreen {
             window,
             |this, _, event: &RemovalEvent, window, cx| {
                 this.removal = None;
+                this.removal_back.set(true);
                 if let RemovalEvent::Done(_) = event {
                     // Gone from this list: the next one opens.
                     this.load_projects(cx);
@@ -2913,6 +2917,8 @@ impl ProjectsScreen {
             },
         );
         self.removal = Some((panel, subscription));
+        // The page may be scrolled: what it does is read before its buttons.
+        kit::show_answer();
         cx.notify();
     }
 
@@ -3058,6 +3064,7 @@ impl ProjectsScreen {
             Some(more) => more.items.insert(0, item),
             None => {
                 header.more = Some(More {
+                    back: Some(Rc::clone(&self.removal_back)),
                     id: "video-more".into(),
                     name: tr(self.bardo.read(cx), Text::VideoMoreActions),
                     items: vec![item],
@@ -3080,6 +3087,7 @@ impl ProjectsScreen {
         let Some(project) = self.view.as_ref().map(|view| &view.project) else {
             let mut header = Header::new(tr(bardo, Text::DestinationName(Destination::Videos)));
             header.more = Some(More {
+                back: Some(Rc::clone(&self.removal_back)),
                 id: "video-more".into(),
                 name: more_name,
                 items: vec![archived_item],
@@ -3334,6 +3342,7 @@ impl ProjectsScreen {
             .separated(),
         );
         header.more = Some(More {
+            back: Some(Rc::clone(&self.removal_back)),
             id: "video-more".into(),
             name: more_name,
             items,
@@ -5235,7 +5244,13 @@ impl Render for ProjectsScreen {
         if let Some((panel, _)) = &self.removal {
             parts.notices.insert(
                 0,
-                kit::card(cx).p_4().child(panel.clone()).into_any_element(),
+                kit::card(cx)
+                    .p_4()
+                    .relative()
+                    .debug_selector(|| "removal-card".into())
+                    .child(kit::answer_mark(0.))
+                    .child(panel.clone())
+                    .into_any_element(),
             );
         }
         if let Some(card) = self.loose_card(window, cx) {

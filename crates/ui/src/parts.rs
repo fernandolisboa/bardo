@@ -708,6 +708,9 @@ fn shared_links(sentences: Vec<(SharedString, GuideRef)>) -> Vec<HelpLine> {
 
 /// A header's *more* menu: its name (the button shows "⋯") and rows.
 pub struct More {
+    /// Set for its button to take the keyboard back, as what one of its
+    /// rows opened closes: a click on the button never gave it the focus.
+    pub back: Option<Rc<Cell<bool>>>,
     pub id: ElementId,
     pub name: SharedString,
     pub items: Vec<MoreItem>,

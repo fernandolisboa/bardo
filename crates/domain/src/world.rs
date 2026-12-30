@@ -11,6 +11,7 @@
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use crate::typed_over;
 use crate::{
     ChannelId, JobId, LearnedLook, ProfileId, ProjectId, Provider, RepositoryError, StyleChoice,
     VideoLook, VideoProjectId, VisualStyle,
@@ -198,6 +199,19 @@ impl WorldItemDetails {
 /// spaces around them.
 pub fn same_name(one: &str, other: &str) -> bool {
     one.trim().to_lowercase() == other.trim().to_lowercase()
+}
+
+impl WorldItemDraft {
+    /// What was typed over `read`, now that `stored` is the record: a field
+    /// left as it was read takes the stored one.
+    pub fn typed_over(self, read: &Self, stored: &Self) -> Self {
+        Self {
+            name: typed_over::text(self.name, &read.name, &stored.name),
+            appearance: typed_over::text(self.appearance, &read.appearance, &stored.appearance),
+            always: typed_over::text(self.always, &read.always, &stored.always),
+            never: typed_over::text(self.never, &read.never, &stored.never),
+        }
+    }
 }
 
 impl From<&WorldItemDetails> for WorldItemDraft {

@@ -821,6 +821,7 @@ impl EditorScreen {
             pieces.extend(tools.into_iter().map(|(tool, _)| Piece::whole(tool)));
             if !folded.is_empty() {
                 let more = More {
+                    back: None,
                     id: "timeline-more".into(),
                     name: more_tools,
                     items: folded,

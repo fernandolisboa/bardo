@@ -36,12 +36,17 @@ pub const CONTEXT: &str = "Shell";
 /// of whatever has the keyboard: in here they press and type instead.
 pub const IN_POPOVER: &str = "InPopover";
 
+/// The key context of a dialog in a popover: Esc closes the dialog, which
+/// hears it, and not the popover, whose binding the library puts first.
+pub const DIALOG_IN_POPOVER: &str = "DialogInPopover";
+
 pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("tab", NextStop, Some(CONTEXT)),
         KeyBinding::new("shift-tab", PreviousStop, Some(CONTEXT)),
         KeyBinding::new("enter", NoAction, Some(IN_POPOVER)),
         KeyBinding::new("space", NoAction, Some(IN_POPOVER)),
+        KeyBinding::new("escape", NoAction, Some(DIALOG_IN_POPOVER)),
     ]);
 }
 

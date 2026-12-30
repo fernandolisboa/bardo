@@ -142,8 +142,8 @@ pub use stock::{
     Tipped, checkbox, checkbox_alone, dated, menu_item, menu_item_held, progress, tip,
 };
 pub use stops::{
-    CONTEXT as SHELL_CONTEXT, IN_POPOVER, NextStop, PreviousStop, behind, dialog,
-    init as init_stops, lies_over, question, tab,
+    CONTEXT as SHELL_CONTEXT, DIALOG_IN_POPOVER, IN_POPOVER, NextStop, PreviousStop, behind,
+    dialog, init as init_stops, lies_over, question, tab,
 };
 pub use stuck::stuck;
 pub(crate) use stuck::uncovered;
@@ -693,8 +693,10 @@ impl RenderOnce for MenuButton {
                     on_open(*now, window, cx);
                 }
             });
+        let said = self.id.to_string();
         div()
             .id((self.id, "tip"))
+            .debug_selector(move || said)
             .flex_none()
             .child(menu)
             .when(!is_open, |boxed| boxed.tooltip(tip(self.tip)))
@@ -2270,6 +2272,7 @@ pub(crate) mod tests {
     impl Render for WithMenu {
         fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
             div().size_full().child(more_menu(crate::parts::More {
+                back: None,
                 id: "more".into(),
                 name: "More actions".into(),
                 items: vec![crate::parts::MoreItem::new("Rename", None, |_, _| {})],

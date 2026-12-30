@@ -81,6 +81,25 @@ pub struct TemplatesScreen {
 }
 
 impl TemplatesScreen {
+    /// *Save*, with the question about the projects that use it accepted.
+    #[cfg(test)]
+    pub(crate) fn accept_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save(true, window, cx);
+    }
+
+    /// *Save*, before any question is answered.
+    #[cfg(test)]
+    pub(crate) fn save_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save(false, window, cx);
+        assert!(self.confirm.is_some() || self.error.is_none());
+    }
+
+    /// Two fields of the form.
+    #[cfg(test)]
+    pub(crate) fn fields_for_tests(&self) -> (Entity<TextareaState>, Entity<TextareaState>) {
+        (self.instructions.clone(), self.prompt.clone())
+    }
+
     #[cfg(test)]
     pub(crate) fn scroll_for_tests(&self) -> ScrollHandle {
         self.scroll.clone()
@@ -209,10 +228,35 @@ impl TemplatesScreen {
             self.prompt.read(cx).value().to_string(),
         );
         let edited = self.differs(self.base, cx);
+        // Typed over the version in use, a text left as it was follows it
+        // when a newer one was saved elsewhere (#1008). Over an older one,
+        // both texts are the user's choice.
+        let read = (self.versions.first())
+            .filter(|version| Some(version.id) == self.base)
+            .map(|version| version.body.clone());
         self.reload(window, cx);
-        if edited {
-            self.fill(typed.0, typed.1, window, cx);
+        if !edited {
+            return;
         }
+        let (mut instructions, mut prompt) = typed;
+        if let (Some(read), Some(now)) = (read, self.versions.first()) {
+            if instructions.trim() == read.instructions() {
+                instructions = now.body.instructions().to_owned();
+            }
+            if prompt.trim() == read.prompt() {
+                prompt = now.body.prompt().to_owned();
+            }
+        }
+        self.fill(instructions, prompt, window, cx);
+    }
+
+    /// Whether the version in use is not the newest one read here.
+    fn saved_elsewhere(&self, cx: &App) -> bool {
+        let in_use = (self.bardo.read(cx)).template_in_use(self.kind, self.owner);
+        in_use.is_ok_and(|now| {
+            now.versions.first().map(|version| version.id)
+                != self.versions.first().map(|version| version.id)
+        })
     }
 
     /// Whether what is typed is another text than `version`'s, as saving
@@ -302,6 +346,13 @@ impl TemplatesScreen {
         if !confirmed {
             self.leaving.forget();
         }
+        // An older version on show as it was is saved as it is.
+        if self.differs(self.base, cx)
+            && self.scope.owner(self.bardo.read(cx)) == (self.owner, self.no_project)
+            && self.saved_elsewhere(cx)
+        {
+            self.reload_as_typed(window, cx);
+        }
         let instructions = self.instructions.read(cx).value();
         let prompt = self.prompt.read(cx).value();
         let current = self.versions.first().map(|version| version.id);
@@ -324,6 +375,7 @@ impl TemplatesScreen {
             }
             Err(TemplateError::UsedByProjects(projects)) => {
                 self.confirm = Some(projects);
+                kit::show_answer();
                 self.notice = None;
             }
             Err(error) if !error.field_errors().is_empty() => {
@@ -590,6 +642,7 @@ impl TemplatesScreen {
     /// (#642): *Import from another project* and *Open item file…*.
     fn more(&self, cx: &mut Context<Self>) -> More {
         More {
+            back: None,
             id: "template-more".into(),
             name: tr(self.bardo.read(cx), Text::FormItemActions),
             items: ImportPanel::menu(&self.import, cx),

@@ -100,6 +100,8 @@ mod record_head_tests;
 #[cfg(test)]
 mod refusal_tests;
 mod removal;
+#[cfg(test)]
+mod removal_tests;
 mod research;
 mod run_ahead;
 mod runs_ahead;
@@ -128,6 +130,8 @@ mod title_bar;
 mod title_tests;
 mod touches;
 mod tour;
+#[cfg(test)]
+mod two_forms_tests;
 mod updates;
 mod variety;
 mod views_chart;

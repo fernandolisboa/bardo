@@ -1550,6 +1550,7 @@ impl HighlightsScreen {
         }
         let menu = (!items.is_empty()).then(|| {
             kit::more_menu(More {
+                back: None,
                 id: ("person-more", number as usize).into(),
                 name: bardo
                     .text_with(Text::ReadingSpeakerMenu, &[("name", &name)])

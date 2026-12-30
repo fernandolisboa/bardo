@@ -1391,6 +1391,7 @@ impl HighlightsScreen {
         let screen = cx.entity().downgrade();
         let bardo = self.bardo.read(cx);
         Some(More {
+            back: None,
             id: "source-more".into(),
             name: tr(bardo, Text::FormItemActions),
             items: vec![MoreItem::new(

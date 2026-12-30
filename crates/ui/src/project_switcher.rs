@@ -19,6 +19,7 @@
 //! `switch_project`, `create_project`); this file draws them and tells
 //! the shell when the open project changed, so the screens re-read it.
 
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -109,6 +110,14 @@ pub struct ProjectSwitcher {
     menu_open: bool,
     /// The archive or delete dialog, while open.
     removal: Option<(Entity<RemovalPanel>, Subscription)>,
+    /// The archived project whose deletion was called off, whose row takes
+    /// the keyboard back.
+    kept: Option<ProjectId>,
+    /// Set as the dialog closes over the list: what it was opened from takes
+    /// the keyboard the next time it is drawn.
+    back: Rc<Cell<bool>>,
+    /// The same for *Archived projects*, as its list goes back.
+    archived_back: Rc<Cell<bool>>,
     /// The folder the new project or import form shows.
     preview: FolderPreview,
     _subscriptions: Vec<Subscription>,
@@ -170,6 +179,9 @@ impl ProjectSwitcher {
             archived: false,
             menu_open: false,
             removal: None,
+            kept: None,
+            back: Rc::default(),
+            archived_back: Rc::default(),
             preview: FolderPreview::default(),
             _subscriptions: subscriptions,
         }
@@ -237,6 +249,13 @@ impl ProjectSwitcher {
         self.start_archive(open.id, open.name().to_owned(), window, cx);
     }
 
+    /// What is typed in the open dialog.
+    #[cfg(test)]
+    pub fn typed_for_tests(&self, cx: &App) -> Option<String> {
+        let (panel, _) = self.removal.as_ref()?;
+        Some(panel.read(cx).typed_for_tests(cx))
+    }
+
     #[cfg(test)]
     pub fn removes_for_tests(&self) -> bool {
         self.removal.is_some()
@@ -263,6 +282,8 @@ impl ProjectSwitcher {
         self.archived = false;
         self.menu_open = false;
         self.removal = None;
+        self.back.set(false);
+        self.archived_back.set(false);
         if open {
             // A drive plugged in or out since: the list says so.
             self.bardo.read(cx).check_folders();
@@ -899,10 +920,13 @@ impl ProjectSwitcher {
         let subscription = cx.subscribe_in(
             &panel,
             window,
-            |this, _, event: &RemovalEvent, window, cx| match event {
+            move |this, _, event: &RemovalEvent, window, cx| match event {
                 RemovalEvent::Done(_) => {
                     this.removal = None;
                     if this.archived {
+                        // Its row is gone.
+                        this.kept = None;
+                        this.back.set(true);
                         cx.notify();
                     } else {
                         this.set_open(false, window, cx);
@@ -912,6 +936,8 @@ impl ProjectSwitcher {
                 }
                 RemovalEvent::Cancelled => {
                     this.removal = None;
+                    this.kept = Some(project);
+                    this.back.set(true);
                     cx.notify();
                 }
             },
@@ -924,6 +950,12 @@ impl ProjectSwitcher {
     fn show_archived(&mut self, shown: bool, cx: &mut Context<Self>) {
         self.archived = shown;
         self.problem = None;
+        // What was pressed is gone: the keyboard starts on *Back*, and
+        // coming back on the button that led there.
+        self.kept = None;
+        let any = (self.bardo.read(cx).archived_projects()).is_ok_and(|all| !all.is_empty());
+        self.back.set(shown || !any);
+        self.archived_back.set(!shown && any);
         cx.notify();
     }
 
@@ -1168,6 +1200,7 @@ impl ProjectSwitcher {
         ]);
         let menu = kit::more_menu_in_panel(
             More {
+                back: Some(Rc::clone(&self.back)),
                 id: "project-more".into(),
                 name: tr(bardo, Text::VideoMoreActions),
                 items,
@@ -1442,6 +1475,7 @@ impl ProjectSwitcher {
                                 archived_label,
                                 kit::Rank::Quiet,
                             )
+                            .taking_focus(&self.archived_back)
                             .on_click(cx.listener(
                                 |this, _: &ClickEvent, _, cx| {
                                     this.show_archived(true, cx);
@@ -1482,17 +1516,23 @@ impl ProjectSwitcher {
                     .gap_1()
                     .items_center()
                     .child(
-                        kit::icon_button(
-                            "project-archived-back",
-                            IconName::ChevronLeft,
-                            tr(bardo, Text::SwitcherBack),
-                            kit::Rank::Quiet,
-                        )
-                        .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.show_archived(false, cx);
-                            },
-                        )),
+                        div().debug_selector(|| "project-back".into()).child(
+                            kit::icon_button(
+                                "project-archived-back",
+                                IconName::ChevronLeft,
+                                tr(bardo, Text::SwitcherBack),
+                                kit::Rank::Quiet,
+                            )
+                            .with_button(|button| match self.kept {
+                                Some(_) => button,
+                                None => button.taking_focus(&self.back),
+                            })
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
+                                    this.show_archived(false, cx);
+                                },
+                            )),
+                        ),
                     )
                     .child(kit::section_heading(tr(bardo, Text::ArchivedProjectsTitle))),
             )
@@ -1562,16 +1602,24 @@ impl ProjectSwitcher {
                 })),
             )
             .child(
-                kit::icon_button(
-                    SharedString::from(format!("project-delete-{key}")),
-                    IconName::Delete,
-                    tr(bardo, Text::DeleteAction),
-                    kit::Rank::Quiet,
-                )
-                .disabled(busy)
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.start_removal(id, name.clone(), RemovalMode::Delete, window, cx);
-                })),
+                div().debug_selector(|| "project-delete".into()).child(
+                    kit::icon_button(
+                        SharedString::from(format!("project-delete-{key}")),
+                        IconName::Delete,
+                        tr(bardo, Text::DeleteAction),
+                        kit::Rank::Quiet,
+                    )
+                    .with_button(|button| match self.kept == Some(id) {
+                        true => button.taking_focus(&self.back),
+                        false => button,
+                    })
+                    .disabled(busy)
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
+                            this.start_removal(id, name.clone(), RemovalMode::Delete, window, cx);
+                        },
+                    )),
+                ),
             )
             .into_any_element()
     }
