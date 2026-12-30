@@ -5,9 +5,9 @@
 use std::time::{Duration, SystemTime};
 
 use bardo_app::bardo_domain::{
-    Export, Job, JobKind, Network, PostLink, Publication, PublicationId, PublicationKind, Render,
-    RenderId, RenderRepository as _, Upload, UploadFailure, UploadStatus, VideoFormat,
-    VideoProject, Visibility,
+    AdReviewItem, Export, Job, JobId, JobKind, Network, PostLink, Publication, PublicationId,
+    PublicationKind, Render, RenderId, RenderRepository as _, Upload, UploadFailure, UploadStatus,
+    VideoFormat, VideoProject, Visibility,
 };
 use bardo_app::{
     Bardo, ConnectionState, ExportTarget, GuidePlace, PublishedPost, Stage, Text, UploadReview,
@@ -227,7 +227,11 @@ fn each_state_leads(videos: &Videos, ready: &Ready, what: &str, cx: &mut VisualT
     // One the network rejected starts over, and is not called ready.
     let rejected = UploadStatus::Failed(UploadFailure::Rejected("copyright".into()));
     let post = target.posted.as_mut().unwrap();
-    post.publication.kind = PublicationKind::Uploaded(upload(rejected, None));
+    post.publication.kind = PublicationKind::Uploaded(Upload {
+        // Of a job that cannot run again.
+        job: JobId::new(),
+        ..upload(rejected, None)
+    });
     let mut review = ready.review.clone();
     review.replaces = Some(post.publication.clone());
     show(videos, &target, Some(&review), cx);
@@ -412,8 +416,9 @@ fn a_highlights_and_an_ads_post_lead_with_their_next_step(cx: &mut TestAppContex
     unconnected.connection = ConnectionState::NotConnected;
     show(&videos, &ready.target, Some(&unconnected), cx);
     videos.update(cx, |screen, cx| {
-        let view = screen.export_view.as_ref().unwrap();
-        assert!(!view.ad.as_ref().unwrap().items.is_empty());
+        let view = screen.export_view.as_mut().unwrap();
+        let claim = AdReviewItem::Unconfirmed("Two years of battery".into());
+        view.ad.as_mut().unwrap().items = vec![claim];
         screen.ad_acknowledged.clear();
         cx.notify();
     });
@@ -422,6 +427,8 @@ fn a_highlights_and_an_ads_post_lead_with_their_next_step(cx: &mut TestAppContex
     let at = cx.debug_bounds("post-ad-items").unwrap();
     cx.simulate_click(at.center(), Modifiers::none());
     cx.run_until_parked();
+    // Drawn twice: the page scrolls to it on the first.
+    leads(cx);
     in_view("ad-review", "after the button", cx);
     videos.update_in(cx, |screen, window, _| {
         assert!(screen.ad_focus.is_focused(window), "Tab goes on from there");
