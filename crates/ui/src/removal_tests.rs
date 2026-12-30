@@ -3,9 +3,7 @@
 
 use bardo_app::GuidePlace;
 use bardo_app::bardo_domain::{Stage, UiStyle};
-use gpui_kit::{
-    Bounds, Modifiers, Pixels, ScrollDelta, ScrollWheelEvent, TestAppContext, point, px,
-};
+use gpui_kit::{Bounds, Modifiers, Pixels, ScrollDelta, ScrollWheelEvent, TestAppContext, point};
 
 use crate::attention_tests::shell_on;
 use crate::covered_tests::Screen;
@@ -200,8 +198,8 @@ fn a_videos_dialogs_take_the_keyboard(cx: &mut TestAppContext) {
             for _ in 0..3 {
                 redraw(&mut screen);
                 screen.cx.simulate_event(ScrollWheelEvent {
-                    position: point(px(460.), px(480.)),
-                    delta: ScrollDelta::Pixels(point(px(0.), px(-3000.))),
+                    position: point(kit::fixed(460.), kit::fixed(480.)),
+                    delta: ScrollDelta::Pixels(point(kit::fixed(0.), kit::fixed(-3000.))),
                     ..Default::default()
                 });
             }
@@ -218,9 +216,9 @@ fn a_videos_dialogs_take_the_keyboard(cx: &mut TestAppContext) {
                     redraw(&mut screen);
                 }
                 let field = focused(&mut screen);
-                assert!(field.bottom() <= px(600.), "{said}: {field:?}");
+                assert!(field.bottom() <= kit::fixed(600.), "{said}: {field:?}");
             } else {
-                assert!(card.bottom() <= px(600.), "{said}: {card:?}");
+                assert!(card.bottom() <= kit::fixed(600.), "{said}: {card:?}");
             }
             screen.cx.simulate_keystrokes("escape");
             screen.cx.run_until_parked();

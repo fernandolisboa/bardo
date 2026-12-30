@@ -257,11 +257,6 @@ impl ProjectSwitcher {
     }
 
     #[cfg(test)]
-    pub fn show_archived_for_tests(&mut self, cx: &mut Context<Self>) {
-        self.show_archived(true, cx);
-    }
-
-    #[cfg(test)]
     pub fn removes_for_tests(&self) -> bool {
         self.removal.is_some()
     }
