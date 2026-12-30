@@ -643,6 +643,8 @@ impl DossierMediaPanel {
             &[("name", name)],
         );
         let busy = self.is_importing();
+        // With nothing typed in it, a term's open form leads.
+        let waits = self.pool.read(cx).is_typing_term() && self.form_typed(cx).is_none();
         let shown = (self.shown_words.as_ref())
             .map(|(pending, page)| kit::reveal_once(pending.clone(), Some(page)));
         kit::well(cx)
@@ -701,7 +703,7 @@ impl DossierMediaPanel {
                         kit::button(
                             "declared-save",
                             tr(bardo, Text::DeclaredSave),
-                            kit::lead_if(!busy, kit::Lead::Decision),
+                            kit::lead_if(!busy && !waits, kit::Lead::Decision),
                         )
                         .disabled(busy)
                         .on_click(

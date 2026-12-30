@@ -431,6 +431,7 @@ pub struct ProjectsScreen {
     /// Scrolls the Script and Narration pages, so a tour can bring their
     /// controls into view.
     page_scroll: ScrollHandle,
+    settings_scroll: ScrollHandle,
     /// The inspector's scroll, for the Scenes, Clips and Render tours.
     inspector_scroll: ScrollHandle,
     /// The Publish stage's post beside the networks, for its tour.
@@ -1170,6 +1171,7 @@ impl ProjectsScreen {
             scene_keys: cx.focus_handle(),
             scene_scroll: ScrollHandle::new(),
             page_scroll: ScrollHandle::new(),
+            settings_scroll: ScrollHandle::new(),
             inspector_scroll: ScrollHandle::new(),
             publish_scroll: ScrollHandle::new(),
             led_to: LedTo::default(),
@@ -3802,6 +3804,7 @@ impl ProjectsScreen {
                     .flex_shrink_1()
                     .min_h_0()
                     .scrolls_y()
+                    .track_scroll(&self.settings_scroll)
                     .gap_4()
                     .children(error)
                     .child(video)

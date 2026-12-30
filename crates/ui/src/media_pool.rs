@@ -1597,6 +1597,11 @@ fn form_of(term: &MediaTerm) -> DossierText {
 
 /// What is typed and not saved (#1011).
 impl MediaPoolPanel {
+    /// Whether a term's form is open.
+    pub fn is_typing_term(&self) -> bool {
+        self.adding || self.editing.is_some()
+    }
+
     fn reveal(&self, open: DossierText) -> Option<AnyElement> {
         let (_, (pending, page)) = self.shown_words.as_ref().filter(|(of, _)| *of == open)?;
         Some(kit::reveal_once(pending.clone(), Some(page)).into_any_element())

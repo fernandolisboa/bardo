@@ -907,6 +907,13 @@ fn a_budget_typed_is_not_replaced_by_another_providers(cx: &mut TestAppContext) 
     };
     assert_eq!(amounts(&mut screen), ["8", "5"]);
     assert_eq!(typed(&mut screen), [Destination::Settings]);
+    // The row that is closed says what waits in it.
+    redraw(&mut screen);
+    let marked = [one, two].map(|it| {
+        let mark: &'static str = format!("key-row-unsaved-{}", it.code()).leak();
+        screen.cx.debug_bounds(mark).is_some()
+    });
+    assert_eq!(marked, [true, false]);
 
     switch_to(&mut screen, THERE);
     assert!(asks(&mut screen));

@@ -130,3 +130,54 @@ fn a_request_for_scenes_planned_again_is_left_over(cx: &mut TestAppContext) {
         [format!("unsaved-{}", field.code())]
     );
 }
+
+/// *Show* leaves the keyboard after the words, in a box that is in sight,
+/// in the scenes' every form; the same for how someone appears.
+#[gpui_kit::test]
+fn what_show_opens_is_in_sight(cx: &mut TestAppContext) {
+    use bardo_app::bardo_domain::UiStyle;
+
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    e.video(e.video, Stage::Scenes);
+    let chat = e.scene(0, SceneText::Chat(ChatTarget::Image));
+    let who = (e.screen).read_with(e.cx, |screen, _| screen.who_appears.clone());
+    let items = who.update_in(e.cx, |who, window, cx| who.pick_for_tests(2, window, cx));
+    e.cx.run_until_parked();
+    let last = TypedText::Appears(items[1]);
+    e.put(last, TYPED);
+    let at = who.read_with(e.cx, |who, _| who.place_for_tests(items[1]));
+    let instruction: &'static str = format!("who-appears-{at}").leak();
+    e.show(chat);
+    e.put(chat, "Darker");
+    for style in UiStyle::ALL {
+        for (width, height) in [(1260., 780.), (1260., 900.), (640., 600.)] {
+            let said = format!("{style:?} {width}x{height}");
+            (e.screen).update(e.cx, |screen, cx| screen.close_scene_chat(cx));
+            let mut screen = crate::covered_tests::Screen {
+                shell: e.shell.clone(),
+                cx: &mut *e.cx,
+            };
+            screen.open(*style, GuidePlace::Stage(Stage::Scenes), width, height);
+            e.video(e.video, Stage::Scenes);
+            e.drawn();
+            for (field, selector) in [(chat, "scene-chat-box"), (last, instruction)] {
+                e.screen.update_in(e.cx, |screen, window, cx| {
+                    let action = screen.show_field(field, cx);
+                    window.defer(cx, move |window, cx| {
+                        (action.on_click)(&gpui_kit::ClickEvent::default(), window, cx)
+                    });
+                });
+                for _ in 0..3 {
+                    e.drawn();
+                }
+                crate::leading_tests::in_view(selector, &said, e.cx);
+                let before = e.holds(field).unwrap();
+                e.cx.simulate_input("!");
+                e.cx.run_until_parked();
+                assert_eq!(e.holds(field), Some(format!("{before}!")), "{said}");
+            }
+            (e.screen).update_in(e.cx, |screen, window, cx| screen.close_settings(window, cx));
+        }
+    }
+}

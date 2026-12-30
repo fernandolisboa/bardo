@@ -16,7 +16,7 @@ use std::rc::Rc;
 
 use bardo_app::bardo_domain::{
     Applied, ChatOptionKind, ChatPlacement, ChatTarget, JobFailure, SceneChatMessageId,
-    ScenePlanId, SceneText, TypedText, UnsavedText, VideoProjectId,
+    ScenePlanId, SceneText, ScenesForm, TypedText, UnsavedText, VideoProjectId,
 };
 use bardo_app::{
     AppliedState, BudgetConsent, ChatAvailability, ChatLine, Control, SceneChatView, SceneError,
@@ -37,6 +37,7 @@ use super::ProjectsScreen;
 use super::scenes::{framed, picture_fit};
 use super::unsaved::scene_stage;
 use crate::appearance::look;
+use crate::aside::{Reveal, reveal};
 use crate::guide;
 use crate::kit::{self, Tone};
 use crate::layout;
@@ -121,6 +122,8 @@ pub(super) struct SceneChat {
     /// What the box holds from the next frame on: the words kept of the
     /// scene the chat just moved to (#1011).
     refill: Option<String>,
+    /// The box *Show* put the keyboard in, not in view yet.
+    shown: Option<Reveal>,
     error: Option<Text>,
     /// A request or an option held back at a budget, and what it costs.
     ask: Option<(ChatAsk, SpendEstimate)>,
@@ -146,6 +149,7 @@ impl SceneChat {
             input: None,
             _typed: None,
             refill: None,
+            shown: None,
             error: None,
             ask: None,
             dock_height: DOCK_HEIGHT,
@@ -272,12 +276,21 @@ impl ProjectsScreen {
     /// Puts the keyboard in the chat's box, in view.
     pub(super) fn write_in_scene_chat(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(input) = &self.scene_chat.input {
-            input.update(cx, |input, cx| input.focus(window, cx));
+            input.update(cx, |input, cx| {
+                // After what is there, where the typing goes on.
+                let end = input.value().len();
+                input.set_selected_range(end..end, cx);
+                input.focus(window, cx);
+            });
         }
-        // In the inspector the chat comes last, below the notes.
-        if self.chat_shown(cx) == ChatPlacement::Beside {
-            self.inspector_scroll.scroll_to_bottom();
-        }
+        // Beside the scene the chat comes last, below the notes: it shows
+        // itself, in the scroll of the view it stands in.
+        let scroll = match layout::scenes_form(cx) {
+            ScenesForm::Reading => &self.scene_scroll,
+            ScenesForm::Table | ScenesForm::Gallery => &self.inspector_scroll,
+        };
+        self.scene_chat.shown = Some(reveal(scroll));
+        cx.notify();
     }
 
     pub(super) fn open_scene_chat(
@@ -491,6 +504,12 @@ impl ProjectsScreen {
             )
             .into_any_element(),
         )
+    }
+
+    /// Whether the open chat is drawn: beside the scene it goes with the
+    /// inspector, which a narrow window may have put away.
+    pub(super) fn chat_in_sight(&self, cx: &App) -> bool {
+        self.chat_shown(cx) != ChatPlacement::Beside || !layout::scene_inspector_hidden(cx)
     }
 
     /// Whether an open chat floats now.
@@ -1003,7 +1022,13 @@ impl ProjectsScreen {
         let open = availability == ChatAvailability::Open;
         let composer = self.scene_chat.input.as_ref().map(|input| {
             let price = view.and_then(|view| usual_price(bardo, &view.send_estimate));
+            let shown = (self.scene_chat.shown.as_ref())
+                .filter(|_| self.chat_shown(cx) == ChatPlacement::Beside)
+                .map(|(pending, scroll)| kit::reveal_once(pending.clone(), Some(scroll)));
             v_flex()
+                .debug_selector(|| "scene-chat-box".into())
+                .relative()
+                .children(shown)
                 .w_full()
                 .min_w_0()
                 .gap_1()

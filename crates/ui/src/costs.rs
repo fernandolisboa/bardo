@@ -744,7 +744,12 @@ impl CostsScreen {
             .view
             .iter()
             .flat_map(|view| view.providers.iter())
-            .partition(|spend| self.view.as_ref().is_some_and(|view| view.is_unused(spend)));
+            .partition(|spend| {
+                // One whose budget is being typed stays in sight as they fold.
+                let typed = (self.budgets.get(&spend.provider)).is_some_and(|it| it.is_changed(cx));
+                let shown = typed && !self.unused_open;
+                !shown && self.view.as_ref().is_some_and(|view| view.is_unused(spend))
+            });
         let mut rows: Vec<AnyElement> = used
             .iter()
             .map(|spend| self.budget_row(spend, columns, cx))
@@ -1918,12 +1923,17 @@ impl Render for CostsScreen {
         let month = self.month_switch(cx);
         let summary = self.figures(cx);
         let columns = self.columns(window, cx);
-        let budgets = v_flex()
-            .gap_3()
-            .child(self.budgets_table(&columns, cx))
-            .children(self.project_keys_table(&columns, cx))
-            .into_any_element();
-        let rates = self.render_rates(cx).into_any_element();
+        // Both are built, and only the one on screen has a button that leads.
+        let budgets = kit::lead::built(self.tab == CostsTab::Budgets, || {
+            v_flex()
+                .gap_3()
+                .child(self.budgets_table(&columns, cx))
+                .children(self.project_keys_table(&columns, cx))
+                .into_any_element()
+        });
+        let rates = kit::lead::built(self.tab == CostsTab::Rates, || {
+            self.render_rates(cx).into_any_element()
+        });
         let aside = self.breakdown(cx);
         let on_pick = cx.listener(|this, index: &usize, _, cx| {
             this.tab = if *index == 0 {
@@ -2063,6 +2073,17 @@ mod tests {
             assert!(screen.budgets.leads(&providers[1]));
             assert!(!screen.budgets.leads(&providers[0]));
         });
+        // One *Save* leads, on the tab that is open; with the group folded
+        // again, a budget being typed stays in sight.
+        for (tab, lead) in [(CostsTab::Budgets, "budget"), (CostsTab::Rates, "rate")] {
+            screen.update(cx, |screen, cx| {
+                screen.tab = tab;
+                screen.unused_open = false;
+                cx.notify();
+            });
+            let leads = crate::leading_tests::leads(cx);
+            assert!(leads.contains(lead), "{leads}");
+        }
         // The first saved, the second is still being typed.
         screen.update_in(cx, |screen, window, cx| {
             screen.save_budget(providers[0], cx);

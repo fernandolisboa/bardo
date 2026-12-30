@@ -965,6 +965,8 @@ impl Render for ProjectKeysPanel {
         let open = self.open_row(&statuses, cx);
         let budget_of = first_budget(&statuses).map(|status| status.key.provider);
         let button = button_width(self.bardo.read(cx), window, cx);
+        let mut typed = self.keys_typed(cx);
+        typed.extend(self.budgets_typed(cx));
         let keys: Vec<AnyElement> = statuses
             .into_iter()
             .enumerate()
@@ -987,7 +989,12 @@ impl Render for ProjectKeysPanel {
                     bardo,
                     cx,
                 )
-                .wrong(wrong);
+                .wrong(wrong)
+                .unsaved(
+                    open != Some(provider) && typed.contains(&provider),
+                    bardo,
+                    cx,
+                );
                 self.list
                     .draw(row, first, open, button, &self.scroll, toggle, bardo, cx)
             })

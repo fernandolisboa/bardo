@@ -17,10 +17,12 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, EventEmitter, SharedString, Subscription, Window, div,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString, Subscription,
+    Window, div,
 };
 
 use crate::appearance::look;
+use crate::aside::{Reveal, reveal};
 use crate::guide;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::shell::tr;
@@ -67,6 +69,8 @@ pub struct WhoAppearsPanel {
     let_go: Vec<WorldItemId>,
     /// The video whose words, kept while it was closed, the fields took in.
     holds: Option<VideoProjectId>,
+    /// Whose instruction *Show* led to, not in view yet.
+    shown_words: Option<(WorldItemId, Reveal)>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -83,6 +87,7 @@ impl WhoAppearsPanel {
             notice: None,
             let_go: Vec::new(),
             holds: None,
+            shown_words: None,
             _subscriptions: Vec::new(),
         }
     }
@@ -230,6 +235,27 @@ impl WhoAppearsPanel {
         cx.notify();
     }
 
+    /// Puts the keyboard in the instruction of `item`, in view on `page`.
+    pub fn show_words(
+        &mut self,
+        item: WorldItemId,
+        page: &ScrollHandle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let picked = (self.picked.iter()).find(|picked| picked.character.id == item);
+        if let Some(picked) = picked {
+            (picked.instruction).update(cx, |field, cx| {
+                // After what is there, where the typing goes on.
+                let end = field.value().len();
+                field.set_selected_range(end..end, cx);
+                field.focus(window, cx);
+            });
+            self.shown_words = Some((item, reveal(page)));
+            cx.notify();
+        }
+    }
+
     /// The name of `item`, while the video may show it.
     pub fn name_of(&self, item: WorldItemId) -> Option<&str> {
         let picked = self.picked.iter().map(|picked| &picked.character);
@@ -279,6 +305,15 @@ impl WhoAppearsPanel {
     pub(crate) fn field_for_tests(&self, item: WorldItemId) -> Option<Entity<InputState>> {
         let picked = (self.picked.iter()).find(|picked| picked.character.id == item);
         picked.map(|picked| picked.instruction.clone())
+    }
+
+    /// The place of `item` among those drawn.
+    #[cfg(test)]
+    pub(crate) fn place_for_tests(&self, item: WorldItemId) -> usize {
+        let mut picked = self.picked.iter();
+        picked
+            .position(|picked| picked.character.id == item)
+            .unwrap()
     }
 
     /// Picks the first `count` items that may be, and says which.
@@ -350,7 +385,13 @@ impl WhoAppearsPanel {
         let picked = &self.picked[ix];
         let bardo = self.bardo.read(cx);
         let id = picked.character.id;
+        let shown = (self.shown_words.as_ref())
+            .filter(|(item, _)| *item == id)
+            .map(|(_, (pending, page))| kit::reveal_once(pending.clone(), Some(page)));
         kit::well(cx)
+            .debug_selector(move || format!("who-appears-{ix}"))
+            .relative()
+            .children(shown)
             .w_full()
             .p_2()
             .gap_2()

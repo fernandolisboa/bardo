@@ -830,7 +830,13 @@ impl ProjectsScreen {
                     dossier.show_words(of, Some(&page), window, cx);
                 });
             }
-            TypedText::Appears(_) => self.open_settings(window, cx),
+            TypedText::Appears(item) => {
+                self.open_settings(window, cx);
+                let page = self.settings_scroll.clone();
+                self.who_appears.update(cx, |who, cx| {
+                    who.show_words(item, &page, window, cx);
+                });
+            }
             TypedText::Scene(_, index, SceneText::Chat(target)) => {
                 self.open_scene_chat(index, target, window, cx);
             }
@@ -953,7 +959,8 @@ impl ProjectsScreen {
                 let there = (scenes.plan.as_ref())
                     .is_some_and(|now| now.id == plan && now.scene(index).is_ok());
                 let shown = self.shown_scene_index(&scene_states(scenes, scene_stage(text)));
-                return Some(Stands::of(there, in_field).on(shown == Some(index)));
+                let shown = shown == Some(index) && self.chat_in_sight(cx);
+                return Some(Stands::of(there, in_field).on(shown));
             }
             TypedText::Scene(plan, index, SceneText::Composed) => {
                 let scenes = self.scenes.as_ref()?;
@@ -1216,7 +1223,7 @@ impl ProjectsScreen {
     }
 
     /// A notice's *Show*.
-    fn show_field(&self, field: TypedText, cx: &Context<Self>) -> Action {
+    pub(super) fn show_field(&self, field: TypedText, cx: &Context<Self>) -> Action {
         Action::on(
             SharedString::from(format!("show-{}", field.code())),
             tr(self.bardo.read(cx), Text::UnsavedShow),

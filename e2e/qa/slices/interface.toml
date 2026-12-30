@@ -755,7 +755,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q1011.03"
-text = "In the video's settings, pick two characters under **Who appears** and type an instruction for each: after another video, another project and a restart both are there, and a notice on Scenes opens the settings. In a scene's chat type a request and do not send it; close the chat, or open another video and come back: the notice's **Show** opens the chat with it, for the picture or the clip as it was, and nothing was sent or charged. Turn the chat to the clip or, docked at the bottom, pick another scene: the words go along, unless some already wait there. Plan the scenes again: the notice keeps the words to copy or discard."
+text = "In the video's settings, pick two characters under **Who appears** and type an instruction for each: after another video, another project and a restart both are there, and a notice on Scenes opens the settings on that person's field, with the keyboard after the words. In a scene's chat type a request and do not send it; close the chat, or open another video and come back: the notice's **Show** opens the chat with it, for the picture or the clip as it was, in view in every form of the scenes and at 640 px, and nothing was sent or charged. Turn the chat to the clip or, docked at the bottom, pick another scene: the words go along, unless some already wait there. Plan the scenes again: the notice keeps the words to copy or discard."
 place = "Scenes, Clips"
 route = "journey"
 ticket = 535
@@ -763,7 +763,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q1011.04"
-text = "In Costs, press **Set budget** for one provider, type an amount, then press it for another and type: both fields hold their amounts, one **Save** leads, and each saves its own row. The same with **Edit** in two rates, and with the budgets of two keys in Settings, This project, where opening another project asks once and **Save and open** saves both for the project they were typed in. A field opened and left as it was closes when another opens. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
+text = "In Costs, press **Set budget** for one provider, type an amount, then press it for another and type: both fields hold their amounts, one **Save** leads on the tab that is open, and each saves its own row. The same with **Edit** in two rates, and with the budgets of two keys in Settings, This project, where the closed row says **Not saved** and opening another project asks once and **Save and open** saves both for the project they were typed in. A field opened and left as it was closes when another opens. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
 place = "Costs, Settings"
 route = "journey"
 ticket = 533

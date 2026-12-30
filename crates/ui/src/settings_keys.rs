@@ -110,6 +110,19 @@ impl Row {
         }
     }
 
+    /// A closed row over words typed in it says so in place of its state,
+    /// which is back once they are saved or gone.
+    pub(crate) fn unsaved(mut self, unsaved: bool, bardo: &Bardo, cx: &App) -> Self {
+        if unsaved {
+            let chip = kit::chip(Tone::Warning, tr(bardo, Text::ScriptUnsaved), cx);
+            let code = self.provider.code();
+            self.state = chip
+                .debug_selector(move || format!("key-row-unsaved-{code}"))
+                .into_any_element();
+        }
+        self
+    }
+
     pub(crate) fn wrong(mut self, wrong: Option<SharedString>) -> Self {
         self.wrong = wrong;
         self
