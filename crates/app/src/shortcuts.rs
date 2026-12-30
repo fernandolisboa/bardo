@@ -72,7 +72,9 @@ pub const SHORTCUTS: &[ShortcutGroup] = &[
         shortcuts: &[
             shortcut(&["Tab", "Shift+Tab"], "list_enter"),
             shortcut(&["↑", "↓"], "list_move"),
+            shortcut(&["←", "→"], "list_across"),
             shortcut(&["Home", "End"], "list_ends"),
+            shortcut(&["Space"], "list_tick"),
             shortcut(&["Enter"], "list_accept"),
         ],
     },

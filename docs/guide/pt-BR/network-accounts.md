@@ -13,7 +13,7 @@ Uma conta de rede é a presença de um [canal](channels.md) numa rede: o @ dele,
 <a id="channel"></a>
 ## Escolha o canal
 
-A lista mostra seus canais; escolha um para ver as contas dele ao lado. O canal precisa ser criado antes em [Canais](bardo:go/channels).
+A lista mostra seus canais; escolha um para ver as contas dele ao lado, embaixo do nome dele. O canal precisa ser criado antes em [Canais](bardo:go/channels).
 
 <a id="accounts"></a>
 ## Uma conta por rede

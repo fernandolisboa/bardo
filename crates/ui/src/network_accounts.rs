@@ -37,6 +37,7 @@ use crate::appearance::look;
 use crate::icons::Lucide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::leaving::{self, Leaving, RecordForm};
 use crate::parts::{FieldHint, Form, FormField, FormGroup, FormHeading, More, MoreItem};
 use crate::shell::tr;
 use crate::tour::Anchored as _;
@@ -147,7 +148,7 @@ const LOUDNESS_ERRORS: &[NetworkAccountFieldError] = &[NetworkAccountFieldError:
 
 /// The account the form is open for.
 #[derive(Clone, Copy, PartialEq)]
-enum Editing {
+pub enum Editing {
     New(Network),
     Existing(NetworkAccountId, Network),
 }
@@ -214,6 +215,8 @@ pub struct NetworkAccountsPanel {
     bardo: Entity<Bardo>,
     /// `None` while the channel form creates a new channel.
     channel: Option<ChannelRef>,
+    /// What the channel is called, for the title over its accounts.
+    channel_name: SharedString,
     accounts: Vec<NetworkAccount>,
     load_failed: bool,
     editing: Option<Editing>,
@@ -245,6 +248,8 @@ pub struct NetworkAccountsPanel {
     scroll: ScrollHandle,
     /// The form as it was last filled: *Save* leads while it differs.
     pristine: NetworkAccountDraft,
+    /// What was asked for while the form has words not saved.
+    leaving: Leaving<Self>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -333,7 +338,9 @@ impl NetworkAccountsPanel {
 
         Self {
             bardo,
+            leaving: Leaving::new(cx),
             channel: None,
+            channel_name: SharedString::default(),
             accounts: Vec::new(),
             load_failed: false,
             editing: None,
@@ -383,6 +390,7 @@ impl NetworkAccountsPanel {
     /// none while a channel is being created. Closes any open form.
     pub fn set_channel(
         &mut self,
+        name: SharedString,
         channel: Option<(ChannelId, ContentLanguage, VideoFormat)>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -394,6 +402,7 @@ impl NetworkAccountsPanel {
         });
         let same = self.channel.map(|c| c.id) == channel.map(|c| c.id);
         self.channel = channel;
+        self.channel_name = name;
         if !same {
             self.editing = None;
             self.confirm_remove = None;
@@ -1504,11 +1513,12 @@ impl NetworkAccountsPanel {
                                         )
                                         .on_click(cx.listener(
                                             move |this, _: &ClickEvent, window, cx| {
-                                                this.open(
-                                                    Editing::Existing(id, network),
-                                                    window,
-                                                    cx,
-                                                )
+                                                let name = tr(
+                                                    this.bardo.read(cx),
+                                                    Text::NetworkName(network),
+                                                );
+                                                let account = Editing::Existing(id, network);
+                                                leaving::open(this, account, name, window, cx)
                                             },
                                         ))
                                         .into_any_element(),
@@ -1766,6 +1776,43 @@ impl NetworkAccountsPanel {
     }
 }
 
+impl RecordForm for NetworkAccountsPanel {
+    type Record = Editing;
+
+    fn leaving(&mut self) -> &mut Leaving<Self> {
+        &mut self.leaving
+    }
+
+    fn asked(&self) -> &Leaving<Self> {
+        &self.leaving
+    }
+
+    fn app(&self) -> &Entity<Bardo> {
+        &self.bardo
+    }
+
+    fn on_form(&self) -> Option<Editing> {
+        self.editing
+    }
+
+    fn unsaved(&self, cx: &App) -> bool {
+        self.editing.is_some() && self.draft(cx) != self.pristine
+    }
+
+    /// What is wrong with it shows on its fields, once it was tried.
+    fn save_held(&self, _: &App) -> Option<Text> {
+        None
+    }
+
+    fn save_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save(window, cx);
+    }
+
+    fn open_record(&mut self, account: Editing, window: &mut Window, cx: &mut Context<Self>) {
+        self.open(account, window, cx);
+    }
+}
+
 impl Render for NetworkAccountsPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let form = self.editing.map(|editing| self.render_form(editing, cx));
@@ -1813,9 +1860,14 @@ impl Render for NetworkAccountsPanel {
             .then(|| self.render_notice(cx))
             .flatten();
 
+        // Whose they are: two channels with none yet look the same.
+        let title = SharedString::from(bardo.text_with(
+            Text::ChannelAccountsTitle,
+            &[("channel", self.channel_name.as_ref())],
+        ));
         v_flex()
             .gap_3()
-            .child(kit::section_heading(tr(bardo, Text::ChannelAccountsTitle)))
+            .child(kit::section_heading(title))
             .children(body)
             .children(form.map(read))
             .children(add)

@@ -40,7 +40,7 @@ Each kind has a global template, and a project may have its own. On a project's 
 <a id="versions"></a>
 ## Versions
 
-Every save adds a version, numbered in order; the newest is **Current** and is what generations use. The versions are listed under the template's name, newest first, and older ones stay there: pick one to load its text into the editor, and save it to make it current again. Each generation records the version it used, so a script's **Details** tells which one wrote it.
+Every save adds a version, numbered in order; the newest is **Current** and is what generations use. The versions are listed under the template's name, newest first, and older ones stay there: pick one to load its text into the editor, and save it to make it current again. With text typed and not saved, Bardo asks before the version takes its place. Each generation records the version it used, so a script's **Details** tells which one wrote it.
 
 When an update to Bardo improves a default you never changed, the new default comes in as the next version. A template you edited stays as you left it; **Load Bardo's default** shows what changed.
 

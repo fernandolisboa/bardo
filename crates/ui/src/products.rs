@@ -160,7 +160,7 @@ pub struct ProductsScreen {
     /// The list's focus: the arrows open another record.
     list_keys: FocusHandle,
     /// The record asked for while this one has words not saved.
-    leaving: Leaving<ProductId>,
+    leaving: Leaving<Self>,
     bardo: Entity<Bardo>,
     /// The open project's products, or the global library's.
     scope: LibraryScope,
@@ -416,7 +416,7 @@ impl ProductsScreen {
             SharingEvent::Changed => self.reload(window, cx),
             SharingEvent::Show(LibraryItem::Product(id)) => {
                 self.reload_list(cx);
-                self.edit(id, window, cx);
+                self.come_to(id, window, cx);
             }
             SharingEvent::Show(_) => self.reload(window, cx),
         }
@@ -703,6 +703,9 @@ impl ProductsScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
+        if !confirmed {
+            self.leaving.forget();
+        }
         if self.no_project && self.editing.is_none() {
             return false;
         }
@@ -755,26 +758,40 @@ impl ProductsScreen {
         saved
     }
 
+    /// Opens `id` from elsewhere than its row, asking first where that
+    /// would drop what was typed in another.
+    fn come_to(&mut self, id: ProductId, window: &mut Window, cx: &mut Context<Self>) {
+        let name = (self.products.iter().find(|it| it.id == id))
+            .map(|it| SharedString::from(it.brief.name().to_owned()))
+            .unwrap_or_default();
+        leaving::open(self, id, name, window, cx);
+    }
+
     /// Shows a product, as the Global library's tab does for one just
     /// created there from a project entry (#411).
     pub fn show(&mut self, id: ProductId, window: &mut Window, cx: &mut Context<Self>) {
         self.reload_list(cx);
-        self.edit(id, window, cx);
+        self.come_to(id, window, cx);
     }
 
     /// Shows a global product on its *Ad angles* tab, picked in *New ad…*
     /// on Videos (ADR-0064): its first audience, or the new audience form
     /// when it has none.
     pub fn show_ad_angles(&mut self, id: ProductId, window: &mut Window, cx: &mut Context<Self>) {
-        self.show(id, window, cx);
-        if self.editing != Some(id) {
+        self.reload_list(cx);
+        let Some(product) = self.products.iter().find(|p| p.id == id) else {
             return;
-        }
-        self.tab = Tab::Angles;
-        self.angles_pending = false;
-        self.angles
-            .update(cx, |angles, cx| angles.show_new_ad(id, window, cx));
-        cx.notify();
+        };
+        let name = SharedString::from(product.brief.name().to_owned());
+        let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            this.edit(id, window, cx);
+            this.tab = Tab::Angles;
+            this.angles_pending = false;
+            this.angles
+                .update(cx, |angles, cx| angles.show_new_ad(id, window, cx));
+            cx.notify();
+        };
+        leaving::ask(self, Some(name), go, window, cx);
     }
 
     /// With no project open, saves the new product the form holds in the
@@ -1809,6 +1826,7 @@ impl ProductsScreen {
             (title, lines),
             |this: &mut Self, window, cx| {
                 this.save_confirmed(true, window, cx);
+                leaving::saved(this, window, cx);
             },
             |this: &mut Self, _, cx| {
                 this.confirm = None;
@@ -2227,11 +2245,11 @@ impl ProductsScreen {
 impl RecordForm for ProductsScreen {
     type Record = ProductId;
 
-    fn leaving(&mut self) -> &mut Leaving<ProductId> {
+    fn leaving(&mut self) -> &mut Leaving<Self> {
         &mut self.leaving
     }
 
-    fn asked(&self) -> &Leaving<ProductId> {
+    fn asked(&self) -> &Leaving<Self> {
         &self.leaving
     }
 
@@ -2372,7 +2390,9 @@ impl Render for ProductsScreen {
                     self.editing.is_some() && !self.changed(cx),
                     kit::Lead::Create,
                 ),
-                cx.listener(|this, _: &ClickEvent, window, cx| this.begin_new(window, cx)),
+                cx.listener(|this, _: &ClickEvent, window, cx| {
+                    leaving::ask(this, None, Self::begin_new, window, cx)
+                }),
             )
             .anchor(TourAnchor::Control(Control::NewProduct)),
         );

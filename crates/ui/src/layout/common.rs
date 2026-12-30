@@ -2340,13 +2340,30 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
         ringed,
         focus: focus.clone(),
     }));
+    let open = collection.tiles.iter().position(|tile| tile.selected);
+    let list = collection.id.clone();
     let ring = |ix: usize, above: Option<kit::Above>| {
-        let focus = focus.clone().filter(|_| ringed == Some(ix))?;
-        Some(match above {
-            Some(above) => {
-                kit::focus_ring_under(focus, t.focus, t.radius, above).into_any_element()
-            }
-            None => kit::focus_ring_in(focus, t.focus, t.radius).into_any_element(),
+        let shows = (open == Some(ix))
+            .then(|| kit::open_in_view(list.clone(), ix, above.clone()).into_any_element());
+        let ring = focus
+            .clone()
+            .filter(|_| ringed == Some(ix))
+            .map(|focus| match above {
+                Some(above) => {
+                    kit::focus_ring_under(focus, t.focus, t.radius, above).into_any_element()
+                }
+                None => kit::focus_ring_in(focus, t.focus, t.radius).into_any_element(),
+            });
+        (shows.is_some() || ring.is_some()).then(|| {
+            div()
+                .absolute()
+                .inset_0()
+                .when(shows.is_some(), |over| {
+                    over.debug_selector(|| "list-open-row".into())
+                })
+                .children(shows)
+                .children(ring)
+                .into_any_element()
         })
     };
     // Where an item has a picture, every row keeps the picture's slot,
@@ -2406,6 +2423,10 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
         }))
     });
     let gutter = kit::scaled(fit.frame.gutter());
+    let mut keys = collection.keys;
+    if let Some(keys) = &mut keys {
+        keys.across = cards;
+    }
     let column = if floating {
         kit::floating(cx).overflow_hidden()
     } else {
@@ -2436,7 +2457,8 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
             )
         })
         .child(
-            crate::parts::take_keys(v_flex().id(collection.id), collection.keys)
+            crate::parts::take_keys(v_flex().id(collection.id), keys)
+                .debug_selector(|| "list-view".into())
                 .w_full()
                 .flex_1()
                 .min_h_0()

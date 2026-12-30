@@ -868,7 +868,7 @@ impl Shell {
                     .update(cx, |projects, cx| projects.reload(window, cx)),
                 Destination::Templates => self
                     .templates
-                    .update(cx, |templates, cx| templates.reload(window, cx)),
+                    .update(cx, |templates, cx| templates.come_back(window, cx)),
                 Destination::Costs => self.costs.update(cx, |costs, cx| costs.reload(cx)),
                 Destination::Settings | Destination::Jobs | Destination::Guide => {}
             }
@@ -963,7 +963,7 @@ impl Shell {
                 .update(cx, |products, cx| products.reload(window, cx)),
             LibraryTab::Templates => self
                 .global_templates
-                .update(cx, |templates, cx| templates.reload(window, cx)),
+                .update(cx, |templates, cx| templates.come_back(window, cx)),
         }
     }
 
@@ -2835,6 +2835,12 @@ impl Shell {
     #[cfg(test)]
     pub(crate) fn projects_for_tests(&self) -> Entity<ProjectsScreen> {
         self.projects.clone()
+    }
+
+    /// Whether the form of an account holds words not saved.
+    #[cfg(test)]
+    pub(crate) fn account_unsaved_for_tests(&self, cx: &App) -> bool {
+        self.accounts.read(cx).unsaved_for_tests(cx)
     }
 
     #[cfg(test)]

@@ -1150,6 +1150,50 @@ fn ring_while(
     .right(out)
 }
 
+/// An invisible layer over the open item of the list `list`, the `at`-th,
+/// which has to be `relative`: the item comes into view as the list first
+/// shows, as another opens and as the window or the text takes another
+/// size (#879). The user's own scrolling after that is left alone.
+pub fn open_in_view(list: impl Into<ElementId>, at: usize, above: Option<Above>) -> OpenInView {
+    OpenInView {
+        list: list.into(),
+        at,
+        above,
+    }
+}
+
+/// See [`open_in_view`].
+#[derive(IntoElement)]
+pub struct OpenInView {
+    list: ElementId,
+    at: usize,
+    above: Option<Above>,
+}
+
+/// The item that was open, in what window and at what size of text.
+type SeenAs = (usize, gpui_kit::Size<Pixels>, Pixels);
+
+impl RenderOnce for OpenInView {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let Self { list, at, above } = self;
+        let seen: Rc<Cell<Option<SeenAs>>> = window
+            .use_keyed_state((list, "open"), cx, |_, _| Rc::new(Cell::new(None)))
+            .read(cx)
+            .clone();
+        gpui_kit::canvas(
+            move |bounds, window, _| {
+                let now = Some((at, window.viewport_size(), window.rem_size()));
+                if seen.replace(now) != now {
+                    super::reach::show(above.map_or(bounds, |above| above.with(bounds)));
+                }
+            },
+            |_, (), _, _| (),
+        )
+        .absolute()
+        .inset_0()
+    }
+}
+
 /// The mark of a chosen row under high contrast: a check before its
 /// title.
 pub fn chosen_mark(cx: &App) -> Icon {

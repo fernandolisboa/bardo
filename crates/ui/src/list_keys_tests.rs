@@ -49,7 +49,7 @@ fn lists() -> Vec<(&'static str, GuidePlace, bool)> {
 }
 
 /// Enough of each kind to step through, and for the list to scroll.
-fn more_records(bardo: &Bardo) {
+pub(crate) fn more_records(bardo: &Bardo) {
     let project = bardo.open_project().unwrap().map(|project| project.id);
     let narrator = bardo.personas().unwrap()[0].details.clone();
     for ix in 0..5 {
@@ -82,7 +82,7 @@ fn more_records(bardo: &Bardo) {
     }
 }
 
-fn listed() -> Listed {
+pub(crate) fn listed() -> Listed {
     layout::listed().expect("a list was drawn")
 }
 
@@ -94,7 +94,7 @@ fn press(screen: &mut Screen, key: &str) -> FocusHandle {
 }
 
 /// The list on screen with the keyboard given to it.
-fn focus_list(screen: &mut Screen) -> FocusHandle {
+pub(crate) fn focus_list(screen: &mut Screen) -> FocusHandle {
     let list = listed().focus.expect("the list takes the keyboard");
     screen.cx.update(|window, cx| window.focus(&list, cx));
     list
@@ -215,13 +215,13 @@ fn what_is_typed_stays_at_an_end(screen: &mut Screen, style: UiStyle) {
     assert_eq!(title(screen), saved, "{said}: nothing of it was saved");
 }
 
-fn asks(screen: &mut Screen) -> bool {
+pub(crate) fn asks(screen: &mut Screen) -> bool {
     screen.cx.update(|window, _| window.refresh());
     screen.cx.run_until_parked();
     screen.cx.debug_bounds("leaving-card").is_some()
 }
 
-fn click(screen: &mut Screen, id: &'static str) {
+pub(crate) fn click(screen: &mut Screen, id: &'static str) {
     assert!(asks(screen), "no question to answer with {id}");
     let button = screen.cx.debug_bounds(id).expect("the button");
     screen

@@ -2216,6 +2216,8 @@ impl ProjectsScreen {
             )),
             scroll: Some(self.scene_scroll.clone()),
             ringed: None,
+            across: false,
+            on_space: None,
         }
     }
 

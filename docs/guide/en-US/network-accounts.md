@@ -13,7 +13,7 @@ A network account is a [channel](channels.md)'s presence on one network: its han
 <a id="channel"></a>
 ## Pick the channel
 
-The list shows your channels; pick one to see its accounts beside it. A channel has to be created on [Channels](bardo:go/channels) first.
+The list shows your channels; pick one to see its accounts beside it, under its name. A channel has to be created on [Channels](bardo:go/channels) first.
 
 <a id="accounts"></a>
 ## One account per network

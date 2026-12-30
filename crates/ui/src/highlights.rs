@@ -141,7 +141,7 @@ pub struct HighlightsScreen {
     /// The list's focus: the arrows open another record.
     list_keys: FocusHandle,
     /// The record asked for while this one has words not saved.
-    leaving: Leaving<SourceVideoId>,
+    leaving: Leaving<Self>,
     bardo: Entity<Bardo>,
     /// Neither a project nor *No project* is open: nothing to show.
     no_place: bool,
@@ -491,10 +491,18 @@ impl HighlightsScreen {
 
     /// Shows a source on its *Highlights* tab: the one a video was cut from.
     pub fn show_source(&mut self, id: SourceVideoId, window: &mut Window, cx: &mut Context<Self>) {
-        if self.form.id() != Some(id) {
-            self.edit(id, window, cx);
+        if self.form.id() == Some(id) {
+            self.pick_tab(SourceTab::Highlights, window, cx);
+            return;
         }
-        self.pick_tab(SourceTab::Highlights, window, cx);
+        let name = (self.rows.iter().find(|row| row.id == id))
+            .map(|row| SharedString::from(row.title.clone()))
+            .unwrap_or_default();
+        let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            this.edit(id, window, cx);
+            this.pick_tab(SourceTab::Highlights, window, cx);
+        };
+        leaving::ask(self, Some(name), go, window, cx);
     }
 
     /// Whether the open source has suggested moments to go through.
@@ -591,6 +599,7 @@ impl HighlightsScreen {
         self.notice = None;
         self.confirm_remove = false;
         self.other_link = None;
+        self.leaving.forget();
         cx.notify();
     }
 
@@ -866,7 +875,12 @@ impl HighlightsScreen {
             self.pick_tab(SourceTab::Details, window, cx);
             self.matching.forget_asker();
         } else if self.form.id().is_some() {
-            self.start_new(window, cx);
+            let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+                this.start_new(window, cx);
+                this.read(path.clone(), window, cx);
+            };
+            leaving::ask(self, None, go, window, cx);
+            return;
         }
         self.read(path, window, cx);
     }
@@ -1241,6 +1255,8 @@ impl HighlightsScreen {
             .p_4()
             .gap_2()
             .border_color(tone)
+            .relative()
+            .child(kit::answer_mark(0.))
             .child(
                 div()
                     .text_heading()
@@ -1314,6 +1330,7 @@ impl HighlightsScreen {
                 this.other_link = None;
                 this.form.accept_another_video();
                 this.save(window, cx);
+                leaving::saved(this, window, cx);
             }))
             .into_any_element(),
             kit::button(
@@ -1323,6 +1340,7 @@ impl HighlightsScreen {
             )
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                 this.other_link = None;
+                this.leaving.forget();
                 cx.notify();
             }))
             .into_any_element(),
@@ -1577,11 +1595,11 @@ impl HighlightsScreen {
 impl RecordForm for HighlightsScreen {
     type Record = SourceVideoId;
 
-    fn leaving(&mut self) -> &mut Leaving<SourceVideoId> {
+    fn leaving(&mut self) -> &mut Leaving<Self> {
         &mut self.leaving
     }
 
-    fn asked(&self) -> &Leaving<SourceVideoId> {
+    fn asked(&self) -> &Leaving<Self> {
         &self.leaving
     }
 
@@ -1654,7 +1672,9 @@ impl Render for HighlightsScreen {
                 "new-source",
                 tr(bardo, Text::SourceNew),
                 kit::lead_if(!self.suggestions_wait(), kit::Lead::Create),
-                cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
+                cx.listener(|this, _: &ClickEvent, window, cx| {
+                    leaving::ask(this, None, Self::start_new, window, cx)
+                }),
             )
             .held(self.no_place),
         );

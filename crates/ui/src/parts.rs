@@ -1109,7 +1109,25 @@ impl Collection {
             )),
             scroll: None,
             ringed: open.or(Some(0)),
+            across: false,
+            on_space: None,
         });
+    }
+}
+
+impl Collection {
+    /// Space on the list ([`Self::open_by_key`]) ticks the open item's box,
+    /// or clears it: `tick` runs then (#879). `None` while it has no box to
+    /// tick.
+    pub fn tick_by_key(&mut self, tick: Option<OnKey>, bardo: &Bardo) {
+        if let Some(keys) = &mut self.keys {
+            keys.on_space = tick;
+            keys.hint = Some(crate::guide::keys_hint(
+                bardo,
+                Text::ListTickKeysHint,
+                crate::guide::refs::SHORTCUTS_LISTS,
+            ));
+        }
     }
 }
 
@@ -1356,6 +1374,10 @@ pub struct CollectionKeys {
     /// The item that wears the ring, where it may be another than the
     /// selected one.
     pub ringed: Option<usize>,
+    /// The items are cards, side by side: ← and → step through them too.
+    pub across: bool,
+    /// Space over the list: ticks the open item's box.
+    pub on_space: Option<OnKey>,
 }
 
 /// The focus of a list of records ([`Collection::open_by_key`]), which its
@@ -1380,6 +1402,16 @@ pub(crate) fn take_keys(items: Stateful<Div>, keys: Option<CollectionKeys>) -> S
             match stroke.key.as_str() {
                 "up" => (keys.on_step)(Step::Previous, window, cx),
                 "down" => (keys.on_step)(Step::Next, window, cx),
+                "left" if keys.across && keys.focus.is_focused(window) => {
+                    (keys.on_step)(Step::Previous, window, cx);
+                }
+                "right" if keys.across && keys.focus.is_focused(window) => {
+                    (keys.on_step)(Step::Next, window, cx);
+                }
+                "space" if keys.focus.is_focused(window) => match &keys.on_space {
+                    Some(space) => space(window, cx),
+                    None => return,
+                },
                 // Of what is inside the items, only the arrows are the list's.
                 "home" if keys.focus.is_focused(window) => {
                     (keys.on_step)(Step::First, window, cx);

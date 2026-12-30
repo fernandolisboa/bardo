@@ -36,7 +36,7 @@ use gpui_kit::{
     Point, ScrollHandle, SharedString, Stateful, StyleRefinement, WeakFocusHandle, Window, point,
 };
 
-use super::stops::Kind;
+use super::stops::{Holds, Kind};
 use super::{fixed, scaled_px, tokens};
 
 /// How far the ring of a stock control goes past its edge, as the library
@@ -88,6 +88,18 @@ struct Following {
     /// How many times something asked, so a scroll knows whether what it
     /// holds did.
     asks: usize,
+    /// What answers a save is to come into view.
+    answer: Answer,
+}
+
+/// Whether the frame drawn brings [`answer_mark`] into view: the one after
+/// it was asked for, and no later one.
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Answer {
+    #[default]
+    None,
+    Asked,
+    Drawn,
 }
 
 thread_local! {
@@ -104,6 +116,10 @@ pub fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
     FOLLOWING.with_borrow_mut(|following| {
         following.asked = None;
         following.tip_drawn = false;
+        following.answer = match following.answer {
+            Answer::Asked => Answer::Drawn,
+            Answer::None | Answer::Drawn => Answer::None,
+        };
         following.by_key |= by_key;
         if following.last == focused {
             following.moved &= by_key;
@@ -220,6 +236,45 @@ fn ask_for(
             following.asks += 1;
         }
     });
+}
+
+/// Says that `shows` is to be in sight whatever has the focus: the scrolls
+/// around it bring it into view.
+pub(super) fn show(shows: Bounds<Pixels>) {
+    FOLLOWING.with_borrow_mut(|following| {
+        following.asked = Some(super::uncovered(shows));
+        following.asks += 1;
+    });
+}
+
+/// A save asked for from elsewhere did not go through: what the form answers
+/// (the first [`answer_mark`]) comes into view in the next frame.
+pub fn show_answer() {
+    FOLLOWING.with_borrow_mut(|following| following.answer = Answer::Asked);
+}
+
+/// An invisible layer over what a form answers a save with, which has to be
+/// `relative`: a question of its own, or what is wrong with a field, with
+/// the field over it by `above` ([`show_answer`]).
+pub fn answer_mark(above: f32) -> impl IntoElement {
+    gpui_kit::canvas(
+        move |mut bounds, _, _| {
+            let wanted = FOLLOWING.with_borrow_mut(|following| {
+                let wanted = following.answer == Answer::Drawn;
+                following.answer = Answer::None;
+                wanted
+            });
+            if wanted {
+                let above = scaled_px(above);
+                bounds.origin.y -= above;
+                bounds.size.height += above;
+                show(bounds);
+            }
+        },
+        |_, (), _, _| (),
+    )
+    .absolute()
+    .inset_0()
 }
 
 fn asks() -> usize {
@@ -617,7 +672,7 @@ enum What {
     },
     /// Something over the screen, which holds what is focused in it, and
     /// whether it keeps the focus ([`super::stops`]).
-    Over(FocusHandle, bool),
+    Over(FocusHandle, Holds),
 }
 
 /// The corner of the ring round a control whose own is `corner`, where an
@@ -640,10 +695,10 @@ pub(super) struct Around {
 }
 
 impl Around {
-    pub(super) fn over(child: AnyElement, focus: FocusHandle, keeps: bool) -> Self {
+    pub(super) fn over(child: AnyElement, focus: FocusHandle, holds: Holds) -> Self {
         Self {
             child,
-            what: What::Over(focus, keeps),
+            what: What::Over(focus, holds),
         }
     }
 }
@@ -690,8 +745,8 @@ impl Element for Around {
         let before = asks();
         #[cfg(test)]
         let _inside = (matches!(self.what, What::Scroll(_) | What::List(_))).then(seen::enter);
-        if let What::Over(focus, keeps) = &self.what {
-            super::stops::note_over(focus, bounds, *keeps);
+        if let What::Over(focus, holds) = &self.what {
+            super::stops::note_over(focus, bounds, *holds);
         }
         match &self.what {
             What::Scroll(_) | What::List(_) => {

@@ -122,6 +122,9 @@ pub fn confirm_uses<T: 'static>(
         .p_4()
         .gap_2()
         .border_color(warning)
+        .relative()
+        .debug_selector(|| "save-asks".into())
+        .child(kit::answer_mark(0.))
         .child(div().text_heading().font_semibold().child(title))
         .children(lines.into_iter().map(|line| div().text_body().child(line)))
         .child(

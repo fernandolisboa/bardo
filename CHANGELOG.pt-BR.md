@@ -961,6 +961,21 @@ as versões anteriores estão só no `CHANGELOG.md`.
   pergunta antes de abrir outro no lugar, por tecla ou por clique: **Salvar
   e abrir**, **Abrir sem salvar** ou **Continuar editando**. Antes, o texto
   sumia sem aviso.
+- **Mais lugares perguntam antes de trocar texto não salvo** (#879): o botão
+  de item novo, as abas do Mundo (personagens, lugares, objetos), as
+  versões antigas de um modelo, outro canal ou outra conta em Contas e um
+  item aberto a partir de outra tela descartavam o que estava digitado. Agora
+  cada um pergunta antes, como as listas. **Salvar mesmo assim**, num
+  narrador ou produto em uso, depois abre o que você tinha pedido. Ir a
+  outro lugar e voltar mantém o que foi digitado num modelo, como já era no
+  resto do app.
+- **Mais das listas pelo teclado** (#879): a pergunta sobre texto não salvo
+  abre com o teclado numa resposta; **←** e **→** percorrem itens em
+  cartões; o **Espaço** nas redes de Render e de Publicação marca a que
+  está aberta; as abas embaixo do cabeçalho, como **Canais** e **Contas**,
+  são uma parada do **Tab**. O item aberto sempre fica à vista, também
+  depois do **Ctrl+K** e quando a janela diminui, e as contas dizem de que
+  canal são.
 - **Buscar ou ir para acha um lugar pelo nome que ele tem na navegação**
   (#870): digitar *Ideias* ou *Canais e contas* não achava lugar nenhum, e
   o **Enter** abria o Pergunte ao Bardo. Agora cada um é uma linha com o

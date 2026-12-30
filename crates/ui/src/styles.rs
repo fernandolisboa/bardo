@@ -152,7 +152,7 @@ pub struct StylesScreen {
     /// The list's focus: the arrows open another record.
     list_keys: FocusHandle,
     /// The record asked for while this one has words not saved.
-    leaving: Leaving<LearnedStyleId>,
+    leaving: Leaving<Self>,
     bardo: Entity<Bardo>,
     scope: LibraryScope,
     /// The project whose styles show; `None` for the global library (and,
@@ -350,7 +350,7 @@ impl StylesScreen {
             SharingEvent::Show(LibraryItem::Style(id)) => {
                 self.reload_list(cx);
                 self.part = Part::Learned;
-                self.edit(id, window, cx);
+                self.come_to(id, window, cx);
             }
             SharingEvent::Show(_) => self.reload(window, cx),
         }
@@ -838,6 +838,9 @@ impl StylesScreen {
     /// Saves the form, `confirmed` once the user saw what a new render
     /// line makes another look (#387).
     fn save_seen(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if !confirmed {
+            self.leaving.forget();
+        }
         let draft = self.draft(cx);
         let bardo = self.bardo.read(cx);
         let result = match self.editing {
@@ -856,11 +859,20 @@ impl StylesScreen {
         cx.notify();
     }
 
+    /// Opens `id` from elsewhere than its row, asking first where that
+    /// would drop what was typed in another.
+    fn come_to(&mut self, id: LearnedStyleId, window: &mut Window, cx: &mut Context<Self>) {
+        let name = (self.style(id))
+            .map(|it| SharedString::from(it.name().to_owned()))
+            .unwrap_or_default();
+        leaving::open(self, id, name, window, cx);
+    }
+
     /// The style of `id` on the form, read again first: one just created
     /// in the global library from a project's entry.
     pub fn show(&mut self, id: LearnedStyleId, window: &mut Window, cx: &mut Context<Self>) {
         self.reload_list(cx);
-        self.edit(id, window, cx);
+        self.come_to(id, window, cx);
     }
 
     /// With no project open, saves the new style the form holds in the
@@ -1451,6 +1463,8 @@ impl StylesScreen {
             .p_4()
             .gap_2()
             .border_color(cx.theme().warning)
+            .relative()
+            .child(kit::answer_mark(0.))
             .child(
                 div()
                     .text_heading()
@@ -1476,7 +1490,10 @@ impl StylesScreen {
                         .warning()
                         .on_click(cx.listener(
                             move |this, _: &ClickEvent, window, cx| match change {
-                                LineChange::Save => this.save_seen(true, window, cx),
+                                LineChange::Save => {
+                                    this.save_seen(true, window, cx);
+                                    leaving::saved(this, window, cx);
+                                }
                                 LineChange::Accept(field) => {
                                     this.accept_pending_seen(field, true, window, cx)
                                 }
@@ -2279,11 +2296,11 @@ fn help_section(sentence: StyleHelp) -> GuideRef {
 impl RecordForm for StylesScreen {
     type Record = LearnedStyleId;
 
-    fn leaving(&mut self) -> &mut Leaving<LearnedStyleId> {
+    fn leaving(&mut self) -> &mut Leaving<Self> {
         &mut self.leaving
     }
 
-    fn asked(&self) -> &Leaving<LearnedStyleId> {
+    fn asked(&self) -> &Leaving<Self> {
         &self.leaving
     }
 
@@ -2390,7 +2407,9 @@ impl Render for StylesScreen {
                 // Not over a new one's form, where the user is, nor over
                 // edits it would throw away.
                 kit::lead_if(self.editing.is_some() && !self.dirty(cx), kit::Lead::Create),
-                cx.listener(|this, _: &ClickEvent, window, cx| this.start_new(window, cx)),
+                cx.listener(|this, _: &ClickEvent, window, cx| {
+                    leaving::ask(this, None, Self::start_new, window, cx)
+                }),
             ));
         }
         let mut parts = ScreenParts::new(header);

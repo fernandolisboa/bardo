@@ -276,7 +276,7 @@ text_model_not_offered = "Esse modelo de texto não é mais oferecido. Escolha o
 checker_not_offered = "Esse modelo para a revisão por IA não é mais oferecido. Escolha outro."
 
 [network_accounts]
-title = "Contas de rede"
+title = "Contas de rede de {channel}"
 hint = "Uma conta por rede. Exportações e envios para a rede usam o @, os padrões de metadados e o preset de render dela."
 save_first = "Crie o canal primeiro e depois adicione as contas de rede."
 empty = "Nenhuma conta de rede ainda."
@@ -3135,9 +3135,13 @@ elsewhere = "parte disso tem um botão próprio na página."
 save = "Salvar e abrir"
 drop = "Abrir sem salvar"
 stay = "Continuar editando"
+body_new = "O que você mudou aqui não está salvo. Começar um novo sem salvar descarta isso."
+save_new = "Salvar e começar"
+drop_new = "Começar sem salvar"
 
 [lists]
 keys = "Na lista, ↑ e ↓ abrem o item anterior ou o próximo, e Home e End, o primeiro ou o último. O Tab leva o teclado à lista."
+keys_tick = "Na lista, ↑ e ↓ abrem o item anterior ou o próximo, e Home e End, o primeiro ou o último. O Tab leva o teclado à lista. O Space marca ou desmarca a caixa do item aberto."
 
 [scenes.keys]
 hint = "↑ e ↓ percorrem as cenas, Home e End vão à primeira e à última, e os detalhes acompanham. Enter usa a nova imagem ou o novo clipe de uma cena em revisão."
@@ -5455,9 +5459,9 @@ search_open = "Abrir o Buscar ou ir para, de qualquer tela e sobre o editor; de 
 search_move = "Percorrer as linhas"
 search_run = "Abrir o lugar, o vídeo ou o projeto em destaque, ou executar a ação em destaque"
 search_close = "Limpar o que foi digitado; sem nada digitado, fechar a busca"
-nav_enter = "Chegar à navegação, no lugar em que você está, ou às etapas, na que está aberta; de novo para sair"
+nav_enter = "Chegar à navegação, no lugar em que você está, ou às etapas ou abas, na que está aberta; de novo para sair"
 nav_places = "Lugar anterior ou próximo, na navegação"
-nav_stages = "Etapa anterior ou próxima que dá para abrir, num vídeo"
+nav_stages = "Etapa anterior ou próxima que dá para abrir, num vídeo, ou aba embaixo do cabeçalho"
 nav_ends = "Primeiro ou último"
 nav_open = "Abrir o que está com o anel"
 guide_open = "Abrir o guia na página desta tela"
@@ -5472,7 +5476,9 @@ tour_close = "Fechar o tour (dá para retomar pelo menu de ajuda) ou um cartão 
 tour_buttons = "Passar pelos botões do cartão"
 list_enter = "Chegar à lista, no item aberto; de novo para sair"
 list_move = "Abrir ou selecionar o item anterior ou o próximo"
+list_across = "O mesmo, onde os itens são cartões lado a lado"
 list_ends = "Primeiro ou último item"
+list_tick = "Marcar ou desmarcar a rede aberta, em Render e Publicação"
 list_accept = "Aceitar o que o item selecionado espera"
 play = "Tocar ou pausar"
 frame = "Voltar ou avançar um quadro"

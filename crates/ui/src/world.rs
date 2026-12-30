@@ -232,7 +232,7 @@ pub struct WorldScreen {
     /// The list's focus: the arrows open another record.
     list_keys: FocusHandle,
     /// The record asked for while this one has words not saved.
-    leaving: Leaving<WorldItemId>,
+    leaving: Leaving<Self>,
     bardo: Entity<Bardo>,
     scope: WorldScope,
     /// The project whose world shows; `None` for the global library (and,
@@ -475,10 +475,19 @@ impl WorldScreen {
             SharingEvent::Changed => self.reload(window, cx),
             SharingEvent::Show(LibraryItem::World(id)) => {
                 self.reload_list(cx);
-                self.edit(id, window, cx);
+                self.come_to(id, window, cx);
             }
             SharingEvent::Show(_) => self.reload(window, cx),
         }
+    }
+
+    /// Opens `id` from elsewhere than its row, asking first where that
+    /// would drop what was typed in another.
+    fn come_to(&mut self, id: WorldItemId, window: &mut Window, cx: &mut Context<Self>) {
+        let name = (self.card(id))
+            .map(|it| SharedString::from(it.character.name().to_owned()))
+            .unwrap_or_default();
+        leaving::open(self, id, name, window, cx);
     }
 
     /// The import offers the open tab's kind, into the shown owner.
@@ -755,6 +764,19 @@ impl WorldScreen {
         cx.notify();
     }
 
+    /// [`Self::switch_kind`], asking first where that would drop what was
+    /// typed.
+    fn ask_kind(&mut self, kind: WorldKind, window: &mut Window, cx: &mut Context<Self>) {
+        if self.kind == kind {
+            return;
+        }
+        let name = tr(self.bardo.read(cx), kind_texts(kind).tab);
+        let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            this.switch_kind(kind, window, cx)
+        };
+        leaving::ask(self, Some(name), go, window, cx);
+    }
+
     /// Shows the tab of `kind`, with its first item or a new one.
     fn switch_kind(&mut self, kind: WorldKind, window: &mut Window, cx: &mut Context<Self>) {
         if self.kind == kind {
@@ -943,6 +965,9 @@ impl WorldScreen {
     /// Saves the form; with `confirmed`, a new appearance drops the
     /// pictures. `false` when it could not be saved.
     fn save(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if !confirmed {
+            self.leaving.forget();
+        }
         let draft = self.draft(cx);
         let bardo = self.bardo.read(cx);
         let result = match self.editing {
@@ -1694,6 +1719,8 @@ impl WorldScreen {
             .p_4()
             .gap_2()
             .border_color(theme.warning)
+            .relative()
+            .child(kit::answer_mark(0.))
             .child(
                 div()
                     .text_heading()
@@ -1732,6 +1759,7 @@ impl WorldScreen {
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, window, cx| {
                                 this.save(true, window, cx);
+                                leaving::saved(this, window, cx);
                             },
                         )),
                     )
@@ -2056,11 +2084,11 @@ impl WorldScreen {
 impl RecordForm for WorldScreen {
     type Record = WorldItemId;
 
-    fn leaving(&mut self) -> &mut Leaving<WorldItemId> {
+    fn leaving(&mut self) -> &mut Leaving<Self> {
         &mut self.leaving
     }
 
-    fn asked(&self) -> &Leaving<WorldItemId> {
+    fn asked(&self) -> &Leaving<Self> {
         &self.leaving
     }
 
@@ -2158,7 +2186,7 @@ impl Render for WorldScreen {
                     WorldKind::ALL.iter().position(|k| *k == kind),
                     cx.listener(|this, index: &usize, window, cx| {
                         if let Some(kind) = WorldKind::ALL.get(*index) {
-                            this.switch_kind(*kind, window, cx);
+                            this.ask_kind(*kind, window, cx);
                         }
                     }),
                     cx,
@@ -2201,7 +2229,9 @@ impl Render for WorldScreen {
                     self.editing.is_some() && !self.changed(cx),
                     kit::Lead::Create,
                 ),
-                cx.listener(|this, _: &ClickEvent, window, cx| this.begin_new(window, cx)),
+                cx.listener(|this, _: &ClickEvent, window, cx| {
+                    leaving::ask(this, None, Self::begin_new, window, cx)
+                }),
             )
             .held(self.no_project),
         );
