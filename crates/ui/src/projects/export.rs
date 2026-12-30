@@ -467,6 +467,8 @@ impl ProjectsScreen {
                 self.post_error = Some(PostSaid::Link(
                     bardo.post_link_problem(error, network).into(),
                 ));
+                // What to do next is in the field, which says why (#1019).
+                kit::lead_to(kit::LeadTo::field(&self.post_link, cx), window, cx);
             }
             Err(error) => self.post_error = Some(PostSaid::Refused(error.message())),
         }
@@ -481,6 +483,7 @@ impl ProjectsScreen {
         self.post_error = None;
         self.post_link
             .update(cx, |input, cx| input.set_value(url, window, cx));
+        kit::lead_to(kit::LeadTo::field(&self.post_link, cx), window, cx);
         cx.notify();
     }
 

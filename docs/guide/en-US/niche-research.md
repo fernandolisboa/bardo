@@ -35,7 +35,7 @@ Type one niche or keyword per line, up to 20 per run and 100 characters each. Ea
 
 **Run research** starts a job that looks up the niches. Each niche takes one of the 100 searches a day YouTube gives your Google Cloud project by default, and the ⓘ next to the buttons says how many this run will use before you start it. YouTube counts searches apart from every other call, so testing the key or reading your posts' numbers takes none of them. Bardo does not know how many the project already used today; they start over at midnight Pacific time.
 
-Each result is kept for **7 days** per niche, country, language and length of video. Running again within a week reuses it and uses no search; a result older than that says so on its card and is fetched again on the next run. **Refresh all** fetches every niche again now, whatever its age, and says on the button how many searches it uses.
+Each result is kept for **7 days** per niche, country, language and length of video. Running again within a week reuses it and uses no search; a result older than that says so on its card and is fetched again on the next run. **Refresh all** fetches every niche again now, whatever its age, and says on the button how many searches it uses. When every niche is less than a week old, **Run research** measures nothing: a line under the buttons says that Bardo kept the numbers and when the oldest was fetched.
 
 YouTube's rules let Bardo keep what it reads for 30 days, so a result is deleted 30 days after it was fetched; the next run fetches it again ([Privacy policy](privacy.md#kept)).
 

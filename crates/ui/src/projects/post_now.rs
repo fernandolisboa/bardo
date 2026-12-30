@@ -78,14 +78,13 @@ impl ProjectsScreen {
         }
 
         let bardo = self.bardo.read(cx);
-        let error = self
-            .post_error
-            .as_ref()
-            .map(|error| match error {
-                PostSaid::Refused(text) => kit::said(Tone::Danger, *text, bardo, cx),
-                PostSaid::Link(why) => kit::notice(Tone::Danger, why.clone(), cx),
-            })
-            .map(IntoElement::into_any_element);
+        let error = match &self.post_error {
+            Some(PostSaid::Refused(text)) => {
+                Some(kit::said(Tone::Danger, *text, bardo, cx).into_any_element())
+            }
+            // The field says it.
+            Some(PostSaid::Link(_)) | None => None,
+        };
         let post_anchor = TourAnchor::Control(Control::PublishPost);
         let linking = target.posted.is_none() && target.can_mark_posted() && !target.file_only;
         let mut link = (linking || self.post_editing).then(|| {
@@ -412,15 +411,25 @@ impl ProjectsScreen {
         let network = target.network;
         let editing = self.post_editing;
         let bardo = self.bardo.read(cx);
+        let wrong = match &self.post_error {
+            Some(PostSaid::Link(why)) => Some(kit::field_error(why.clone(), cx)),
+            Some(PostSaid::Refused(_)) | None => None,
+        };
         let field = kit::buttons()
-            .items_center()
+            // Beside the field, not beside what is wrong with it.
+            .map(|row| match wrong {
+                Some(_) => row.items_start(),
+                None => row.items_center(),
+            })
             // Room for the start of a link, or the field takes a line of
             // its own.
             .child(
-                div()
+                v_flex()
                     .flex_1()
                     .min_w(kit::scaled(200.))
-                    .child(kit::input(&self.post_link)),
+                    .gap_1()
+                    .child(kit::input(&self.post_link))
+                    .children(wrong),
             )
             .child(
                 kit::button(

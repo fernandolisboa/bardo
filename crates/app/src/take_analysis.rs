@@ -105,7 +105,8 @@ fn unexpected(error: impl std::fmt::Display) -> JobFailure {
     JobFailure::unexpected(error.to_string())
 }
 
-fn vision_failure(error: VisionError) -> JobFailure {
+/// A model that is missing, damaged or did not run is said as such.
+pub(crate) fn vision_failure(error: VisionError) -> JobFailure {
     match error {
         VisionError::Missing(_) | VisionError::Failed(_) => {
             JobFailure::new(JobFailureKind::VisionModels, error.to_string())

@@ -7,7 +7,7 @@ use crate::empties;
 use crate::icons;
 use crate::parts::Fact;
 use std::collections::HashMap;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use bardo_app::bardo_domain::{
     Channel, ChannelId, JobState, Niche, NicheScores, NicheSeedError, Score, VideoFormat,
@@ -114,6 +114,9 @@ pub struct ResearchScreen {
     cost: Option<(u32, u32)>,
     seed_errors: Vec<NicheSeedError>,
     error: Option<Text>,
+    /// When the last run was asked for, while what it answers is about what
+    /// is on screen: one that measures nothing says so (#1019).
+    asked: Option<SystemTime>,
     revision: u64,
     _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
@@ -149,6 +152,7 @@ impl ResearchScreen {
                 if matches!(event, InputEvent::Change) {
                     this.seed_errors.clear();
                     this.error = None;
+                    this.asked = None;
                     this.update_cost(cx);
                     cx.notify();
                 }
@@ -171,6 +175,7 @@ impl ResearchScreen {
             cost: None,
             seed_errors: Vec::new(),
             error: None,
+            asked: None,
             revision,
             _poll: poll,
             _subscriptions: subscriptions,
@@ -221,6 +226,7 @@ impl ResearchScreen {
         // A message from the last visit may no longer hold (e.g. a key was
         // saved meanwhile).
         self.error = None;
+        self.asked = None;
         self.seed_errors.clear();
         self.channels = self.bardo.read(cx).channels().unwrap_or_default();
         let choices = channel_choices(&self.channels);
@@ -257,6 +263,7 @@ impl ResearchScreen {
         self.other_format = None;
         self.seed_errors.clear();
         self.error = None;
+        self.asked = None;
         self.load(cx);
         let text = (self.kept.remove(&id)).unwrap_or_else(|| self.researched().into());
         self.seeds
@@ -323,6 +330,7 @@ impl ResearchScreen {
         let own = self.view.as_ref().map(|view| view.channel_format);
         self.other_format = Some(format).filter(|format| Some(*format) != own);
         self.error = None;
+        self.asked = None;
         self.load(cx);
         self.update_cost(cx);
         cx.notify();
@@ -371,6 +379,8 @@ impl ResearchScreen {
             return;
         };
         let seeds = self.typed_seeds(cx);
+        self.asked = None;
+        let asked = SystemTime::now();
         match self
             .bardo
             .read(cx)
@@ -379,6 +389,7 @@ impl ResearchScreen {
             Ok(_) => {
                 self.seed_errors.clear();
                 self.error = None;
+                self.asked = Some(asked);
             }
             Err(error) => {
                 self.seed_errors = error.seed_errors().to_vec();
@@ -563,7 +574,8 @@ impl ResearchScreen {
             .children(self.render_job(cx))
     }
 
-    /// Progress of a running research job, or why the last one stopped.
+    /// Progress of a running research job, why the last one stopped, or that
+    /// it measured nothing.
     fn render_job(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let job = self.view.as_ref()?.job.as_ref()?;
         let bardo = self.bardo.read(cx);
@@ -613,7 +625,17 @@ impl ResearchScreen {
                         .into_any_element(),
                 )
             }
-            JobState::Cancelled | JobState::Done => None,
+            JobState::Done => {
+                let view = self.view.as_ref()?;
+                let oldest = view.kept_since(self.asked?)?;
+                let text =
+                    Text::counted(view.rows.len(), Text::ResearchKeptOne, Text::ResearchKept);
+                let said = bardo.text_with(text, &[("when", &bardo.time_ago(oldest))]);
+                let said =
+                    kit::notice(Tone::Info, said, cx).debug_selector(|| "research-kept".into());
+                Some(kit::dated("research-kept", said, bardo, oldest).into_any_element())
+            }
+            JobState::Cancelled => None,
         }
     }
 
@@ -886,6 +908,10 @@ fn score_tags(bardo: &Bardo, scores: NicheScores, cx: &App) -> impl IntoElement 
 
 #[cfg(test)]
 impl ResearchScreen {
+    pub(crate) fn run_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.run(false, cx);
+    }
+
     pub(crate) fn type_for_tests(
         &mut self,
         text: &str,
@@ -893,8 +919,11 @@ impl ResearchScreen {
         cx: &mut Context<Self>,
     ) {
         let typed = format!("{}\n{text}", self.seeds.read(cx).value());
-        self.seeds
-            .update(cx, |seeds, cx| seeds.set_value(typed, window, cx));
+        self.seeds.update(cx, |seeds, cx| {
+            seeds.set_value(typed, window, cx);
+            // As typing does; `set_value` says nothing.
+            cx.emit(InputEvent::Change);
+        });
     }
 }
 
@@ -932,7 +961,6 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::sync::Arc;
-    use std::time::SystemTime;
 
     use bardo_app::bardo_domain::{
         ChannelDraft, MarketSample, NicheResearch, NicheSeeds, UiStyle, UiTheme, UiThemePreference,

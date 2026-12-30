@@ -420,6 +420,8 @@ impl ProjectsScreen {
                                 tr(bardo, Text::MusicPromptSave),
                                 kit::Rank::Secondary,
                             )
+                            .disabled(!unsaved)
+                            .debug_selector(|| "save-music-prompt".into())
                             .on_click(cx.listener(
                                 |this, _: &ClickEvent, window, cx| this.save_music(window, cx),
                             )),
@@ -430,6 +432,8 @@ impl ProjectsScreen {
                                 tr(bardo, Text::MusicPromptRevert),
                                 kit::Rank::Quiet,
                             )
+                            .disabled(!unsaved)
+                            .debug_selector(|| "revert-music-prompt".into())
                             .on_click(cx.listener(
                                 |this, _: &ClickEvent, window, cx| this.revert_music(window, cx),
                             )),

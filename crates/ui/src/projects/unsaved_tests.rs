@@ -797,6 +797,34 @@ fn the_note_and_the_music_prompt_stay_with_their_video(cx: &mut TestAppContext) 
     assert_eq!(held(&mut e), (String::new(), "Slow strings.".to_owned()));
     assert_eq!(press(&mut e), (true, true));
     assert!(!shows("music-unsaved", e.cx));
+    // *Save* and *Discard changes* have something to do once it changed, and
+    // nothing again after (#1019).
+    let click = |e: &mut Edited<'_>, button: &'static str| {
+        let at =
+            e.cx.debug_bounds(button)
+                .unwrap_or_else(|| panic!("no {button}"));
+        e.cx.simulate_click(at.center(), Modifiers::none());
+        e.cx.run_until_parked();
+        e.screen
+            .read_with(e.cx, |screen, _| screen.music_notice.is_some())
+    };
+    let save = "save-music-prompt";
+    assert!(!click(&mut e, save), "nothing to save");
+    fill(&mut e, "", "Slow strings, then bells.");
+    e.cx.run_until_parked();
+    assert!(click(&mut e, save));
+    e.screen.update(e.cx, |screen, _| {
+        screen.music_notice = Some(Text::MusicPromptCopied)
+    });
+    // It would take the notice away.
+    assert!(click(&mut e, "revert-music-prompt"), "nothing to discard");
+    fill(&mut e, "", "Slow strings.");
+    e.cx.run_until_parked();
+    assert!(!click(&mut e, "revert-music-prompt"));
+    assert_eq!(held(&mut e).1, "Slow strings, then bells.");
+    fill(&mut e, "", "Slow strings.");
+    e.cx.run_until_parked();
+    assert!(click(&mut e, save));
     // While it is written again, nothing can be typed that it would replace.
     for (running, typed) in [(true, "Slow strings."), (false, "Oh. Slow strings.")] {
         e.screen.update_in(e.cx, |screen, window, cx| {

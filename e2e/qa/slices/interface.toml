@@ -2204,3 +2204,49 @@ place = "Videos, Overview, project switcher, Highlights, Guide"
 route = "journey"
 ticket = 535
 evidence = ["screen", "state"]
+
+[[line]]
+id = "Q1019"
+title = "Five answers that were wrong or missing"
+issues = [1019]
+built = true
+
+[[check]]
+id = "Q1019.01"
+text = "On a computer without the depth model (rename its file beside Bardo), open the editor of a video whose stills move with depth: the job **Depth of stills** says in Jobs that the models are missing and to reinstall Bardo, in both languages, and names no file to check. With the model back, **Try again** reads them."
+place = "Editor, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1019.02"
+text = "With every niche of a channel less than 7 days old, press **Run research**: a line under the buttons says that Bardo kept the numbers, when the oldest was fetched and that **Refresh all** fetches new ones. It goes when a niche is typed, and with another channel or length. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
+place = "Research"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1019.03"
+text = "With a network exported and not posted, press **Mark as posted** with the field empty, by mouse and by Enter: the keyboard is in the field, the reason is right under it, both in view, and typing takes it away. The same with a link of another site, and **Change link** opens with the keyboard in the field. In the three interface styles, at 1260 x 780 and 640 x 600."
+place = "Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1019.04"
+text = "On Script, Music, with a prompt saved: **Save** and **Discard changes** are off. Type a word: both are on. Save, or discard: both are off again, and Tab goes on from there."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1019.05"
+text = "From another screen, press Ctrl+K and type the title of an idea that waits, of another channel and niche than the ones Ideas shows: it is lit under **Ideas waiting for you**, Enter opens Ideas on its card, with the ring round it and in view, and Tab goes to **Approve**. With an idea being edited and not saved, it asks first. An approved idea is found as its video. In the three interface styles, at 1260 x 780 and 640 x 600."
+place = "Ideas, search"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]

@@ -180,6 +180,12 @@ impl JobHandler for StillDepthHandler {
             }
             cx.report_progress(Progress::of(done, total));
         }
+        // A model that is not there or did not run is no file's fault.
+        let kind = if (failed.iter()).any(|failure| failure.trouble == MediaTrouble::VisionModels) {
+            JobFailureKind::VisionModels
+        } else {
+            JobFailureKind::Media
+        };
         let summary = failed
             .iter()
             .map(|failure| format!("{}: {}", failure.file, failure.detail))
@@ -193,7 +199,7 @@ impl JobHandler for StillDepthHandler {
         if summary.is_empty() {
             Ok(())
         } else {
-            Err(JobFailure::new(JobFailureKind::Media, summary))
+            Err(JobFailure::new(kind, summary))
         }
     }
 }
@@ -391,6 +397,29 @@ mod tests {
             app.retry_depths(&mut editor),
             Err(EditorError::NothingToRetry)
         ));
+    }
+
+    /// The job names what went wrong: the model, or the file (#1019).
+    #[test]
+    fn a_model_that_does_not_run_is_not_blamed_on_the_file() {
+        let h = Harness::new();
+        let app = h.start();
+        let (project, plan) = moving(&h, &app, true);
+        h.vision.seen.still_fails.store(1, Ordering::SeqCst);
+        let mut editor = app.open_editor(project.id).unwrap();
+        settle(&app, &mut editor);
+        let why = |editor: &Editor| {
+            let job = editor.view().depth_job.clone().unwrap();
+            assert_eq!(job.state(), JobState::Failed);
+            job.failure().unwrap().kind
+        };
+        assert_eq!(why(&editor), JobFailureKind::VisionModels);
+
+        let still = plan.scenes()[0].image().unwrap().file.clone();
+        h.media.failing.lock().unwrap().push(still);
+        app.retry_depths(&mut editor).unwrap();
+        settle(&app, &mut editor);
+        assert_eq!(why(&editor), JobFailureKind::Media);
     }
 
     #[test]

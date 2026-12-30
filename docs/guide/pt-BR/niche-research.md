@@ -35,7 +35,7 @@ Digite um nicho ou palavra-chave por linha, até 20 por pesquisa e 100 caractere
 
 **Pesquisar** começa uma tarefa que consulta os nichos. Cada nicho gasta uma das 100 buscas por dia que o YouTube dá por padrão ao seu projeto do Google Cloud, e o ⓘ ao lado dos botões diz quantas a pesquisa vai usar antes de você começar. O YouTube conta as buscas à parte de todas as outras chamadas, então testar a chave ou ler os números dos seus posts não gasta nenhuma. O Bardo não sabe quantas o projeto já usou hoje; a contagem recomeça à meia-noite do horário do Pacífico.
 
-Cada resultado fica guardado por **7 dias** por nicho, país, idioma e duração dos vídeos. Pesquisar de novo dentro de uma semana reaproveita o resultado e não gasta nenhuma busca; um resultado mais velho que isso avisa no próprio cartão e é buscado de novo na próxima pesquisa. **Atualizar tudo** busca todos os nichos de novo agora, seja qual for a idade, e mostra no próprio botão quantas buscas usa.
+Cada resultado fica guardado por **7 dias** por nicho, país, idioma e duração dos vídeos. Pesquisar de novo dentro de uma semana reaproveita o resultado e não gasta nenhuma busca; um resultado mais velho que isso avisa no próprio cartão e é buscado de novo na próxima pesquisa. **Atualizar tudo** busca todos os nichos de novo agora, seja qual for a idade, e mostra no próprio botão quantas buscas usa. Quando todos os nichos têm menos de uma semana, **Pesquisar** não mede nada: uma linha abaixo dos botões diz que o Bardo manteve os números e quando o mais antigo foi buscado.
 
 As regras do YouTube deixam o Bardo guardar o que lê por 30 dias, então um resultado é apagado 30 dias depois de buscado; a próxima pesquisa busca de novo ([Política de privacidade](privacy.md#kept)).
 
