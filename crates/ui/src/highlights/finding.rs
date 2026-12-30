@@ -96,6 +96,8 @@ struct Opened {
 }
 
 pub(super) struct Finding {
+    /// The *Keep* that leads takes the keyboard's focus as it is drawn.
+    to_keep: Rc<Cell<bool>>,
     source: Option<SourceVideoId>,
     view: Option<HighlightsView>,
     /// What `view` was read by.
@@ -182,6 +184,11 @@ enum AskedFor {
 }
 
 impl Finding {
+    /// How many moments wait for a decision.
+    pub(super) fn suggested(&self) -> usize {
+        (self.view.as_ref()).map_or(0, |view| view.count(HighlightState::Suggested))
+    }
+
     pub(super) fn new(window: &mut Window, cx: &mut Context<HighlightsScreen>) -> Self {
         let count = cx.new(|cx| SelectState::new(SearchableVec::new(Vec::new()), None, window, cx));
         let length =
@@ -227,6 +234,7 @@ impl Finding {
             }
         }));
         Self {
+            to_keep: Rc::default(),
             source: None,
             view: None,
             seen: Seen::default(),
@@ -806,6 +814,13 @@ impl HighlightsScreen {
         self.changed_highlight(decided, cx);
     }
 
+    /// After a decision made by keyboard the next one takes the focus, so
+    /// Enter goes through them; a moment's own buttons keep it when none is
+    /// left.
+    fn next_by_key(&self, event: &ClickEvent) {
+        (self.finding.to_keep).set(event.is_keyboard() && self.keep_leads().is_some());
+    }
+
     fn move_end(&mut self, id: HighlightId, asked: EndMove, cx: &mut Context<Self>) {
         self.keep_words(cx);
         let moved = self
@@ -904,8 +919,12 @@ impl HighlightsScreen {
             let needs = self.needs_file("choose-to-make", Text::HighlightMakeNeedsFile, None, cx);
             inspector.body.push(needs.into_any_element());
         }
+        // The moments to decide on come before the videos made (#879).
+        let mut groups = self.groups(window, cx);
+        let first = usize::from(self.finding.suggested() > 0);
+        inspector.wide.extend(groups.drain(..first));
         inspector.wide.extend(self.results(window, cx));
-        inspector.wide.extend(self.groups(window, cx));
+        inspector.wide.extend(groups);
         inspector.pinned = match self.results_foot(window, cx) {
             Some(foot) => Some(foot),
             None => self.player_foot(window, cx),
@@ -1417,11 +1436,10 @@ impl HighlightsScreen {
     }
 
     /// The highlights: suggested, kept, and the discarded behind a link.
-    fn groups(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let view = self.finding.view.as_ref()?;
-        if view.highlights.is_empty() {
-            return None;
-        }
+    fn groups(&self, window: &Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let Some(view) = self.finding.view.as_ref() else {
+            return Vec::new();
+        };
         let leads = self.keep_leads();
         // From 1600 px they are cards that share the width of their row,
         // and the open one takes a row for itself (#901).
@@ -1506,14 +1524,16 @@ impl HighlightsScreen {
                 _ => group.children(rows),
             })
         })
-        .collect::<Vec<_>>();
-        Some(
-            kit::anchor(
-                TourAnchor::Control(Control::SourceHighlights),
-                v_flex().gap_4().children(groups),
-            )
-            .into_any_element(),
-        )
+        .enumerate()
+        .map(|(ix, group)| match ix {
+            // A tour lights the first of them.
+            0 => {
+                let anchor = TourAnchor::Control(Control::SourceHighlights);
+                kit::anchor(anchor, group).into_any_element()
+            }
+            _ => group.into_any_element(),
+        });
+        groups.collect()
     }
 
     /// A highlight: its picture, title, length, score and reason, and what
@@ -1642,15 +1662,18 @@ impl HighlightsScreen {
             } else {
                 (Text::HighlightKeep, HighlightState::Kept)
             };
-            let press = cx.listener(move |this, _: &ClickEvent, _, cx| {
+            let press = cx.listener(move |this, event: &ClickEvent, _, cx| {
                 cx.stop_propagation();
                 this.decide(id, state, cx);
+                this.next_by_key(event);
             });
+            let next = &self.finding.to_keep;
             // In a column of ticks, a filled one alone reads as already
             // kept: the one that leads says its name where it has room.
             if leads && !narrow {
                 kit::button(("keep-highlight", ix), tr(bardo, says), kit::Lead::Decision)
                     .icon(IconName::Check)
+                    .taking_focus(next)
                     .on_click(press)
                     .into_any_element()
             } else {
@@ -1659,15 +1682,17 @@ impl HighlightsScreen {
                 } else {
                     kit::Asked::from(kit::Rank::Quiet)
                 };
-                kit::icon_button(
+                let keep = kit::icon_button(
                     ("keep-highlight", ix),
                     IconName::Check,
                     tr(bardo, says),
                     rank,
                 )
-                .with_button(|button| button.selected(kept))
-                .on_click(press)
-                .into_any_element()
+                .with_button(|button| button.selected(kept));
+                let keep = keep.when(leads, |keep| {
+                    keep.with_button(|button| button.taking_focus(next))
+                });
+                keep.on_click(press).into_any_element()
             }
         };
         let keep = div()
@@ -1684,9 +1709,10 @@ impl HighlightsScreen {
                 tr(bardo, Text::HighlightDiscard),
                 kit::Rank::Quiet,
             )
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
                 cx.stop_propagation();
                 this.decide(id, HighlightState::Discarded, cx);
+                this.next_by_key(event);
             }))
             .into_any_element()
         };

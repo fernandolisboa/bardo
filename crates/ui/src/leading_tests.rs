@@ -156,6 +156,71 @@ fn clips_opens_on_the_first_new_clip(cx: &mut TestAppContext) {
     assert_eq!(shown(cx), Some(0));
 }
 
+/// The clip to decide on is in the panel: while that is closed, the button
+/// that opens it leads, by name.
+#[gpui_kit::test]
+fn a_closed_panel_with_a_new_clip_says_so(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    for style in STYLES {
+        if style.scenes() == ScenesForm::Reading {
+            continue;
+        }
+        for width in [640., 800.] {
+            let said = format!("{style:?} at {width}");
+            open(&shell, GuidePlace::Stage(Stage::Clips), cx);
+            cx.update(|_, cx| layout::show(style, style.scenes(), cx));
+            cx.simulate_resize(size(kit::fixed(width), kit::fixed(600.)));
+            assert_eq!(leads(cx), "inspector-open", "{said}");
+            in_view("inspector-open", &said, cx);
+            let opener = cx.debug_bounds("inspector-open").unwrap();
+            assert!(opener.size.width > kit::fixed(90.), "by name: {said}");
+            cx.simulate_click(opener.center(), Modifiers::none());
+            assert!(leads(cx).starts_with("accept-scene-clip"), "{said}");
+            cx.update(|_, cx| layout::close_inspector(cx));
+            assert_eq!(leads(cx), "inspector-open", "{said}");
+        }
+    }
+}
+
+/// The moments to decide on come before the videos made of others, and by
+/// keyboard each decision goes to the next.
+#[gpui_kit::test]
+fn moments_are_kept_one_after_the_other_by_keyboard(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Screen(Destination::Highlights), cx);
+    let sources = shell.read_with(cx, |shell, _| shell.sources().clone());
+    sources.update_in(cx, |sources, window, cx| {
+        sources.open_for_tests(true, window, cx)
+    });
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, style.scenes(), cx));
+        for (width, height) in [(1260., 780.), (800., 780.), (640., 780.)] {
+            cx.simulate_resize(size(kit::fixed(width), kit::fixed(height)));
+            let said = format!("{style:?} at {width}");
+            assert!(leads(cx).starts_with("keep-highlight"), "{said}");
+            in_view("keep-leads", &said, cx);
+        }
+    }
+    cx.simulate_resize(size(kit::fixed(1260.), kit::fixed(780.)));
+    let waiting = |cx: &mut VisualTestContext| {
+        sources.read_with(cx, |sources, _| sources.suggested_for_tests())
+    };
+    let before = waiting(cx);
+    assert!(before >= 2, "{before} suggested");
+    let mut screen = crate::covered_tests::Screen { shell, cx };
+    let focus = screen.reach("the first", |screen| screen.cx.debug_bounds("keep-leads"));
+    for left in (0..before).rev() {
+        screen.enter();
+        leads(screen.cx);
+        assert_eq!(waiting(screen.cx), left, "Enter decides the next one");
+    }
+    // With none left the last keeps it, and Tab goes on from there.
+    let held = screen.cx.update(|window, cx| window.focused(cx));
+    assert!(held.is_some_and(|held| held != focus));
+}
+
 #[gpui_kit::test]
 fn a_source_with_moments_suggested_opens_on_them(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();

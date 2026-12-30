@@ -282,6 +282,12 @@ pub(crate) fn inspector_closed(cx: &App) -> bool {
     !inspector_over(cx).is_open(shown_place(cx))
 }
 
+/// Whether the inspector of the scenes is out of sight: it lies over them
+/// and is put away.
+pub(crate) fn scene_inspector_hidden(cx: &App) -> bool {
+    inspector_lies_over(cx) && inspector_closed(cx) && !scenes_form(cx).opens_in_place()
+}
+
 /// The names of the button that closes the inspector over the collection
 /// and of the one that opens it where the screen names none.
 pub(crate) fn inspector_labels(cx: &App) -> (SharedString, SharedString) {

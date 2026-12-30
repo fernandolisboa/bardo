@@ -1177,7 +1177,10 @@ impl Bardo {
             }
         };
         if let Err(estimate) = checked {
-            return Err(SheetError::OverBudget(estimate));
+            return Err(SheetError::OverBudget(match source {
+                SheetRun::Research => estimate.at_its_most(),
+                SheetRun::Brief => estimate,
+            }));
         }
         let payload = SheetPayload {
             product: id.to_string(),

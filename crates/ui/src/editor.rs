@@ -1975,6 +1975,12 @@ impl EditorScreen {
             .into_any_element()
     }
 
+    /// Lists the video's files, for one just added to them.
+    pub fn show_media(&mut self, cx: &mut Context<Self>) {
+        self.bin_tab = BinTab::Media;
+        cx.notify();
+    }
+
     /// What covers the preview: progress while proxies build, "Media
     /// offline" over a clip it cannot show, the empty state.
     fn preview_overlay(&self, editor: &Editor, cx: &App) -> Option<AnyElement> {

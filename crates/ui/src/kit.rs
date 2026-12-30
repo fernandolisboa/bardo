@@ -1350,13 +1350,31 @@ pub fn reveal_once(
     pending: Rc<std::cell::Cell<bool>>,
     scroll: Option<&ScrollHandle>,
 ) -> impl IntoElement {
+    reveal_beside(pending, scroll, None)
+}
+
+/// [`reveal_once`], scrolling down only as far as what is drawn at `keep`
+/// stays in view.
+fn reveal_beside(
+    pending: Rc<std::cell::Cell<bool>>,
+    scroll: Option<&ScrollHandle>,
+    keep: Option<KeptInView>,
+) -> impl IntoElement {
     let scroll = scroll.cloned();
     gpui_kit::canvas(
         move |bounds, window, _| {
             if pending.replace(false)
                 && let Some(scroll) = &scroll
-                && crate::tour::scroll_into_view(uncovered(bounds), scroll)
             {
+                let from = scroll.offset();
+                if !crate::tour::scroll_into_view(uncovered(bounds), scroll) {
+                    return;
+                }
+                if let Some(keep) = keep.as_ref().and_then(|keep| keep.get()) {
+                    let most = (scroll.bounds().top() - keep.top()).min(Pixels::ZERO);
+                    let to = scroll.offset();
+                    scroll.set_offset(gpui_kit::point(to.x, to.y.max(from.y + most)));
+                }
                 // A refresh asked for while a frame is drawn is dropped.
                 window.on_next_frame(|window, _| window.refresh());
             }
@@ -1375,7 +1393,11 @@ pub struct Picked<T> {
     thing: T,
     pending: Rc<std::cell::Cell<bool>>,
     scroll: ScrollHandle,
+    keep: Option<KeptInView>,
 }
+
+/// Where something that has to stay in view is drawn.
+type KeptInView = Rc<std::cell::Cell<Option<gpui_kit::Bounds<Pixels>>>>;
 
 impl<T: PartialEq> Picked<T> {
     pub fn new(thing: T, scroll: ScrollHandle) -> Self {
@@ -1383,7 +1405,14 @@ impl<T: PartialEq> Picked<T> {
             thing,
             pending: Rc::new(std::cell::Cell::new(true)),
             scroll,
+            keep: None,
         }
+    }
+
+    /// Scrolls to it only as far as what is drawn at `keep` stays in view.
+    pub fn keeping(mut self, keep: KeptInView) -> Self {
+        self.keep = Some(keep);
+        self
     }
 
     /// Whether `thing` is the one.
@@ -1393,8 +1422,10 @@ impl<T: PartialEq> Picked<T> {
 
     /// The layer over `thing` (see [`reveal_once`]) when it is the one.
     pub fn reveal(&self, thing: &T) -> Option<AnyElement> {
-        self.is(thing)
-            .then(|| reveal_once(Rc::clone(&self.pending), Some(&self.scroll)).into_any_element())
+        self.is(thing).then(|| {
+            let pending = Rc::clone(&self.pending);
+            reveal_beside(pending, Some(&self.scroll), self.keep.clone()).into_any_element()
+        })
     }
 }
 

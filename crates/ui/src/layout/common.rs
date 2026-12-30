@@ -884,21 +884,23 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
         && let Some(inspector) = inspector.as_ref().filter(|inspector| !inspector.under)
     {
         let named = inspector.opener.clone();
-        let (whole, short) = inspector_opener(named, cx);
+        let leads = inspector.decides;
+        let (whole, short) = inspector_opener(named, leads, cx);
         match toolbar.take() {
             Some(given) if tools.is_none() => {
                 toolbar = Some(
                     h_flex()
                         .gap_2()
                         .child(div().flex_1().min_w_0().child(given))
-                        .child(short)
+                        .child(short.unwrap_or(whole))
                         .into_any_element(),
                 );
             }
             given => {
                 toolbar = given;
                 let tools = tools.get_or_insert_default();
-                tools.shorter.push((tools.controls.len(), short));
+                let at = tools.controls.len();
+                tools.shorter.extend(short.map(|short| (at, short)));
                 tools.controls.push(whole);
             }
         }
@@ -1543,7 +1545,13 @@ fn opens_in_place(collection: Option<&Collection>, cx: &App) -> bool {
 /// The toolbar's button that opens the inspector over the collection, and
 /// puts it away again: by name, and as its icon for a bar too short for
 /// the name.
-fn inspector_opener(name: Option<SharedString>, cx: &App) -> (AnyElement, AnyElement) {
+///
+/// Where it leads it keeps its name: an icon alone does not say what waits.
+fn inspector_opener(
+    name: Option<SharedString>,
+    leads: bool,
+    cx: &App,
+) -> (AnyElement, Option<AnyElement>) {
     let name = name.unwrap_or_else(|| super::inspector_labels(cx).1);
     let closed = super::inspector_closed(cx);
     let press = move |_: &gpui_kit::ClickEvent, _: &mut Window, cx: &mut App| {
@@ -1560,14 +1568,24 @@ fn inspector_opener(name: Option<SharedString>, cx: &App) -> (AnyElement, AnyEle
             icons::Lucide::PanelRightClose
         })
     };
-    let whole = div()
-        .debug_selector(|| "inspector-open".into())
-        .child(
-            kit::button("inspector-open", name.clone(), kit::Rank::Secondary)
+    let named = |name: SharedString| {
+        div()
+            .debug_selector(|| "inspector-open".into())
+            .child(
+                kit::button(
+                    "inspector-open",
+                    name,
+                    kit::lead_if(leads, kit::Lead::Decision),
+                )
                 .icon(icon())
                 .on_click(press),
-        )
-        .into_any_element();
+            )
+            .into_any_element()
+    };
+    let whole = named(name.clone());
+    if leads {
+        return (whole, None);
+    }
     let short = div()
         .debug_selector(|| "inspector-open".into())
         .child(
@@ -1575,7 +1593,7 @@ fn inspector_opener(name: Option<SharedString>, cx: &App) -> (AnyElement, AnyEle
                 .on_click(press),
         )
         .into_any_element();
-    (whole, short)
+    (whole, Some(short))
 }
 
 /// The least height of what fills a page beside its inspector, in px at
@@ -2011,6 +2029,7 @@ fn inspector_body(inspector: Inspector, room: RecordRoom, fit: Fit, cx: &App) ->
         wide,
         under: _,
         opener: _,
+        decides: _,
     } = inspector;
     let scroll = scroll.as_ref();
     let heading = heading.map(|heading| kit::inspector_heading(heading, cx));

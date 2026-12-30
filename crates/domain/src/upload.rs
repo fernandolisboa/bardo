@@ -445,6 +445,20 @@ impl Upload {
         Ok(())
     }
 
+    /// The user moves an upload that waits for its due time to another one.
+    /// Not once a run claimed it: that one may be publishing it.
+    pub fn move_due(&mut self, due: SystemTime) -> Result<(), InvalidUploadTransition> {
+        let waits = matches!(
+            self.status,
+            UploadStatus::Queued | UploadStatus::Uploading | UploadStatus::Processing
+        );
+        if !waits || self.publish_at.is_none() || self.claimed_at.is_some() {
+            return Err(self.invalid("move"));
+        }
+        self.publish_at = Some(due);
+        Ok(())
+    }
+
     /// Whether its due time passed without it and it waits for the user.
     pub fn is_missed(&self) -> bool {
         self.publish_at.is_some()
@@ -1076,6 +1090,22 @@ mod tests {
         assert_eq!(u.publish_at, Some(at(500)));
         assert_eq!(u.claimed_at, None, "a new run claims it");
         assert!(u.due_again(at(600)).is_err());
+    }
+
+    #[test]
+    fn an_upload_waiting_for_its_due_time_moves_until_a_run_claims_it() {
+        let mut u = Upload::scheduled(at(100), JobId::new());
+        u.move_due(at(300)).unwrap();
+        u.start().unwrap();
+        u.move_due(at(200)).unwrap();
+        assert_eq!(u.publish_at, Some(at(200)));
+        assert_eq!(u.status, UploadStatus::Uploading, "what was sent stays");
+        let mut missed = u.clone();
+        missed.miss().unwrap();
+        assert!(missed.move_due(at(400)).is_err(), "it has its own way");
+        u.claim(at(200)).unwrap();
+        assert!(u.move_due(at(400)).is_err(), "it may be going up");
+        assert!(upload(Visibility::Public).move_due(at(1)).is_err());
     }
 
     #[test]

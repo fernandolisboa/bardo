@@ -106,7 +106,9 @@ impl ProjectsScreen {
                 block = block.children(link.take()).children(linked.take());
             }
         }
-        block = block.children(self.post_line(view, target, step, cx));
+        block = block.children(
+            (self.refused_line(step, cx)).or_else(|| self.post_line(view, target, step, cx)),
+        );
         // The field leads once there is an export to have posted; before
         // that it waits under what comes first.
         if step == PostStep::Link {
@@ -136,7 +138,7 @@ impl ProjectsScreen {
         if to_go && view.disclosure {
             block = block.child(kit::anchor_in(
                 TourAnchor::Control(Control::PublishDisclosure),
-                kit::notice(Tone::Warning, bardo.disclosure_text(network), cx),
+                kit::notice(Tone::Warning, bardo.disclosure_text(network), cx).text_caption(),
                 scroll,
             ));
         }
@@ -184,6 +186,9 @@ impl ProjectsScreen {
             // A loose video has no channel to add an account to.
             let says = match step {
                 PostStep::Export(ByHand::NoAccount) if !view.loose => Text::ExportFileOnly,
+                // Its file is of an earlier video than the one on screen.
+                PostStep::Link if target.render_outdated() => Text::PostNextLinkOlder,
+                PostStep::Folder if target.render_outdated() => Text::PostNextFolderOlder,
                 _ => says,
             };
             let when = (target.last.as_ref())
@@ -239,8 +244,15 @@ impl ProjectsScreen {
             }
             PostStep::Folder => {
                 actions.extend(self.show_folder(target, kit::Lead::NextStep, cx));
+                if target.render_outdated() {
+                    actions.push(open_render(kit::Rank::Secondary.into(), cx));
+                }
             }
             _ => {}
+        }
+        // The network goes on by itself: the account only changes it.
+        if self.scheduled_away(cx).is_some() {
+            actions.push(self.connect_button(kit::Rank::Secondary.into(), cx));
         }
         // Without its account whatever the upload does next would fail.
         let connects_first = step == PostStep::Upload && self.upload_wants_account(cx).is_some();

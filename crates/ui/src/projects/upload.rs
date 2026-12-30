@@ -40,7 +40,7 @@ use bardo_app::bardo_domain::{
     parse_cover_time,
 };
 use bardo_app::{
-    AdUploadChoices, Bardo, BudgetConsent, ByHand, Control, MissedPostError, PostStep,
+    AdUploadChoices, Bardo, BudgetConsent, ByHand, Control, MissedPostError, NoFile, PostStep,
     ScheduleError, ScheduleResult, Text, TourAnchor, UploadBlock, UploadChoices, UploadReview,
     UploadReviewError, UploadState,
 };
@@ -94,6 +94,16 @@ pub(crate) fn credits_line(bardo: &Bardo, review: &UploadReview) -> Option<Share
     })
 }
 
+/// What keeps `review`'s upload, where that is its account.
+fn account_block(review: &UploadReview) -> Option<UploadBlock> {
+    (review.block()).filter(|block| {
+        matches!(
+            block,
+            UploadBlock::NotConnected | UploadBlock::ReconnectNeeded
+        )
+    })
+}
+
 /// What the user is doing to a scheduled upload, or to one that missed
 /// its due time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -114,11 +124,14 @@ impl ScheduleEdit {
     }
 }
 
-/// What the user does with a missed post.
+/// What the user does with a post Bardo publishes at its time, missed for
+/// the most part.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum MissedAction {
     SendNow,
     NewTime,
+    /// Of a post that is not missed: it still waits for its time.
+    ChangeTime,
     Cancel,
 }
 
@@ -149,6 +162,9 @@ impl ProjectsScreen {
         // or missed for a missed post's.
         let open = match self.schedule_edit {
             Some(edit) if edit.of_missed() => self.missed_upload(cx).is_some(),
+            Some(ScheduleEdit::Change) => {
+                self.scheduled_upload(cx).is_some() || self.due_upload(cx).is_some()
+            }
             Some(_) => self.scheduled_upload(cx).is_some(),
             None => true,
         };
@@ -173,6 +189,16 @@ impl ProjectsScreen {
         let publication = self.upload_now.as_ref()?.replaces.as_ref()?;
         match self.bardo.read(cx).upload_state(publication)? {
             UploadState::Scheduled(at) => Some((publication.id, at)),
+            _ => None,
+        }
+    }
+
+    /// The shown network's upload when it waits for Bardo to post it at its
+    /// due time: its publication and that time.
+    fn due_upload(&self, cx: &Context<Self>) -> Option<(PublicationId, SystemTime)> {
+        let publication = self.upload_now.as_ref()?.replaces.as_ref()?;
+        match self.bardo.read(cx).upload_state(publication)? {
+            UploadState::Due(at) => Some((publication.id, at)),
             _ => None,
         }
     }
@@ -257,6 +283,8 @@ impl ProjectsScreen {
         self.schedule_edit = Some(edit);
         self.schedule_notice = None;
         self.upload_error = None;
+        // The button pressed is gone: Tab goes on in what it opened.
+        window.focus(&self.post_focus, cx);
         cx.notify();
     }
 
@@ -347,6 +375,10 @@ impl ProjectsScreen {
                 Ok(at) => self.bardo.read(cx).reschedule_missed(publication, at),
                 Err(problem) => Err(MissedPostError::Schedule(problem)),
             },
+            MissedAction::ChangeTime => match self.typed_publish_time(cx) {
+                Ok(at) => self.bardo.read(cx).change_due(publication, at),
+                Err(problem) => Err(MissedPostError::Schedule(problem)),
+            },
             MissedAction::Cancel => self.bardo.read(cx).cancel_missed(publication),
         };
         match result {
@@ -356,7 +388,7 @@ impl ProjectsScreen {
                     Tone::Success,
                     match action {
                         MissedAction::SendNow => Text::MissedSent,
-                        MissedAction::NewTime => Text::MissedRescheduled,
+                        MissedAction::NewTime | MissedAction::ChangeTime => Text::MissedRescheduled,
                         MissedAction::Cancel => Text::MissedCancelled,
                     },
                 ));
@@ -552,7 +584,12 @@ impl ProjectsScreen {
         });
         let shown = now.replaces.as_ref().map(|publication| publication.id);
         let active = upload.as_ref().is_some_and(|(_, state)| state.is_active());
+        let idle = self.schedule_edit.is_none() && self.schedule_task.is_none();
         let mut actions = Vec::new();
+        // One Bardo posts at its time: another time, before *Stop*.
+        if let Some((_, at)) = self.due_upload(cx).filter(|_| idle) {
+            actions.push(self.change_time_button(at, leads, cx));
+        }
         match upload {
             Some((job, _)) if active => {
                 actions.push(
@@ -561,6 +598,7 @@ impl ProjectsScreen {
                         tr(bardo, Text::UploadStop),
                         kit::Rank::Secondary,
                     )
+                    .debug_selector(|| "upload-stop".into())
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, window, cx| {
                             this.upload_job_action(job, false, window, cx);
@@ -622,19 +660,9 @@ impl ProjectsScreen {
         }
         // A scheduled upload: change its time or cancel the schedule.
         let scheduled = self.scheduled_upload(cx).filter(|_| !active);
-        let idle = self.schedule_edit.is_none() && self.schedule_task.is_none();
-        if let Some((_, at)) = scheduled.filter(|_| idle) {
-            actions.push(
-                kit::button(
-                    "schedule-change",
-                    tr(bardo, Text::ScheduleChange),
-                    kit::lead_if(leads, kit::Lead::NextStep),
-                )
-                .debug_selector(|| "schedule-change".into())
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.open_schedule_edit(ScheduleEdit::Change, at, window, cx);
-                })),
-            );
+        let away = self.scheduled_away(cx).is_some();
+        if let Some((_, at)) = scheduled.filter(|_| idle && !away) {
+            actions.push(self.change_time_button(at, leads, cx));
             actions.push(
                 kit::button(
                     "schedule-cancel",
@@ -687,7 +715,14 @@ impl ProjectsScreen {
             actions.push(
                 kit::button(
                     "upload-review",
-                    tr(bardo, Text::UploadOpenReview),
+                    tr(
+                        bardo,
+                        if self.went_up() {
+                            Text::UploadAgain
+                        } else {
+                            Text::UploadOpenReview
+                        },
+                    ),
                     kit::lead_if(step == PostStep::Review, kit::Lead::NextStep),
                 )
                 .debug_selector(|| "upload-review".into())
@@ -702,25 +737,71 @@ impl ProjectsScreen {
             .collect()
     }
 
+    /// *Change time* of a post scheduled for `at`.
+    fn change_time_button(&self, at: SystemTime, leads: bool, cx: &Context<Self>) -> kit::Button {
+        kit::button(
+            "schedule-change",
+            tr(self.bardo.read(cx), Text::ScheduleChange),
+            kit::lead_if(leads, kit::Lead::NextStep),
+        )
+        .debug_selector(|| "schedule-change".into())
+        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            this.open_schedule_edit(ScheduleEdit::Change, at, window, cx);
+        }))
+    }
+
+    /// Whether the network already has a post of the video, uploaded or
+    /// linked by hand: another upload is one more.
+    fn went_up(&self) -> bool {
+        let last = (self.upload_now.as_ref()).and_then(|now| now.replaces.as_ref());
+        last.is_some_and(|last| (last.upload()).is_none_or(|upload| upload.status.is_on_network()))
+    }
+
+    /// What is wrong with the account of a post the network already has and
+    /// makes public by itself: only changing that needs the account.
+    pub(super) fn scheduled_away(&self, cx: &App) -> Option<UploadBlock> {
+        let now = self.upload_now.as_ref()?;
+        let state = self.bardo.read(cx).upload_state(now.replaces.as_ref()?)?;
+        matches!(state, UploadState::Scheduled(_))
+            .then(|| account_block(now))
+            .flatten()
+    }
+
     /// What keeps the shown network's upload, where that is its account and
     /// what is next for it needs one.
     pub(super) fn upload_wants_account(&self, cx: &App) -> Option<UploadBlock> {
         let now = self.upload_now.as_ref()?;
         let state = (now.replaces.as_ref())
             .and_then(|publication| self.bardo.read(cx).upload_state(publication));
-        now.block()
-            // A draft in the inbox is posted in the app.
-            .filter(|_| {
-                !state
-                    .as_ref()
-                    .is_some_and(|state| state.is_active() || *state == UploadState::DraftSent)
-            })
-            .filter(|block| {
-                matches!(
-                    block,
-                    UploadBlock::NotConnected | UploadBlock::ReconnectNeeded
-                )
-            })
+        // A draft in the inbox is posted in the app, and the network makes
+        // a scheduled video public by itself.
+        let goes_on = state.as_ref().is_some_and(|state| {
+            state.is_active() || matches!(state, UploadState::DraftSent | UploadState::Scheduled(_))
+        });
+        account_block(now).filter(|_| !goes_on)
+    }
+
+    /// Whether the last refusal says what `step`'s line says too: it takes
+    /// the line's place.
+    fn refusal_is_the_line(&self, step: PostStep) -> bool {
+        let Some(Text::UploadBlocked(refused)) = self.upload_error else {
+            return false;
+        };
+        match step {
+            PostStep::Render(NoFile::Gone) => refused == UploadBlock::FileGone,
+            PostStep::Render(NoFile::Outdated) => refused == UploadBlock::RenderOutdated,
+            PostStep::Render(NoFile::Never) => refused == UploadBlock::NoRender,
+            PostStep::Export(ByHand::Held(block)) => refused == block,
+            _ => false,
+        }
+    }
+
+    /// That refusal, for the line's place.
+    pub(super) fn refused_line(&self, step: PostStep, cx: &App) -> Option<AnyElement> {
+        self.refusal_is_the_line(step)
+            .then(|| self.upload_refused(cx))
+            .flatten()
+            .map(IntoElement::into_any_element)
     }
 
     /// What stands under those buttons: what keeps the upload, a change of
@@ -732,6 +813,7 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let scheduled = self.scheduled_upload(cx);
         let missed = self.missed_upload(cx);
+        let due = self.due_upload(cx);
         let mut said: Vec<AnyElement> = self.studio_note(now, cx).into_iter().collect();
         // The line over them says it while the post is still to go, and the
         // upload's state where that is why it failed. *Connect the account*
@@ -753,6 +835,11 @@ impl ProjectsScreen {
         {
             let says = kit::words(Text::UploadBlocked(block), bardo);
             said.push(muted(cx, says).into_any_element());
+        }
+        if self.scheduled_away(cx).is_some() {
+            let network = bardo.text(Text::NetworkName(now.network));
+            let says = bardo.text_with(Text::PostScheduledAway, &[("network", &network)]);
+            said.push(muted(cx, says.into()));
         }
         if step == PostStep::Export(ByHand::Held(UploadBlock::Specs)) {
             said.push(
@@ -781,7 +868,7 @@ impl ProjectsScreen {
                 kit::notice(Tone::Warning, bardo.draft_limit_text(free_at), cx).into_any_element(),
             );
         }
-        if let Some((publication, _)) = scheduled.or(missed) {
+        if let Some((publication, _)) = scheduled.or(missed).or(due) {
             said.extend(self.schedule_editor(publication, cx));
         }
         let network = bardo.text(Text::NetworkName(now.network)).into_owned();
@@ -804,7 +891,9 @@ impl ProjectsScreen {
             self.schedule_notice
                 .map(|(tone, text)| kit::notice(tone, with_network(text), cx).into_any_element()),
         );
-        said.extend(self.upload_refused(cx).map(IntoElement::into_any_element));
+        if !self.refusal_is_the_line(step) {
+            said.extend(self.upload_refused(cx).map(IntoElement::into_any_element));
+        }
         said
     }
 
@@ -876,6 +965,7 @@ impl ProjectsScreen {
                 },
             ))
         };
+        let waits_here = self.due_upload(cx).is_some();
         let editor = match edit {
             ScheduleEdit::Change => v_flex().gap_2().child(self.schedule_fields(cx)).child(
                 h_flex()
@@ -889,8 +979,13 @@ impl ProjectsScreen {
                             kit::Lead::Decision,
                         )
                         .on_click(cx.listener(
-                            move |this, _: &ClickEvent, _, cx| {
-                                this.send_schedule_change(publication, false, cx);
+                            move |this, _: &ClickEvent, window, cx| {
+                                if waits_here {
+                                    let change = MissedAction::ChangeTime;
+                                    this.missed_action(publication, change, window, cx);
+                                } else {
+                                    this.send_schedule_change(publication, false, cx);
+                                }
                             },
                         )),
                     ),

@@ -151,6 +151,11 @@ fn a_note_and_its_mark_lead_to_one_another(cx: &mut TestAppContext) {
     select(&screen, there.start + 1..there.start + 1, cx);
     screen.read_with(cx, |screen, _| assert_eq!(screen.note_at(), Some(other)));
 
+    // All of it selected is at no note, and leaves the one shown.
+    cx.simulate_keystrokes("ctrl-a");
+    cx.run_until_parked();
+    screen.read_with(cx, |screen, _| assert_eq!(screen.note_at(), Some(other)));
+
     // Changed words are gone from the text, and coming back they are found.
     let changed = page.replacen(&page[place.clone()], "Another thing.", 1);
     screen.update_in(cx, |screen, window, cx| {

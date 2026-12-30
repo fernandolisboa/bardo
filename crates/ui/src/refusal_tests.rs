@@ -318,6 +318,36 @@ fn the_accounts_open_on_the_videos_channel(cx: &mut TestAppContext) {
     assert_eq!(shown, Some(of_video));
 }
 
+/// The keyboard starts at what the button led to, not at the navigation.
+#[gpui_kit::test]
+fn a_way_out_takes_the_keyboard_with_it(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    let mut screen = Screen { shell, cx };
+    for style in UiStyle::ALL {
+        for (width, height) in [(1260., 780.), (crate::MIN_WIDTH, crate::MIN_HEIGHT)] {
+            for (way, part) in [
+                (WayOut::Accounts, "accounts-shown"),
+                (WayOut::About, "privacy-policy"),
+            ] {
+                let said = format!("{way:?}, {style:?} at {width}");
+                let publish = GuidePlace::Stage(Stage::Publish);
+                screen.open(*style, publish, width, height);
+                (screen.cx).update(|window, cx| crate::guide::follow(way, window, cx));
+                screen.cx.run_until_parked();
+                // Drawn twice: the page scrolls to it on the first.
+                screen.cx.update(|window, _| window.refresh());
+                screen.cx.run_until_parked();
+                let there = screen.cx.debug_bounds(part).expect("what it led to");
+                assert!(there.top() < kit::fixed(height * 0.6), "{said}: {there:?}");
+                let (_, seen) = screen.key("tab", &said);
+                let there = screen.cx.debug_bounds(part).unwrap();
+                assert!(there.contains(&seen.bounds.center()), "{said}: {there:?}");
+            }
+        }
+    }
+}
+
 #[gpui_kit::test]
 fn the_editors_line_has_the_button_too(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
@@ -339,6 +369,41 @@ fn the_editors_line_has_the_button_too(cx: &mut TestAppContext) {
         let still = screen.cx.debug_bounds("way-out-keys");
         assert!(still.is_some(), "{width}: gone as a job moved");
     }
+}
+
+/// A sentence with no mark of its own, beside its info mark, in a column
+/// narrower than it.
+struct Stated;
+
+impl Render for Stated {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut notice = crate::parts::Notice::new(
+            "stated",
+            Tone::Neutral,
+            "Synthetic content",
+            "The synthetic content label comes ticked because the cut shows scenes made by AI.",
+        );
+        let info = gpui_kit::div()
+            .size(kit::fixed(20.))
+            .debug_selector(|| "info".into());
+        notice.info = Some(info.into_any_element());
+        gpui_kit::div()
+            .w(kit::fixed(240.))
+            .child(kit::standing(notice, cx))
+    }
+}
+
+#[gpui_kit::test]
+fn a_sentence_wraps_beside_its_info_mark(cx: &mut TestAppContext) {
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        let choices = appearance::Choices::of(&headless::bardo());
+        appearance::init(UiStyle::Bancada, choices, cx);
+    });
+    let (_, cx) = cx.add_window_view(|_, _| Stated);
+    cx.run_until_parked();
+    let info = cx.debug_bounds("info").unwrap();
+    assert!(info.right() <= kit::fixed(240.), "{info:?}");
 }
 
 /// A refusal of each kind, in a column `0` px wide.

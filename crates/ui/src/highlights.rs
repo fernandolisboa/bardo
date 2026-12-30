@@ -1557,6 +1557,12 @@ impl HighlightsScreen {
             .map(|row| row.id);
         self.edit(id.expect("a source like it"), window, cx);
     }
+
+    /// How many moments of the source shown wait for a decision.
+    #[cfg(all(test, feature = "showcase"))]
+    pub(crate) fn suggested_for_tests(&self) -> usize {
+        self.finding.suggested()
+    }
 }
 
 impl RecordForm for HighlightsScreen {

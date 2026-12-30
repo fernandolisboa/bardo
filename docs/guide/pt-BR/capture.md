@@ -15,11 +15,11 @@ O que explica uma parte da etapa (quanto custam as tomadas do vídeo, as tomadas
 <a id="player"></a>
 ## Assistir à gravação
 
-A gravação toca no alto da etapa, com imagem e som, a partir de uma cópia leve que o Bardo faz na primeira vez, para que uma gravação longa ou em 4K também possa ser percorrida. Cada tomada tem uma marca sobre a onda do som, onde ela começa: a dica diz qual é a tomada e em que ponto ela está, e selecionar a marca leva a gravação até lá e traz a tomada para a vista. A marca fica cheia enquanto a tomada tem algo para você resolver.
+A gravação toca no alto da etapa, com imagem e som, a partir de uma cópia leve que o Bardo faz na primeira vez, para que uma gravação longa ou em 4K também possa ser percorrida. Cada tomada tem uma marca sobre a onda do som, onde ela começa: a dica diz qual é a tomada e em que ponto ela está, e selecionar a marca leva a gravação até lá e rola a página em direção à tomada, até onde o player continua à vista. A marca fica cheia enquanto a tomada tem algo para você resolver.
 
 Uma linha embaixo reúne os fatos: o arquivo e a duração, a voz, quanto as tomadas interpretadas custaram comparado ao [teto](#spend), e a [tomada de teste](#test). Um vídeo toca por vez: tocar a gravação pausa o vídeo de uma tomada, e vice-versa. **Detalhes** traz o tamanho da imagem e os quadros por segundo, quanto do roteiro a gravação diz e a frase que você confirmou.
 
-Se o arquivo da gravação for movido ou apagado da pasta do vídeo, o player avisa. As tomadas ficam, com o que já foi feito delas, mas nada novo pode ser cortado da gravação. **Abrir Narração** leva até onde se importa uma gravação.
+Se o arquivo da gravação for movido ou apagado da pasta do vídeo, o player avisa. As tomadas ficam, com o que já foi feito delas, mas nada novo pode ser cortado da gravação nem analisado. **Abrir Narração** leva até onde se importa uma gravação.
 
 <a id="record"></a>
 ## Gravar
@@ -189,7 +189,7 @@ Os modelos Kling 3.0 Motion Control direto do Kling usam a chave **Kling** ([Com
 <a id="use"></a>
 ## Usar um clipe interpretado
 
-**Usar** copia a versão final para a mídia do projeto como um clipe interpretado com o nome da tomada ("Clipe interpretado 1"), na aba **Mídia** do editor, onde **Pôr no corte** o coloca em sincronia com a narração da tomada ([Clipes interpretados](editor.md#performed)). **Abrir a edição**, abaixo da tomada, leva até lá. Cada **Usar** adiciona um, e a tomada os conta. Os clipes interpretados ficam quando a captura é removida, e as versões em outros idiomas não os levam. Quando a aparência da persona é realista, um corte com um dos clipes interpretados dela liga o [aviso de conteúdo sintético](uploading.md#disclosure).
+**Usar** copia a versão final para a mídia do projeto como um clipe interpretado com o nome da tomada ("Clipe interpretado 1"), na aba **Mídia** do editor, onde **Pôr no corte** o coloca em sincronia com a narração da tomada ([Clipes interpretados](editor.md#performed)). **Abrir a edição**, abaixo da tomada, abre o editor nessa aba. Cada **Usar** adiciona um, e a tomada os conta. Os clipes interpretados ficam quando a captura é removida, e as versões em outros idiomas não os levam. Quando a aparência da persona é realista, um corte com um dos clipes interpretados dela liga o [aviso de conteúdo sintético](uploading.md#disclosure).
 
 <a id="cuts"></a>
 ## Mover um corte

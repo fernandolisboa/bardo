@@ -526,6 +526,7 @@ fn a_run_past_the_budget_at_its_ceiling_asks_first() {
         panic!("{error:?}");
     };
     assert_eq!(estimate.total(), full.total());
+    assert!(estimate.at_most(), "as the button said it");
     assert_eq!(error.message(), Some(Text::BudgetReachedTitle));
     assert!(h.researcher.requests().is_empty());
     h.answer(plan(&[], &[]));

@@ -250,7 +250,8 @@ pub fn attention(
 pub fn standing(notice: Notice, cx: &App) -> AnyElement {
     // What only states something has no mark.
     let says = match notice.tone {
-        Tone::Neutral => div().text_caption().child(notice.text),
+        // It wraps beside its info mark, not under the edge (#879).
+        Tone::Neutral => div().min_w_0().text_caption().child(notice.text),
         tone => super::notice(tone, notice.text, cx).text_caption(),
     };
     v_flex()

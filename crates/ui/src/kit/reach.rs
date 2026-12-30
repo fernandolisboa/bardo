@@ -18,7 +18,8 @@
 //! GPUI's own `overflow_y_scroll()` answers nothing: a test of the kit
 //! fails on one anywhere else.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
 use gpui_kit::component::button::{
     Button as LibraryButton, ButtonRounded, ButtonVariant, ButtonVariants,
@@ -372,6 +373,8 @@ pub struct Reached<T: IntoElement + 'static> {
     kind: Kind,
     /// Its corners, where they are not a field's.
     corner: Option<Pixels>,
+    /// Takes the keyboard's focus once it is drawn, while this is set.
+    takes: Option<Rc<Cell<bool>>>,
 }
 
 /// The kit's button: the library's, [`Reached`].
@@ -391,6 +394,7 @@ pub fn reached<T: IntoElement + 'static>(
         held: Held::State(Box::new(move |cx| state.focus_handle(cx))),
         kind: Kind::Other,
         corner: None,
+        takes: None,
     }
 }
 
@@ -404,7 +408,15 @@ impl<T: IntoElement + 'static> Reached<T> {
             },
             kind: Kind::Other,
             corner: None,
+            takes: None,
         }
+    }
+
+    /// Takes the focus the first time it is drawn after `asked` was set:
+    /// the next of a row of decisions made by keyboard (#879).
+    pub fn taking_focus(mut self, asked: &Rc<Cell<bool>>) -> Self {
+        self.takes = Some(Rc::clone(asked));
+        self
     }
 
     /// The library's control changed by `change`.
@@ -427,6 +439,10 @@ impl<T: IntoElement + 'static> RenderOnce for Reached<T> {
                 .clone(),
             Held::State(focus) => focus(cx),
         };
+        if self.takes.is_some_and(|takes| takes.replace(false)) {
+            let focus = focus.clone();
+            window.defer(cx, move |window, cx| window.focus(&focus, cx));
+        }
         Around {
             child: self.control.into_any_element(),
             what: What::Control {

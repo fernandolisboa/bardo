@@ -149,10 +149,10 @@ When a video is private, unlisted, blocked or gone, the search fails, and **Deta
 <a id="review"></a>
 ## Review the highlights
 
-The highlights stand under **Suggested**, with the best score first, **Kept** and **Discarded**, which stays folded. Each shows a frame, its title, where it starts in the video, its length, its score, what kind of moment it is and why it was suggested.
+The highlights stand under **Suggested**, with the best score first, **Kept** and **Discarded**, which stays folded. Each shows a frame, its title, where it starts in the video, its length, its score, what kind of moment it is and why it was suggested. While some are suggested they come first, before the [videos made](#results) of others.
 
 - **Play** plays it from its start and stops at its end.
-- **Keep** and **Discard** decide. You can change your mind at any time: a discarded one can be kept later, and pressing the check of a kept suggestion puts it back among the suggestions.
+- **Keep** and **Discard** decide. You can change your mind at any time: a discarded one can be kept later, and pressing the check of a kept suggestion puts it back among the suggestions. By keyboard, each decision moves on to the next suggestion, so Enter keeps them one after the other.
 - Press a highlight to open it. Change its **Title** and its **Opening line**, the words on screen in the first seconds. Both are saved when you leave the field.
 - The buttons beside **Start** and **End** move each end by a word or by a sentence. Where nothing is read, they move by half a second or 5 seconds.
 - The answers to the questions are there too, from 0 to 100. The score is of the highlight as it was suggested, and does not change when you move its ends.
