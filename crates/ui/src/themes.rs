@@ -736,7 +736,7 @@ impl ThemesScreen {
         cx.notify();
     }
 
-    fn save_edit(&mut self, cx: &mut Context<Self>) {
+    fn save_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let [title, angle, first_line] = self.in_editor(cx);
         let Some(editing) = &mut self.editing else {
             return;
@@ -753,6 +753,7 @@ impl ThemesScreen {
             }
             Err(error) if !error.field_errors().is_empty() => {
                 editing.errors = error.field_errors().to_vec();
+                leaving::refused(self, window, cx);
             }
             // The editor stays with its words; loading puts it away when
             // the idea is gone.
@@ -963,6 +964,7 @@ impl ThemesScreen {
                 if let Some(form) = &mut self.own_idea {
                     form.error = Some(error.message());
                 }
+                leaving::refused(self, window, cx);
             }
         }
         cx.notify();
@@ -1919,7 +1921,9 @@ impl ThemesScreen {
                             tr(bardo, Text::SaveTheme),
                             kit::lead_if(!self.leaving.asks(), kit::Lead::Decision),
                         )
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.save_edit(cx))),
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.save_edit(window, cx),
+                        )),
                     )
                     .child(
                         kit::button(
@@ -2213,7 +2217,7 @@ impl RecordForm for ThemesScreen {
     /// on screen stays: what waits says what shows next.
     fn save_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.edited(cx) {
-            self.save_edit(cx);
+            self.save_edit(window, cx);
             if self.edited(cx) {
                 return;
             }

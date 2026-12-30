@@ -402,7 +402,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   o editor. Agora ele espera no corte dele, também depois de outro vídeo,
   outro projeto e de reiniciar, e está no campo quando você abre aquela
   ponte. Se o corte deixou de existir, o editor mostra o recado, para copiar
-  ou descartar.
+  ou descartar. Um clique no campo agora mantém o teclado nele: antes, as
+  letras digitadas em seguida acionavam os atalhos do editor e podiam
+  dividir um clipe.
 - **Mapa da gravação** (#477): uma gravação longa lida como texto. **Abrir
   o mapa**, embaixo de um arquivo de vídeo que você importou ou declarou,
   lista os momentos dele, cada um com o tempo, uma imagem e o que é dito.
@@ -1012,7 +1014,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   mesmo assim** abre com o teclado nele, a pergunta diz qual projeto vai
   abrir, **Mudar a base** de um arquivo declarado põe o teclado no
   formulário, e um modelo de prompt com texto não salvo volta como você o deixou,
-  não no começo dos textos.
+  não no começo dos textos. Depois de salvar pelo teclado, Tab segue a partir
+  de **Salvar**, não do alto da janela.
 - **Um item abre pelo começo** (#1004): antes ele abria na altura em que
   estava o anterior, com o nome fora da vista. Um clique ao lado da pergunta
   sobre texto não salvo não tira mais o teclado das respostas, e desarquivar

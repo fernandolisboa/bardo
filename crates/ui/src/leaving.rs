@@ -81,6 +81,11 @@ pub trait RecordForm: Sized + 'static {
     /// The first field to put right before the form can be saved, on the
     /// part [`Self::show_words`] shows; none where no field is wrong.
     fn to_fix(&self, cx: &App) -> Option<LeadTo>;
+    /// The first field its own *Save* refused; [`Self::to_fix`] where no
+    /// part of the form has a save of its own.
+    fn refused(&self, cx: &App) -> Option<LeadTo> {
+        self.to_fix(cx)
+    }
 }
 
 /// What runs once a question is answered.
@@ -228,6 +233,14 @@ pub fn ask<S: RecordForm>(
     let go = Rc::new(go);
     screen.leaving().to = Some(Next { name, go });
     cx.notify();
+}
+
+/// The form's *Save* was refused: the keyboard goes to the field to put
+/// right.
+pub fn refused<S: RecordForm>(screen: &S, window: &mut Window, cx: &mut Context<S>) {
+    if let Some(field) = screen.refused(cx) {
+        kit::lead_to(field, window, cx);
+    }
 }
 
 /// After the form's own question about a save, which was accepted: what

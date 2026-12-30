@@ -13,6 +13,7 @@ use gpui_kit::{AnyElement, App, ClickEvent, ClipboardItem, Entity, Global, Share
 
 use super::tokens::*;
 use super::{EditorScreen, color, icon, label, tool_button};
+use crate::kit;
 use crate::shell::tr;
 
 /// How long after the first letter a note goes to the disk.
@@ -38,6 +39,8 @@ pub(super) struct BridgeNotes {
     due: Option<Instant>,
     /// The disk refused the last one, or could not be read.
     refused: Option<Text>,
+    /// The note left over that was copied last.
+    copied: Option<TypedText>,
 }
 
 impl BridgeNotes {
@@ -59,6 +62,7 @@ impl BridgeNotes {
             kept,
             due: None,
             refused,
+            copied: None,
         }
     }
 
@@ -172,10 +176,12 @@ impl EditorScreen {
     }
 
     /// The first note whose cut is gone, over the timeline, and how many
-    /// there are: one at a time, not to take the preview's room.
+    /// there are: one at a time, not to take the preview's room, and all in
+    /// one line where the preview has little (`tight`).
     pub(super) fn render_note_left_over(
         &self,
         view: &EditorView,
+        tight: bool,
         cx: &Context<Self>,
     ) -> Option<AnyElement> {
         let (plan, timeline) = cut_of(view)?;
@@ -191,11 +197,17 @@ impl EditorScreen {
         };
         let note = SharedString::from(note.to_owned());
         let copied = note.to_string();
-        let copy = button("bridge-note-copy", Text::MetadataCopy).on_click(
-            move |_: &ClickEvent, _, cx| {
+        let copy = match self.bridge_notes.copied == Some(field) {
+            true => Text::EditorBridgeNoteCopied,
+            false => Text::MetadataCopy,
+        };
+        let copy = button("bridge-note-copy", copy).on_click(cx.listener(
+            move |this, _: &ClickEvent, _, cx| {
                 cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
+                this.bridge_notes.copied = Some(field);
+                cx.notify();
             },
-        );
+        ));
         let discard = button("bridge-note-discard", Text::EditorBridgeDiscard).on_click(
             cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.bridge_notes.set(field, None);
@@ -203,30 +215,48 @@ impl EditorScreen {
                 cx.notify();
             }),
         );
-        let said = tr(bardo, Text::EditorBridgeNoteLeftOver);
-        let said = match left.len() {
+        let whole = tr(bardo, Text::EditorBridgeNoteLeftOver);
+        let said = match tight {
+            true => tr(bardo, Text::EditorBridgeNoteLeftOverShort),
+            false => whole.clone(),
+        };
+        let said: SharedString = match left.len() {
             1 => said,
             all => format!("{said} (1/{all})").into(),
+        };
+        let words = match tight {
+            true => h_flex()
+                .gap_2()
+                .child(label(said, TEXT_2).flex_none())
+                .child(
+                    div()
+                        .id("bridge-note-gone")
+                        .debug_selector(|| "bridge-note-gone".into())
+                        .flex_1()
+                        .min_w_0()
+                        .text_size(px(12.))
+                        .text_color(color(TEXT))
+                        .truncate()
+                        .child(note.split_whitespace().collect::<Vec<_>>().join(" "))
+                        .tooltip(kit::tip(format!("{whole}\n\n{note}"))),
+                ),
+            false => v_flex()
+                .gap_1()
+                .child(label(said, TEXT_2).whitespace_normal())
+                .child(two_lines("bridge-note-gone", note.clone(), note, TEXT)),
         };
         Some(
             h_flex()
                 .debug_selector(|| "bridge-note-left-over".into())
                 .px_3()
-                .py_1p5()
+                .py_1()
                 .gap_2()
-                .items_start()
+                .when(!tight, |line| line.py_1p5().items_start())
                 .bg(color(RAISED))
                 .border_b_1()
                 .border_color(color(HAIRLINE))
                 .child(icon(IconName::Info, TEXT_2))
-                .child(
-                    v_flex()
-                        .flex_1()
-                        .min_w_0()
-                        .gap_1()
-                        .child(label(said, TEXT_2).whitespace_normal())
-                        .child(two_lines("bridge-note-gone", note.clone(), note, TEXT)),
-                )
+                .child(words.flex_1().min_w_0())
                 .child(h_flex().flex_none().gap_1().child(copy).child(discard))
                 .into_any_element(),
         )
@@ -248,7 +278,7 @@ pub(super) fn two_lines(
         .line_clamp(2)
         .text_ellipsis()
         .child(said)
-        .tooltip(crate::kit::tip(whole))
+        .tooltip(kit::tip(whole))
 }
 
 #[cfg(test)]

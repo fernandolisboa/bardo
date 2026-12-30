@@ -579,15 +579,19 @@ impl EditorScreen {
             ))
             .child(label(tr(bardo, Text::EditorBridgeNote), TEXT_3))
             .child(
-                // In the editor's dark look, not the app's.
-                kit::reached(
-                    Input::new(&self.bridge_note)
-                        .small()
-                        .bg(color(APP))
-                        .text_color(color(TEXT))
-                        .border_color(color(OUTLINE)),
-                    &self.bridge_note,
-                ),
+                div()
+                    .debug_selector(|| "bridge-note".into())
+                    // The field keeps the focus a click gives it.
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    // In the editor's dark look, not the app's.
+                    .child(kit::reached(
+                        Input::new(&self.bridge_note)
+                            .small()
+                            .bg(color(APP))
+                            .text_color(color(TEXT))
+                            .border_color(color(OUTLINE)),
+                        &self.bridge_note,
+                    )),
             )
             .children(real_person.map(|text| {
                 div()

@@ -387,7 +387,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   model was lost when you opened the bridge of another cut or closed the
   editor. It now waits on its cut, also after another video, another project
   and a restart, and is in the field when you open that bridge. If the cut
-  is gone, the editor shows the note, to copy or discard.
+  is gone, the editor shows the note, to copy or discard. A click on the
+  field now keeps the keyboard in it: the letters typed after it used to run
+  the editor's shortcuts, and could split a clip.
 - **Footage map** (#477): long footage read as text. **Open the map**,
   under a video file you imported or declared, lists its moments, each
   with its time, a picture and what is said. Search by words, mark a
@@ -968,7 +970,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   the keyboard on it, the question names the project that opens, **Change
   the basis** of a declared file puts the keyboard in its form, and a
   template with words not saved comes back where you left it, not at the
-  start of its texts.
+  start of its texts. After a save made by keyboard, Tab goes on from
+  **Save**, not from the top of the window.
 - **An item opens at its top** (#1004): it used to open as far down as the one
   before it, with its name out of sight. A click beside the question about
   words not saved no longer takes the keyboard off its answers, and

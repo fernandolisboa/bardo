@@ -479,6 +479,11 @@ impl ProjectKeysPanel {
             Err(error) => {
                 if let bardo_app::ProviderKeyError::BytePlusFields(fields) = &error {
                     self.byteplus_errors = fields.clone();
+                    let wrong = (self.byteplus.iter())
+                        .find(|(field, _)| fields.iter().any(|error| error.field() == *field));
+                    if let Some((_, input)) = wrong {
+                        kit::lead_to(kit::LeadTo::field(input, cx), window, cx);
+                    }
                 }
                 self.row_mut(Provider::BytePlus).error = Some(error.message());
             }
@@ -580,6 +585,7 @@ impl ProjectKeysPanel {
             Err(error) => {
                 if let Some(budget) = self.budgets.get_mut(&provider) {
                     budget.error = Some(error.message());
+                    kit::lead_to(kit::LeadTo::field(budget.input(), cx), window, cx);
                 }
             }
         }

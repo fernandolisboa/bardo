@@ -1043,6 +1043,7 @@ impl WorldScreen {
             }
             Err(error) => {
                 self.show_error(&error, cx);
+                leaving::refused(self, window, cx);
                 false
             }
         };

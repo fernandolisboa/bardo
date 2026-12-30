@@ -72,6 +72,9 @@ const POLL_EVERY: Duration = Duration::from_millis(100);
 /// narrow, so the preview keeps some room, and the top bar leaves out the
 /// way here and the length (issue #153).
 const COMPACT_BELOW: f32 = 960.;
+/// The lowest window whose preview can give a second line to what is said
+/// over the timeline.
+const LOW_BELOW: f32 = 720.;
 /// The bin, on the left.
 const BIN_WIDTH: f32 = 260.;
 const COMPACT_BIN_WIDTH: f32 = 200.;
@@ -3442,7 +3445,12 @@ impl EditorScreen {
 
     /// The banner above the timeline: clips needing attention, and a plan
     /// older than the narration.
-    fn render_banners(&self, view: &EditorView, cx: &mut Context<Self>) -> Option<AnyElement> {
+    fn render_banners(
+        &self,
+        view: &EditorView,
+        low: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
         let problems = view.problems();
         // The screen's own error first, then the preview's (e.g. no sound).
@@ -3454,7 +3462,7 @@ impl EditorScreen {
         let reuse = (view.reuse.as_ref()).map(|reuse| reuse_line(bardo, reuse, cx));
         let pacing = self.render_pacing_banner(cx);
         let excerpts = self.render_excerpts_banner(cx);
-        let left_over = self.render_note_left_over(view, cx);
+        let left_over = self.render_note_left_over(view, low || compact(cx), cx);
         if problems.is_empty()
             && !view.stale
             && error.is_none()
@@ -3853,7 +3861,8 @@ impl Render for EditorScreen {
                     self.render_inspector(cx)
                 }),
         };
-        let banners = self.render_banners(&view, cx).map(|banners| {
+        let low = window.viewport_size().height < px(LOW_BELOW);
+        let banners = self.render_banners(&view, low, cx).map(|banners| {
             div()
                 .relative()
                 .flex_none()

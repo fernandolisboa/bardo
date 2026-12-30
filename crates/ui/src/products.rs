@@ -798,6 +798,7 @@ impl ProductsScreen {
             }
             Err(error) => {
                 self.show_error(&error);
+                leaving::refused(self, window, cx);
                 false
             }
         };
@@ -2372,6 +2373,10 @@ impl RecordForm for ProductsScreen {
         if self.angles.read(cx).unsaved(cx) {
             return self.angles.read(cx).to_save(cx);
         }
+        self.refused(cx)
+    }
+
+    fn refused(&self, cx: &App) -> Option<kit::LeadTo> {
         let missing = self.missing(cx);
         let wrong = |fields: &[ProductFieldError]| {
             (self.field_errors.iter()).any(|error| fields.contains(error))

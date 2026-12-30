@@ -1596,6 +1596,7 @@ impl ChannelsScreen {
             self.refuse(Extra::Graphics);
             self.graphics
                 .update(cx, |form, cx| form.show_wrong_colour(cx));
+            leaving::refused(self, window, cx);
             cx.notify();
             return;
         }
@@ -1623,7 +1624,10 @@ impl ChannelsScreen {
                 self.notice = Some(Notice::Saved);
                 self.show_default_style(window, cx);
             }
-            Err(error) => self.show_error(&error),
+            Err(error) => {
+                self.show_error(&error);
+                leaving::refused(self, window, cx);
+            }
         }
         cx.notify();
     }
@@ -2545,6 +2549,10 @@ impl RecordForm for ChannelsScreen {
         if style.dirty() {
             return style.to_save(cx);
         }
+        self.refused(cx)
+    }
+
+    fn refused(&self, cx: &App) -> Option<kit::LeadTo> {
         if self.missing(cx) == Some(Text::ChannelNeedsProject) {
             return None;
         }
