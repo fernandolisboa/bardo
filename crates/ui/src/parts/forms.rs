@@ -4,9 +4,6 @@
 //! interface style lays the fields in one column or two, by the room it
 //! has, and shapes the labels and the group names.
 
-use std::cell::Cell;
-use std::rc::Rc;
-
 use bardo_app::bardo_domain::Provider;
 use bardo_app::{AiChoiceError, Bardo, GuideRef, Text, TourAnchor, WayOut};
 use gpui_kit::prelude::*;
@@ -107,9 +104,6 @@ pub struct FormGroup {
     /// It opens and closes by its name, and opens by its values: a group a new record can do
     /// without (#871). `None` stands open, with nothing to press.
     pub fold: Option<Fold>,
-    /// Set while the group still has to scroll into view, once: a save was
-    /// refused for what it holds.
-    pub reveal: Option<Rc<Cell<bool>>>,
 }
 
 /// How a group that opens and closes stands.
@@ -189,11 +183,6 @@ impl FormGroup {
         self
     }
 
-    pub fn reveal(mut self, pending: Option<Rc<Cell<bool>>>) -> Self {
-        self.reveal = pending;
-        self
-    }
-
     pub fn head_anchor(mut self, anchor: TourAnchor) -> Self {
         self.head_anchor = Some(anchor);
         self
@@ -228,9 +217,6 @@ pub struct FormField {
     pub wide: bool,
     /// What a tour or a pointer lights the field as.
     pub anchor: Option<TourAnchor>,
-    /// Set while the field still has to scroll into view, once, with what
-    /// is wrong with it: a save was refused for it.
-    pub reveal: Option<Rc<Cell<bool>>>,
 }
 
 impl FormField {
@@ -246,7 +232,6 @@ impl FormField {
             after: Vec::new(),
             wide: false,
             anchor: None,
-            reveal: None,
         }
     }
 
@@ -263,7 +248,6 @@ impl FormField {
             after: Vec::new(),
             wide: false,
             anchor: None,
-            reveal: None,
         }
     }
 
@@ -331,11 +315,6 @@ impl FormField {
     pub fn after<E: IntoElement>(mut self, elements: impl IntoIterator<Item = E>) -> Self {
         self.after
             .extend(elements.into_iter().map(IntoElement::into_any_element));
-        self
-    }
-
-    pub fn reveal(mut self, pending: Option<Rc<Cell<bool>>>) -> Self {
-        self.reveal = pending;
         self
     }
 

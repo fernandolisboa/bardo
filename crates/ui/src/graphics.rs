@@ -4,8 +4,6 @@
 //! said beside its field. The same form stands on a channel's form and in
 //! a video's settings; the screen that holds it saves it.
 
-use std::cell::Cell;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use bardo_app::bardo_domain::{
@@ -137,9 +135,6 @@ pub struct GraphicsForm {
     ad: bool,
     notice: Option<(Tone, Text)>,
     sample: Sample,
-    /// Set while a colour a save was refused for still has to scroll into
-    /// view.
-    wrong: Option<Rc<Cell<bool>>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -273,7 +268,6 @@ impl GraphicsForm {
             ad: false,
             notice: None,
             sample: Sample::default(),
-            wrong: None,
             _subscriptions: subscriptions,
         }
     }
@@ -697,8 +691,6 @@ impl GraphicsForm {
                 .debug_selector(move || format!("graphics-colour-{index}")),
         )
         .error((read.is_none() && !empty).then(|| tr(bardo, Text::GraphicsColourInvalid)))
-        // The first wrong one takes it.
-        .reveal(self.wrong.clone().filter(|_| read.is_none() && !empty))
         .hint((colour == Colour::GroundEnd).then(|| {
             guide::hint(
                 bardo,
@@ -832,12 +824,6 @@ impl GraphicsForm {
             );
         }
         group
-    }
-
-    /// Brings the first colour typed wrong into view, once.
-    pub fn show_wrong_colour(&mut self, cx: &mut Context<Self>) {
-        self.wrong = Some(Rc::new(Cell::new(true)));
-        cx.notify();
     }
 
     /// The first colour typed that is none.
