@@ -946,6 +946,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   before it, with its name out of sight. A click beside the question about
   words not saved no longer takes the keyboard off its answers, and
   unarchiving a project no longer changes the open one.
+- **The project switcher by keyboard** (#1004): Enter and Space closed the
+  list instead of pressing the button or typing the space, so a new project's
+  name took no space and Enter did not create it.
 - **More of the lists by keyboard** (#879): the question about words not
   saved opens with the keyboard on an answer; **←** and **→** move through
   items shown as cards; **Space** on the networks of Render and Publish ticks
