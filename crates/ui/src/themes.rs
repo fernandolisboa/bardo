@@ -7,11 +7,14 @@
 use crate::empties;
 use crate::icons;
 use crate::parts::Fact;
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
     Channel, ChannelId, JobKind, JobState, LearnedStyleId, Niche, PerformanceEvidence, Reason,
-    Theme, ThemeFieldError, ThemeId, ThemeStatus, VideoFormat, VideoProject, VideoProjectId,
+    Theme, ThemeFieldError, ThemeId, ThemeIdea, ThemeStatus, VideoFormat, VideoProject,
+    VideoProjectId,
 };
 use bardo_app::{
     Bardo, BudgetConsent, Control, Destination, GuidePlace, NicheStanding, SUGGESTIONS_PER_RUN,
@@ -30,6 +33,7 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::kit::{self, Tone};
 use crate::kit::{TextRoles as _, Tipped as _};
+use crate::leaving::{self, Leaving, RecordForm};
 use crate::overview::OpenVideo;
 use crate::parts::{
     Action, Collection, CollectionKind, EmptyState, Header, Inspector, ScreenParts,
@@ -99,6 +103,15 @@ struct OwnIdea {
     error: Option<Text>,
 }
 
+/// The texts of an idea as typed: title, angle and first line.
+type Typed = [SharedString; 3];
+
+/// Why an idea of `typed` cannot be saved.
+fn wrong_with([title, angle, first_line]: &Typed) -> Option<Text> {
+    let errors = ThemeIdea::opening_with(title, angle, first_line).err()?;
+    errors.first().map(|error| Text::ThemeFieldError(*error))
+}
+
 /// A run the screen can start.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Run {
@@ -113,6 +126,8 @@ enum Run {
 /// The idea being edited, and what was wrong with the last save.
 struct Editing {
     id: ThemeId,
+    /// Its texts as the editor opened.
+    was: Typed,
     errors: Vec<ThemeFieldError>,
 }
 
@@ -155,6 +170,13 @@ pub struct ThemesScreen {
     /// The idea the user wrote last, while it waits for a ranking as it was
     /// added.
     own_saved: Option<ThemeId>,
+    /// The question before another channel, niche or idea takes the place
+    /// of what was typed (#1007).
+    leaving: Leaving<Self>,
+    /// The editor, or *Write my own idea*, comes into view in the next
+    /// frame.
+    reveal_edit: Rc<Cell<bool>>,
+    reveal_own: Rc<Cell<bool>>,
     revision: u64,
     _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
@@ -189,20 +211,18 @@ impl ThemesScreen {
                     let SelectEvent::Confirm(Some(id)) = event else {
                         return;
                     };
-                    if this.selected != Some(*id) {
-                        this.select(*id, window, cx);
-                    }
+                    this.show_channel(*id, window, cx);
                 },
             ),
             cx.subscribe_in(
                 &niche_select,
                 window,
-                |this, _, event: &SelectEvent<SearchableVec<Choice<String>>>, _, cx| {
+                |this, _, event: &SelectEvent<SearchableVec<Choice<String>>>, window, cx| {
                     let SelectEvent::Confirm(Some(label)) = event else {
                         return;
                     };
                     if this.niche.as_ref() != Some(label) {
-                        this.pick_niche(label.clone(), cx);
+                        this.ask_niche(label.clone(), window, cx);
                     }
                 },
             ),
@@ -233,6 +253,9 @@ impl ThemesScreen {
             in_line: None,
             own_idea: None,
             own_saved: None,
+            leaving: Leaving::new(cx),
+            reveal_edit: Rc::default(),
+            reveal_own: Rc::default(),
             revision,
             _poll: poll,
             _subscriptions: subscriptions,
@@ -287,23 +310,63 @@ impl ThemesScreen {
         self.selected
     }
 
-    /// Shows the ideas of `channel`, picked over the list of videos (#901).
+    /// Shows the ideas of `channel`, picked here or over the list of videos
+    /// (#901); asks first where that would drop what was typed.
     pub fn show_channel(
         &mut self,
         channel: ChannelId,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.selected != Some(channel) {
-            self.channel_select.update(cx, |select, cx| {
-                select.set_selected_value(&channel, window, cx)
-            });
-            self.select(channel, window, cx);
+        if self.selected == Some(channel) {
+            return;
         }
+        let name = self.channel_name(channel);
+        let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            this.open_record(channel, window, cx)
+        };
+        leaving::ask(self, name, go, window, cx);
+        self.keep_picks(window, cx);
+    }
+
+    fn channel_name(&self, channel: ChannelId) -> Option<SharedString> {
+        (self.channels.iter())
+            .find(|it| it.id == channel)
+            .map(|it| SharedString::from(it.details.name().to_owned()))
+    }
+
+    /// While the question is up, the two lists name what is still on
+    /// screen.
+    fn keep_picks(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.leaving.asks() {
+            return;
+        }
+        if let Some(id) = self.selected {
+            self.channel_select
+                .update(cx, |select, cx| select.set_selected_value(&id, window, cx));
+        }
+        self.sync_niches(window, cx);
+    }
+
+    /// Shows the niche `label`, picked in the list; asks first where that
+    /// would drop an idea being edited.
+    fn ask_niche(&mut self, label: String, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.edited(cx) {
+            self.pick_niche(label, cx);
+            return;
+        }
+        let name = SharedString::from(label.clone());
+        let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            this.pick_niche(label.clone(), cx);
+            this.sync_niches(window, cx);
+        };
+        leaving::ask(self, Some(name), go, window, cx);
+        self.keep_picks(window, cx);
     }
 
     /// Shows `channel`, `niche` and `format`, picked on Research (#857). What is
-    /// typed or open here stays when they are already on screen.
+    /// typed or open here stays when they are already on screen; else the
+    /// user is asked first.
     pub fn show_niche(
         &mut self,
         channel: ChannelId,
@@ -312,16 +375,33 @@ impl ThemesScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.show_channel(channel, window, cx);
-        if self.niche.as_deref() != Some(niche.label()) {
-            self.pick_niche(niche.label().to_owned(), cx);
-            self.sync_niches(window, cx);
+        let another = self.selected != Some(channel);
+        let drops = another || (self.niche.as_deref() != Some(niche.label()) && self.edited(cx));
+        let label = niche.label().to_owned();
+        let name = if another {
+            self.channel_name(channel)
+        } else {
+            Some(SharedString::from(label.clone()))
+        };
+        let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            if this.selected != Some(channel) {
+                this.open_record(channel, window, cx);
+            }
+            if this.niche.as_deref() != Some(label.as_str()) {
+                this.pick_niche(label.clone(), cx);
+                this.sync_niches(window, cx);
+            }
+            if this.view.as_ref().map(|view| view.format) != Some(format) {
+                this.pick_format(format, cx);
+            }
+            // Asked for from *Suggest ideas*, which is in the inspector.
+            layout::show_in_inspector(Destination::Themes, cx);
+        };
+        if drops {
+            leaving::ask(self, name, go, window, cx);
+        } else {
+            go(self, window, cx);
         }
-        if self.view.as_ref().map(|view| view.format) != Some(format) {
-            self.pick_format(format, cx);
-        }
-        // Asked for from *Suggest ideas*, which is in the inspector.
-        layout::show_in_inspector(Destination::Themes, cx);
     }
 
     /// The format ideas are asked for from now on. The channel's own is
@@ -334,6 +414,64 @@ impl ThemesScreen {
         self.error = None;
         self.load(cx);
         cx.notify();
+    }
+
+    /// Picks `channel` in the list, as a click on it does.
+    #[cfg(test)]
+    pub(crate) fn pick_channel_for_tests(
+        &self,
+        channel: ChannelId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.channel_select.update(cx, |select, cx| {
+            select.set_selected_value(&channel, window, cx);
+            cx.emit(SelectEvent::Confirm(Some(channel)));
+        });
+    }
+
+    /// Picks `niche` in the list, as a click on it does.
+    #[cfg(test)]
+    pub(crate) fn pick_niche_for_tests(
+        &self,
+        niche: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let niche = niche.to_owned();
+        self.niche_select.update(cx, |select, cx| {
+            select.set_selected_value(&niche, window, cx);
+            cx.emit(SelectEvent::Confirm(Some(niche)));
+        });
+    }
+
+    #[cfg(test)]
+    pub(crate) fn niches_for_tests(&self) -> Vec<String> {
+        let view = self.view.as_ref();
+        let niches = view.into_iter().flat_map(|view| &view.niches);
+        niches.map(|niche| niche.label().to_owned()).collect()
+    }
+
+    /// Whether an idea on screen is called `title`.
+    #[cfg(test)]
+    pub(crate) fn has_for_tests(&self, title: &str) -> bool {
+        let view = self.view.as_ref();
+        let mut ideas = view.into_iter().flat_map(|view| &view.themes);
+        ideas.any(|idea| idea.idea().title() == title)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn title_for_tests(&self) -> Entity<InputState> {
+        self.title.clone()
+    }
+
+    /// The titles typed in the editor and under *Write my own idea*, of
+    /// those that are open.
+    #[cfg(test)]
+    pub(crate) fn titles_for_tests(&self, cx: &App) -> (Option<String>, Option<String>) {
+        let edit = (self.editing.as_ref()).map(|_| self.title.read(cx).value().to_string());
+        let own = (self.own_idea.as_ref()).map(|form| form.title.read(cx).value().to_string());
+        (edit, own)
     }
 
     /// The channel and niche picked in the two lists.
@@ -502,6 +640,49 @@ impl ThemesScreen {
         cx.notify();
     }
 
+    /// The three texts of the editor.
+    fn in_editor(&self, cx: &App) -> Typed {
+        [
+            self.title.read(cx).value(),
+            self.angle.read(cx).value(),
+            self.first_line.read(cx).value(),
+        ]
+    }
+
+    /// Whether the idea being edited holds words not saved.
+    fn edited(&self, cx: &App) -> bool {
+        (self.editing.as_ref()).is_some_and(|editing| {
+            let typed = self.in_editor(cx);
+            (typed.iter().zip(&editing.was)).any(|(typed, was)| typed.trim() != was.trim())
+        })
+    }
+
+    /// What is typed under *Write my own idea*; none while nothing is.
+    fn own_typed(&self, cx: &App) -> Option<Typed> {
+        let form = self.own_idea.as_ref()?;
+        let typed = [
+            form.title.read(cx).value(),
+            form.angle.read(cx).value(),
+            form.first_line.read(cx).value(),
+        ];
+        (typed.iter().any(|text| !text.trim().is_empty())).then_some(typed)
+    }
+
+    /// Opens the editor of `theme`; asks first where that would drop what
+    /// was typed in another idea's.
+    fn ask_edit(&mut self, theme: &Theme, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.edited(cx) {
+            self.start_edit(theme, window, cx);
+            return;
+        }
+        let name = SharedString::from(theme.idea().title().to_owned());
+        let theme = theme.clone();
+        let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            this.start_edit(&theme, window, cx)
+        };
+        leaving::ask(self, Some(name), go, window, cx);
+    }
+
     fn start_edit(&mut self, theme: &Theme, window: &mut Window, cx: &mut Context<Self>) {
         let (title, angle) = (theme.idea().title(), theme.idea().angle());
         let first_line = theme.idea().first_line().unwrap_or_default();
@@ -519,6 +700,7 @@ impl ThemesScreen {
         self.leave_started();
         self.editing = Some(Editing {
             id: theme.id,
+            was: [title, angle, first_line].map(|text| SharedString::from(text.to_owned())),
             errors: Vec::new(),
         });
         self.error = None;
@@ -530,12 +712,10 @@ impl ThemesScreen {
     }
 
     fn save_edit(&mut self, cx: &mut Context<Self>) {
+        let [title, angle, first_line] = self.in_editor(cx);
         let Some(editing) = &mut self.editing else {
             return;
         };
-        let title = self.title.read(cx).value();
-        let angle = self.angle.read(cx).value();
-        let first_line = self.first_line.read(cx).value();
         let saved = self
             .bardo
             .read(cx)
@@ -549,10 +729,9 @@ impl ThemesScreen {
             Err(error) if !error.field_errors().is_empty() => {
                 editing.errors = error.field_errors().to_vec();
             }
-            Err(error) => {
-                self.editing = None;
-                self.error = Some(error.message());
-            }
+            // The editor stays with its words; loading puts it away when
+            // the idea is gone.
+            Err(error) => self.error = Some(error.message()),
         }
         self.load(cx);
         cx.notify();
@@ -707,7 +886,8 @@ impl ThemesScreen {
     }
 
     /// Adds the typed idea to the channel's ideas in the niche on screen.
-    fn save_own_idea(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// `follow`: one for another channel brings that channel on screen.
+    fn save_own_idea(&mut self, follow: bool, window: &mut Window, cx: &mut Context<Self>) {
         let Some(form) = &self.own_idea else {
             return;
         };
@@ -739,11 +919,16 @@ impl ThemesScreen {
                 self.own_idea = None;
                 self.own_saved = Some(idea.id);
                 if Some(channel) != self.selected {
-                    self.channel_select.update(cx, |select, cx| {
-                        select.set_selected_value(&channel, window, cx);
-                    });
-                    self.select(channel, window, cx);
-                    self.own_saved = Some(idea.id);
+                    if follow {
+                        let name = self.channel_name(channel);
+                        let go =
+                            move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+                                this.open_record(channel, window, cx);
+                                this.own_saved = Some(idea.id);
+                            };
+                        // An idea being edited may hold words too.
+                        leaving::ask(self, name, go, window, cx);
+                    }
                 } else {
                     self.load(cx);
                     self.sync_niches(window, cx);
@@ -764,11 +949,16 @@ impl ThemesScreen {
             .error
             .map(|error| kit::said(Tone::Danger, error, bardo, cx).into_any_element());
         v_flex()
+            .relative()
             .gap_2()
             .p_3()
             .rounded(look(cx).tokens.radius)
             .border_1()
             .border_color(cx.theme().border)
+            .child(kit::reveal_once(
+                Rc::clone(&self.reveal_own),
+                Some(&self.panel_scroll),
+            ))
             .child(kit::section_heading(tr(bardo, Text::OwnIdeaTitle)))
             .child(muted(cx, tr(bardo, Text::OwnIdeaHint)))
             .when(self.channels.len() > 1, |form_el| {
@@ -799,7 +989,7 @@ impl ThemesScreen {
                             kit::Lead::Decision,
                         )
                         .on_click(cx.listener(
-                            |this, _: &ClickEvent, window, cx| this.save_own_idea(window, cx),
+                            |this, _: &ClickEvent, window, cx| this.save_own_idea(true, window, cx),
                         )),
                     )
                     .child(
@@ -1575,7 +1765,7 @@ impl ThemesScreen {
                         )
                         .on_click(cx.listener(
                             move |this, _: &ClickEvent, window, cx| {
-                                this.start_edit(&edited, window, cx)
+                                this.ask_edit(&edited, window, cx)
                             },
                         )),
                     )
@@ -1649,7 +1839,12 @@ impl ThemesScreen {
         };
 
         v_flex()
+            .relative()
             .gap_2()
+            .child(kit::reveal_once(
+                Rc::clone(&self.reveal_edit),
+                Some(&self.list_scroll),
+            ))
             // A click in here picks no idea: in a narrow window it would
             // bring the controls back over what is being written.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -1942,6 +2137,83 @@ fn research_tags(
         .into_any_element()
 }
 
+/// The channel on screen is the record, for the question before another one
+/// takes the place of an idea being written or edited (#1007).
+impl RecordForm for ThemesScreen {
+    type Record = ChannelId;
+
+    fn leaving(&mut self) -> &mut Leaving<Self> {
+        &mut self.leaving
+    }
+
+    fn asked(&self) -> &Leaving<Self> {
+        &self.leaving
+    }
+
+    fn app(&self) -> &Entity<Bardo> {
+        &self.bardo
+    }
+
+    fn on_form(&self) -> Option<ChannelId> {
+        self.selected
+    }
+
+    fn unsaved(&self, cx: &App) -> bool {
+        self.edited(cx) || self.own_typed(cx).is_some()
+    }
+
+    fn save_held(&self, cx: &App) -> Option<Text> {
+        let edit = self.edited(cx).then(|| self.in_editor(cx));
+        (edit.as_ref().and_then(wrong_with))
+            .or_else(|| self.own_typed(cx).as_ref().and_then(wrong_with))
+    }
+
+    /// Saves the idea being edited, then the one being written. The channel
+    /// on screen stays: what waits says what shows next.
+    fn save_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.edited(cx) {
+            self.save_edit(cx);
+            if self.edited(cx) {
+                return;
+            }
+        }
+        if self.own_typed(cx).is_some() {
+            self.save_own_idea(false, window, cx);
+        }
+    }
+
+    fn open_record(&mut self, channel: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
+        self.channel_select.update(cx, |select, cx| {
+            select.set_selected_value(&channel, window, cx)
+        });
+        self.select(channel, window, cx);
+    }
+
+    fn drop_words(&mut self, _: &mut Window, cx: &mut Context<Self>) {
+        self.editing = None;
+        self.own_idea = None;
+        cx.notify();
+    }
+
+    /// The editor is among the ideas, and *Write my own idea* is in the
+    /// panel, which may lie over them.
+    fn show_words(&mut self, cx: &mut Context<Self>) {
+        let own = self.own_typed(cx);
+        let edit = self.edited(cx)
+            && (own.is_none()
+                || wrong_with(&self.in_editor(cx)).is_some()
+                || own.as_ref().and_then(wrong_with).is_none());
+        if edit {
+            layout::put_inspector_away(Destination::Themes, cx);
+            self.reveal_edit.set(true);
+        } else {
+            layout::show_in_inspector(Destination::Themes, cx);
+            self.reveal_own.set(true);
+        }
+        cx.notify();
+    }
+}
+
 impl Render for ThemesScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // An idea was just approved: on to *Open video*, once this frame is
@@ -1994,6 +2266,7 @@ impl Render for ThemesScreen {
         .opened_by(opener);
         inspector.scroll = Some(self.panel_scroll.clone());
         parts.inspector = Some(inspector);
+        parts.overlay = leaving::question(self, cx);
         layout::screen(parts, cx)
     }
 }

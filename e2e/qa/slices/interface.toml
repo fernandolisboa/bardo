@@ -702,6 +702,36 @@ ticket = 533
 evidence = ["screen", "state"]
 
 [[line]]
+id = "Q1007"
+title = "Ideas, niches, loose videos and project keys not saved"
+issues = [1007]
+built = true
+
+[[check]]
+id = "Q1007.01"
+text = "Type an idea with **Write my own idea**, edit another one, and type a made-up key for ElevenLabs in Settings, This project. Open another project: one question names Themes and Settings and shows no part of the key. **Keep editing** leaves all three; **Save and open** saves them (the key only for the first project); **Open without saving**, after typing them again, drops them, and the key's field is empty in both projects. An idea with no title, a BytePlus key with one field and a budget that is no amount each say why there is no save, and **Keep editing** goes to that field. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
+place = "Themes, Settings, project switcher"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1007.02"
+text = "On Themes, with an idea typed and not saved, pick another channel: the question comes up, the list still names the channel on screen, and each answer does what it says. With an idea being edited, the same before another niche and before **Edit** on another idea. On Research, type niches and pick another channel, then another project, and come back: no question, and the niches are in the field."
+place = "Themes, Research"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1007.03"
+text = "With **No project** open, type a title in **New loose video** and open a project: the question names Videos, and each answer does what it says. Under **No project** again, type one and open a loose video, then **New ad…** and **Cancel**: back on the list, the form is there with its title."
+place = "Videos, project switcher"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[line]]
 id = "Q971"
 title = "A record under its name and its picture"
 built = true

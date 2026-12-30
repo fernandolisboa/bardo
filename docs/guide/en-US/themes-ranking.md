@@ -45,7 +45,7 @@ When the Themes section holds a name the style keeps out (a newer reference vide
 <a id="own-idea"></a>
 ## Write my own idea
 
-**Write my own idea** ([show me](bardo:show/themes#own-idea)) adds an idea you type, a title with an optional angle and an optional first line, to the niche's ideas, for a video of the format picked above. When the project has more than one channel, it asks which channel the idea is for; an idea for another channel takes that channel's format. The idea starts unranked: **Rank again** ranks it like any other (an idea you approve first needs no ranking), and you approve, edit or discard it the same way ([Approve, edit or discard](#review)). For a quick try with no channel at all, start a [loose video](projects.md#loose-videos) instead.
+**Write my own idea** ([show me](bardo:show/themes#own-idea)) adds an idea you type, a title with an optional angle and an optional first line, to the niche's ideas, for a video of the format picked above. When the project has more than one channel, it asks which channel the idea is for; an idea for another channel takes that channel's format. The idea starts unranked: **Rank again** ranks it like any other (an idea you approve first needs no ranking), and you approve, edit or discard it the same way ([Approve, edit or discard](#review)). For a quick try with no channel at all, start a [loose video](projects.md#loose-videos) instead. Before another channel takes the place of an idea you did not save, or another niche or idea that of one you are editing, Bardo asks: **Save and open**, **Open without saving** or **Keep editing**.
 
 <a id="ranking"></a>
 ## Priority and confidence

@@ -6,6 +6,7 @@
 use crate::empties;
 use crate::icons;
 use crate::parts::Fact;
+use std::collections::HashMap;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
@@ -104,6 +105,9 @@ pub struct ResearchScreen {
     /// The format to research when it is not the channel's own.
     other_format: Option<VideoFormat>,
     seeds: Entity<TextareaState>,
+    /// The niches typed for a channel that is not on screen and not
+    /// researched yet (#1007): they are back in the field with the channel.
+    kept: HashMap<ChannelId, SharedString>,
     view: Option<NicheResearchView>,
     /// Quota a run and a refresh would spend with the typed seeds; `None`
     /// while the seeds are invalid.
@@ -162,6 +166,7 @@ impl ResearchScreen {
             selected: None,
             other_format: None,
             seeds,
+            kept: HashMap::new(),
             view: None,
             cost: None,
             seed_errors: Vec::new(),
@@ -181,6 +186,25 @@ impl ResearchScreen {
         self.view
             .as_ref()
             .is_some_and(|view| view.rows.iter().any(|row| row.result.is_some()))
+    }
+
+    /// Picks `channel` in the list, as a click on it does.
+    #[cfg(test)]
+    pub(crate) fn pick_channel_for_tests(
+        &self,
+        channel: ChannelId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.channel_select.update(cx, |select, cx| {
+            select.set_selected_value(&channel, window, cx);
+            cx.emit(SelectEvent::Confirm(Some(channel)));
+        });
+    }
+
+    #[cfg(test)]
+    pub(crate) fn seeds_for_tests(&self) -> Entity<TextareaState> {
+        self.seeds.clone()
     }
 
     fn relabel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -219,6 +243,7 @@ impl ResearchScreen {
             }
             (Some(id), None) => self.select(id, window, cx),
             (None, _) => {
+                self.keep_typed(cx);
                 self.selected = None;
                 self.view = None;
             }
@@ -227,26 +252,36 @@ impl ResearchScreen {
     }
 
     fn select(&mut self, id: ChannelId, window: &mut Window, cx: &mut Context<Self>) {
+        self.keep_typed(cx);
         self.selected = Some(id);
         self.other_format = None;
         self.seed_errors.clear();
         self.error = None;
         self.load(cx);
-        let text = self
-            .view
-            .as_ref()
-            .map(|view| {
-                view.seeds
-                    .iter()
-                    .map(|niche| niche.label())
-                    .collect::<Vec<_>>()
-                    .join("\n")
-            })
-            .unwrap_or_default();
+        let text = (self.kept.remove(&id)).unwrap_or_else(|| self.researched().into());
         self.seeds
             .update(cx, |input, cx| input.set_value(text, window, cx));
         self.update_cost(cx);
         cx.notify();
+    }
+
+    /// The niches of the last run, a line each.
+    fn researched(&self) -> String {
+        let seeds = self.view.iter().flat_map(|view| &view.seeds);
+        seeds.map(Niche::label).collect::<Vec<_>>().join("\n")
+    }
+
+    /// Before another channel's niches take the field: what was typed for
+    /// the one on screen and not researched stays with it. Nothing to ask,
+    /// since only a run saves niches, and a run spends quota.
+    fn keep_typed(&mut self, cx: &App) {
+        let Some(id) = self.selected else {
+            return;
+        };
+        let typed = self.seeds.read(cx).value();
+        if typed.trim() != self.researched().trim() {
+            self.kept.insert(id, typed);
+        }
     }
 
     fn load(&mut self, cx: &mut Context<Self>) {

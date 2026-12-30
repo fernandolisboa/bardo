@@ -25,13 +25,15 @@ Click a project to open it. Bardo remembers the open project, and opens on it th
 <a id="typed"></a>
 ## Words not saved
 
-If you typed something and did not save it on Channels, Accounts, World, Narrators, Products, Styles, Templates or Highlights, Bardo asks once before another project takes the place of the open one, and names the screens. It asks however you change: in the switcher, with Ctrl+K, with a new project, a project's folder, **No project**, an ad's video in another project, or by archiving the open one.
+If you typed something and did not save it on Channels, Accounts, World, Narrators, Products, Styles, Templates or Highlights, wrote or edited an idea on Themes, started a [new loose video](projects.md#loose-videos), or typed a key or a budget of [this project's own](project-keys.md), Bardo asks once before another project takes the place of the open one, and names the screens. It asks however you change: in the switcher, with Ctrl+K, with a new project, a project's folder, **No project**, an ad's video in another project, or by archiving the open one.
 
 - **Save and open** saves them all, then opens the project. Where a save asks something of its own (**Save anyway**, for a narrator in use), that screen opens with its question, and the project opens once you accept it.
 - **Open without saving** drops them.
 - **Keep editing**, or Esc, leaves the project and what you typed as they were.
 
-Where something cannot be saved yet, the question says why and offers no save, and **Keep editing** takes you to that screen.
+Where something cannot be saved yet (an idea with no title, a BytePlus key with fields missing), the question says why and offers no save, and **Keep editing** takes you to that screen. The question never shows a key you typed.
+
+The [niches typed on Research](niche-research.md#seeds) are not asked about: they stay with their channel until you research them, whatever project you open meanwhile.
 
 <a id="no-project"></a>
 ## No project

@@ -2,7 +2,9 @@
 //! while forms hold words not saved (#1004). The forms of Channels,
 //! Accounts, World, Narrators, Products, Styles, Templates and Highlights
 //! show the open project's records, on screen or not, so the shell asks for
-//! all of them at once.
+//! all of them at once; with them, an idea on Ideas, a new loose video and
+//! the project's keys and budgets (#1007). The niches typed on Research
+//! are not asked about: they stay with their channel.
 
 use super::*;
 use crate::leaving::{self, Answers, Form, Question, Then};
@@ -17,8 +19,9 @@ pub(super) struct ToLeave {
 
 impl Shell {
     /// The forms over the open project's records, with where each is.
-    pub(super) fn forms(&self, cx: &App) -> [(Destination, Box<dyn Form>); 8] {
+    pub(super) fn forms(&self, cx: &App) -> [(Destination, Box<dyn Form>); 11] {
         [
+            (Destination::Themes, Box::new(self.themes.clone())),
             (Destination::Channels, Box::new(self.channels.clone())),
             (
                 Destination::Accounts,
@@ -30,6 +33,8 @@ impl Shell {
             (Destination::Products, Box::new(self.products.clone())),
             (Destination::Templates, Box::new(self.templates.clone())),
             (Destination::Highlights, Box::new(self.highlights.clone())),
+            (Destination::Videos, Box::new(self.projects.clone())),
+            (Destination::Settings, Box::new(self.settings.clone())),
         ]
     }
 
@@ -122,9 +127,50 @@ impl Shell {
         cx.notify();
     }
 
+    /// The words of the question: places and reasons, never what is typed
+    /// there, which may be a key.
+    fn leaving_question(&self, cx: &App) -> Option<Question> {
+        let ToLeave { away, places, .. } = self.to_leave.as_ref()?;
+        let bardo = self.bardo.read(cx);
+        let name = |place: Destination| tr(bardo, Text::DestinationName(place));
+        let named: Vec<SharedString> = places.iter().map(|place| name(*place)).collect();
+        let held = (self.forms(cx).iter())
+            .filter(|(place, form)| places.contains(place) && form.unsaved(cx))
+            .filter_map(|(place, form)| {
+                let why = tr(bardo, form.held(cx)?);
+                let said = [("place", &*name(*place)), ("why", &*why)];
+                Some(bardo.text_with(Text::LeavingHeldIn, &said).into())
+            })
+            .collect();
+        let (save, drop) = match away {
+            Away::Open => (Text::LeavingSave, Text::LeavingDrop),
+            Away::Archive => (Text::LeavingSaveArchive, Text::LeavingDropArchive),
+        };
+        Some(Question {
+            title: tr(bardo, Text::LeavingTitle),
+            body: bardo
+                .text_with(Text::LeavingBodyProject, &[("places", &named.join(", "))])
+                .into(),
+            held,
+            save: tr(bardo, save),
+            drop: tr(bardo, drop),
+            stay: tr(bardo, Text::LeavingStay),
+        })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn leaving_words_for_tests(&self, cx: &App) -> Vec<SharedString> {
+        let Some(asked) = self.leaving_question(cx) else {
+            return Vec::new();
+        };
+        let mut words = asked.held;
+        words.extend([asked.title, asked.body, asked.save, asked.drop, asked.stay]);
+        words
+    }
+
     /// The question, over the screens; none while no project waits.
     pub(super) fn render_leaving(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let ToLeave { away, places, .. } = self.to_leave.as_ref()?;
+        let asked = self.leaving_question(cx)?;
         let on_save = cx.listener(|this, _: &ClickEvent, window, cx| {
             if let Some(leave) = this.to_leave.take() {
                 this.save_and_leave(leave.go, window, cx);
@@ -144,31 +190,6 @@ impl Shell {
                 cx.stop_propagation();
             }
         });
-        let bardo = self.bardo.read(cx);
-        let name = |place: Destination| tr(bardo, Text::DestinationName(place));
-        let named: Vec<SharedString> = places.iter().map(|place| name(*place)).collect();
-        let held = (self.forms(cx).iter())
-            .filter(|(place, form)| places.contains(place) && form.unsaved(cx))
-            .filter_map(|(place, form)| {
-                let why = tr(bardo, form.held(cx)?);
-                let said = [("place", &*name(*place)), ("why", &*why)];
-                Some(bardo.text_with(Text::LeavingHeldIn, &said).into())
-            })
-            .collect();
-        let (save, drop) = match away {
-            Away::Open => (Text::LeavingSave, Text::LeavingDrop),
-            Away::Archive => (Text::LeavingSaveArchive, Text::LeavingDropArchive),
-        };
-        let asked = Question {
-            title: tr(bardo, Text::LeavingTitle),
-            body: bardo
-                .text_with(Text::LeavingBodyProject, &[("places", &named.join(", "))])
-                .into(),
-            held,
-            save: tr(bardo, save),
-            drop: tr(bardo, drop),
-            stay: tr(bardo, Text::LeavingStay),
-        };
         let answers = Answers {
             save: Box::new(on_save),
             drop: Box::new(on_drop),

@@ -47,6 +47,8 @@ mod layout;
 pub(crate) mod leading_tests;
 mod leaving;
 #[cfg(test)]
+mod leaving_fields_tests;
+#[cfg(test)]
 mod leaving_project_tests;
 #[cfg(test)]
 mod leaving_tests;

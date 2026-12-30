@@ -934,6 +934,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   screen without a word. Bardo now asks once, names every screen with words
   not saved, and offers **Save and open**, **Open without saving** or **Keep
   editing**. A screen that cannot be saved comes to the front and says why.
+- **Ideas, loose videos and project keys are asked about too** (#1007):
+  opening another project dropped an idea being written or edited on
+  **Themes**, a **New loose video** half typed and a key or a budget typed
+  for the project. The same question now names them, and never shows a key.
+  On **Themes** it also comes before another channel, and before another
+  niche or idea takes the place of the one being edited. Niches typed on
+  **Research** stay with their channel until you research them, and a new
+  loose video is still there after you open another one.
 - **An item opens at its top** (#1004): it used to open as far down as the one
   before it, with its name out of sight. A click beside the question about
   words not saved no longer takes the keyboard off its answers, and

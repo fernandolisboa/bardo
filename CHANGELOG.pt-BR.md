@@ -976,6 +976,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   em quais telas há algo não salvo e oferece **Salvar e abrir**, **Abrir sem
   salvar** ou **Continuar editando**. Uma tela que não pode ser salva vem
   para a frente e diz por quê.
+- **A pergunta cobre também ideias, vídeos avulsos e chaves do projeto**
+  (#1007): abrir outro projeto descartava uma ideia sendo escrita ou editada
+  em **Temas**, um vídeo avulso novo pela metade e uma chave ou um orçamento
+  digitados para o projeto. Agora a mesma pergunta diz onde eles estão, e
+  nunca mostra uma chave. Em **Temas** ela também vem antes de outro canal, e
+  antes de outro nicho ou ideia no lugar da que está sendo editada. Os nichos
+  digitados em **Pesquisa** ficam com o canal até você pesquisá-los, e um
+  vídeo avulso novo continua lá depois que você abre outro.
 - **Um item abre pelo começo** (#1004): antes ele abria na altura em que
   estava o anterior, com o nome fora da vista. Um clique ao lado da pergunta
   sobre texto não salvo não tira mais o teclado das respostas, e desarquivar

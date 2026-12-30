@@ -28,7 +28,7 @@ Pick the other to see its results and research it, at the same cost. A niche kee
 <a id="seeds"></a>
 ## Niches or keywords
 
-Type one niche or keyword per line, up to 20 per run and 100 characters each. Each line becomes a YouTube search, so write it the way viewers search ("cold war mysteries", not "history content"). Lines that differ only in capital letters or spaces count once. The list from your last run stays with the channel for next time. While you are in the field, a hint under it says the same in short, with **More in the guide**; what the scores of a result mean is in the help button's menu, at the top of the screen.
+Type one niche or keyword per line, up to 20 per run and 100 characters each. Each line becomes a YouTube search, so write it the way viewers search ("cold war mysteries", not "history content"). Lines that differ only in capital letters or spaces count once. The list from your last run stays with the channel for next time, and what you typed and did not research yet stays with it too, while Bardo is open: pick another channel or open another project, and it is there when you come back. While you are in the field, a hint under it says the same in short, with **More in the guide**; what the scores of a result mean is in the help button's menu, at the top of the screen.
 
 <a id="run"></a>
 ## Run, refresh and daily searches

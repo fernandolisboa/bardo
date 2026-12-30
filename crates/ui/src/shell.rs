@@ -2918,6 +2918,31 @@ impl Shell {
         self.themes.clone()
     }
 
+    #[cfg(test)]
+    pub(crate) fn research_for_tests(&self) -> Entity<ResearchScreen> {
+        self.research.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn settings_screen_for_tests(&self) -> Entity<SettingsScreen> {
+        self.settings.clone()
+    }
+
+    /// The place of Settings on screen, and the row open in the project's
+    /// keys.
+    #[cfg(test)]
+    pub(crate) fn project_row_for_tests(
+        &self,
+        cx: &App,
+    ) -> (SettingsTab, Option<bardo_app::bardo_domain::Provider>) {
+        let settings = self.settings.read(cx);
+        let row = settings
+            .project_keys_for_tests()
+            .read(cx)
+            .opened_for_tests();
+        (settings.tab(), row)
+    }
+
     /// The channel whose accounts are shown.
     #[cfg(test)]
     pub(crate) fn accounts_for_tests(&self) -> Entity<AccountsScreen> {

@@ -25,13 +25,15 @@ Clique em um projeto para abri-lo. O Bardo lembra o projeto aberto e abre nele d
 <a id="typed"></a>
 ## Texto não salvo
 
-Se você digitou algo e não salvou em Canais, Contas, Mundo, Narradores, Produtos, Estilos, Modelos ou Cortes, o Bardo pergunta uma vez antes de abrir outro projeto no lugar do aberto, e diz em quais telas. Ele pergunta por qualquer caminho: no seletor, com Ctrl+K, com um projeto novo, a pasta de um projeto, **Sem projeto**, o vídeo de um anúncio em outro projeto ou ao arquivar o aberto.
+Se você digitou algo e não salvou em Canais, Contas, Mundo, Narradores, Produtos, Estilos, Modelos ou Cortes, escreveu ou editou uma ideia em Temas, começou um [vídeo avulso](projects.md#loose-videos) ou digitou uma chave ou um orçamento [próprio do projeto](project-keys.md), o Bardo pergunta uma vez antes de abrir outro projeto no lugar do aberto, e diz em quais telas. Ele pergunta por qualquer caminho: no seletor, com Ctrl+K, com um projeto novo, a pasta de um projeto, **Sem projeto**, o vídeo de um anúncio em outro projeto ou ao arquivar o aberto.
 
 - **Salvar e abrir** salva tudo e depois abre o projeto. Se um salvamento faz uma pergunta própria (**Salvar mesmo assim**, num narrador em uso), essa tela abre com a pergunta, e o projeto abre quando você aceitar.
 - **Abrir sem salvar** descarta.
 - **Continuar editando**, ou Esc, deixa o projeto e o que você digitou como estavam.
 
-Se algo ainda não pode ser salvo, a pergunta diz por quê e não oferece salvar, e **Continuar editando** leva você a essa tela.
+Se algo ainda não pode ser salvo (uma ideia sem título, uma chave da BytePlus com campos faltando), a pergunta diz por quê e não oferece salvar, e **Continuar editando** leva você a essa tela. A pergunta nunca mostra uma chave digitada.
+
+Os [nichos digitados em Pesquisa](niche-research.md#seeds) ficam fora da pergunta: eles continuam com o canal até você pesquisá-los, qualquer que seja o projeto aberto enquanto isso.
 
 <a id="no-project"></a>
 ## Sem projeto

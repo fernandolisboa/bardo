@@ -22,11 +22,11 @@ const FORMS: [Destination; 8] = [
     Destination::Highlights,
 ];
 
-fn on(screen: &mut Screen, place: Destination) {
+pub(crate) fn on(screen: &mut Screen, place: Destination) {
     screen.open(UiStyle::Bancada, GuidePlace::Screen(place), 1260., 780.);
 }
 
-fn redraw(screen: &mut Screen) {
+pub(crate) fn redraw(screen: &mut Screen) {
     for _ in 0..2 {
         screen.cx.update(|window, cx| {
             window.refresh();
@@ -36,15 +36,15 @@ fn redraw(screen: &mut Screen) {
     }
 }
 
-fn typed(screen: &mut Screen) -> Vec<Destination> {
+pub(crate) fn typed(screen: &mut Screen) -> Vec<Destination> {
     (screen.shell).read_with(screen.cx, |shell, cx| shell.typed_for_tests(cx))
 }
 
-fn shown(screen: &mut Screen) -> Destination {
+pub(crate) fn shown(screen: &mut Screen) -> Destination {
     (screen.shell).read_with(screen.cx, |shell, _| shell.screen_for_tests())
 }
 
-fn open_name(screen: &mut Screen) -> Option<String> {
+pub(crate) fn open_name(screen: &mut Screen) -> Option<String> {
     let bardo = (screen.shell).read_with(screen.cx, |shell, _| shell.bardo());
     bardo.read_with(screen.cx, |bardo, _| {
         let open = bardo.open_project().unwrap();
@@ -52,7 +52,7 @@ fn open_name(screen: &mut Screen) -> Option<String> {
     })
 }
 
-fn press(screen: &mut Screen, id: &'static str) {
+pub(crate) fn press(screen: &mut Screen, id: &'static str) {
     redraw(screen);
     let at = screen.cx.debug_bounds(id);
     let at = at.unwrap_or_else(|| panic!("no {id} on screen"));
@@ -62,7 +62,7 @@ fn press(screen: &mut Screen, id: &'static str) {
 
 /// Types a letter in the first field past the list of `place` that its form
 /// saves.
-fn type_on(screen: &mut Screen, place: Destination) {
+pub(crate) fn type_on(screen: &mut Screen, place: Destination) {
     if place == Destination::Styles {
         let styles = (screen.shell).read_with(screen.cx, |shell, _| shell.styles_for_tests());
         styles.update(screen.cx, |styles, cx| {
@@ -100,7 +100,7 @@ fn type_on(screen: &mut Screen, place: Destination) {
 }
 
 /// Opens the project called `name` from the switcher.
-fn switch_to(screen: &mut Screen, name: &str) {
+pub(crate) fn switch_to(screen: &mut Screen, name: &str) {
     let switcher = (screen.shell).read_with(screen.cx, |shell, _| shell.switcher_for_tests());
     switcher.update_in(screen.cx, |it, window, cx| {
         it.open_for_tests(name, window, cx)

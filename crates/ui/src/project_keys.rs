@@ -9,7 +9,8 @@
 use std::collections::HashMap;
 
 use bardo_app::bardo_domain::{
-    BYTEPLUS_DEFAULT_REGION, BytePlusField, BytePlusFieldError, ProjectId, Provider,
+    ApiKey, BYTEPLUS_DEFAULT_REGION, BytePlusCredentials, BytePlusField, BytePlusFieldError, Money,
+    ProjectId, Provider,
 };
 use bardo_app::{Bardo, Control, KeyState, ProjectKeyStatus, Text, TourAnchor};
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -49,9 +50,14 @@ pub struct ProjectKeysPanel {
     rows: HashMap<Provider, Typed>,
     /// BytePlus's five fields, saved together as its one key (ADR-0025).
     byteplus: Vec<(BytePlusField, Entity<InputState>)>,
+    /// What its bucket and region held when last saved or emptied: they
+    /// stay in their fields after a save, unlike the secrets.
+    byteplus_was: HashMap<BytePlusField, SharedString>,
     byteplus_errors: Vec<BytePlusFieldError>,
     /// The provider whose budget is open in `budget_input`.
     editing_budget: Option<Provider>,
+    /// What the budget's field opened on.
+    budget_was: SharedString,
     budget_input: Entity<InputState>,
     budget_error: Option<Text>,
     /// Around what the open row says of the budget: takes the keyboard
@@ -132,8 +138,13 @@ impl ProjectKeysPanel {
             list: Rows::new(cx),
             rows,
             byteplus,
+            byteplus_was: HashMap::from([(
+                BytePlusField::Region,
+                SharedString::from(BYTEPLUS_DEFAULT_REGION),
+            )]),
             byteplus_errors: Vec::new(),
             editing_budget: None,
+            budget_was: SharedString::default(),
             budget_input,
             budget_error: None,
             budget_focus: cx.focus_handle(),
@@ -158,30 +169,139 @@ impl ProjectKeysPanel {
         if open != self.project {
             self.project = open;
             // A key typed for one project is never saved as another's.
-            let inputs = self
-                .rows
-                .values()
-                .map(|row| row.input.clone())
-                .chain(
-                    self.byteplus
-                        .iter()
-                        .filter(|(field, _)| field.is_secret())
-                        .map(|(_, input)| input.clone()),
-                )
-                .collect::<Vec<_>>();
-            for input in inputs {
-                input.update(cx, |input, cx| input.set_value("", window, cx));
-            }
+            self.drop_typed(window, cx);
             for row in self.rows.values_mut() {
-                row.error = None;
                 row.testing = None;
             }
-            self.byteplus_errors.clear();
             self.list.close();
-            self.editing_budget = None;
-            self.budget_error = None;
         }
         cx.notify();
+    }
+
+    /// Empties every field: no key typed is left anywhere.
+    pub(crate) fn drop_typed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        for row in self.rows.values_mut() {
+            row.error = None;
+            row.input
+                .update(cx, |input, cx| input.set_value("", window, cx));
+        }
+        for (field, input) in &self.byteplus {
+            let empty = match field {
+                BytePlusField::Region => BYTEPLUS_DEFAULT_REGION,
+                _ => "",
+            };
+            input.update(cx, |input, cx| input.set_value(empty, window, cx));
+            self.byteplus_was.insert(*field, empty.into());
+        }
+        self.byteplus_errors.clear();
+        self.editing_budget = None;
+        self.budget_error = None;
+        cx.notify();
+    }
+
+    /// Whether a key is typed for `provider` and not saved. Says that, and
+    /// never what is typed.
+    fn key_typed(&self, provider: Provider, cx: &App) -> bool {
+        if provider == Provider::BytePlus {
+            return self.byteplus.iter().any(|(field, input)| {
+                let was = self.byteplus_was.get(field).map_or("", |was| was.trim());
+                input.read(cx).value().trim() != was
+            });
+        }
+        !self.rows[&provider]
+            .input
+            .read(cx)
+            .value()
+            .trim()
+            .is_empty()
+    }
+
+    /// The providers with a key typed, in the order of the rows.
+    fn keys_typed(&self, cx: &App) -> Vec<Provider> {
+        Provider::with_keys()
+            .filter(|provider| self.key_typed(*provider, cx))
+            .collect()
+    }
+
+    /// The provider whose budget is open with another amount than the one
+    /// saved.
+    fn budget_typed(&self, cx: &App) -> Option<Provider> {
+        let typed = self.budget_input.read(cx).value();
+        self.editing_budget
+            .filter(|_| typed.trim() != self.budget_was.trim())
+    }
+
+    fn byteplus_fields(&self, cx: &App) -> [SharedString; 5] {
+        std::array::from_fn(|at| self.byteplus[at].1.read(cx).value())
+    }
+
+    /// Why the key typed for `provider` cannot be saved.
+    fn key_held(&self, provider: Provider, cx: &App) -> Option<Text> {
+        if provider == Provider::YouTubeData && !self.bardo.read(cx).privacy_accepted() {
+            return Some(Text::PrivacyNotAccepted);
+        }
+        if provider == Provider::BytePlus {
+            let fields = self.byteplus_fields(cx);
+            let [key, access, secret, bucket, region] = fields.each_ref().map(|it| it.as_str());
+            return BytePlusCredentials::compose(key, access, secret, bucket, region)
+                .err()
+                .map(|_| Text::BytePlusFieldsInvalid);
+        }
+        let typed = self.rows[&provider].input.read(cx).value();
+        let error = ApiKey::parse(provider, &typed).err()?;
+        Some(Text::ApiKeyError(error))
+    }
+
+    /// Why the budget typed cannot be saved.
+    fn budget_held(&self, cx: &App) -> Option<Text> {
+        let error = Money::parse(&self.budget_input.read(cx).value()).err()?;
+        Some(Text::MoneyError(error))
+    }
+
+    /// Whether a key or a budget is typed and not saved (#1007).
+    pub(crate) fn unsaved(&self, cx: &App) -> bool {
+        self.budget_typed(cx).is_some() || !self.keys_typed(cx).is_empty()
+    }
+
+    /// Why what is typed cannot be saved, and in which row.
+    fn first_held(&self, cx: &App) -> Option<(Provider, Text)> {
+        let key = (self.keys_typed(cx).into_iter())
+            .find_map(|provider| Some((provider, self.key_held(provider, cx)?)));
+        key.or_else(|| Some((self.budget_typed(cx)?, self.budget_held(cx)?)))
+    }
+
+    pub(crate) fn save_held(&self, cx: &App) -> Option<Text> {
+        self.first_held(cx).map(|(_, why)| why)
+    }
+
+    /// Saves every key typed and the budget, as their buttons do.
+    pub(crate) fn save_typed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(project) = self.project else {
+            return;
+        };
+        for provider in self.keys_typed(cx) {
+            if provider == Provider::BytePlus {
+                self.save_byteplus(project, window, cx);
+            } else {
+                self.save(project, provider, window, cx);
+            }
+        }
+        if self.budget_typed(cx).is_some() {
+            self.save_budget(window, cx);
+        }
+    }
+
+    /// Opens the row with what is typed: the one that cannot be saved
+    /// first.
+    pub(crate) fn show_typed(&mut self, cx: &mut Context<Self>) {
+        let held = self.first_held(cx).map(|(provider, _)| provider);
+        let row = held
+            .or_else(|| self.keys_typed(cx).first().copied())
+            .or_else(|| self.budget_typed(cx));
+        if let Some(provider) = row {
+            self.list.show(provider);
+            cx.notify();
+        }
     }
 
     /// The row that is open: the one the tour needs, else the one the user
@@ -226,6 +346,30 @@ impl ProjectKeysPanel {
     #[cfg(test)]
     pub(crate) fn budget_focus(&self) -> &FocusHandle {
         &self.budget_focus
+    }
+
+    #[cfg(test)]
+    pub(crate) fn budget_input_for_tests(&self) -> Entity<InputState> {
+        self.budget_input.clone()
+    }
+
+    /// Fills BytePlus's fields after the first with `texts`, in order.
+    #[cfg(test)]
+    pub(crate) fn fill_byteplus_for_tests(
+        &self,
+        texts: &[&str],
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        for ((_, input), text) in self.byteplus.iter().skip(1).zip(texts) {
+            let text = SharedString::from((*text).to_owned());
+            input.update(cx, |input, cx| input.set_value(text, window, cx));
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn opened_for_tests(&self) -> Option<Provider> {
+        self.list.opened()
     }
 
     /// Closes the row that is open, for another place.
@@ -277,18 +421,8 @@ impl ProjectKeysPanel {
     }
 
     fn save_byteplus(&mut self, project: ProjectId, window: &mut Window, cx: &mut Context<Self>) {
-        let typed: Vec<String> = self
-            .byteplus
-            .iter()
-            .map(|(_, input)| input.read(cx).value().to_string())
-            .collect();
-        let fields = [
-            typed[0].as_str(),
-            typed[1].as_str(),
-            typed[2].as_str(),
-            typed[3].as_str(),
-            typed[4].as_str(),
-        ];
+        let typed = self.byteplus_fields(cx);
+        let fields = typed.each_ref().map(|it| it.as_str());
         let result = self.bardo.update(cx, |bardo, cx| {
             let result = bardo.save_project_byteplus_key(project, fields);
             cx.notify();
@@ -300,6 +434,9 @@ impl ProjectKeysPanel {
                 for (field, input) in &self.byteplus {
                     if field.is_secret() {
                         input.update(cx, |input, cx| input.set_value("", window, cx));
+                    } else {
+                        self.byteplus_was
+                            .insert(*field, input.read(cx).value().clone());
                     }
                 }
                 let row = self.row_mut(Provider::BytePlus);
@@ -381,8 +518,10 @@ impl ProjectKeysPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.budget_was = budget.unwrap_or_default().into();
+        let budget = self.budget_was.clone();
         self.budget_input.update(cx, |input, cx| {
-            input.set_value(budget.unwrap_or_default(), window, cx);
+            input.set_value(budget, window, cx);
             input.focus(window, cx);
         });
         self.editing_budget = Some(provider);
