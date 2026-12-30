@@ -1258,25 +1258,24 @@ impl ThemesScreen {
         let theme = cx.theme();
         let discarded = self.view.as_ref().map_or(0, |view| view.discarded);
         let mut collection = Collection::new(CollectionKind::Feed, "themes-ideas");
-        collection.controls = vec![
-            kit::section_heading(tr(bardo, Text::ThemesListTitle))
-                .when(discarded > 0, |row| {
-                    row.child(
-                        div()
-                            .text_caption()
-                            .text_color(theme.muted_foreground)
-                            .child(SharedString::from(bardo.text_with(
-                                Text::counted(
-                                    discarded,
-                                    Text::ThemesDiscardedOne,
-                                    Text::ThemesDiscarded,
-                                ),
-                                &[("n", &discarded.to_string())],
-                            ))),
-                    )
-                })
-                .into_any_element(),
-        ];
+        // The page's title and its tab name the list already (#879).
+        if discarded > 0 {
+            let line = bardo.text_with(
+                Text::counted(
+                    discarded,
+                    Text::ThemesDiscardedOne,
+                    Text::ThemesDiscarded,
+                ),
+                &[("n", &discarded.to_string())],
+            );
+            collection.controls = vec![
+                div()
+                    .text_caption()
+                    .text_color(theme.muted_foreground)
+                    .child(SharedString::from(line))
+                    .into_any_element(),
+            ];
+        }
         if cards.is_empty() {
             collection.empty = self.view.as_ref().map(|view| self.no_ideas(view, cx));
         }
