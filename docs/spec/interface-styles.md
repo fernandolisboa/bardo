@@ -226,7 +226,7 @@ The room past what a page needs is used, in two steps, measured as the other cla
 | --- | --- |
 | A page of cards, tables or figures (Videos, the Overview, Costs, Performance, a channel's network accounts) | Fills the width: its content ends where its header does. A text inside it (a notice, a hint, a form) keeps the style's measure. |
 | Its aside (the Overview) | Beside the content. In Palco, which gives the aside no other column, it is 280 wide and stands there where the content keeps 680; with less it goes under. |
-| A video's scenes in the reading view | Take the page's width. Each text keeps 680, and the prompt stands beside the narration where 300 are left for it past those 680: a wider window never cuts a narration that a narrower one shows whole (#879). The scene opened in place has its pictures beside the rest, and the rest in two columns where each has 400. |
+| A video's scenes in the reading view | Take the page's width. Each text keeps 680, and the prompt stands beside the narration 24 away, where 280 are left for it: a wider window never cuts a narration that a narrower one shows whole (#879). The scene opened in place has its pictures beside the rest, and the rest in two columns where each has 400. |
 
 | Page | From 1600 wide |
 | --- | --- |

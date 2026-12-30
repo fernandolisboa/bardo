@@ -4575,7 +4575,7 @@ body = "Cada cena em ordem, com o tempo, a imagem e como está: para desenhar, p
 
 [tour.scenes.scene]
 title = "Uma cena"
-body = "A cena escolhida: a imagem, o trecho da narração que ela cobre, o prompt de imagem, o lugar e as pessoas e os objetos que voltam no vídeo, com as imagens de referência que os deixam iguais em toda cena. Edite o prompt para mudar o que o próximo desenho mostra; Desenhar folha desenha a frente, as costas e o rosto de uma pessoa para os modelos de vídeo. Num anúncio, Tipo de cena diz se a cena é desenhada ou se é uma foto do produto ou um cartão final, que o Bardo compõe de graça."
+body = "A cena escolhida: a imagem, o trecho da narração que ela cobre, o prompt de imagem, o lugar e as pessoas e os objetos que voltam no vídeo, com as imagens de referência que os deixam iguais em toda cena. Edite o prompt para mudar o que o próximo desenho mostra. Num anúncio, Tipo de cena diz se a cena é desenhada ou se é uma foto do produto ou um cartão final, que o Bardo compõe de graça."
 
 [tour.scenes.redraw]
 title = "Desenhe de novo ou ajuste com IA"

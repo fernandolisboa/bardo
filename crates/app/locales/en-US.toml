@@ -4576,7 +4576,7 @@ body = "Each scene in order, with its time, its image and where it stands: to dr
 
 [tour.scenes.scene]
 title = "A scene"
-body = "The scene you picked: its image, the narration it covers, its image prompt, its place, and the people and objects that come back in the video, with their reference pictures so they look the same in every scene. Edit the prompt to change what the next drawing shows; Draw sheet draws a person's front, back and face for the video models. In an ad, Scene kind says whether the scene is drawn or is a product shot or an end card, which Bardo composes for free."
+body = "The scene you picked: its image, the narration it covers, its image prompt, its place, and the people and objects that come back in the video, with their reference pictures so they look the same in every scene. Edit the prompt to change what the next drawing shows. In an ad, Scene kind says whether the scene is drawn or is a product shot or an end card, which Bardo composes for free."
 
 [tour.scenes.redraw]
 title = "Draw again or adjust with AI"

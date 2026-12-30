@@ -1806,7 +1806,7 @@ impl HighlightsScreen {
                 .id(("highlight", ix))
                 .debug_selector(move || format!("highlight-card-{ix}"))
                 .flex_1()
-                .p_4()
+                .p_3()
                 .cursor_pointer()
                 .hover(move |card| card.bg(hover))
         } else {
