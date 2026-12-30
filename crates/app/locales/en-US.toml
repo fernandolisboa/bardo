@@ -3139,6 +3139,10 @@ stay = "Keep editing"
 body_new = "What you changed here is not saved. Starting a new one without saving drops it."
 save_new = "Save and start new"
 drop_new = "Start new without saving"
+body_project = "What you changed is not saved in: {places}. Without saving, it is dropped."
+held_in = "{place} cannot be saved yet: {why}"
+save_archive = "Save and archive"
+drop_archive = "Archive without saving"
 
 [lists]
 keys = "In the list, ↑ and ↓ open the item before or after, and Home and End the first or the last. Tab takes the keyboard to the list."

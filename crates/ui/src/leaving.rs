@@ -9,8 +9,8 @@ use std::rc::Rc;
 use bardo_app::{Bardo, SaveBar, Text};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Context, Entity, FocusHandle, KeyDownEvent, SharedString, Window,
-    div,
+    AnyElement, App, ClickEvent, Context, Entity, FocusHandle, Global, KeyDownEvent, SharedString,
+    Window, div,
 };
 
 use crate::appearance::look;
@@ -74,6 +74,103 @@ pub trait RecordForm: Sized + 'static {
     /// says why on the form, which comes to the front.
     fn save_form(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn open_record(&mut self, record: Self::Record, window: &mut Window, cx: &mut Context<Self>);
+    /// Lets go of what was typed: its project is no longer the open one.
+    fn drop_words(&mut self, window: &mut Window, cx: &mut Context<Self>);
+    /// Shows the part of the screen the unsaved words are on.
+    fn show_words(&mut self, _: &mut Context<Self>) {}
+}
+
+/// What runs once a question is answered.
+pub type Then = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// A [`RecordForm`] whatever its records are, for the shell, which asks for
+/// all of them before another project opens (#1004).
+pub trait Form {
+    fn unsaved(&self, cx: &App) -> bool;
+    fn held(&self, cx: &App) -> Option<Text>;
+    fn save(&self, window: &mut Window, cx: &mut App);
+    fn drop_words(&self, window: &mut Window, cx: &mut App);
+    fn show_words(&self, cx: &mut App);
+    /// Puts away a question of its own, and what waited for one.
+    fn settle(&self, cx: &mut App);
+    /// Runs `then` once the form's own question about its save is accepted.
+    fn wait(&self, then: Then, cx: &mut App);
+}
+
+impl<S: RecordForm> Form for Entity<S> {
+    fn unsaved(&self, cx: &App) -> bool {
+        self.read(cx).unsaved(cx)
+    }
+
+    fn held(&self, cx: &App) -> Option<Text> {
+        self.read(cx).save_held(cx)
+    }
+
+    fn save(&self, window: &mut Window, cx: &mut App) {
+        self.update(cx, |form, cx| form.save_form(window, cx));
+    }
+
+    fn drop_words(&self, window: &mut Window, cx: &mut App) {
+        self.update(cx, |form, cx| form.drop_words(window, cx));
+    }
+
+    fn show_words(&self, cx: &mut App) {
+        self.update(cx, |form, cx| form.show_words(cx));
+    }
+
+    fn settle(&self, cx: &mut App) {
+        self.update(cx, |form, cx| {
+            form.leaving().forget();
+            if form.leaving().to.take().is_some() {
+                cx.notify();
+            }
+        });
+    }
+
+    fn wait(&self, then: Then, cx: &mut App) {
+        let go = move |_: &mut S, window: &mut Window, cx: &mut Context<S>| {
+            let then = Rc::clone(&then);
+            // The form is still busy with its save.
+            window.defer(cx, move |window, cx| then(window, cx));
+        };
+        self.update(cx, |form, _| {
+            form.leaving().after = Some(Next {
+                name: None,
+                go: Rc::new(go),
+            });
+        });
+    }
+}
+
+/// What takes the open project's place, for the words of the answers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Away {
+    /// Another project, a new one or *No project*.
+    Open,
+    /// The open project is archived.
+    Archive,
+}
+
+type Asks = dyn Fn(Away, Then, &mut App) -> bool;
+
+/// How whatever changes the open project asks the shell first (#1004).
+#[derive(Clone)]
+pub struct ProjectGuard(pub Rc<Asks>);
+
+impl Global for ProjectGuard {}
+
+/// Whether forms hold words that the change of project would drop: the
+/// question is up then, and `go` runs once it is answered so. `false` is for
+/// the caller to go on by itself.
+pub fn project_asks(
+    away: Away,
+    go: impl Fn(&mut Window, &mut App) + 'static,
+    cx: &mut App,
+) -> bool {
+    match cx.try_global::<ProjectGuard>().cloned() {
+        Some(guard) => (guard.0)(away, Rc::new(go), cx),
+        None => false,
+    }
 }
 
 /// Why a form with the bar `bar` cannot be saved.
@@ -185,7 +282,50 @@ pub fn question<S: RecordForm>(screen: &S, cx: &mut Context<S>) -> Option<AnyEle
             Text::LeavingDropNew,
         ),
     };
+    let held = held.map(|why| {
+        SharedString::from(bardo.text_with(Text::LeavingHeld, &[("why", &tr(bardo, why))]))
+    });
+    let asked = Question {
+        body: body.into(),
+        held: held.into_iter().collect(),
+        save: tr(bardo, save),
+        drop: tr(bardo, drop),
+        stay: tr(bardo, Text::LeavingStay),
+        title: tr(bardo, Text::LeavingTitle),
+    };
+    let answers = Answers {
+        save: Box::new(on_save),
+        drop: Box::new(on_drop),
+        stay: Box::new(on_stay),
+        keys: Box::new(on_keys),
+    };
+    Some(draw(asked, answers, &screen.asked().focus, cx))
+}
+
+/// The words of a question about what is not saved.
+pub struct Question {
+    pub title: SharedString,
+    pub body: SharedString,
+    /// Why it cannot be saved: *Save* is not offered then.
+    pub held: Vec<SharedString>,
+    pub save: SharedString,
+    pub drop: SharedString,
+    pub stay: SharedString,
+}
+
+type On<E> = Box<dyn Fn(&E, &mut Window, &mut App)>;
+
+pub struct Answers {
+    pub save: On<ClickEvent>,
+    pub drop: On<ClickEvent>,
+    pub stay: On<ClickEvent>,
+    pub keys: On<KeyDownEvent>,
+}
+
+/// `asked` over what is behind it, with the keyboard on an answer.
+pub fn draw(asked: Question, answers: Answers, focus: &FocusHandle, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
+    let holds = !asked.held.is_empty();
     let card = kit::overlay(cx)
         .debug_selector(|| "leaving-card".into())
         .w(kit::scaled(480.))
@@ -193,39 +333,26 @@ pub fn question<S: RecordForm>(screen: &S, cx: &mut Context<S>) -> Option<AnyEle
         .p_4()
         .gap_3()
         .border_color(t.accent_edge)
-        .child(kit::title(tr(bardo, Text::LeavingTitle)))
-        .child(
-            div()
-                .text_body()
-                .text_color(t.text2)
-                .child(SharedString::from(body)),
-        )
-        .children(held.map(|why| {
-            div().text_body().child(SharedString::from(
-                bardo.text_with(Text::LeavingHeld, &[("why", &tr(bardo, why))]),
-            ))
-        }))
+        .child(kit::title(asked.title))
+        .child(div().text_body().text_color(t.text2).child(asked.body))
+        .children((asked.held.into_iter()).map(|why| div().text_body().child(why)))
         .child(
             kit::buttons()
-                .children(held.is_none().then(|| {
+                .children((!holds).then(|| {
                     kit::button(
                         "leaving-save",
-                        tr(bardo, save),
+                        asked.save,
                         kit::lead_if(true, kit::Lead::Decision),
                     )
-                    .on_click(on_save)
+                    .on_click(answers.save)
                 }))
                 .child(
-                    kit::button("leaving-drop", tr(bardo, drop), kit::Rank::Secondary)
-                        .on_click(on_drop),
+                    kit::button("leaving-drop", asked.drop, kit::Rank::Secondary)
+                        .on_click(answers.drop),
                 )
                 .child(
-                    kit::button(
-                        "leaving-stay",
-                        tr(bardo, Text::LeavingStay),
-                        kit::Rank::Quiet,
-                    )
-                    .on_click(on_stay),
+                    kit::button("leaving-stay", asked.stay, kit::Rank::Quiet)
+                        .on_click(answers.stay),
                 ),
         );
     let layer = div()
@@ -233,7 +360,7 @@ pub fn question<S: RecordForm>(screen: &S, cx: &mut Context<S>) -> Option<AnyEle
         .absolute()
         .inset_0()
         .occlude()
-        .on_key_down(on_keys)
+        .on_key_down(answers.keys)
         .p_6()
         .flex()
         .items_center()
@@ -241,5 +368,5 @@ pub fn question<S: RecordForm>(screen: &S, cx: &mut Context<S>) -> Option<AnyEle
         .bg(t.app.opacity(0.8))
         .child(card);
     // Where the form cannot be saved, the first answer drops the words.
-    Some(kit::question(layer, &screen.asked().focus, held.is_some()))
+    kit::question(layer, focus, holds)
 }

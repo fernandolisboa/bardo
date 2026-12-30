@@ -3138,6 +3138,10 @@ stay = "Continuar editando"
 body_new = "O que você mudou aqui não está salvo. Começar um novo sem salvar descarta isso."
 save_new = "Salvar e começar"
 drop_new = "Começar sem salvar"
+body_project = "O que você mudou não está salvo em: {places}. Sem salvar, isso é descartado."
+held_in = "Ainda não dá para salvar em {place}: {why}"
+save_archive = "Salvar e arquivar"
+drop_archive = "Arquivar sem salvar"
 
 [lists]
 keys = "Na lista, ↑ e ↓ abrem o item anterior ou o próximo, e Home e End, o primeiro ou o último. O Tab leva o teclado à lista."

@@ -236,6 +236,11 @@ pub struct ProductsScreen {
 }
 
 impl ProductsScreen {
+    #[cfg(test)]
+    pub(crate) fn scroll_for_tests(&self) -> ScrollHandle {
+        self.form_scroll.clone()
+    }
+
     pub fn new(
         bardo: Entity<Bardo>,
         scope: LibraryScope,
@@ -374,10 +379,13 @@ impl ProductsScreen {
     /// file may have changed them.
     pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let before = self.owner;
+        // A new one typed with no project open is about none of them: it
+        // stays when a first project opens by itself.
+        let typed = self.no_project && self.editing.is_none() && self.unsaved(cx);
         self.reload_list(cx);
         self.sheet_pending = true;
         self.angles_pending = true;
-        if self.owner != before {
+        if self.owner != before && !typed {
             // Another project opened: its products show.
             match self.first_listed() {
                 Some(first) => self.edit(first, window, cx),
@@ -651,12 +659,12 @@ impl ProductsScreen {
     /// *New* opens.
     fn begin_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.start_new(window, cx);
-        self.form_scroll.set_offset(Default::default());
         self.name.update(cx, |name, cx| name.focus(window, cx));
     }
 
     fn start_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.editing = None;
+        self.form_scroll.set_offset(Default::default());
         // A product has a sheet only once it is saved.
         self.tab = Tab::Brief;
         self.sheet_pending = true;
@@ -679,7 +687,9 @@ impl ProductsScreen {
         self.sharing
             .update(cx, |sharing, cx| sharing.show(Some(shown), cx));
         self.filled = Some(product.brief.clone());
-        self.editing = Some(id);
+        if self.editing.replace(id) != Some(id) {
+            self.form_scroll.set_offset(Default::default());
+        }
         self.sheet_pending = true;
         self.angles_pending = true;
         self.reset_feedback();
@@ -2294,6 +2304,26 @@ impl RecordForm for ProductsScreen {
             self.angles
                 .update(cx, |angles, cx| angles.show(Some(record), cx));
         }
+    }
+
+    fn drop_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.start_new(window, cx);
+        self.sheet
+            .update(cx, |sheet, cx| sheet.show(None, window, cx));
+        self.angles.update(cx, |angles, cx| angles.show(None, cx));
+    }
+
+    fn show_words(&mut self, cx: &mut Context<Self>) {
+        self.tab = if self.changed(cx) {
+            Tab::Brief
+        } else if self.sheet.read(cx).unsaved(cx) {
+            Tab::Sheet
+        } else if self.angles.read(cx).unsaved(cx) {
+            Tab::Angles
+        } else {
+            self.tab
+        };
+        cx.notify();
     }
 }
 
