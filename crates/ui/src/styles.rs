@@ -902,7 +902,13 @@ impl StylesScreen {
                 self.edit(saved.id, window, cx);
                 self.notice = Some(Notice::Saved);
             }
-            Err(error) => self.show_error(error),
+            Err(error) => {
+                let asks = matches!(error, LearnedStyleError::LookInUse(_));
+                self.show_error(error);
+                if !asks {
+                    leaving::refused(self, window, cx);
+                }
+            }
         }
         cx.notify();
     }
@@ -2404,6 +2410,10 @@ impl RecordForm for StylesScreen {
         if let Some(ix) = self.first_pending_edited(cx) {
             return Some(kit::LeadTo::field(&self.pending_areas[ix], cx));
         }
+        self.refused(cx)
+    }
+
+    fn refused(&self, cx: &App) -> Option<kit::LeadTo> {
         let wrong = |field| self.field_errors.iter().any(|error| error.field == field);
         if self.name.read(cx).value().trim().is_empty() || wrong(StyleField::Name) {
             return Some(kit::LeadTo::field(&self.name, cx));

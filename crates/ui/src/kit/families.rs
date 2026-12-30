@@ -1153,9 +1153,11 @@ pub(super) fn ring_while(
                 let mask = window.content_mask().bounds;
                 let within = super::reach::ring_within(bounds, RING_GAP + RING_WIDTH, mask);
                 let bounds = within.unwrap_or(bounds);
+                // Rounder than round, it would not be drawn.
+                let round = bounds.size.width.min(bounds.size.height) * 0.5;
                 window.paint_quad(gpui_kit::quad(
                     bounds,
-                    radius,
+                    radius.min(round),
                     gpui_kit::transparent_black(),
                     fixed(RING_WIDTH),
                     color,

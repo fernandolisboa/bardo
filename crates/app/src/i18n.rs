@@ -3611,6 +3611,9 @@ pub enum Text {
     /// {note}: what is typed for the bridge of this cut and not sent.
     EditorBridgeNoteWaits,
     EditorBridgeNoteLeftOver,
+    /// The same where one line holds it and the note.
+    EditorBridgeNoteLeftOverShort,
+    EditorBridgeNoteCopied,
     EditorBridgeNotePlaceholder,
     /// Placeholder: `{price}`.
     EditorBridgePrice,
@@ -12848,6 +12851,8 @@ impl Text {
             Text::EditorBridgeNote => "editor.bridge.note",
             Text::EditorBridgeNoteWaits => "editor.bridge.note_waits",
             Text::EditorBridgeNoteLeftOver => "editor.bridge.note_left_over",
+            Text::EditorBridgeNoteLeftOverShort => "editor.bridge.note_left_over_short",
+            Text::EditorBridgeNoteCopied => "editor.bridge.note_copied",
             Text::EditorBridgeNotePlaceholder => "editor.bridge.note_placeholder",
             Text::EditorBridgePrice => "editor.bridge.price",
             Text::EditorBridgeNoPrice => "editor.bridge.no_price",
@@ -19408,6 +19413,8 @@ pub(crate) mod tests {
             Text::EditorBridgeNote,
             Text::EditorBridgeNoteWaits,
             Text::EditorBridgeNoteLeftOver,
+            Text::EditorBridgeNoteLeftOverShort,
+            Text::EditorBridgeNoteCopied,
             Text::EditorBridgeNotePlaceholder,
             Text::EditorBridgePrice,
             Text::EditorBridgeNoPrice,

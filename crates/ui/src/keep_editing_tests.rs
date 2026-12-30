@@ -35,6 +35,9 @@ fn on_field<T: Focusable>(screen: &mut Screen, field: &Entity<T>, said: &str) {
     let seen = screen.cx.update(|window, cx| seen::focused(window, cx));
     let seen = seen.unwrap_or_else(|| panic!("{said}: it is not drawn"));
     assert!(seen.in_sight() && seen.whole(), "{said}: {seen:?}");
+    // Its name over it too.
+    let over = seen.bounds.top() - seen.mask.top();
+    assert!(over >= kit::fixed(20.), "{said}: its name is cut, {seen:?}");
 }
 
 fn set<T: 'static>(
@@ -121,11 +124,27 @@ fn a_form_out_of_sight_comes_with_its_field(cx: &mut TestAppContext) {
         });
         scroll_down(&mut screen);
         let away = GuidePlace::Screen(Destination::Overview);
-        screen.open(style, away, width, height);
-        switch_to(&mut screen, "Product Ads");
-        click(&mut screen, "leaving-stay");
-        assert_eq!(shown(&mut screen), Destination::Narrators, "{said}");
-        on_field(&mut screen, &name, &said);
+        for answer in ["click", "enter", "escape"] {
+            let said = format!("{said}, {answer}");
+            screen.open(style, away, width, height);
+            switch_to(&mut screen, "Product Ads");
+            match answer {
+                "click" => click(&mut screen, "leaving-stay"),
+                "enter" => screen.enter(),
+                key => screen.cx.simulate_keystrokes(key),
+            }
+            assert_eq!(shown(&mut screen), Destination::Narrators, "{said}");
+            on_field(&mut screen, &name, &said);
+            // Asked over the form itself, at its end.
+            scroll_down(&mut screen);
+            switch_to(&mut screen, "Product Ads");
+            match answer {
+                "click" => click(&mut screen, "leaving-stay"),
+                "enter" => screen.enter(),
+                key => screen.cx.simulate_keystrokes(key),
+            }
+            on_field(&mut screen, &name, &format!("{said}, here"));
+        }
 
         // With a name, the voice is what is missing: its button.
         screen.cx.simulate_input("Somebody");
@@ -321,6 +340,107 @@ fn a_refused_save_gives_the_keyboard_to_the_field(cx: &mut TestAppContext) {
     on_field(&mut screen, &niche, "from another place");
 }
 
+/// The form's own *Save*, refused, by a click and by Enter.
+#[gpui_kit::test]
+fn a_save_that_is_refused_leads_to_the_field(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let bardo = headless::showcase(folder.path());
+    let (shell, cx) = shell_over(bardo, cx);
+    let mut screen = Screen { shell, cx };
+    let channels = (screen.shell).read_with(screen.cx, |shell, _| shell.channels_for_tests());
+    let (_, niche) = channels.read_with(screen.cx, |channels, _| channels.fields_for_tests());
+    let products = (screen.shell).read_with(screen.cx, |shell, _| shell.products_for_tests());
+    let (name, _) = products.read_with(screen.cx, |products, _| products.fields_for_tests());
+    for (style, (width, height)) in looks() {
+        for (place, field, save) in [
+            (Destination::Channels, &niche, "save-channel"),
+            (Destination::Products, &name, "save-product"),
+        ] {
+            // The walk by Tab is long: once is enough.
+            let walks = style == UiStyle::Bancada && width < 1000.;
+            for by_key in [false, true].into_iter().filter(|key| !key || walks) {
+                let said = format!("{style:?} {width}x{height}, {place:?}, key {by_key}");
+                screen.open(style, GuidePlace::Screen(place), width, height);
+                let long = "x".repeat(2_000 + usize::from(by_key));
+                set(&mut screen, field, |field, window, cx| {
+                    field.set_value(long, window, cx)
+                });
+                scroll_down(&mut screen);
+                match by_key {
+                    true => {
+                        set(&mut screen, field, |field, window, cx| {
+                            field.focus(window, cx)
+                        });
+                        tab_to(&mut screen, save, &said);
+                        screen.enter();
+                    }
+                    false => press(&mut screen, save),
+                }
+                on_field(&mut screen, field, &said);
+            }
+        }
+    }
+}
+
+/// *Save* turns off as it saves: the next Tab goes on from there, not from
+/// the top of the window.
+#[gpui_kit::test]
+fn tab_goes_on_from_a_save_that_turned_off(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let bardo = headless::showcase(folder.path());
+    let (shell, cx) = shell_over(bardo, cx);
+    let mut screen = Screen { shell, cx };
+    for (style, (width, height)) in looks() {
+        for (place, save) in [
+            (Destination::World, "save-character"),
+            (Destination::Templates, "save-template"),
+        ] {
+            // Each key at one of the sizes: the walk to Save is long.
+            let key = if width > 1000. { "tab" } else { "shift-tab" };
+            let said = format!("{style:?} {width}x{height}, {place:?}, {key}");
+            type_on(&mut screen, place);
+            screen.open(style, GuidePlace::Screen(place), width, height);
+            tab_to(&mut screen, save, &said);
+            // What the same key reaches while it is on.
+            screen.cx.simulate_keystrokes(key);
+            redraw(&mut screen);
+            let on = |screen: &mut Screen| {
+                let seen = screen.cx.update(|window, cx| seen::focused(window, cx));
+                let top = seen.expect("a control").bounds.top();
+                (
+                    screen.cx.update(|window, cx| window.focused(cx)),
+                    top < kit::fixed(30.),
+                )
+            };
+            let next = on(&mut screen);
+            match key {
+                "tab" => screen.cx.simulate_keystrokes("shift-tab"),
+                _ => tab_to(&mut screen, save, &said),
+            }
+            on_button(&mut screen, save, &said);
+            screen.enter();
+            if place == Destination::Templates {
+                on_button(&mut screen, "template-save-confirm", &said);
+                screen.enter();
+            }
+            redraw(&mut screen);
+            assert!(screen.cx.debug_bounds("save-asks").is_none(), "{said}");
+            let button = screen.cx.debug_bounds(save).expect("Save");
+            let size = screen.cx.update(|window, _| window.viewport_size());
+            assert!(button.top() >= kit::fixed(0.), "{said}: {button:?}");
+            assert!(button.bottom() <= size.height, "{said}: {button:?}");
+            screen.cx.simulate_keystrokes(key);
+            redraw(&mut screen);
+            let now = on(&mut screen);
+            match place {
+                // A new version has a row of its own after Save.
+                Destination::Templates => assert_eq!(now.1, next.1, "{said}"),
+                _ => assert_eq!(now, next, "{said}"),
+            }
+        }
+    }
+}
+
 /// What `id` names has the keyboard, in sight.
 #[track_caller]
 fn on_button(screen: &mut Screen, id: &'static str, said: &str) {
@@ -380,7 +500,10 @@ fn save_anyway_has_the_keyboard(cx: &mut TestAppContext) {
             click(&mut screen, "leaving-save");
             assert_eq!(shown(&mut screen), Destination::Templates, "{said}");
             on_button(&mut screen, "template-save-confirm", &said);
-            press(&mut screen, "template-save-cancel");
+            screen.cx.simulate_keystrokes("tab");
+            on_button(&mut screen, "template-save-cancel", &said);
+            screen.enter();
+            on_button(&mut screen, "save-template", &said);
         }
     }
 }

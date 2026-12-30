@@ -649,7 +649,10 @@ impl NetworkAccountsPanel {
                 self.fill(&NetworkAccountDraft::from(&saved.details), window, cx);
                 self.notice = Some(Notice::Saved);
             }
-            Err(error) => self.show_error(&error),
+            Err(error) => {
+                self.show_error(&error);
+                leaving::refused(self, window, cx);
+            }
         }
         cx.notify();
     }

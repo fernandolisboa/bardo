@@ -125,6 +125,8 @@ thread_local! {
 const LED_FRAMES: u8 = 2;
 /// The name over a field, which comes into view with it.
 const LABEL_OVER_FIELD: f32 = 28.;
+/// The heading over a button that stands for a field, likewise.
+const HEADING_OVER_BUTTON: f32 = 60.;
 
 /// A control the app gives the keyboard to.
 #[derive(Clone)]
@@ -156,6 +158,14 @@ pub fn lead_to(to: LeadTo, window: &mut Window, cx: &mut App) {
         }
     }
     window.refresh();
+}
+
+/// Whether `focus` was just given the keyboard, and is yet to be drawn with
+/// it.
+pub(super) fn leads_to(focus: &FocusHandle) -> bool {
+    FOLLOWING.with_borrow(|following| {
+        (following.led.as_ref()).is_some_and(|(led, frames)| led == focus && *frames == LED_FRAMES)
+    })
 }
 
 fn led(focus: &FocusHandle) {
@@ -265,6 +275,7 @@ pub fn presses() -> impl IntoElement {
                     && FOLLOWING.with_borrow_mut(|it| {
                         it.answered = false;
                         it.led = None;
+                        super::stops::pressed();
                         std::mem::take(&mut it.by_key)
                     })
                 {
@@ -314,8 +325,11 @@ pub(super) fn ask_for(
         }
         if std::mem::take(&mut following.moved) || led.is_some() {
             let mut shows = shows;
-            if led.is_some() && kind == Kind::Other {
-                let label = scaled_px(LABEL_OVER_FIELD);
+            if led.is_some() {
+                let label = scaled_px(match kind {
+                    Kind::Button => HEADING_OVER_BUTTON,
+                    Kind::Link | Kind::Other => LABEL_OVER_FIELD,
+                });
                 shows.origin.y -= label;
                 shows.size.height += label;
             }
@@ -533,6 +547,8 @@ pub struct Reached<T: IntoElement + 'static> {
     corner: Option<Pixels>,
     /// Takes the keyboard's focus once it is drawn, while this is set.
     takes: Option<Rc<Cell<bool>>>,
+    /// The form's *Save*.
+    saves: bool,
 }
 
 /// The kit's button: the library's, [`Reached`].
@@ -553,6 +569,7 @@ pub fn reached<T: IntoElement + 'static>(
         kind: Kind::Other,
         corner: None,
         takes: None,
+        saves: false,
     }
 }
 
@@ -567,6 +584,7 @@ impl<T: IntoElement + 'static> Reached<T> {
             kind: Kind::Other,
             corner: None,
             takes: None,
+            saves: false,
         }
     }
 
@@ -582,6 +600,13 @@ impl<T: IntoElement + 'static> Reached<T> {
     pub fn answers(self) -> Self {
         let asked = QUESTION.with(Rc::clone);
         self.taking_focus(&asked)
+    }
+
+    /// The *Save* of the form: a question it is answered with gives the
+    /// keyboard back to it.
+    pub fn saves(mut self) -> Self {
+        self.saves = true;
+        self
     }
 
     /// The library's control changed by `change`.
@@ -604,6 +629,9 @@ impl<T: IntoElement + 'static> RenderOnce for Reached<T> {
                 .clone(),
             Held::State(focus) => focus(cx),
         };
+        if self.saves {
+            super::stops::note_save(&focus);
+        }
         if self.takes.is_some_and(|takes| takes.replace(false)) {
             let focus = focus.clone();
             window.defer(cx, move |window, cx| {
@@ -882,9 +910,7 @@ impl Element for Around {
             super::stops::note_over(focus, bounds, *holds);
         }
         if let What::Beside(focus) = &self.what {
-            let nowhere = point(fixed(-1e6), fixed(-1e6));
-            let nothing = Bounds::from_corners(nowhere, nowhere);
-            super::stops::note_over(focus, nothing, Holds::Nothing);
+            super::stops::note_card(focus);
         }
         match &self.what {
             What::Scroll(_) | What::List(_) => {

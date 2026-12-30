@@ -74,6 +74,9 @@ const POLL_EVERY: Duration = Duration::from_millis(100);
 /// narrow, so the preview keeps some room, and the top bar leaves out the
 /// way here and the length (issue #153).
 const COMPACT_BELOW: f32 = 960.;
+/// The lowest window whose preview can give a second line to what is said
+/// over the timeline.
+const LOW_BELOW: f32 = 720.;
 /// The bin, on the left.
 const BIN_WIDTH: f32 = 260.;
 const COMPACT_BIN_WIDTH: f32 = 200.;
@@ -1820,15 +1823,21 @@ impl EditorScreen {
                     .into_iter()
                     .enumerate()
                     .map(|(position, option)| {
-                        tool_button(("aspect", position), has_cut, option == aspect)
+                        let name = tr(bardo, Text::AspectRatioName(option));
+                        let button = tool_button(("aspect", position), has_cut, option == aspect)
                             .h(px(24.))
-                            .chosen(option == aspect)
-                            .child(tr(bardo, Text::AspectRatioName(option)))
-                            .when(has_cut && option != aspect, |button| {
-                                button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.edit(EditAction::SetAspect(option), cx);
-                                }))
-                            })
+                            .chosen(option == aspect);
+                        // Whole, they would take two lines from a narrow
+                        // picture.
+                        let button = match compact(cx) {
+                            true => button.named(name).child(option.code()),
+                            false => button.child(name),
+                        };
+                        button.when(has_cut && option != aspect, |button| {
+                            button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.edit(EditAction::SetAspect(option), cx);
+                            }))
+                        })
                     }),
             )
             .tour_anchor(
@@ -3521,7 +3530,12 @@ impl EditorScreen {
 
     /// The banner above the timeline: clips needing attention, and a plan
     /// older than the narration.
-    fn render_banners(&self, view: &EditorView, cx: &mut Context<Self>) -> Option<AnyElement> {
+    fn render_banners(
+        &self,
+        view: &EditorView,
+        low: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
         let problems = view.problems();
         // The screen's own error first, then the preview's (e.g. no sound).
@@ -3533,7 +3547,7 @@ impl EditorScreen {
         let reuse = (view.reuse.as_ref()).map(|reuse| reuse_line(bardo, reuse, cx));
         let pacing = self.render_pacing_banner(cx);
         let excerpts = self.render_excerpts_banner(cx);
-        let left_over = self.render_note_left_over(view, cx);
+        let left_over = self.render_note_left_over(view, low || compact(cx), cx);
         if problems.is_empty()
             && !view.stale
             && error.is_none()
@@ -3930,7 +3944,8 @@ impl Render for EditorScreen {
                     self.render_inspector(cx)
                 }),
         };
-        let banners = self.render_banners(&view, cx).map(|banners| {
+        let low = window.viewport_size().height < px(LOW_BELOW);
+        let banners = self.render_banners(&view, low, cx).map(|banners| {
             div()
                 .relative()
                 .flex_none()

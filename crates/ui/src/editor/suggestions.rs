@@ -965,7 +965,6 @@ impl EditorScreen {
                 .child(
                     tool_button(("cut-accept", index), true, false)
                         .named(tr(bardo, Text::CutsAcceptRow))
-                        .named_at(Side::Left)
                         .child(icon(IconName::Check, TEXT_2))
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             cx.stop_propagation();
@@ -975,7 +974,6 @@ impl EditorScreen {
                 .child(
                     tool_button(("cut-reject", index), true, false)
                         .named(tr(bardo, Text::CutsRejectRow))
-                        .named_at(Side::Left)
                         .child(icon(IconName::Close, TEXT_2))
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             cx.stop_propagation();

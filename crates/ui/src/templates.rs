@@ -405,6 +405,8 @@ impl TemplatesScreen {
                     bardo.text_with(Text::TemplateSaved, &[("n", &saved.number.to_string())])
                 }));
                 self.reload(window, cx);
+                // The new version's row moves what is under it.
+                kit::show_answer();
             }
             Err(TemplateError::UsedByProjects(projects)) => {
                 self.confirm = Some(projects);
@@ -414,6 +416,7 @@ impl TemplatesScreen {
             Err(error) if !error.field_errors().is_empty() => {
                 self.errors = error.field_errors().to_vec();
                 self.notice = None;
+                leaving::refused(self, window, cx);
             }
             Err(error) => {
                 self.error = Some(error.message());
@@ -761,7 +764,11 @@ impl TemplatesScreen {
             // What a save said is over once something changes again.
             (Some(notice), None) if !changed => Some((
                 BarSaid::Done,
-                kit::notice(Tone::Success, notice.clone(), cx).into_any_element(),
+                div()
+                    .relative()
+                    .child(kit::answer_mark(48.))
+                    .child(kit::notice(Tone::Success, notice.clone(), cx))
+                    .into_any_element(),
             )),
             _ => None,
         };

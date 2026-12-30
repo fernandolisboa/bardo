@@ -3430,7 +3430,6 @@ impl ProjectsScreen {
         let (thumb_w, thumb_h) = if wide { (96., 54.) } else { (54., 96.) };
         let thumb = |id: (&'static str, usize), path: PathBuf, picked: bool| {
             kit::press(id)
-                .clear_ring()
                 .w(kit::scaled_px(thumb_w))
                 .h(kit::scaled_px(thumb_h))
                 .rounded_sm()

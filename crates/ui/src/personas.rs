@@ -692,7 +692,10 @@ impl PersonasScreen {
                 self.confirm = Some(uses);
                 kit::show_question();
             }
-            Err(error) => self.show_error(&error),
+            Err(error) => {
+                self.show_error(&error);
+                leaving::refused(self, window, cx);
+            }
         }
         cx.notify();
     }
@@ -2180,6 +2183,10 @@ impl RecordForm for PersonasScreen {
         if look.unsaved(cx) {
             return Some(look.to_save(cx));
         }
+        self.refused(cx)
+    }
+
+    fn refused(&self, cx: &App) -> Option<kit::LeadTo> {
         let missing = self.missing(cx);
         let wrong = |fields: &[PersonaFieldError]| {
             (self.field_errors.iter()).any(|error| fields.contains(error))

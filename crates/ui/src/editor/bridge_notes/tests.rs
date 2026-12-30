@@ -313,3 +313,59 @@ fn a_refused_panel_keeps_the_note(cx: &mut TestAppContext) {
     cutting.click("bridge-cancel");
     assert!(cutting.shows("bridge-note-waits"));
 }
+
+/// By mouse: the field keeps the keyboard, and no letter of the note is one
+/// of the editor's shortcuts; a clip pressed then gives it to the editor.
+#[gpui_kit::test]
+fn a_note_is_typed_after_a_click_on_its_field(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (bardo, video) = ready(folder.path());
+    let mut cutting = Cutting::over(bardo, video.id, cx);
+    cutting.open_bridge(1);
+    let editor = cutting.editor();
+    let clips = |cutting: &mut Cutting| {
+        editor.read_with(cutting.cx, |screen, _| {
+            let view = screen.editor.as_ref().unwrap().view();
+            view.timeline.as_ref().unwrap().video().len()
+        })
+    };
+    let before = clips(&mut cutting);
+    cutting.click("bridge-note");
+    for key in ["s", "p", "l", "i", "t"] {
+        cutting.cx.simulate_keystrokes(key);
+    }
+    cutting.cx.run_until_parked();
+    assert_eq!(cutting.note(), "split");
+    assert_eq!(clips(&mut cutting), before);
+    // Straight to a clip: Delete is the editor's again.
+    cutting.click("clip-video-3");
+    cutting.cx.simulate_keystrokes("delete");
+    cutting.cx.run_until_parked();
+    assert_eq!(clips(&mut cutting), before - 1);
+}
+
+/// In a narrow or low window the line said over the timeline is one line.
+#[gpui_kit::test]
+fn a_note_left_over_leaves_the_preview_its_room(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (bardo, video) = ready(folder.path());
+    let mut cutting = Cutting::over(bardo, video.id, cx);
+    let long = "slow push in, the same light and the same hands ".repeat(8);
+    leave_note(&mut cutting, 3, long.trim());
+    cutting.edit(3, EditAction::DeleteSelection);
+    let mut tall = |width, height| {
+        cutting
+            .cx
+            .simulate_resize(size(kit::fixed(width), kit::fixed(height)));
+        cutting.cx.run_until_parked();
+        let line = cutting.cx.debug_bounds("bridge-note-left-over").unwrap();
+        let note = cutting.cx.debug_bounds("bridge-note-gone").unwrap();
+        assert!(note.size.width > kit::fixed(100.), "{note:?}");
+        line.size.height
+    };
+    let wide = tall(1260., 780.);
+    for (width, height) in [(640., 600.), (1260., 600.)] {
+        let line = tall(width, height);
+        assert!(line <= kit::fixed(40.) && line < wide, "{line:?}, {wide:?}");
+    }
+}

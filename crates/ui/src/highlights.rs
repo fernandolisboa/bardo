@@ -1544,6 +1544,7 @@ impl HighlightsScreen {
             ),
         )
         .disabled(self.reading)
+        .saves()
         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.save(window, cx)));
         let bar = kit::save_bar(asks, save, notice, None).into_any_element();
         Some((

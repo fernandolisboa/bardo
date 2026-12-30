@@ -583,6 +583,7 @@ pub fn record_bar(
     });
     let button = super::button(id, label, super::lead_if(bar.enabled(), Lead::Decision))
         .disabled(!bar.enabled())
+        .saves()
         .on_click(on_click);
     // Off, its tooltip says why. The box is there on or off, whatever was
     // said: without it the button would be another, and lose the focus.

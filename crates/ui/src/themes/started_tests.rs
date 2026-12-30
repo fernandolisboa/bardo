@@ -337,7 +337,7 @@ fn the_added_line_goes_with_what_was_added(cx: &mut TestAppContext) {
             .unwrap()
             .clone();
         themes.start_edit(&idea, window, cx);
-        themes.save_edit(cx);
+        themes.save_edit(window, cx);
     });
     screen.cx.run_until_parked();
     assert!(!said(screen), "edited");

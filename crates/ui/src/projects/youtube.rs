@@ -640,7 +640,6 @@ impl ProjectsScreen {
                         kit::press(("thumbnail-background", index))
                             .chosen(picked)
                             .named(label)
-                            .clear_ring()
                             .w(kit::scaled(96.))
                             .h(kit::scaled(54.))
                             .rounded_sm()
