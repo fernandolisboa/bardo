@@ -18,8 +18,8 @@ use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, Entity, EventEmitter, PathPromptOptions, SharedString, Task,
-    Window, div,
+    AnyElement, App, ClickEvent, Div, Entity, EventEmitter, PathPromptOptions, ScrollHandle,
+    SharedString, Task, Window, div,
 };
 
 use crate::appearance::look;
@@ -78,6 +78,8 @@ pub struct OverviewScreen {
     unseen: HashMap<VideoProjectId, usize>,
     /// Why the last *Continue* of a run ahead did not work.
     run_error: Option<Text>,
+    /// The page's scroll, so a tour brings what it lights into view.
+    scroll: ScrollHandle,
 }
 
 impl EventEmitter<RunsMoved> for OverviewScreen {}
@@ -100,6 +102,7 @@ impl OverviewScreen {
             runs: HashMap::new(),
             unseen: HashMap::new(),
             run_error: None,
+            scroll: ScrollHandle::new(),
             locating: None,
             miniatures: MiniatureLoader::default(),
         };
@@ -1158,6 +1161,7 @@ impl Render for OverviewScreen {
             parts.room = PageRoom::Filled;
         }
         parts.aside = aside;
+        parts.scroll = Some(self.scroll.clone());
         layout::screen(parts, cx)
     }
 }

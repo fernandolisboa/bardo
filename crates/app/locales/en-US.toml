@@ -4419,6 +4419,10 @@ body = "Posts are linked at a project's Publish stage: Bardo's uploads link them
 [tour.projects]
 name = "Videos tour"
 
+[tour.projects.list]
+title = "Your videos"
+body = "Every video of the project, or of one channel, with its next step. New video goes to Ideas, where one starts. The published ones stand apart."
+
 [tour.projects.switcher]
 title = "Your video"
 body = "The video you are working on, with the menu that switches to another video of the channel. The arrow before its name brings back the list of every video of the project, each with its miniature. Under the channel's videos, the menu has a way to the videos of each other channel. The first fact beside the title says which channel this one is in. On the right, the ⋯ menu lists the archived videos with Show archived, shows the video's folder, archives it or deletes it."
@@ -4572,7 +4576,7 @@ body = "Each scene in order, with its time, its image and where it stands: to dr
 
 [tour.scenes.scene]
 title = "A scene"
-body = "The scene you picked: the narration it covers, its image and its image prompt, the place it happens in, and the people and objects that come back in the video with their reference portraits and pictures, so places, people and things look the same in every scene. A scene is not drawn without the portrait or picture of everything in it that comes back, except what you chose to draw without one, and one drawn with an older reference is marked. Draw sheet, under a person with a portrait, draws their front, back and face in one picture for the video models that take reference pictures, after showing its price. Edit the prompt to change what the next drawing shows. In an ad, Scene kind says what the scene is: drawn, or a product shot that Bardo composes for free from one of the product's own images. A product shot's layout, position and backdrop change for free too; only drawing a backdrop is paid, after its estimate, and a new one waits for you to keep or discard it. A scene of the product in use is drawn with the product's photo and waits for you to check it against the real product, draw it again, or use the real image instead. The end card, the ad's last scene, is composed for free too: type its headline and second line, show the brief's offer or not, and pick its look and where its text and logo sit."
+body = "The scene you picked: its image, the narration it covers, its image prompt, its place, and the people and objects that come back in the video, with their reference pictures so they look the same in every scene. Edit the prompt to change what the next drawing shows. In an ad, Scene kind says whether the scene is drawn or is a product shot or an end card, which Bardo composes for free."
 
 [tour.scenes.redraw]
 title = "Draw again or adjust with AI"

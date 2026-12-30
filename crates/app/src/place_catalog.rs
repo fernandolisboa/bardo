@@ -150,7 +150,7 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         Control::AnalysisLimit,
     ),
     // *New ad…* beside *New loose video* (ADR-0064): the Videos tour
-    // holds its seven steps, and its loose videos step names it.
+    // has no room for a step, and its loose videos step names it.
     (GuidePlace::Screen(Destination::Videos), Control::LooseNewAd),
     // The check of the post texts (#796): the Publish tour holds its seven
     // steps, and its metadata step names it.
@@ -273,8 +273,9 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Screen(Destination::Themes),
         Control::ThemesInLine,
     ),
-    // The Videos tour holds its seven steps; the way back to the list of
-    // videos is named by pointers on its own (#400).
+    // The Videos tour has no room for more steps; the way back to the list
+    // of videos is named by pointers on its own (#400), and so is *New
+    // video*, which the step on the list tells of (#879).
     (GuidePlace::Screen(Destination::Videos), Control::VideoList),
     (GuidePlace::Screen(Destination::Videos), Control::NewVideo),
 ];
@@ -493,7 +494,7 @@ impl CatalogPlace {
 }
 
 impl Control {
-    pub const ALL: [Control; 316] = [
+    pub const ALL: [Control; 317] = [
         Control::ResearchChannel,
         Control::ResearchFormat,
         Control::ResearchSeeds,
@@ -742,6 +743,7 @@ impl Control {
         Control::LooseNewAd,
         Control::VideoList,
         Control::NewVideo,
+        Control::ListedVideos,
         Control::OwnIdea,
         Control::OverviewFirstSteps,
         Control::OverviewVideos,
@@ -1065,6 +1067,7 @@ impl Control {
             Control::LooseNewAd => "loose-new-ad",
             Control::VideoList => "video-list",
             Control::NewVideo => "new-video",
+            Control::ListedVideos => "listed-videos",
             Control::OwnIdea => "own-idea",
             Control::OverviewFirstSteps => "overview-first-steps",
             Control::OverviewVideos => "overview-videos",

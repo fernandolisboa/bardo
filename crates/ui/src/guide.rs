@@ -2035,6 +2035,14 @@ mod card_tests {
                         check_step(step, &format!("{style:?}, {language:?}"), cx);
                         let more = guide.read_with(cx, |guide, _| guide.text_scroll.max_offset().y);
                         scrolled += usize::from(more > kit::fixed(0.));
+                        // The bar says so where there is a line to scroll to.
+                        assert_eq!(
+                            cx.debug_bounds("scroll-mark").is_some(),
+                            more > kit::fixed(kit::MARKED_FROM),
+                            "{:?} step {}: {more:?}",
+                            step.tour,
+                            step.number
+                        );
                         bardo.update(cx, |bardo, _| bardo.tour_next());
                     }
                 }

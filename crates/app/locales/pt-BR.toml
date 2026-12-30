@@ -340,7 +340,7 @@ loudness = "Loudness alvo (LUFS)"
 network_default = "{value} (padrão da rede)"
 summary = "{aspect} · {width}×{height} · {codec} · {bitrate} Mbps · até {duration} · {loudness} LUFS"
 custom = "Preset ajustado"
-default = "Preset padrão da rede"
+default = "Preset da rede"
 effective = "Os renders usam: {summary}"
 
 [network]
@@ -4418,6 +4418,10 @@ body = "As publicações são vinculadas na etapa Publicação de um projeto: os
 [tour.projects]
 name = "Tour dos Vídeos"
 
+[tour.projects.list]
+title = "Seus vídeos"
+body = "Todos os vídeos do projeto, ou de um canal, com o próximo passo. Novo vídeo leva a Ideias, onde um começa. Os publicados ficam à parte."
+
 [tour.projects.switcher]
 title = "Seu vídeo"
 body = "O vídeo em que você está trabalhando, com o menu que troca para outro vídeo do canal. A seta antes do nome traz de volta a lista de todos os vídeos do projeto, cada um com a miniatura. Abaixo dos vídeos do canal, o menu leva aos vídeos de cada outro canal. O primeiro fato ao lado do título diz em que canal este está. À direita, o menu ⋯ lista os vídeos arquivados com Mostrar arquivados, mostra a pasta do vídeo, arquiva ou exclui."
@@ -4571,7 +4575,7 @@ body = "Cada cena em ordem, com o tempo, a imagem e como está: para desenhar, p
 
 [tour.scenes.scene]
 title = "Uma cena"
-body = "A cena escolhida: o trecho da narração que ela cobre, a imagem e o prompt de imagem, o lugar onde ela acontece e as pessoas e os objetos que voltam no vídeo com os retratos e as imagens de referência, para que lugares, pessoas e coisas fiquem iguais em toda cena. Uma cena não é desenhada sem o retrato ou a imagem de tudo o que volta nela, a não ser do que você escolheu desenhar sem, e uma desenhada com uma referência mais antiga fica marcada. Desenhar folha, embaixo de uma pessoa com retrato, desenha a frente, as costas e o rosto dela numa só imagem para os modelos de vídeo que aceitam imagens de referência, depois de mostrar o preço. Edite o prompt para mudar o que o próximo desenho mostra. Num anúncio, Tipo de cena diz o que a cena é: desenhada, ou uma foto do produto que o Bardo compõe de graça a partir de uma das imagens do próprio produto. O layout, a posição e o fundo de uma foto do produto também mudam de graça; só desenhar um fundo é pago, depois da estimativa, e um fundo novo espera você manter ou descartar. Uma cena do produto em uso é desenhada com a foto do produto e espera você conferir com o produto de verdade, desenhar de novo ou usar a imagem real. O cartão final, a última cena do anúncio, também é composto de graça: digite o título e a segunda linha, mostre ou não a oferta do briefing e escolha o visual e onde ficam o texto e o logo."
+body = "A cena escolhida: a imagem, o trecho da narração que ela cobre, o prompt de imagem, o lugar e as pessoas e os objetos que voltam no vídeo, com as imagens de referência que os deixam iguais em toda cena. Edite o prompt para mudar o que o próximo desenho mostra. Num anúncio, Tipo de cena diz se a cena é desenhada ou se é uma foto do produto ou um cartão final, que o Bardo compõe de graça."
 
 [tour.scenes.redraw]
 title = "Desenhe de novo ou ajuste com IA"

@@ -322,6 +322,7 @@ impl GuidePlace {
     pub fn of_tour(place: TourPlace) -> Option<Self> {
         match place {
             TourPlace::Screen(screen) => Some(GuidePlace::Screen(screen)),
+            TourPlace::VideoList => Some(GuidePlace::Screen(Destination::Videos)),
             TourPlace::Stage(stage) => Some(GuidePlace::Stage(stage)),
             TourPlace::Settings(tab) => Some(GuidePlace::Settings(tab)),
             TourPlace::Missed => None,

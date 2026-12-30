@@ -1019,6 +1019,21 @@ as versões anteriores estão só no `CHANGELOG.md`.
   as cenas ocupam a largura da página: uma cena aberta tem as imagens ao
   lado dos detalhes, e uma janela larga mostra o prompt ao lado da narração.
 
+- **Janelas largas e tours, os últimos detalhes** (#879): na leitura, uma
+  janela de uns 1600 px de largura cortava a narração de uma cena que uma
+  mais estreita mostrava inteira; agora a narração mantém a largura e o
+  prompt fica com o resto. A partir de 1600 px, um destaque acende como um
+  cartão inteiro sob o ponteiro, e **Configurações › Redes** tem as duas
+  colunas começando na mesma linha, sob um título que cobre as duas. A luz
+  de um tour, e o **Mostre para mim**, rolam até o que está abaixo do fim
+  de qualquer página, como as ideias na Visão geral no Palco. O tour dos
+  Vídeos começa na lista de vídeos, e um tour deixado no meio devolve a
+  lista ou o vídeo que estava aberto; **Mostre para mim** em **Novo vídeo**
+  não abre mais um vídeo no lugar. O passo mais longo do tour das Cenas cabe
+  sem rolar. O selo do preset de uma conta agora diz **Preset da rede** e
+  cabe ao lado do nome. A linha de um vídeo em Ideias só repete o título
+  sob o ponteiro quando ele está cortado.
+
 - **Uma coisa só aparece no singular** (#966): *Renderizar 1 arquivos
   agora?*, *Gerar 1 imagens*, *1 clipes estão sem mídia* e outras trinta
   linhas agora dizem um arquivo, uma imagem, um clipe, nos dois idiomas.
