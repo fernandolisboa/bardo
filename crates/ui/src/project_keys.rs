@@ -887,10 +887,10 @@ impl ProjectKeysPanel {
             .items_center()
             .when(provider != Provider::BytePlus, |actions| {
                 actions.child(
-                    div()
-                        .flex_1()
-                        .min_w(kit::scaled(200.))
-                        .child(kit::input(&row.input)),
+                    div().flex_1().min_w(kit::scaled(200.)).child(
+                        kit::input(&row.input)
+                            .called(tr(bardo, Text::ProviderKeyPlaceholder(provider))),
+                    ),
                 )
             })
             .child(save)

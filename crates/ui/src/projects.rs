@@ -3720,7 +3720,7 @@ impl ProjectsScreen {
                         .text_color(muted)
                         .child(tr(bardo, label)),
                 )
-                .child(control)
+                .child(kit::with_label(tr(bardo, label), control))
         };
         // What explains the field that holds the focus, under the four
         // of them and as wide as they are together (#558): a hint under
@@ -3972,7 +3972,7 @@ impl ProjectsScreen {
                         .text_color(theme.muted_foreground)
                         .child(tr(bardo, label)),
                 )
-                .child(control)
+                .child(kit::with_label(tr(bardo, label), control))
         };
         let info = guide::info(
             bardo,

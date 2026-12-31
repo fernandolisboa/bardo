@@ -1761,13 +1761,17 @@ pub(crate) mod tests {
                 ))
                 .child(measured(
                     "input",
-                    div()
-                        .w(scaled(240.))
-                        .child(input(&self.input).prefix(text_probe("input.text"))),
+                    div().w(scaled(240.)).child(
+                        input(&self.input)
+                            .called("Name")
+                            .prefix(text_probe("input.text")),
+                    ),
                 ))
                 .child(measured(
                     "select",
-                    div().w(scaled(200.)).child(select(&self.select)),
+                    div()
+                        .w(scaled(200.))
+                        .child(with_label("Language", select(&self.select))),
                 ))
                 .child(measured(
                     "choice-button",
@@ -1789,7 +1793,9 @@ pub(crate) mod tests {
                 ))
                 .child(measured(
                     "text-area",
-                    div().w(scaled(240.)).child(text_area(&self.area)),
+                    div()
+                        .w(scaled(240.))
+                        .child(text_area(&self.area).called("Text")),
                 ))
         }
     }

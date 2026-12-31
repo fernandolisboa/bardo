@@ -1649,7 +1649,9 @@ impl DossierPanel {
             let editing = self.editing_question.as_ref() == Some(&question.text);
             let shown = editing.then(|| self.reveal()).flatten();
             let text: AnyElement = if editing {
-                kit::input(&self.question_edit).into_any_element()
+                kit::input(&self.question_edit)
+                    .called(tr(bardo, Text::DossierQuestionPlaceholder))
+                    .into_any_element()
             } else {
                 div()
                     .text_body()

@@ -1497,7 +1497,7 @@ impl ProjectsScreen {
                         .text_color(t.text2)
                         .child(tr(bardo, label)),
                 )
-                .child(control)
+                .child(kit::with_label(tr(bardo, label), control))
         };
         let input_field = |label: Text, input: &Entity<InputState>, error| {
             field(

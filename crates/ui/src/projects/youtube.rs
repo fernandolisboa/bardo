@@ -803,7 +803,7 @@ impl ProjectsScreen {
             v_flex()
                 .gap_1()
                 .child(div().text_caption().font_semibold().child(tr(bardo, label)))
-                .child(input)
+                .child(kit::with_label(tr(bardo, label), input))
                 .children(hint.map(|hint| muted(cx, tr(bardo, hint))))
         };
 

@@ -368,14 +368,17 @@ mod tests {
             v_flex()
                 .items_start()
                 .gap_4()
-                .child(measured("line", wide(input(&self.line).into_any_element())))
+                .child(measured(
+                    "line",
+                    wide(input(&self.line).called("Line").into_any_element()),
+                ))
                 .child(measured(
                     "area",
-                    wide(text_area(&self.area).into_any_element()),
+                    wide(text_area(&self.area).called("Area").into_any_element()),
                 ))
                 .child(measured(
                     "empty",
-                    wide(text_area(&self.empty).into_any_element()),
+                    wide(text_area(&self.empty).called("Empty").into_any_element()),
                 ))
         }
     }

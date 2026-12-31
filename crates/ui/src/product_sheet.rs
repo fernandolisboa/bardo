@@ -1235,7 +1235,7 @@ impl SheetSection {
             return kit::well(cx)
                 .p_3()
                 .gap_2()
-                .child(kit::input(&edit.text))
+                .child(kit::input(&edit.text).called(tr(bardo, Text::SheetClaimsTitle)))
                 .child(h_flex().flex_wrap().child(kinds))
                 .child(
                     kit::buttons()

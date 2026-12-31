@@ -1558,7 +1558,7 @@ impl ProjectsScreen {
                     .children(counter)
                     .children(copy),
             )
-            .child(control)
+            .child(kit::with_label(tr(bardo, label), control))
             .into_any_element()
     }
 

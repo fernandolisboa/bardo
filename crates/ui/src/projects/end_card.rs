@@ -193,7 +193,7 @@ impl ProjectsScreen {
             v_flex()
                 .gap_1()
                 .child(super::scenes::field_label(tr(bardo, label)))
-                .child(control)
+                .child(kit::with_label(tr(bardo, label), control))
         };
         let segment = |name: Text| kit::Segment::from(tr(bardo, name)).disabled(locked);
         let look = labelled(

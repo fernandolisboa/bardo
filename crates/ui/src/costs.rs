@@ -892,7 +892,11 @@ impl CostsScreen {
             // amounts beside (#653).
             v_flex()
                 .gap_1()
-                .child(div().w_full().child(kit::input(budget.input())))
+                .child(
+                    div().w_full().child(
+                        kit::input(budget.input()).called(tr(bardo, Text::CostsColumnBudget)),
+                    ),
+                )
                 .child(
                     h_flex()
                         .gap_2()
@@ -1534,7 +1538,11 @@ impl CostsScreen {
                 .gap_1()
                 .child(
                     kit::buttons()
-                        .child(div().w(kit::scaled(120.)).child(kit::input(price.input())))
+                        .child(
+                            div().w(kit::scaled(120.)).child(
+                                kit::input(price.input()).called(tr(bardo, Text::RatePrice)),
+                            ),
+                        )
                         .child(
                             kit::button(
                                 ("save-rate", ix),

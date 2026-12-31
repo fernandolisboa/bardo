@@ -146,7 +146,7 @@ impl ProjectsScreen {
                 .w(kit::scaled(260.))
                 .max_w_full()
                 .child(caption(bardo, label))
-                .child(control)
+                .child(kit::with_label(tr(bardo, label), control))
         };
         let text_price = view
             .texts
@@ -308,6 +308,7 @@ impl ProjectsScreen {
                         .gap_3()
                         .items_start()
                         .children(pickers.into_iter().map(|(label, control)| {
+                            let control = kit::with_label(tr(bardo, label), control);
                             v_flex()
                                 .gap_1()
                                 .w(kit::scaled(260.))

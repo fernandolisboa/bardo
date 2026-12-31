@@ -107,9 +107,11 @@ struct OneSelect(Entity<SelectState<SearchableVec<Voice>>>);
 
 impl Render for OneSelect {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .size_full()
-            .child(div().w(scaled(200.)).child(select(&self.0)))
+        div().size_full().child(
+            div()
+                .w(scaled(200.))
+                .child(crate::kit::with_label("Voice", select(&self.0))),
+        )
     }
 }
 
