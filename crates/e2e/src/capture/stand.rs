@@ -7,9 +7,9 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use anyhow::Context as _;
+use bardo_replay::{Answer, Library, NoAnswer, Player, Request, Stand, pack};
 use base64::Engine as _;
 use serde_json::Value;
-use bardo_replay::{Answer, Library, NoAnswer, Player, Request, Stand, pack};
 
 use super::plan::Step;
 use super::writer;
@@ -38,12 +38,7 @@ impl Theatre {
         if folder.exists() {
             std::fs::remove_dir_all(&folder)?;
         }
-        let ids: Vec<String> = step
-            .records
-            .iter()
-            .chain(&step.rehearse)
-            .cloned()
-            .collect();
+        let ids: Vec<String> = step.records.iter().chain(&step.rehearse).cloned().collect();
         pack(&self.library, &ids, &folder).with_context(|| step.id.clone())?;
         // What no cassette is made from is written to the request.
         let writes = step.records.is_empty();

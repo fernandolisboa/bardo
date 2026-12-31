@@ -16,11 +16,27 @@ pub fn write(prompt: &str, schema: Option<&Value>) -> String {
         }
         // Two videos tell two stories, or their narrations would be the
         // same request.
-        let kin = ["aunt", "uncle", "sister", "brother", "cousin", "neighbour", "teacher"];
+        let kin = [
+            "aunt",
+            "uncle",
+            "sister",
+            "brother",
+            "cousin",
+            "neighbour",
+            "teacher",
+        ];
         let sum: usize = prompt.bytes().map(usize::from).sum();
-        return format!("{SCRIPT}\n\nAsk your {}, or a dealer {sum} doors away.", kin[sum % 7]);
+        return format!(
+            "{SCRIPT}\n\nAsk your {}, or a dealer {sum} doors away.",
+            kin[sum % 7]
+        );
     };
-    let whole = Author { written: 0.into(), prompt, schema }.fill("", schema);
+    let whole = Author {
+        written: 0.into(),
+        prompt,
+        schema,
+    }
+    .fill("", schema);
     whole.to_string()
 }
 
@@ -36,7 +52,13 @@ fn guide(frames: u64) -> String {
     let mut whole: Value = serde_json::from_str(STARTER).unwrap_or_default();
     let rest: u64 = whole["shots"]
         .as_array()
-        .map(|shots| shots.iter().skip(1).filter_map(|shot| shot["frames"].as_u64()).sum())
+        .map(|shots| {
+            shots
+                .iter()
+                .skip(1)
+                .filter_map(|shot| shot["frames"].as_u64())
+                .sum()
+        })
         .unwrap_or_default();
     whole["shots"][0]["frames"] = frames.saturating_sub(rest).max(24).into();
     whole.to_string()
@@ -110,6 +132,37 @@ impl Author<'_> {
                         return picked.into();
                     }
                 }
+                if name == "captions"
+                    && let Some((_, list)) = self.prompt.split_once("<captions>\n")
+                {
+                    return list
+                        .lines()
+                        .map_while(|line| line.split_once(' ')?.0.parse::<u64>().ok())
+                        .map(|number| {
+                            let mut made = self.fill(name, item);
+                            made["number"] = number.into();
+                            made
+                        })
+                        .collect();
+                }
+                // Moments of the interview, thirty seconds each, apart.
+                if name == "highlights" || name == "moments" {
+                    return (0..5)
+                        .map(|n: u64| {
+                            let mut made = self.fill(name, item);
+                            if name == "highlights" {
+                                made["first_sentence"] = (n * 11).into();
+                                made["last_sentence"] = (n * 11 + 9).into();
+                                made["strongest_sentence"] = (n * 11 + 4).into();
+                                made["strong_sentences"] = json!([]);
+                            } else {
+                                made["start_second"] = (n * 33 + 2).into();
+                                made["end_second"] = (n * 33 + 30).into();
+                            }
+                            made
+                        })
+                        .collect();
+                }
                 if item["properties"].get("first_sentence").is_some() {
                     return (0..4)
                         .map(|n| {
@@ -124,7 +177,9 @@ impl Author<'_> {
                     "sentences" => self.numbered().max(1),
                     _ => schema["minItems"].as_u64().unwrap_or(1).max(1),
                 };
-                (0..count).map(|_| self.fill(name, &schema["items"])).collect()
+                (0..count)
+                    .map(|_| self.fill(name, &schema["items"]))
+                    .collect()
             }
             // Numbered from 1.
             "integer" if name == "claims" => 1.into(),

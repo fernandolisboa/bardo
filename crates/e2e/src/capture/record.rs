@@ -193,17 +193,20 @@ impl<'a> Scrubber<'a> {
             .swaps
             .iter()
             .find(|(link, _)| {
-                split(link).is_some_and(|(host, path, _)| {
-                    host == exchange.host && path == exchange.path
-                }) && !link.is_empty()
+                split(link)
+                    .is_some_and(|(host, path, _)| host == exchange.host && path == exchange.path)
+                    && !link.is_empty()
             })
             .map(|(_, instead)| instead.clone())
             .and_then(|instead| split(&instead));
         match stored {
             Some((host, path, _)) => (host, path),
             None => {
-                let (host, path, _) = split(&self.clean(&bare))
-                    .unwrap_or((exchange.host.clone(), exchange.path.clone(), String::new()));
+                let (host, path, _) = split(&self.clean(&bare)).unwrap_or((
+                    exchange.host.clone(),
+                    exchange.path.clone(),
+                    String::new(),
+                ));
                 (host, path)
             }
         }
@@ -263,9 +266,7 @@ fn alike(text: &str) -> String {
     };
     let kept = text
         .rfind(['/', '_', ':'])
-        .filter(|at| {
-            text[..*at].chars().all(|c| !c.is_ascii_digit()) && text.len() - at > 6
-        })
+        .filter(|at| text[..*at].chars().all(|c| !c.is_ascii_digit()) && text.len() - at > 6)
         .map_or(0, |at| at + 1);
     let hex = text[kept..]
         .chars()
@@ -361,7 +362,15 @@ pub fn record(
                 .is_some_and(|(piece, _)| one.path.contains(piece.as_str()))
         };
         let main: Vec<&Exchange> = own.iter().filter(|one| !is_apart(one)).collect();
-        write_down(&take.cassette, &main, library, root, scrubber, day, &mut recorded)?;
+        write_down(
+            &take.cassette,
+            &main,
+            library,
+            root,
+            scrubber,
+            day,
+            &mut recorded,
+        )?;
         if let Some((_, other)) = &take.apart
             && !other.is_empty()
         {
@@ -518,9 +527,9 @@ fn goes_to(step: &Step, exchange: &Exchange) -> bool {
     step.method.as_deref() == Some(exchange.method.as_str())
         && step.host.as_deref().is_some_and(|host| {
             if fits(host, &exchange.host, true) {
-                step.path.as_deref().is_some_and(|written| {
-                    path(written) || same_words(written, &exchange.path)
-                })
+                step.path
+                    .as_deref()
+                    .is_some_and(|written| path(written) || same_words(written, &exchange.path))
             } else {
                 stored(host) && !super::is_api(&exchange.host)
             }
@@ -536,7 +545,8 @@ fn same_words(written: &str, live: &str) -> bool {
             (None, None) => return true,
             (Some(a), Some(b)) => {
                 let named = |piece: &str| {
-                    piece.contains('{') || piece.len() >= 8 && piece.chars().any(|c| c.is_ascii_digit())
+                    piece.contains('{')
+                        || piece.len() >= 8 && piece.chars().any(|c| c.is_ascii_digit())
                 };
                 if a != b && !(named(a) && named(b)) {
                     return false;
@@ -754,9 +764,8 @@ fn differs(written: &[u8], live: &Answer) -> Vec<String> {
                 }
             }
             Some(now) if now.is_disjoint(kinds) && !now.contains("nothing") => {
-                let say = |kinds: &BTreeSet<&str>| {
-                    kinds.iter().copied().collect::<Vec<_>>().join(" or ")
-                };
+                let say =
+                    |kinds: &BTreeSet<&str>| kinds.iter().copied().collect::<Vec<_>>().join(" or ");
                 found.push(format!(
                     "`{at}` is {} and was written as {}",
                     say(now),

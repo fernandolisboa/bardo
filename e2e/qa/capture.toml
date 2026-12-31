@@ -522,3 +522,50 @@ rehearse = [
     "elevenlabs-voices",
     "gemini-pictures-nano-banana-3",
 ]
+
+[[step]]
+id = "golden-highlights"
+account = "several"
+run = "golden-highlights"
+what = "The interview read and three highlights of it made with their posts; one cleaned, in another voice, dubbed, opened by a narrator, over a soundtrack"
+minutes = 120
+most_usd = 5.00
+paid = [
+    { at = "POST api.anthropic.com/v1/messages", most = 12 },
+    { at = "POST api.elevenlabs.io/v1/speech-to-text", most = 3 },
+    { at = "POST api.elevenlabs.io/v1/audio-isolation", most = 2 },
+    { at = "POST api.elevenlabs.io/v1/voice-changer/{voice}", most = 4 },
+    { at = "POST api.elevenlabs.io/v1/dubbing/project", most = 1 },
+    { at = "POST api.elevenlabs.io/v1/music", most = 1 },
+    { at = "POST api.elevenlabs.io/v1/text-to-speech/{voice}/with-timestamps", most = 2 },
+    { at = "POST api.typesafe.ai/v1/systemone", most = 3 },
+]
+rehearse = [
+    "elevenlabs-voices",
+    "elevenlabs-transcription",
+    "elevenlabs-isolation",
+    "elevenlabs-voice-change",
+    "elevenlabs-dub",
+    "elevenlabs-music",
+]
+
+[[step]]
+id = "highlights-elsewhere"
+account = "several"
+run = "highlights-elsewhere"
+what = "The same requests by OpenAI and by Google: the interview heard by Gemini, moments said and seen, posts, a closing, captions"
+minutes = 90
+most_usd = 3.50
+paid = [
+    { at = "POST api.openai.com/v1/responses", most = 10 },
+    { at = "POST generativelanguage.googleapis.com/v1beta/models/{model}", most = 14 },
+    { at = "POST generativelanguage.googleapis.com/v1beta/interactions", most = 3 },
+    { at = "POST api.typesafe.ai/v1/systemone", most = 5 },
+    { at = "POST api.elevenlabs.io/v1/speech-to-text", most = 2 },
+]
+rehearse = [
+    "elevenlabs-voices",
+    "gemini-transcribe-inline",
+    "gemini-video",
+    "openai-video",
+]

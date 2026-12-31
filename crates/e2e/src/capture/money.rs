@@ -79,9 +79,7 @@ pub fn table(billed: &[Billed], day: &str) -> String {
                 .iter()
                 .map(|(meter, value)| format!("{value} {}", meter.replace('_', " ")))
                 .collect();
-            let usd = row
-                .usd
-                .map_or("no rate".into(), |usd| format!("{usd:.4}"));
+            let usd = row.usd.map_or("no rate".into(), |usd| format!("{usd:.4}"));
             let _ = writeln!(
                 out,
                 "| {} | {} | {} | {} | {usd} |",

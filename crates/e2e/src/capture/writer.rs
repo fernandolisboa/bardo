@@ -2,13 +2,18 @@
 //! a recording's cannot (`e2e/qa/cassettes/README.md`, *What a recording
 //! cannot do*).
 
-use base64::Engine as _;
+use std::sync::{Mutex, PoisonError};
+
 use bardo_replay::{Answer, Request};
+use base64::Engine as _;
 use serde_json::{Value, json};
 
 /// Four seconds of tone.
 const SPEECH: &[u8] = include_bytes!("../../../../e2e/qa/cassettes/media/speech-4s.mp3");
 const SPEECH_SECONDS: f64 = 4.0;
+
+/// What was last sent to be dubbed.
+static DUBBED: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 
 pub fn answer(request: &Request<'_>) -> Option<Answer> {
     let rest = request.url.strip_prefix("https://")?;
@@ -18,11 +23,45 @@ pub fn answer(request: &Request<'_>) -> Option<Answer> {
             let asked: Value = serde_json::from_slice(request.body).ok()?;
             Some(spoken(asked["text"].as_str()?))
         }
+        ("POST", "api.elevenlabs.io") if path.starts_with("v1/speech-to-text") => Some(heard()),
+        ("POST", "generativelanguage.googleapis.com") if path == "v1beta/interactions" => {
+            let asked: Value = serde_json::from_slice(request.body).ok()?;
+            let model = asked["model"].as_str()?;
+            model
+                .starts_with("gemini-transcribe")
+                .then(|| heard_by_gemini(model))
+        }
+        // What is cleaned, changed or dubbed comes back as it went.
+        ("POST", "api.elevenlabs.io")
+            if ["v1/audio-isolation", "v1/voice-changer/"]
+                .iter()
+                .any(|at| path.starts_with(at)) =>
+        {
+            Some(sound(sent_file(request.body)?.to_vec()))
+        }
+        ("POST", "api.elevenlabs.io") if path == "v1/dubbing/project" => {
+            *DUBBED.lock().unwrap_or_else(PoisonError::into_inner) =
+                sent_file(request.body)?.to_vec();
+            None
+        }
+        ("GET", _) if path.starts_with("dub.flac") => {
+            let sent = DUBBED
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone();
+            (!sent.is_empty()).then(|| sound(sent))
+        }
         ("POST", "api.typesafe.ai") => decided(&serde_json::from_slice(request.body).ok()?),
         ("POST", "api.anthropic.com" | "api.openai.com" | "generativelanguage.googleapis.com") => {
             let asked: Value = serde_json::from_slice(request.body).ok()?;
-            // Research is a recording's.
-            if asked.get("tools").is_some() {
+            // Research is a recording's, and so is what a model asks to see
+            // of a video before it answers.
+            let seen = asked["input"].as_array().is_some_and(|input| {
+                input
+                    .iter()
+                    .any(|item| item["type"] == "video_read_call_output")
+            });
+            if asked.get("tools").is_some() && !seen {
                 return None;
             }
             written(host, path, &asked)
@@ -67,7 +106,8 @@ fn written(host: &str, path: &str, asked: &Value) -> Option<Answer> {
     ]
     .iter()
     .find_map(|at| asked.pointer(at));
-    let is_text = path == "v1/messages" || path == "v1/responses" || path.contains("GenerateContent");
+    let is_text =
+        path == "v1/messages" || path == "v1/responses" || path.contains("enerateContent");
     if !is_text || path.contains("image") {
         return None;
     }
@@ -118,7 +158,7 @@ fn written(host: &str, path: &str, asked: &Value) -> Option<Answer> {
     };
     let streams = asked["stream"] == json!(true) || path.contains("streamGenerateContent");
     if !streams {
-        return None;
+        return (host == "generativelanguage.googleapis.com").then(|| json_answer(&events[0]));
     }
     let body: String = events
         .iter()
@@ -141,7 +181,10 @@ fn all_text(value: &Value, out: &mut String) {
             for (name, value) in fields {
                 match value {
                     Value::String(text)
-                        if matches!(name.as_str(), "text" | "system" | "content" | "instructions") =>
+                        if matches!(
+                            name.as_str(),
+                            "text" | "system" | "content" | "instructions"
+                        ) =>
                     {
                         out.push_str(text);
                         out.push('\n');
@@ -164,11 +207,93 @@ fn json_answer(body: &Value) -> Answer {
     }
 }
 
+/// The first file of a form sent in parts.
+fn sent_file(body: &[u8]) -> Option<&[u8]> {
+    let find = |within: &[u8], piece: &[u8]| {
+        within
+            .windows(piece.len())
+            .position(|window| window == piece)
+    };
+    let boundary = &body[..find(body, b"\r\n")?];
+    let named = &body[find(body, b"filename=")?..];
+    let file = &named[find(named, b"\r\n\r\n")? + 4..];
+    let end = find(file, &[b"\r\n", boundary].concat())?;
+    Some(&file[..end])
+}
+
+fn sound(bytes: Vec<u8>) -> Answer {
+    Answer {
+        status: 200,
+        headers: vec![("content-type".into(), "audio/mpeg".into())],
+        body: bytes,
+    }
+}
+
+/// What two people say in an interview of three minutes: sentences of
+/// eight words, each three seconds long, with the word's start and end.
+fn interview() -> Vec<(String, u32, f64, f64)> {
+    const SAID: [&str; 4] = [
+        "We trained for this walk for many years.",
+        "What does the Earth look like from there?",
+        "It is brighter than any picture you saw.",
+        "My hands were cold and I kept working.",
+    ];
+    let mut words = Vec::new();
+    for n in 0..57_u32 {
+        for (at, word) in SAID[n as usize % SAID.len()].split(' ').enumerate() {
+            #[allow(clippy::cast_precision_loss)]
+            let start = f64::from(n) * 3.0 + at as f64 * 0.34 + 0.1;
+            words.push((word.to_owned(), n / 4 % 2, start, start + 0.3));
+        }
+    }
+    words
+}
+
+/// The interview as ElevenLabs hears it.
+fn heard() -> Answer {
+    let words: Vec<Value> = interview()
+        .into_iter()
+        .map(|(text, speaker, start, end)| {
+            json!({ "text": text, "start": start, "end": end, "type": "word",
+                "speaker_id": format!("speaker_{speaker}"), "logprob": -0.01, "characters": null })
+        })
+        .collect();
+    json_answer(&json!({
+        "language_code": "eng", "language_probability": 0.98,
+        "text": "", "words": words, "channel_index": null,
+    }))
+}
+
+/// The interview as Gemini hears it.
+fn heard_by_gemini(model: &str) -> Answer {
+    let mut whole = String::new();
+    let mut words = Vec::new();
+    for (text, speaker, start, end) in interview() {
+        let from = whole.len();
+        whole.push_str(&text);
+        words.push(json!({ "type": "word_info", "text": text,
+            "speaker": format!("spk:{speaker}"), "language_code": "en",
+            "start_index": from, "end_index": whole.len(),
+            "start_offset": format!("{start:.3}s"), "end_offset": format!("{end:.3}s") }));
+        whole.push(' ');
+    }
+    json_answer(&json!({
+        "id": "v1_rehearsal", "status": "completed", "model": model, "object": "interaction",
+        "steps": [{ "type": "model_output",
+            "content": [{ "type": "text", "text": whole.trim_end(), "annotations": words }] }],
+        "usage": { "total_input_tokens": 3000, "total_output_tokens": 900 },
+    }))
+}
+
 /// `text` at some fifteen characters a second, over a tone.
 fn spoken(text: &str) -> Answer {
     let characters: Vec<String> = text.chars().map(String::from).collect();
     let count = characters.len();
-    #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )]
     let times = ((count as f64 / 15.0) / SPEECH_SECONDS).ceil().max(1.0) as usize;
     #[allow(clippy::cast_precision_loss)]
     let each = (times as f64 * SPEECH_SECONDS - 0.4) / count.max(1) as f64;

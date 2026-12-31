@@ -28,7 +28,10 @@ const SHAPES: [(&str, &str); 6] = [
     ("Anthropic API key", r"\bsk-ant-[A-Za-z0-9_-]{16,}"),
     ("Google API key", r"\bAIza[A-Za-z0-9_-]{30,}"),
     ("ElevenLabs API key", r"\bsk_[a-f0-9]{40,}"),
-    ("GitHub token", r"\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}"),
+    (
+        "GitHub token",
+        r"\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}",
+    ),
     (
         "authorization header",
         r"(?i)\b(?:bearer|key)\s+[A-Za-z0-9._:-]{24,}",
@@ -124,11 +127,7 @@ impl Secrets {
     /// What `bytes` holds that must not leave: names only, never the value.
     pub fn found_in(&self, bytes: &[u8]) -> Vec<String> {
         let mut found = Vec::new();
-        if self
-            .forms
-            .iter()
-            .any(|form| memmem(bytes, form))
-        {
+        if self.forms.iter().any(|form| memmem(bytes, form)) {
             found.push("one of the run's keys".to_owned());
         }
         for (name, shape, _) in &self.shapes {
@@ -192,11 +191,7 @@ pub fn files(folder: &Path) -> anyhow::Result<Vec<PathBuf>> {
             let entry = entry?;
             // A link would be uploaded as what it points to.
             let kind = entry.file_type()?;
-            anyhow::ensure!(
-                !kind.is_symlink(),
-                "{} is a link",
-                entry.path().display()
-            );
+            anyhow::ensure!(!kind.is_symlink(), "{} is a link", entry.path().display());
             if kind.is_dir() {
                 folders.push(entry.path());
             } else {

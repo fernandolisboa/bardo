@@ -118,6 +118,8 @@ const DRIVERS: &[(&str, Driver)] = &[
     ("plans", studio::plans),
     ("characters", studio::characters),
     ("ad", studio::ad),
+    ("golden-highlights", studio::golden_highlights),
+    ("highlights-elsewhere", studio::highlights_elsewhere),
 ];
 
 fn driver(step: &Step) -> anyhow::Result<Driver> {
@@ -166,8 +168,11 @@ impl Asked {
                 "--only" => asked.wanted.only = list(value),
                 "--again" => asked.wanted.again = list(value),
                 "--ceiling" => {
-                    asked.wanted.ceiling_usd =
-                        Some(value.parse().with_context(|| format!("--ceiling {value}"))?);
+                    asked.wanted.ceiling_usd = Some(
+                        value
+                            .parse()
+                            .with_context(|| format!("--ceiling {value}"))?,
+                    );
                 }
                 "--earlier" => asked.earlier = Some(value.into()),
                 "--made" => asked.made = Some(value.into()),
@@ -227,7 +232,8 @@ fn choose(root: &Path, asked: &Asked) -> anyhow::Result<Chosen> {
 }
 
 fn said(chosen: &Chosen) -> String {
-    let mut out = String::from("| Step | Account | At most (US$) | What |\n| --- | --- | ---: | --- |\n");
+    let mut out =
+        String::from("| Step | Account | At most (US$) | What |\n| --- | --- | ---: | --- |\n");
     for step in &chosen.steps {
         out.push_str(&format!(
             "| {} | {} | {:.2} | {} |\n",
@@ -292,7 +298,10 @@ fn stand_in_secrets() -> BTreeMap<String, String> {
             )
         })
         .collect();
-    all.insert(HIGGSFIELD_SECRET.into(), "rehearsal-secret-0002-klmnop".into());
+    all.insert(
+        HIGGSFIELD_SECRET.into(),
+        "rehearsal-secret-0002-klmnop".into(),
+    );
     all
 }
 
@@ -343,7 +352,9 @@ fn searched(secrets: &BTreeMap<String, String>) -> Vec<String> {
 }
 
 fn today() -> jiff::civil::Date {
-    jiff::Timestamp::now().to_zoned(jiff::tz::TimeZone::UTC).date()
+    jiff::Timestamp::now()
+        .to_zoned(jiff::tz::TimeZone::UTC)
+        .date()
 }
 
 /// Prices change: a run refuses a reading more than two days old.
@@ -424,7 +435,10 @@ fn perform(root: &Path, asked: &Asked, rehearsal: bool) -> anyhow::Result<()> {
         .transpose()?;
     let capture = bardo_replay::install(Capture::new(
         Plan::read(root)?.free,
-        &asked.out.join("ledger").join(format!("{}.jsonl", asked.name)),
+        &asked
+            .out
+            .join("ledger")
+            .join(format!("{}.jsonl", asked.name)),
         theatre
             .clone()
             .map(|theatre| Box::new(theatre) as Box<dyn bardo_replay::Stand>),
@@ -466,7 +480,11 @@ fn perform(root: &Path, asked: &Asked, rehearsal: bool) -> anyhow::Result<()> {
     watch(capture, minutes);
     let whole = show.perform(&chosen);
     show.save(&chosen)?;
-    let failed = show.steps.iter().filter(|step| step["ended"] != "done").count();
+    let failed = show
+        .steps
+        .iter()
+        .filter(|step| step["ended"] != "done")
+        .count();
     println!(
         "\n{} of {} steps done. This run may have cost up to US$ {:.2}.",
         show.steps.len() - failed,
@@ -603,7 +621,9 @@ impl Show<'_> {
             "{}: {} ({paid} paid request(s), about US$ {priced:.2}){}",
             step.id,
             if why.is_none() { "done" } else { "failed" },
-            why.as_ref().map(|why| format!(": {why}")).unwrap_or_default()
+            why.as_ref()
+                .map(|why| format!(": {why}"))
+                .unwrap_or_default()
         );
         for one in &refused {
             println!("  refused: {}", self.address_alone(one));
@@ -669,13 +689,19 @@ impl Show<'_> {
         let out = &run.out;
         let cassettes = out.join("cassettes");
         std::fs::create_dir_all(&cassettes)?;
-        for (name, all) in [("captured.toml", &self.captured), ("drafts.toml", &self.drafts)] {
+        for (name, all) in [
+            ("captured.toml", &self.captured),
+            ("drafts.toml", &self.drafts),
+        ] {
             let all = bardo_replay::Cassettes {
                 cassette: all.clone(),
             };
             std::fs::write(cassettes.join(name), toml::to_string(&all)?)?;
         }
-        std::fs::write(out.join("billed.md"), money::table(&run.billed.borrow(), &self.day))?;
+        std::fs::write(
+            out.join("billed.md"),
+            money::table(&run.billed.borrow(), &self.day),
+        )?;
         let contract = out.join("contract");
         let mut by_cassette: BTreeMap<&str, Vec<&record::Finding>> = BTreeMap::new();
         for one in &self.findings {
@@ -695,10 +721,7 @@ impl Show<'_> {
                 "\nCheck whether the adapter reads the field, then correct the written fixture \
                  or the adapter.\n",
             );
-            std::fs::write(
-                contract.join(format!("{id}.md")),
-                self.secrets.blank(&text),
-            )?;
+            std::fs::write(contract.join(format!("{id}.md")), self.secrets.blank(&text))?;
         }
         let summary = json!({
             "day": self.day,

@@ -8,9 +8,21 @@ use std::time::{Duration, Instant, SystemTime};
 
 use anyhow::{Context as _, bail, ensure};
 use bardo_app::{
-    Bardo, BudgetConsent, ClipsAsked, PicturesConsent, Providers, Repositories, RunOrder,
+    Bardo, BudgetConsent, ClipsAsked, FindRequest, MadeState, PartDraft, PicturesConsent,
+    Providers, Repositories, RunOrder,
 };
-use bardo_domain::{AngleTarget, ApiKey, ChannelDraft, ClaimKind, ClipModelRef, ContentLanguage, CostRepository, Country, EntryDraft, EntryKind, GuideRendererId, JobId, JobState, LearnedStyleDraft, Look, LooseAudienceDraft, Mark, Marks, Mouth, Network, NetworkAccountDraft, PersonaDraft, PersonaId, PoseKey, PoseSlot, PoseState, ProductDraft, ProductKind, ProductOwnership, ProductionMode, ProjectFiles, Provider, ProviderFailureKind, RISK_STATEMENT, RunAheadChoices, RunState, Stage, StyleInUse, TextProvider, VideoFormat, VideoLength, VideoLook, VideoProjectId, VideoStyle, WorldItemDraft, WorldItemId, WorldKind, WorldPick};
+use bardo_domain::{
+    AngleTarget, ApiKey, CaptionLanguage, CaptionTranslationRepository, ChannelDraft, ClaimKind,
+    ClipModelRef, ContentLanguage, CostRepository, Country, CreditField, EntryDraft, EntryKind,
+    FoundIn, GuideRendererId, Highlight, HighlightId, HighlightLength, HighlightState, JobId,
+    JobState, LearnedStyleDraft, Look, LooseAudienceDraft, MakingGoal, Mark, Marks, Mouth, Network,
+    NetworkAccountDraft, PartKind, PartPlace, PersonaDraft, PersonaId, PoseKey, PoseSlot,
+    PoseState, ProductDraft, ProductKind, ProductOwnership, ProductionMode, ProjectFiles, Provider,
+    ProviderFailureKind, RISK_STATEMENT, RunAheadChoices, RunState, SourceVideoId, Stage,
+    StyleInUse, TextProvider, TranscriptionProvider, TranslationShown, VideoFormat, VideoLength,
+    VideoLook, VideoProjectId, VideoStyle, VoiceChoice, VoiceTreatment, WorldItemDraft,
+    WorldItemId, WorldKind, WorldPick,
+};
 use bardo_storage::{DataPaths, Database, MemorySecretStore};
 
 use super::golden;
@@ -22,6 +34,7 @@ struct Studio<'a> {
     app: Bardo,
     costs: Arc<dyn CostRepository>,
     files: Arc<dyn ProjectFiles>,
+    translations: Arc<dyn CaptionTranslationRepository>,
     folder: PathBuf,
     began: SystemTime,
     brief: golden::Video,
@@ -58,7 +71,9 @@ impl<'a> Studio<'a> {
             secrets(),
             secrets(),
             Box::new(bardo_storage::LocalExportFiles::new(folder.join("exports"))),
-            Box::new(bardo_storage::LocalVoiceSamples::new(folder.join("samples"))),
+            Box::new(bardo_storage::LocalVoiceSamples::new(
+                folder.join("samples"),
+            )),
             paths,
         );
         repositories.places.documents = Some(folder.join("documents"));
@@ -67,10 +82,12 @@ impl<'a> Studio<'a> {
         repositories.agent_task = Arc::new(bardo_storage::MemoryAgentTask::default());
         let costs = Arc::clone(&repositories.costs);
         let files = Arc::clone(&repositories.files);
+        let translations = Arc::clone(&repositories.caption_translations);
         let mut app = Bardo::start(repositories, Providers::live(), Some("en-US")).why()?;
         app.accept_privacy_policy().why()?;
         for provider in ACCOUNTS {
-            app.save_provider_key(provider, ApiKey::expose(run.key(provider)?)).why()?;
+            app.save_provider_key(provider, ApiKey::expose(run.key(provider)?))
+                .why()?;
         }
         let brief = golden::Video::read(&run.root)?;
         let voice = bardo_domain::VoiceLibrary::voices(
@@ -81,10 +98,7 @@ impl<'a> Studio<'a> {
         .into_iter()
         .next()
         .context("the account has no voice")?;
-        let channel = app
-            .create_channel(channel_draft(&brief))
-            .why()?
-            .id;
+        let channel = app.create_channel(channel_draft(&brief)).why()?.id;
         let narrator = app
             .create_persona(PersonaDraft {
                 name: "The collector".into(),
@@ -101,6 +115,7 @@ impl<'a> Studio<'a> {
             app,
             costs,
             files,
+            translations,
             folder,
             began: SystemTime::now(),
             brief,
@@ -123,14 +138,26 @@ impl<'a> Studio<'a> {
     ) -> anyhow::Result<VideoProjectId> {
         let theme = self
             .app
-            .write_theme(self.channel, &self.brief.niche, Some(format), title, angle, first_line)
+            .write_theme(
+                self.channel,
+                &self.brief.niche,
+                Some(format),
+                title,
+                angle,
+                first_line,
+            )
             .why()?;
         let video = self.app.approve_theme(theme.id).why()?.id;
-        self.app.set_project_persona(video, Some(self.narrator)).why()?;
+        self.app
+            .set_project_persona(video, Some(self.narrator))
+            .why()?;
         self.app
             .start_dossier(video, Marks::of(&[Mark::Fact, Mark::Myth]))
             .why()?;
-        let marked = [(Mark::Fact, &self.brief.facts), (Mark::Myth, &self.brief.myths)];
+        let marked = [
+            (Mark::Fact, &self.brief.facts),
+            (Mark::Myth, &self.brief.myths),
+        ];
         for (mark, entry) in marked
             .into_iter()
             .flat_map(|(mark, all)| all.iter().map(move |one| (mark, one)))
@@ -170,12 +197,17 @@ impl<'a> Studio<'a> {
     /// Looks after the work under way: past the step's most, or out of
     /// time, everything stops.
     fn mind(&self) -> anyhow::Result<()> {
-        let most = self.run.step.borrow().as_ref().map_or(0.0, |step| step.most_usd);
+        let most = self
+            .run
+            .step
+            .borrow()
+            .as_ref()
+            .map_or(0.0, |step| step.most_usd);
         let spent = self.spent()?;
         if spent > most {
-            self.run
-                .capture
-                .stop(&format!("Bardo's own books say US$ {spent:.2} of US$ {most:.2}"));
+            self.run.capture.stop(&format!(
+                "Bardo's own books say US$ {spent:.2} of US$ {most:.2}"
+            ));
         }
         let late = self
             .run
@@ -189,9 +221,16 @@ impl<'a> Studio<'a> {
                     let _ = self.app.cancel_job(job.id());
                 }
             }
-            bail!("{}", stopped.unwrap_or_else(|| "the step's time is up".into()));
+            bail!(
+                "{}",
+                stopped.unwrap_or_else(|| "the step's time is up".into())
+            );
         }
-        std::thread::sleep(Duration::from_millis(if self.run.rehearsal { 5 } else { 500 }));
+        std::thread::sleep(Duration::from_millis(if self.run.rehearsal {
+            5
+        } else {
+            500
+        }));
         Ok(())
     }
 
@@ -212,6 +251,34 @@ impl<'a> Studio<'a> {
         }
     }
 
+    /// Posts are written for the networks a channel has an account of.
+    fn join_youtube(&self) -> anyhow::Result<()> {
+        let account = NetworkAccountDraft {
+            handle: "changeworthkeeping".into(),
+            ..Default::default()
+        };
+        self.app
+            .add_network_account(self.channel, Network::YouTube, account)
+            .why()?;
+        Ok(())
+    }
+
+    /// Waits until nothing is at work: for steps that start jobs without
+    /// saying which. One that failed since is the step's failure.
+    fn settle(&self) -> anyhow::Result<()> {
+        while self.app.jobs().iter().any(|job| job.state().is_active()) {
+            self.mind()?;
+        }
+        match self.app.jobs().iter().find(|job| job.failure().is_some()) {
+            Some(job) => Err(self.failure(job)),
+            None => Ok(()),
+        }
+    }
+
+    fn highlights(&self, source: SourceVideoId) -> anyhow::Result<Vec<Highlight>> {
+        Ok(self.app.source_highlights(source).why()?.highlights)
+    }
+
     fn failure(&self, job: &bardo_domain::Job) -> anyhow::Error {
         use bardo_domain::JobFailureKind as Kind;
         let Some(failure) = job.failure() else {
@@ -222,7 +289,9 @@ impl<'a> Studio<'a> {
         }
         match failure.kind {
             Kind::KeyRejected => Refused(ProviderFailureKind::Rejected).into(),
-            Kind::LimitReached | Kind::ApiCreditsUsedUp | Kind::OpenAiCreditsUsedUp
+            Kind::LimitReached
+            | Kind::ApiCreditsUsedUp
+            | Kind::OpenAiCreditsUsedUp
             | Kind::GeminiCreditsUsedUp => Refused(ProviderFailureKind::LimitReached).into(),
             kind => anyhow::anyhow!("{:?}: {kind:?}", job.kind()),
         }
@@ -244,10 +313,22 @@ impl<'a> Studio<'a> {
         self.run
             .keep_text(&format!("{name}-script.txt"), script.text().as_str())?;
         // Writing it may have checked it already.
-        if app.script(video).why()?.dossier_check.is_none_or(|check| check.current.is_none()) {
-            self.job(app.check_script_dossier(video, BudgetConsent::Confirmed).why()?)?;
+        if app
+            .script(video)
+            .why()?
+            .dossier_check
+            .is_none_or(|check| check.current.is_none())
+        {
+            self.job(
+                app.check_script_dossier(video, BudgetConsent::Confirmed)
+                    .why()?,
+            )?;
         }
-        let check = app.script(video).why()?.dossier_check.map(|check| check.current);
+        let check = app
+            .script(video)
+            .why()?
+            .dossier_check
+            .map(|check| check.current);
         self.run
             .keep_text(&format!("{name}-script-check.txt"), &format!("{check:#?}"))
     }
@@ -307,7 +388,8 @@ impl<'a> Studio<'a> {
         let view = self.app.scene_guide(video, n).why()?;
         for (file, end) in [(&view.file, "mp4"), (&view.sheet, "png")] {
             if let Some(file) = file {
-                self.run.keep(&format!("{name}.{end}"), &std::fs::read(file)?)?;
+                self.run
+                    .keep(&format!("{name}.{end}"), &std::fs::read(file)?)?;
             }
         }
         self.run
@@ -446,7 +528,12 @@ fn at_work(
 fn make_golden(studio: &Studio<'_>) -> anyhow::Result<VideoProjectId> {
     let app = &studio.app;
     let brief = &studio.brief;
-    let video = studio.video(&brief.title, &brief.angle, &brief.first_line, VideoFormat::Short)?;
+    let video = studio.video(
+        &brief.title,
+        &brief.angle,
+        &brief.first_line,
+        VideoFormat::Short,
+    )?;
     let style = app
         .create_learned_style(
             None,
@@ -457,13 +544,22 @@ fn make_golden(studio: &Studio<'_>) -> anyhow::Result<VideoProjectId> {
             },
         )
         .why()?;
-    app.set_style_for_video(video, VideoStyle::Own(StyleInUse {
-        style: style.id,
-        switches: Default::default(),
-    }))
+    app.set_style_for_video(
+        video,
+        VideoStyle::Own(StyleInUse {
+            style: style.id,
+            switches: Default::default(),
+        }),
+    )
+    .why()?;
+    app.set_project_production(video, Some(ProductionMode::AnimatedHook))
         .why()?;
-    app.set_project_production(video, Some(ProductionMode::AnimatedHook)).why()?;
-    let most = studio.run.step.borrow().as_ref().map_or(0.0, |step| step.most_usd);
+    let most = studio
+        .run
+        .step
+        .borrow()
+        .as_ref()
+        .map_or(0.0, |step| step.most_usd);
     app.start_run_ahead(
         video,
         &RunOrder {
@@ -485,7 +581,10 @@ fn make_golden(studio: &Studio<'_>) -> anyhow::Result<VideoProjectId> {
         if let Some(check) = app.take_run_check() {
             app.run_checked(check.video, check.checks.run());
         }
-        let view = app.run_ahead(video).why()?.context("the run ahead went missing")?;
+        let view = app
+            .run_ahead(video)
+            .why()?
+            .context("the run ahead went missing")?;
         match view.run.state {
             RunState::Going => studio.mind()?,
             RunState::Reached => break Ok(()),
@@ -524,17 +623,23 @@ fn hook_again(studio: &Studio<'_>, video: VideoProjectId) -> anyhow::Result<()> 
         .collect();
     ensure!(!hook.is_empty(), "the golden video has no hook");
     for n in hook {
-        app.set_scene_clip_model(video, n, Some(model.clone())).why()?;
+        app.set_scene_clip_model(video, n, Some(model.clone()))
+            .why()?;
         studio.job(
             app.animate_anew(video, ClipsAsked::Scene(n), BudgetConsent::Confirmed)
                 .why()?,
         )?;
         let plan = studio.plan(video)?;
         let scene = &plan.scenes()[n];
-        for (name, clip) in [("kling-3.0", scene.clip()), ("kling-2.6", scene.pending_clip())] {
+        for (name, clip) in [
+            ("kling-3.0", scene.clip()),
+            ("kling-2.6", scene.pending_clip()),
+        ] {
             if let Some(clip) = clip {
                 let bytes = studio.file(video, &clip.file)?;
-                studio.run.keep(&format!("hook/scene-{}-{name}.mp4", n + 1), &bytes)?;
+                studio
+                    .run
+                    .keep(&format!("hook/scene-{}-{name}.mp4", n + 1), &bytes)?;
             }
         }
     }
@@ -553,7 +658,10 @@ fn in_portuguese(studio: &Studio<'_>, video: VideoProjectId) -> anyhow::Result<(
             ..studio.channel_draft()
         })
         .why()?;
-    studio.job(app.make_version(video, brazil.id, BudgetConsent::Confirmed).why()?)?;
+    studio.job(
+        app.make_version(video, brazil.id, BudgetConsent::Confirmed)
+            .why()?,
+    )?;
     let made = app
         .versions(video)
         .why()?
@@ -597,7 +705,10 @@ pub fn long_video(run: &Run) -> anyhow::Result<()> {
         studio.narrate(video)?;
         studio.keep_narration(video, "long-narration")?;
         studio.plan_scenes(video, "long-plan")?;
-        studio.job(app.generate_music_prompt(video, BudgetConsent::Confirmed).why()?)?;
+        studio.job(
+            app.generate_music_prompt(video, BudgetConsent::Confirmed)
+                .why()?,
+        )?;
         let prompt = app.music_prompt(video).why()?.prompt;
         run.keep_text("long-music-prompt.txt", &format!("{prompt:#?}"))?;
         studio.job(app.write_thumbnail(video, BudgetConsent::Confirmed).why()?)?;
@@ -607,16 +718,11 @@ pub fn long_video(run: &Run) -> anyhow::Result<()> {
         )?;
         let thumbnail = app.thumbnail(video).why()?;
         run.keep_text("long-thumbnail.txt", &format!("{:#?}", thumbnail.thumbnail))?;
-        app.add_network_account(
-            studio.channel,
-            Network::YouTube,
-            NetworkAccountDraft {
-                handle: "changeworthkeeping".into(),
-                ..Default::default()
-            },
-        )
-        .why()?;
-        studio.job(app.generate_metadata(video, BudgetConsent::Confirmed).why()?)?;
+        studio.join_youtube()?;
+        studio.job(
+            app.generate_metadata(video, BudgetConsent::Confirmed)
+                .why()?,
+        )?;
         studio.keep_posts(video, "long-posts")?;
         // Last: it is the dearest, and nothing waits for it.
         studio.job(
@@ -642,7 +748,11 @@ pub fn plans(run: &Run) -> anyhow::Result<()> {
             (TextProvider::Google, "google".to_owned(), golden),
         ];
         for (n, story) in brief.stories.iter().enumerate() {
-            told.push((TextProvider::Claude, format!("claude-{}", n + 1), story.clone()));
+            told.push((
+                TextProvider::Claude,
+                format!("claude-{}", n + 1),
+                story.clone(),
+            ));
         }
         let mut failed = None;
         for (provider, name, story) in told {
@@ -666,7 +776,12 @@ fn plan_by(
     story: &golden::Story,
 ) -> anyhow::Result<()> {
     studio.app.set_text_provider(provider).why()?;
-    let video = studio.video(&story.title, &story.angle, &story.first_line, VideoFormat::Short)?;
+    let video = studio.video(
+        &story.title,
+        &story.angle,
+        &story.first_line,
+        VideoFormat::Short,
+    )?;
     studio
         .app
         .set_project_length(video, Some(VideoLength::Minute1))
@@ -709,9 +824,10 @@ fn character(
             .find(|card| card.character.id == id)
             .and_then(|card| card.pictures.first())
             .context("no portrait came")?;
-        studio
-            .run
-            .keep(&format!("{name}-portrait.png"), &std::fs::read(&drawn.path)?)?;
+        studio.run.keep(
+            &format!("{name}-portrait.png"),
+            &std::fs::read(&drawn.path)?,
+        )?;
         if !drawn.picture.kept {
             app.keep_world_picture(id, drawn.picture.id).why()?;
         }
@@ -729,9 +845,11 @@ fn pose(
 ) -> anyhow::Result<()> {
     let app = &studio.app;
     let step = app.pose_step(character, look, slots, false).why()?;
-    studio
-        .run
-        .note(&format!("{name}: {} poses, estimated {:?}", slots.len(), step.estimate));
+    studio.run.note(&format!(
+        "{name}: {} poses, estimated {:?}",
+        slots.len(),
+        step.estimate
+    ));
     studio.job(
         app.draw_poses(character, look, slots, false, BudgetConsent::Confirmed)
             .why()?,
@@ -793,7 +911,13 @@ pub fn characters(run: &Run) -> anyhow::Result<()> {
             .collect();
         pose(studio, keeper, "keeper", &look, &mouths)?;
         let undrawn = character(studio, "The undrawn", KEEPER, &look, false)?;
-        pose(studio, undrawn, "keeper-without-portrait", &look, &[PoseSlot::FIRST])?;
+        pose(
+            studio,
+            undrawn,
+            "keeper-without-portrait",
+            &look,
+            &[PoseSlot::FIRST],
+        )?;
         let nephew = character(studio, PEOPLE[1], NEPHEW, &look, true)?;
 
         let story = studio.brief.stories[0].clone();
@@ -834,8 +958,14 @@ fn character_video(
     people: &[WorldItemId],
 ) -> anyhow::Result<VideoProjectId> {
     let app = &studio.app;
-    let video = studio.video(&story.title, &story.angle, &story.first_line, VideoFormat::Short)?;
-    app.set_project_length(video, Some(VideoLength::Minute1)).why()?;
+    let video = studio.video(
+        &story.title,
+        &story.angle,
+        &story.first_line,
+        VideoFormat::Short,
+    )?;
+    app.set_project_length(video, Some(VideoLength::Minute1))
+        .why()?;
     let picks = people
         .iter()
         .map(|item| WorldPick {
@@ -864,12 +994,16 @@ fn three_views(studio: &Studio<'_>, video: VideoProjectId) -> anyhow::Result<()>
         )?;
         let plan = studio.plan(video)?;
         let sheet = plan.cast()[n].sheet().context("no sheet came")?;
-        studio
-            .run
-            .keep(&format!("three-views-{}.png", n + 1), &studio.file(video, &sheet.file)?)?;
+        studio.run.keep(
+            &format!("three-views-{}.png", n + 1),
+            &studio.file(video, &sheet.file)?,
+        )?;
         drawn += 1;
     }
-    ensure!(drawn > 0, "nobody of the plan's cast has a portrait to turn around");
+    ensure!(
+        drawn > 0,
+        "nobody of the plan's cast has a portrait to turn around"
+    );
     Ok(())
 }
 
@@ -1005,4 +1139,260 @@ pub fn ad(run: &Run) -> anyhow::Result<()> {
         let concept = app.product_concept(idea).why()?;
         run.keep_text("concept.txt", &format!("{concept:#?}"))
     })
+}
+
+/// The interview of `e2e/qa/golden-highlights.toml`, with its credit.
+fn interview_source(studio: &mut Studio<'_>) -> anyhow::Result<SourceVideoId> {
+    let brief = golden::Highlights::read(&studio.run.root)?;
+    let mut form = studio.app.new_source_video();
+    let file = studio
+        .app
+        .source_worker()
+        .inspect(&studio.run.interview()?)
+        .why()?;
+    form.set_file(file);
+    form.type_credit(CreditField::Author, &brief.author);
+    form.type_credit(CreditField::Title, &brief.title);
+    form.type_credit(CreditField::Address, &brief.page);
+    form.channel = Some(studio.channel);
+    studio.app.save_source_video(&form).why()
+}
+
+/// Finds highlights in the source; the new ones, best first.
+fn find(
+    studio: &Studio<'_>,
+    source: SourceVideoId,
+    found_in: FoundIn,
+    name: &str,
+) -> anyhow::Result<Vec<Highlight>> {
+    let before: Vec<HighlightId> = studio
+        .highlights(source)?
+        .iter()
+        .map(|one| one.id)
+        .collect();
+    let request = FindRequest {
+        found_in,
+        count: Some(5),
+        length: HighlightLength::between(Duration::from_secs(20), Duration::from_secs(60)).why()?,
+        looking_for: String::new(),
+    };
+    studio.job(
+        studio
+            .app
+            .find_highlights(source, &request, BudgetConsent::Confirmed)
+            .why()?,
+    )?;
+    let mut found = studio.highlights(source)?;
+    found.retain(|one| !before.contains(&one.id));
+    studio
+        .run
+        .keep_text(&format!("{name}.txt"), &format!("{found:#?}"))?;
+    ensure!(!found.is_empty(), "{name}: nothing was found");
+    Ok(found)
+}
+
+/// Goes on with the batches until none has a step due.
+fn batches(studio: &Studio<'_>, source: SourceVideoId) -> anyhow::Result<()> {
+    let app = &studio.app;
+    loop {
+        if let Some(review) = app.advance_batches(false) {
+            let found = review.checks().run();
+            app.batch_reviewed(review, found);
+        }
+        let made = app.made_videos(source).why()?;
+        if let Some(halted) = made
+            .iter()
+            .find(|one| matches!(one.state, MadeState::Halted(_)))
+        {
+            if let Some(job) = app.jobs().into_iter().find(|job| job.failure().is_some()) {
+                return Err(studio.failure(&job));
+            }
+            bail!("a highlight stopped: {:?}", halted.state);
+        }
+        if !app.batches_go_on() {
+            return Ok(());
+        }
+        studio.mind()?;
+    }
+}
+
+/// The golden highlights: the interview read, its moments found and ranked,
+/// three made videos with their posts; then one of them cleaned, in
+/// another voice, dubbed, and opened by a narrator, over a soundtrack.
+pub fn golden_highlights(run: &Run) -> anyhow::Result<()> {
+    at_work(run, "golden-highlights", |studio| {
+        let make = golden::Highlights::read(&run.root)?.make;
+        let source = interview_source(studio)?;
+        studio.job(
+            studio
+                .app
+                .read_source(source, BudgetConsent::Confirmed)
+                .why()?,
+        )?;
+        let app = &studio.app;
+        let read = app.source_transcript(source).why()?;
+        run.keep_text("transcript-elevenlabs.txt", &format!("{read:#?}"))?;
+        let found = find(studio, source, FoundIn::Speech, "found-by-claude")?;
+        for (n, one) in found.iter().enumerate() {
+            let state = if n < make {
+                HighlightState::Kept
+            } else {
+                HighlightState::Discarded
+            };
+            app.decide_highlight(one.id, state).why()?;
+        }
+        let mut batch = app.batch_options(source).why()?;
+        batch.goal = MakingGoal::Posts;
+        app.start_batch(source, &batch, true, BudgetConsent::Confirmed)
+            .why()?;
+        let made = batches(studio, source);
+        let videos: Vec<VideoProjectId> = app
+            .made_videos(source)
+            .why()?
+            .iter()
+            .map(|one| one.project)
+            .collect();
+        for (n, video) in videos.iter().enumerate() {
+            studio.keep_files(*video, &format!("highlight-{}", n + 1))?;
+            studio.keep_posts(*video, &format!("highlight-{}-posts", n + 1))?;
+        }
+        made?;
+        let video = *videos.first().context("no highlight was made")?;
+
+        let (job, _) = app
+            .compose_soundtrack(
+                None,
+                "Quiet, curious synth pads with a slow pulse, room for speech, no melody up front.",
+                Provider::ElevenLabs,
+                app.highlight_soundtrack_length(video).why()?,
+                BudgetConsent::Confirmed,
+            )
+            .why()?;
+        studio.job(job)?;
+        for (treatment, name) in [
+            (VoiceTreatment::Clean, "cleaned"),
+            (VoiceTreatment::Change, "changed"),
+            (VoiceTreatment::Dub, "dubbed"),
+        ] {
+            let choice = VoiceChoice {
+                treatment,
+                narrator: (treatment == VoiceTreatment::Change).then_some(studio.narrator),
+                speaker: None,
+                language: ContentLanguage::Portuguese,
+            };
+            app.treat_voice(video, &choice, BudgetConsent::Confirmed)
+                .why()?;
+            studio.settle()?;
+            run.note(&format!("the first highlight was {name}"));
+        }
+        let part = PartDraft {
+            kind: PartKind::Context,
+            narrator: Some(studio.narrator),
+        };
+        app.write_part(video, PartPlace::Opening, part, BudgetConsent::Confirmed)
+            .why()?;
+        studio.settle()?;
+        app.read_part(video, PartPlace::Opening, BudgetConsent::Confirmed)
+            .why()?;
+        studio.settle()?;
+        run.keep_text(
+            "opening.txt",
+            &format!("{:#?}", app.highlight_parts(video).why()?),
+        )?;
+        translate(studio, video, "captions-claude")?;
+        studio.keep_files(video, "highlight-1-after")
+    })
+}
+
+fn translate(studio: &Studio<'_>, video: VideoProjectId, name: &str) -> anyhow::Result<()> {
+    let app = &studio.app;
+    app.set_caption_language(
+        video,
+        CaptionLanguage {
+            shown: TranslationShown::Under,
+            language: ContentLanguage::Spanish,
+        },
+    )
+    .why()?;
+    app.translate_captions(video, BudgetConsent::Confirmed)
+        .why()?;
+    studio.settle()?;
+    let made = studio
+        .translations
+        .caption_translations(video, ContentLanguage::Spanish)
+        .why()?;
+    studio
+        .run
+        .keep_text(&format!("{name}.txt"), &format!("{made:#?}"))
+}
+
+/// The same requests by OpenAI and by Google: the interview heard by
+/// Gemini, moments of what is said by both and of what is seen by Gemini, and of
+/// each provider's first the posts, an opening and translated captions.
+pub fn highlights_elsewhere(run: &Run) -> anyhow::Result<()> {
+    at_work(run, "highlights-elsewhere", |studio| {
+        studio
+            .app
+            .set_transcription_provider(TranscriptionProvider::Google)
+            .why()?;
+        studio.join_youtube()?;
+        let source = interview_source(studio)?;
+        studio.job(
+            studio
+                .app
+                .read_source(source, BudgetConsent::Confirmed)
+                .why()?,
+        )?;
+        let read = studio.app.source_transcript(source).why()?;
+        run.keep_text("transcript-google.txt", &format!("{read:#?}"))?;
+        let mut failed = None;
+        for (text, name) in [
+            (TextProvider::Google, "google"),
+            (TextProvider::OpenAi, "openai"),
+        ] {
+            studio.app.set_text_provider(text).why()?;
+            // One provider's refusal says nothing of the other.
+            if let Err(error) = elsewhere(studio, source, name) {
+                if run.capture.stopped().is_some() {
+                    return Err(error);
+                }
+                run.note(&format!("{name}: {error:#}"));
+                failed = failed.or(Some(error.context(name)));
+            }
+        }
+        failed.map_or(Ok(()), Err)
+    })
+}
+
+fn elsewhere(studio: &Studio<'_>, source: SourceVideoId, name: &str) -> anyhow::Result<()> {
+    let app = &studio.app;
+    let found = find(studio, source, FoundIn::Speech, &format!("found-by-{name}"))?;
+    let first = found[0].id;
+    app.decide_highlight(first, HighlightState::Kept).why()?;
+    let video = app
+        .make_highlight(first, true, BudgetConsent::Confirmed)
+        .why()?;
+    studio.settle()?;
+    studio.job(
+        app.generate_metadata(video, BudgetConsent::Confirmed)
+            .why()?,
+    )?;
+    studio.keep_posts(video, &format!("posts-{name}"))?;
+    let part = PartDraft {
+        kind: PartKind::Question,
+        narrator: Some(studio.narrator),
+    };
+    app.write_part(video, PartPlace::Closing, part, BudgetConsent::Confirmed)
+        .why()?;
+    studio.settle()?;
+    studio.run.keep_text(
+        &format!("closing-{name}.txt"),
+        &format!("{:#?}", app.highlight_parts(video).why()?),
+    )?;
+    translate(studio, video, &format!("captions-{name}"))?;
+    // Bardo watches a source's file with Gemini, whoever writes.
+    if name == "google" {
+        find(studio, source, FoundIn::Picture, "seen-by-google")?;
+    }
+    Ok(())
 }

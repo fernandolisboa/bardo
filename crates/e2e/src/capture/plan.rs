@@ -159,7 +159,9 @@ impl Plan {
             }
             let money = step.most_usd.is_finite() && step.most_usd >= 0.0;
             if !money || (step.account == "free") != (step.most_usd == 0.0) {
-                problems.push(format!("{id}: a paid step says its most, a free one costs 0"));
+                problems.push(format!(
+                    "{id}: a paid step says its most, a free one costs 0"
+                ));
             }
             if (step.account == "free") != step.paid.is_empty() {
                 problems.push(format!("{id}: a paid step names its paid requests"));

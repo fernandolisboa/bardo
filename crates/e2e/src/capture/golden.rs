@@ -126,7 +126,11 @@ mod tests {
         assert!(video.facts.len() >= 3 && video.myths.len() >= 2);
         let highlights = Highlights::read(root).unwrap();
         assert!((600..=900).contains(&highlights.seconds));
-        assert!(highlights.address.starts_with("https://images-assets.nasa.gov/"));
+        assert!(
+            highlights
+                .address
+                .starts_with("https://images-assets.nasa.gov/")
+        );
         assert_eq!(highlights.sha256.len(), 64);
         let wrong = root.join("e2e/qa/golden-highlights.toml");
         assert!(highlights.check(&wrong).is_err());

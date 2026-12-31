@@ -154,10 +154,7 @@ pub fn banks(run: &Run) -> anyhow::Result<()> {
             "https://www.tiktok.com/@someone/video/7106594312292453675",
         ),
         ("oembed-vimeo", "https://vimeo.com/76979871"),
-        (
-            "oembed-x",
-            "https://x.com/i/status/507185938620219395",
-        ),
+        ("oembed-x", "https://x.com/i/status/507185938620219395"),
     ] {
         let link = SourceLink::parse(link).context("a link")?;
         run.take(id, || OEmbed::https().look_up(&link).why())?;
@@ -174,9 +171,7 @@ fn text(
     kinds: &[(&str, TextRequest)],
 ) -> anyhow::Result<()> {
     for (id, request) in kinds {
-        let answer = run.take(id, || {
-            writer.generate(run.key(provider)?, request).why()
-        })?;
+        let answer = run.take(id, || writer.generate(run.key(provider)?, request).why())?;
         ensure!(!answer.text.trim().is_empty(), "{id}: an empty text");
         run.bill(
             provider,
@@ -499,8 +494,8 @@ pub fn gemini_video(run: &Run) -> anyhow::Result<()> {
         "a minute of a file watched",
     );
     run.keep_text("gemini-video.json", &answer.text)?;
-    let address = YouTubeVideo::parse("https://www.youtube.com/watch?v=jNQXAC9IVRw")
-        .context("an address")?;
+    let address =
+        YouTubeVideo::parse("https://www.youtube.com/watch?v=jNQXAC9IVRw").context("an address")?;
     let answer = run.take("gemini-video-youtube", || {
         by.analyse(key, &analysis(AnalysisSource::Address(address), 18))
             .why()
@@ -741,8 +736,7 @@ pub fn eleven_sound(run: &Run) -> anyhow::Result<()> {
             .compose(
                 key,
                 &MusicRequest {
-                    prompt: "A curious, light orchestral bed for a story about an old coin."
-                        .into(),
+                    prompt: "A curious, light orchestral bed for a story about an old coin.".into(),
                     length: 30 * SECOND,
                 },
             )
@@ -925,10 +919,7 @@ impl Clip<'_> {
         let key = run.key(self.by.provider())?;
         let request = self.request(key)?;
         self.by.check_submit(key, &request).why()?;
-        let sent = self
-            .by
-            .submit(key, &request, &run.tag(self.model))
-            .why()?;
+        let sent = self.by.submit(key, &request, &run.tag(self.model)).why()?;
         run.bill(
             self.by.provider(),
             self.model,
@@ -1041,7 +1032,11 @@ pub fn higgsfield_cancelled(run: &Run) -> anyhow::Result<()> {
         run.bill(
             Provider::Higgsfield,
             clip.model,
-            Metered::video_seconds(if cancelled == RequestCancel::Kept { 3 } else { 0 }),
+            Metered::video_seconds(if cancelled == RequestCancel::Kept {
+                3
+            } else {
+                0
+            }),
             what,
         );
         by.status(key, &sent.handle).why()?;
@@ -1086,7 +1081,12 @@ fn taken(
     let handle = by
         .submit(key, request, &run.tag(&format!("{what} {priced}")))
         .why()?;
-    run.bill(by.provider(), &priced, Metered::video_seconds(seconds), what);
+    run.bill(
+        by.provider(),
+        &priced,
+        Metered::video_seconds(seconds),
+        what,
+    );
     run.in_flight(&format!("{:?} take", by.provider()), &handle.0);
     let began = Instant::now();
     for polls in 0.. {
@@ -1380,7 +1380,9 @@ pub fn omni_edits(run: &Run) -> anyhow::Result<()> {
         seconds: 3,
         aspect: AspectRatio::Landscape,
     };
-    let sent = by.submit_extend(key, &extend, &run.tag("omni extend")).why()?;
+    let sent = by
+        .submit_extend(key, &extend, &run.tag("omni extend"))
+        .why()?;
     let made = finished(run, &by, &sent.handle)?;
     let billed = by.billed_seconds(key, model, &sent.handle).why()?;
     run.bill(
