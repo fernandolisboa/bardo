@@ -57,8 +57,10 @@ jobs:
           for check in $CHECKS; do
             found=0
             for pack in from/qa-evidence-*/"$check"; do
-              mkdir -p "kept/evidence"
-              cp -r "$pack" kept/evidence/
+              # Two jobs may each have a pack of it in the same look.
+              to="kept/evidence/$(basename "$(dirname "$pack")")"
+              mkdir -p "$to"
+              cp -r "$pack" "$to/"
               found=1
             done
             [ $found = 1 ] || { echo "no pack of $check in that run"; exit 1; }

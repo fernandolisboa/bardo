@@ -28,11 +28,11 @@ evidence = [{ check = "S12.682", look = true }]
 | Key of the file | What it does |
 | --- | --- |
 | `every_look` | `false` for journeys whose result no look changes (a paid call, a render): they run once, in a look that moves on with the file. Otherwise each runs in a light, a dark, a terminal and a high contrast theme, the interface styles turned over them. |
-| `window` | `width`, `height` (inner pixels at 100%, 1000 × 700 unless told), `scale` (Windows' display scale, up to 175) and `keyboard` (a layout's id: `00010416` is ABNT2). |
-| `minutes` | How long a run takes, where its steps do not tell (a long render). Jobs are filled up to 40 minutes. |
+| `window` | `width`, `height` (inner pixels at 100%, 1000 × 700 unless told; times the scale it must fit in 1920 × 1080), `scale` (Windows' display scale, up to 175) and `keyboard` (a layout's id: `00010416` is ABNT2). |
+| `minutes` | How long a run takes, where its steps do not tell (a long render): 40 at most, a job's share. |
 | `leave_offers` | `true` leaves the tour's offer on screen; the runner puts it away otherwise. |
 
-`first-start` is a Bardo never opened, in the look it chooses itself, so its file has `every_look = false` and no evidence with `look`.
+`first-start` is a Bardo never opened, in the look it chooses itself, so its file has `every_look = false` and no evidence with `look` and no `prepare`.
 
 ## A step
 
@@ -51,18 +51,18 @@ At most one action, then what it brings about:
 | `bardo` | `open`, `close` (its close button) or `kill` (a power cut). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
 | `harness` | A `bardo-e2e` command, with Bardo closed. |
 
-**`until` names the result.** The step ends when all of it holds, within `within` seconds (10). What already held before the action proves nothing, so the runner stops there: name something the step changes. Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead.
+**`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10), and still does when the picture is taken. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo` and `harness` steps are not asked.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is.
 
 | Condition | Holds when |
 | --- | --- |
-| `shows`, `hides` | the target is in the tree, or is not |
+| `shows`, `hides` | the target is in the tree (more than one will do), or is not |
 | `chosen` | the tab, row, segment or box is the chosen one |
 | `off` | the button does nothing now |
 | `field` with `is` or `holds` | the field has that text |
 | `query` with `is` or `holds` | that SQL's first value is that (Bardo's own database, read only) |
 | `file`, with `holds` if its text matters | the file is there |
-| `asked`, with `times` | that recording was started, so many times |
-| `closed = true` | Bardo ended by itself |
+| `asked`, with `times` | that recording was started since the journey began, so many times |
+| `closed = true` | Bardo ended by itself, with no error |
 
 Paths take `{exports}`, `{projects}`, `{data}`, `{work}` (an empty folder for the run) and `{repository}`, `*` in the last piece and `**/` before it.
 
@@ -72,7 +72,7 @@ Paths take `{exports}`, `{projects}`, `{data}`, `{work}` (an empty folder for th
 
 A name, or `{ name, role, within, nth, at }`; it must be the only one, or the runner stops and says how many there are.
 
-- `name` is the whole name in en-US, `starts` its start (`"Draw again · about "`, whose price moves). In pt-BR the name is looked up in `crates/app/locales`, values included; a user's own words stay. Where a text has two translations the plan asks which: give it as `pt`.
+- `name` is the whole name in en-US, `starts` its start (`"Draw again · about "`, whose price moves), which needs a `pt` where the journey runs in pt-BR. There the name is looked up in `crates/app/locales`, values included; a user's own words stay. Where a text has two translations the plan asks which: give it as `pt`.
 - `role` is UI Automation's: `button`, `tabitem`, `edit`, `listitem`, `checkbox`, `combobox`, `group`…
 - `within` is the card or dialog it is in, another target.
 - `nth` counts from 1, only where no name tells two apart.
@@ -98,7 +98,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - Texts and notices are not in the tree: wait for a button they bring, a `query` or an `asked`.
 - A recording answers the same whatever was asked. A journey with its own script or narration brings its own answers.
 - A request with no recording fails the run, even when every step went well.
-- A run fails too when it lists recordings and Bardo asked for nothing.
+- A run fails too when nothing asked for one of its recordings, unless a condition says `asked` with `times = 0`.
 
 ## Trying one
 

@@ -7,6 +7,8 @@ use std::path::Path;
 use anyhow::Context as _;
 use serde::{Deserialize, Serialize};
 
+use super::plan::SHARD_MINUTES;
+
 /// One seed and the journeys on it, in order: a later one finds what an
 /// earlier one made.
 #[derive(Debug, Clone, Deserialize)]
@@ -35,6 +37,8 @@ pub struct File {
     pub minutes: Option<u32>,
     #[serde(default)]
     pub window: Window,
+    /// The runner's own proof only: the run must go wrong, saying this.
+    pub must_go_wrong: Option<String>,
     pub journey: Vec<Journey>,
 }
 
@@ -82,7 +86,8 @@ impl Default for Window {
 pub struct Journey {
     pub id: String,
     pub about: String,
-    /// The runner's own proof only: this journey must stop, saying this.
+    /// The runner's own proof only: this journey must stop, or a check of
+    /// it break, saying this.
     pub must_stop: Option<String>,
     pub step: Vec<Step>,
 }
@@ -323,7 +328,26 @@ const ROLES: [&str; 26] = [
 pub fn problems(files: &[File]) -> Vec<String> {
     let mut found = Vec::new();
     let mut ids = BTreeSet::new();
+    let mut names = BTreeSet::new();
     for file in files {
+        // A run's folder has the file's name.
+        if !names.insert(&file.name) {
+            found.push(format!("{}: another file has this name", file.name));
+        }
+        if file.minutes.is_some_and(|minutes| minutes > SHARD_MINUTES) {
+            found.push(format!(
+                "{}: a run takes at most {SHARD_MINUTES} minutes",
+                file.name
+            ));
+        }
+        if file.seed == Seed::FirstStart && !file.prepare.is_empty() {
+            found.push(format!("{}: `prepare` would open Bardo first", file.name));
+        }
+        let recorded = |id: &str| {
+            file.cassettes
+                .iter()
+                .any(|one| one.split(':').next() == Some(id))
+        };
         if file.journey.is_empty() {
             found.push(format!("{}: no journey", file.name));
         }
@@ -351,10 +375,32 @@ pub fn problems(files: &[File]) -> Vec<String> {
                         .into_iter()
                         .map(|one| format!("{at}: {one}")),
                 );
+                for asked in step.conditions().filter_map(|one| one.asked.as_ref()) {
+                    if !recorded(asked) {
+                        found.push(format!("{at}: {asked} is not among the file's recordings"));
+                    }
+                }
             }
         }
     }
     found
+}
+
+impl Journey {
+    /// Whether it acts on something called `name`, or waits for it to show.
+    pub fn shows(&self, name: &str) -> bool {
+        self.step.iter().any(|step| {
+            let hidden: Vec<_> = step
+                .conditions()
+                .filter_map(|one| one.hides.as_ref())
+                .collect();
+            step.targets().into_iter().any(|target| {
+                let element = target.element();
+                !hidden.iter().any(|one| std::ptr::eq(*one, target))
+                    && element.name.or(element.starts).as_deref() == Some(name)
+            })
+        })
+    }
 }
 
 impl Step {
@@ -397,6 +443,9 @@ impl Step {
                  (`only_the_picture`)"
                     .to_owned(),
             ),
+            (_, Some(_)) if waits => {
+                found.push("nothing was on screen to compare a picture with".to_owned());
+            }
             (false, Some(_)) => {
                 found.push("`until` and `only_the_picture` contradict each other".to_owned());
             }
@@ -407,11 +456,7 @@ impl Step {
         {
             found.push("a drag goes `to` something or `by` pixels".to_owned());
         }
-        for condition in self
-            .until
-            .iter()
-            .chain(self.evidence.iter().flat_map(|one| &one.expect))
-        {
+        for condition in self.conditions() {
             found.extend(condition.problem());
         }
         for evidence in &self.evidence {
@@ -454,12 +499,13 @@ impl Step {
         );
         targets.extend(self.wheel.iter().map(|wheel| &wheel.over));
         targets.extend(self.fill.iter().map(|fill| &fill.field));
-        let conditions = self
-            .until
-            .iter()
-            .chain(self.evidence.iter().flat_map(|one| &one.expect));
-        targets.extend(conditions.filter_map(Condition::target));
+        targets.extend(self.conditions().filter_map(Condition::target));
         targets
+    }
+
+    pub fn conditions(&self) -> impl Iterator<Item = &Condition> {
+        let expected = self.evidence.iter().flat_map(|one| &one.expect);
+        self.until.iter().chain(expected)
     }
 
     pub fn targets_mut(&mut self) -> Vec<&mut Target> {
@@ -489,9 +535,7 @@ impl Step {
     /// The database questions it asks, for the test that asks them.
     #[cfg(test)]
     pub fn queries(&self) -> impl Iterator<Item = &str> {
-        self.until
-            .iter()
-            .chain(self.evidence.iter().flat_map(|one| &one.expect))
+        self.conditions()
             .filter_map(|condition| condition.query.as_deref())
     }
 }

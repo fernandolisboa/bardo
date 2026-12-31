@@ -212,7 +212,7 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 **As built (#532).**
 
 - `e2e/qa/journeys/README.md` is the format. `crates/e2e/src/journeys` reads it, translates names to pt-BR, turns the looks over with the pass and shares the runs among jobs of at most 40 minutes (`bardo-e2e journeys plan`); `crates/e2e/qa-runner` plays one job's share; `bardo-e2e journeys report` makes the run's summary and `verdicts.json`.
-- A step names the result it waits for. The runner stops when that result already held before the step, when a name fits two elements, and when nothing changed on screen where only the picture can tell. `e2e/qa/runner/` proves it on every pull request that touches the runner: journeys in every look, the whole app on recordings alone (keys, an image, a clip, a question, a render), and journeys that must stop.
+- A step names the result it waits for. The runner stops when all of it already held before the step, when a name fits two elements, and when nothing changed on screen where only the picture can tell. `e2e/qa/runner/` proves it on every pull request that touches the runner: journeys in every look, the whole app on recordings alone (keys, an image, a clip, a question, a render), and journeys that must stop, break a check or ask for what nobody recorded.
 - `qa.yml` runs on pushes to `qa/**` (`qa/pass-N` is pass N), by hand, and on pull requests that change the runner, the recordings or the journeys, where it plays the runner's proof and the changed journeys only. The QA build is cached by its sources, so a change to a journey alone builds no Bardo.
 - `bardo.exe` and `bardo-e2e.exe` are behind a firewall rule, proved in each job by a blocked copy of `curl`.
 - The bounds the QA build was to report for controls outside the tree were not needed: since #529 every control has a name, and `at` reaches a part of one.
@@ -234,7 +234,7 @@ The estimate assumes about 1,250 checks with an app side, about six actions each
 So computer use has three jobs beside the driver:
 
 1. **Pilot in the spike (ticket 1).** The same three journeys and ten planted defects are run by Claude's computer use and by OpenAI's, at about US$ 5–10 in all. The spike reports, per provider, steps that reached their goal, defects noticed, time and cost; the better one becomes the pass's computer-use provider. Public benchmarks (OSWorld-Verified) put the two within a few points of each other and their sources disagree, so the choice is measured on Bardo, not read from a table.
-2. **Fallback where the tree is thin.** A place the spike finds unreachable through UI Automation, is driven by the chosen agent; its steps are recorded and kept as evidence like any journey's.
+2. **Fallback where the tree is thin.** A place the spike finds unreachable through UI Automation is driven by the chosen agent; its steps are recorded and kept as evidence like any journey's.
 3. **The exploratory agent** (below), after the first pass.
 
 Claude's computer use can draw on the monthly API credits a Claude Max or Ultra plan includes, through the linked Console organization's key in the `qa-capture` environment; OpenAI's is paid from OpenAI credits.

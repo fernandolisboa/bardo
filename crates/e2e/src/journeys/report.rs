@@ -72,6 +72,20 @@ pub fn read(folder: &Path) -> anyhow::Result<Report> {
     #[derive(Deserialize)]
     struct PlannedRun {
         name: String,
+        journeys: Vec<PlannedJourney>,
+    }
+    #[derive(Deserialize)]
+    struct PlannedJourney {
+        id: String,
+        step: Vec<PlannedStep>,
+    }
+    #[derive(Deserialize)]
+    struct PlannedStep {
+        evidence: Vec<PlannedEvidence>,
+    }
+    #[derive(Deserialize)]
+    struct PlannedEvidence {
+        check: String,
     }
     let plan = folder.join("plan.json");
     let text = std::fs::read(&plan).with_context(|| format!("reading {}", plan.display()))?;
@@ -84,6 +98,27 @@ pub fn read(folder: &Path) -> anyhow::Result<Report> {
         runs.push(run);
     }
     runs.sort_by(|one, other| one.name.cmp(&other.name));
+    for run in planned.shards.iter().flat_map(|shard| &shard.runs) {
+        let mut results = runs.iter_mut().filter(|one| one.name == run.name);
+        let Some(result) = results.next() else {
+            continue;
+        };
+        if results.next().is_some() {
+            result.wrong.push("another result has its name".to_owned());
+        }
+        for journey in &run.journeys {
+            let Some(played) = result.journeys.iter().find(|one| one.id == journey.id) else {
+                result.wrong.push(format!("{} was not played", journey.id));
+                continue;
+            };
+            for evidence in journey.step.iter().flat_map(|step| &step.evidence) {
+                if !played.checks.iter().any(|one| one.check == evidence.check) {
+                    let lost = format!("{}: nothing says how {} went", journey.id, evidence.check);
+                    result.wrong.push(lost);
+                }
+            }
+        }
+    }
     let silent_shards = planned
         .shards
         .iter()

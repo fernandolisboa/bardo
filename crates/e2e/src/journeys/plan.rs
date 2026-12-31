@@ -9,7 +9,7 @@ use super::names::Names;
 
 /// A job's share, in minutes of journeys. With the install and the builds'
 /// download it stays well under an hour.
-const SHARD_MINUTES: u32 = 40;
+pub const SHARD_MINUTES: u32 = 40;
 /// GitHub's limit on a matrix.
 const SHARDS_AT_MOST: usize = 256;
 
@@ -38,6 +38,7 @@ pub struct Run {
     pub leave_offers: bool,
     /// The button that puts the tour's offer away, in the run's language.
     pub not_now: String,
+    pub must_go_wrong: Option<String>,
     pub minutes: u32,
     pub journeys: Vec<Journey>,
 }
@@ -124,6 +125,7 @@ impl Look {
 pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> {
     let mut runs = Vec::new();
     for (at, file) in files.iter().enumerate() {
+        let first = runs.len();
         if file.every_look {
             for n in 0..4 {
                 runs.push(run(file, look(pass, n, About::Colors), names, |_| true)?);
@@ -150,6 +152,10 @@ pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> 
                 runs.push(run(file, look, names, |evidence| evidence.look)?);
             }
         }
+        for journey in &file.journey {
+            nothing_is_lost(file, journey, &runs[first..], names)
+                .with_context(|| format!("{}, {}, pass {pass}", file.name, journey.id))?;
+        }
     }
     let shards = share(runs);
     ensure!(
@@ -160,11 +166,61 @@ pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> 
     Ok(Plan { pass, shards })
 }
 
+/// Evidence kept to looks this pass does not have would go missing with no
+/// word, and a misspelt name would be hidden for ever.
+fn nothing_is_lost(
+    file: &File,
+    journey: &Journey,
+    runs: &[Run],
+    names: &Names,
+) -> anyhow::Result<()> {
+    let expected = |step: &Step| step.evidence.clone();
+    for evidence in journey.step.iter().flat_map(expected) {
+        let taken = |run: &Run| {
+            let mut journeys = run.journeys.iter().filter(|one| one.id == journey.id);
+            journeys.any(|one| {
+                let mut all = one.step.iter().flat_map(|step| &step.evidence);
+                all.any(|one| one.check == evidence.check)
+            })
+        };
+        ensure!(
+            runs.iter().any(taken),
+            "no run takes the evidence of {}",
+            evidence.check
+        );
+        for hidden in evidence.expect.iter().filter_map(|one| one.hides.as_ref()) {
+            let hidden = hidden.element();
+            let Some(name) = hidden.name.or(hidden.starts) else {
+                continue;
+            };
+            ensure!(
+                names.knows(&name) || journey.shows(&name),
+                "{name:?} is no text of the interface and nothing in the journey shows it: \
+                 that it is hidden says nothing"
+            );
+        }
+    }
+    for run in runs {
+        let mut journeys = run.journeys.iter().filter(|one| one.id == journey.id);
+        ensure!(
+            journeys.all(|one| !one.step.is_empty()),
+            "no step is taken in {}{}",
+            run.look.name,
+            if file.every_look {
+                ""
+            } else {
+                ", its only look"
+            }
+        );
+    }
+    Ok(())
+}
+
 /// `file` in one look: its steps for that look, its names in that look's
 /// language, and the evidence `kept`.
 fn run(
     file: &File,
-    look: Look,
+    mut look: Look,
     names: &Names,
     kept: impl Fn(&Evidence) -> bool,
 ) -> anyhow::Result<Run> {
@@ -180,6 +236,10 @@ fn run(
                 }
             }
         }
+    }
+    // It chooses its look itself.
+    if file.seed == Seed::FirstStart {
+        look.name = "first-start".to_owned();
     }
     let mut window = file.window.clone();
     if look.facets.contains(&"narrow") {
@@ -206,6 +266,7 @@ fn run(
         cassettes,
         leave_offers: file.leave_offers,
         not_now,
+        must_go_wrong: file.must_go_wrong.clone(),
         // About 1 s a step (`docs/spikes/ui-automation.md`), 5 s to open
         // Bardo for each journey and a minute to seed.
         minutes: file

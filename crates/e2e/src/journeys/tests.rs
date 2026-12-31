@@ -46,6 +46,11 @@ fn the_journeys_in_the_repository_hold_together() {
         files.extend(read_folder(&root().join(folder)).unwrap());
     }
     assert_eq!(problems(&files), Vec::<String>::new());
+    // Only the runner's own proof may want something to go wrong.
+    for file in read_folder(&root().join("e2e/qa/journeys")).unwrap() {
+        assert!(file.must_go_wrong.is_none(), "{}", file.name);
+        assert!(file.journey.iter().all(|one| one.must_stop.is_none()));
+    }
     let names = Names::read(root()).unwrap();
     for pass in 0..12 {
         plan(&files, pass, &names).unwrap();
@@ -64,15 +69,6 @@ fn the_journeys_in_the_repository_hold_together() {
             for sql in step.queries() {
                 crate::look_at::query(&database, sql)
                     .unwrap_or_else(|error| panic!("{}: {sql}: {error}", file.name));
-            }
-            for asked in step.until.iter().filter_map(|one| one.asked.as_ref()) {
-                assert!(
-                    file.cassettes
-                        .iter()
-                        .any(|id| id.split(':').next() == Some(asked)),
-                    "{}: {asked} is not among its recordings",
-                    file.name
-                );
             }
         }
     }
@@ -119,6 +115,22 @@ fn a_step_that_would_prove_nothing_is_refused() {
             "check = \"S12.2\"",
             "check = \"S12.2\", video = true, since = 2",
             "no step 2 before",
+        ),
+        (
+            "check = \"S12.2\"",
+            "check = \"S12.2\", expect = [{ asked = \"nobody\" }]",
+            "nobody is not among",
+        ),
+        ("seed = ", "minutes = 41\nseed = ", "at most 40"),
+        (
+            "seed = \"showcase\"",
+            "seed = \"first-start\"\nprepare = [[\"save-keys\"]]",
+            "open Bardo first",
+        ),
+        (
+            "press = \"escape\"\nuntil = [{ hides = \"Search or go to…\" }]",
+            "bardo = \"open\"\nonly_the_picture = \"no\"",
+            "nothing was on screen",
         ),
     ] {
         let found = wrong(from, to);
@@ -246,16 +258,50 @@ fn a_job_that_left_nothing_is_missed() {
     std::fs::create_dir_all(folder.join("harness-01/a-paper")).unwrap();
     std::fs::write(
         folder.join("plan.json"),
-        r#"{"shards":[{"name":"01","runs":[{"name":"a-paper"},{"name":"b-paper"}]}]}"#,
+        r#"{"shards":[{"name":"01","runs":[{"name":"a-paper","journeys":[
+            {"id":"a","step":[{"evidence":[{"check":"S1.1"},{"check":"S1.2"}]}]},
+            {"id":"b","step":[]}]},{"name":"b-paper","journeys":[]}]}]}"#,
     )
     .unwrap();
     std::fs::write(
         folder.join("harness-01/a-paper/result.json"),
-        r#"{"name":"a-paper","look":"paper","wrong":[],"seconds":1.5,"journeys":[]}"#,
+        r#"{"name":"a-paper","look":"paper","wrong":[],"seconds":1.5,"journeys":[
+            {"id":"a","stopped":null,"steps":1,"checks":[{"check":"S1.1","verdict":"held","why":null}]}]}"#,
     )
     .unwrap();
     let report = report::read(&folder).unwrap();
     std::fs::remove_dir_all(&folder).unwrap();
     assert_eq!(report.runs.len(), 1);
     assert_eq!(report.silent_shards, ["b-paper (job 01)"]);
+    assert_eq!(
+        report.runs[0].wrong,
+        ["a: nothing says how S1.2 went", "b was not played"]
+    );
+}
+
+#[test]
+fn what_no_run_would_tell_is_refused() {
+    let names = Names::read(root()).unwrap();
+    for (from, to, said) in [
+        (
+            "not_in = [\"narrow\"]",
+            "only_in = [\"narrow\"]\nevidence = [{ check = \"S12.3\" }]",
+            "no run takes the evidence of S12.3",
+        ),
+        (
+            "check = \"S12.2\"",
+            "check = \"S12.2\", expect = [{ hides = \"Serch\" }]",
+            "is no text of the interface",
+        ),
+        (
+            "{ hides = \"Search or go to…\" }",
+            "{ hides = { starts = \"Search or\" } }",
+            "with `pt`",
+        ),
+    ] {
+        assert!(PALETTE.contains(from), "{from}");
+        let error = plan(&[file(&PALETTE.replace(from, to))], 0, &names).unwrap_err();
+        let error = format!("{error:#}");
+        assert!(error.contains(said), "{error}");
+    }
 }

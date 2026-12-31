@@ -13,10 +13,14 @@ on:
     paths:
       - crates/e2e/**
       - crates/replay/**
+      - crates/ai/tests/fixtures/**
+      - crates/banks/fixtures/**
+      - crates/publish/tests/fixtures/**
       - e2e/qa/cassettes/**
       - e2e/qa/journeys/**
       - e2e/qa/runner/**
       - e2e/windows/qa.ps1
+      - e2e/windows/Bardo.psm1
       - .github/workflows/qa.yml
   workflow_dispatch:
     inputs:
@@ -51,13 +55,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: qa
-      # A change to the journeys or the runner alone builds no Bardo.
+      # A change to the journeys or the runner alone builds no Bardo. All that
+      # goes into one is here: its sources, the guide it embeds, this recipe.
       - name: Bardo, when these sources were built before
         id: built
         uses: actions/cache@v4
         with:
           path: qa-build
-          key: qa-bardo-${{ hashFiles('Cargo.*', 'assets/**', 'crates/**', '!crates/e2e/**', 'installer/**', 'native/**', 'xtask/**') }}
+          key: qa-bardo-${{ hashFiles('.cargo/**', '.github/workflows/qa.yml', 'Cargo.*', 'assets/**', 'crates/**', '!crates/e2e/**', 'docs/**', '!docs/adr/**', '!docs/qa/**', '!docs/spec/**', 'installer/**', 'native/**', 'xtask/**') }}
       - name: Cache the pinned ffmpeg
         if: steps.built.outputs.cache-hit != 'true'
         uses: actions/cache@v4
@@ -146,6 +151,9 @@ jobs:
         with:
           name: qa-build
           path: build
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
       - name: Play
         shell: pwsh
         # Shorter than the job's: a job that times out uploads nothing.

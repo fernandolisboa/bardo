@@ -16,6 +16,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     IntPtr window;
     Tree? tree;
     bool offerPutAway;
+    /// How often each recording had answered when the journey began.
+    readonly Dictionary<string, int> askedBefore = [];
 
     public RunResult Play()
     {
@@ -36,6 +38,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             var (unanswered, origins) = stage.Answers(run);
             wrong.AddRange(unanswered);
             played = origins;
+            if (run.MustGoWrong is { } must && wrong.RemoveAll(one => one.Contains(must)) == 0)
+                wrong.Add($"the run had to go wrong saying “{must}”");
         }
         catch (Exception error)
         {
@@ -62,6 +66,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         Win.Front(window);
         Resize(run.Window.Width, run.Window.Height);
         tree.Settled();
+        if (run.Window.Keyboard is { } keyboard) Layouts.Give(window, keyboard);
         if (run.LeaveOffers) return;
         // The tour's offer takes the keyboard. It comes a moment after the
         // window, and seldom again once it was put away.
@@ -76,12 +81,28 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Thread.Sleep(250);
         }
         Still();
-        if (run.Window.Keyboard is { } keyboard) Layouts.Give(window, keyboard);
     }
 
-    void Resize(int width, int height) => Win.Size(window, (int)(width * scale), (int)(height * scale));
+    void Resize(int width, int height)
+    {
+        var asked = new Size((int)(width * scale), (int)(height * scale));
+        Win.Size(window, asked.Width, asked.Height);
+        var clock = Stopwatch.StartNew();
+        while (Win.Client(window).Size is var now && now != asked)
+        {
+            if (clock.ElapsedMilliseconds > 2000) throw new Stop($"the window is {now.Width} x {now.Height}, not {asked.Width} x {asked.Height}: the screen may not hold it");
+            Thread.Sleep(50);
+        }
+    }
 
-    /// Bardo's window is gone, with leave or without.
+    /// Bardo ended by itself, and as it should.
+    void Ended()
+    {
+        var code = process!.ExitCode;
+        Gone();
+        if (code != 0) throw new Stop($"Bardo ended with {code}");
+    }
+
     void Gone()
     {
         tree?.Dispose();
@@ -117,6 +138,24 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         return Win.Pixels(picture);
     }
 
+    /// Whether two pictures differ by more than a field's caret, which comes
+    /// and goes by itself.
+    bool Differ(byte[] one, byte[] other)
+    {
+        if (one.Length != other.Length) return true;
+        if (one.AsSpan().SequenceEqual(other)) return false;
+        var width = Win.Client(window).Width;
+        var (left, right) = (int.MaxValue, -1);
+        for (var at = 0; at < one.Length; at++)
+        {
+            if (one[at] == other[at]) continue;
+            var x = at / 4 % width;
+            (left, right) = (Math.Min(left, x), Math.Max(right, x));
+            if (right - left >= 4 * scale) return true;
+        }
+        return false;
+    }
+
     /// Waits until the picture holds still; what moves for good (a job's
     /// circle) is given up on. Whether it changed from `before`.
     bool Still(byte[]? before = null, int atMost = 4000)
@@ -135,7 +174,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             }
             else
             {
-                changed |= seen is not null;
+                changed = changed || Differ(before!, now);
                 same = 0;
             }
             seen = now;
@@ -199,7 +238,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         if (condition.Query is { } sql)
         {
             var value = stage.Query(sql);
-            return (Told(value), $"{sql} gives “{value}”, not what {words}");
+            return (Told(value), $"{sql} gives {(value is null ? "nothing" : $"“{value}”")}, not what {words}");
         }
         if (condition.File is { } path)
         {
@@ -211,13 +250,14 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         if (condition.Asked is { } cassette)
         {
-            var times = stage.Asked(cassette);
+            var times = stage.Asked(cassette) - askedBefore.GetValueOrDefault(cassette);
             return (condition.Times is { } wanted ? times == wanted : times > 0, $"{cassette} was asked {times} times");
         }
         if (condition.Closed is not null)
         {
-            if (process is { HasExited: false }) return (false, "Bardo is still open");
-            Gone();
+            if (process is null) return (true, "");
+            if (!process.HasExited) return (false, "Bardo is still open");
+            Ended();
             return (true, "");
         }
         var target = condition.Shows ?? condition.Hides ?? condition.Chosen ?? condition.Off ?? condition.Field!;
@@ -228,6 +268,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var node = found[0];
         if (condition.Chosen is not null) return (node.State is "selected" or "On", $"{target} is not the chosen one ({node.State ?? "no state"})");
         // Windows reads it as enabled: it only loses what a press does.
+        if (condition.Off is not null && node.Type != "Button") return (false, $"{target} is no button");
         if (condition.Off is not null) return (!node.Does.Contains("invoke"), $"{target} is not off");
         return (Told(node.Value), $"{target} has “{node.Value}”, not what {words}");
     }
@@ -249,6 +290,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var at = 0;
         try
         {
+            askedBefore.Clear();
+            foreach (var cassette in run.Cassettes.Select(one => one.Split(':')[0])) askedBefore[cassette] = stage.Asked(cassette);
             Open();
             recorder = new Recorder(stage.Tool("ffmpeg.exe"), Recorded(journey), Path.Combine(harnessTo, $"{journey.Id}.mp4"));
             for (; at < journey.Step.Count; at++)
@@ -277,12 +320,16 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         if (badly is null)
             foreach (var clip in clips) badly ??= recorder!.Cut(clip.From, clip.To, clip.Name);
         if (badly is not null) wrong.Add($"{journey.Id}: {badly}");
+        // A crash after the last step would be lost otherwise.
+        if (stopped is null && process is { HasExited: true }) stopped = $"Bardo closed by itself, with {process.ExitCode}";
         Kill();
         Json.Write(Path.Combine(harnessTo, $"{journey.Id}.steps.json"), steps);
         if (journey.MustStop is { } must)
         {
-            var right = stopped?.Contains(must) ?? false;
-            stopped = right ? null : $"it had to stop saying “{must}”, and {(stopped is null ? "ran to its end" : $"said: {stopped}")}";
+            var broke = checks.FindIndex(check => check.Verdict == "broke" && check.Why!.Contains(must));
+            if (stopped is null && broke >= 0) checks[broke] = checks[broke] with { Verdict = "held" };
+            else if (stopped?.Contains(must) ?? false) stopped = null;
+            else stopped = $"it had to stop saying “{must}”, and {(stopped is null ? "ran to its end" : $"said: {stopped}")}";
         }
         return new(journey.Id, stopped, at, checks);
     }
@@ -318,21 +365,30 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var acts = lives || step.Click is not null || step.DoubleClick is not null || step.RightClick is not null || step.Hover is not null
             || step.Drag is not null || step.Wheel is not null || step.Press is not null || step.Text is not null || step.Fill is not null
             || step.Places is not null || step.ChooseFile is not null || step.Resize is not null;
-        if (acts && !lives && step.Until.Count > 0 && step.Until.All(condition => Read(condition).Holds))
-            throw new Stop("what it waits for held before it: it would prove nothing");
+        var held = acts && !lives ? step.Until.Count(condition => Read(condition).Holds) : 0;
+        if (held > 0 && held == step.Until.Count) throw new Stop("what it waits for held before it: it would prove nothing");
         var before = lives ? null : Pixels();
         var note = Act(step);
+        if (held > 0) note = $"{held} of {step.Until.Count} held before it{(note is null ? "" : $"; {note}")}";
         var clock = Stopwatch.StartNew();
-        foreach (var condition in step.Until)
+        // All of it at once, and still so when the picture is taken.
+        void Wait()
         {
-            while (Read(condition) is (false, var seen))
+            while (step.Until.Select(Read).FirstOrDefault(one => !one.Holds) is { Seen: { } seen })
             {
                 if (clock.Elapsed.TotalSeconds > step.Within) throw new Stop($"after {step.Within} s, {seen}{(note is null ? "" : $" ({note})")}");
-                Thread.Sleep(condition.Query is null ? 50 : 300);
+                Thread.Sleep(100);
             }
         }
+        Wait();
         if (tree is null) return note;
         Seen();
+        if (step.Until.Count > 0)
+        {
+            Still();
+            Wait();
+            return note;
+        }
         var changed = Still(step.OnlyThePicture is null ? null : before);
         if (step.OnlyThePicture is not null && !changed) throw new Stop("nothing changed on screen");
         return note;
@@ -389,7 +445,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             // the one that answers it for Bardo to be `closed`.
             if (step.Until.Count > 0) return null;
             if (!process!.WaitForExit(20_000)) throw new Stop("Bardo did not close within 20 s");
-            Gone();
+            Ended();
         }
         return note;
     }
@@ -426,7 +482,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     {
         var pack = Path.Combine(evidenceTo, evidence.Check, run.Look.Name);
         Directory.CreateDirectory(pack);
-        var n = Directory.EnumerateFiles(pack, "??.png").Count() + 1;
+        var n = 1;
+        while (Directory.EnumerateFiles(pack, $"{n:00}*").Any()) n++;
         var name = Path.Combine(pack, $"{n:00}");
         var ours = Path.Combine(harnessTo, $"{evidence.Check}-{n:00}");
         if (tree is not null)
@@ -441,17 +498,26 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             var first = moments[Math.Max(0, moments.Count - 1 - evidence.Since)];
             clips.Add(new(evidence.Check, name, first.Acted.AddSeconds(-0.5), moments[^1].Taken.AddSeconds(0.5)));
         }
-        string? missing = null;
+        string? missing = tree is null && evidence.Files.Count == 0 ? "Bardo is closed: there is nothing to see" : null;
+        var kept = 0;
         foreach (var pattern in evidence.Files)
         {
             var files = stage.Files(pattern);
             if (files.Count == 0) missing ??= $"no file {pattern}";
-            foreach (var file in files) KeepFile(file, name);
+            // Each network's file may have the same name: its folder tells.
+            foreach (var file in files)
+            {
+                var wrongWith = KeepFile(file, $"{name}-{++kept:00}-{Stage.Plain(Path.GetFileName(Path.GetDirectoryName(file)!))}");
+                missing ??= wrongWith;
+            }
         }
+        // As measured. A first start chooses its look itself.
+        var size = tree is null ? (Size?)null : Win.Client(window).Size;
+        var look = run.Seed == "first-start" ? null : run.Look;
         Json.Write(Path.Combine(pack, "pack.json"), new
         {
-            evidence.Check, run.Look.Theme, run.Look.Style, run.Look.Language, interface_size = run.Look.Interface,
-            window = $"{run.Window.Width}x{run.Window.Height}", display_scale = run.Window.Scale,
+            evidence.Check, look?.Theme, look?.Style, look?.Language, interface_size = look?.Interface,
+            window = size is { } inner ? $"{inner.Width}x{inner.Height}" : null, display_scale = run.Window.Scale,
         });
         var broke = missing ?? evidence.Expect.Select(Read).Where(one => !one.Holds).Select(one => one.Seen).FirstOrDefault();
         if (broke is not null) Console.WriteLine($"    {evidence.Check} broke: {broke}");
@@ -459,21 +525,27 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     }
 
     /// A file a user could open, whole when it is small, and what its
-    /// properties would say.
-    void KeepFile(string file, string name)
+    /// properties would say. What is wrong with it, or null.
+    string? KeepFile(string file, string name)
     {
         var about = new FileInfo(file);
         var plain = $"{name}-{Stage.Plain(about.Name)}";
         if (about.Length <= 25_000_000) File.Copy(file, plain, true);
         JsonElement? media = null;
+        string? wrong = about.Length == 0 ? $"{about.Name} is empty" : null;
         if (about.Extension.ToLowerInvariant() is ".mp4" or ".mp3" or ".wav" or ".m4a" or ".mov" or ".webm")
         {
             using var probe = Process.Start(new ProcessStartInfo(stage.Tool("ffprobe.exe"),
                 ["-v", "error", "-of", "json", "-show_entries", "format=duration,size,bit_rate:stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels", file])
             { UseShellExecute = false, RedirectStandardOutput = true })!;
-            media = JsonSerializer.Deserialize<JsonElement>(probe.StandardOutput.ReadToEnd());
+            var said = JsonSerializer.Deserialize<JsonElement>(probe.StandardOutput.ReadToEnd());
             probe.WaitForExit();
+            media = said;
+            if (probe.ExitCode != 0 || !said.TryGetProperty("format", out var format) || !format.TryGetProperty("duration", out _)
+                || !said.TryGetProperty("streams", out var streams) || streams.GetArrayLength() == 0)
+                wrong ??= $"{about.Name} does not play";
         }
         Json.Write($"{plain}.about.json", new { file = about.Name, bytes = about.Length, media });
+        return wrong;
     }
 }

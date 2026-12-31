@@ -82,7 +82,7 @@ static class Win
         SetForegroundWindow(hwnd);
     }
 
-    /// Sized so that its inner area is `width` x `height`.
+    /// Sized so that its inner area is `width` x `height`, if it can be.
     public static void Size(IntPtr hwnd, int width, int height)
     {
         GetWindowRect(hwnd, out var outer);

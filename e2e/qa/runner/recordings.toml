@@ -7,7 +7,6 @@ cassettes = [
     "claude-text-quick",
     "gemini-pictures-nano-banana-3",
     "kling-clip",
-    "claude-text-json",
 ]
 
 [[journey]]

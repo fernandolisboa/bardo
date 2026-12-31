@@ -50,14 +50,29 @@ impl Names {
             self.in_portuguese(within)?;
         }
         let given = element.pt.take();
+        let is_start = element.starts.is_some();
         let Some(name) = element.name.as_mut().or(element.starts.as_mut()) else {
             return Ok(());
         };
         *name = match given {
             Some(given) => given,
+            // A start is seldom a whole text, and one left in English would
+            // find nothing, or let a `hides` hold.
+            None if is_start && !self.knows(name) => {
+                bail!("{name:?} is only the start of a name: say its start in pt-BR with `pt`")
+            }
             None => self.of_text(name)?,
         };
         Ok(())
+    }
+
+    /// Whether `name` is a text of the interface, values included.
+    pub fn knows(&self, name: &str) -> bool {
+        let fits = |text: &String| text == name || values_in(text, name).is_some();
+        self.texts.keys().any(fits)
+            || name
+                .split_once(": ")
+                .is_some_and(|(what, _)| self.texts.contains_key(what))
     }
 
     /// The text itself, then a text with a value in it (`Add key: {name}`);

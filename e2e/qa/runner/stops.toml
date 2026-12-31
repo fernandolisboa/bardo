@@ -52,3 +52,14 @@ must_stop = "nothing changed on screen"
 do = "Press a key that does nothing"
 press = "f8"
 only_the_picture = "the runner has to notice that it does not"
+
+[[journey]]
+id = "runner-stop-broken-check"
+about = "Expects of a check what is not so"
+must_stop = "still shows"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "R.10", expect = [{ hides = { name = "Search or go to…", role = "edit" } }] }]

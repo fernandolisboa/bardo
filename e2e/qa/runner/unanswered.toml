@@ -1,0 +1,29 @@
+about = "The runner's own proof: a request nobody recorded turns the run red"
+seed = "showcase"
+prepare = [["save-keys"]]
+every_look = false
+must_go_wrong = "no recording for GET api.anthropic.com/v1/models"
+
+[[journey]]
+id = "runner-unanswered"
+about = "Tests a key with no answer recorded for it"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = "Keys and plans" }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = "Keys and plans"
+until = [{ shows = { name = "Change: Claude", within = "API keys" } }]
+
+[[journey.step]]
+do = "Open Claude's row"
+click = { name = "Change: Claude", within = "API keys" }
+until = [{ shows = "Test key" }]
+
+[[journey.step]]
+do = "Test the key"
+click = "Test key"
+only_the_picture = "what the test found is a text"

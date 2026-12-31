@@ -99,8 +99,12 @@ sealed class Stage(string program, string repository, string cassettes, string w
         return said;
     }
 
-    /// One value of Bardo's database, as text.
-    public string Query(string sql) => JsonSerializer.Deserialize<JsonElement>(Harness(["query", sql])).ToString();
+    /// One value of Bardo's database, as text; null when there is none.
+    public string? Query(string sql)
+    {
+        var value = JsonSerializer.Deserialize<JsonElement>(Harness(["query", sql]));
+        return value.ValueKind == JsonValueKind.Null ? null : value.ToString();
+    }
 
     /// How many times a recording was started.
     public int Asked(string cassette) => Requests()
@@ -132,8 +136,13 @@ sealed class Stage(string program, string repository, string cassettes, string w
         var report = JsonSerializer.Deserialize<JsonElement>(said);
         var wrong = report.GetProperty("unmatched").EnumerateArray().Select(one => $"no recording for {one.GetString()}").ToList();
         if (report.GetProperty("unreadable").GetInt32() is > 0 and var lines) wrong.Add($"{lines} lines of the requests cannot be read");
-        // The one every run gets answers Bardo's look for a newer release.
-        if (run.Cassettes.Count > 1 && report.GetProperty("requests").GetInt32() == 0) wrong.Add("nothing was asked of the recordings");
+        // A recording nobody asked for: the journeys did not do what they were
+        // written for. Bardo's look for a newer release comes in its own time.
+        var silent = run.Journeys.SelectMany(journey => journey.Step)
+            .SelectMany(step => step.Until.Concat(step.Evidence.SelectMany(one => one.Expect)))
+            .Where(one => one.Times == 0).Select(one => one.Asked).ToHashSet();
+        foreach (var one in report.GetProperty("never_played").EnumerateArray().Select(one => one.GetString()!))
+            if (!silent.Contains(one) && !one.StartsWith("bardo-release")) wrong.Add($"nothing asked for the recording {one}");
         return (wrong, report.GetProperty("played_by_origin").Deserialize<Dictionary<string, int>>()!);
     }
 
