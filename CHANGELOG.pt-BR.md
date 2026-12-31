@@ -1212,6 +1212,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **Cortes** abrem com o próximo botão à vista. Um vídeo de origem aberto
   mostra o nome inteiro acima das abas, e o player dele cabe ao lado do
   painel de tarefas.
+- **Um projeto cuja pasta sumiu mantém a lista dentro da janela** (#1020):
+  o aviso sobre a pasta ficava embaixo da lista de projetos e, com um
+  caminho longo, empurrava *Novo projeto* para fora da janela. Agora ele
+  vem primeiro, no espaço da própria lista.
 - **Dez pequenos defeitos das telas, e o que sobrou das últimas rodadas**
   (#1021): um narrador ou produto global diz *Global* uma vez só;
   **Ideias** põe dois cartões lado a lado numa janela grande, e com ideias

@@ -1154,6 +1154,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   blank half beside it, and **Capture** and the sources of **Highlights**
   open with their next button in view. An open source shows its whole
   name over its tabs, and its player fits beside the jobs panel.
+- **A project whose folder is gone keeps its list in the window** (#1020):
+  the notice about the folder went under the list of projects and, with a
+  long path, pushed *New project* below the window. It now comes first, in
+  the list's own space.
 - **Ten small defects of the screens, and what was left of the last
   rounds** (#1021): a global narrator or product says *Global* once;
   **Ideas** puts two cards side by side in a large window, and with ideas
