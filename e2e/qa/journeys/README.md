@@ -93,6 +93,8 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 
 ## Traps
 
+- Esc in a search with text empties it; a second one closes it.
+- A picture shows what is on screen, not all that is in the tree: `hover` what it has to show, which rolls it into view.
 - "Save changes" on a product already used asks again ("Save anyway").
 - The search's button and its field have the same name: tell them apart by `role`.
 - A row of the search or of a menu has its name in a `text` inside it. Other texts and notices are not in the tree: wait for a button they bring, a `query` or an `asked`.

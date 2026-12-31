@@ -18,6 +18,12 @@ until = [{ hides = { name = "World", role = "text" } }]
 not_in = ["pt-BR"]
 
 [[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
 do = "Close it"
 press = "escape"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]

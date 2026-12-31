@@ -203,29 +203,42 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         ? new(node.X + (int)Math.Round(across * (node.Width - 1)), node.Y + (int)Math.Round(down * (node.Height - 1)))
         : node.Middle;
 
-    /// Where `target` is on the window, rolled into view when it is not: the
-    /// tree says that what is scrolled out of sight is on screen.
+    /// Where `target` is on the window, rolled into view when it may not be:
+    /// the tree says that what is scrolled out of sight is on screen, and
+    /// where, under a header as much as past the window's edge.
     Point Reach(Target target)
     {
         var node = One(target);
         var spot = Spot(node, target);
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
-        if (inside.Contains(spot)) return spot;
-        // Clear of the edges, where a bar may lie over what scrolls.
-        var clear = Rectangle.Inflate(inside, 0, -(int)(90 * scale));
-        for (var rolls = 0; rolls < 60 && !clear.Contains(spot); rolls++)
+        var (top, bottom) = ((int)(200 * scale), inside.Height - (int)(90 * scale));
+        bool Clear() => spot.Y >= top && spot.Y < bottom;
+        // The title bar never rolls, and a menu closes when it is left.
+        if (Clear() || node.Type == "MenuItem" || (inside.Contains(spot) && spot.Y < 32 * scale)) return Inside();
+        var over = OnScreen(new(Math.Clamp(spot.X, 4, inside.Width - 4), inside.Height / 2));
+        Hand.Move(over);
+        Still(atMost: 500);
+        var (up, untouched) = (spot.Y < top, Pixels());
+        // What does not move any further is in sight: at its list's end, or
+        // no part of one.
+        for (var rolls = 0; rolls < 60 && !Clear() && spot.Y < top == up; rolls++)
         {
-            var over = new Point(Math.Clamp(spot.X, 4, inside.Width - 4), inside.Height / 2);
-            Hand.Wheel(OnScreen(over), spot.Y < clear.Top ? 2 : -2);
+            var notches = (up ? 1 : -1) * (rolls == 0 ? 1 : 2);
+            Hand.Wheel(over, notches);
             Thread.Sleep(120);
             var before = spot;
             spot = Spot(One(target), target);
-            if (spot == before) break;
+            if (spot != before) continue;
+            // It rolled what lies beside: back, as it was.
+            if (rolls == 0 && Differ(untouched, Pixels())) Hand.Wheel(over, -notches);
+            break;
         }
-        Still();
+        Still(atMost: 1000);
         spot = Spot(One(target), target);
-        if (!inside.Contains(spot)) throw new Stop($"{target} is at {spot.X}, {spot.Y}, out of the window, and the wheel does not bring it");
-        return spot;
+        return Inside();
+
+        Point Inside() => inside.Contains(spot) ? spot
+            : throw new Stop($"{target} is at {spot.X}, {spot.Y}, out of the window, and the wheel does not bring it");
     }
 
     // What a machine can read

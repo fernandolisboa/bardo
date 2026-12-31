@@ -125,7 +125,7 @@ hover = "Use new image"
 only_the_picture = "it was there already; this brings it into view"
 evidence = [
     { check = "R.06", video = true, since = 1, expect = [
-        { query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND basis = 'reported' AND job_id = (SELECT id FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1)", is = "1" },
+        { query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND amount_micros > 0 AND job_id = (SELECT id FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1)", is = "1" },
     ] },
 ]
 
