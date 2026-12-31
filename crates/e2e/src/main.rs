@@ -26,6 +26,8 @@ use bardo_e2e::{JOB_PATIENCE, seed, wait_for};
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
+#[cfg(feature = "qa-capture")]
+mod capture;
 mod cassettes;
 mod manual;
 mod media;
@@ -80,6 +82,11 @@ fn main() -> anyhow::Result<()> {
     // The recorded answers of a QA run: no Bardo opens.
     if command == "cassettes" {
         return cassettes::run(&args[1..]);
+    }
+    // The capture run, or its rehearsal: on a Bardo of its own.
+    #[cfg(feature = "qa-capture")]
+    if command == "capture" {
+        return capture::run(&args[1..]);
     }
     // Runs the installed C++ motion-guide engine only: no Bardo opens.
     if let ("motion-guide-cpp", []) = (command.as_str(), &args[1..]) {

@@ -410,6 +410,14 @@ path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAx"
 answer = "crates/ai/tests/fixtures/google-clips/omni-completed.http"
 media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4", at = "/steps/2/content/0/data" }
 
+# Looked at once more: the video is in the answer itself.
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAx"
+answer = "crates/ai/tests/fixtures/google-clips/omni-completed.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4", at = "/steps/2/content/0/data" }
+
 [[cassette]]
 id = "omni-clip-failed"
 call = "Gemini Omni clip that fails after it started"

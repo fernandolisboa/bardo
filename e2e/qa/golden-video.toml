@@ -1,0 +1,35 @@
+# The golden video's brief (docs/spec/ai-qa.md, *The golden video*). It
+# stays the same from run to run, so that the videos of two runs can be
+# watched side by side.
+title = "The 1943 copper penny worth a fortune"
+angle = "A coin that should not exist: why 1943 cents are steel, how a few were struck in copper, and how to tell one with a magnet."
+first_line = "This penny is worth more than your house, and it exists by mistake."
+niche = "coin collecting"
+channel = "Change Worth Keeping"
+audience = "Curious adults in the United States who like money, history and collectibles."
+long_title = "The 1943 copper penny: the mistake collectors still hunt"
+long_angle = "The whole story in ten minutes: copper for the war, the steel cent, the few copper ones, the fakes, the sales and the simple tests at home."
+
+[[facts]]
+says = "In 1943 the US Mint struck cents in zinc-coated steel, to save copper for the war."
+source = "https://en.wikipedia.org/wiki/1943_steel_cent"
+
+[[facts]]
+says = "About forty 1943 cents are believed to have been struck in copper by mistake; 27 are confirmed."
+source = "https://en.wikipedia.org/wiki/1943_steel_cent"
+
+[[facts]]
+says = "A steel 1943 cent sticks to a magnet; a copper one does not."
+source = "https://en.wikipedia.org/wiki/1943_steel_cent"
+
+[[facts]]
+says = "A 1943 copper cent from the Denver Mint was sold for 1.7 million dollars in 2010."
+source = "https://en.wikipedia.org/wiki/1943_steel_cent"
+
+[[myths]]
+says = "Every 1943 penny is valuable. Ordinary steel ones are worth cents to a few dollars."
+source = "https://en.wikipedia.org/wiki/1943_steel_cent"
+
+[[myths]]
+says = "A 1943 penny the colour of copper is a copper one. Many are steel ones plated later: a magnet still picks them up."
+source = "https://en.wikipedia.org/wiki/1943_steel_cent"

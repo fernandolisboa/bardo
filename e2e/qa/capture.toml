@@ -1,0 +1,425 @@
+# What the capture run does (docs/spec/ai-qa.md, *The capture run*; #540).
+# `cargo run -p bardo-e2e --features qa-capture -- capture plan` prints it.
+#
+# Each step is made once. `paid` is every request it may pay for, by
+# address and number: any other request that could cost is refused before it
+# leaves. `most_usd` is the most the step may cost, from
+# crates/app/data/rates.toml; it is booked whole when its first paid
+# request leaves, and a run whose steps together pass `ceiling_usd` does not
+# start.
+ceiling_usd = 67.0
+
+# Requests that are neither GET, PUT nor DELETE and still cost nothing.
+free = [
+    "POST api.higgsfield.ai/files/generate-upload-url",
+    "POST api.higgsfield.ai/estimate/{model...}",
+    "POST api.higgsfield.ai/{model...}/cancel",
+    "POST generativelanguage.googleapis.com/upload/v1beta/files",
+]
+
+[[price_page]]
+account = "anthropic"
+page = "https://claude.com/pricing#api"
+
+[[price_page]]
+account = "openai"
+page = "https://openai.com/api/pricing/"
+
+[[price_page]]
+account = "google"
+page = "https://ai.google.dev/gemini-api/docs/pricing"
+
+[[price_page]]
+account = "elevenlabs"
+page = "https://elevenlabs.io/pricing/api"
+
+[[price_page]]
+account = "higgsfield"
+page = "https://higgsfield.ai/pricing"
+
+[[price_page]]
+account = "kling"
+page = "https://kling.ai/dev/pricing"
+
+[[price_page]]
+account = "typesafe"
+page = "https://console.typesafe.ai/"
+
+[[step]]
+id = "key-checks"
+account = "free"
+run = "key-checks"
+what = "Each key is accepted; the run pays nothing if one is not"
+records = [
+    "claude-key-check",
+    "openai-key-check",
+    "gemini-key-check",
+    "elevenlabs-key-check",
+    "higgsfield-key-check",
+    "kling-key-check",
+    "jev-key-check",
+    "youtube-data-key-check",
+]
+
+[[step]]
+id = "free-data"
+account = "free"
+run = "free-data"
+what = "YouTube's public data and Bardo's release feed"
+records = ["youtube-market", "youtube-numbers", "bardo-release"]
+
+[[step]]
+id = "voices"
+account = "free"
+run = "voices"
+what = "The ElevenLabs account's voices and one's sample"
+records = ["elevenlabs-voices", "elevenlabs-preview"]
+
+[[step]]
+id = "banks"
+account = "free"
+run = "banks"
+what = "The media banks that need no key, and the titles of links"
+records = [
+    "commons-pictures",
+    "commons-footage",
+    "commons-look-up",
+    "commons-look-up-footage",
+    "nasa-search",
+    "nasa-search-footage",
+    "nasa-look-up",
+    "nasa-files",
+    "openverse-search",
+    "openverse-look-up",
+    "oembed-youtube",
+    "oembed-tiktok",
+    "oembed-vimeo",
+    "oembed-x",
+]
+checks = ["Q705.09"]
+
+[[step]]
+id = "claude-text"
+account = "anthropic"
+run = "claude-text"
+what = "Two short texts: JSON by a schema, and the quick model"
+records = ["claude-text-json", "claude-text-quick"]
+most_usd = 0.10
+paid = [
+    { at = "POST api.anthropic.com/v1/messages", most = 2 },
+]
+
+[[step]]
+id = "claude-research"
+account = "anthropic"
+run = "claude-research"
+what = "One research with web search, of two searches and a page"
+records = ["claude-research"]
+most_usd = 0.60
+paid = [
+    { at = "POST api.anthropic.com/v1/messages", most = 3 },
+]
+
+[[step]]
+id = "openai-text"
+account = "openai"
+run = "openai-text"
+what = "Four short texts: prose, JSON, a picture in, the quick model"
+records = ["openai-text-prose", "openai-text-json", "openai-text-pictures", "openai-text-quick"]
+most_usd = 0.15
+paid = [
+    { at = "POST api.openai.com/v1/responses", most = 4 },
+]
+
+[[step]]
+id = "openai-research"
+account = "openai"
+run = "openai-research"
+what = "One research with web search"
+records = ["openai-research"]
+most_usd = 0.50
+paid = [
+    { at = "POST api.openai.com/v1/responses", most = 2 },
+]
+
+[[step]]
+id = "gemini-text"
+account = "google"
+run = "gemini-text"
+what = "Four short texts: prose, JSON, a picture in, the quick model"
+records = ["gemini-text-prose", "gemini-text-json", "gemini-text-pictures", "gemini-text-quick"]
+most_usd = 0.15
+paid = [
+    { at = "POST generativelanguage.googleapis.com/v1beta/models/{model}", most = 4 },
+]
+
+[[step]]
+id = "jev"
+account = "typesafe"
+run = "jev"
+what = "One decision of three questions"
+records = ["jev-answers"]
+most_usd = 0.05
+paid = [
+    { at = "POST api.typesafe.ai/v1/systemone", most = 1 },
+]
+
+[[step]]
+id = "gemini-pictures"
+account = "google"
+run = "gemini-pictures"
+what = "A picture and a figure on a clear background: the made-up presenter of the clips"
+records = ["gemini-pictures-nano-banana-3", "gemini-figure"]
+most_usd = 0.25
+paid = [
+    { at = "POST generativelanguage.googleapis.com/v1beta/models/{model}", most = 1 },
+    { at = "POST generativelanguage.googleapis.com/v1beta/interactions", most = 1 },
+]
+
+[[step]]
+id = "openai-pictures"
+account = "openai"
+run = "openai-pictures"
+what = "A picture, and one that follows it as a reference: the look of the takes"
+records = ["openai-pictures", "openai-pictures-references"]
+most_usd = 0.35
+paid = [
+    { at = "POST api.openai.com/v1/images/{kind}", most = 2 },
+]
+
+[[step]]
+id = "gemini-video"
+account = "google"
+run = "gemini-video"
+what = "A minute of the interview watched, and 18 seconds of a YouTube video"
+records = ["gemini-video", "gemini-video-youtube"]
+most_usd = 0.30
+paid = [
+    { at = "POST generativelanguage.googleapis.com/v1beta/models/{model}", most = 2 },
+]
+
+[[step]]
+id = "openai-video"
+account = "openai"
+run = "openai-video"
+what = "Three minutes of the interview watched, and once more stopped after its first turn"
+records = ["openai-video"]
+most_usd = 3.00
+paid = [
+    { at = "POST api.openai.com/v1/responses", most = 14 },
+]
+
+[[step]]
+id = "gemini-sound"
+account = "google"
+run = "gemini-sound"
+what = "One part of narration, a minute heard, one track"
+records = ["gemini-speech-part", "gemini-transcribe-inline", "lyria-track"]
+most_usd = 0.30
+paid = [
+    { at = "POST generativelanguage.googleapis.com/v1beta/interactions", most = 3 },
+]
+
+[[step]]
+id = "eleven-sound"
+account = "elevenlabs"
+run = "eleven-sound"
+what = "A line of narration, its alignment, a minute heard, 30 seconds of music"
+records = [
+    "elevenlabs-speech",
+    "elevenlabs-alignment",
+    "elevenlabs-transcription",
+    "elevenlabs-music",
+]
+most_usd = 0.25
+paid = [
+    { at = "POST api.elevenlabs.io/v1/text-to-speech/{voice}/with-timestamps", most = 1 },
+    { at = "POST api.elevenlabs.io/v1/forced-alignment", most = 1 },
+    { at = "POST api.elevenlabs.io/v1/speech-to-text", most = 1 },
+    { at = "POST api.elevenlabs.io/v1/music", most = 1 },
+]
+rehearse = ["elevenlabs-voices"]
+
+[[step]]
+id = "eleven-change"
+account = "elevenlabs"
+run = "eleven-change"
+what = "30 seconds of the run's own narration in another voice, and cleaned"
+records = ["elevenlabs-voice-change", "elevenlabs-isolation"]
+needs = ["eleven-sound"]
+most_usd = 0.20
+paid = [
+    { at = "POST api.elevenlabs.io/v1/voice-changer/{voice}", most = 1 },
+    { at = "POST api.elevenlabs.io/v1/audio-isolation", most = 1 },
+]
+rehearse = ["elevenlabs-voices"]
+
+[[step]]
+id = "eleven-dub"
+account = "elevenlabs"
+run = "eleven-dub"
+what = "12 seconds of the interview dubbed into Portuguese"
+records = ["elevenlabs-dub"]
+most_usd = 0.60
+paid = [
+    { at = "POST api.elevenlabs.io/v1/dubbing/project", most = 1 },
+]
+
+[[step]]
+id = "eleven-v4"
+account = "elevenlabs"
+run = "eleven-v4"
+what = "Two parts of narration and a cloned voice's sentence on Eleven v4"
+most_usd = 0.30
+paid = [
+    { at = "POST api.elevenlabs.io/v1/text-to-speech/{voice}/with-timestamps", most = 3 },
+    { at = "POST api.elevenlabs.io/v1/forced-alignment", most = 3 },
+]
+rehearse = ["elevenlabs-voices", "elevenlabs-alignment"]
+
+[[step]]
+id = "higgsfield-clip"
+account = "higgsfield"
+run = "higgsfield-clip"
+what = "A 5-second Kling clip of the presenter"
+records = ["higgsfield-picture-upload", "higgsfield-clip-estimate", "higgsfield-clip"]
+needs = ["gemini-pictures"]
+most_usd = 0.70
+paid = [
+    { at = "POST api.higgsfield.ai/kling-video/{model...}", most = 1 },
+]
+
+[[step]]
+id = "higgsfield-cancelled"
+account = "higgsfield"
+run = "higgsfield-cancelled"
+what = "A 3-second clip cancelled right after it is sent"
+records = ["higgsfield-clip-cancelled"]
+needs = ["gemini-pictures"]
+most_usd = 0.40
+paid = [
+    { at = "POST api.higgsfield.ai/kling-video/{model...}", most = 1 },
+]
+rehearse = ["higgsfield-picture-upload", "higgsfield-clip-estimate"]
+
+[[step]]
+id = "higgsfield-take"
+account = "higgsfield"
+run = "higgsfield-take"
+what = "A performed take: the clip of the presenter performed by the keeper"
+records = ["higgsfield-video-upload", "higgsfield-take-estimate", "higgsfield-take"]
+needs = ["openai-pictures", "higgsfield-clip"]
+most_usd = 0.80
+paid = [
+    { at = "POST api.higgsfield.ai/kling-video/{model...}", most = 1 },
+]
+rehearse = ["higgsfield-picture-upload"]
+
+[[step]]
+id = "higgsfield-guided"
+account = "higgsfield"
+run = "higgsfield-guided"
+what = "A shot fixed on a motion guide: its 480p draft and its 1080p final"
+needs = ["openai-pictures"]
+most_usd = 3.60
+paid = [
+    { at = "POST api.higgsfield.ai/bytedance/{model...}", most = 2 },
+]
+rehearse = ["rehearsal-higgsfield-estimate", "rehearsal-higgsfield-clip", "higgsfield-video-upload", "higgsfield-picture-upload"]
+
+[[step]]
+id = "higgsfield-references"
+account = "higgsfield"
+run = "higgsfield-references"
+what = "A 3-second clip with two references on Kling O3"
+needs = ["openai-pictures"]
+most_usd = 0.35
+paid = [
+    { at = "POST api.higgsfield.ai/kling-video/{model...}", most = 1 },
+]
+rehearse = ["rehearsal-higgsfield-estimate", "rehearsal-higgsfield-clip", "higgsfield-picture-upload"]
+
+[[step]]
+id = "higgsfield-kling4"
+account = "higgsfield"
+run = "higgsfield-kling4"
+what = "A 3-second clip on Kling 4.0 with two references"
+needs = ["openai-pictures"]
+most_usd = 0.45
+paid = [
+    { at = "POST api.higgsfield.ai/kling-video/{model...}", most = 1 },
+]
+rehearse = ["rehearsal-higgsfield-estimate", "rehearsal-higgsfield-clip", "higgsfield-picture-upload"]
+
+[[step]]
+id = "kling-clip"
+account = "kling"
+run = "kling-clip"
+what = "A 5-second clip from its first frame"
+records = ["kling-clip"]
+needs = ["gemini-pictures"]
+most_usd = 0.45
+paid = [
+    { at = "POST api-singapore.klingai.com/image-to-video/{model}", most = 1 },
+]
+
+[[step]]
+id = "kling-references"
+account = "kling"
+run = "kling-references"
+what = "Two 5-second clips with a reference on Kling 3.0 Omni, 720p and 1080p"
+records = ["kling-clip-references"]
+needs = ["openai-pictures"]
+most_usd = 1.05
+paid = [
+    { at = "POST api-singapore.klingai.com/omni-video/{model}", most = 2 },
+]
+
+[[step]]
+id = "kling-take"
+account = "kling"
+run = "kling-take"
+what = "A performed take on motion control at 720p"
+records = ["kling-take"]
+needs = ["openai-pictures", "higgsfield-clip"]
+most_usd = 0.60
+paid = [
+    { at = "POST api-singapore.klingai.com/motion-control/{model}", most = 1 },
+]
+rehearse = ["higgsfield-video-upload"]
+
+[[step]]
+id = "kling-4"
+account = "kling"
+run = "kling-4"
+what = "Two 3-second clips, on Kling 4.0 Flash with a reference and on Kling 4.0 ending on a frame (the Flagship package)"
+needs = ["openai-pictures"]
+most_usd = 0.85
+paid = [
+    { at = "POST api-singapore.klingai.com/{kind}/{model}", most = 2 },
+]
+rehearse = ["kling-clip", "kling-clip-references"]
+
+[[step]]
+id = "omni-clip"
+account = "google"
+run = "omni-clip"
+what = "A 4-second clip on Omni at 720p"
+records = ["omni-clip"]
+needs = ["gemini-pictures"]
+most_usd = 0.35
+paid = [
+    { at = "POST generativelanguage.googleapis.com/v1beta/interactions", most = 1 },
+]
+
+[[step]]
+id = "omni-edits"
+account = "google"
+run = "omni-edits"
+what = "The Omni clip changed, and extended by 3 seconds"
+needs = ["omni-clip"]
+most_usd = 1.00
+paid = [
+    { at = "POST generativelanguage.googleapis.com/v1beta/interactions", most = 2 },
+]
+rehearse = ["rehearsal-omni-edit", "rehearsal-gemini-upload"]
