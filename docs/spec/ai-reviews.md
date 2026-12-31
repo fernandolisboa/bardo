@@ -274,8 +274,8 @@ A stage with a second check (the scene plan's on Scenes) gets no second card: on
 3. Its kinds in `FindingKind`, and their names in both languages.
 4. The work it follows: the call in that work's estimate and budget check, and `note_due_review` before its job is queued. Then its arm in `start_due` and `review_call_left`.
 5. `ReviewKind::BUILT`, which shows its switch, and the switch's name.
-6. Its panel (a note is drawn by `note_well` in `crates/ui/src/findings.rs`), its section of the guide page *AI checks of your work*, the privacy policy and `e2e/qa/slices/ai-checks.toml`.
+6. Its panel (a note is drawn by `note_well` in `crates/ui/src/findings.rs`), its section of the guide page *AI checks of your work*, the privacy policy and `e2e/qa/checks.toml`.
 
 ## Verification
 
-Checks `Q790.01` to `Q790.10`, `Q791.01` to `Q791.10`, `Q792.01` to `Q792.10`, `Q793.01` to `Q793.10`, `Q794.01` to `Q794.08`, `Q795.01` to `Q795.08` and `Q796.01` to `Q796.10` in `e2e/qa/slices/ai-checks.toml`.
+Checks `Q790.01` to `Q790.10`, `Q791.01` to `Q791.10`, `Q792.01` to `Q792.10`, `Q793.01` to `Q793.10`, `Q794.01` to `Q794.08`, `Q795.01` to `Q795.08` and `Q796.01` to `Q796.10` in `e2e/qa/checks.toml`.

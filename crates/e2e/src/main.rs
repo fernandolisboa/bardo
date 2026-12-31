@@ -29,15 +29,13 @@ use serde_json::{Value, json};
 #[cfg(feature = "qa-capture")]
 mod capture;
 mod cassettes;
+#[cfg(test)]
+mod catalog;
 mod journeys;
 mod look_at;
 mod manual;
 mod media;
 mod motion_guide;
-#[cfg(test)]
-mod qa_after_audit;
-#[cfg(test)]
-mod qa_plan;
 mod sheets;
 mod shots;
 
