@@ -1,6 +1,7 @@
 //! `cargo xtask package`: Bardo for Windows as users get it (issue #135).
 //!
-//! 1. Builds `bardo.exe` in release (skip with `--no-build`).
+//! 1. Builds `bardo.exe` in release (skip with `--no-build`), and refuses
+//!    one that can answer from recordings (a QA build, ADR-0059).
 //! 2. Fetches the pinned ffmpeg (ADR-0007).
 //! 3. Fetches the pinned vision models (ADR-0024).
 //! 4. Stages the installed layout in `target/package/Bardo/`:
@@ -95,6 +96,7 @@ pub fn package(workspace: &Path, options: &Options) -> anyhow::Result<()> {
     let stage_dir = out.join(STAGE_DIR);
     let release = target.join("release");
     let program = release.join(executable("bardo"));
+    crate::replay::refuse_in(&program)?;
     let libraries: Vec<PathBuf> = if cfg!(windows) {
         RUNTIME_LIBRARIES
             .iter()

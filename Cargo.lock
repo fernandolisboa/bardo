@@ -606,6 +606,7 @@ name = "bardo-ai"
 version = "0.9.0"
 dependencies = [
  "bardo-domain",
+ "bardo-replay",
  "base64 0.22.1",
  "form_urlencoded",
  "getrandom 0.3.4",
@@ -613,6 +614,7 @@ dependencies = [
  "ring",
  "serde_json",
  "sha2 0.10.9",
+ "tempfile",
  "thiserror 2.0.21",
  "ureq",
  "uuid",
@@ -656,6 +658,7 @@ name = "bardo-banks"
 version = "0.9.0"
 dependencies = [
  "bardo-domain",
+ "bardo-replay",
  "form_urlencoded",
  "image",
  "serde_json",
@@ -687,6 +690,7 @@ dependencies = [
  "bardo-app",
  "bardo-domain",
  "bardo-media",
+ "bardo-replay",
  "bardo-storage",
  "image",
  "regex",
@@ -728,12 +732,26 @@ version = "0.9.0"
 dependencies = [
  "bardo-ai",
  "bardo-domain",
+ "bardo-replay",
  "base64 0.22.1",
  "form_urlencoded",
  "getrandom 0.3.4",
  "jiff 0.2.37",
  "serde_json",
  "sha2 0.10.9",
+]
+
+[[package]]
+name = "bardo-replay"
+version = "0.9.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "form_urlencoded",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml 0.9.12+spec-1.1.0",
 ]
 
 [[package]]
@@ -764,6 +782,7 @@ dependencies = [
 name = "bardo-ui"
 version = "0.9.0"
 dependencies = [
+ "accesskit_consumer",
  "anyhow",
  "bardo-app",
  "bardo-e2e",
@@ -771,14 +790,18 @@ dependencies = [
  "bardo-storage",
  "cpu-time",
  "embed-resource",
+ "futures-channel",
  "gpui-kit",
  "image",
+ "raw-window-handle",
  "rusqlite",
  "serde",
  "serde_json",
  "sys-locale",
  "tempfile",
  "tracing",
+ "uuid",
+ "windows 0.62.2",
 ]
 
 [[package]]

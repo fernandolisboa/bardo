@@ -69,13 +69,14 @@ pub fn grouped(ways: Ways, items: impl IntoElement) -> AnyElement {
     Around::group(items.into_any_element(), ways).into_any_element()
 }
 
-/// A control drawn over an empty box.
-pub fn press(id: impl Into<ElementId>) -> Press {
-    press_on(div(), id)
+/// A control drawn over an empty box, called `name`: what it shows, or what it
+/// does where that is an icon ([`Press::tipped`]).
+pub fn press(id: impl Into<ElementId>, name: impl Into<SharedString>) -> Press {
+    press_on(div(), id, name)
 }
 
 /// A control drawn over `base`: a row, a column.
-pub fn press_on(base: Div, id: impl Into<ElementId>) -> Press {
+pub fn press_on(base: Div, id: impl Into<ElementId>, name: impl Into<SharedString>) -> Press {
     let id = id.into();
     let base = base.id(id.clone());
     #[cfg(test)]
@@ -83,17 +84,22 @@ pub fn press_on(base: Div, id: impl Into<ElementId>) -> Press {
         let name = id.to_string();
         base.debug_selector(move || name)
     };
-    press_over(base, id)
+    press_over(base, id, name)
 }
 
 /// A control drawn over a row of the kit, which has its `id` already.
-pub fn press_over(base: Stateful<Div>, id: impl Into<ElementId>) -> Press {
+pub fn press_over(
+    base: Stateful<Div>,
+    id: impl Into<ElementId>,
+    name: impl Into<SharedString>,
+) -> Press {
     Press {
         base: base.relative(),
         children: Vec::new(),
         id: id.into(),
         on_click: None,
-        name: None,
+        name: name.into(),
+        tipped: false,
         side: Side::Below,
         chosen: None,
         switched: None,
@@ -109,13 +115,14 @@ pub fn press_over(base: Stateful<Div>, id: impl Into<ElementId>) -> Press {
 /// picture the keyboard is on does not look chosen. It needs 4 px around it.
 pub fn picture_choice(
     id: impl Into<ElementId>,
+    name: impl Into<SharedString>,
     path: PathBuf,
     (width, height): (Pixels, Pixels),
     chosen: bool,
     cx: &App,
 ) -> Press {
     let theme = cx.theme();
-    press(id).chosen(chosen).clear_ring().child(
+    press(id, name).chosen(chosen).clear_ring().child(
         div()
             .w(width)
             .h(height)
@@ -147,7 +154,9 @@ pub struct Press {
     id: ElementId,
     /// Without one it takes no focus, unless it is what is chosen.
     on_click: Option<OnClick>,
-    name: Option<SharedString>,
+    name: SharedString,
+    /// Shows no name: it says it as it is pointed at or reached.
+    tipped: bool,
     side: Side,
     chosen: Option<bool>,
     switched: Option<bool>,
@@ -166,19 +175,15 @@ impl Press {
         self
     }
 
-    /// Says `name`, which it does not show: in its tooltip, beside the ring
-    /// and to screen readers.
-    pub fn named(mut self, name: impl Into<SharedString>) -> Self {
-        let name = name.into();
-        self.base = self
-            .base
-            .aria_label(name.clone())
-            .tooltip(tip(name.clone()));
-        self.name = Some(name);
+    /// Says its name, which it does not show, in its tooltip and beside the
+    /// ring.
+    pub fn tipped(mut self) -> Self {
+        self.base = self.base.tooltip(tip(self.name.clone()));
+        self.tipped = true;
         self
     }
 
-    /// Where [`Press::named`] says it to the keyboard: under it, unless told.
+    /// Where [`Press::tipped`] says it to the keyboard: under it, unless told.
     pub fn named_at(mut self, side: Side) -> Self {
         self.side = side;
         self
@@ -186,11 +191,6 @@ impl Press {
 
     pub fn tooltip(mut self, tooltip: impl Fn(&mut Window, &mut App) -> AnyView + 'static) -> Self {
         self.base = self.base.tooltip(tooltip);
-        self
-    }
-
-    pub fn aria_label(mut self, label: impl Into<SharedString>) -> Self {
-        self.base = self.base.aria_label(label);
         self
     }
 
@@ -300,7 +300,11 @@ impl RenderOnce for Press {
                 None => gpui_kit::Role::Button,
             })
             .when_some(self.switched, |press, on| press.aria_toggled(on.into()))
-            .when_some(self.chosen, |press, chosen| press.aria_selected(chosen))
+            .when_some(self.chosen, |press, chosen| {
+                // Windows reads a radio button's state from the second.
+                press.aria_selected(chosen).aria_toggled(chosen.into())
+            })
+            .aria_label(self.name.clone())
             // A click leaves the keyboard with the screen.
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
             .capture_key_up({
@@ -334,13 +338,14 @@ impl RenderOnce for Press {
                 }
             })
             .when_some(self.on_click, |press, on_click| {
-                press.on_click(move |event, window, cx| on_click(event, window, cx))
+                super::spoken::pressed(press, move |event, window, cx| {
+                    on_click(event, window, cx);
+                })
             })
             .child(noted.absolute().size_0())
             .children(self.children)
             .children(
-                self.name
-                    .map(|name| name_by_key(&focus, name, self.side).into_any_element()),
+                (self.tipped).then(|| name_by_key(&focus, self.name, self.side).into_any_element()),
             )
             .child(ring)
     }

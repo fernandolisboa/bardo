@@ -505,7 +505,7 @@ impl MediaBanksPanel {
         } else {
             kit::chip(Tone::Neutral, tr(bardo, Text::BanksOff), cx)
         };
-        let control = v_flex()
+        let control = kit::about(v_flex(), ("bank", id), bank.name())
             .min_w_0()
             .gap_2()
             .child(
@@ -629,7 +629,7 @@ impl MediaBanksPanel {
                     cx,
                 ))
             });
-        let control = v_flex()
+        let control = kit::about(v_flex(), ("custom-bank", id), description.name.clone())
             .min_w_0()
             .gap_2()
             .child(note(bardo.text_with(

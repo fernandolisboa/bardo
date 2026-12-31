@@ -434,7 +434,10 @@ impl ProjectsScreen {
                     .flex_1()
                     .min_w(kit::scaled(200.))
                     .gap_1()
-                    .child(kit::input(&self.post_link))
+                    .child(
+                        kit::input(&self.post_link)
+                            .called(tr(bardo, Text::PublicationLinkPlaceholder)),
+                    )
                     .children(wrong),
             )
             .child(

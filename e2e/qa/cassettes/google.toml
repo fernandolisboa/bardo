@@ -1,0 +1,445 @@
+# Gemini, Gemini Transcribe, Lyria, Gemini speech and Gemini Omni on the
+# user's Gemini key (ADR-0061).
+#
+# Two text cassettes answer the same request (`gemini-text-pictures` is also
+# one by schema): a run names the one it wants first.
+
+[[cassette]]
+id = "gemini-key-check"
+call = "Gemini key check"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models"
+answer = "crates/ai/tests/fixtures/key-check/gemini-valid.http"
+
+[[cassette]]
+id = "gemini-key-refused"
+call = "Gemini key check, a wrong key"
+origin = "captured"
+captured_on = "2026-10-01"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models"
+answer = "crates/ai/tests/fixtures/key-check/gemini-rejected.http"
+
+[[cassette]]
+id = "gemini-text-prose"
+call = "Gemini text, prose, streamed"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
+body = { "/generationConfig/responseMimeType" = "text/plain" }
+answer = "crates/ai/tests/fixtures/gemini-text/stream-prose.http"
+
+[[cassette]]
+id = "gemini-text-json"
+call = "Gemini text, JSON by schema"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
+body = { "/generationConfig/responseJsonSchema/properties/themes" = { present = true } }
+answer = "crates/ai/tests/fixtures/gemini-text/stream-themes.http"
+
+[[cassette]]
+id = "gemini-text-pictures"
+call = "Gemini text with pictures in"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
+body = { "/contents" = { contains = "inlineData" } }
+answer = "crates/ai/tests/fixtures/gemini-text/stream-pictures.http"
+
+[[cassette]]
+id = "gemini-text-quick"
+call = "Gemini text on the quick model"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent"
+answer = "crates/ai/tests/fixtures/gemini-text/stream-quick.http"
+
+[[cassette]]
+id = "gemini-text-stopped"
+call = "Gemini text, a streamed answer stopped half-way"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+answer = "crates/ai/tests/fixtures/gemini-text/stream-dropped-midway.http"
+
+[[cassette]]
+id = "gemini-text-daily-quota"
+call = "Gemini text refused for a per-day quota"
+origin = "written"
+capture = false
+why_not_captured = "a failure: the capture key is within its quota"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+answer = "crates/ai/tests/fixtures/gemini-text/text-daily-quota.http"
+
+[[cassette]]
+id = "gemini-text-rate-limited"
+call = "Gemini text refused for too many requests"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+answer = "crates/ai/tests/fixtures/gemini-text/text-rate-limited.http"
+
+[[cassette]]
+id = "gemini-text-overloaded"
+call = "Gemini text refused while Gemini is overloaded"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+answer = "crates/ai/tests/fixtures/gemini-text/text-overloaded.http"
+
+[[cassette]]
+id = "gemini-text-wrong-key"
+call = "Gemini text refused for a wrong key"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+answer = "crates/ai/tests/fixtures/gemini-text/text-rejected.http"
+
+[[cassette]]
+id = "gemini-text-credit-used-up"
+call = "Gemini text refused for prepaid credit used up"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+answer = "crates/ai/tests/fixtures/gemini-text/text-prepay-depleted.http"
+
+[[cassette]]
+id = "gemini-pictures-nano-banana-3"
+call = "Gemini picture on Nano Banana 3"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "gemini-pictures-pro"
+call = "Gemini picture on Nano Banana Pro"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3 on another model; Nano Banana 3's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-3-pro-image:generateContent"
+answer = "crates/ai/tests/fixtures/gemini/generate-image-pro.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "gemini-pictures-declined"
+call = "Gemini picture declined for safety"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-{model}:generateContent"
+body = { "/generationConfig/responseModalities" = { contains = "IMAGE" } }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-safety.http"
+
+[[cassette]]
+id = "gemini-pictures-rate-limited"
+call = "Gemini picture refused for too many requests"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-{model}:generateContent"
+body = { "/generationConfig/responseModalities" = { contains = "IMAGE" } }
+answer = "crates/ai/tests/fixtures/gemini/generate-rate-limited.http"
+
+[[cassette]]
+id = "gemini-figure"
+call = "Gemini figure on a clear background (a pose sheet)"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image" }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/picture-tall.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "gemini-video"
+call = "Gemini reading of a video file: uploaded, read, deleted"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "start" }
+answer = "crates/ai/tests/fixtures/gemini/files-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload" }
+answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload, finalize" }
+answer = "crates/ai/tests/fixtures/gemini/files-finalized.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-active.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "fileData" } }
+answer = "crates/ai/tests/fixtures/gemini/analyse-video.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
+
+[[cassette]]
+id = "gemini-video-youtube"
+call = "Gemini reading of a public YouTube video by its address"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "youtube.com/watch" } }
+answer = "crates/ai/tests/fixtures/gemini/analyse-youtube.http"
+
+[[cassette]]
+id = "gemini-transcribe-inline"
+call = "Gemini Transcribe, recording inline"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-transcribe-{version}", "/input/0/data" = { present = true } }
+answer = "crates/ai/tests/fixtures/gemini-transcribe/words.http"
+
+[[cassette]]
+id = "gemini-transcribe-upload"
+call = "Gemini Transcribe, recording uploaded through the Files API, heard by its address, deleted"
+origin = "written"
+capture = false
+why_not_captured = "needs a recording over 20 MB; the capture run keeps to one minute (real-key check S7.270 covers it)"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "start" }
+answer = "crates/ai/tests/fixtures/gemini-transcribe/upload-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload" }
+answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+query = { upload_id = { present = true } }
+headers = { x-goog-upload-command = "upload, finalize" }
+answer = "crates/ai/tests/fixtures/gemini-transcribe/upload-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/a7k3bardoaudio"
+answer = "crates/ai/tests/fixtures/gemini-transcribe/file-active.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-transcribe-{version}" }
+answer = "crates/ai/tests/fixtures/gemini-transcribe/words.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/a7k3bardoaudio"
+answer = "crates/ai/tests/fixtures/gemini-transcribe/file-deleted.http"
+
+[[cassette]]
+id = "lyria-track"
+call = "Lyria track"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "lyria-{version}" }
+answer = "crates/ai/tests/fixtures/lyria/track.http"
+media = { file = "e2e/qa/cassettes/media/music-30s.mp3", at = "/steps/1/content/1/data" }
+
+[[cassette]]
+id = "gemini-speech-part"
+call = "Gemini speech, one narration part"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-{version}-tts" }
+answer = "crates/ai/tests/fixtures/gemini-speech/speech.http"
+media = { file = "e2e/qa/cassettes/media/speech-4s.wav", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "omni-clip"
+call = "Gemini Omni clip: started, waited for, finished"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-omni-{version}", "/background" = true }
+answer = "crates/ai/tests/fixtures/google-clips/omni-submit.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAx"
+answer = "crates/ai/tests/fixtures/google-clips/omni-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAx"
+answer = "crates/ai/tests/fixtures/google-clips/omni-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAx"
+answer = "crates/ai/tests/fixtures/google-clips/omni-completed.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4", at = "/steps/2/content/0/data" }
+
+[[cassette]]
+id = "omni-clip-failed"
+call = "Gemini Omni clip that fails after it started"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-omni-{version}" }
+answer = "crates/ai/tests/fixtures/google-clips/omni-submit.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAx"
+answer = "crates/ai/tests/fixtures/google-clips/omni-failed-blocked.http"
+
+[[cassette]]
+id = "omni-clip-refused"
+call = "Gemini Omni clip refused for credit used up"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-omni-{version}" }
+answer = "crates/ai/tests/fixtures/google-clips/omni-submit-no-credits.http"

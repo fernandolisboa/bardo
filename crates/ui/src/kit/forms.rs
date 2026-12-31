@@ -9,14 +9,14 @@ use bardo_app::{BarSaid, REM, SaveBar, Side, form_rows};
 use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, Focusable, Image, ObjectFit, ScrollHandle, SharedString,
-    Stateful, Window, div, img,
+    AnyElement, App, ClickEvent, Div, ElementId, Focusable, Image, ObjectFit, ScrollHandle,
+    SharedString, Stateful, Window, div, img,
 };
 
 use super::families::RING_OUT;
 use super::line::{Line, Piece, laid_slack, line, needs};
 use super::stock::Tipped as _;
-use super::{Lead, Rank, TextRoles as _, scaled, scaled_px};
+use super::{As, Lead, Rank, Spoken as _, TextRoles as _, scaled, scaled_px};
 use crate::appearance::{look, tokens};
 use crate::parts::{FieldHint, Fold, Form, FormField, FormGroup, FormHeading};
 use crate::tour::Anchored as _;
@@ -225,6 +225,7 @@ fn group_ruled(
             .on_click(move |_, window, cx| crate::guide::open_section(section, window, cx))
     });
     let sought = super::sought(name.as_ref(), scroll, cx);
+    let of = name.clone();
     let named = name.is_some() || !beside.is_empty() || more.is_some();
     let (fold, said) = match fold {
         Some(fold) => {
@@ -314,10 +315,17 @@ fn group_ruled(
         .children(rows.filter(|_| !closed))
         .children(body.into_iter().filter(|_| !closed))
         .children(sought);
-    match anchor {
-        Some(anchor) => drawn
-            .tour_anchor(anchor, Side::Below, scroll)
-            .into_any_element(),
+    let drawn = match anchor {
+        Some(anchor) => drawn.tour_anchor(anchor, Side::Below, scroll),
+        None => drawn,
+    };
+    match of {
+        Some(name) => super::about(
+            drawn,
+            ElementId::NamedInteger(name.clone(), index as u64),
+            name,
+        )
+        .into_any_element(),
         None => drawn.into_any_element(),
     }
 }
@@ -359,7 +367,9 @@ fn fold_values(fold: &Fold, cx: &App) -> Stateful<Div> {
         .line_clamp(3)
         .text_ellipsis()
         .cursor_pointer()
-        .on_click(move |event, window, cx| on_toggle(event, window, cx))
+        .on_press(As::Button, fold.said.clone(), move |event, window, cx| {
+            on_toggle(event, window, cx);
+        })
         .debug_selector(move || selector.to_string())
         .child(super::whole_when_cut("whole", fold.said.clone()))
 }
@@ -387,6 +397,13 @@ pub fn form_field(
         anchor,
     } = field;
     let sought = super::sought(label.as_ref(), scroll, cx);
+    let (info, control) = match &label {
+        Some(name) => (
+            info.map(|info| super::with_label(name.clone(), info).into_any_element()),
+            super::with_label(name.clone(), control).into_any_element(),
+        ),
+        None => (info.map(IntoElement::into_any_element), control),
+    };
     let labeled = label.is_some() || info.is_some();
     let label = labeled.then(|| {
         // A long state beside the label goes under it.

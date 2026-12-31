@@ -23,6 +23,7 @@ use gpui_kit::{
     canvas, div,
 };
 
+use super::spoken::label;
 use super::{control_class, fixed, reached};
 use crate::appearance::{look, tokens};
 
@@ -45,6 +46,7 @@ pub fn input(state: &Entity<InputState>) -> LineInput {
     LineInput {
         state: state.clone(),
         input,
+        name: None,
         disabled: false,
     }
 }
@@ -54,6 +56,7 @@ pub fn input(state: &Entity<InputState>) -> LineInput {
 pub struct LineInput {
     state: Entity<InputState>,
     input: Input,
+    name: Option<SharedString>,
     disabled: bool,
 }
 
@@ -65,6 +68,13 @@ fn off_ground(disabled: bool, cx: &App) -> Option<Hsla> {
 }
 
 impl LineInput {
+    /// Called `name`, where no label stands over it. One with neither is
+    /// called what its placeholder says.
+    pub fn called(mut self, name: impl Into<SharedString>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+
     /// Takes no typing, and looks it.
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
@@ -94,12 +104,18 @@ impl RenderOnce for LineInput {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let state = self.state.clone();
         let ground = off_ground(self.disabled, cx);
+        let name = self.name.or_else(label);
+        #[cfg(test)]
+        super::spoken::must_be_called(
+            name.is_some() || !self.state.read(cx).presentation().placeholder().is_empty(),
+        );
         let field = pressed_anywhere(self.disabled, move |window, cx| {
             state.update(cx, |state, cx| state.focus(window, cx));
         })
         .child(
             self.input
                 .disabled(self.disabled)
+                .when_some(name, |input, name| input.aria_label(name))
                 .when_some(ground, |input, ground| input.bg(ground)),
         );
         reached(field, &self.state)
@@ -111,6 +127,7 @@ impl RenderOnce for LineInput {
 pub fn text_area(state: &Entity<TextareaState>) -> AreaInput {
     AreaInput {
         state: state.clone(),
+        name: None,
         disabled: false,
     }
 }
@@ -139,10 +156,17 @@ pub fn whole_words(text: String, words: &[String]) -> InputContent {
 #[derive(IntoElement)]
 pub struct AreaInput {
     state: Entity<TextareaState>,
+    name: Option<SharedString>,
     disabled: bool,
 }
 
 impl AreaInput {
+    /// See [`LineInput::called`].
+    pub fn called(mut self, name: impl Into<SharedString>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+
     /// Takes no typing, and looks it.
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
@@ -167,7 +191,9 @@ impl RenderOnce for AreaInput {
             LINE.to_pixels(window.rem_size()) * lines + (class.input_py() + fixed(1.)) * 2.
         });
         // What a screen reader says is the sentence, not its lines.
-        let placeholder = unwrapped(&shown);
+        let name = (self.name.or_else(label)).unwrap_or_else(|| unwrapped(&shown));
+        #[cfg(test)]
+        super::spoken::must_be_called(!name.trim().is_empty());
         // The words' own font: what is inherited is known here, and no
         // longer when the field's width is.
         let font = window.text_style().font();
@@ -176,7 +202,7 @@ impl RenderOnce for AreaInput {
             .px(pad)
             .text_size(t.body)
             .rounded(t.radius)
-            .aria_label(placeholder)
+            .aria_label(name)
             .disabled(self.disabled)
             .token(|token, _, cx| {
                 let t = &look(cx).tokens;
@@ -342,14 +368,17 @@ mod tests {
             v_flex()
                 .items_start()
                 .gap_4()
-                .child(measured("line", wide(input(&self.line).into_any_element())))
+                .child(measured(
+                    "line",
+                    wide(input(&self.line).called("Line").into_any_element()),
+                ))
                 .child(measured(
                     "area",
-                    wide(text_area(&self.area).into_any_element()),
+                    wide(text_area(&self.area).called("Area").into_any_element()),
                 ))
                 .child(measured(
                     "empty",
-                    wide(text_area(&self.empty).into_any_element()),
+                    wide(text_area(&self.empty).called("Empty").into_any_element()),
                 ))
         }
     }

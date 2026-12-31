@@ -1176,6 +1176,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   there. The button of a pose that waits says **Review** and its name, and the
   editor's tour names the keys of the timeline.
 
+- **Every control says its name to a screen reader** (#529): the
+  navigation, a video's stages, the rows and cards of every list, the
+  editor's buttons and the clips, captions and sounds of its timeline were
+  missing for Narrator, or were read as "button". Each now says what it is
+  and what it is called: a field by its label and not by its example, an
+  info mark by what it is about, a choice by whether it is the chosen one,
+  and the *Edit* of a card together with the card's name. The window's
+  minimize, maximize and close have names too. Nothing looks different.
+
 ### Composed scenes
 
 - **The scene plan can propose composed scenes** (#474): with **Propose

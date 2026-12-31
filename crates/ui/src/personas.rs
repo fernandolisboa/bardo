@@ -12,7 +12,7 @@
 use crate::empties;
 use crate::icons;
 use crate::kit::Scrolls as _;
-use crate::kit::TextRoles as _;
+use crate::kit::{As, Spoken as _, TextRoles as _};
 use crate::leaving::{self, Leaving, RecordForm};
 use bardo_app::bardo_domain::{
     GenerationPresets, Persona, PersonaDetails, PersonaDraft, PersonaFieldError, PersonaId,
@@ -1547,9 +1547,13 @@ impl PersonasScreen {
                                 .child(SharedString::from(voice.description.clone())),
                         )
                     })
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.pick(reference.clone(), category, cx)
-                    }))
+                    .on_press(
+                        As::Row { chosen: selected },
+                        voice.reference.name().to_owned(),
+                        cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.pick(reference.clone(), category, cx)
+                        }),
+                    )
                     .into_any_element()
             })
             .collect()
@@ -1588,12 +1592,14 @@ impl PersonasScreen {
                             .gap_3()
                             .items_center()
                             .child(
-                                div().flex_1().min_w_0().child(
+                                div().flex_1().min_w_0().child(kit::called(
+                                    ("preset", slider.entity_id()),
+                                    tr(bardo, preset.label()),
                                     Slider::new(slider)
                                         .horizontal()
                                         .disabled(off)
                                         .when(off, |slider| slider.bg(muted_bar)),
-                                ),
+                                )),
                             )
                             .child(
                                 // As wide for 5% as for 120%, so the

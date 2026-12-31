@@ -37,7 +37,7 @@ use serde_json::{Value, json};
 use crate::google_clips::{
     BLOCKED_CODES, google_failure, is_safety, output_blocks, own_words, region_limited, with_key,
 };
-use crate::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
 /// Where interactions are created.
@@ -326,7 +326,7 @@ pub fn parse_speech(response: &HttpResponse) -> Result<ReadSpeech, ProviderFailu
 }
 
 /// Reads text aloud with Gemini's voices over HTTPS.
-pub struct GeminiSpeech<T = UreqTransport> {
+pub struct GeminiSpeech<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -339,7 +339,7 @@ impl GeminiSpeech {
 
     pub fn new() -> Self {
         Self::with_transport(
-            UreqTransport::for_paid_calls(Self::TIMEOUT).with_max_body(MAX_ANSWER_BYTES),
+            Outgoing::for_paid_calls(Self::TIMEOUT).with_max_body(MAX_ANSWER_BYTES),
         )
     }
 }

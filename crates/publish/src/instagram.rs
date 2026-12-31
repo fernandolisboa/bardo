@@ -16,7 +16,7 @@
 
 use std::time::Duration;
 
-use bardo_ai::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use bardo_ai::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use bardo_domain::{
     AppCredentials, ConnectedIdentity, DiscoveredAccount, Network, NetworkSignIn,
     PastedTokenSignIn, SecretText, SignInFailure, SignInFailureKind, TokenGrant, TokenSet,
@@ -77,7 +77,7 @@ impl Default for MetaEndpoints {
 }
 
 /// Signs in to Instagram over HTTPS.
-pub struct InstagramSignIn<T = UreqTransport> {
+pub struct InstagramSignIn<T = Outgoing> {
     transport: T,
     endpoints: MetaEndpoints,
 }
@@ -86,7 +86,7 @@ impl InstagramSignIn {
     pub const TIMEOUT: Duration = Duration::from_secs(30);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::new(Self::TIMEOUT))
+        Self::with_transport(Outgoing::new(Self::TIMEOUT))
     }
 }
 

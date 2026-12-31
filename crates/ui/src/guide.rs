@@ -28,7 +28,7 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::icons::Lucide;
-use crate::kit::{self, TextRoles as _};
+use crate::kit::{self, As, Spoken as _, TextRoles as _};
 use crate::missed::MissedPosts;
 use crate::parts::{FieldHint, HelpLine, KeysHint, OnPick};
 use crate::shell::tr;
@@ -749,13 +749,26 @@ pub fn info(
 ) -> Popover {
     kit::info_more(
         id,
-        None,
+        about(bardo, section),
         text,
         tr(bardo, Text::GuideMoreInGuide),
         move |window, cx| {
             open_section(section, window, cx);
         },
     )
+}
+
+/// What the ⓘ that leads to `section` is about.
+fn about(bardo: &Bardo, section: GuideRef) -> kit::InfoAbout {
+    let page = bardo.guide().page(section.page);
+    let title = page.map(|page| match page.section(section.section) {
+        Some(section) => section.title.clone(),
+        None => page.title.clone(),
+    });
+    kit::InfoAbout {
+        says: tr(bardo, Text::InfoAbout),
+        section: title.unwrap_or_default().into(),
+    }
 }
 
 /// [`info`] in the editor, which keeps its own colors under every theme:
@@ -770,6 +783,7 @@ pub fn info_inked(
 ) -> Popover {
     kit::info_more_inked(
         id,
+        about(bardo, section),
         colors,
         text,
         tr(bardo, Text::GuideMoreInGuide),
@@ -1634,7 +1648,7 @@ impl Guide {
                         .hover(|row| row.bg(t.hover))
                         // The label gives way, never the mark or the key, so
                         // nothing runs past the menu's edge (#464).
-                        .child(div().flex_1().min_w_0().truncate().child(label))
+                        .child(div().flex_1().min_w_0().truncate().child(label.clone()))
                         .child(
                             h_flex()
                                 .flex_none()
@@ -1649,9 +1663,13 @@ impl Guide {
                                 })
                                 .children(key),
                         )
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.pick(item, cx);
-                        }))
+                        .on_press(
+                            As::Button,
+                            label,
+                            cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.pick(item, cx);
+                            }),
+                        )
                         .into_any_element(),
                 )
             })

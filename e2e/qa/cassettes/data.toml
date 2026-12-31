@@ -1,0 +1,185 @@
+# JEV, YouTube's public data and Bardo's own releases.
+#
+# JEV's answer holds the options of the question it was asked: a journey that
+# needs another decision brings its own.
+
+[[cassette]]
+id = "jev-key-check"
+call = "JEV key check"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "api.typesafe.ai"
+path = "/v1/models"
+answer = "crates/ai/tests/fixtures/key-check/typesafe-valid.http"
+
+[[cassette]]
+id = "jev-key-refused"
+call = "JEV key check, a wrong key"
+origin = "captured"
+captured_on = "2026-10-01"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api.typesafe.ai"
+path = "/v1/models"
+answer = "crates/ai/tests/fixtures/key-check/typesafe-rejected.http"
+
+[[cassette]]
+id = "jev-answers"
+call = "JEV decision over the questions of the adapter's test"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+answer = "crates/ai/tests/fixtures/jev/systemone-answers.http"
+
+[[cassette]]
+id = "jev-answers-rate-limited"
+call = "JEV decision refused for too many requests"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+answer = "crates/ai/tests/fixtures/jev/systemone-rate-limited.http"
+
+[[cassette]]
+id = "jev-answers-overloaded"
+call = "JEV decision refused while JEV is overloaded"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+answer = "crates/ai/tests/fixtures/jev/systemone-overloaded.http"
+
+[[cassette]]
+id = "jev-answers-wrong-key"
+call = "JEV decision refused for a wrong key"
+origin = "captured"
+captured_on = "2026-10-02"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+answer = "crates/ai/tests/fixtures/jev/systemone-rejected.http"
+
+[[cassette]]
+id = "youtube-data-key-check"
+call = "YouTube data key check"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/i18nLanguages"
+answer = "crates/ai/tests/fixtures/key-check/youtube-data-valid.http"
+
+[[cassette]]
+id = "youtube-data-key-refused"
+call = "YouTube data key check, a wrong key"
+origin = "captured"
+captured_on = "2026-10-01"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/i18nLanguages"
+answer = "crates/ai/tests/fixtures/key-check/youtube-data-rejected.http"
+
+[[cassette]]
+id = "youtube-market"
+call = "YouTube market data of a niche: the search, the videos' numbers, the channels'"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/search"
+query = { type = "video" }
+answer = "crates/ai/tests/fixtures/market-data/search-space-history.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+answer = "crates/ai/tests/fixtures/market-data/videos-space-history.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/channels"
+answer = "crates/ai/tests/fixtures/market-data/channels-space-history.http"
+
+[[cassette]]
+id = "youtube-market-quota"
+call = "YouTube market data refused for the day's quota"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/search"
+answer = "crates/ai/tests/fixtures/market-data/search-quota.http"
+
+[[cassette]]
+id = "youtube-numbers"
+call = "YouTube public numbers of published videos"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "statistics,snippet" }
+answer = "crates/ai/tests/fixtures/youtube-stats/videos-two-of-three.http"
+
+[[cassette]]
+id = "bardo-release"
+call = "Bardo's latest release, newer than the one under test only while that is under 0.2.0"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "api.github.com"
+path = "/repos/fernandolisboa/bardo/releases/latest"
+answer = "crates/ai/tests/fixtures/github-releases/latest.http"
+
+[[cassette]]
+id = "bardo-release-none"
+call = "No release of Bardo to offer"
+origin = "captured"
+captured_on = "2026-10-14"
+capture = false
+why_not_captured = "a release has been published since"
+
+[[cassette.step]]
+method = "GET"
+host = "api.github.com"
+path = "/repos/fernandolisboa/bardo/releases/latest"
+answer = "crates/ai/tests/fixtures/github-releases/none.http"

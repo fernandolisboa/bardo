@@ -1,0 +1,175 @@
+# Claude on the user's API key.
+#
+# The recorded text answers are those of three themes: what a script, a plan or
+# a check answers comes with the capture run (#540).
+
+[[cassette]]
+id = "claude-key-check"
+call = "Claude key check"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "api.anthropic.com"
+path = "/v1/models"
+answer = "crates/ai/tests/fixtures/key-check/claude-valid.http"
+
+[[cassette]]
+id = "claude-key-refused"
+call = "Claude key check, a wrong key"
+origin = "captured"
+captured_on = "2026-10-01"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api.anthropic.com"
+path = "/v1/models"
+answer = "crates/ai/tests/fixtures/key-check/claude-rejected.http"
+
+[[cassette]]
+id = "claude-text-json"
+call = "Claude text, JSON by schema"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/tools" = { present = false }, "/output_config/format/schema/properties/themes" = { present = true } }
+answer = "crates/ai/tests/fixtures/claude/messages-themes.http"
+
+[[cassette]]
+id = "claude-text-quick"
+call = "Claude text on the quick model"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}" }
+answer = "crates/ai/tests/fixtures/claude/messages-quick-help.http"
+
+[[cassette]]
+id = "claude-text-stopped"
+call = "Claude text, a streamed answer stopped half-way"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-{version}" }
+answer = "crates/ai/tests/fixtures/claude/messages-dropped-midway.http"
+
+[[cassette]]
+id = "claude-text-credit-used-up"
+call = "Claude text refused for credit used up"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-{version}" }
+answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
+
+[[cassette]]
+id = "claude-text-rate-limited"
+call = "Claude text refused for too many requests"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-{version}" }
+answer = "crates/ai/tests/fixtures/claude/messages-rate-limited.http"
+
+[[cassette]]
+id = "claude-text-overloaded"
+call = "Claude text refused while Claude is overloaded"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-{version}" }
+answer = "crates/ai/tests/fixtures/claude/messages-overloaded.http"
+
+[[cassette]]
+id = "claude-text-wrong-key"
+call = "Claude text refused for a wrong key"
+origin = "captured"
+captured_on = "2026-10-02"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-{version}" }
+answer = "crates/ai/tests/fixtures/claude/messages-rejected.http"
+
+[[cassette]]
+id = "claude-text-refused"
+call = "Claude text declined by the model"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-{version}" }
+answer = "crates/ai/tests/fixtures/claude/messages-refusal.http"
+
+[[cassette]]
+id = "claude-research"
+call = "Claude research with web search"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/tools" = { contains = "web_search" } }
+answer = "crates/ai/tests/fixtures/claude/research-whole.http"
+
+[[cassette]]
+id = "claude-research-paused"
+call = "Claude research that pauses and goes on"
+origin = "written"
+capture = false
+why_not_captured = "Claude pauses a long research when it chooses to; a short one is not made to"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/tools" = { contains = "web_search" } }
+answer = "crates/ai/tests/fixtures/claude/research-paused.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/tools" = { contains = "web_search" }, "/messages/1/role" = "assistant" }
+answer = "crates/ai/tests/fixtures/claude/research-resumed.http"

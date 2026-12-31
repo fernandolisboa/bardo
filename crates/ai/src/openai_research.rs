@@ -46,7 +46,7 @@ use base64::Engine as _;
 use serde_json::{Value, json};
 
 use crate::claude_research::one_line;
-use crate::http::{HttpRequest, Transport, UreqTransport};
+use crate::http::{HttpRequest, Outgoing, Transport};
 use crate::idle::Watched;
 use crate::openai::{
     Answered, CAREFUL_EFFORT, CAREFUL_MAX_TOKENS, MAIN_MODELS, MODEL, OpenAiTextGenerator,
@@ -331,7 +331,7 @@ fn ceiling(limits: &ResearchLimits, sent: u64) -> Metered {
 }
 
 /// Researches with OpenAI over HTTPS.
-pub struct OpenAiWebResearcher<T = Watched<UreqTransport>> {
+pub struct OpenAiWebResearcher<T = Watched<Outgoing>> {
     transport: T,
     model: &'static str,
     backoff: Backoff,
@@ -342,7 +342,7 @@ impl OpenAiWebResearcher {
     pub fn new() -> Self {
         use OpenAiTextGenerator as Text;
         Self::with_transport(Watched::new(
-            UreqTransport::for_streams(Text::CONNECT, Text::FIRST_ANSWER, Text::WHOLE_ANSWER),
+            Outgoing::for_streams(Text::CONNECT, Text::FIRST_ANSWER, Text::WHOLE_ANSWER),
             Text::SILENCE,
         ))
     }

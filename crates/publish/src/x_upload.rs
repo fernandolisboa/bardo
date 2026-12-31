@@ -44,7 +44,7 @@
 
 use std::time::{Duration, SystemTime};
 
-use bardo_ai::http::{FormPart, HttpRequest, HttpResponse, Method, Transport, UreqTransport};
+use bardo_ai::http::{FormPart, HttpRequest, HttpResponse, Method, Outgoing, Transport};
 use bardo_domain::{
     Network, NetworkPost, PostLink, Rfc3339, SecretText, UploadError, UploadErrorKind,
     UploadOutcome, UploadRun, UploadedVideo, VideoState, VideoUpload, VideoUploader,
@@ -128,7 +128,7 @@ impl Session {
 }
 
 /// Uploads videos to X and posts them, over HTTPS.
-pub struct XUploader<T = UreqTransport> {
+pub struct XUploader<T = Outgoing> {
     transport: T,
     /// What the post, and a look for it, go through when not `transport`:
     /// a new connection for every request, and a short wait. A kept
@@ -152,8 +152,8 @@ impl XUploader {
 
     pub fn new() -> Self {
         Self {
-            poster: Some(UreqTransport::for_posts(Self::POST_TIMEOUT)),
-            ..Self::with_transport(UreqTransport::for_uploads(Self::TIMEOUT))
+            poster: Some(Outgoing::for_posts(Self::POST_TIMEOUT)),
+            ..Self::with_transport(Outgoing::for_uploads(Self::TIMEOUT))
         }
     }
 }

@@ -1,0 +1,219 @@
+# Higgsfield on an API key.
+
+[[cassette]]
+id = "higgsfield-key-check"
+call = "Higgsfield key check"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/00000000-0000-0000-0000-000000000000/status"
+answer = "crates/ai/tests/fixtures/key-check/higgsfield-valid.http"
+
+[[cassette]]
+id = "higgsfield-key-refused"
+call = "Higgsfield key check, a wrong key"
+origin = "captured"
+captured_on = "2026-10-01"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/00000000-0000-0000-0000-000000000000/status"
+answer = "crates/ai/tests/fixtures/key-check/higgsfield-rejected.http"
+
+[[cassette]]
+id = "higgsfield-picture-upload"
+call = "Higgsfield upload of a picture"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/files/generate-upload-url"
+body = { "/content_type" = "image/{kind}" }
+answer = "crates/ai/tests/fixtures/higgsfield/upload-url.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "storage.higgsfield.example"
+path = "/presigned/3f1c9a52.png"
+answer = "crates/ai/tests/fixtures/higgsfield/upload-stored.http"
+
+[[cassette]]
+id = "higgsfield-video-upload"
+call = "Higgsfield upload of a video"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/files/generate-upload-url"
+body = { "/content_type" = "video/{kind}" }
+answer = "crates/ai/tests/fixtures/higgsfield/upload-url-video.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "storage.higgsfield.example"
+path = "/presigned/9a7e2b10.mp4"
+answer = "crates/ai/tests/fixtures/higgsfield/upload-stored.http"
+
+[[cassette]]
+id = "higgsfield-clip-estimate"
+call = "Higgsfield price of a Kling clip"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/estimate/kling-video/v3.0/{tier}/image-to-video"
+answer = "crates/ai/tests/fixtures/higgsfield/estimate.http"
+
+[[cassette]]
+id = "higgsfield-clip"
+call = "Higgsfield Kling clip: started, waited for, downloaded"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "crates/ai/tests/fixtures/higgsfield/submit-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.higgsfield.example"
+path = "/output/d7e6c0f3.mp4"
+answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "higgsfield-clip-declined"
+call = "Higgsfield Kling clip declined by moderation after it started"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "crates/ai/tests/fixtures/higgsfield/submit-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-nsfw.http"
+
+[[cassette]]
+id = "higgsfield-clip-no-credits"
+call = "Higgsfield Kling clip refused for credits used up"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "crates/ai/tests/fixtures/higgsfield/submit-no-credits.http"
+
+[[cassette]]
+id = "higgsfield-clip-cancelled"
+call = "Higgsfield Kling clip cancelled while queued"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "crates/ai/tests/fixtures/higgsfield/submit-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-queued.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/cancel"
+answer = "crates/ai/tests/fixtures/higgsfield/cancel-accepted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-canceled.http"
+
+[[cassette]]
+id = "higgsfield-take-estimate"
+call = "Higgsfield price of a performed take"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/estimate/kling-video/v3/motion-control/{tier}"
+answer = "crates/ai/tests/fixtures/higgsfield/estimate-take.http"
+
+[[cassette]]
+id = "higgsfield-take"
+call = "Higgsfield performed take: started, waited for, downloaded"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3/motion-control/{tier}"
+answer = "crates/ai/tests/fixtures/higgsfield/submit-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.higgsfield.example"
+path = "/output/d7e6c0f3.mp4"
+answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }

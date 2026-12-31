@@ -1,0 +1,244 @@
+# OpenAI on the user's API key (ADR-0061).
+
+[[cassette]]
+id = "openai-key-check"
+call = "OpenAI key check"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "api.openai.com"
+path = "/v1/models"
+answer = "crates/ai/tests/fixtures/key-check/openai-valid.http"
+
+[[cassette]]
+id = "openai-key-refused"
+call = "OpenAI key check, a wrong key"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api.openai.com"
+path = "/v1/models"
+answer = "crates/ai/tests/fixtures/key-check/openai-rejected.http"
+
+[[cassette]]
+id = "openai-text-prose"
+call = "OpenAI text, prose, streamed"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/text/format/type" = "text", "/tools" = { present = false } }
+answer = "crates/ai/tests/fixtures/openai/responses-prose.http"
+
+[[cassette]]
+id = "openai-text-json"
+call = "OpenAI text, JSON by schema"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/text/format/type" = "json_schema", "/text/format/schema/properties/themes" = { present = true }, "/tools" = { present = false } }
+answer = "crates/ai/tests/fixtures/openai/responses-themes.http"
+
+[[cassette]]
+id = "openai-text-pictures"
+call = "OpenAI text with pictures in"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/input" = { contains = "input_image" }, "/tools" = { present = false } }
+answer = "crates/ai/tests/fixtures/openai/responses-pictures.http"
+
+[[cassette]]
+id = "openai-text-quick"
+call = "OpenAI text on the quick model"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6-luna" }
+answer = "crates/ai/tests/fixtures/openai/responses-quick.http"
+
+[[cassette]]
+id = "openai-text-stopped"
+call = "OpenAI text, a streamed answer stopped half-way"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6{version}" }
+answer = "crates/ai/tests/fixtures/openai/responses-dropped-midway.http"
+
+[[cassette]]
+id = "openai-text-credit-used-up"
+call = "OpenAI text refused for credit used up"
+origin = "written"
+capture = false
+why_not_captured = "a failure: the capture key has credit"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6{version}" }
+answer = "crates/ai/tests/fixtures/openai/responses-credit-exhausted.http"
+
+[[cassette]]
+id = "openai-text-rate-limited"
+call = "OpenAI text refused for too many requests"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6{version}" }
+answer = "crates/ai/tests/fixtures/openai/responses-rate-limited.http"
+
+[[cassette]]
+id = "openai-text-wrong-key"
+call = "OpenAI text refused for a wrong key"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6{version}" }
+answer = "crates/ai/tests/fixtures/openai/responses-rejected.http"
+
+[[cassette]]
+id = "openai-text-server-error"
+call = "OpenAI text answered by a server error"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6{version}" }
+answer = "crates/ai/tests/fixtures/openai/responses-server-error.http"
+
+[[cassette]]
+id = "openai-text-refused"
+call = "OpenAI text declined by the model"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6{version}" }
+answer = "crates/ai/tests/fixtures/openai/responses-refusal.http"
+
+[[cassette]]
+id = "openai-research"
+call = "OpenAI research with web search"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/tools" = { contains = "web_search" } }
+answer = "crates/ai/tests/fixtures/openai/research-whole.http"
+
+[[cassette]]
+id = "openai-pictures"
+call = "OpenAI picture without references"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/generations"
+body = { "/model" = "gpt-image-{version}", "/quality" = { present = true }, "/size" = { present = true } }
+answer = "crates/ai/tests/fixtures/openai/images-generated.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.png", at = "/data/0/b64_json" }
+
+[[cassette]]
+id = "openai-pictures-references"
+call = "OpenAI picture with references"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/edits"
+body = { "/model" = "gpt-image-{version}", "/images" = { present = true } }
+answer = "crates/ai/tests/fixtures/openai/images-edited.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.png", at = "/data/0/b64_json" }
+
+[[cassette]]
+id = "openai-pictures-declined"
+call = "OpenAI picture declined by its moderation"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/generations"
+body = { "/model" = "gpt-image-{version}" }
+answer = "crates/ai/tests/fixtures/openai/images-moderation-blocked.http"
+
+[[cassette]]
+id = "openai-video"
+call = "OpenAI video analysis: the details, one reading, the answer"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/tools" = { contains = "video" } }
+answer = "crates/ai/tests/fixtures/openai/video-metadata.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/tools" = { contains = "video" } }
+answer = "crates/ai/tests/fixtures/openai/video-read.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/tools" = { contains = "video" } }
+answer = "crates/ai/tests/fixtures/openai/video-answer.http"

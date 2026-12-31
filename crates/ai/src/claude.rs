@@ -33,7 +33,7 @@ use serde_json::{Value, json};
 
 use crate::claude_stream::{self, ExtraUsage, StreamEnd, StreamedAnswer};
 use crate::http::{
-    GIVEN_UP_UNSENT, HttpRequest, HttpResponse, StreamedResponse, Transport, UreqTransport,
+    GIVEN_UP_UNSENT, HttpRequest, HttpResponse, Outgoing, StreamedResponse, Transport,
 };
 use crate::idle::{STOP_POLL, Watched};
 use crate::key_check::failure;
@@ -579,9 +579,7 @@ pub(crate) fn buffered(
 ) -> HttpResponse {
     let mut bytes = Vec::new();
     // What could not be read still tells the status.
-    let _ = body
-        .take(UreqTransport::MAX_BODY_BYTES)
-        .read_to_end(&mut bytes);
+    let _ = body.take(Outgoing::MAX_BODY_BYTES).read_to_end(&mut bytes);
     HttpResponse {
         status,
         headers,
@@ -619,7 +617,7 @@ pub(crate) fn comes_whole(body: &mut impl BufRead) -> std::io::Result<bool> {
 }
 
 /// Generates text with Claude over HTTPS.
-pub struct ClaudeTextGenerator<T = Watched<UreqTransport>> {
+pub struct ClaudeTextGenerator<T = Watched<Outgoing>> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -647,7 +645,7 @@ impl ClaudeTextGenerator {
 
     pub fn new() -> Self {
         Self::with_transport(Watched::new(
-            UreqTransport::for_streams(Self::CONNECT, Self::FIRST_ANSWER, Self::WHOLE_ANSWER),
+            Outgoing::for_streams(Self::CONNECT, Self::FIRST_ANSWER, Self::WHOLE_ANSWER),
             Self::SILENCE,
         ))
     }

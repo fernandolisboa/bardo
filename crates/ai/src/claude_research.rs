@@ -41,7 +41,7 @@ use crate::claude::{
     send_paid, unexpected,
 };
 use crate::claude_stream::StreamedAnswer;
-use crate::http::{HttpRequest, Transport, UreqTransport};
+use crate::http::{HttpRequest, Outgoing, Transport};
 use crate::idle::Watched;
 use crate::key_check::failure;
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
@@ -271,7 +271,7 @@ pub(crate) fn one_line(text: &str) -> String {
 }
 
 /// Researches with Claude over HTTPS.
-pub struct ClaudeWebResearcher<T = Watched<UreqTransport>> {
+pub struct ClaudeWebResearcher<T = Watched<Outgoing>> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -281,7 +281,7 @@ impl ClaudeWebResearcher {
     pub fn new() -> Self {
         use crate::claude::ClaudeTextGenerator as Text;
         Self::with_transport(Watched::new(
-            UreqTransport::for_streams(Text::CONNECT, Text::FIRST_ANSWER, Text::WHOLE_ANSWER),
+            Outgoing::for_streams(Text::CONNECT, Text::FIRST_ANSWER, Text::WHOLE_ANSWER),
             Text::SILENCE,
         ))
     }

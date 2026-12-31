@@ -977,12 +977,17 @@ pub(crate) fn ways_out(text: Text, bardo: &Bardo) -> Option<gpui_kit::Div> {
             .gap_1p5()
             .children(ways.into_iter().map(|way| {
                 let code = way.code();
-                tool_button(SharedString::from(format!("way-out-{code}")), true, false)
-                    .border_1()
-                    .border_color(color(OUTLINE))
-                    .debug_selector(|| format!("way-out-{code}"))
-                    .child(crate::kit::words(way.label(), bardo))
-                    .on_click(move |_, window, cx| guide::follow(way, window, cx))
+                tool_button(
+                    SharedString::from(format!("way-out-{code}")),
+                    crate::kit::words(way.label(), bardo),
+                    true,
+                    false,
+                )
+                .border_1()
+                .border_color(color(OUTLINE))
+                .debug_selector(|| format!("way-out-{code}"))
+                .child(crate::kit::words(way.label(), bardo))
+                .on_click(move |_, window, cx| guide::follow(way, window, cx))
             }))
     })
 }
@@ -1056,13 +1061,14 @@ fn reuse_line(bardo: &Bardo, reuse: &bardo_app::ReuseNotice, cx: &App) -> gpui_k
 
 /// A flat toolbar button in the editor's look, 28 px high. The keyboard
 /// reaches it ([`crate::kit::press`]): several together go in
-/// [`grouped`], and one with only an icon is [`Press::named`].
+/// [`grouped`], and one with only an icon is [`Press::tipped`].
 pub(crate) fn tool_button(
     id: impl Into<gpui_kit::ElementId>,
+    name: impl Into<SharedString>,
     enabled: bool,
     active: bool,
 ) -> Press {
-    let base = press(id)
+    let base = press(id, name)
         .ringed(color(TEXT), px(4.))
         .h(px(28.))
         .min_w(px(28.))
@@ -1132,7 +1138,7 @@ impl EditorScreen {
     fn render_top_bar(&self, view: Option<&EditorView>, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let mono = cx.theme().mono_font_family.clone();
-        let back = tool_button("editor-back", true, false)
+        let back = tool_button("editor-back", tr(bardo, Text::EditorBack), true, false)
             .child(icon(IconName::ChevronLeft, TEXT_2))
             .child(tr(bardo, Text::EditorBack))
             .on_click(cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(EditorEvent::Close)));
@@ -1190,7 +1196,10 @@ impl EditorScreen {
         });
         let working = view.is_some_and(|view| view.is_building() || view.is_reading_depth());
         let failed = !working && jobs_label.is_some();
-        let jobs = tool_button("editor-jobs", true, false)
+        let jobs_line = jobs_label
+            .map(SharedString::from)
+            .unwrap_or_else(|| tr(bardo, Text::EditorJobsIdle));
+        let jobs = tool_button("editor-jobs", jobs_line.clone(), true, false)
             .when(working, |button| {
                 button.child(
                     div()
@@ -1209,24 +1218,20 @@ impl EditorScreen {
                         .bg(color(ERROR)),
                 )
             })
-            .child(
-                jobs_label
-                    .map(SharedString::from)
-                    .unwrap_or_else(|| tr(bardo, Text::EditorJobsIdle)),
-            )
+            .child(jobs_line)
             .on_click(cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(EditorEvent::ToggleJobs)));
         let can_undo = self.editor.as_ref().is_some_and(Editor::can_undo);
         let can_redo = self.editor.as_ref().is_some_and(Editor::can_redo);
-        let undo = tool_button("editor-undo", can_undo, false)
-            .named(tr(bardo, Text::EditorUndo))
+        let undo = tool_button("editor-undo", tr(bardo, Text::EditorUndo), can_undo, false)
+            .tipped()
             .child(icon(IconName::Undo, if can_undo { TEXT_2 } else { TEXT_3 }))
             .when(can_undo, |button| {
                 button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.edit(EditAction::Undo, cx);
                 }))
             });
-        let redo = tool_button("editor-redo", can_redo, false)
-            .named(tr(bardo, Text::EditorRedo))
+        let redo = tool_button("editor-redo", tr(bardo, Text::EditorRedo), can_redo, false)
+            .tipped()
             .child(icon(IconName::Redo, if can_redo { TEXT_2 } else { TEXT_3 }))
             .when(can_redo, |button| {
                 button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
@@ -1240,7 +1245,7 @@ impl EditorScreen {
                 .is_some_and(|timeline| !timeline.is_empty())
         });
         let render = has_cut.then(|| {
-            press("editor-render")
+            press("editor-render", tr(bardo, Text::EditorReviewRender))
                 .ringed(color(TEXT), px(4.))
                 .clear_ring()
                 .h(px(28.))
@@ -1265,28 +1270,33 @@ impl EditorScreen {
         // The editor's tour, part one or two, once there is a cut to show.
         let tour = bardo.stage_tour(Stage::Edit, has_cut).map(|tour| {
             let started = tour.tour;
-            tool_button("editor-tour", true, false)
-                .child(
-                    Icon::new(Lucide::BookOpen)
-                        .size_4()
-                        .text_color(color(TEXT_2)),
+            tool_button(
+                "editor-tour",
+                tr(bardo, Text::TourName(tour.tour)),
+                true,
+                false,
+            )
+            .child(
+                Icon::new(Lucide::BookOpen)
+                    .size_4()
+                    .text_color(color(TEXT_2)),
+            )
+            .child(tr(bardo, Text::TourName(tour.tour)))
+            .when(tour.new, |button| {
+                button.child(
+                    div()
+                        .ml_1()
+                        .px_1()
+                        .rounded(px(3.))
+                        .border_1()
+                        .border_color(color(ACCENT))
+                        .text_size(px(10.))
+                        .text_color(color(ACCENT))
+                        .child(tr(bardo, Text::TourNew)),
                 )
-                .child(tr(bardo, Text::TourName(tour.tour)))
-                .when(tour.new, |button| {
-                    button.child(
-                        div()
-                            .ml_1()
-                            .px_1()
-                            .rounded(px(3.))
-                            .border_1()
-                            .border_color(color(ACCENT))
-                            .text_size(px(10.))
-                            .text_color(color(ACCENT))
-                            .child(tr(bardo, Text::TourNew)),
-                    )
-                })
-                .tooltip(crate::kit::tip("Shift+F1"))
-                .on_click(move |_, window, cx| guide::start_tour(started, window, cx))
+            })
+            .tooltip(crate::kit::tip("Shift+F1"))
+            .on_click(move |_, window, cx| guide::start_tour(started, window, cx))
         });
         let bar = h_flex()
             .h(px(44.))
@@ -1345,7 +1355,7 @@ impl EditorScreen {
             open => open,
         };
         let tab = |id: &'static str, text: Text, which: BinTab| {
-            tool_button(id, true, open == which)
+            tool_button(id, tr(bardo, text), true, open == which)
                 .chosen(open == which)
                 .child(tr(bardo, text))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -1410,7 +1420,9 @@ impl EditorScreen {
                         Some(design) => design_line(bardo, design),
                         None => SharedString::from(scene.prompt.clone()),
                     };
-                    press_on(h_flex(), ("bin-scene", index))
+                    let name =
+                        bardo.text_with(Text::EditorSceneLabel, &[("n", &(index + 1).to_string())]);
+                    press_on(h_flex(), ("bin-scene", index), name.clone())
                         .ringed(color(TEXT), px(4.))
                         .chosen(selected)
                         .gap_2()
@@ -1432,13 +1444,7 @@ impl EditorScreen {
                                     h_flex()
                                         .justify_between()
                                         .gap_1()
-                                        .child(label(
-                                            bardo.text_with(
-                                                Text::EditorSceneLabel,
-                                                &[("n", &(index + 1).to_string())],
-                                            ),
-                                            TEXT,
-                                        ))
+                                        .child(label(name, TEXT))
                                         .child(
                                             label(short_duration(scene.duration), TEXT_3)
                                                 .font_family(mono.clone()),
@@ -1494,14 +1500,19 @@ impl EditorScreen {
         let mono = cx.theme().mono_font_family.clone();
         let editing = view.is_some_and(|view| view.timeline.is_some());
         let busy = self.import_task.is_some();
-        let import = tool_button("media-import", !busy, false)
-            .border_1()
-            .border_color(color(OUTLINE))
-            .child(icon(IconName::Plus, TEXT_2))
-            .child(tr(bardo, Text::EditorMediaImport))
-            .when(!busy, |button| {
-                button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.import_media(cx)))
-            });
+        let import = tool_button(
+            "media-import",
+            tr(bardo, Text::EditorMediaImport),
+            !busy,
+            false,
+        )
+        .border_1()
+        .border_color(color(OUTLINE))
+        .child(icon(IconName::Plus, TEXT_2))
+        .child(tr(bardo, Text::EditorMediaImport))
+        .when(!busy, |button| {
+            button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.import_media(cx)))
+        });
         let header = v_flex()
             .gap_1p5()
             .p_2()
@@ -1600,7 +1611,7 @@ impl EditorScreen {
                     .and_then(|view| view.excerpts.as_ref())
                     .is_some_and(|excerpts| excerpts.takes(id));
                 let place = |button: &'static str, text: Text, track: Track| {
-                    tool_button((button, row), editing, false)
+                    tool_button((button, row), tr(bardo, text), editing, false)
                         .h(px(22.))
                         .border_1()
                         .border_color(color(HAIRLINE))
@@ -1614,36 +1625,55 @@ impl EditorScreen {
                 // One button per track the domain lets this kind of media on.
                 // A take's clip goes where the cut plays its take.
                 let put_on_cut = media.take.map(|_| {
-                    tool_button(("media-put-on-cut", row), editing, false)
-                        .h(px(22.))
-                        .border_1()
-                        .border_color(color(OUTLINE))
-                        .child(tr(bardo, Text::EditorMediaPutOnCut))
-                        .when(editing, |button| {
-                            button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.edit(EditAction::PutOnCut { asset: id }, cx);
-                            }))
-                        })
+                    tool_button(
+                        ("media-put-on-cut", row),
+                        tr(bardo, Text::EditorMediaPutOnCut),
+                        editing,
+                        false,
+                    )
+                    .h(px(22.))
+                    .border_1()
+                    .border_color(color(OUTLINE))
+                    .child(tr(bardo, Text::EditorMediaPutOnCut))
+                    .when(editing, |button| {
+                        button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.edit(EditAction::PutOnCut { asset: id }, cx);
+                        }))
+                    })
                 });
                 let open_map = (in_excerpts || asset.is_mapped()).then(|| {
                     let footage = asset.clone();
-                    let button = tool_button(("media-map", row), true, self.maps(id))
-                        .h(px(22.))
-                        .border_1()
-                        .border_color(color(OUTLINE))
-                        .child(tr(
+                    let button = tool_button(
+                        ("media-map", row),
+                        tr(
                             bardo,
                             if in_excerpts {
                                 Text::ExcerptPick
                             } else {
                                 Text::FootageOpen
                             },
-                        ))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        ),
+                        true,
+                        self.maps(id),
+                    )
+                    .h(px(22.))
+                    .border_1()
+                    .border_color(color(OUTLINE))
+                    .child(tr(
+                        bardo,
+                        if in_excerpts {
+                            Text::ExcerptPick
+                        } else {
+                            Text::FootageOpen
+                        },
+                    ))
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             if !this.maps(footage.id) {
                                 this.open_map(footage.clone(), window, cx);
                             }
-                        }));
+                        },
+                    ));
                     if first_map == Some(id) {
                         button
                             .relative()
@@ -1794,16 +1824,21 @@ impl EditorScreen {
             .child(line(tr(bardo, Text::FootageRecordingHint)))
             .child(
                 h_flex().child(
-                    tool_button("media-recording", !busy, false)
-                        .h(px(22.))
-                        .border_1()
-                        .border_color(color(OUTLINE))
-                        .child(tr(bardo, Text::FootageBringIn))
-                        .when(!busy, |button| {
-                            button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.bring_in_recording(brought.clone(), cx)
-                            }))
-                        }),
+                    tool_button(
+                        "media-recording",
+                        tr(bardo, Text::FootageBringIn),
+                        !busy,
+                        false,
+                    )
+                    .h(px(22.))
+                    .border_1()
+                    .border_color(color(OUTLINE))
+                    .child(tr(bardo, Text::FootageBringIn))
+                    .when(!busy, |button| {
+                        button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.bring_in_recording(brought.clone(), cx)
+                        }))
+                    }),
                 ),
             )
             .into_any_element()
@@ -1828,13 +1863,18 @@ impl EditorScreen {
                     .enumerate()
                     .map(|(position, option)| {
                         let name = tr(bardo, Text::AspectRatioName(option));
-                        let button = tool_button(("aspect", position), has_cut, option == aspect)
-                            .h(px(24.))
-                            .chosen(option == aspect);
+                        let button = tool_button(
+                            ("aspect", position),
+                            name.clone(),
+                            has_cut,
+                            option == aspect,
+                        )
+                        .h(px(24.))
+                        .chosen(option == aspect);
                         // Whole, they would take two lines from a narrow
                         // picture.
                         let button = match compact(cx) {
-                            true => button.named(name).child(option.code()),
+                            true => button.tipped().child(option.code()),
                             false => button.child(name),
                         };
                         button.when(has_cut && option != aspect, |button| {
@@ -1865,8 +1905,7 @@ impl EditorScreen {
                 )],
             )
             .into();
-        let finish_button = tool_button("finish", has_cut, false)
-            .aria_label(finish_tip.clone())
+        let finish_button = tool_button("finish", finish_tip.clone(), has_cut, false)
             .h(px(24.))
             .border_1()
             .border_color(color(OUTLINE))
@@ -1977,52 +2016,65 @@ impl EditorScreen {
         let buttons = h_flex()
             .gap_1()
             .child(
-                tool_button("previous-frame", can_play, false)
-                    .named(tr(bardo, Text::EditorPreviousFrame))
-                    .named_at(Side::Above)
-                    .child(icon(IconName::ChevronLeft, TEXT_2))
-                    .when(can_play, |button| {
-                        button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.with_editor(cx, |editor| editor.step(-1));
-                        }))
-                    }),
+                tool_button(
+                    "previous-frame",
+                    tr(bardo, Text::EditorPreviousFrame),
+                    can_play,
+                    false,
+                )
+                .tipped()
+                .named_at(Side::Above)
+                .child(icon(IconName::ChevronLeft, TEXT_2))
+                .when(can_play, |button| {
+                    button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.with_editor(cx, |editor| editor.step(-1));
+                    }))
+                }),
             )
             .child(
-                tool_button("play", can_play, false)
-                    .named(tr(
+                tool_button(
+                    "play",
+                    tr(
                         bardo,
                         if playing {
                             Text::EditorPause
                         } else {
                             Text::EditorPlay
                         },
-                    ))
-                    .named_at(Side::Above)
-                    .w(px(36.))
-                    .child(icon(
-                        if playing {
-                            IconName::Pause
-                        } else {
-                            IconName::Play
-                        },
-                        if can_play { TEXT } else { TEXT_3 },
-                    ))
-                    .when(can_play, |button| {
-                        button.on_click(
-                            cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_play(cx)),
-                        )
-                    }),
+                    ),
+                    can_play,
+                    false,
+                )
+                .tipped()
+                .named_at(Side::Above)
+                .w(px(36.))
+                .child(icon(
+                    if playing {
+                        IconName::Pause
+                    } else {
+                        IconName::Play
+                    },
+                    if can_play { TEXT } else { TEXT_3 },
+                ))
+                .when(can_play, |button| {
+                    button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_play(cx)))
+                }),
             )
             .child(
-                tool_button("next-frame", can_play, false)
-                    .named(tr(bardo, Text::EditorNextFrame))
-                    .named_at(Side::Above)
-                    .child(icon(IconName::ChevronRight, TEXT_2))
-                    .when(can_play, |button| {
-                        button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.with_editor(cx, |editor| editor.step(1));
-                        }))
-                    }),
+                tool_button(
+                    "next-frame",
+                    tr(bardo, Text::EditorNextFrame),
+                    can_play,
+                    false,
+                )
+                .tipped()
+                .named_at(Side::Above)
+                .child(icon(IconName::ChevronRight, TEXT_2))
+                .when(can_play, |button| {
+                    button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.with_editor(cx, |editor| editor.step(1));
+                    }))
+                }),
             );
         let transport = h_flex()
             .min_h(px(44.))
@@ -2156,14 +2208,19 @@ impl EditorScreen {
                 .child(label(value, TEXT).font_family(mono.clone()))
         };
         let remove = || {
-            tool_button("inspector-remove", true, false)
-                .border_1()
-                .border_color(color(OUTLINE))
-                .child(icon(IconName::Delete, TEXT_2))
-                .child(tr(bardo, Text::EditorRemove))
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.edit(EditAction::DeleteSelection, cx);
-                }))
+            tool_button(
+                "inspector-remove",
+                tr(bardo, Text::EditorRemove),
+                true,
+                false,
+            )
+            .border_1()
+            .border_color(color(OUTLINE))
+            .child(icon(IconName::Delete, TEXT_2))
+            .child(tr(bardo, Text::EditorRemove))
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.edit(EditAction::DeleteSelection, cx);
+            }))
         };
         let shortcuts = || {
             div()
@@ -2537,7 +2594,7 @@ impl EditorScreen {
                 .child(tr(bardo, text))
         };
         let section = |text: Text| label(tr(bardo, text), TEXT_3);
-        let typed = |text: CaptionText| {
+        let typed = |text: CaptionText, name: SharedString| {
             // The field keeps the focus a click gives it.
             div()
                 .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
@@ -2547,6 +2604,7 @@ impl EditorScreen {
                     // In the editor's dark look, not the app's.
                     kit::reached(
                         Input::new(&self.caption_fields[text as usize].input)
+                            .aria_label(name)
                             .small()
                             .bg(color(APP))
                             .text_color(color(TEXT))
@@ -2562,8 +2620,8 @@ impl EditorScreen {
             let named = bardo.text_with(Text::EditorCaptionTranslation, &[("language", &language)]);
             v_flex()
                 .gap_1p5()
-                .child(label(SharedString::from(named), TEXT_3))
-                .child(typed(CaptionText::Translated))
+                .child(label(SharedString::from(named.clone()), TEXT_3))
+                .child(typed(CaptionText::Translated, named.into()))
                 .child(hint(Text::EditorCaptionTranslationHint))
         });
         let said = match target {
@@ -2581,24 +2639,36 @@ impl EditorScreen {
                             .into_iter()
                             .enumerate()
                             .map(|(ix, shown)| {
-                                tool_button(("caption-translation", ix), true, has.shown == shown)
-                                    .chosen(has.shown == shown)
-                                    .child(tr(bardo, Text::CaptionsShown(shown)))
-                                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                tool_button(
+                                    ("caption-translation", ix),
+                                    tr(bardo, Text::CaptionsShown(shown)),
+                                    true,
+                                    has.shown == shown,
+                                )
+                                .chosen(has.shown == shown)
+                                .child(tr(bardo, Text::CaptionsShown(shown)))
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, _, cx| {
                                         this.show_translation(shown, cx)
-                                    }))
+                                    },
+                                ))
                             }),
                     ),
                 ))
         });
-        let remove = tool_button("inspector-remove", true, false)
-            .border_1()
-            .border_color(color(OUTLINE))
-            .child(icon(IconName::Delete, TEXT_2))
-            .child(tr(bardo, Text::EditorRemove))
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.edit(EditAction::DeleteSelection, cx);
-            }));
+        let remove = tool_button(
+            "inspector-remove",
+            tr(bardo, Text::EditorRemove),
+            true,
+            false,
+        )
+        .border_1()
+        .border_color(color(OUTLINE))
+        .child(icon(IconName::Delete, TEXT_2))
+        .child(tr(bardo, Text::EditorRemove))
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.edit(EditAction::DeleteSelection, cx);
+        }));
         v_flex()
             .p_3()
             .gap_3()
@@ -2613,7 +2683,7 @@ impl EditorScreen {
                 v_flex()
                     .gap_1()
                     .child(section(said))
-                    .child(typed(CaptionText::Said))
+                    .child(typed(CaptionText::Said, tr(bardo, said)))
                     .child(hint(Text::EditorCaptionTextHint)),
             )
             .children(target)
@@ -2667,26 +2737,30 @@ impl EditorScreen {
                 })
                 .child(sample);
             // White, on a ground that is dark in every theme.
-            press_on(v_flex(), ("caption-style", style as usize))
-                .ringed(gpui_kit::white(), px(4.))
-                .chosen(picked)
-                .flex_1()
-                .h(px(48.))
-                .items_center()
-                .justify_center()
-                .rounded(px(4.))
-                .cursor_pointer()
-                // Dark in every theme, as a picture under the captions:
-                // their white letters show on light themes too.
-                .bg(Hsla::from(rgb(CAPTION_SAMPLE_GROUND)))
-                .border_1()
-                .border_color(color(if picked { ACCENT } else { OUTLINE }))
-                .when(picked, |swatch| swatch.border_2())
-                .hover(|style| style.border_color(color(TEXT_2)))
-                .child(text)
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.edit(EditAction::SetCaptionStyle(style), cx);
-                }))
+            press_on(
+                v_flex(),
+                ("caption-style", style as usize),
+                tr(bardo, Text::CaptionStyleName(style)),
+            )
+            .ringed(gpui_kit::white(), px(4.))
+            .chosen(picked)
+            .flex_1()
+            .h(px(48.))
+            .items_center()
+            .justify_center()
+            .rounded(px(4.))
+            .cursor_pointer()
+            // Dark in every theme, as a picture under the captions:
+            // their white letters show on light themes too.
+            .bg(Hsla::from(rgb(CAPTION_SAMPLE_GROUND)))
+            .border_1()
+            .border_color(color(if picked { ACCENT } else { OUTLINE }))
+            .when(picked, |swatch| swatch.border_2())
+            .hover(|style| style.border_color(color(TEXT_2)))
+            .child(text)
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.edit(EditAction::SetCaptionStyle(style), cx);
+            }))
         }));
         // The spoken word's colour: off, or one of the highlight colours.
         let highlights = h_flex()
@@ -2695,7 +2769,7 @@ impl EditorScreen {
             .children(CaptionHighlight::ALL.map(|choice| {
                 let picked = highlight == choice;
                 let name = tr(bardo, Text::CaptionHighlightName(choice));
-                let chip = press(("caption-highlight", choice as usize))
+                let chip = press(("caption-highlight", choice as usize), name.clone())
                     .ringed(color(TEXT), px(4.))
                     .chosen(picked)
                     .h(px(28.))
@@ -2721,7 +2795,7 @@ impl EditorScreen {
                 };
                 // *Off* is a word already: only the colours are named.
                 match highlight_colour(choice) {
-                    Some(_) => chip.named(name),
+                    Some(_) => chip.tipped(),
                     None => chip,
                 }
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -2793,19 +2867,23 @@ impl EditorScreen {
         let mono = cx.theme().mono_font_family.clone();
         let bardo = self.bardo.read(cx);
         let button = |suffix: usize, glyph: IconName, says: Text, click: Option<Click>| {
-            tool_button((id, suffix), click.is_some(), false)
-                .aria_label(bardo.text_with(says, &[("name", &name)]))
-                .h(px(24.))
-                .min_w(px(24.))
-                .px_1()
-                .border_1()
-                .border_color(color(OUTLINE))
-                .child(icon(glyph, TEXT_2).size_3())
-                .when_some(click, |button, click| {
-                    button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        click(this, cx);
-                    }))
-                })
+            tool_button(
+                (id, suffix),
+                bardo.text_with(says, &[("name", &name)]),
+                click.is_some(),
+                false,
+            )
+            .h(px(24.))
+            .min_w(px(24.))
+            .px_1()
+            .border_1()
+            .border_color(color(OUTLINE))
+            .child(icon(glyph, TEXT_2).size_3())
+            .when_some(click, |button, click| {
+                button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    click(this, cx);
+                }))
+            })
         };
         h_flex()
             .justify_between()
@@ -2838,17 +2916,22 @@ impl EditorScreen {
         let set = timeline.finish();
         let chip = |n: usize, finish: Finish| {
             let active = finish == set;
-            tool_button(("finish-pick", n), true, active)
-                .chosen(active)
-                .h(px(24.))
-                .border_1()
-                .border_color(color(OUTLINE))
-                .child(tr(bardo, Text::FinishName(finish)))
-                .when(!active, |button| {
-                    button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.edit(EditAction::SetFinish(finish), cx);
-                    }))
-                })
+            tool_button(
+                ("finish-pick", n),
+                tr(bardo, Text::FinishName(finish)),
+                true,
+                active,
+            )
+            .chosen(active)
+            .h(px(24.))
+            .border_1()
+            .border_color(color(OUTLINE))
+            .child(tr(bardo, Text::FinishName(finish)))
+            .when(!active, |button| {
+                button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.edit(EditAction::SetFinish(finish), cx);
+                }))
+            })
         };
         Some(
             v_flex()
@@ -2937,7 +3020,7 @@ impl EditorScreen {
         let base = set.unwrap_or(editor.view().transition);
         let chip = |id: usize, name: SharedString, choice: Option<Transition>| {
             let active = choice.map(|t| t.kind) == set.map(|t| t.kind);
-            tool_button(("transition", id), true, active)
+            tool_button(("transition", id), name.clone(), true, active)
                 .chosen(active)
                 .h(px(24.))
                 .border_1()
@@ -2989,13 +3072,18 @@ impl EditorScreen {
                         .into(),
                 )
             });
-        let everywhere = tool_button("transition-everywhere", true, false)
-            .border_1()
-            .border_color(color(OUTLINE))
-            .child(tr(bardo, Text::EditorTransitionEverywhere))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                this.edit(EditAction::TransitionEverywhere(set), cx);
-            }));
+        let everywhere = tool_button(
+            "transition-everywhere",
+            tr(bardo, Text::EditorTransitionEverywhere),
+            true,
+            false,
+        )
+        .border_1()
+        .border_color(color(OUTLINE))
+        .child(tr(bardo, Text::EditorTransitionEverywhere))
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            this.edit(EditAction::TransitionEverywhere(set), cx);
+        }));
         Some(
             section
                 .child(grouped(Ways::Both, chips))
@@ -3031,15 +3119,20 @@ impl EditorScreen {
         let (state, ink) = sync_line(bardo, performance.sync);
         let off = matches!(performance.sync, PerformedSync::Off(_));
         let can_sync = off && performance.can_sync;
-        let put_back = tool_button("performed-sync", can_sync, false)
-            .border_1()
-            .border_color(color(OUTLINE))
-            .child(tr(bardo, Text::EditorPerformedPutBack))
-            .when(can_sync, |button| {
-                button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.edit(EditAction::PutBackInSync { index }, cx);
-                }))
-            });
+        let put_back = tool_button(
+            "performed-sync",
+            tr(bardo, Text::EditorPerformedPutBack),
+            can_sync,
+            false,
+        )
+        .border_1()
+        .border_color(color(OUTLINE))
+        .child(tr(bardo, Text::EditorPerformedPutBack))
+        .when(can_sync, |button| {
+            button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.edit(EditAction::PutBackInSync { index }, cx);
+            }))
+        });
         // The scene picked for this clip, else the one under the playhead.
         let scene = self
             .cover_scene
@@ -3086,25 +3179,30 @@ impl EditorScreen {
         let playhead = editor.playhead();
         let over = item.at <= playhead && playhead + frame_time(1) <= item.end();
         let target = scene.filter(|_| over);
-        let cover = tool_button("performed-cover", target.is_some(), false)
-            .border_1()
-            .border_color(color(OUTLINE))
-            .child(tr(bardo, Text::EditorPerformedCoverButton))
-            .when_some(target, |button, scene| {
-                button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    let reach = this.timeline.snap_reach();
-                    let length = this.cover_length;
-                    this.edit(
-                        EditAction::Cover {
-                            index,
-                            scene,
-                            length,
-                            reach,
-                        },
-                        cx,
-                    );
-                }))
-            });
+        let cover = tool_button(
+            "performed-cover",
+            tr(bardo, Text::EditorPerformedCoverButton),
+            target.is_some(),
+            false,
+        )
+        .border_1()
+        .border_color(color(OUTLINE))
+        .child(tr(bardo, Text::EditorPerformedCoverButton))
+        .when_some(target, |button, scene| {
+            button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                let reach = this.timeline.snap_reach();
+                let length = this.cover_length;
+                this.edit(
+                    EditAction::Cover {
+                        index,
+                        scene,
+                        length,
+                        reach,
+                    },
+                    cx,
+                );
+            }))
+        });
         Some(
             v_flex()
                 .id("performed")
@@ -3185,7 +3283,7 @@ impl EditorScreen {
             |motion| motion.depth,
         );
         let chip = |id: usize, name: SharedString, choice: Option<Motion>, active: bool| {
-            tool_button(("motion", id), true, active)
+            tool_button(("motion", id), name.clone(), true, active)
                 .chosen(active)
                 .h(px(24.))
                 .border_1()
@@ -3233,34 +3331,49 @@ impl EditorScreen {
                         let target = set
                             .filter(|_| !active)
                             .map(|motion| target(Some(motion.with_strength(choice))));
-                        tool_button(("motion-strength", n), target.is_some() || active, active)
-                            .chosen(active)
-                            .h(px(24.))
-                            .flex_1()
-                            .border_1()
-                            .border_color(color(OUTLINE))
-                            .child(tr(bardo, Text::MotionStrengthName(choice)))
-                            .when_some(target, |button, action| {
-                                button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.edit(action, cx);
-                                }))
-                            })
+                        tool_button(
+                            ("motion-strength", n),
+                            tr(bardo, Text::MotionStrengthName(choice)),
+                            target.is_some() || active,
+                            active,
+                        )
+                        .chosen(active)
+                        .h(px(24.))
+                        .flex_1()
+                        .border_1()
+                        .border_color(color(OUTLINE))
+                        .child(tr(bardo, Text::MotionStrengthName(choice)))
+                        .when_some(target, |button, action| {
+                            button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.edit(action, cx);
+                            }))
+                        })
                     }),
             );
-        let everywhere = tool_button("motion-everywhere", true, false)
-            .border_1()
-            .border_color(color(OUTLINE))
-            .child(tr(bardo, Text::EditorMotionEverywhere))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                this.edit(EditAction::MotionEverywhere(set), cx);
-            }));
-        let vary = tool_button("motion-vary", true, false)
-            .border_1()
-            .border_color(color(OUTLINE))
-            .child(tr(bardo, Text::EditorMotionVary))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                this.edit(EditAction::VaryMotion { strength, depth }, cx);
-            }));
+        let everywhere = tool_button(
+            "motion-everywhere",
+            tr(bardo, Text::EditorMotionEverywhere),
+            true,
+            false,
+        )
+        .border_1()
+        .border_color(color(OUTLINE))
+        .child(tr(bardo, Text::EditorMotionEverywhere))
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            this.edit(EditAction::MotionEverywhere(set), cx);
+        }));
+        let vary = tool_button(
+            "motion-vary",
+            tr(bardo, Text::EditorMotionVary),
+            true,
+            false,
+        )
+        .border_1()
+        .border_color(color(OUTLINE))
+        .child(tr(bardo, Text::EditorMotionVary))
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            this.edit(EditAction::VaryMotion { strength, depth }, cx);
+        }));
         let with_depth = set
             .filter(|_| clip.depth_fit != DepthFit::Never)
             .map(|motion| {
@@ -3356,13 +3469,16 @@ impl EditorScreen {
                 }))
                 .child(
                     h_flex().child(
-                        tool_button("retry-depth", true, false)
-                            .border_1()
-                            .border_color(color(OUTLINE))
-                            .child(tr(bardo, Text::EditorMotionDepthRetry))
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| this.retry_depths(cx)),
-                            ),
+                        tool_button(
+                            "retry-depth",
+                            tr(bardo, Text::EditorMotionDepthRetry),
+                            true,
+                            false,
+                        )
+                        .border_1()
+                        .border_color(color(OUTLINE))
+                        .child(tr(bardo, Text::EditorMotionDepthRetry))
+                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.retry_depths(cx))),
                     ),
                 )
                 .into_any_element(),
@@ -3392,7 +3508,7 @@ impl EditorScreen {
         click: Click,
         cx: &Context<Self>,
     ) -> AnyElement {
-        press_on(h_flex(), id)
+        press_on(h_flex(), id, name.clone())
             .ringed(color(TEXT), px(4.))
             .clear_ring()
             .switched(on)
@@ -3602,11 +3718,16 @@ impl EditorScreen {
                 )
                 .when(can_retry, |banner| {
                     banner.child(
-                        tool_button("retry-proxies", true, true)
-                            .child(tr(bardo, Text::EditorRetryProxies))
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| this.retry_proxies(cx)),
-                            ),
+                        tool_button(
+                            "retry-proxies",
+                            tr(bardo, Text::EditorRetryProxies),
+                            true,
+                            true,
+                        )
+                        .child(tr(bardo, Text::EditorRetryProxies))
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, _, cx| this.retry_proxies(cx)),
+                        ),
                     )
                 })
         });
@@ -3681,22 +3802,34 @@ impl EditorScreen {
                     .mt_2()
                     .gap_2()
                     .child(
-                        tool_button("empty-back", true, true)
-                            .child(tr(bardo, Text::EditorBackToProject))
-                            .on_click(
-                                cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(EditorEvent::Close)),
-                            ),
+                        tool_button(
+                            "empty-back",
+                            tr(bardo, Text::EditorBackToProject),
+                            true,
+                            true,
+                        )
+                        .child(tr(bardo, Text::EditorBackToProject))
+                        .on_click(
+                            cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(EditorEvent::Close)),
+                        ),
                     )
                     // Media can come in before the cut: it waits in the bin.
                     .child(
-                        tool_button("empty-import", true, false)
-                            .border_1()
-                            .border_color(color(HAIRLINE))
-                            .child(tr(bardo, Text::EditorMediaImport))
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        tool_button(
+                            "empty-import",
+                            tr(bardo, Text::EditorMediaImport),
+                            true,
+                            false,
+                        )
+                        .border_1()
+                        .border_color(color(HAIRLINE))
+                        .child(tr(bardo, Text::EditorMediaImport))
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 this.bin_tab = BinTab::Media;
                                 this.import_media(cx);
-                            })),
+                            },
+                        )),
                     ),
             )
             .into_any_element()

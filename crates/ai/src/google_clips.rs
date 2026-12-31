@@ -52,7 +52,7 @@ use bardo_domain::{
 use base64::Engine as _;
 use serde_json::{Value, json};
 
-use crate::http::{HttpRequest, HttpResponse, Method, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Method, Outgoing, Transport};
 use crate::key_check::failure;
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
@@ -788,7 +788,7 @@ fn mp4(bytes: Vec<u8>) -> Result<GeneratedClip, ProviderFailure> {
 }
 
 /// Makes clips with Gemini Omni Flash, over HTTPS.
-pub struct GoogleClips<T = UreqTransport> {
+pub struct GoogleClips<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -803,7 +803,7 @@ impl GoogleClips {
     /// taken.
     pub fn new() -> Self {
         Self::with_transport(
-            UreqTransport::for_paid_calls(Self::TIMEOUT).with_max_body(MAX_ANSWER_BYTES),
+            Outgoing::for_paid_calls(Self::TIMEOUT).with_max_body(MAX_ANSWER_BYTES),
         )
     }
 }

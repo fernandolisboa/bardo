@@ -1,0 +1,139 @@
+# BytePlus ModelArk (Seedance) with the user's own bucket for takes.
+
+[[cassette]]
+id = "byteplus-key-check"
+call = "BytePlus key check: ModelArk asked for a task that is not there, a file written, read and deleted in the bucket"
+origin = "written"
+capture = false
+why_not_captured = "BytePlus is left out of the capture run unless its account already has credit (docs/spec/ai-qa.md)"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-bardo-key-check"
+answer = "crates/ai/tests/fixtures/key-check/byteplus-valid.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-stored.http"
+
+[[cassette.step]]
+method = "GET"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-read.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-deleted.http"
+
+[[cassette]]
+id = "byteplus-clip"
+call = "BytePlus Seedance clip: started, waited for, downloaded"
+origin = "written"
+capture = false
+why_not_captured = "BytePlus is left out of the capture run unless its account already has credit (docs/spec/ai-qa.md)"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+answer = "crates/ai/tests/fixtures/byteplus-clips/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c1p0a"
+answer = "crates/ai/tests/fixtures/byteplus-clips/status-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c1p0a"
+answer = "crates/ai/tests/fixtures/byteplus-clips/status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c1p0a"
+answer = "crates/ai/tests/fixtures/byteplus-clips/status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation.example"
+path = "/clip.mp4"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "byteplus-take"
+call = "BytePlus Seedance take: its video and picture stored, started, waited for, downloaded, both deleted"
+origin = "written"
+capture = false
+why_not_captured = "BytePlus is left out of the capture run unless its account already has credit (docs/spec/ai-qa.md)"
+
+[[cassette.step]]
+method = "PUT"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-stored.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-stored.http"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+answer = "crates/ai/tests/fixtures/byteplus/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261023120000-d7k2p"
+answer = "crates/ai/tests/fixtures/byteplus/status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261023120000-d7k2p"
+answer = "crates/ai/tests/fixtures/byteplus/status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.example"
+path = "/take.mp4"
+answer = "crates/ai/tests/fixtures/byteplus/download-take.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette.step]]
+method = "DELETE"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-deleted.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-deleted.http"
+
+[[cassette]]
+id = "byteplus-clip-declined"
+call = "BytePlus Seedance clip declined"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+answer = "crates/ai/tests/fixtures/byteplus-clips/submit-declined.http"

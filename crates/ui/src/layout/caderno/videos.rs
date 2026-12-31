@@ -169,7 +169,7 @@ fn video_row(tile: VideoTile, slot: f32, cx: &App) -> AnyElement {
         .collect::<Vec<_>>()
         .join(kit::SEPARATOR);
     // Its picture is at its edge: the ring stands clear of it (#1021).
-    kit::press_on(h_flex(), tile.id)
+    kit::press_on(h_flex(), tile.id, tile.title.clone())
         .clear_ring()
         .min_h(t.row_miniature)
         .py_3()

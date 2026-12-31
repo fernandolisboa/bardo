@@ -75,7 +75,7 @@ impl Render for Page {
             .debug_selector(|| "half".to_owned())
             .ml(fixed(WIDE - PANEL - 100.))
             .w(fixed(250.))
-            .child(input(&self.half));
+            .child(input(&self.half).called("Half"));
         // Wide enough to be of use in part, but its end is its price.
         let spends = div().flex_none().w(fixed(WIDE - 40.)).child(
             button("spends", "Make it", Rank::Secondary)
@@ -91,7 +91,7 @@ impl Render for Page {
             .child(
                 v_flex()
                     .w(fixed(200.))
-                    .child(input(&self.line))
+                    .child(input(&self.line).called("Line"))
                     .children(on_line.then(|| link("more", "More"))),
             )
             .child(div().flex_none().h(fixed(900.)))

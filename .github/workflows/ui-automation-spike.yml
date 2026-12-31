@@ -1,0 +1,66 @@
+name: UI Automation spike
+
+# Issue #528: how far a driver outside Bardo gets with its window on a
+# Windows runner, through UI Automation and real input. It builds no Bardo:
+# it drives the showcase build of the last end-to-end run on main. Runs when
+# the spike changes, or by hand.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - spikes/ui-automation-probe/**
+      - .github/workflows/ui-automation-spike.yml
+
+concurrency:
+  group: ui-automation-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  probe:
+    # Questions that do not depend on each other, each on a clean runner.
+    name: Probe (${{ matrix.ask }})
+    strategy:
+      fail-fast: false
+      matrix:
+        ask: [tree, input, desktop, scale, abnt2, record, journey]
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: The last Bardo main built and tested
+        id: main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/workflows/windows-e2e.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0] | "\(.id) \(.head_sha)"'
+          $id, $commit = $run -split ' '
+          "id=$id" >> $env:GITHUB_OUTPUT
+          "Bardo of $commit" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+      - uses: actions/download-artifact@v4
+        with:
+          name: bardo-build
+          path: build
+          run-id: ${{ steps.main.outputs.id }}
+          github-token: ${{ github.token }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build the probe
+        run: dotnet publish spikes/ui-automation-probe -c Release -o probe -p:RestoreLockedMode=true
+      - name: Ask
+        timeout-minutes: 15
+        run: ./spikes/ui-automation-probe/run.ps1 -Build build -Probe (Resolve-Path probe/ui-automation-probe.exe).Path -Out results -Ask ${{ matrix.ask }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-automation-${{ matrix.ask }}
+          path: results
+          retention-days: 30

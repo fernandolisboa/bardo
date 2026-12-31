@@ -36,6 +36,10 @@ uuid.workspace = true
 zeroize.workspace = true
 zip.workspace = true
 
+[features]
+# See `crates/ui/Cargo.toml`.
+qa-replay = ["bardo-ai/qa-replay", "bardo-banks/qa-replay"]
+
 [dev-dependencies]
 # Real product images, and reading the pictures composed from them (issue #278).
 image = { version = "0.25", default-features = false, features = ["png"] }

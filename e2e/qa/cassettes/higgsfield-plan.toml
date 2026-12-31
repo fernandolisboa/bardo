@@ -1,0 +1,199 @@
+# Higgsfield on the user's plan, through its MCP server (ADR-0028). Every
+# request goes to one address; the tool it calls tells them apart.
+
+[[cassette]]
+id = "higgsfield-plan-sign-in"
+call = "Higgsfield plan sign-in: Bardo registered, the code exchanged"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/oauth2/register"
+answer = "crates/ai/tests/fixtures/higgsfield-plan/register.http"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/oauth2/token"
+body = { "/grant_type" = "authorization_code" }
+answer = "crates/ai/tests/fixtures/higgsfield-plan/token.http"
+
+[[cassette]]
+id = "higgsfield-plan-refresh"
+call = "Higgsfield plan access renewed"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/oauth2/token"
+body = { "/grant_type" = "refresh_token" }
+answer = "crates/ai/tests/fixtures/higgsfield-plan/token-refreshed.http"
+
+[[cassette]]
+id = "higgsfield-plan-session"
+call = "Higgsfield plan session opened"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/mcp"
+body = { "/method" = "initialize" }
+answer = "crates/ai/tests/fixtures/higgsfield-plan/initialize.http"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/mcp"
+body = { "/method" = "notifications/initialized" }
+answer = "crates/ai/tests/fixtures/higgsfield-plan/initialized.http"
+
+[[cassette]]
+id = "higgsfield-plan-balance"
+call = "Higgsfield plan credits left"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/mcp"
+body = { "/method" = "tools/call", "/params/name" = "balance" }
+answer = "crates/ai/tests/fixtures/higgsfield-plan/balance-plus.http"
+
+[[cassette]]
+id = "higgsfield-plan-estimate"
+call = "Higgsfield plan price of a clip, in credits"
+auth = "plan"
+origin = "captured"
+captured_on = "2026-11-20"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/mcp"
+body = { "/method" = "tools/call", "/params/name" = "estimate_video_cost" }
+answer = "crates/ai/tests/fixtures/higgsfield-plan/estimate.http"
+
+[[cassette]]
+id = "higgsfield-plan-upload"
+call = "Higgsfield plan upload of a picture"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/mcp"
+body = { "/method" = "tools/call", "/params/name" = "media_upload" }
+answer = "crates/ai/tests/fixtures/higgsfield-plan/media-upload.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "upload.higgsfield.ai"
+path = "/user_test/2428803a-33a6-42e4-9627-6133b90b02ef.png"
+answer = "crates/ai/tests/fixtures/higgsfield-plan/put-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/mcp"
+body = { "/method" = "tools/call", "/params/name" = "media_confirm" }
+answer = "crates/ai/tests/fixtures/higgsfield-plan/media-confirm.http"
+
+[[cassette]]
+id = "higgsfield-plan-clip"
+call = "Higgsfield plan clip: started, waited for, downloaded"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/mcp"
+body = { "/method" = "tools/call", "/params/name" = "generate_video_batch" }
+answer = "crates/ai/tests/fixtures/higgsfield-plan/submitted.http"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/mcp"
+body = { "/method" = "tools/call", "/params/name" = "jobs_wait" }
+answer = "crates/ai/tests/fixtures/higgsfield-plan/wait-queued.http"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/mcp"
+body = { "/method" = "tools/call", "/params/name" = "jobs_wait" }
+answer = "crates/ai/tests/fixtures/higgsfield-plan/wait-running.http"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/mcp"
+body = { "/method" = "tools/call", "/params/name" = "jobs_wait" }
+answer = "crates/ai/tests/fixtures/higgsfield-plan/wait-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.higgsfield.example"
+path = "/7c1e9a52-0f4d-4f7b-9d3e-5a6b2c8d1e40.mp4"
+answer = "crates/ai/tests/fixtures/higgsfield-plan/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "higgsfield-plan-clip-no-credits"
+call = "Higgsfield plan clip refused for credits used up"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/mcp"
+body = { "/method" = "tools/call", "/params/name" = "generate_video_batch" }
+answer = "crates/ai/tests/fixtures/higgsfield-plan/submit-no-credits.http"
+
+[[cassette]]
+id = "higgsfield-plan-clip-failed"
+call = "Higgsfield plan clip that fails after it started"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/mcp"
+body = { "/method" = "tools/call", "/params/name" = "generate_video_batch" }
+answer = "crates/ai/tests/fixtures/higgsfield-plan/submitted.http"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/mcp"
+body = { "/method" = "tools/call", "/params/name" = "jobs_wait" }
+answer = "crates/ai/tests/fixtures/higgsfield-plan/wait-failed.http"

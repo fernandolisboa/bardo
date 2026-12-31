@@ -993,7 +993,11 @@ impl LookSection {
                                                 .text_color(muted)
                                                 .child(tr(bardo, Text::LookAssetIdLabel)),
                                         )
-                                        .child(kit::input(&self.asset_id).small()),
+                                        .child(
+                                            kit::input(&self.asset_id)
+                                                .called(tr(bardo, Text::LookAssetIdLabel))
+                                                .small(),
+                                        ),
                                 )
                                 .child(
                                     h_flex().items_end().child(

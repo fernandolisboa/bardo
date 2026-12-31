@@ -892,7 +892,11 @@ impl CostsScreen {
             // amounts beside (#653).
             v_flex()
                 .gap_1()
-                .child(div().w_full().child(kit::input(budget.input())))
+                .child(
+                    div().w_full().child(
+                        kit::input(budget.input()).called(tr(bardo, Text::CostsColumnBudget)),
+                    ),
+                )
                 .child(
                     h_flex()
                         .gap_2()
@@ -1052,38 +1056,42 @@ impl CostsScreen {
         });
         // The state goes under the bar it tells about, and what projects'
         // keys paid under the whole row (#636): neither squeezes a column.
-        v_flex()
-            .debug_selector(|| format!("budget-row-{}", provider as usize))
-            .py(kit::scaled(10.))
-            .gap_1()
-            .text_body()
-            .border_t(t.border_width)
-            .border_color(t.border)
-            .child(
-                columns.line(
-                    div()
-                        .font_semibold()
-                        .child(tr(bardo, Text::ProviderName(provider))),
-                    usage,
-                    div()
-                        .font_family(mono.clone())
-                        .child(SharedString::from(bardo.money(spend.by_app()))),
-                    div()
-                        .font_family(mono)
-                        .text_color(t.text2)
-                        .child(SharedString::from(
-                            spend
-                                .budget
-                                .map_or_else(|| "—".to_owned(), |b| bardo.money(b)),
-                        )),
-                    h_flex()
-                        .min_w_0()
-                        .children(actions.map(|actions| actions.min_w_0())),
-                ),
-            )
-            .children(state.map(|state| columns.under_usage(state)))
-            .children(by_projects.map(|note| div().px_4().child(note)))
-            .into_any_element()
+        kit::about(
+            v_flex(),
+            ("budget-row", provider as usize),
+            tr(bardo, Text::ProviderName(provider)),
+        )
+        .debug_selector(|| format!("budget-row-{}", provider as usize))
+        .py(kit::scaled(10.))
+        .gap_1()
+        .text_body()
+        .border_t(t.border_width)
+        .border_color(t.border)
+        .child(
+            columns.line(
+                div()
+                    .font_semibold()
+                    .child(tr(bardo, Text::ProviderName(provider))),
+                usage,
+                div()
+                    .font_family(mono.clone())
+                    .child(SharedString::from(bardo.money(spend.by_app()))),
+                div()
+                    .font_family(mono)
+                    .text_color(t.text2)
+                    .child(SharedString::from(
+                        spend
+                            .budget
+                            .map_or_else(|| "—".to_owned(), |b| bardo.money(b)),
+                    )),
+                h_flex()
+                    .min_w_0()
+                    .children(actions.map(|actions| actions.min_w_0())),
+            ),
+        )
+        .children(state.map(|state| columns.under_usage(state)))
+        .children(by_projects.map(|note| div().px_4().child(note)))
+        .into_any_element()
     }
 
     /// What each project's own key paid this month against the project's
@@ -1277,25 +1285,29 @@ impl CostsScreen {
         Some(
             v_flex()
                 .child(
-                    kit::press_on(h_flex(), "costs-deleted-projects")
-                        .switched(open)
-                        .gap_2()
-                        .py_1()
-                        .items_center()
-                        .cursor_pointer()
-                        .child(
-                            gpui_kit::component::Icon::new(if open {
-                                IconName::ChevronDown
-                            } else {
-                                IconName::ChevronRight
-                            })
-                            .size(kit::scaled(12.)),
-                        )
-                        .child(div().flex_1().min_w_0().child(line))
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.deleted_open = !this.deleted_open;
-                            cx.notify();
-                        })),
+                    kit::press_on(
+                        h_flex(),
+                        "costs-deleted-projects",
+                        tr(bardo, Text::DeletedProjects),
+                    )
+                    .switched(open)
+                    .gap_2()
+                    .py_1()
+                    .items_center()
+                    .cursor_pointer()
+                    .child(
+                        gpui_kit::component::Icon::new(if open {
+                            IconName::ChevronDown
+                        } else {
+                            IconName::ChevronRight
+                        })
+                        .size(kit::scaled(12.)),
+                    )
+                    .child(div().flex_1().min_w_0().child(line))
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.deleted_open = !this.deleted_open;
+                        cx.notify();
+                    })),
                 )
                 .children(rows)
                 .into_any_element(),
@@ -1526,7 +1538,11 @@ impl CostsScreen {
                 .gap_1()
                 .child(
                     kit::buttons()
-                        .child(div().w(kit::scaled(120.)).child(kit::input(price.input())))
+                        .child(
+                            div().w(kit::scaled(120.)).child(
+                                kit::input(price.input()).called(tr(bardo, Text::RatePrice)),
+                            ),
+                        )
                         .child(
                             kit::button(
                                 ("save-rate", ix),
@@ -1886,9 +1902,9 @@ fn labeled(cx: &App, label: SharedString, field: AnyElement) -> AnyElement {
             div()
                 .text_caption()
                 .text_color(cx.theme().muted_foreground)
-                .child(label),
+                .child(label.clone()),
         )
-        .child(field)
+        .child(kit::with_label(label, field))
         .into_any_element()
 }
 

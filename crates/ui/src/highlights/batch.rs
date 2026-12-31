@@ -964,8 +964,8 @@ impl HighlightsScreen {
         });
         v_flex()
             .gap_1()
-            .child(kit::field_note(name, cx))
-            .child(kit::input(&field.input))
+            .child(kit::field_note(name.clone(), cx))
+            .child(kit::input(&field.input).called(name))
             .children(field.is_empty().then(|| {
                 kit::field_note(
                     tr(
@@ -1445,7 +1445,10 @@ impl HighlightsScreen {
                 div()
                     .flex_1()
                     .min_w(kit::scaled(140.))
-                    .child(kit::select(&batch.set).placeholder(tr(bardo, Text::BatchSetsPick)))
+                    .child(kit::with_label(
+                        tr(bardo, Text::BatchSets),
+                        kit::select(&batch.set).placeholder(tr(bardo, Text::BatchSetsPick)),
+                    ))
             });
             let delete = batch.picked.map(|id| {
                 kit::icon_button(
@@ -2197,7 +2200,11 @@ impl HighlightsScreen {
         } else {
             playing.held.player.position().saturating_sub(range.start)
         };
-        let line = Slider::new(&playing.seek).horizontal();
+        let line = kit::called(
+            "batch-seek",
+            tr(bardo, Text::PlayPosition),
+            Slider::new(&playing.seek).horizontal(),
+        );
         let time = kit::field_note(
             format!(
                 "{} / {}",

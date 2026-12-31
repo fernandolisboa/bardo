@@ -1235,6 +1235,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   botão de uma pose que espera diz **Revisar** e o nome dela, e o tour do
   editor diz as teclas da linha do tempo.
 
+- **Todo controle diz o seu nome a um leitor de tela** (#529): a navegação,
+  as etapas de um vídeo, as linhas e os cartões de todas as listas, os
+  botões do editor e os clipes, as legendas e os sons da linha do tempo
+  não existiam para o Narrador, ou eram lidos só como "botão". Agora cada
+  um diz o que é e como se chama: um campo pelo rótulo e não pelo exemplo,
+  um ícone de informação pelo assunto, uma escolha por estar ou não
+  marcada, e o *Editar* de um cartão junto com o nome do cartão. Minimizar,
+  maximizar e fechar a janela também têm nome. Nada muda de aparência.
+
 ### Cenas compostas
 
 - **O plano de cenas pode propor cenas compostas** (#474): com **Propor

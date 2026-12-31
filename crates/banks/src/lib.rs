@@ -30,8 +30,7 @@ use bardo_domain::{
 pub use commons::Commons;
 pub use described::Described;
 pub use fetcher::{
-    Fetcher, KeyHeader, UreqWire, Wire, WireAnswer, WireError, is_public, redacted, reencode,
-    user_agent,
+    Fetcher, KeyHeader, Wire, WireAnswer, WireError, is_public, redacted, reencode, user_agent,
 };
 pub use nasa::Nasa;
 pub use oembed::OEmbed;

@@ -31,7 +31,7 @@ use bardo_domain::{
 };
 use serde_json::Value;
 
-use crate::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use crate::idle::Watched;
 use crate::openai::{
     Answered, PaidRules, detail, error_code, read_answer, response_body, send_paid_by,
@@ -244,7 +244,7 @@ fn is_plan_code(code: &str) -> bool {
 
 /// Writes text on the ChatGPT plan over HTTPS, with the plan's access
 /// token in place of a key.
-pub struct ChatGptPlanText<T = Watched<UreqTransport>> {
+pub struct ChatGptPlanText<T = Watched<Outgoing>> {
     transport: T,
     api_url: String,
     backoff: Backoff,
@@ -255,7 +255,7 @@ impl ChatGptPlanText {
     pub fn new() -> Self {
         use crate::openai::OpenAiTextGenerator as Key;
         Self::with_transport(Watched::new(
-            UreqTransport::for_streams(Key::CONNECT, Key::FIRST_ANSWER, Key::WHOLE_ANSWER),
+            Outgoing::for_streams(Key::CONNECT, Key::FIRST_ANSWER, Key::WHOLE_ANSWER),
             Key::SILENCE,
         ))
     }

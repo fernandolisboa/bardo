@@ -1876,9 +1876,10 @@ impl HighlightsScreen {
                 )
                 .child(buttons)
         };
+        let name = SharedString::from(highlight.title.clone());
         let row = if carded {
             let hover = crate::appearance::look(cx).tokens.hover;
-            kit::press_on(kit::card(cx), ("highlight", ix))
+            kit::press_on(kit::card(cx), ("highlight", ix), name)
                 .debug_selector(move || format!("highlight-card-{ix}"))
                 .flex_1()
                 .p_3()
@@ -1888,6 +1889,7 @@ impl HighlightsScreen {
             kit::press_over(
                 kit::list_row(("highlight", ix), open, cx),
                 ("highlight", ix),
+                name,
             )
         };
         let row = row

@@ -12,6 +12,7 @@
 //! zooms the window itself, and leaves the buttons to the window manager
 //! when it draws its own decorations.
 
+use bardo_app::{Bardo, Text};
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{Icon, IconName, InteractiveElementExt as _, h_flex};
 use gpui_kit::prelude::*;
@@ -22,7 +23,8 @@ use gpui_kit::{
 
 use crate::appearance::{EditorColor, editor_color, look};
 use crate::brand::{Ink, Lockup};
-use crate::kit::{self, TextRoles as _};
+use crate::kit::{self, As, Spoken as _, TextRoles as _};
+use crate::shell::tr;
 
 /// Height of the bar, in px at 100% interface size.
 const HEIGHT: f32 = 32.;
@@ -111,7 +113,12 @@ pub struct TitleBar {
     appearance: Option<AnyElement>,
     /// The jobs line, before the window's buttons.
     jobs: Option<JobsLine>,
+    /// What the window's own buttons are called.
+    names: ButtonNames,
 }
+
+/// The names of the window's buttons, by [`Button`].
+type ButtonNames = [SharedString; 4];
 
 /// The jobs line (CONTEXT.md, "Jobs line"): what is running, in a few
 /// words, at the right of the bar. A click opens or closes the jobs
@@ -129,9 +136,10 @@ pub struct JobsLine {
 }
 
 impl TitleBar {
-    pub fn new(colors: Colors) -> Self {
+    pub fn new(bardo: &Bardo, colors: Colors) -> Self {
         Self {
             colors,
+            names: Button::ALL.map(|button| tr(bardo, button.name())),
             dev: None,
             switcher: None,
             search: None,
@@ -257,7 +265,7 @@ impl RenderOnce for TitleBar {
             .child(after)
             .children(jobs)
             .when(draws_buttons(window), |bar| {
-                bar.child(buttons(colors, window))
+                bar.child(buttons(&self.names, colors, window))
             })
     }
 }
@@ -278,7 +286,7 @@ fn jobs_line(jobs: JobsLine, colors: Colors) -> AnyElement {
         Icon::new(crate::icons::destination(bardo_app::Destination::Jobs))
     };
     // Its name is on it: the tooltip alone says what it opens.
-    kit::press_on(h_flex(), "title-bar-jobs")
+    kit::press_on(h_flex(), "title-bar-jobs", line.clone())
         .ringed(colors.ring, kit::fixed(4.))
         .flex_none()
         .h_full()
@@ -353,6 +361,13 @@ enum Button {
 }
 
 impl Button {
+    const ALL: [Button; 4] = [
+        Button::Minimize,
+        Button::Maximize,
+        Button::Restore,
+        Button::Close,
+    ];
+
     fn id(self) -> &'static str {
         match self {
             Button::Minimize => "window-minimize",
@@ -371,6 +386,15 @@ impl Button {
         }
     }
 
+    fn name(self) -> Text {
+        match self {
+            Button::Minimize => Text::WindowMinimize,
+            Button::Maximize => Text::WindowMaximize,
+            Button::Restore => Text::WindowRestore,
+            Button::Close => Text::WindowClose,
+        }
+    }
+
     fn area(self) -> WindowControlArea {
         match self {
             Button::Minimize => WindowControlArea::Min,
@@ -380,7 +404,7 @@ impl Button {
     }
 }
 
-fn buttons(colors: Colors, window: &Window) -> AnyElement {
+fn buttons(names: &ButtonNames, colors: Colors, window: &Window) -> AnyElement {
     let supported = window.window_controls();
     let size = if window.is_maximized() {
         Button::Restore
@@ -391,14 +415,17 @@ fn buttons(colors: Colors, window: &Window) -> AnyElement {
         .h_full()
         .flex_none()
         .when(supported.minimize, |row| {
-            row.child(button(Button::Minimize, colors))
+            row.child(button(Button::Minimize, names, colors))
         })
-        .when(supported.maximize, |row| row.child(button(size, colors)))
-        .child(button(Button::Close, colors))
+        .when(supported.maximize, |row| {
+            row.child(button(size, names, colors))
+        })
+        .child(button(Button::Close, names, colors))
         .into_any_element()
 }
 
-fn button(which: Button, colors: Colors) -> AnyElement {
+fn button(which: Button, names: &ButtonNames, colors: Colors) -> AnyElement {
+    let name = names[which as usize].clone();
     let (hover, ink) = if which == Button::Close {
         (colors.close, colors.on_close)
     } else {
@@ -414,6 +441,7 @@ fn button(which: Button, colors: Colors) -> AnyElement {
         .justify_center()
         .hover(move |style| style.bg(hover).text_color(ink))
         .child(Icon::new(which.icon()).size(kit::scaled(14.)))
+        .spoken(As::Button, name.clone())
         // Windows presses the button itself, from the area it reports.
         .when(cfg!(target_os = "windows"), |button| {
             button.window_control_area(which.area())
@@ -424,7 +452,7 @@ fn button(which: Button, colors: Colors) -> AnyElement {
                     window.prevent_default();
                     cx.stop_propagation();
                 })
-                .on_click(move |_, window, _| match which {
+                .on_press(As::Button, name, move |_, window, _| match which {
                     Button::Minimize => window.minimize_window(),
                     Button::Maximize | Button::Restore => window.zoom_window(),
                     Button::Close => window.remove_window(),
