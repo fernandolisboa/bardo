@@ -74,6 +74,8 @@ Uma folha é desenhada em três passos. Cada botão mostra o preço antes, e cad
 <a id="poses-review"></a>
 ## Revisar e refazer poses
 
+Enquanto uma pose espera por você, uma linha abaixo do nome do personagem diz isso (*1 pose esperando por você*), com um botão por pose. O botão da que espera há mais tempo é o principal da tela: ele leva à imagem, onde estão **Manter** e **Descartar**.
+
 Escolha uma pose para vê-la grande. Ela abre na primeira boca que espera por você. Escolha outra para vê-la parada, ou **Ver falando** para vê-las em movimento.
 
 - **A revisar**, **Em uso**: uma imagem que espera por você, e a que a folha guarda. **Manter as … sem ressalvas** mantém em um clique as imagens que esperam sem nenhum aviso e não substituem nada.

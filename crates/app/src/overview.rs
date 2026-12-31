@@ -10,8 +10,8 @@ use std::time::SystemTime;
 
 pub use bardo_domain::StepKind;
 use bardo_domain::{
-    Channel, ChannelId, MetricsSnapshot, Money, Publication, PublicationId, ThemeStatus,
-    UploadStatus, VideoFormat, VideoProjectId, latest_of_each,
+    Channel, ChannelId, MetricsSnapshot, Money, Publication, PublicationId, Theme, ThemeId,
+    ThemeStatus, UploadStatus, VideoFormat, VideoProjectId, latest_of_each,
 };
 
 use crate::{
@@ -386,6 +386,17 @@ pub struct IdeasWaiting {
     pub approved_without_video: usize,
 }
 
+/// Whether `theme` waits for the user: to be ranked, to be approved or
+/// discarded, or for a video, its own gone. `started` are the ideas with
+/// one.
+fn idea_waits(theme: &Theme, started: &HashSet<ThemeId>) -> bool {
+    match theme.status() {
+        ThemeStatus::Suggested => true,
+        ThemeStatus::Approved => !started.contains(&theme.id),
+        _ => false,
+    }
+}
+
 impl IdeasWaiting {
     pub fn is_empty(&self) -> bool {
         self.total() == 0
@@ -535,13 +546,13 @@ impl Bardo {
             let projects = self.themes.projects(channel.id)?;
             let started: HashSet<_> = projects.iter().filter_map(|video| video.theme).collect();
             for theme in self.themes.themes(channel.id)? {
+                if !idea_waits(&theme, &started) {
+                    continue;
+                }
                 match theme.status() {
                     ThemeStatus::Suggested if theme.ranking().is_some() => ideas.ranked += 1,
                     ThemeStatus::Suggested => ideas.unranked += 1,
-                    ThemeStatus::Approved if !started.contains(&theme.id) => {
-                        ideas.approved_without_video += 1;
-                    }
-                    _ => {}
+                    _ => ideas.approved_without_video += 1,
                 }
             }
             for video in projects {
@@ -577,6 +588,41 @@ impl Bardo {
             ideas: ideas.total(),
             videos: unposted.len(),
         })
+    }
+
+    /// Where Themes shows an idea that waits: its channel and niche. The
+    /// one on screen, `shown`, when it has any, then another niche of that
+    /// channel, then the first channel with one. `None` when nothing waits
+    /// where Themes can show it.
+    pub fn where_ideas_wait(
+        &self,
+        shown: Option<(ChannelId, &str)>,
+    ) -> Result<Option<(ChannelId, String)>, AppError> {
+        let mut channels = self.channels()?;
+        // The rest keep their order.
+        channels.sort_by_key(|channel| shown.is_none_or(|(id, _)| id != channel.id));
+        for channel in channels {
+            let projects = self.themes.projects(channel.id)?;
+            let started: HashSet<_> = projects.iter().filter_map(|video| video.theme).collect();
+            let mut waiting = self.themes.themes(channel.id)?;
+            waiting.retain(|theme| idea_waits(theme, &started));
+            if waiting.is_empty() {
+                continue;
+            }
+            let Ok(mut niches) = self.theme_niches(&channel) else {
+                continue;
+            };
+            niches.sort_by_key(|niche| {
+                shown.is_none_or(|(id, label)| id != channel.id || niche.label() != label)
+            });
+            let found = niches
+                .into_iter()
+                .find(|niche| waiting.iter().any(|it| it.niche.key() == niche.key()));
+            if let Some(niche) = found {
+                return Ok(Some((channel.id, niche.label().to_owned())));
+            }
+        }
+        Ok(None)
     }
 
     /// The open project's overview: empty without a project.
@@ -1547,6 +1593,7 @@ mod tests {
             let space = app
                 .create_channel(ChannelDraft {
                     name: "Space Archives".into(),
+                    niche: "space history".into(),
                     ..ChannelDraft::default()
                 })
                 .unwrap();
@@ -1577,6 +1624,23 @@ mod tests {
             );
             assert_eq!(view.ideas.total(), 3);
             assert!(!view.ideas.is_empty());
+
+            // Themes can show them there, whatever it showed before.
+            let there = Some((space.id, "space history".to_owned()));
+            assert_eq!(app.where_ideas_wait(None).unwrap(), there);
+            let other = app
+                .create_channel(ChannelDraft {
+                    name: "Sea Archives".into(),
+                    niche: "space history".into(),
+                    ..ChannelDraft::default()
+                })
+                .unwrap();
+            let shown = Some((other.id, "space history"));
+            assert_eq!(app.where_ideas_wait(shown).unwrap(), there);
+            // The one on screen first, once it has one.
+            theme(&app, other.id, "Nautilus");
+            let found = app.where_ideas_wait(shown).unwrap();
+            assert_eq!(found.map(|(channel, _)| channel), Some(other.id));
 
             // Another project counts its own, which is nothing yet.
             app.create_project(bardo_domain::ProjectDraft {

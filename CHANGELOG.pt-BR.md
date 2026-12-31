@@ -1201,6 +1201,22 @@ as versões anteriores estão só no `CHANGELOG.md`.
   teto diz "no máximo" como o botão dela, e a linha de conteúdo sintético
   da revisão de um envio quebra em vez de ser cortada.
 
+- **O que espera por você vem primeiro, com o botão à vista** (#1020):
+  com textos do Bardo esperando, **Estilos** destacava *Novo estilo
+  aprendido*; agora abre no texto mais antigo, com **Aceitar** como botão
+  principal. Um personagem do **Mundo** com uma pose a revisar avisa
+  abaixo do nome, com o caminho até ela. **Ideias**, na navegação, abre
+  nas ideias enquanto alguma espera. Numa janela pequena, **Abrir no
+  editor** de um corte fica no pé da página, não sobra mais metade em
+  branco ao lado do player, e **Captura** e os vídeos de origem de
+  **Cortes** abrem com o próximo botão à vista. Um vídeo de origem aberto
+  mostra o nome inteiro acima das abas, e o player dele cabe ao lado do
+  painel de tarefas.
+- **Um projeto cuja pasta sumiu mantém a lista dentro da janela** (#1020):
+  o aviso sobre a pasta ficava embaixo da lista de projetos e, com um
+  caminho longo, empurrava *Novo projeto* para fora da janela. Agora ele
+  vem primeiro, no espaço da própria lista.
+
 ### Cenas compostas
 
 - **O plano de cenas pode propor cenas compostas** (#474): com **Propor

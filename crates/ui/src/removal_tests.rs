@@ -38,7 +38,8 @@ fn pick(screen: &mut Screen, menu: &'static str, from_last: usize, by_key: bool)
     let at = screen.cx.debug_bounds(menu);
     let at = at.unwrap_or_else(|| panic!("no {menu} on screen"));
     if by_key {
-        screen.reach(menu, |_| Some(at));
+        // A notice may come over it meanwhile: it is looked for where it is.
+        screen.reach(menu, |screen| screen.cx.debug_bounds(menu));
         screen.enter();
     } else {
         // A click leaves the keyboard where it was: here, nowhere.

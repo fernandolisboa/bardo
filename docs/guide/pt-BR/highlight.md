@@ -24,12 +24,12 @@ Depois de cortado, o vídeo não precisa do vídeo de origem nem do arquivo dele
 
 Se o vídeo de origem for removido antes de o corte terminar, não sobra de onde cortar: exclua o vídeo, ou adicione a origem de novo e crie outro.
 
-**Abrir no editor** é o próximo passo, e **Ir para o render** usa o corte como está. O [editor](editor.md) abre em uma montagem vertical que já traz a voz, com legendas no estilo do canal quando o que é dito foi lido. Ali você apara, enquadra, coloca títulos e música como em qualquer vídeo. A aba **Texto e ritmo** coloca uma frase de abertura, uma barra de progresso, a marca do canal ou um cartão final, cobre palavras e tira pausas longas e vícios de fala ([o que cada opção faz](highlights.md#touches)). O cartão diz quais estão ligadas.
+**Abrir no editor** é o próximo passo, e **Ir para o render** usa o corte como está. Numa janela estreita os dois ficam no pé da página, à vista enquanto ela rola. O [editor](editor.md) abre em uma montagem vertical que já traz a voz, com legendas no estilo do canal quando o que é dito foi lido. Ali você apara, enquadra, coloca títulos e música como em qualquer vídeo. A aba **Texto e ritmo** coloca uma frase de abertura, uma barra de progresso, a marca do canal ou um cartão final, cobre palavras e tira pausas longas e vícios de fala ([o que cada opção faz](highlights.md#touches)). O cartão diz quais estão ligadas.
 
 <a id="video"></a>
 ## Assistir
 
-Depois de cortado, o vídeo toca aqui como está agora, no formato da edição ([mostrar](bardo:show/videos/highlight#highlight-video)). Ele fica ao lado dos cartões, ou acima deles numa janela estreita, e acompanha o que você muda neles: o som, o idioma das legendas, a abertura e o encerramento, o crédito na tela, o cartão no fim que você pediu. Nada é renderizado para tocar. **Abrir no editor** abre o editor no mesmo ponto.
+Depois de cortado, o vídeo toca aqui como está agora, no formato da edição ([mostrar](bardo:show/videos/highlight#highlight-video)). Ele fica ao lado dos cartões, ou no alto, ao lado do primeiro, numa janela estreita, e acompanha o que você muda neles: o som, o idioma das legendas, a abertura e o encerramento, o crédito na tela, o cartão no fim que você pediu. Nada é renderizado para tocar. **Abrir no editor** abre o editor no mesmo ponto.
 
 <a id="who-speaks"></a>
 ## Quem fala

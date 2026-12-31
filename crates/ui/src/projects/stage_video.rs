@@ -376,7 +376,12 @@ impl ProjectsScreen {
             },
         );
         let (_, stage, ..) = state.asked?;
-        let (width, _) = picture_size(stage, aspect, layout::room(cx).height);
+        let height = layout::room(cx).height;
+        let (width, _) = match layout::inspector_lies_over(cx) {
+            // At the top of its page, over a foot, instead of in a pane.
+            true if stage == Stage::Highlight => picture_size(Stage::Render, aspect, height),
+            _ => picture_size(stage, aspect, height),
+        };
         let (across, down) = aspect.ratio();
         let screen = div()
             .relative()

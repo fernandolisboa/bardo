@@ -134,7 +134,12 @@ fn the_arrows_and_enter_open_every_place(screen: &mut Screen) {
                     continue;
                 }
                 screen.enter();
-                assert_eq!(place(screen), *home, "{said}");
+                // Ideas wait in the showcase, and their entry opens on them.
+                let opens = match home {
+                    Destination::Research => Destination::Themes,
+                    home => *home,
+                };
+                assert_eq!(place(screen), opens, "{said}");
                 // Settings gives the keyboard to its own list.
                 if *home != Destination::Settings {
                     let focus = screen.cx.update(|window, cx| window.focused(cx));

@@ -65,7 +65,7 @@ The tabs:
 - **Reference videos**: the [videos the style is learned from](#reference-videos), their analyses, and **Add reference videos**.
 - **Use and sharing**: [where the style is used](#delete) and its [sharing](#sharing): **Shareable**, and what a linked copy follows.
 
-When Bardo wrote text that waits for you, the Text tab's name counts it (*Text · 3 waiting*) on every tab, and a line at the top of the tab says *3 texts waiting for you* with one button per field: each takes you to that field's [pending text](#pending).
+When Bardo wrote text that waits for you, the Text tab's name counts it (*Text · 3 waiting*) on every tab, and a line at the top of the tab says *3 texts waiting for you* with one button per field: each takes you to that field's [pending text](#pending). The style opens with the text that has waited longest in view, and its **Accept** is the screen's main button.
 
 <a id="sections"></a>
 ## Name and sections

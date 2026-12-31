@@ -4517,7 +4517,7 @@ body = "O trecho do vídeo longo que este vídeo é. O Bardo corta para um arqui
 
 [tour.highlight.video]
 title = "Como ele está agora"
-body = "O vídeo toca aqui como está e muda com o que você ajusta nos cartões. Nada é renderizado para tocar. Abrir no editor, no cartão do corte, vai ao mesmo ponto."
+body = "O vídeo toca aqui como está e muda com o que você ajusta nos cartões. Nada é renderizado para tocar. Abrir no editor vai ao mesmo ponto."
 
 [tour.highlight.parts]
 title = "O que o seu canal acrescenta"
@@ -4598,7 +4598,7 @@ body = "Quanto as tomadas interpretadas deste vídeo já custaram, comparado ao 
 
 [tour.capture.takes]
 title = "As tomadas"
-body = "A gravação é dividida em tomadas de 4 a 30 segundos em fins de frase e pausas. Cada uma vira um clipe interpretado. Ao lado do número ela diz em que ponto está, e o próximo passo dela tem o botão em destaque. Cortar antes ou Cortar depois, entre duas tomadas, move o corte delas."
+body = "A gravação é dividida em tomadas de 4 a 30 segundos em fins de frase e pausas. Cada uma vira um clipe interpretado. Ao lado do número ela diz em que ponto está, e o próximo passo dela tem o botão em destaque: a etapa abre com ele à vista. Cortar antes ou Cortar depois, entre duas tomadas, move o corte delas."
 
 [tour.capture.analysis]
 title = "O modo e a análise"
@@ -7644,6 +7644,8 @@ over_budget = "Desenhá-la passa do orçamento deste mês."
 title = "Folha de poses"
 hint = "O personagem desenhado uma vez em algumas poses com fundo transparente, algumas de boca aberta, para as cenas compostas mostrarem sempre o mesmo rosto. Há uma folha por visual. Cada passo mostra o preço antes, e nada é desenhado a partir de uma imagem que você não manteve."
 look = "Visual"
+waiting_one = "1 pose esperando por você"
+waiting_many = "{count} poses esperando por você"
 look_one = "{look} · 1 imagem"
 look_many = "{look} · {n} imagens"
 drawn_with = "Desenhada com {model}"
@@ -9755,7 +9757,6 @@ summary = "{language} · {country}"
 place_hint = "Vídeos de origem são vídeos longos, seus ou de outras pessoas, como um podcast, uma palestra ou uma live, de onde saem os cortes. Cada arquivo fica onde está neste computador."
 new = "Novo vídeo de origem…"
 new_title = "Novo vídeo de origem"
-edit_title = "Vídeo de origem"
 empty = "Nenhum vídeo de origem ainda"
 empty_why = "Escolha um vídeo longo no formulário ou solte o arquivo aqui."
 open_project = "Os vídeos de origem ficam em um projeto, com os cortes feitos deles."

@@ -54,7 +54,7 @@ Before the voice is paid for, the provider picked under [Transcription](ai-provi
 
 The capture is split into takes of 4 to 30 seconds. Takes start and end at sentence ends, or at pauses of 300 ms or more inside a long sentence, and sentences are packed together up to 30 seconds. Each take shows a picture of its middle, its words, where it starts and ends in the recording, and its length.
 
-Beside its number, a take says where it stands: *To analyze*, *Control video to approve*, *Prompt to write*, *Draft to review*, *In the media*. The button of that step stands out from the take's others, and the first take that waits for you holds the screen's main button. A button that is off says in its tooltip which step comes before it.
+Beside its number, a take says where it stands: *To analyze*, *Control video to approve*, *Prompt to write*, *Draft to review*, *In the media*. The button of that step stands out from the take's others, and the first take that waits for you holds the screen's main button, which is in view when the stage opens. A button that is off says in its tooltip which step comes before it.
 
 What is done folds into one line under the take's words, such as **4 steps done**, which names the steps and the take model; select it to see or change them. A step that failed, or found something you have not approved yet, stays open.
 

@@ -315,6 +315,13 @@ impl ThemesScreen {
         cx.notify();
     }
 
+    /// Whether an idea on screen waits to be approved or discarded.
+    #[cfg(test)]
+    pub(crate) fn shows_waiting_for_tests(&self) -> bool {
+        (self.view.iter().flat_map(|view| &view.themes))
+            .any(|theme| theme.status() == ThemeStatus::Suggested)
+    }
+
     #[cfg(test)]
     pub(crate) fn shown_channel(&self) -> Option<ChannelId> {
         self.selected
@@ -337,6 +344,25 @@ impl ThemesScreen {
         };
         leaving::ask(self, name, go, window, cx);
         self.keep_picks(window, cx);
+    }
+
+    /// Came for the ideas that wait: turns to where one does when none
+    /// does on screen. What was typed or opened here stays as it was.
+    pub fn show_waiting(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.unsaved(cx) || self.editing.is_some() || self.own_idea.is_some() {
+            return;
+        }
+        let shown = self.selected.zip(self.niche.as_deref());
+        let Ok(Some((channel, niche))) = self.bardo.read(cx).where_ideas_wait(shown) else {
+            return;
+        };
+        if self.selected != Some(channel) {
+            self.open_record(channel, window, cx);
+        }
+        if self.niche.as_deref() != Some(niche.as_str()) {
+            self.pick_niche(niche, cx);
+            self.sync_niches(window, cx);
+        }
     }
 
     fn channel_name(&self, channel: ChannelId) -> Option<SharedString> {

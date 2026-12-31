@@ -306,6 +306,24 @@ pub fn waiting_fields(pending: &[PendingReview]) -> Vec<StyleField> {
         .collect()
 }
 
+/// The text that has waited longest among those `can` be accepted as they
+/// are, the first on the form where two were written together: accepting it
+/// leads the page.
+pub fn oldest_waiting(
+    pending: &[PendingReview],
+    can: impl Fn(StyleField) -> bool,
+) -> Option<StyleField> {
+    waiting_fields(pending)
+        .into_iter()
+        .filter(|field| can(*field))
+        .min_by_key(|field| {
+            pending
+                .iter()
+                .find(|review| review.pending.field == *field)
+                .map(|review| review.pending.written_at)
+        })
+}
+
 impl Bardo {
     /// A style tab's label; the Text tab counts the texts that wait, so
     /// they show from the other tabs too.
@@ -834,6 +852,24 @@ mod tests {
             ]
         );
         assert!(waiting_fields(&[]).is_empty());
+    }
+
+    #[test]
+    fn the_oldest_text_that_can_be_accepted_leads() {
+        let at = |field, seconds| {
+            let mut review = review(field);
+            review.pending.written_at += std::time::Duration::from_secs(seconds);
+            review
+        };
+        let music = StyleField::Section(StyleSection::Music);
+        let visual = StyleField::Section(StyleSection::Visual);
+        let pending = [at(visual, 9), at(music, 3), at(StyleField::RenderLine, 9)];
+        assert_eq!(oldest_waiting(&pending, |_| true), Some(music));
+        // Written together: the first on the form.
+        let rest = |field| field != music;
+        assert_eq!(oldest_waiting(&pending, rest), Some(StyleField::RenderLine));
+        assert_eq!(oldest_waiting(&pending, |_| false), None);
+        assert_eq!(oldest_waiting(&[], |_| true), None);
     }
 
     #[test]

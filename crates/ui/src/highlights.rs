@@ -162,6 +162,9 @@ pub struct HighlightsScreen {
     /// The form as it was filled.
     pristine: SourceVideoForm,
     form_scroll: ScrollHandle,
+    /// A source, or its *Highlights*, just opened: the *Keep* that leads
+    /// comes into view.
+    opened: Rc<kit::Reveal>,
     link: Entity<InputState>,
     author: Entity<InputState>,
     title: Entity<InputState>,
@@ -282,6 +285,7 @@ impl HighlightsScreen {
             form: SourceVideoForm::default(),
             pristine: SourceVideoForm::default(),
             form_scroll: ScrollHandle::new(),
+            opened: Rc::default(),
             link,
             author,
             title,
@@ -487,7 +491,10 @@ impl HighlightsScreen {
     fn edit(&mut self, id: SourceVideoId, window: &mut Window, cx: &mut Context<Self>) {
         let form = self.bardo.read(cx).source_video_form(id);
         match form {
-            Ok(form) => self.open_form(form, window, cx),
+            Ok(form) => {
+                self.opened.ask();
+                self.open_form(form, window, cx)
+            }
             Err(error) => self.notice = Some(Notice::Problem(error.message())),
         }
         cx.notify();
@@ -1404,9 +1411,10 @@ impl HighlightsScreen {
             items: vec![MoreItem::new(
                 tr(bardo, Text::SourceRemove),
                 None,
-                // Asks first: the question shows over *Save*.
-                move |_, cx| {
+                // Asks first: the question shows over *Save*, on *Details*.
+                move |window, cx| {
                     let _ = screen.update(cx, |this, cx| {
+                        this.pick_tab(SourceTab::Details, window, cx);
                         this.confirm_remove = true;
                         this.another = None;
                         this.notice = None;
@@ -1415,6 +1423,19 @@ impl HighlightsScreen {
                 },
             )],
         })
+    }
+
+    /// The open source's name, whole, over its tabs, as every record has
+    /// (#971), with its menu.
+    fn heading(&self, cx: &mut Context<Self>) -> FormHeading {
+        let open = self.form.id();
+        let name = (self.rows.iter().find(|row| Some(row.id) == open))
+            .map(|row| SharedString::from(row.title.clone()))
+            .unwrap_or_default();
+        // A file being lined up takes the place of what the menu asks.
+        let more = self.more(cx).filter(|_| !self.lines_up());
+        let anchor = TourAnchor::Control(Control::SourceActions);
+        FormHeading::new(name).whole().more(more, Some(anchor))
     }
 
     /// The form in groups and the bar that keeps *Save* in sight; `None`
@@ -1431,7 +1452,6 @@ impl HighlightsScreen {
             .collect();
         let file = self.file_field(cx);
         let link_status = self.link_status(cx);
-        let more = self.more(cx);
         let changed = self.changed(cx);
         let [on_link, on_channel, on_range] = [
             kit::holds_focus(&self.link, window, cx),
@@ -1446,13 +1466,15 @@ impl HighlightsScreen {
         ]
         .map(|(field, label, input)| self.credit_field(field, label, input, cx));
         let bardo = self.bardo.read(cx);
-        let (heading, action) = match self.form.id() {
-            Some(_) => (Text::SourceEditTitle, Text::SourceSave),
-            None => (Text::SourceNewTitle, Text::SourceAdd),
+        // A saved one has its name over its tabs.
+        let rights = tr(bardo, Text::SourceRights);
+        let (heading, rights, action) = match self.form.id() {
+            Some(_) => (None, Some(kit::field_note(rights, cx)), Text::SourceSave),
+            None => {
+                let heading = FormHeading::new(tr(bardo, Text::SourceNewTitle)).note(rights);
+                (Some(heading), None, Text::SourceAdd)
+            }
         };
-        let heading = FormHeading::new(tr(bardo, heading))
-            .note(tr(bardo, Text::SourceRights))
-            .more(more, Some(TourAnchor::Control(Control::SourceActions)));
         let mut first = FormGroup::unnamed().field(file).field(
             FormField::new(tr(bardo, Text::SourceLink), kit::input(&self.link))
                 .error(self.error_in(SourceField::Link, bardo).or_else(|| {
@@ -1549,8 +1571,11 @@ impl HighlightsScreen {
         let bar = kit::save_bar(asks, save, notice, None).into_any_element();
         Some((
             Form {
-                heading: Some(heading),
-                notices: Vec::new(),
+                heading,
+                notices: rights
+                    .map(IntoElement::into_any_element)
+                    .into_iter()
+                    .collect(),
                 groups: vec![first, credit, range],
             },
             bar,
@@ -1690,7 +1715,11 @@ impl Render for HighlightsScreen {
                 },
             },
         };
-        inspector.title = tabs;
+        inspector.title = tabs.map(|tabs| {
+            let named = kit::form_heading(self.heading(cx), None, cx);
+            let title = v_flex().w_full().gap_3().child(named).child(tabs);
+            title.into_any_element()
+        });
         let bardo = self.bardo.read(cx);
         let mut header = Header::place(bardo, Destination::Highlights, cx);
         header.help.explain(

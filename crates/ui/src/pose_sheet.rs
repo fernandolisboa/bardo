@@ -114,12 +114,6 @@ impl Ask {
     }
 }
 
-/// Whether a mouth came back as the pose had it, with nothing to show.
-fn is_unchanged(view: &PoseView) -> bool {
-    let found = view.picture.drawing().and_then(|drawing| drawing.mouth);
-    found.is_some_and(|found| found.patch.is_none())
-}
-
 /// What each button would cost now.
 #[derive(Default)]
 struct Prices {
@@ -218,6 +212,18 @@ pub struct PoseSheetPanel {
     show_answer: Rc<Cell<bool>>,
     /// The section itself does, when another screen led to it.
     show_section: Rc<Cell<bool>>,
+    /// And the *Keep* of a pose reached from the line that says it waits.
+    show_keep: Rc<kit::Reveal>,
+    /// It takes the keyboard too: the next Tab goes on from there.
+    keep_focus: Rc<Cell<bool>>,
+    /// The mouths of the pose gone to are still being laid over it, and
+    /// what they show over *Keep* moves it.
+    arriving: bool,
+    /// The user came to the poses: the *Keep* of the picked one may lead.
+    /// Until then the way to it does, over the form.
+    reached: bool,
+    /// Something of the character's leads before any pose.
+    outranked: bool,
     /// The strip's pictures and the ones that wait, each at the height it
     /// was made for; `None` for one that cannot be read.
     stills: HashMap<Still, Option<Arc<RenderImage>>>,
@@ -298,6 +304,11 @@ impl PoseSheetPanel {
             show_question: Rc::default(),
             show_answer: Rc::default(),
             show_section: Rc::default(),
+            show_keep: Rc::default(),
+            keep_focus: Rc::default(),
+            arriving: false,
+            reached: false,
+            outranked: false,
             stills: HashMap::new(),
             drawing_stills: Task::ready(()),
             faces: None,
@@ -349,6 +360,80 @@ impl PoseSheetPanel {
             self.open_on_new_mouth();
         }
         self.show_section.set(true);
+        self.reached = true;
+        cx.notify();
+    }
+
+    /// The poses that wait for the user, the longest waiting first, by name.
+    pub fn waiting(&self, bardo: &Bardo) -> Vec<(PoseKey, SharedString)> {
+        let Some(screen) = &self.screen else {
+            return Vec::new();
+        };
+        (screen.waiting_poses().into_iter())
+            .map(|key| (key, self.slot_name(screen, PoseSlot::pose(key), bardo)))
+            .collect()
+    }
+
+    /// Whether something the user is at here leads, or asks for an answer:
+    /// the way to a pose that waits does not then.
+    pub fn is_answering(&self) -> bool {
+        self.ask.is_some()
+            || self.over.is_some()
+            || self.confirm_sheet
+            || self.own.is_some()
+            || (self.reached && self.to_keep().is_some())
+    }
+
+    /// What waits first of the picked pose.
+    fn to_keep(&self) -> Option<PoseSlot> {
+        let screen = self.screen.as_ref().filter(|screen| !screen.linked)?;
+        let (slot, _) = screen.card(self.picked)?.to_keep().next()?;
+        Some(slot)
+    }
+
+    /// Whether the *Keep* of `slot` leads the page.
+    fn leads(&self, slot: PoseSlot) -> bool {
+        self.reached
+            && self.ask.is_none()
+            && !self.outranked
+            && !self.unsaved
+            && self.to_keep() == Some(slot)
+    }
+
+    /// Opens `pose` with what waits of it in view.
+    pub fn go_to(&mut self, pose: PoseKey, cx: &mut Context<Self>) {
+        self.pick(pose, cx);
+        self.show_keep.ask();
+        self.keep_focus.set(true);
+        self.arriving = self.faces.is_none() && !self.faces_failed && !self.faces_of.0.is_empty();
+        cx.notify();
+    }
+
+    /// `buttons` of `slot`; those of the picture that waits first come into
+    /// view once asked for.
+    fn keep_row(&self, slot: PoseSlot, buttons: Div) -> Div {
+        if self.to_keep() != Some(slot) {
+            return buttons;
+        }
+        buttons
+            .relative()
+            .debug_selector(|| "pose-leads".to_owned())
+            .child(kit::reveal_settled(&self.show_keep, &self.scroll))
+    }
+
+    /// Whether what the character's own part of the page asks for leads
+    /// before any pose.
+    pub fn set_outranked(&mut self, outranked: bool, cx: &mut Context<Self>) {
+        if self.outranked != outranked {
+            self.outranked = outranked;
+            cx.notify();
+        }
+    }
+
+    /// As the character opens: no pose picked yet.
+    #[cfg(test)]
+    pub(crate) fn start_over_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.start_over();
         cx.notify();
     }
 
@@ -363,6 +448,10 @@ impl PoseSheetPanel {
     /// Forgets what the user was doing with the sheet shown before.
     fn start_over(&mut self) {
         self.picked = PoseKey::Rest;
+        self.reached = false;
+        self.show_keep.forget();
+        self.keep_focus.set(false);
+        self.arriving = false;
         self.ticks.clear();
         self.ask = None;
         self.confirm_sheet = false;
@@ -385,7 +474,7 @@ impl PoseSheetPanel {
             .flat_map(|card| &card.mouths)
             .filter_map(|(mouth, place)| {
                 let view = place.waiting.as_ref()?;
-                (!is_unchanged(view)).then_some((*mouth, view.picture.id))
+                (!view.is_unchanged()).then_some((*mouth, view.picture.id))
             })
             .collect()
     }
@@ -712,6 +801,9 @@ impl PoseSheetPanel {
                 this.free_faces(cx);
                 this.faces = made.ok().and_then(Faces::of);
                 this.faces_failed = this.faces.is_none();
+                if std::mem::take(&mut this.arriving) {
+                    this.show_keep.ask();
+                }
                 if this
                     .faces
                     .as_ref()
@@ -916,6 +1008,7 @@ impl PoseSheetPanel {
     }
 
     fn pick(&mut self, pose: PoseKey, cx: &mut Context<Self>) {
+        self.reached = true;
         if self.picked != pose {
             self.picked = pose;
             self.ask = None;
@@ -1581,8 +1674,11 @@ impl PoseSheetPanel {
                         Text::PoseKeep
                     },
                 ),
-                kit::lead_if(self.ask.is_none(), kit::Lead::Decision),
+                kit::lead_if(self.leads(slot), kit::Lead::Decision),
             )
+            .when(self.to_keep() == Some(slot), |keep| {
+                keep.taking_focus(&self.keep_focus)
+            })
             .disabled(self.ask.is_some())
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 if asks {
@@ -1599,7 +1695,8 @@ impl PoseSheetPanel {
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.discard(id, slot, Text::PoseDiscarded, window, cx)
             }));
-            kit::buttons().child(keep).child(discard).children(again)
+            let row = kit::buttons().child(keep).child(discard).children(again);
+            self.keep_row(slot, row)
         });
         let bardo = self.bardo.read(cx);
         Some(
@@ -1693,7 +1790,7 @@ impl PoseSheetPanel {
         let bardo = self.bardo.read(cx);
         let (tone, state) = Self::state_of(screen, slot, place);
         let shown = place.waiting.as_ref().or(place.kept.as_ref());
-        let unchanged = shown.is_some_and(is_unchanged);
+        let unchanged = shown.is_some_and(PoseView::is_unchanged);
         let (tone, state) = match unchanged && place.waiting.is_some() {
             true => (Tone::Neutral, Text::PoseMouthSame),
             false => (tone, state),
@@ -1738,8 +1835,11 @@ impl PoseSheetPanel {
                         kit::button(
                             ("pose-keep-mouth", ix),
                             tr(bardo, Text::PoseKeep),
-                            kit::lead_if(self.ask.is_none(), kit::Lead::Decision),
+                            kit::lead_if(self.leads(slot), kit::Lead::Decision),
                         )
+                        .when(self.to_keep() == Some(slot), |keep| {
+                            keep.taking_focus(&self.keep_focus)
+                        })
                         .disabled(self.ask.is_some())
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                             this.keep(&[id], Place::Picked(slot), window, cx)
@@ -1780,7 +1880,7 @@ impl PoseSheetPanel {
             .child(heading)
             .children(note)
             .when(!actions.is_empty(), |row| {
-                row.child(kit::buttons().children(actions))
+                row.child(self.keep_row(slot, kit::buttons().children(actions)))
             })
             .children(again)
             .children(missing)

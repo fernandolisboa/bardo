@@ -433,6 +433,8 @@ pub struct ProjectsScreen {
     /// Scrolls the Script and Narration pages, so a tour can bring their
     /// controls into view.
     page_scroll: ScrollHandle,
+    /// Capture just opened: the step that leads comes into view.
+    page_opened: Rc<kit::Reveal>,
     settings_scroll: ScrollHandle,
     /// The inspector's scroll, for the Scenes, Clips and Render tours.
     inspector_scroll: ScrollHandle,
@@ -1190,6 +1192,7 @@ impl ProjectsScreen {
             scene_keys: cx.focus_handle(),
             scene_scroll: ScrollHandle::new(),
             page_scroll: ScrollHandle::new(),
+            page_opened: Rc::default(),
             settings_scroll: ScrollHandle::new(),
             inspector_scroll: ScrollHandle::new(),
             publish_scroll: ScrollHandle::new(),
@@ -1557,6 +1560,7 @@ impl ProjectsScreen {
         self.leave_texts(cx);
         self.page.reset();
         self.page_scroll.set_offset(point(px(0.), px(0.)));
+        self.page_opened.ask();
         // The cap box is filled again from the next project's own cap.
         self.production = None;
         self.spend_cap_note = None;
@@ -1691,6 +1695,7 @@ impl ProjectsScreen {
                 self.opened_scene.set(None);
                 // Another stage's page starts at its top.
                 self.page_scroll.set_offset(point(px(0.), px(0.)));
+                self.page_opened.ask();
             }
             if self.stage != stage {
                 // A question about a cost belongs to the stage it was asked on.
@@ -5152,17 +5157,16 @@ impl Render for ProjectsScreen {
                 parts.scroll = Some(self.page_scroll.clone());
             }
             Stage::Highlight => {
-                parts.content = self.highlight_page(cx);
                 parts.scroll = Some(self.page_scroll.clone());
                 // Beside its settings, in sight as they change it; with no
-                // room for that, over them.
-                if let Some(video) = self.stage_video(AspectRatio::Vertical, None, cx) {
-                    if layout::inspector_lies_over(cx) {
-                        let after_title = parts.content.len().min(1);
-                        parts.content.insert(after_title, video);
-                    } else {
-                        parts.inspector = Some(Inspector::new(vec![video]));
-                    }
+                // room for that, at their top, and the way on at the foot.
+                let video = self.stage_video(AspectRatio::Vertical, None, cx);
+                if layout::inspector_lies_over(cx) {
+                    parts.content = self.highlight_page(video, cx);
+                    parts.foot = self.highlight_foot(cx);
+                } else {
+                    parts.content = self.highlight_page(None, cx);
+                    parts.inspector = video.map(|video| Inspector::new(vec![video]));
                 }
             }
             Stage::Script => {
@@ -5188,6 +5192,8 @@ impl Render for ProjectsScreen {
             }
             Stage::Capture => {
                 parts.content = self.capture_page(cx);
+                let shown = kit::show_leader(&self.page_opened, &self.page_scroll);
+                parts.content.push(shown.into_any_element());
                 parts.scroll = Some(self.page_scroll.clone());
             }
             Stage::Scenes | Stage::Clips => {

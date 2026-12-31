@@ -20,7 +20,7 @@ The navigation (the sidebar) has two sections:
 
 Jobs, Costs, the Guide and Settings stay pinned at the foot of the sidebar.
 
-A number at the right of an entry counts what waits there: on **Ideas**, the ideas waiting for you; on **Videos**, the videos in progress. Both are the ones this screen lists, and an entry with nothing to count shows no number. **Jobs** counts the jobs queued or running, and **Costs** shows what you spent this month; when a budget is nearly spent or reached, a mark stands before the amount. Point at a number for what it counts, and at the amount for how much of the month's budgets is used.
+A number at the right of an entry counts what waits there: on **Ideas**, the ideas waiting for you; on **Videos**, the videos in progress. Both are the ones this screen lists, and an entry with nothing to count shows no number. **Jobs** counts the jobs queued or running, and **Costs** shows what you spent this month; when a budget is nearly spent or reached, a mark stands before the amount. While any idea waits, **Ideas** opens on them rather than on Research, on a channel and niche that has one. Point at a number for what it counts, and at the amount for how much of the month's budgets is used.
 
 The **jobs line**, at the right of the title bar, says in a few words what is running ("2 jobs in progress"); click it to open or close the [Jobs](jobs.md) panel.
 

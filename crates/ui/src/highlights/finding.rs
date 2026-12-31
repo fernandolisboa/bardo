@@ -164,6 +164,8 @@ struct SearchBlock {
     offer: Vec<AnyElement>,
     /// The way to a batch stands among what it says already.
     offers_batch: bool,
+    /// What else can be asked for, once nothing waits for a choice.
+    ways: Option<AnyElement>,
 }
 
 impl SearchBlock {
@@ -916,11 +918,20 @@ impl HighlightsScreen {
                 form: Some(form),
                 offer: self.batch_offer(cx),
                 offers_batch: true,
+                ways: None,
             };
         } else if !search.offers_batch {
             search.offer.extend(self.batch_line(cx));
         }
         let first = problem.into_iter().chain(ask).chain(search.said);
+        // While moments wait for a choice they come first, and what else can
+        // be asked for after them (#1020).
+        let waits = self.finding.suggested() > 0;
+        let (over, after) = match search.ways {
+            Some(ways) if waits => (None, Some(ways)),
+            ways => (ways, None),
+        };
+        let first = first.chain(over);
         // The form comes before the body: what was said goes over it.
         match search.form {
             Some(mut form) => {
@@ -936,10 +947,12 @@ impl HighlightsScreen {
         }
         // The moments to decide on come before the videos made (#879).
         let mut groups = self.groups(window, cx);
-        let first = usize::from(self.finding.suggested() > 0);
-        inspector.wide.extend(groups.drain(..first));
+        inspector.wide.extend(groups.drain(..usize::from(waits)));
+        inspector.wide.extend(after);
         inspector.wide.extend(self.results(window, cx));
         inspector.wide.extend(groups);
+        let shown = kit::show_leader(&self.opened, &self.form_scroll);
+        inspector.wide.push(shown.into_any_element());
         inspector.pinned = match self.results_foot(window, cx) {
             Some(foot) => Some(foot),
             None => self.player_foot(window, cx),
@@ -1028,15 +1041,16 @@ impl HighlightsScreen {
                     None => self.search_offer(view, window, cx),
                 },
                 offers_batch: false,
+                ways: None,
             };
         }
         if !matches!(view.finding, FindingState::Unfinished(_)) {
             let batch = self.batch_button(cx);
             let again = self.find_again(cx);
             let ways = h_flex().flex_wrap().gap_2().children(batch);
-            lines.push(ways.child(lit(again.into_any_element())).into_any_element());
             return SearchBlock {
                 offers_batch: true,
+                ways: Some(ways.child(lit(again.into_any_element())).into_any_element()),
                 ..SearchBlock::saying(lines)
             };
         }
@@ -1680,6 +1694,11 @@ impl HighlightsScreen {
             };
             let press = cx.listener(move |this, event: &ClickEvent, _, cx| {
                 cx.stop_propagation();
+                // The next moment takes the place of this one, under the
+                // pointer: a double click decides on one alone.
+                if event.click_count() > 1 {
+                    return;
+                }
                 this.decide(id, state, cx);
                 this.next_by_key(state, event);
             });
@@ -1731,6 +1750,9 @@ impl HighlightsScreen {
             })
             .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
                 cx.stop_propagation();
+                if event.click_count() > 1 {
+                    return;
+                }
                 this.decide(id, HighlightState::Discarded, cx);
                 this.next_by_key(HighlightState::Discarded, event);
             }))
@@ -1823,7 +1845,11 @@ impl HighlightsScreen {
                         .child(title.flex_1().min_w_0().line_clamp(2).text_ellipsis()),
                 )
                 .child(facts)
-                .children(reason.map(|reason| reason.line_clamp(2).text_ellipsis()))
+                // The one to decide on keeps its buttons in the first screen.
+                .children(reason.map(|reason| {
+                    let lines = if leads { 1 } else { 2 };
+                    reason.line_clamp(lines).text_ellipsis()
+                }))
                 .child(
                     h_flex()
                         .flex_wrap()

@@ -24,12 +24,12 @@ Once cut, the video needs neither the source nor its file. Remove the source, mo
 
 If the source is removed before the cut ends, there is nothing left to cut from: delete the video, or add the source again and make a new one.
 
-**Open in the editor** is the next step, and **Go to render** takes the cut as it is. The [editor](editor.md) opens on a vertical cut that already has the voice in it, with captions in the channel's style when what is said was read. There you trim, frame, title and add music as in any video. Its **Text and rhythm** tab adds an opening line, a progress bar, the channel's mark or an end card, covers words, and takes out long pauses and fillers ([what each one does](highlights.md#touches)). The card says which of them are on.
+**Open in the editor** is the next step, and **Go to render** takes the cut as it is. In a narrow window both stay at the foot of the page, in sight as it scrolls. The [editor](editor.md) opens on a vertical cut that already has the voice in it, with captions in the channel's style when what is said was read. There you trim, frame, title and add music as in any video. Its **Text and rhythm** tab adds an opening line, a progress bar, the channel's mark or an end card, covers words, and takes out long pauses and fillers ([what each one does](highlights.md#touches)). The card says which of them are on.
 
 <a id="video"></a>
 ## Watching it
 
-Once cut, the video plays here as it is now, in the shape of its edit ([show me](bardo:show/videos/highlight#highlight-video)). It stands beside the cards, or over them in a narrow window, and follows what you change on them: the sound, the captions' language, the opening and closing, the credit on screen, the closing card you asked for. Nothing is rendered to play it. **Open in the editor** opens the editor at the same moment.
+Once cut, the video plays here as it is now, in the shape of its edit ([show me](bardo:show/videos/highlight#highlight-video)). It stands beside the cards, or at the top beside the first one in a narrow window, and follows what you change on them: the sound, the captions' language, the opening and closing, the credit on screen, the closing card you asked for. Nothing is rendered to play it. **Open in the editor** opens the editor at the same moment.
 
 <a id="who-speaks"></a>
 ## Who speaks

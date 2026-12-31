@@ -2026,6 +2026,52 @@ ticket = 533
 evidence = ["screen"]
 
 [[line]]
+id = "Q1020"
+title = "What waits leads, and the leading button is in view in a small window"
+built = true
+issues = [1020]
+
+[[check]]
+id = "Q1020.01"
+text = "Styles, with two or more texts waiting, in the three interface styles at 640 x 600 and 800 x 700: the style opens with the oldest text's buttons in view and **Accept** is the one main button. Accepting or discarding hands it to the next, and with none left **New learned style** leads."
+place = "Styles"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q1020.02"
+text = "A character with a pose to review says so under its name, and that pose's button is the one main button. It brings the pose's **Keep** and **Discard** into view, **Keep** then leads, and with nothing left to review the line goes and **New character** leads."
+place = "World"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q1020.03"
+text = "With ideas waiting, **Ideas** in the navigation and in Ctrl+K opens on them, on a channel and niche that has one. From Research, pressing **Ideas** in the navigation stays there. With none waiting it opens on the tab last shown."
+place = "Navigation, Ideas, Research"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q1020.04"
+text = "At 640 x 600 and 800 x 700, in the three interface styles: on Highlight **Open in the editor** stays at the foot with the player beside the first card, and Capture opens with the next take step in view. Scrolling after that is left alone."
+place = "Highlight, Capture"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q1020.05"
+text = "A source with moments suggested opens at 640 x 600 and 800 x 700 with the first **Keep** whole over the player. Its whole name stands over the tabs of all three. At 1260 x 780 with the jobs panel open, every button of the player is inside its card, in the three interface styles."
+place = "Highlights"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[line]]
 id = "Q984"
 title = "Publish starts with what to do next"
 built = true

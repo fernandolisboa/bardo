@@ -41,7 +41,7 @@ use crate::kit::{self, Tone};
 use crate::parts::{Inspector, More, MoreItem, ShownPlace};
 use crate::shell::tr;
 use crate::spend::{budget_question, usual_price};
-use crate::{guide, kit::Tabs};
+use crate::{guide, kit::Tabs, layout};
 
 /// How many people are listed before the rest wait behind a link.
 const PEOPLE_SHOWN: usize = 4;
@@ -63,6 +63,8 @@ const LARGE: (f32, f32) = (240., 427.);
 const NARROW: (f32, f32) = (32., 57.);
 /// A window narrower than this is narrow for the player.
 const NARROW_WINDOW: f32 = 800.;
+/// And a record narrower than this, however wide the window.
+const NARROW_BAR: f32 = 440.;
 /// The most of the window's height the picture takes: the words stay in
 /// sight in a small one.
 const PICTURE_SHARE: f32 = 0.25;
@@ -1027,6 +1029,7 @@ impl HighlightsScreen {
         // Only *Highlights* shows the results' player.
         self.close_results(window, cx);
         self.form_scroll.set_offset(Default::default());
+        self.opened.ask();
         match tab {
             SourceTab::Details => {
                 self.close_player(window, cx);
@@ -1888,7 +1891,9 @@ impl HighlightsScreen {
         let tab = &self.transcript;
         let player = tab.player.as_ref();
         let facts = &self.pristine.file()?.facts;
-        let narrow = is_narrow(window);
+        // Beside the list and the jobs panel it may have less than a small
+        // window gives it.
+        let narrow = is_narrow(window) || layout::filled_record(cx) < NARROW_BAR;
         let (height, most) = match (tab.large, narrow) {
             (true, _) => LARGE,
             (false, false) => SMALL,
@@ -2074,7 +2079,11 @@ impl HighlightsScreen {
                 .when(!marking, |bar| bar.child(screen))
                 .child(controls)
         };
-        Some(bar.w_full().gap_3().into_any_element())
+        let bar = bar
+            .w_full()
+            .gap_3()
+            .debug_selector(|| "source-player".to_owned());
+        Some(bar.into_any_element())
     }
 }
 

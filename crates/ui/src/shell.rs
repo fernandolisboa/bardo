@@ -272,6 +272,8 @@ impl Shell {
             ),
             cx.subscribe_in(&overview, window, |this, _, _: &OpenIdeas, window, cx| {
                 this.pick(Destination::Themes, window, cx);
+                this.themes
+                    .update(cx, |themes, cx| themes.show_waiting(window, cx));
             }),
             cx.subscribe_in(&overview, window, |this, _, _: &OpenCosts, window, cx| {
                 this.pick(Destination::Costs, window, cx);
@@ -805,6 +807,12 @@ impl Shell {
         }
     }
 
+    /// Whether going to `place` opens the navigation's Ideas on the ideas,
+    /// and not one tab there from another.
+    fn opens_ideas(&self, place: Destination) -> bool {
+        place == Destination::Themes && self.screen.entry() != place.entry()
+    }
+
     /// A pick in the navigation: Videos picked while it is on screen
     /// shows the list of videos (#400), the way back from the open one.
     fn pick_in_navigation(
@@ -818,7 +826,12 @@ impl Shell {
             self.settings
                 .update(cx, |settings, cx| settings.open_list(window, cx));
         }
+        let ideas = self.opens_ideas(place);
         self.pick(place, window, cx);
+        if ideas {
+            self.themes
+                .update(cx, |themes, cx| themes.show_waiting(window, cx));
+        }
         if again {
             self.projects
                 .update(cx, |projects, cx| projects.show_list(cx));
@@ -1527,7 +1540,13 @@ impl Shell {
             }
             CommandTarget::Entry(entry) => {
                 self.bardo.update(cx, |bardo, _| bardo.close_pointer());
-                self.go(GuidePlace::Screen(self.last_tab(entry)), window, cx);
+                let place = self.last_tab(entry);
+                let ideas = self.opens_ideas(place);
+                self.go(GuidePlace::Screen(place), window, cx);
+                if ideas {
+                    self.themes
+                        .update(cx, |themes, cx| themes.show_waiting(window, cx));
+                }
             }
             CommandTarget::Video(video) => {
                 self.bardo.update(cx, |bardo, _| bardo.close_pointer());
@@ -2198,9 +2217,12 @@ impl Shell {
     }
 
     /// The place an entry of the navigation leads to: the tab last shown
-    /// under it, or its first.
+    /// under it, or its first. Ideas opens on the ideas while any waits,
+    /// which is what its count says (#1020).
     fn last_tab(&self, entry: NavEntry) -> Destination {
         match entry {
+            NavEntry::Ideas if self.screen.entry() == Some(entry) => self.screen,
+            NavEntry::Ideas if self.counts.ideas > 0 => Destination::Themes,
             NavEntry::Ideas => self.ideas_tab,
             NavEntry::ChannelsAndAccounts => self.channels_tab,
             entry => entry.places()[0],
@@ -2942,6 +2964,32 @@ impl Shell {
     #[cfg(test)]
     pub(crate) fn templates_for_tests(&self) -> Entity<TemplatesScreen> {
         self.templates.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn world_for_tests(&self) -> Entity<WorldScreen> {
+        self.world.clone()
+    }
+
+    /// Where an entry of the navigation leads now.
+    #[cfg(test)]
+    pub(crate) fn leads_to_for_tests(&self, entry: NavEntry) -> Destination {
+        self.last_tab(entry)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn press_place_for_tests(
+        &mut self,
+        place: Destination,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.pick_in_navigation(place, window, cx);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn count_ideas_for_tests(&mut self, ideas: usize) {
+        self.counts.ideas = ideas;
     }
 
     #[cfg(test)]

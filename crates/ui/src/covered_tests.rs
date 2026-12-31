@@ -193,7 +193,8 @@ fn the_open_navigation_menu_can_be_left(screen: &mut Screen) {
     let place = screen
         .shell
         .read_with(screen.cx, |shell, _| shell.screen_for_tests());
-    assert_eq!(place, Destination::Research);
+    // Ideas wait in the showcase, and it opens on them.
+    assert_eq!(place, Destination::Themes);
 }
 
 /// Ctrl+K puts the keyboard in the palette's field, and Esc gives it back.

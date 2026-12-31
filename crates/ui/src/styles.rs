@@ -26,7 +26,8 @@ use bardo_app::{
     BarSaid, Bardo, BudgetConsent, Control, Destination, GuideRef, LearnedStyleError,
     LearnedStyleUse, LearningError, LookUse, MainSave, NewStyleStep, PendingReview, SaveBar,
     SaveBlock, SharingError, StyleHelp, StyleItemAction, StyleShown, StyleTab, StylesView, Text,
-    Tour, TourAnchor, learned_part_holds, setting_label, suggested_value, waiting_fields,
+    Tour, TourAnchor, learned_part_holds, oldest_waiting, setting_label, suggested_value,
+    waiting_fields,
 };
 use gpui_kit::component::IconName;
 use gpui_kit::component::button::ButtonVariants as _;
@@ -169,6 +170,9 @@ pub struct StylesScreen {
     /// order of [`PendingText::fields`]: the line that counts the texts
     /// waiting scrolls to them.
     pending_spots: Rc<RefCell<[Option<Bounds<Pixels>>; PENDING_FIELDS]>>,
+    /// The buttons that answer the text that leads come into view once: a
+    /// style opened on them.
+    show_waiting: Rc<kit::Reveal>,
     /// The catalog style whose words show.
     browsing: VisualStyle,
     styles: Vec<LearnedStyle>,
@@ -288,6 +292,7 @@ impl StylesScreen {
             tab: StyleTab::Text,
             by_hand: false,
             pending_spots: Rc::default(),
+            show_waiting: Rc::default(),
             browsing: VisualStyle::ALL[0],
             styles: Vec::new(),
             load_failed: false,
@@ -531,7 +536,8 @@ impl StylesScreen {
             return;
         };
         // Another style opens on its text; the same one keeps its tab.
-        if self.editing != Some(id) {
+        let opens = self.editing != Some(id);
+        if opens {
             self.tab = StyleTab::Text;
             self.to_top();
         }
@@ -542,7 +548,27 @@ impl StylesScreen {
         self.filled = Some(style.text);
         self.read_uses(cx);
         self.load_pending(window, cx);
+        // One with a text waiting opens with its buttons in sight.
+        if opens {
+            match self.pending.is_empty() {
+                true => self.show_waiting.forget(),
+                false => self.show_waiting.ask(),
+            }
+        }
         cx.notify();
+    }
+
+    /// The waiting text whose *Accept* leads: the oldest that can be
+    /// accepted as it is. The user's own changes to the style, and a
+    /// question about it, come first.
+    fn leading_text(&self, cx: &App) -> Option<StyleField> {
+        if self.confirm_line.is_some() || self.leaving.asks() || self.dirty(cx) {
+            return None;
+        }
+        oldest_waiting(&self.pending, |field| {
+            pending_ix(field).is_some_and(|ix| self.pending_problems[ix].is_none())
+                && !self.field_dirty(field, cx)
+        })
     }
 
     /// Reads the edited style's pending text again into its areas.
@@ -1018,6 +1044,19 @@ impl StylesScreen {
         cx.notify();
     }
 
+    /// Opens the style on screen again, as from the list.
+    #[cfg(test)]
+    pub(crate) fn open_again_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let id = self.editing.take().expect("a style is open");
+        self.edit(id, window, cx);
+    }
+
+    /// How many texts of the open style wait.
+    #[cfg(test)]
+    pub(crate) fn waiting_for_tests(&self) -> usize {
+        self.pending.len()
+    }
+
     #[cfg(test)]
     pub(crate) fn show_learned_for_tests(&mut self, learned: bool, cx: &mut Context<Self>) {
         self.switch_part(if learned { Part::Learned } else { Part::Visual }, cx);
@@ -1254,6 +1293,7 @@ impl StylesScreen {
             .map(|problem| self.problem_line(field, &problem, "pending", cx));
         let unsaved = self.field_dirty(field, cx);
         let blocked = unsaved || self.pending_problems[ix].is_some();
+        let leads = self.leading_text(cx) == Some(field);
         let change = self.pending_change(field, cx)?;
         // A text with a name to take out is open to edit.
         let open = self.pending_open[ix] || self.pending_problems[ix].is_some();
@@ -1320,11 +1360,16 @@ impl StylesScreen {
                 .children(unsaved.then(|| caption(Text::PendingTextUnsaved)))
                 .child(
                     kit::buttons()
+                        .when(leads, |row| {
+                            row.relative()
+                                .debug_selector(|| "pending-leads".to_owned())
+                                .child(kit::reveal_settled(&self.show_waiting, &self.form_scroll))
+                        })
                         .child(
                             kit::button(
                                 SharedString::from(format!("pending-accept-{code}")),
                                 tr(bardo, Text::PendingTextAccept),
-                                kit::Rank::Secondary,
+                                kit::lead_if(leads, kit::Lead::Decision),
                             )
                             .disabled(blocked)
                             .on_click(cx.listener(
@@ -1983,17 +2028,7 @@ impl StylesScreen {
             })
             .collect();
         Some(
-            h_flex()
-                .flex_wrap()
-                .gap_2()
-                .items_center()
-                .child(
-                    div()
-                        .text_body()
-                        .font_semibold()
-                        .text_color(cx.theme().info)
-                        .child(SharedString::from(line)),
-                )
+            kit::waiting_line(line, cx)
                 .children(chips)
                 .into_any_element(),
         )
@@ -2495,8 +2530,12 @@ impl Render for StylesScreen {
                 "new-learned-style",
                 tr(bardo, Text::NewLearnedStyle),
                 // Not over a new one's form, where the user is, nor over
-                // edits it would throw away.
-                kit::lead_if(self.editing.is_some() && !self.dirty(cx), kit::Lead::Create),
+                // edits it would throw away, nor while a text of the open one
+                // waits: what waits is answered first.
+                kit::lead_if(
+                    self.editing.is_some() && self.pending.is_empty() && !self.dirty(cx),
+                    kit::Lead::Create,
+                ),
                 cx.listener(|this, _: &ClickEvent, window, cx| {
                     leaving::ask(this, None, Self::start_new, window, cx)
                 }),

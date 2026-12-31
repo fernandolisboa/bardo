@@ -806,7 +806,7 @@ pub fn filled_cards(least: f32, cx: &App) -> u16 {
 
 /// What the open item of a page that fills the window has beside its list,
 /// in px at 100%.
-fn filled_record(cx: &App) -> f32 {
+pub fn filled_record(cx: &App) -> f32 {
     match current(cx) {
         UiStyle::Bancada => bancada::filled_record(cx),
         UiStyle::Palco => palco::filled_record(cx),

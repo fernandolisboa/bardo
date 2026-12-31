@@ -105,6 +105,7 @@ pub fn form_heading(heading: FormHeading, scroll: Option<&ScrollHandle>, cx: &Ap
         notes,
         more,
         more_anchor,
+        whole,
     } = heading;
     #[cfg(test)]
     super::tests::note_title(&title);
@@ -142,8 +143,7 @@ pub fn form_heading(heading: FormHeading, scroll: Option<&ScrollHandle>, cx: &Ap
                             div()
                                 .debug_selector(|| "form-title".into())
                                 .min_w_0()
-                                .line_clamp(2)
-                                .text_ellipsis()
+                                .when(!whole, |title| title.line_clamp(2).text_ellipsis())
                                 .text_heading()
                                 .font_semibold()
                                 .text_color(t.text)
