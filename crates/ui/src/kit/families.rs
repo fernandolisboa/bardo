@@ -992,7 +992,9 @@ pub fn action_icon(action: &Action, cx: &App) -> AnyElement {
 
 /// [`action_icon`] in a list where some rows cost money and others do not:
 /// a price stands beside the icon, in its fewer letters, and the action's
-/// name with the whole price is in the tooltip, as on a bar (#875).
+/// name with the whole price is in the tooltip, as on a bar (#875). Words
+/// that are no price of pressing it (what the place it opens will cost)
+/// stand before the icon, so the icons of a list stay in one column.
 pub fn action_icon_priced(action: &Action, cx: &App) -> AnyElement {
     let Some(price) = &action.price else {
         return action_icon(action, cx);
@@ -1000,13 +1002,22 @@ pub fn action_icon_priced(action: &Action, cx: &App) -> AnyElement {
     if price.amount.is_some() {
         return action_on_bar(action, true, true);
     }
-    // Not known what it costs: the icon alone, which says so.
     let mut unpriced = action.clone();
     unpriced.price = None;
     if price.rest.is_some() {
         unpriced.label = format!("{} · {}", action.label, price.whole()).into();
     }
-    action_icon(&unpriced, cx)
+    let icon = action_icon(&unpriced, cx);
+    match &price.rest {
+        Some(rest) if price.words => h_flex()
+            .gap_2()
+            .items_center()
+            .child(beside_a_button(rest.clone(), cx))
+            .child(icon)
+            .into_any_element(),
+        // Not known what it costs: the icon alone, which says so.
+        _ => icon,
+    }
 }
 
 /// How a row of a list or a table is drawn, by whether it is the chosen

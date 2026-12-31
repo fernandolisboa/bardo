@@ -1167,8 +1167,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **The keyboard goes on from where it was** (#1021): the search field and
   the jobs line of the title bar take a Tab stop; **Unlink** on Publish
   leads to the field for the next link; in Styles and in a character's
-  poses, deciding on one item brings the next one's button into view. The
-  button of a pose that waits says **Review** and its name, and the
+  poses, deciding on one item brings the next one into view, the text or
+  the picture with its button, and after the last one Tab goes on from
+  there. The button of a pose that waits says **Review** and its name, and the
   editor's tour names the keys of the timeline.
 
 ### Composed scenes

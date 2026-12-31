@@ -2111,7 +2111,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q1021.05"
-text = "In Styles with two texts waiting and in a character with two poses waiting, at 640 x 600: deciding on the first brings the next one's button into view with the keyboard on it, and a double click decides on one only. The way to a pose reads **Review** and its name."
+text = "In Styles with two texts waiting and in a character with two poses waiting, at 640 x 600: deciding on the first brings the next one into view, the text or the picture together with its button, with the keyboard on the button, and a double click decides on one only. In Styles, a text left waiting because of a name takes the keyboard on **Allow**. After the last one, Tab goes on from the item just answered, and **Cancel** in the question about a pose's mouths gives the keyboard back to **Keep the new one**. The way to a pose reads **Review** and its name."
 place = "Styles, World"
 route = "journey"
 ticket = 535

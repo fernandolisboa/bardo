@@ -1,14 +1,17 @@
 //! The last look defects of the final scored review (issue #1021).
 
+use std::rc::Rc;
+
 use bardo_app::bardo_domain::{TourId, UiLanguage, UiStyle};
 use bardo_app::{Destination, GuidePlace, Text};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Context, SharedString, TestAppContext, VisualTestContext, Window, div, size,
+    AnyElement, App, Context, SharedString, TestAppContext, VisualTestContext, Window, div, size,
 };
 
 use crate::attention_tests::shell_on;
 use crate::leading_tests::open;
+use crate::parts::Action;
 use crate::{headless, kit, layout};
 
 /// In a wide window Tab reaches the title bar's search and its jobs line,
@@ -152,4 +155,40 @@ fn the_tour_of_a_video_is_short() {
         let words = said.split_whitespace().count();
         assert!(words <= 50, "{language:?}: {words}");
     }
+}
+
+/// A free next step and one with words about its price, as Caderno's rows
+/// draw them in a narrow window.
+struct NextSteps;
+
+impl Render for NextSteps {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let step = |name: &'static str, price: Option<&'static str>, cx: &App| {
+            let action = Action::new(name, "Continue", kit::Rank::Quiet, Rc::new(|_, _, _| ()))
+                .estimate(price.map(SharedString::from));
+            div()
+                .debug_selector(move || name.to_owned())
+                .child(kit::action_icon_priced(&action, cx))
+        };
+        div()
+            .flex()
+            .items_start()
+            .child(step("free", None, cx))
+            .child(step("priced", Some("about $0.01"), cx))
+    }
+}
+
+/// What a next step will cost is on screen, not only in a tooltip.
+#[gpui_kit::test]
+fn a_next_step_drawn_as_an_arrow_shows_its_price(cx: &mut TestAppContext) {
+    cx.update(|cx| {
+        let bardo = headless::bardo();
+        gpui_kit::init(cx);
+        crate::appearance::init(UiStyle::Caderno, crate::appearance::Choices::of(&bardo), cx);
+    });
+    let (_, cx) = cx.add_window_view(|_, _| NextSteps);
+    cx.run_until_parked();
+    let wide = |name, cx: &mut VisualTestContext| cx.debug_bounds(name).unwrap().size.width;
+    let (free, priced) = (wide("free", cx), wide("priced", cx));
+    assert!(priced > free * 2., "{priced:?} beside {free:?}");
 }

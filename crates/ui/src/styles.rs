@@ -137,6 +137,15 @@ fn marked_text(sentences: &[ChangedSentence], cx: &App) -> StyledText {
     StyledText::new(text).with_highlights(marks)
 }
 
+/// Whether *Allow* answers `problem` in `field`; anything else is taken out
+/// of the text by hand.
+fn can_allow(field: StyleField, problem: &StyleProblem) -> bool {
+    matches!(
+        (field, problem),
+        (StyleField::Section(_), StyleProblem::HoldsListedName(_))
+    )
+}
+
 /// The room left over a field *go to* scrolls to: its label shows over
 /// the text the spot is.
 const SPOT_MARGIN: f32 = 48.;
@@ -175,6 +184,10 @@ pub struct StylesScreen {
     show_waiting: Rc<kit::Reveal>,
     /// It takes the keyboard too, after an answer to the one before.
     accept_focus: Rc<Cell<bool>>,
+    /// The field whose text was answered last, with nothing after it to
+    /// answer: Tab goes on from there.
+    answered: Option<StyleField>,
+    answered_focus: FocusHandle,
     /// The catalog style whose words show.
     browsing: VisualStyle,
     styles: Vec<LearnedStyle>,
@@ -296,6 +309,8 @@ impl StylesScreen {
             pending_spots: Rc::default(),
             show_waiting: Rc::default(),
             accept_focus: Rc::default(),
+            answered: None,
+            answered_focus: cx.focus_handle(),
             browsing: VisualStyle::ALL[0],
             styles: Vec::new(),
             load_failed: false,
@@ -574,6 +589,17 @@ impl StylesScreen {
         })
     }
 
+    /// The text that waits for the user's next answer: the one that leads,
+    /// else the oldest with a name to take out before it can be accepted.
+    fn awaited_text(&self, cx: &App) -> Option<StyleField> {
+        self.leading_text(cx).or_else(|| {
+            if self.confirm_line.is_some() || self.leaving.asks() || self.dirty(cx) {
+                return None;
+            }
+            oldest_waiting(&self.pending, |field| !self.field_dirty(field, cx))
+        })
+    }
+
     /// Reads the edited style's pending text again into its areas.
     /// A field whose pending text the user is editing keeps the edit
     /// while the stored pending text is the one it was edited from; a
@@ -730,7 +756,7 @@ impl StylesScreen {
                 self.reload_list(cx);
                 self.load_pending(window, cx);
                 self.notice = Some(Notice::Done(Text::PendingTextAccepted));
-                self.lead_on(cx);
+                self.lead_on(field, window, cx);
             }
             Err(LearnedStyleError::Invalid(errors)) => {
                 self.pending_problems[ix] = errors.into_iter().next().map(|error| error.problem);
@@ -744,13 +770,29 @@ impl StylesScreen {
         cx.notify();
     }
 
-    /// After an answer: the text that waits next is in view, with the
-    /// keyboard on its *Accept* (#1021).
-    fn lead_on(&self, cx: &App) {
-        if self.leading_text(cx).is_some() {
-            self.show_waiting.ask();
-            self.accept_focus.set(true);
+    /// After an answer to `field`: the text that waits next is in view, with
+    /// the keyboard on its *Accept*, or on what holds it back (#1021). With
+    /// none to answer, Tab goes on from `field`.
+    fn lead_on(&mut self, field: StyleField, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((next, ix)) = self
+            .awaited_text(cx)
+            .and_then(|next| Some((next, pending_ix(next)?)))
+        else {
+            self.stay_at(field, window, cx);
+            return;
+        };
+        self.show_waiting.ask();
+        match &self.pending_problems[ix] {
+            Some(problem) if !can_allow(next, problem) => {
+                self.pending_areas[ix].update(cx, |area, cx| area.focus(window, cx));
+            }
+            _ => self.accept_focus.set(true),
         }
+    }
+
+    fn stay_at(&mut self, field: StyleField, window: &mut Window, cx: &mut Context<Self>) {
+        self.answered = Some(field);
+        window.focus(&self.answered_focus, cx);
     }
 
     fn discard_pending(&mut self, field: StyleField, window: &mut Window, cx: &mut Context<Self>) {
@@ -766,7 +808,7 @@ impl StylesScreen {
                 }
                 self.load_pending(window, cx);
                 self.notice = Some(Notice::Done(Text::PendingTextDiscarded));
-                self.lead_on(cx);
+                self.lead_on(field, window, cx);
             }
             Err(error) => self.notice = Some(Notice::Error(error.message())),
         }
@@ -780,6 +822,7 @@ impl StylesScreen {
         section: StyleSection,
         name: &str,
         allowed: bool,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let Some(id) = self.editing else {
@@ -798,6 +841,13 @@ impl StylesScreen {
                     .retain(|error| error.field != StyleField::Section(section));
                 for field in PendingText::fields() {
                     self.check_pending(field, cx);
+                }
+                // The *Allow* pressed is gone: its text can be answered now.
+                let field = StyleField::Section(section);
+                if allowed && self.awaited_text(cx) == Some(field) {
+                    self.lead_on(field, window, cx);
+                } else if allowed {
+                    self.stay_at(field, window, cx);
                 }
             }
             Err(error) => self.notice = Some(Notice::Error(error.message())),
@@ -1071,6 +1121,12 @@ impl StylesScreen {
         self.pending.len()
     }
 
+    /// Whether the keyboard is on the text answered last.
+    #[cfg(test)]
+    pub(crate) fn stays_for_tests(&self, window: &Window, cx: &App) -> bool {
+        self.answered_focus.contains_focused(window, cx)
+    }
+
     #[cfg(test)]
     pub(crate) fn show_learned_for_tests(&mut self, learned: bool, cx: &mut Context<Self>) {
         self.switch_part(if learned { Part::Learned } else { Part::Visual }, cx);
@@ -1241,8 +1297,12 @@ impl StylesScreen {
                 label,
                 kit::Rank::Secondary,
             )
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                this.set_name_allowed(section, &name, true, cx)
+            .when(
+                place == "pending" && self.awaited_text(cx) == Some(field),
+                |allow| allow.taking_focus(&self.accept_focus),
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.set_name_allowed(section, &name, true, window, cx)
             }))
             .into_any_element(),
         )
@@ -1308,6 +1368,7 @@ impl StylesScreen {
         let unsaved = self.field_dirty(field, cx);
         let blocked = unsaved || self.pending_problems[ix].is_some();
         let leads = self.leading_text(cx) == Some(field);
+        let awaited = self.awaited_text(cx) == Some(field);
         let change = self.pending_change(field, cx)?;
         // A text with a name to take out is open to edit.
         let open = self.pending_open[ix] || self.pending_problems[ix].is_some();
@@ -1342,6 +1403,11 @@ impl StylesScreen {
                 .gap_2()
                 .border_1()
                 .border_color(theme.info)
+                .when(awaited, |card| {
+                    card.relative()
+                        .debug_selector(|| "pending-awaited".to_owned())
+                        .child(kit::reveal_from(&self.show_waiting))
+                })
                 .child(
                     h_flex()
                         .flex_wrap()
@@ -1374,7 +1440,7 @@ impl StylesScreen {
                 .children(unsaved.then(|| caption(Text::PendingTextUnsaved)))
                 .child(
                     kit::buttons()
-                        .when(leads, |row| {
+                        .when(awaited, |row| {
                             row.relative()
                                 .debug_selector(|| "pending-leads".to_owned())
                                 .child(kit::reveal_settled(&self.show_waiting, &self.form_scroll))
@@ -1473,8 +1539,8 @@ impl StylesScreen {
                                 kit::Rank::Quiet,
                             )
                             .on_click(cx.listener(
-                                move |this, _: &ClickEvent, _, cx| {
-                                    this.set_name_allowed(section, &name, false, cx)
+                                move |this, _: &ClickEvent, window, cx| {
+                                    this.set_name_allowed(section, &name, false, window, cx)
                                 },
                             )),
                         )
@@ -1803,7 +1869,10 @@ impl StylesScreen {
     fn spot(&self, field: StyleField, element: impl IntoElement) -> Div {
         let spots = Rc::clone(&self.pending_spots);
         let ix = pending_ix(field);
-        div().relative().child(element).child(
+        let spot = div().relative().when(self.answered == Some(field), |spot| {
+            spot.track_focus(&self.answered_focus)
+        });
+        spot.child(element).child(
             canvas(
                 move |bounds, _, _| {
                     if let Some(ix) = ix {

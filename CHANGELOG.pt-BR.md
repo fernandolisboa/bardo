@@ -1226,7 +1226,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **O teclado continua de onde estava** (#1021): o campo de busca e a
   linha de tarefas da barra de título são paradas do Tab; **Desvincular**,
   em Publicação, leva ao campo do próximo link; em Estilos e nas poses de
-  um personagem, decidir sobre um item traz à vista o botão do próximo. O
+  um personagem, decidir sobre um item traz à vista o próximo, o texto ou
+  a imagem com o seu botão, e depois do último o Tab continua dali. O
   botão de uma pose que espera diz **Revisar** e o nome dela, e o tour do
   editor diz as teclas da linha do tempo.
 

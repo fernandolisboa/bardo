@@ -3276,7 +3276,7 @@ saved = "Salvo. Renderize de novo para fazer o arquivo com esses ajustes."
 [render.figure]
 length = "Duração"
 frame = "Quadro do corte"
-loudness = "Loudness da mixagem"
+loudness = "Loudness"
 captions = "Legendas"
 
 [render.gate]
@@ -4795,11 +4795,11 @@ body = "A prévia toca o corte a partir de cópias leves das suas mídias, entã
 
 [tour.editor.tracks]
 title = "A linha do tempo"
-body = "O corte corre da esquerda para a direita em cinco faixas: legendas, vídeo, narração, música e efeitos sonoros. Clique para mover o cursor de reprodução, e clique num item para selecioná-lo e vê-lo no inspetor. Pelo teclado, Ctrl+Esquerda e Ctrl+Direita passam pelos itens, Cima e Baixo pelas faixas. Arraste a borda de cima para faixas mais altas; Ctrl e a roda do mouse dão zoom. Abrir o mapa, embaixo de um arquivo de vídeo em Mídia, acha um trecho dele pela leitura."
+body = "O corte corre da esquerda para a direita em cinco faixas: legendas, vídeo, narração, música e efeitos sonoros. Clique para mover o cursor de reprodução, e clique num item para selecioná-lo e vê-lo no inspetor. Pelo teclado, Ctrl+← e Ctrl+→ passam pelos itens, ↑ e ↓ pelas faixas. Arraste a borda de cima para faixas mais altas; Ctrl e a roda do mouse dão zoom."
 
 [tour.editor.tools]
 title = "Cortar"
-body = "Dividir (S) corta no cursor de reprodução. Arraste a ponta de um item, ou aperte [ ou ], para apará-lo; arraste um clipe entre outros dois para reordená-lo; Delete remove a seleção. A faixa de vídeo fecha os vãos, e o áudio deixa silêncio."
+body = "Dividir (S) corta no cursor de reprodução. Arraste a ponta de um item, ou aperte [ ou ], para apará-lo; arraste um clipe entre outros dois para reordená-lo; Delete remove a seleção. A faixa de vídeo fecha os vãos, e o áudio deixa silêncio. Abrir o mapa, embaixo de um arquivo de vídeo em Mídia, acha um trecho dele pela leitura."
 
 [tour.editor.transitions]
 title = "Transições"

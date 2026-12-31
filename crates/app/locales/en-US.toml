@@ -4796,11 +4796,11 @@ body = "The preview plays the cut from light copies of your media, so it starts 
 
 [tour.editor.tracks]
 title = "The timeline"
-body = "The cut runs left to right on five tracks: captions, video, narration, music and sound effects. Click to move the playhead, and click an item to select it and see it in the inspector. By keyboard, Ctrl+Left and Ctrl+Right go through the items, Up and Down through the tracks. Drag the top edge up for taller tracks; Ctrl and the scroll wheel zoom. Open the map, under a video file in Media, finds a stretch of it by reading."
+body = "The cut runs left to right on five tracks: captions, video, narration, music and sound effects. Click to move the playhead, and click an item to select it and see it in the inspector. By keyboard, Ctrl+← and Ctrl+→ go through the items, ↑ and ↓ through the tracks. Drag the top edge up for taller tracks; Ctrl and the scroll wheel zoom."
 
 [tour.editor.tools]
 title = "Cutting"
-body = "Split (S) cuts at the playhead. Drag an item's end, or press [ or ], to trim it; drag a clip between two others to reorder it; Delete removes the selection. The video track closes its gaps, while audio leaves silence."
+body = "Split (S) cuts at the playhead. Drag an item's end, or press [ or ], to trim it; drag a clip between two others to reorder it; Delete removes the selection. The video track closes its gaps, while audio leaves silence. Open the map, under a video file in Media, finds a stretch of it by reading."
 
 [tour.editor.transitions]
 title = "Transitions"

@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use bardo_app::{Lead, Leads, Rank};
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Bounds, ElementId, Pixels, ScrollHandle, Window, canvas};
+use gpui_kit::{App, Bounds, ElementId, Pixels, ScrollHandle, Window, canvas, point};
 
 thread_local! {
     /// Who leads the window. Bardo has one window, drawn on this thread.
@@ -75,6 +75,8 @@ pub struct Reveal {
     asked: Cell<bool>,
     /// Where it was in the content, and how far that scrolled.
     last: Cell<Option<(Pixels, Pixels)>>,
+    /// The top of what it decides on, over it ([`reveal_from`]).
+    from: Cell<Option<Pixels>>,
 }
 
 impl Reveal {
@@ -90,9 +92,10 @@ impl Reveal {
     /// Scrolls `scroll` for `bounds` to show, and again in the next frame
     /// until it is where it was in the one before.
     fn show(&self, bounds: Bounds<Pixels>, scroll: &ScrollHandle, window: &Window) {
+        let bounds = self.with_what_is_over(super::uncovered(bounds), scroll.bounds());
         let stands = bounds.top() - scroll.bounds().top() - scroll.offset().y;
         let now = (stands, scroll.max_offset().y);
-        let moved = crate::tour::scroll_into_view(super::uncovered(bounds), scroll);
+        let moved = crate::tour::scroll_into_view(bounds, scroll);
         if self.last.replace(Some(now)) == Some(now) {
             self.asked.set(false);
             if !moved {
@@ -102,6 +105,33 @@ impl Reveal {
         // A refresh asked for while a frame is drawn is dropped.
         window.on_next_frame(|window, _| window.refresh());
     }
+
+    /// `bounds` from the top of what it decides on, or from as far up as
+    /// `view` holds: an answer never comes into view without its question.
+    fn with_what_is_over(&self, bounds: Bounds<Pixels>, view: Bounds<Pixels>) -> Bounds<Pixels> {
+        let Some(from) = self.from.take() else {
+            return bounds;
+        };
+        let room = view.size.height - super::scaled_px(crate::tour::PADDING) * 2.;
+        // What covers the top of the view covers it over the question too.
+        let cover = super::uncovered(bounds).top() - bounds.top();
+        let top = (from + cover).max(bounds.bottom() - room).min(bounds.top());
+        Bounds::from_corners(point(bounds.left(), top), bounds.bottom_right())
+    }
+}
+
+/// An invisible layer over what the button brought into view by
+/// [`reveal_settled`] decides on, which has to be `relative` and drawn
+/// before the button: its first child. They come into view together, as
+/// much of it as fits.
+pub fn reveal_from(reveal: &Rc<Reveal>) -> impl IntoElement {
+    let reveal = Rc::clone(reveal);
+    canvas(
+        move |bounds, _, _| reveal.from.set(Some(bounds.top())),
+        |_, (), _, _| (),
+    )
+    .absolute()
+    .inset_0()
 }
 
 /// An invisible layer over its parent, which has to be `relative`, that

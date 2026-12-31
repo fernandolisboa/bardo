@@ -310,6 +310,11 @@ impl WorldScreen {
     }
 
     #[cfg(test)]
+    pub(crate) fn poses_for_tests(&self) -> Entity<PoseSheetPanel> {
+        self.poses.clone()
+    }
+
+    #[cfg(test)]
     pub(crate) fn scroll_for_tests(&self) -> ScrollHandle {
         self.form_scroll.clone()
     }
