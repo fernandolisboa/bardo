@@ -13,6 +13,9 @@ from pathlib import Path
 import kit
 
 
+HERE = Path(__file__).resolve().parent
+
+
 class InAFolder(unittest.TestCase):
     def setUp(self):
         self.before, held = os.getcwd(), tempfile.TemporaryDirectory()
@@ -76,6 +79,13 @@ class Steps(InAFolder):
         report = zipfile.ZipFile(run.results / "report.zip")
         self.assertIn("\nhalf way\n", report.read("slow/log.txt").decode())
         self.assertIn("was stopped after", report.read("summary.md").decode())
+
+    def test_the_release_is_never_the_latest(self):
+        # Bardo's updater and the guide's download links follow the latest.
+        workflow = (HERE.parents[1] / ".github/workflows/hardware-kit.yml").read_text(encoding="utf-8")
+        create = workflow.split("gh release create", 1)[1]
+        self.assertIn("--prerelease", create)
+        self.assertIn("--latest=false", create)
 
     def test_the_card_is_told_from_the_fallback(self):
         text = (
