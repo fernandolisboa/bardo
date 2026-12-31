@@ -119,7 +119,7 @@ kind = "only"
 why = "The runner draws and encodes on the processor; smooth playback, the card's encoder and the blur behind panels exist only on a real card."
 steps = [
   "Open any video in **Edit**, put **Use** on every cut with a 2 s **Crossfade**, and play from the start.",
-  "Open **Jobs** over the screen, then the **?** menu beside the title, and look at the edges and the ground behind them.",
+  "Open **Jobs** over the screen, then the **?** menu at the right of the header, and look at the edges and the ground behind them.",
   "On **Render**, read the **Encoder** line of a network, render it, and play the file in the Windows player.",
   "Do the same once for an account set to HEVC.",
   "On **Clips** of a landscape video pick **Motion guide (C++)** and make a guide for one scene.",

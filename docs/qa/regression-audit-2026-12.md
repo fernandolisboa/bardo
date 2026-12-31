@@ -4,7 +4,7 @@
 - Scope: every checkbox of the regression pass #226, in its session issues #227 to #240, bodies and comments, as they stood on 2026-12-12
 - Plan this feeds: `docs/spec/ai-qa.md`
 - Later: the checks filed after it are in `docs/qa/regression-audit-2026-12-22.csv` (same columns, full text); routes corrected since are under `moved` in `e2e/qa/manual.toml`, which also replaces the two lists at the end of this page
-- Read again on 2026-12-31, after the full review of the app (#726): 103 checks here and 41 of the later file went from valid to rewrite, because the app names or places something otherwise today. The tables below count the audit as it was made on 2026-12-12; the CSV holds each check's class and reason as of the second reading (1,158 valid, 269 to rewrite, 28 obsolete here; 312, 47 and 9 in the later file)
+- Read again on 2026-12-31, after the full review of the app (#726): 112 checks here and 38 of the later file went from valid to rewrite, because the app names or places something otherwise today. The tables below count the audit as it was made on 2026-12-12; the CSV holds each check's class and reason as of the second reading (1,149 valid, 278 to rewrite, 28 obsolete here; 315, 44 and 9 in the later file)
 - Per-check table: `docs/qa/regression-audit-2026-12.csv` (the `text` column holds the first 220 characters of each check and `group` the first 110 of its heading; the issues hold the full text)
 
 ## How the checks were read
