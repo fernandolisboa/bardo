@@ -1370,10 +1370,13 @@ impl ProjectsScreen {
     ) -> Checkbox {
         let screen = cx.entity().downgrade();
         let network = target.network;
-        kit::checkbox_alone(id, self.is_exported(target)).on_click(move |checked: &bool, _, cx| {
-            let include = *checked;
-            let _ = screen.update(cx, |this, cx| this.toggle_network(network, include, cx));
-        })
+        let name = tr(self.bardo.read(cx), Text::NetworkName(network));
+        kit::checkbox_alone(id, name, self.is_exported(target)).on_click(
+            move |checked: &bool, _, cx| {
+                let include = *checked;
+                let _ = screen.update(cx, |this, cx| this.toggle_network(network, include, cx));
+            },
+        )
     }
 
     /// Every network as a row: its name and handle, the post's title or

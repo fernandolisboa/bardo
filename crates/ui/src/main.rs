@@ -137,6 +137,10 @@ mod title_tests;
 mod touches;
 mod tour;
 #[cfg(test)]
+mod tree;
+#[cfg(test)]
+mod tree_tests;
+#[cfg(test)]
 mod two_forms_tests;
 mod updates;
 mod variety;

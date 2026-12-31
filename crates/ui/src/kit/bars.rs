@@ -24,7 +24,7 @@ use gpui_kit::{
 use super::families::action_on_bar;
 use super::group::{self, Along};
 use super::line::{Line, Piece, laid_slack, line, lines, needs, yielding};
-use super::{Asked, IconButton, TextRoles as _, fixed, scaled, scaled_px, tip};
+use super::{As, Asked, IconButton, Spoken as _, TextRoles as _, fixed, scaled, scaled_px, tip};
 use crate::appearance::{look, tokens};
 use crate::icons::Lucide;
 use crate::parts::{Action, Fact, More, OnClick, OnKey, OnPick, Toolbar};
@@ -276,6 +276,7 @@ impl HeaderParts {
 fn header_fact(ix: usize, fact: &Fact, on_facts: Option<OnClick>, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
     let ink = if fact.warns { t.warning } else { t.text };
+    let name = in_words(fact);
     let value = h_flex()
         .id(("header-fact", ix))
         .flex_none()
@@ -320,7 +321,9 @@ fn header_fact(ix: usize, fact: &Fact, on_facts: Option<OnClick>, cx: &App) -> A
             value
                 .cursor_pointer()
                 .hover(|value| value.text_color(t.accent_text))
-                .on_click(move |event, window, cx| on_facts(event, window, cx))
+                .on_press(As::Button, name, move |event, window, cx| {
+                    on_facts(event, window, cx);
+                })
         });
     let value = match fact.anchor {
         Some(anchor) => super::anchor(anchor, value).into_any_element(),
@@ -336,20 +339,21 @@ fn header_fact(ix: usize, fact: &Fact, on_facts: Option<OnClick>, cx: &App) -> A
         .into_any_element()
 }
 
+/// A header's fact in full, with what it is.
+fn in_words(fact: &Fact) -> String {
+    match (&fact.label, &fact.tip) {
+        (Some(label), _) | (None, Some(label)) => format!("{label}: {}", fact.whole()),
+        (None, None) => fact.whole().to_string(),
+    }
+}
+
 /// The "+N" at the end of a header's facts: the ones the line has no
 /// room for. It says them as its tooltip, runs `on_facts` when the facts
 /// open something, and stands for each one's anchor, so a tour that
 /// points at a fact put away lights the "+N".
 fn facts_behind(facts: &[Fact], on_facts: Option<OnClick>, facts_more: &FactsMore) -> AnyElement {
     let t = tokens();
-    let values = facts
-        .iter()
-        .map(|fact| match (&fact.label, &fact.tip) {
-            (Some(label), _) | (None, Some(label)) => format!("{label}: {}", fact.whole()),
-            (None, None) => fact.whole().to_string(),
-        })
-        .collect::<Vec<_>>()
-        .join(" · ");
+    let values = facts.iter().map(in_words).collect::<Vec<_>>().join(" · ");
     let name = facts_more(facts.len(), &values);
     let mut more = div()
         .id("header-facts-more")
@@ -364,12 +368,13 @@ fn facts_behind(facts: &[Fact], on_facts: Option<OnClick>, facts_more: &FactsMor
             more.text_color(t.warning)
         })
         .child(SharedString::from(format!("+{}", facts.len())))
-        .aria_label(name.clone())
-        .tooltip(tip(name))
+        .tooltip(tip(name.clone()))
         .when_some(on_facts, |more, on_facts| {
             more.cursor_pointer()
                 .hover(|more| more.text_color(t.text))
-                .on_click(move |event, window, cx| on_facts(event, window, cx))
+                .on_press(As::Button, name, move |event, window, cx| {
+                    on_facts(event, window, cx);
+                })
         })
         .into_any_element();
     for anchor in facts.iter().filter_map(|fact| fact.anchor) {
@@ -669,7 +674,7 @@ fn tab(
         .child(
             div()
                 .debug_selector(move || format!("{id}-{ix}"))
-                .child(label),
+                .child(label.clone()),
         )
         .when_some(focus, |tab, focus| {
             // Enter and Space click what has the focus.
@@ -677,7 +682,9 @@ fn tab(
                 .on_mouse_down(MouseButton::Left, group::press)
                 .child(super::focus_ring_in(focus, t.focus, t.radius))
         })
-        .on_click(move |_, window, cx| on_pick(ix, window, cx))
+        .on_press(As::Tab { chosen: picked }, label, move |_, window, cx| {
+            on_pick(ix, window, cx);
+        })
         .into_any_element()
 }
 
@@ -1116,6 +1123,9 @@ fn strip_stage(
     let locked = stage.state == StageState::Locked;
     let eye = stage.unseen && !stage.unsaved;
     let said = SharedString::from(format!("{} · {}", stage.name, stage.fact));
+    let at = As::Tab {
+        chosen: stage.current,
+    };
     // Where the style's buttons are round a stage is one too: as high as
     // a control (the bar's height less a step of the scale above and
     // under it, at most), with no line under the one on screen.
@@ -1159,13 +1169,16 @@ fn strip_stage(
                 place.text_color(t.text2)
             }
         })
+        // The name and the fact reach a screen reader whatever the room
+        // left on screen.
+        .spoken(at, said.clone())
         .when_some(stage.on_pick.clone(), |place, on_pick| {
             place
                 .cursor_pointer()
                 .when(!stage.current, |place| {
                     place.hover(|place| place.bg(t.hover).text_color(t.text))
                 })
-                .on_click(move |_, window, cx| on_pick(window, cx))
+                .on_press(at, said.clone(), move |_, window, cx| on_pick(window, cx))
         })
         .child(stage_mark(stage.state))
         .when(form >= StageForm::Named, |place| {
@@ -1224,9 +1237,6 @@ fn strip_stage(
                 })
                 .child(super::focus_ring_in(focus, t.focus, corner))
         })
-        // The name and the fact reach a screen reader whatever the room
-        // left on screen.
-        .aria_label(said.clone())
         .tooltip(tip(said))
         .into_any_element()
 }

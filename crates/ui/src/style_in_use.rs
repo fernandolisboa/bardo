@@ -921,10 +921,10 @@ impl StyleUsePanel {
                 .child(tr(bardo, text))
         });
         let dirty = self.dirty();
-        let picker = self
-            .select
-            .as_ref()
-            .map(|select| kit::select(select).search_placeholder(tr(bardo, Text::StyleUsePick)));
+        let picker = self.select.as_ref().map(|select| {
+            let select = kit::select(select).search_placeholder(tr(bardo, Text::StyleUsePick));
+            kit::with_label(tr(bardo, Text::StyleUseLabel), select)
+        });
         let closes = !self.is_channel();
         v_flex()
             .w_full()

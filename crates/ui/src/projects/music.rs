@@ -406,7 +406,11 @@ impl ProjectsScreen {
                 .gap_2()
                 // What is being written takes the place of the text: typed
                 // meanwhile, it would be lost.
-                .child(kit::text_area(&self.music_editor).disabled(running))
+                .child(
+                    kit::text_area(&self.music_editor)
+                        .called(tr(bardo, Text::MusicPromptTitle))
+                        .disabled(running),
+                )
                 .child(
                     h_flex()
                         .gap_2()

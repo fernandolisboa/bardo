@@ -722,10 +722,9 @@ impl Render for PerformanceScreen {
             // One channel is its name alone, no wider than it is.
             div()
                 .when(self.channels.len() > 1, |pick| pick.w(kit::scaled(200.)))
-                .child(kit::channel_pick(
-                    kit::select(&self.channel_select),
-                    &self.channels,
-                    cx,
+                .child(kit::with_label(
+                    tr(self.bardo.read(cx), Text::ResearchChannel),
+                    kit::channel_pick(kit::select(&self.channel_select), &self.channels, cx),
                 ))
                 .into_any_element(),
         );

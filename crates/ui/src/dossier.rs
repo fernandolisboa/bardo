@@ -2333,7 +2333,7 @@ impl DossierPanel {
             )
             .children(actions);
         // The notes run under the row's button too: words need the width.
-        v_flex()
+        kit::about(v_flex(), ("dossier-entry", ix), entry.text.clone())
             .relative()
             .gap_1()
             .py_2()

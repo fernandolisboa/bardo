@@ -24,7 +24,7 @@ use gpui_kit::{
 
 use super::tokens::*;
 use super::{EditorScreen, color, icon, label, tool_button};
-use crate::kit::{Press, Ways, grouped};
+use crate::kit::{As, Press, Spoken as _, Ways, grouped};
 use crate::shell::tr;
 use crate::tour::Anchored as _;
 
@@ -389,7 +389,7 @@ impl EditorScreen {
                     outline
                         .cursor_pointer()
                         .hover(|style| style.border_color(color(ACCENT)))
-                        .aria_label(person(bardo, n))
+                        .spoken(As::Button, person(bardo, n))
                         .on_mouse_down(
                             MouseButton::Left,
                             cx.listener(move |this, event: &MouseDownEvent, _, cx| {
@@ -411,9 +411,13 @@ impl EditorScreen {
                         // One in the window gets it as the button comes up
                         // (`drop_crop`).
                         .when(!in_window, |outline| {
-                            outline.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.edit(pick, cx);
-                            }))
+                            outline.on_press(
+                                As::Button,
+                                person(bardo, n),
+                                cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                    this.edit(pick, cx);
+                                }),
+                            )
                         })
                 })
         });
@@ -590,8 +594,8 @@ impl EditorScreen {
                 true => Text::EditorFramingShotNext,
                 false => Text::EditorFramingShotPrevious,
             };
-            tool_button(id, enabled, false)
-                .named(tr(bardo, says))
+            tool_button(id, tr(bardo, says), enabled, false)
+                .tipped()
                 .h(px(24.))
                 .min_w(px(24.))
                 .px_1()
@@ -733,7 +737,7 @@ pub(super) fn chip(
     active: bool,
     name: SharedString,
 ) -> Press {
-    tool_button(id, enabled, active)
+    tool_button(id, name.clone(), enabled, active)
         .chosen(active)
         .h(px(24.))
         .border_1()

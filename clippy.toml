@@ -1,0 +1,4 @@
+disallowed-methods = [
+    # A control drawn by hand has no role and no name, so neither a screen reader nor a test can find it.
+    { path = "gpui::StatefulInteractiveElement::on_click", reason = "it leaves the control without a name: use `kit::press`, or `kit::Spoken::on_press` for what the pointer alone presses" },
+]

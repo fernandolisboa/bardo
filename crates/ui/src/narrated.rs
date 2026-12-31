@@ -1090,23 +1090,26 @@ impl Render for PartFields {
             );
         }
         let bardo = self.bardo.read(cx);
-        v_flex()
-            .id(self.place.code())
-            .gap_3()
-            .when(self.place == PartPlace::Closing, |closing| {
-                closing.pt_4().border_t_1().border_color(cx.theme().border)
-            })
-            .child(
-                div()
-                    .text_body()
-                    .font_semibold()
-                    .child(tr(bardo, place_name(self.place))),
-            )
-            .children(
-                self.problem
-                    .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
-            )
-            .children(how)
-            .children(body)
+        kit::about(
+            v_flex(),
+            self.place.code(),
+            tr(bardo, place_name(self.place)),
+        )
+        .gap_3()
+        .when(self.place == PartPlace::Closing, |closing| {
+            closing.pt_4().border_t_1().border_color(cx.theme().border)
+        })
+        .child(
+            div()
+                .text_body()
+                .font_semibold()
+                .child(tr(bardo, place_name(self.place))),
+        )
+        .children(
+            self.problem
+                .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
+        )
+        .children(how)
+        .children(body)
     }
 }

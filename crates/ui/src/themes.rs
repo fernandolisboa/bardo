@@ -1935,8 +1935,7 @@ impl ThemesScreen {
         // Reasons and actions line up under the title, past the badge; an
         // approved idea's card has a success border.
         let sought = self.sought == Some(idea.id);
-        kit::card(cx)
-            .id(("theme", ix))
+        kit::about(kit::card(cx), ("theme", ix), idea.idea().title().to_owned())
             .debug_selector(move || format!("theme-{ix}"))
             .when(sought, |card| {
                 card.relative()
@@ -2141,8 +2140,8 @@ impl ThemesScreen {
 fn field(label: SharedString, input: AnyElement) -> gpui_kit::Div {
     v_flex()
         .gap_1()
-        .child(div().text_body().font_semibold().child(label))
-        .child(input)
+        .child(div().text_body().font_semibold().child(label.clone()))
+        .child(kit::with_label(label, input))
 }
 
 fn muted(cx: &App, text: SharedString) -> AnyElement {

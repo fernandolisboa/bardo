@@ -572,7 +572,7 @@ impl CommandPalette {
                 .into_any_element();
         }
         let corner = kit::control_radius(&look(cx).tokens);
-        kit::press_on(h_flex(), "command-field")
+        kit::press_on(h_flex(), "command-field", name.clone())
             .ringed(colors.ring, corner)
             .w_full()
             .h(kit::scaled(24.))
@@ -734,14 +734,15 @@ fn item(row: &CommandRow, icon: Icon, list: Entity<CommandState>, path: IndexPat
                 .w_full()
                 .gap_2()
                 .items_center()
-                .child(
+                .child(kit::row_name(
                     div()
                         .flex_shrink(1.)
                         .min_w_0()
                         .truncate()
                         .text_body()
                         .child(label.clone()),
-                )
+                    label.clone(),
+                ))
                 .children(detail.clone().map(|detail| {
                     div()
                         .map(|beside| match whole {

@@ -39,7 +39,7 @@ use super::{
 use crate::guide;
 use crate::highlights::{Player, how_it_goes, in_sight, reveal};
 use crate::icons::Lucide;
-use crate::kit::{self, Press, Scrolls as _, Ways, grouped, press};
+use crate::kit::{self, As, Press, Scrolls as _, Spoken as _, Ways, grouped, press};
 use crate::shell::tr;
 use crate::spend::{budget_question, usual_price};
 
@@ -877,7 +877,7 @@ impl EditorScreen {
         let map = self.map.as_ref()?;
         let bardo = self.bardo.read(cx);
         let narrow = compact(cx);
-        let close = tool_button("close-map", true, false)
+        let close = tool_button("close-map", tr(bardo, Text::FootageClose), true, false)
             .flex_none()
             .border_1()
             .border_color(color(OUTLINE))
@@ -1015,25 +1015,30 @@ impl EditorScreen {
             .overflow_hidden()
             .children(picture.map(|image| img(image).size_full().object_fit(ObjectFit::Contain)));
         let playing = map.is_playing();
-        let toggle = tool_button("map-play", true, false)
-            .named_at(Side::Above)
-            .child(icon(
-                if playing {
-                    IconName::Pause
-                } else {
-                    IconName::Play
-                },
-                TEXT,
-            ))
-            .named(tr(
+        let toggle = tool_button(
+            "map-play",
+            tr(
                 bardo,
                 if playing {
                     Text::ReadingPause
                 } else {
                     Text::ReadingPlay
                 },
-            ))
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_map(cx)));
+            ),
+            true,
+            false,
+        )
+        .named_at(Side::Above)
+        .child(icon(
+            if playing {
+                IconName::Pause
+            } else {
+                IconName::Play
+            },
+            TEXT,
+        ))
+        .tipped()
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_map(cx)));
         let at = if map.held {
             Duration::from_secs_f32(map.seek.read(cx).value().start().max(0.))
         } else {
@@ -1061,17 +1066,20 @@ impl EditorScreen {
             ),
         ]
         .map(|(end, id, glyph, name, key)| {
-            tool_button(id, true, false)
-                .named_at(Side::Above)
-                .child(
-                    gpui_kit::component::Icon::new(glyph)
-                        .size_4()
-                        .text_color(color(TEXT)),
-                )
-                .named(SharedString::from(format!("{} ({key})", bardo.text(name))))
-                .on_click(
-                    cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_map_point(end, cx)),
-                )
+            tool_button(
+                id,
+                SharedString::from(format!("{} ({key})", bardo.text(name))),
+                true,
+                false,
+            )
+            .named_at(Side::Above)
+            .child(
+                gpui_kit::component::Icon::new(glyph)
+                    .size_4()
+                    .text_color(color(TEXT)),
+            )
+            .tipped()
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.mark_map_point(end, cx)))
         });
         let error = (map.player.as_ref())
             .and_then(|player| player.player.error())
@@ -1098,13 +1106,15 @@ impl EditorScreen {
                             .items_center()
                             .child(div().w_full().h_1p5().rounded_full().bg(color(OUTLINE))),
                     )
-                    .child(
+                    .child(crate::kit::called(
+                        "map-seek",
+                        tr(bardo, Text::PlayPosition),
                         Slider::new(&map.seek)
                             .horizontal()
                             // In the editor's look, not the app's.
                             .bg(color(ACCENT))
                             .text_color(color(TEXT)),
-                    ),
+                    )),
             )
             .child(
                 h_flex()
@@ -1168,9 +1178,9 @@ impl EditorScreen {
         let has_cut = view.timeline.is_some();
         let cut = has_cut && map.unseen.is_none();
         let play = stretch.map(|stretch| {
-            tool_button("map-play-mark", true, false)
+            tool_button("map-play-mark", tr(bardo, Text::ReadingPlay), true, false)
                 .child(icon(IconName::Play, TEXT_2))
-                .named(tr(bardo, Text::ReadingPlay))
+                .tipped()
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.play_map_from(stretch.start, Some(stretch.end), cx)
                 }))
@@ -1216,10 +1226,15 @@ impl EditorScreen {
                 },
             )
         });
-        let clear = tool_button("map-clear", true, false)
-            .child(icon(IconName::Close, TEXT_2))
-            .named(tr(bardo, Text::HighlightMarkClear))
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.clear_map_mark(cx)));
+        let clear = tool_button(
+            "map-clear",
+            tr(bardo, Text::HighlightMarkClear),
+            true,
+            false,
+        )
+        .child(icon(IconName::Close, TEXT_2))
+        .tipped()
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.clear_map_mark(cx)));
         let note = if !has_cut && stretch.is_some() {
             Some(Text::FootageNoCut)
         } else {
@@ -1337,9 +1352,9 @@ impl EditorScreen {
                     ("map-next-hit", IconName::ChevronDown, Text::ReadingNext, 1),
                 ]
                 .map(|(id, glyph, name, by)| {
-                    tool_button(id, any, false)
+                    tool_button(id, tr(bardo, name), any, false)
                         .child(icon(glyph, TEXT_2))
-                        .named(tr(bardo, name))
+                        .tipped()
                         .when(any, |button| {
                             button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                                 this.step_map_hit(by, cx)
@@ -1424,14 +1439,19 @@ impl EditorScreen {
             .map(|problem| super::refusal(problem, ERROR, bardo).into_any_element());
         let says: Vec<AnyElement> = match (&map.status, map.unseen) {
             (_, Some(unseen)) => {
-                let again = tool_button("map-look-again", true, false)
-                    .border_1()
-                    .border_color(color(OUTLINE))
-                    .child(tr(bardo, Text::FootageLookAgain))
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.look_at_map(cx);
-                        cx.notify();
-                    }));
+                let again = tool_button(
+                    "map-look-again",
+                    tr(bardo, Text::FootageLookAgain),
+                    true,
+                    false,
+                )
+                .border_1()
+                .border_color(color(OUTLINE))
+                .child(tr(bardo, Text::FootageLookAgain))
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.look_at_map(cx);
+                    cx.notify();
+                }));
                 vec![
                     small(tr(bardo, unseen), ERROR).into_any_element(),
                     h_flex().child(again).into_any_element(),
@@ -1480,7 +1500,7 @@ impl EditorScreen {
             let percent = progress.percent();
             let usual = Text::ReadingWorking;
             let says = (status.job.as_ref()).map_or(usual, |job| how_it_goes(job, usual));
-            let stop = tool_button("map-stop", true, false)
+            let stop = tool_button("map-stop", tr(bardo, Text::ReadingStop), true, false)
                 .border_1()
                 .border_color(color(OUTLINE))
                 .child(tr(bardo, Text::ReadingStop))
@@ -1576,7 +1596,7 @@ impl EditorScreen {
             None => Default::default(),
         };
         let button = |id: &'static str, label: SharedString, enabled: bool, leads: bool| {
-            tool_button(id, enabled, leads)
+            tool_button(id, label.clone(), enabled, leads)
                 .when(!leads, |button| {
                     button.border_1().border_color(color(OUTLINE))
                 })
@@ -1648,42 +1668,49 @@ impl EditorScreen {
         let heard = map.is_playing() && map.heard.1 == Some(index);
         let marked = map.mark.is_some_and(|mark| mark.holds_moment(index));
         let (width, height) = if narrow { COMPACT_PICTURE } else { PICTURE };
-        let picture = press(("moment-picture", index))
-            .ringed(color(TEXT), px(3.))
-            .chosen(marked)
-            .flex_none()
-            .w(px(width))
-            .h(px(height))
-            .rounded(px(3.))
-            .overflow_hidden()
-            .bg(color(RAISED))
-            .border_1()
-            .border_color(color(if marked { ACCENT } else { HAIRLINE }))
-            .cursor_pointer()
-            .hover(|style| style.border_color(color(ACCENT)))
-            .children(
-                (map.pictures.get(&at).cloned().flatten())
-                    .map(|path| img(path).size_full().object_fit(ObjectFit::Cover)),
-            )
-            .tooltip(crate::kit::tip(tr(bardo, Text::FootageMarkMoment)))
-            .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
-                this.moment_picked(index, event.modifiers().shift, cx)
-            }));
-        let time = press(("moment-time", index))
-            .ringed(color(TEXT), px(3.))
-            .clear_ring()
-            .text_size(px(11.))
-            .text_color(color(if heard { ACCENT } else { TEXT_3 }))
-            .cursor_pointer()
-            .hover(|style| style.text_color(color(TEXT)))
-            .child(SharedString::from(format!(
-                "{} – {}",
-                bardo.clock(start.as_secs()),
-                bardo.clock(moment.stretch.end.as_secs())
-            )))
-            .on_click(
-                cx.listener(move |this, _: &ClickEvent, _, cx| this.play_map_from(start, None, cx)),
-            );
+        let span = format!(
+            "{} – {}",
+            bardo.clock(start.as_secs()),
+            bardo.clock(moment.stretch.end.as_secs())
+        );
+        let picture = press(
+            ("moment-picture", index),
+            format!("{}: {span}", bardo.text(Text::FootageMarkMoment)),
+        )
+        .ringed(color(TEXT), px(3.))
+        .chosen(marked)
+        .flex_none()
+        .w(px(width))
+        .h(px(height))
+        .rounded(px(3.))
+        .overflow_hidden()
+        .bg(color(RAISED))
+        .border_1()
+        .border_color(color(if marked { ACCENT } else { HAIRLINE }))
+        .cursor_pointer()
+        .hover(|style| style.border_color(color(ACCENT)))
+        .children(
+            (map.pictures.get(&at).cloned().flatten())
+                .map(|path| img(path).size_full().object_fit(ObjectFit::Cover)),
+        )
+        .tooltip(crate::kit::tip(tr(bardo, Text::FootageMarkMoment)))
+        .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
+            this.moment_picked(index, event.modifiers().shift, cx)
+        }));
+        let time = press(
+            ("moment-time", index),
+            format!("{}: {span}", bardo.text(Text::ReadingPlay)),
+        )
+        .ringed(color(TEXT), px(3.))
+        .clear_ring()
+        .text_size(px(11.))
+        .text_color(color(if heard { ACCENT } else { TEXT_3 }))
+        .cursor_pointer()
+        .hover(|style| style.text_color(color(TEXT)))
+        .child(SharedString::from(span))
+        .on_click(
+            cx.listener(move |this, _: &ClickEvent, _, cx| this.play_map_from(start, None, cx)),
+        );
         let row = h_flex()
             .w_full()
             .items_start()
@@ -1770,7 +1797,8 @@ impl EditorScreen {
             (at, quiet)
         }));
         styled.sort_by_key(|(at, _)| at.start);
-        let body = StyledText::new(line).with_highlights(styled);
+        let line = SharedString::from(line);
+        let body = StyledText::new(line.clone()).with_highlights(styled);
         // A click is told from where it lands: one shorter than a frame
         // counts too.
         let layout = body.layout().clone();
@@ -1827,7 +1855,7 @@ impl EditorScreen {
                 .on_mouse_move(drag)
                 .on_mouse_up(MouseButton::Left, let_go())
                 .on_mouse_up_out(MouseButton::Left, let_go())
-                .on_click(play)
+                .on_press(As::Button, line, play)
                 .child(body)
                 .into_any_element(),
         )
@@ -1838,7 +1866,7 @@ impl EditorScreen {
 /// A button that puts what is marked on the cut; the `first` thing to do
 /// stands out.
 fn add_button(id: &'static str, text: SharedString, enabled: bool, first: bool) -> Press {
-    press(id)
+    press(id, text.clone())
         .ringed(color(TEXT), px(4.))
         .when(enabled && first, Press::clear_ring)
         .flex_none()

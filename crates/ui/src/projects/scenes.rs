@@ -2574,8 +2574,10 @@ impl ProjectsScreen {
                     .collect(),
             );
         }
-        let editor =
-            (open == Some(SceneText::Image)).then(|| self.render_prompt_editor(index, None, cx));
+        let editor = (open == Some(SceneText::Image)).then(|| {
+            let name = tr(self.bardo.read(cx), Text::SceneImagePrompt);
+            self.render_prompt_editor(index, name, None, cx)
+        });
         let held = self.held_for(SceneAction::Redraw(index), cx);
         let bardo = self.bardo.read(cx);
         let checked = self
@@ -3344,23 +3346,26 @@ impl ProjectsScreen {
                     .children(colors.iter().enumerate().map(|(n, color)| {
                         let [r, g, b] = color.0;
                         let next = pick(*color);
-                        kit::press(("shot-swatch", (index * 4 + row) * 100 + n))
-                            .chosen(picked == Some(*color))
-                            .clear_ring()
-                            .size(kit::scaled_px(22.))
-                            .rounded_sm()
-                            .border_2()
-                            .border_color(if picked == Some(*color) {
-                                theme.primary
-                            } else {
-                                theme.border
-                            })
-                            .bg(rgb((u32::from(r) << 16)
-                                | (u32::from(g) << 8)
-                                | u32::from(b)))
-                            .when(!locked, |swatch| {
-                                swatch.cursor_pointer().on_click(cx.listener(set(next)))
-                            })
+                        kit::press(
+                            ("shot-swatch", (index * 4 + row) * 100 + n),
+                            format!("#{}", color.hex()),
+                        )
+                        .chosen(picked == Some(*color))
+                        .clear_ring()
+                        .size(kit::scaled_px(22.))
+                        .rounded_sm()
+                        .border_2()
+                        .border_color(if picked == Some(*color) {
+                            theme.primary
+                        } else {
+                            theme.border
+                        })
+                        .bg(rgb((u32::from(r) << 16)
+                            | (u32::from(g) << 8)
+                            | u32::from(b)))
+                        .when(!locked, |swatch| {
+                            swatch.cursor_pointer().on_click(cx.listener(set(next)))
+                        })
                     }));
                 kit::grouped(kit::Ways::Both, choices)
             };
@@ -3428,57 +3433,59 @@ impl ProjectsScreen {
             .shot()
             .is_some_and(|shot| shot.aspect == AspectRatio::Landscape);
         let (thumb_w, thumb_h) = if wide { (96., 54.) } else { (54., 96.) };
-        let thumb = |id: (&'static str, usize), path: PathBuf, picked: bool| {
+        let thumb = |id: (&'static str, usize), name: SharedString, path: PathBuf, picked: bool| {
             let size = (kit::scaled_px(thumb_w), kit::scaled_px(thumb_h));
-            kit::picture_choice(id, path, size, picked, cx)
+            kit::picture_choice(id, name, path, size, picked, cx)
         };
-        let kept: Vec<_> =
-            kinds
-                .kept_backdrops()
-                .enumerate()
-                .map(|(n, backdrop)| {
-                    let id = backdrop.id;
-                    let picked = look.drawn_backdrop() == Some(id);
-                    let next = ShotLook {
-                        backdrop: ShotBackdrop::Drawn(id),
-                        ..look
-                    };
-                    v_flex()
-                        .gap_1()
-                        .items_center()
-                        .child(
-                            thumb(
-                                ("shot-backdrop-kept", index * 100 + n),
-                                bardo.shot_backdrop_path(project, backdrop),
-                                picked,
-                            )
-                            .named(bardo.text_with(
-                                Text::ShotBackdropDrawnOne,
-                                &[("n", &(n + 1).to_string())],
-                            ))
-                            .when(!locked, |thumb| {
-                                thumb.cursor_pointer().on_click(cx.listener(set(next)))
-                            }),
+        let kept: Vec<_> = kinds
+            .kept_backdrops()
+            .enumerate()
+            .map(|(n, backdrop)| {
+                let id = backdrop.id;
+                let picked = look.drawn_backdrop() == Some(id);
+                let next = ShotLook {
+                    backdrop: ShotBackdrop::Drawn(id),
+                    ..look
+                };
+                v_flex()
+                    .gap_1()
+                    .items_center()
+                    .child(
+                        thumb(
+                            ("shot-backdrop-kept", index * 100 + n),
+                            bardo
+                                .text_with(
+                                    Text::ShotBackdropDrawnOne,
+                                    &[("n", &(n + 1).to_string())],
+                                )
+                                .into(),
+                            bardo.shot_backdrop_path(project, backdrop),
+                            picked,
                         )
-                        // Refused, with its reason, while a scene shows it.
-                        .child(
-                            kit::button(
-                                ("discard-kept-backdrop", index * 100 + n),
-                                tr(bardo, Text::DiscardShotBackdrop),
-                                kit::Rank::Quiet,
-                            )
-                            .disabled(locked)
-                            .on_click(cx.listener(
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.scene_action(window, cx, |bardo, project| {
-                                        bardo.discard_shot_backdrop(project, id)
-                                    });
-                                },
-                            )),
+                        .tipped()
+                        .when(!locked, |thumb| {
+                            thumb.cursor_pointer().on_click(cx.listener(set(next)))
+                        }),
+                    )
+                    // Refused, with its reason, while a scene shows it.
+                    .child(
+                        kit::button(
+                            ("discard-kept-backdrop", index * 100 + n),
+                            tr(bardo, Text::DiscardShotBackdrop),
+                            kit::Rank::Quiet,
                         )
-                        .into_any_element()
-                })
-                .collect();
+                        .disabled(locked)
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, window, cx| {
+                                this.scene_action(window, cx, |bardo, project| {
+                                    bardo.discard_shot_backdrop(project, id)
+                                });
+                            },
+                        )),
+                    )
+                    .into_any_element()
+            })
+            .collect();
         let drawn = (!kept.is_empty()).then(|| {
             v_flex()
                 .gap_1()
@@ -3502,6 +3509,7 @@ impl ProjectsScreen {
                             .items_end()
                             .child(thumb(
                                 ("shot-backdrop-review", index * 100 + n),
+                                tr(bardo, Text::ShotBackdropToReview),
                                 bardo.shot_backdrop_path(project, backdrop),
                                 false,
                             ))
@@ -3623,7 +3631,7 @@ impl ProjectsScreen {
         // An edited prompt that stopped naming the place left it.
         let left = plan.scene_place(index).is_none();
         let editor = (open == Some(SceneText::Place(at)))
-            .then(|| self.render_prompt_editor(index, None, cx));
+            .then(|| self.render_prompt_editor(index, place.name.clone().into(), None, cx));
         let bardo = self.bardo.read(cx);
         let mut section = InspectorSection::new(tr(bardo, Text::ScenePlace))
             .value(place.name.clone())
@@ -3752,9 +3760,10 @@ impl ProjectsScreen {
         let texts = MemberTexts::of(kind);
         let editors: Vec<Option<AnyElement>> = members
             .iter()
-            .map(|(member, _)| {
-                (open == Some(SceneText::Cast(*member)))
-                    .then(|| self.render_prompt_editor(index, None, cx))
+            .map(|(member, cast)| {
+                (open == Some(SceneText::Cast(*member))).then(|| {
+                    self.render_prompt_editor(index, cast.name.to_owned().into(), None, cx)
+                })
             })
             .collect();
         let marks: Vec<Option<AnyElement>> = members
@@ -4145,6 +4154,7 @@ impl ProjectsScreen {
     fn render_prompt_editor(
         &self,
         index: usize,
+        name: SharedString,
         hint: Option<Text>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -4161,7 +4171,7 @@ impl ProjectsScreen {
         v_flex()
             .relative()
             .gap_1()
-            .child(kit::text_area(&self.scene_editor))
+            .child(kit::text_area(&self.scene_editor).called(name))
             .children(real_person)
             .children(self.scene_field_error.map(|error| {
                 kit::notice(Tone::Danger, tr(bardo, Text::SceneFieldError(error)), cx)
@@ -4236,7 +4246,8 @@ impl ProjectsScreen {
                     },
                 );
                 if open == Some(SceneText::Camera(field)) {
-                    let editor = self.render_prompt_editor(index, Some(Text::CameraHint), cx);
+                    let editor =
+                        self.render_prompt_editor(index, label.clone(), Some(Text::CameraHint), cx);
                     return v_flex()
                         .w_full()
                         .gap_1()
@@ -4259,6 +4270,13 @@ impl ProjectsScreen {
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.edit_scene(index, SceneText::Camera(field), window, cx)
                 }));
+                // The *Edit* of this line, not of the one under it.
+                let edit = kit::about(
+                    div(),
+                    ElementId::NamedInteger(format!("camera-{field:?}").into(), index as u64),
+                    label.clone(),
+                )
+                .child(edit);
                 let value = match muted_value {
                     true => muted(cx, shown),
                     false => shown.into_any_element(),
@@ -4821,7 +4839,8 @@ impl ProjectsScreen {
     ) -> AnyElement {
         let editing = open == Some(SceneText::Motion);
         let motion: AnyElement = if editing {
-            self.render_prompt_editor(index, Some(Text::MotionPromptHint), cx)
+            let name = tr(self.bardo.read(cx), Text::SceneMotionPrompt);
+            self.render_prompt_editor(index, name, Some(Text::MotionPromptHint), cx)
         } else {
             v_flex()
                 .gap_1()

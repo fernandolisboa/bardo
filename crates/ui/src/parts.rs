@@ -1196,6 +1196,26 @@ pub struct Tile {
 }
 
 impl Tile {
+    /// What a screen reader is told it is, and whether it is on screen.
+    pub fn at(&self) -> crate::kit::As {
+        crate::kit::As::Row {
+            chosen: self.selected,
+        }
+    }
+
+    /// What it is called: its number and its title, or the first of its texts
+    /// where it has none.
+    pub fn said(&self) -> SharedString {
+        let words = (self.title.as_ref())
+            .or(self.text.as_ref())
+            .or(self.detail.as_ref())
+            .or(self.time.as_ref());
+        let parts: Vec<_> = (self.number.iter().chain(words))
+            .map(SharedString::as_ref)
+            .collect();
+        parts.join(" \u{b7} ").into()
+    }
+
     pub fn new(id: impl Into<ElementId>, on_click: OnClick) -> Self {
         Self {
             id: id.into(),

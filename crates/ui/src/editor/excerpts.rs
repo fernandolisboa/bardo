@@ -115,7 +115,7 @@ fn small(text: impl Into<SharedString>, ink: super::EditorColor) -> gpui_kit::Di
 
 /// A bordered button of the editor.
 pub(super) fn bordered(id: impl Into<gpui_kit::ElementId>, text: SharedString) -> Press {
-    tool_button(id, true, false)
+    tool_button(id, text.clone(), true, false)
         .flex_none()
         .border_1()
         .border_color(color(OUTLINE))
@@ -612,7 +612,8 @@ impl EditorScreen {
                 TEXT_2,
             )
         });
-        press_on(h_flex(), ("excerpt", index))
+        let name = SharedString::from(format!("{}. {}", index + 1, row.work));
+        press_on(h_flex(), ("excerpt", index), name.clone())
             .ringed(color(TEXT), px(4.))
             .w_full()
             .p_1p5()
@@ -631,12 +632,7 @@ impl EditorScreen {
                     .flex_1()
                     .min_w_0()
                     .gap_0p5()
-                    .child(
-                        div()
-                            .text_size(px(12.))
-                            .text_color(color(TEXT))
-                            .child(SharedString::from(format!("{}. {}", index + 1, row.work))),
-                    )
+                    .child(div().text_size(px(12.)).text_color(color(TEXT)).child(name))
                     .child(small(says, TEXT_2))
                     .children(
                         (row.clips.iter().any(|clip| clip.heard))
@@ -712,22 +708,36 @@ impl EditorScreen {
                     )
                 }))
                 .child(
-                    tool_button(("excerpt-describe", key(id)), true, open)
-                        .border_1()
-                        .border_color(color(OUTLINE))
-                        .child(tr(bardo, Text::ExcerptDescribe))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    tool_button(
+                        ("excerpt-describe", key(id)),
+                        tr(bardo, Text::ExcerptDescribe),
+                        true,
+                        open,
+                    )
+                    .border_1()
+                    .border_color(color(OUTLINE))
+                    .child(tr(bardo, Text::ExcerptDescribe))
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
                             this.excerpts_form.describing = (!open).then_some(id);
                             cx.notify();
-                        })),
+                        },
+                    )),
                 )
                 .child(
-                    tool_button(("excerpt-remove", key(id)), true, false)
-                        .child(tr(bardo, Text::ExcerptRemove))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    tool_button(
+                        ("excerpt-remove", key(id)),
+                        tr(bardo, Text::ExcerptRemove),
+                        true,
+                        false,
+                    )
+                    .child(tr(bardo, Text::ExcerptRemove))
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
                             this.excerpts_form.asking_remove = Some(id);
                             cx.notify();
-                        })),
+                        },
+                    )),
                 )
         };
         v_flex()
@@ -976,7 +986,7 @@ impl EditorScreen {
             let place = sentence.place;
             let tie = sentence.tie();
             let sentences = excerpts.sentences.clone();
-            tool_button(("excerpt-sentence", place), true, on)
+            tool_button(("excerpt-sentence", place), sentence.text.clone(), true, on)
                 .switched(on)
                 .h_auto()
                 .w_full()
@@ -1038,7 +1048,7 @@ impl EditorScreen {
                     &[("n", &sentences.len().to_string())],
                 )
             };
-            tool_button("excerpt-sentences-all", true, false)
+            tool_button("excerpt-sentences-all", says.clone(), true, false)
                 .w_full()
                 .border_1()
                 .border_color(color(OUTLINE))
@@ -1074,15 +1084,20 @@ impl EditorScreen {
             .enumerate()
             .map(|(index, kind)| {
                 let on = excerpt.purpose.kind == Some(kind);
-                tool_button(("excerpt-purpose", index), true, on)
-                    .chosen(on)
-                    .when(!on, |button| {
-                        button.border_1().border_color(color(HAIRLINE))
-                    })
-                    .child(tr(bardo, Text::ExcerptPurposeName(kind)))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.describe(id, |purpose, _| purpose.kind = (!on).then_some(kind), cx)
-                    }))
+                tool_button(
+                    ("excerpt-purpose", index),
+                    tr(bardo, Text::ExcerptPurposeName(kind)),
+                    true,
+                    on,
+                )
+                .chosen(on)
+                .when(!on, |button| {
+                    button.border_1().border_color(color(HAIRLINE))
+                })
+                .child(tr(bardo, Text::ExcerptPurposeName(kind)))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.describe(id, |purpose, _| purpose.kind = (!on).then_some(kind), cx)
+                }))
             });
         let typed = self.excerpts_form.words.read(cx).value();
         let too_long = self.excerpts_form.too_long || typed.chars().count() > PURPOSE_WORDS_MAX;

@@ -24,7 +24,7 @@ use super::Room;
 use crate::appearance::look;
 use crate::icons::{self, Lucide};
 use crate::kit::Scrolls as _;
-use crate::kit::{self, TextRoles as _, Tipped as _};
+use crate::kit::{self, As, Spoken as _, TextRoles as _, Tipped as _};
 use crate::parts::{
     Attention, Collection, CollectionKind, Figure, Form, Header, Help, Inspector, ListRoom,
     NavItem, Navigation, OpenRow, PageRoom, ScreenParts, Sections, Stages, Tile, VideoTable,
@@ -569,7 +569,6 @@ pub(super) fn nav_rows_as(
         });
         let row = if rail {
             row.relative()
-                .aria_label(item.label.clone())
                 .justify_center()
                 .child(icon)
                 .children(badge.map(|badge| {
@@ -613,7 +612,11 @@ pub(super) fn nav_rows_as(
                 .children(trailing)
                 .when_some(tip, |row, tip| row.tooltip(crate::kit::tip(tip)))
         };
-        row.on_click(move |_, window, cx| pick(place, window, cx))
+        row.on_press(
+            As::Tab { chosen: selected },
+            item.label.clone(),
+            move |_, window, cx| pick(place, window, cx),
+        )
     };
     // "Ideas · Ideas waiting for you: 5", on the rail; the count's
     // meaning alone, beside the name.
@@ -1617,7 +1620,8 @@ fn inspector_under(inspector: Inspector, scroll: Option<&ScrollHandle>, cx: &App
             inspector
                 .sections
                 .into_iter()
-                .map(|section| kit::inspector_section(section, scroll, cx)),
+                .enumerate()
+                .map(|(ix, section)| kit::inspector_section(section, ix, scroll, cx)),
         )
         .children(inspector.footer)
         .into_any_element()
@@ -1887,7 +1891,8 @@ fn inspector_column(inspector: Inspector, fit: Fit, over: bool, cx: &App) -> Any
     let sections: Vec<AnyElement> = inspector
         .sections
         .into_iter()
-        .map(|section| kit::inspector_section(section, scroll.as_ref(), cx))
+        .enumerate()
+        .map(|(ix, section)| kit::inspector_section(section, ix, scroll.as_ref(), cx))
         .collect();
     let close = over.then(|| {
         h_flex().flex_none().justify_end().px_2().pt_2().child(
@@ -2033,7 +2038,8 @@ fn inspector_body(inspector: Inspector, room: RecordRoom, fit: Fit, cx: &App) ->
     let heading = heading.map(|heading| kit::inspector_heading(heading, cx));
     let sections = sections
         .into_iter()
-        .map(|section| kit::inspector_section(section, scroll, cx));
+        .enumerate()
+        .map(|(ix, section)| kit::inspector_section(section, ix, scroll, cx));
     let whole = v_flex().w_full().gap_4().children(heading).children(title);
     let columns = |width| bardo_app::form_columns(width);
     if !matches!((room, second), (RecordRoom::Columns(_), Some(_)))
@@ -2206,7 +2212,7 @@ fn video_card(tile: VideoTile, cx: &App) -> kit::Press {
     let stands = video_stands_of(&tile.state, &tile.since);
     let named = !(tile.facts.is_empty() && tile.chips.is_empty());
     let name = tile.id.to_string();
-    kit::press_on(kit::card(cx), tile.id)
+    kit::press_on(kit::card(cx), tile.id, tile.title.clone())
         .debug_selector(move || name)
         .p(kit::scaled(CARD_PAD))
         .gap_2()
@@ -2810,6 +2816,7 @@ pub(super) fn tile_row(tile: Tile, cx: &App) -> AnyElement {
 /// wears while its list has the keyboard.
 pub(super) fn row(tile: Tile, ring: Option<AnyElement>, pictured: bool, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
+    let (at, name) = (tile.at(), tile.said());
     let on_click = tile.on_click;
     let chosen = kit::RowLook::on_screen(tile.selected, false, cx);
     let lines_most = tile.title_lines;
@@ -2976,7 +2983,9 @@ pub(super) fn row(tile: Tile, ring: Option<AnyElement>, pictured: bool, cx: &App
                 .children(picture)
                 .child(lines),
         )
-        .on_click(move |event, window, cx| on_click(event, window, cx))
+        .on_press(at, name, move |event, window, cx| {
+            on_click(event, window, cx)
+        })
         .into_any_element()
 }
 
@@ -2984,6 +2993,7 @@ pub(super) fn row(tile: Tile, ring: Option<AnyElement>, pictured: bool, cx: &App
 /// marks and its line, chosen as a row is.
 fn tile_card(tile: Tile, ring: Option<AnyElement>, cx: &App) -> Stateful<Div> {
     let t = &look(cx).tokens;
+    let (at, name) = (tile.at(), tile.said());
     let on_click = tile.on_click;
     let chosen = kit::RowLook::on_screen(tile.selected, false, cx);
     let picture = div()
@@ -3050,7 +3060,9 @@ fn tile_card(tile: Tile, ring: Option<AnyElement>, cx: &App) -> Stateful<Div> {
                         .children(tile.status)
                 })),
         )
-        .on_click(move |event, window, cx| on_click(event, window, cx))
+        .on_press(at, name, move |event, window, cx| {
+            on_click(event, window, cx)
+        })
 }
 
 /// A tile's text, with what the pointer on it reads.

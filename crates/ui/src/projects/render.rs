@@ -857,7 +857,13 @@ impl ProjectsScreen {
     ) -> Checkbox {
         let screen = cx.entity().downgrade();
         let account = target.account;
-        kit::checkbox_alone(id, ticked).on_click(move |checked: &bool, _, cx| {
+        let bardo = self.bardo.read(cx);
+        let name = format!(
+            "{} · {}",
+            bardo.text(Text::NetworkName(target.network)),
+            handle_or_file(bardo, target)
+        );
+        kit::checkbox_alone(id, name, ticked).on_click(move |checked: &bool, _, cx| {
             let include = *checked;
             let _ = screen.update(cx, |this, cx| this.toggle_target(account, include, cx));
         })

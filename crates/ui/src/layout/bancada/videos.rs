@@ -259,7 +259,7 @@ fn video_row(
     let on_click = tile.on_click.clone();
     let facts = common::video_facts(&tile, || div().text_body().text_color(t.text2));
     let stands = stands(&tile, cx);
-    kit::press_on(h_flex(), tile.id)
+    kit::press_on(h_flex(), tile.id, tile.title.clone())
         .min_h(t.row_miniature)
         .px(t.panel)
         .py_1()

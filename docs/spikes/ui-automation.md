@@ -70,6 +70,15 @@ Tab confirms it from the other side: of 222 stops on the eight places, 26 read o
 
 Reading the whole tree takes 8 to 16 ms, and it holds still within half a second of a place opening (4 s in the editor, while its light copies are made).
 
+### What #529 changed
+
+The counts above are from before it. Every kind in the table now has a role and a name, given in the kit where the control is made: a control a screen draws by hand goes through `kit::press` or `kit::Spoken::on_press`, which ask for the name, and Clippy refuses GPUI's own `on_click` (`clippy.toml`).
+
+- **Names a journey can use.** A field is called by its label, an info mark "About:" and its subject, a choice under a label by both. Where the same button repeats (*Edit*, *Approve*, *Confirm*), its card is a group with the card's name: look for the button inside the group. A few still repeat without one, such as a character's pictures and the words of a narration.
+- **What is chosen**: tabs, rows and timeline items by `SelectionItem`, segments and radio buttons by their toggle state.
+- **The test** (`crates/ui/src/tree_tests.rs`) draws every place of the showcase in each interface style, at the opening size and the smallest one, and fails on a control with no name and on a Tab stop that is not in the tree. In every other test, a field or a select drawn with no name fails too.
+- **Not in the tree still**: texts (titles, counts, states, notices), a timeline item's two trim handles and the crop frame of *Framing*, which are dragged by their place. The other limits below Bardo's screens stand: the focus in a text field reads as the window's, a control that is off reads as enabled, and what is scrolled out of sight reads as on screen.
+
 ## Input
 
 All through `SendInput`; FlaUI's own mouse moves the cursor with `SetCursorPos`, so the probe moves it itself.

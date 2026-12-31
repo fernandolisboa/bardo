@@ -929,10 +929,11 @@ impl ProjectsScreen {
     fn schedule_fields(&self, cx: &Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
         let field = |name: Text, input: kit::LineInput| {
-            v_flex()
-                .gap_1()
-                .child(label(tr(bardo, name)))
-                .child(div().w(kit::scaled(150.)).child(input))
+            v_flex().gap_1().child(label(tr(bardo, name))).child(
+                div()
+                    .w(kit::scaled(150.))
+                    .child(input.called(tr(bardo, name))),
+            )
         };
         let zone = bardo.text_with(Text::ScheduleZone, &[("zone", &bardo.time_zone_text())]);
         v_flex()
@@ -1599,9 +1600,9 @@ impl ProjectsScreen {
             .gap_1()
             .child(label(tr(bardo, Text::UploadFieldCover)))
             .child(
-                div()
-                    .w(kit::scaled(110.))
-                    .child(kit::input(&self.upload_cover)),
+                div().w(kit::scaled(110.)).child(
+                    kit::input(&self.upload_cover).called(tr(bardo, Text::UploadFieldCover)),
+                ),
             )
             .children(
                 self.cover_problem

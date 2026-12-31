@@ -1114,7 +1114,7 @@ impl ProjectsScreen {
         let body = v_flex()
             .relative()
             .gap_2()
-            .child(kit::text_area(&change.note.text))
+            .child(kit::text_area(&change.note.text).called(tr(bardo, Text::CustomChangeLabel)))
             .children((form.wrong_with(field)).map(|wrong| kit::field_refusal(wrong, bardo, cx)))
             .child(kit::field_note(tr(bardo, Text::CustomChangeHint), cx))
             .child(
@@ -1255,7 +1255,7 @@ impl ProjectsScreen {
         let body = v_flex()
             .relative()
             .gap_2()
-            .child(kit::text_area(&form.subject.text))
+            .child(kit::text_area(&form.subject.text).called(tr(bardo, Text::CustomSubject)))
             .children(wrong.map(|wrong| kit::field_refusal(wrong, bardo, cx)))
             .child(kit::field_note(tr(bardo, Text::CustomSubjectHint), cx))
             .child(buttons)

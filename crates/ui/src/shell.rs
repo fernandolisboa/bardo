@@ -2460,7 +2460,7 @@ impl Render for Shell {
                         this.palette.update(cx, |palette, cx| palette.dismiss(cx));
                     }))
                     .child(
-                        TitleBar::new(colors)
+                        TitleBar::new(self.bardo.read(cx), colors)
                             .dev(dev)
                             // The editor works on one video: switching waits until
                             // it closes.

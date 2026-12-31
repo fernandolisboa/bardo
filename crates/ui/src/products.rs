@@ -1382,37 +1382,41 @@ impl ProductsScreen {
             Text::ProductRightsConfirmedAt,
             &[("when", &bardo.product_time_text(image.confirmed_at))],
         );
-        v_flex()
-            .when_else(
-                shown.cutout.read(cx).is_choosing(),
-                |tile| tile.w_full().max_w(kit::scaled(552.)),
-                |tile| tile.w(kit::fixed(THUMBNAIL + 24.)),
-            )
-            .gap_1()
-            .child(Self::thumbnail(&shown.picture, cx))
-            .child(h_flex().child(kinds))
-            .when(image.cut_out(), |col| {
-                col.child(h_flex().child(kit::chip(
-                    Tone::Info,
-                    tr(bardo, Text::ProductImageCutOut),
-                    cx,
-                )))
-            })
-            .child(
-                div()
-                    .text_caption()
-                    .text_color(theme.muted_foreground)
-                    .child(SharedString::from(size)),
-            )
-            .child(
-                div()
-                    .text_caption()
-                    .text_color(theme.muted_foreground)
-                    .child(SharedString::from(confirmed)),
-            )
-            .child(shown.cutout.clone())
-            .child(div().pt_2().child(remove))
-            .into_any_element()
+        kit::about(
+            v_flex(),
+            ("product-image", ix),
+            format!("{} {}", bardo.text(Text::ProductPicturesTitle), ix + 1),
+        )
+        .when_else(
+            shown.cutout.read(cx).is_choosing(),
+            |tile| tile.w_full().max_w(kit::scaled(552.)),
+            |tile| tile.w(kit::fixed(THUMBNAIL + 24.)),
+        )
+        .gap_1()
+        .child(Self::thumbnail(&shown.picture, cx))
+        .child(h_flex().child(kinds))
+        .when(image.cut_out(), |col| {
+            col.child(h_flex().child(kit::chip(
+                Tone::Info,
+                tr(bardo, Text::ProductImageCutOut),
+                cx,
+            )))
+        })
+        .child(
+            div()
+                .text_caption()
+                .text_color(theme.muted_foreground)
+                .child(SharedString::from(size)),
+        )
+        .child(
+            div()
+                .text_caption()
+                .text_color(theme.muted_foreground)
+                .child(SharedString::from(confirmed)),
+        )
+        .child(shown.cutout.clone())
+        .child(div().pt_2().child(remove))
+        .into_any_element()
     }
 
     fn render_picture_notice(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -2092,7 +2096,7 @@ impl ProductsScreen {
         let read = split_facts(&self.facts.read(cx).value()).len();
         let facts = v_flex()
             .gap_1()
-            .child(kit::text_area(&self.facts))
+            .child(kit::text_area(&self.facts).called(tr(bardo, Text::ProductFacts)))
             .child(kit::field_note(
                 SharedString::from(
                     bardo.text_with(Text::ProductFactsCount, &[("n", &read.to_string())]),

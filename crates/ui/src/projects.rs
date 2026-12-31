@@ -54,7 +54,7 @@ use crate::empties;
 use crate::graphics::{GraphicsForm, VideoGraphicsChanged};
 use crate::icons::{self, Lucide};
 use crate::kit::Scrolls as _;
-use crate::kit::{self, TextRoles as _, Tone};
+use crate::kit::{self, As, Spoken as _, TextRoles as _, Tone};
 use crate::parts::{
     Action, EmptyState, Fact, Header, Inspector, More, MoreItem, Notice, OnClick, PageRoom,
     ScreenParts, Stages,
@@ -4827,13 +4827,17 @@ impl ProjectsScreen {
                     })
                     .when(!spoken, |word| word.hover(|word| word.bg(theme.list_hover)))
                     .child(SharedString::from(text[timing.text.clone()].to_owned()))
-                    .on_click(cx.listener(move |this, click: &ClickEvent, _, cx| {
-                        // Not for the second of a double click: the
-                        // first moved the words.
-                        if click.click_count() == 1 {
-                            this.play_from(index, cx)
-                        }
-                    }))
+                    .on_press(
+                        As::Button,
+                        text[timing.text.clone()].to_owned(),
+                        cx.listener(move |this, click: &ClickEvent, _, cx| {
+                            // Not for the second of a double click: the
+                            // first moved the words.
+                            if click.click_count() == 1 {
+                                this.play_from(index, cx)
+                            }
+                        }),
+                    )
                     .into_any_element(),
             );
         }

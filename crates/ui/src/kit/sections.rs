@@ -135,9 +135,11 @@ pub fn inspector_heading(heading: InspectorHeading, cx: &App) -> Div {
 
 /// A section of the inspector: its label (and value, for a fact) with
 /// what stands beside it and its quiet actions at the line's end, then
-/// its body. A ruled one has a hairline over it.
+/// its body. A ruled one has a hairline over it. `ix` is its place among those
+/// drawn with it.
 pub fn inspector_section(
     section: InspectorSection,
+    ix: usize,
     scroll: Option<&gpui_kit::ScrollHandle>,
     cx: &App,
 ) -> AnyElement {
@@ -156,6 +158,7 @@ pub fn inspector_section(
     // A value gives way with an ellipsis; without one the actions go under a
     // name too long for a narrow inspector.
     let wraps = value.is_none();
+    let of = label.clone();
     let line = lined.then(|| {
         h_flex()
             .w_full()
@@ -200,11 +203,21 @@ pub fn inspector_section(
         })
         .children(line)
         .children(body);
-    match anchor {
+    let drawn = match anchor {
         Some(anchor) => drawn
             .relative()
             .tour_anchor(anchor, bardo_app::Side::Below, scroll)
             .into_any_element(),
         None => drawn.into_any_element(),
+    };
+    match of {
+        Some(name) => super::called(
+            ElementId::NamedInteger(name.clone(), ix as u64),
+            name,
+            drawn,
+        )
+        .flex_none()
+        .into_any_element(),
+        None => drawn,
     }
 }

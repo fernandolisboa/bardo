@@ -1073,7 +1073,7 @@ impl SheetSection {
                             // Beside the first field's name.
                             .children(remove.take()),
                     )
-                    .child(kit::input(input).disabled(busy))
+                    .child(kit::input(input).called(tr(bardo, *label)).disabled(busy))
             });
             kit::well(cx)
                 .p_3()
