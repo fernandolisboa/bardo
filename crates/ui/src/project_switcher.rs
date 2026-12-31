@@ -1448,6 +1448,9 @@ impl ProjectSwitcher {
                     .max_h(kit::scaled(380.))
                     .scrolls_y()
                     .gap_2()
+                    // In the list's own room: under it, a long path left
+                    // what follows below the window.
+                    .children(missing_part)
                     // One list, whatever its headings: the arrows go on from
                     // one to the next.
                     .child(kit::grouped(
@@ -1470,7 +1473,6 @@ impl ProjectSwitcher {
             )
             .children(problem)
             .children(notice)
-            .children(missing_part)
             .child(div().h(t.border_width).bg(t.border))
             .child(
                 v_flex()
@@ -2104,5 +2106,36 @@ mod tests {
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
         switcher.read_with(cx, |this, _| assert!(this.open && !this.menu_open));
+    }
+
+    /// A project whose folder is gone says so over the list, which gives it
+    /// the room: what comes after the list stays in the window.
+    #[gpui_kit::test]
+    fn a_lost_folder_keeps_the_ways_out_in_the_window(cx: &mut TestAppContext) {
+        let folder = tempfile::tempdir().unwrap();
+        let (shell, cx) = crate::attention_tests::shell_on(folder.path(), cx);
+        let (bardo, switcher) =
+            shell.read_with(cx, |shell, _| (shell.bardo(), shell.switcher_for_tests()));
+        bardo.read_with(cx, |bardo, _| {
+            let open = bardo.open_project().unwrap().unwrap().id;
+            let kept = bardo.project_folder(open).unwrap();
+            std::fs::rename(&kept, kept.with_extension("moved")).unwrap();
+            bardo.check_folders_now();
+            assert!(bardo.unreachable_projects().contains(&open));
+        });
+        for style in bardo_app::bardo_domain::UiStyle::ALL {
+            cx.update(|_, cx| crate::layout::show(*style, style.scenes(), cx));
+            for (width, height) in [(1260., 780.), (640., 600.)] {
+                cx.simulate_resize(gpui_kit::size(kit::fixed(width), kit::fixed(height)));
+                switcher.update_in(cx, |it, window, cx| it.show(window, cx));
+                cx.run_until_parked();
+                for id in ["project-locate", "project-new"] {
+                    let at = cx.debug_bounds(id).expect(id);
+                    let said = format!("{style:?} at {width}: {id} at {at:?}");
+                    assert!(at.bottom() <= kit::fixed(height), "{said}");
+                }
+                switcher.update_in(cx, |it, window, cx| it.put_away(window, cx));
+            }
+        }
     }
 }
