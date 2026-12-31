@@ -353,53 +353,11 @@ impl Declaration {
         draft: &DeclarationDraft,
         at: SystemTime,
     ) -> Result<Declaration, DeclarationError> {
-        if !draft.confirmed {
-            return Err(DeclarationError::NotConfirmed);
-        }
-        let detail = one_line(&draft.detail);
-        let credit_line = one_line(&draft.credit_line);
-        let notice = one_line(&draft.notice);
-        match draft.basis.detail() {
-            Some(BasisDetail::Address) if !web_address(&detail) => {
-                return Err(DeclarationError::Address);
-            }
-            Some(BasisDetail::GrantedBy) if detail.is_empty() => {
-                return Err(DeclarationError::GrantedBy);
-            }
-            Some(BasisDetail::What) if detail.is_empty() => {
-                return Err(DeclarationError::What);
-            }
-            Some(BasisDetail::Work) if detail.is_empty() => {
-                return Err(DeclarationError::Work);
-            }
-            _ => {}
-        }
-        if let Some(kind) = draft.basis.detail()
-            && detail.chars().count() > kind.most()
-        {
-            return Err(match kind {
-                BasisDetail::Work => DeclarationError::WorkTooLong,
-                _ => DeclarationError::DetailTooLong,
-            });
-        }
-        if credit_line.is_empty() && draft.basis != BasisKind::MyOwn {
-            return Err(DeclarationError::CreditLine);
-        }
-        if credit_line.chars().count() > CREDIT_LINE_MAX {
-            return Err(DeclarationError::CreditLineTooLong);
-        }
-        if notice.chars().count() > NOTICE_MAX {
-            return Err(DeclarationError::NoticeTooLong);
-        }
-        let detail = if draft.basis.detail().is_some() {
-            detail
-        } else {
-            String::new()
-        };
+        let (basis, credit_line, notice) = check_declaration(draft)?;
         Ok(Declaration {
             asset,
             project,
-            basis: Basis::of(draft.basis, &detail),
+            basis,
             credit_line,
             notice,
             declared_at: at,
@@ -416,6 +374,57 @@ impl Declaration {
             confirmed: false,
         }
     }
+}
+
+/// What a declaration keeps of `draft`, under the rules every declared
+/// import follows: its basis, credit line and notice.
+pub(crate) fn check_declaration(
+    draft: &DeclarationDraft,
+) -> Result<(Basis, String, String), DeclarationError> {
+    if !draft.confirmed {
+        return Err(DeclarationError::NotConfirmed);
+    }
+    let detail = one_line(&draft.detail);
+    let credit_line = one_line(&draft.credit_line);
+    let notice = one_line(&draft.notice);
+    match draft.basis.detail() {
+        Some(BasisDetail::Address) if !web_address(&detail) => {
+            return Err(DeclarationError::Address);
+        }
+        Some(BasisDetail::GrantedBy) if detail.is_empty() => {
+            return Err(DeclarationError::GrantedBy);
+        }
+        Some(BasisDetail::What) if detail.is_empty() => {
+            return Err(DeclarationError::What);
+        }
+        Some(BasisDetail::Work) if detail.is_empty() => {
+            return Err(DeclarationError::Work);
+        }
+        _ => {}
+    }
+    if let Some(kind) = draft.basis.detail()
+        && detail.chars().count() > kind.most()
+    {
+        return Err(match kind {
+            BasisDetail::Work => DeclarationError::WorkTooLong,
+            _ => DeclarationError::DetailTooLong,
+        });
+    }
+    if credit_line.is_empty() && draft.basis != BasisKind::MyOwn {
+        return Err(DeclarationError::CreditLine);
+    }
+    if credit_line.chars().count() > CREDIT_LINE_MAX {
+        return Err(DeclarationError::CreditLineTooLong);
+    }
+    if notice.chars().count() > NOTICE_MAX {
+        return Err(DeclarationError::NoticeTooLong);
+    }
+    let detail = if draft.basis.detail().is_some() {
+        detail
+    } else {
+        String::new()
+    };
+    Ok((Basis::of(draft.basis, &detail), credit_line, notice))
 }
 
 /// The kinds a declared import may be: pictures and footage.

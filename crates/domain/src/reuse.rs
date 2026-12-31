@@ -14,7 +14,9 @@
 use std::collections::HashSet;
 use std::time::Duration;
 
-use crate::{AssetSource, MediaAsset, MediaRights, Picture, ScenePlan, Timeline, VideoSource};
+use crate::{
+    AssetSource, MediaAsset, MediaRights, Picture, ScenePlan, ThreeDShown, Timeline, VideoSource,
+};
 
 /// The reuse share above which Bardo shows its notice, in percent: within
 /// [`ReuseThreshold::MIN`] and [`ReuseThreshold::MAX`], on a step of
@@ -71,6 +73,15 @@ pub fn reused_files(assets: &[MediaAsset], rights: &MediaRights) -> HashSet<Stri
         .collect();
     files.extend(rights.derived.iter().map(|link| link.file.clone()));
     files
+}
+
+/// The clips among `shown` that show a 3D model that is not the user's own
+/// (#735): reused too.
+pub fn reused_models(shown: &[ThreeDShown]) -> impl Iterator<Item = String> {
+    shown
+        .iter()
+        .filter(|shown| shown.model.is_some())
+        .map(|shown| shown.file.clone())
 }
 
 /// How much of a cut's picture time shows reused material.
@@ -134,16 +145,21 @@ pub enum SyntheticReason {
     /// A narrator speaks around a highlight in a voice that could be taken
     /// for a person's (#715).
     NarratedPart,
+    /// The cut shows a 3D model Blender drew (#735), which can pass for a
+    /// photograph. A relief map never counts: it is a graphic of measured
+    /// ground.
+    ThreeDModel,
 }
 
 impl SyntheticReason {
-    pub const ALL: [SyntheticReason; 6] = [
+    pub const ALL: [SyntheticReason; 7] = [
         SyntheticReason::Reconstruction,
         SyntheticReason::PhotographicLook,
         SyntheticReason::DerivedClip,
         SyntheticReason::ChangedVoice,
         SyntheticReason::Dub,
         SyntheticReason::NarratedPart,
+        SyntheticReason::ThreeDModel,
     ];
 }
 
@@ -177,11 +193,16 @@ pub fn synthetic_reasons(
         let Picture::Scene(index) = item.picture else {
             continue;
         };
+        let scene = plan.and_then(|plan| plan.scenes().get(index));
+        if scene.is_some_and(|scene| {
+            scene.is_three_d_scene()
+                && (scene.three_d_scene())
+                    .is_none_or(|three_d| three_d.shown_make() == Some(crate::Make::Model))
+        }) {
+            reasons.push(SyntheticReason::ThreeDModel);
+        }
         // A composed or found picture is no drawing.
-        let Some(scene) = plan
-            .and_then(|plan| plan.scenes().get(index))
-            .filter(|scene| !scene.is_undrawn())
-        else {
+        let Some(scene) = scene.filter(|scene| !scene.is_undrawn()) else {
             continue;
         };
         if scene.is_reconstruction() {

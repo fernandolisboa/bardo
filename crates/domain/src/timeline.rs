@@ -146,6 +146,18 @@ impl VideoSource {
                 None => VideoSource::Missing,
             };
         }
+        // So does a 3D scene (#735) with the clip Blender drew.
+        if scene.is_three_d_scene() {
+            return match scene.three_d().and_then(crate::StoredThreeDScene::clip) {
+                Some(clip) => VideoSource::Clip {
+                    file: clip.file.clone(),
+                    length: clip.length(),
+                    stretched_from: None,
+                    from: Duration::ZERO,
+                },
+                None => VideoSource::Missing,
+            };
+        }
         // So does a custom scene (#741) with the clip a browser filmed of
         // its page.
         if scene.is_custom_scene() {
@@ -717,11 +729,12 @@ impl Timeline {
                 .and_then(|scene| plan.scenes().get(scene))
                 .is_some_and(Scene::shows_composed_shot);
             // A composed scene's clip is drawn in the plan's shape and
-            // shown whole too (#472), and so is a custom scene's (#741).
+            // shown whole too (#472), and so is a custom scene's (#741)
+            // and a 3D scene's (#735).
             let drawn_whole = item
                 .scene()
                 .and_then(|scene| plan.scenes().get(scene))
-                .is_some_and(|scene| scene.is_composed_scene() || scene.is_custom_scene());
+                .is_some_and(|scene| scene.is_only_a_clip());
             if composed || drawn_whole {
                 item.framing = Framing::Fit;
             }

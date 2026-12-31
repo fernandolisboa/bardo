@@ -34,6 +34,7 @@ pub use numbers::{Decimal, NotDecimal, NumberMarks, NumberValue, holds_digit, nu
 pub use planned::{
     PlannedCharacter, PlannedEntry, PlannedRefusal, PlannedSource, planned_composition,
 };
+pub(crate) use value_check::check_shown_values;
 pub use value_check::{ValueFlag, ValueFlagged, check_values, quotation_in};
 
 /// The newest composition format this Bardo reads. Every new design, and
