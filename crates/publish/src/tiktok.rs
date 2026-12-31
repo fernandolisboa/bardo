@@ -19,7 +19,7 @@
 
 use std::time::{Duration, SystemTime};
 
-use bardo_ai::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use bardo_ai::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use bardo_domain::{
     AppCredentials, BrowserSignIn, ConnectedIdentity, ConsentRequest, Network, NetworkSignIn,
     SecretText, SignInFailure, SignInFailureKind, TokenGrant, TokenSet,
@@ -60,7 +60,7 @@ impl Default for TikTokEndpoints {
 }
 
 /// Signs in to TikTok over HTTPS.
-pub struct TikTokSignIn<T = UreqTransport> {
+pub struct TikTokSignIn<T = Outgoing> {
     transport: T,
     endpoints: TikTokEndpoints,
 }
@@ -69,7 +69,7 @@ impl TikTokSignIn {
     pub const TIMEOUT: Duration = Duration::from_secs(30);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::new(Self::TIMEOUT))
+        Self::with_transport(Outgoing::new(Self::TIMEOUT))
     }
 }
 

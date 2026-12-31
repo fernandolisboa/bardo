@@ -38,7 +38,7 @@ use bardo_domain::{
 };
 use serde_json::Value;
 
-use crate::http::{GIVEN_UP_UNSENT, HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{GIVEN_UP_UNSENT, HttpRequest, HttpResponse, Outgoing, Transport};
 use crate::idle::Watched;
 
 const BASE: &str = "https://api.firecrawl.dev/v2";
@@ -287,7 +287,7 @@ fn refusal(response: &HttpResponse) -> ProviderFailure {
 const MAX_ANSWER_BYTES: u64 = 1024 * 1024;
 
 /// Looks topics up in Firecrawl's free indexes over HTTPS.
-pub struct FirecrawlIndexes<T = Watched<UreqTransport>> {
+pub struct FirecrawlIndexes<T = Watched<Outgoing>> {
     transport: T,
 }
 
@@ -299,10 +299,7 @@ impl FirecrawlIndexes {
     /// Waits for the answer on a thread of its own, so a stop asked while
     /// it is awaited gives it up at once.
     pub fn new() -> Self {
-        Self::with_transport(Watched::new(
-            UreqTransport::new(Self::TIMEOUT),
-            Self::TIMEOUT,
-        ))
+        Self::with_transport(Watched::new(Outgoing::new(Self::TIMEOUT), Self::TIMEOUT))
     }
 }
 

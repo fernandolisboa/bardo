@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, SystemTime};
 
-use bardo_ai::http::UreqTransport;
+use bardo_ai::http::Outgoing;
 use bardo_domain::{
     AppCredentials, BrowserSignIn, ConsentPages, ConsentReceiver, Network, NetworkSignIn,
     SignInFailureKind, TokenSet,
@@ -172,14 +172,15 @@ fn consent_in_browser(consent_url: &str, google: &Google) {
 }
 
 fn sign_in(address: &str) -> YouTubeSignIn {
-    YouTubeSignIn::with_transport(UreqTransport::without_proxy(Duration::from_secs(10)))
-        .with_endpoints(GoogleEndpoints {
+    YouTubeSignIn::with_transport(Outgoing::without_proxy(Duration::from_secs(10))).with_endpoints(
+        GoogleEndpoints {
             authorize: format!("{address}/authorize"),
             token: format!("{address}/token"),
             revoke: format!("{address}/revoke"),
             api: address.to_owned(),
             analytics: address.to_owned(),
-        })
+        },
+    )
 }
 
 #[test]

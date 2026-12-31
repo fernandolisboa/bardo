@@ -35,7 +35,7 @@ use serde_json::{Value, json};
 use crate::claude::{buffered, comes_whole, pause};
 use crate::gemini_stream::{self, StreamEnd, StreamedAnswer, asked_wait, error_of, for_the_day};
 use crate::http::{
-    GIVEN_UP_UNSENT, HttpRequest, HttpResponse, StreamedResponse, Transport, UreqTransport,
+    GIVEN_UP_UNSENT, HttpRequest, HttpResponse, Outgoing, StreamedResponse, Transport,
 };
 use crate::idle::Watched;
 use crate::key_check::failure;
@@ -413,7 +413,7 @@ fn arrived_whole(answer: &StreamedAnswer) -> Result<(), ProviderFailure> {
 }
 
 /// Generates text with Gemini over HTTPS.
-pub struct GeminiTextGenerator<T = Watched<UreqTransport>> {
+pub struct GeminiTextGenerator<T = Watched<Outgoing>> {
     transport: T,
     main: &'static str,
     backoff: Backoff,
@@ -436,7 +436,7 @@ impl GeminiTextGenerator {
 
     pub fn new() -> Self {
         Self::with_transport(Watched::new(
-            UreqTransport::for_streams(Self::CONNECT, Self::FIRST_ANSWER, Self::WHOLE_ANSWER),
+            Outgoing::for_streams(Self::CONNECT, Self::FIRST_ANSWER, Self::WHOLE_ANSWER),
             Self::SILENCE,
         ))
     }

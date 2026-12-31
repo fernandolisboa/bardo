@@ -34,7 +34,7 @@ use serde_json::{Value, json};
 
 use crate::claude::{buffered, comes_whole, pause};
 use crate::http::{
-    GIVEN_UP_UNSENT, HttpRequest, HttpResponse, StreamedResponse, Transport, UreqTransport,
+    GIVEN_UP_UNSENT, HttpRequest, HttpResponse, Outgoing, StreamedResponse, Transport,
 };
 use crate::idle::Watched;
 use crate::openai_stream::{self, StreamEnd, StreamedAnswer};
@@ -484,7 +484,7 @@ fn arrived_whole(answer: &StreamedAnswer) -> Result<(), ProviderFailure> {
 }
 
 /// Generates text with OpenAI over HTTPS.
-pub struct OpenAiTextGenerator<T = Watched<UreqTransport>> {
+pub struct OpenAiTextGenerator<T = Watched<Outgoing>> {
     transport: T,
     main: &'static str,
     backoff: Backoff,
@@ -507,7 +507,7 @@ impl OpenAiTextGenerator {
 
     pub fn new() -> Self {
         Self::with_transport(Watched::new(
-            UreqTransport::for_streams(Self::CONNECT, Self::FIRST_ANSWER, Self::WHOLE_ANSWER),
+            Outgoing::for_streams(Self::CONNECT, Self::FIRST_ANSWER, Self::WHOLE_ANSWER),
             Self::SILENCE,
         ))
     }

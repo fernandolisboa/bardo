@@ -28,7 +28,7 @@
 
 use std::time::{Duration, SystemTime};
 
-use bardo_ai::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use bardo_ai::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use bardo_domain::{
     ChunkPlan, Network, SecretText, TIKTOK_CHUNK, TIKTOK_MAX_BYTES, UploadError, UploadErrorKind,
     UploadOutcome, UploadRun, UploadedVideo, VideoState, VideoUpload, VideoUploader,
@@ -108,7 +108,7 @@ enum Chunk {
 }
 
 /// Uploads drafts to TikTok over HTTPS.
-pub struct TikTokUploader<T = UreqTransport> {
+pub struct TikTokUploader<T = Outgoing> {
     transport: T,
     endpoints: TikTokEndpoints,
     /// Bytes per chunk (`ChunkPlan`).
@@ -121,7 +121,7 @@ impl TikTokUploader {
     pub const TIMEOUT: Duration = Duration::from_secs(5 * 60);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::for_uploads(Self::TIMEOUT))
+        Self::with_transport(Outgoing::for_uploads(Self::TIMEOUT))
     }
 }
 
@@ -531,8 +531,8 @@ fn api_failure(response: &HttpResponse, body: &Value) -> UploadError {
 mod tests {
     use super::*;
 
-    fn uploader() -> TikTokUploader<UreqTransport> {
-        TikTokUploader::with_transport(UreqTransport::for_uploads(Duration::from_secs(1)))
+    fn uploader() -> TikTokUploader<Outgoing> {
+        TikTokUploader::with_transport(Outgoing::for_uploads(Duration::from_secs(1)))
     }
 
     #[test]

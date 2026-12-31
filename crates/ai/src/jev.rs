@@ -16,7 +16,7 @@ use bardo_domain::{
 };
 use serde_json::{Map, Value, json};
 
-use crate::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use crate::key_check::failure;
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
@@ -188,7 +188,7 @@ fn cut(text: &str) -> String {
 }
 
 /// Asks JEV over HTTPS.
-pub struct JevDecisionEngine<T = UreqTransport> {
+pub struct JevDecisionEngine<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -199,7 +199,7 @@ impl JevDecisionEngine {
     pub const TIMEOUT: Duration = Duration::from_secs(60);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::for_paid_calls(Self::TIMEOUT))
+        Self::with_transport(Outgoing::for_paid_calls(Self::TIMEOUT))
     }
 }
 

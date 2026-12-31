@@ -1,0 +1,441 @@
+# The media banks (ADR-0038) and the title and author of a video by its link.
+#
+# The captured answers are cut down to a few results. A search is not held to
+# its words: whatever is asked gets these results. The user's own banks have
+# no cassette.
+
+[[cassette]]
+id = "commons-pictures"
+call = "Wikimedia Commons search for pictures"
+origin = "captured"
+captured_on = "2026-12-09"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "commons.wikimedia.org"
+path = "/w/api.php"
+query = { gsrsearch = "{words} filetype:bitmap" }
+answer = "crates/banks/fixtures/commons-pictures.json"
+
+[[cassette]]
+id = "commons-footage"
+call = "Wikimedia Commons search for footage"
+origin = "captured"
+captured_on = "2026-12-09"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "commons.wikimedia.org"
+path = "/w/api.php"
+query = { gsrsearch = "{words} filetype:video" }
+answer = "crates/banks/fixtures/commons-footage.json"
+
+[[cassette]]
+id = "commons-look-up"
+call = "Wikimedia Commons picture asked for again"
+origin = "captured"
+captured_on = "2026-12-09"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "commons.wikimedia.org"
+path = "/w/api.php"
+query = { pageids = "24852516" }
+answer = "e2e/qa/cassettes/answers/commons-picture.json"
+
+[[cassette]]
+id = "commons-look-up-footage"
+call = "Wikimedia Commons clip asked for again"
+origin = "captured"
+captured_on = "2026-12-09"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "commons.wikimedia.org"
+path = "/w/api.php"
+query = { pageids = "107058792" }
+answer = "e2e/qa/cassettes/answers/commons-clip.json"
+
+[[cassette]]
+id = "commons-thumbnail"
+call = "A thumbnail from Wikimedia Commons"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "thumb.wikimedia.org"
+path = "/{file...}"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "commons-footage-file"
+call = "A clip downloaded from Wikimedia Commons"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "upload.wikimedia.org"
+path = "/{file...}.webm"
+answer = "e2e/qa/cassettes/answers/clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "commons-picture-file"
+call = "A picture downloaded from Wikimedia Commons"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "upload.wikimedia.org"
+path = "/{file...}"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "nasa-search"
+call = "NASA search"
+origin = "captured"
+captured_on = "2026-12-09"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "images-api.nasa.gov"
+path = "/search"
+query = { q = { present = true } }
+answer = "crates/banks/fixtures/nasa-search.json"
+
+[[cassette]]
+id = "nasa-search-footage"
+call = "NASA search for footage alone"
+origin = "captured"
+captured_on = "2026-12-09"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "images-api.nasa.gov"
+path = "/search"
+query = { q = { present = true }, media_type = "video" }
+answer = "crates/banks/fixtures/nasa-video.json"
+
+[[cassette]]
+id = "nasa-look-up"
+call = "NASA clip asked for again, and its files"
+origin = "captured"
+captured_on = "2026-12-09"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "images-api.nasa.gov"
+path = "/search"
+query = { nasa_id = "ksc_021706_lighthouse" }
+answer = "crates/banks/fixtures/nasa-video.json"
+
+[[cassette]]
+id = "nasa-files"
+call = "NASA clip's files listed"
+origin = "captured"
+captured_on = "2026-12-09"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "images-api.nasa.gov"
+path = "/asset/ksc_021706_lighthouse"
+answer = "crates/banks/fixtures/nasa-asset-video.json"
+
+[[cassette]]
+id = "nasa-footage-file"
+call = "A clip downloaded from NASA"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "images-assets.nasa.gov"
+path = "/video/{file...}.mp4"
+answer = "e2e/qa/cassettes/answers/clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "nasa-picture-file"
+call = "A picture or thumbnail downloaded from NASA"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "images-assets.nasa.gov"
+path = "/{file...}"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "openverse-search"
+call = "Openverse search"
+origin = "captured"
+captured_on = "2026-12-09"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "api.openverse.org"
+path = "/v1/images/"
+query = { q = { present = true } }
+answer = "crates/banks/fixtures/openverse-images.json"
+
+[[cassette]]
+id = "openverse-look-up"
+call = "Openverse picture asked for again"
+origin = "captured"
+captured_on = "2026-12-09"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "api.openverse.org"
+path = "/v1/images/79725d88-81f9-41e8-8f6c-b7dc0bbfcbea/"
+answer = "crates/banks/fixtures/openverse-image.json"
+
+[[cassette]]
+id = "openverse-thumbnail"
+call = "A thumbnail from Openverse"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "api.openverse.org"
+path = "/v1/images/{id}/thumb/"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "openverse-picture-file"
+call = "A picture downloaded through Openverse"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "live.staticflickr.com"
+path = "/{file...}"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "pexels-pictures"
+call = "Pexels search for pictures"
+origin = "written"
+capture = false
+why_not_captured = "the capture run holds no key for this bank"
+
+[[cassette.step]]
+method = "GET"
+host = "api.pexels.com"
+path = "/v1/search"
+answer = "crates/banks/fixtures/pexels-photos.json"
+
+[[cassette]]
+id = "pexels-footage"
+call = "Pexels search for footage"
+origin = "written"
+capture = false
+why_not_captured = "the capture run holds no key for this bank"
+
+[[cassette.step]]
+method = "GET"
+host = "api.pexels.com"
+path = "/v1/videos/search"
+answer = "crates/banks/fixtures/pexels-videos.json"
+
+[[cassette]]
+id = "pexels-look-up"
+call = "Pexels picture asked for again"
+origin = "written"
+capture = false
+why_not_captured = "the capture run holds no key for this bank"
+
+[[cassette.step]]
+method = "GET"
+host = "api.pexels.com"
+path = "/v1/photos/3573351"
+answer = "e2e/qa/cassettes/answers/pexels-photo.json"
+
+[[cassette]]
+id = "pexels-look-up-footage"
+call = "Pexels clip asked for again"
+origin = "written"
+capture = false
+why_not_captured = "the capture run holds no key for this bank"
+
+[[cassette.step]]
+method = "GET"
+host = "api.pexels.com"
+path = "/v1/videos/videos/1448735"
+answer = "e2e/qa/cassettes/answers/pexels-video.json"
+
+[[cassette]]
+id = "pexels-picture-file"
+call = "A picture or thumbnail downloaded from Pexels"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "images.pexels.com"
+path = "/{file...}"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "pexels-footage-file"
+call = "A clip downloaded from Pexels"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "videos.pexels.com"
+path = "/{file...}"
+answer = "e2e/qa/cassettes/answers/clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "pixabay-pictures"
+call = "Pixabay search for pictures, and one asked for again"
+origin = "written"
+capture = false
+why_not_captured = "the capture run holds no key for this bank"
+
+[[cassette.step]]
+method = "GET"
+host = "pixabay.com"
+path = "/api/"
+answer = "crates/banks/fixtures/pixabay-images.json"
+
+[[cassette]]
+id = "pixabay-footage"
+call = "Pixabay search for footage, and one asked for again"
+origin = "written"
+capture = false
+why_not_captured = "the capture run holds no key for this bank"
+
+[[cassette.step]]
+method = "GET"
+host = "pixabay.com"
+path = "/api/videos/"
+answer = "crates/banks/fixtures/pixabay-videos.json"
+
+[[cassette]]
+id = "pixabay-footage-file"
+call = "A clip downloaded from Pixabay"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.pixabay.com"
+path = "/video/{file...}.mp4"
+answer = "e2e/qa/cassettes/answers/clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "pixabay-thumbnail"
+call = "A thumbnail from Pixabay"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.pixabay.com"
+path = "/{file...}"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "pixabay-picture-file"
+call = "A picture downloaded from Pixabay"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "pixabay.com"
+path = "/get/{file...}"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "oembed-youtube"
+call = "Title and author of a YouTube video, by its link"
+origin = "captured"
+captured_on = "2026-12-22"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "www.youtube.com"
+path = "/oembed"
+answer = "crates/banks/fixtures/oembed-youtube.json"
+
+[[cassette]]
+id = "oembed-tiktok"
+call = "Title and author of a TikTok video, by its link"
+origin = "captured"
+captured_on = "2026-12-22"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "www.tiktok.com"
+path = "/oembed"
+answer = "crates/banks/fixtures/oembed-tiktok.json"
+
+[[cassette]]
+id = "oembed-vimeo"
+call = "Title and author of a Vimeo video, by its link"
+origin = "captured"
+captured_on = "2026-12-22"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "vimeo.com"
+path = "/api/oembed.json"
+answer = "crates/banks/fixtures/oembed-vimeo.json"
+
+[[cassette]]
+id = "oembed-x"
+call = "Title and author of a X video, by its link"
+origin = "captured"
+captured_on = "2026-12-22"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "publish.x.com"
+path = "/oembed"
+answer = "crates/banks/fixtures/oembed-x.json"

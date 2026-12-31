@@ -46,7 +46,7 @@ use bardo_domain::{
 use base64::Engine as _;
 use serde_json::{Value, json};
 
-use crate::http::{HttpRequest, Transport, UreqTransport};
+use crate::http::{HttpRequest, Outgoing, Transport};
 use crate::idle::Watched;
 use crate::openai::{
     Answered, OpenAiTextGenerator, RESPONSES_URL, error_code, read_answer, refused, send_paid,
@@ -587,7 +587,7 @@ fn output_item(
 }
 
 /// Analyses video files with GPT-6.3 Astra, reading them locally.
-pub struct OpenAiVideoAnalyst<T = Watched<UreqTransport>> {
+pub struct OpenAiVideoAnalyst<T = Watched<Outgoing>> {
     transport: T,
     reader: Arc<dyn VideoReader>,
     backoff: Backoff,
@@ -598,7 +598,7 @@ impl OpenAiVideoAnalyst {
     pub fn new(reader: Arc<dyn VideoReader>) -> Self {
         Self::with_transport(
             Watched::new(
-                UreqTransport::for_streams(
+                Outgoing::for_streams(
                     OpenAiTextGenerator::CONNECT,
                     OpenAiTextGenerator::FIRST_ANSWER,
                     OpenAiTextGenerator::WHOLE_ANSWER,

@@ -37,7 +37,7 @@ use bardo_domain::{
 use serde_json::{Value, json};
 
 use crate::http::{
-    GIVEN_UP_UNSENT, HttpRequest, HttpResponse, Method, Transport, TransportError, UreqTransport,
+    GIVEN_UP_UNSENT, HttpRequest, HttpResponse, Method, Outgoing, Transport, TransportError,
 };
 use crate::key_check::failure;
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
@@ -282,7 +282,7 @@ pub fn parse_analysis(response: &HttpResponse) -> Result<AnalysisAnswer, Provide
 }
 
 /// Analyses videos with Gemini over HTTPS.
-pub struct GeminiVideoAnalyst<T = UreqTransport> {
+pub struct GeminiVideoAnalyst<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -295,7 +295,7 @@ impl GeminiVideoAnalyst {
     pub const TIMEOUT: Duration = Duration::from_secs(600);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::for_paid_calls(Self::TIMEOUT))
+        Self::with_transport(Outgoing::for_paid_calls(Self::TIMEOUT))
     }
 }
 

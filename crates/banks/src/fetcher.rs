@@ -200,7 +200,8 @@ impl Fetcher {
     /// The real fetcher, over HTTPS straight to the bank (no proxy, so the
     /// address the name resolves to is the one checked).
     pub fn https() -> Self {
-        Self::new(Arc::new(UreqWire::new()))
+        // A large file on a slow line: the body may take long.
+        Self::new(outgoing(Duration::from_secs(60 * 60)))
     }
 
     /// Checks `url` before it is fetched for `bank`.
@@ -436,6 +437,52 @@ pub fn reencode(bytes: &[u8], side: u32) -> Result<Vec<u8>, BankError> {
     Ok(out)
 }
 
+/// The wire every request of this crate leaves through: the network,
+/// waiting at most `body` for an answer's body, or in a QA build that was
+/// given a folder of recordings, those (ADR-0059). `bardo_ai::http` makes
+/// the same choice for its own seam.
+pub(crate) fn outgoing(body: Duration) -> Arc<dyn Wire> {
+    #[cfg(feature = "qa-replay")]
+    if let Some(player) = bardo_replay::active() {
+        return Arc::new(ReplayWire(player));
+    }
+    Arc::new(UreqWire::waiting(body))
+}
+
+/// Answers from recordings and never reaches the network.
+#[cfg(feature = "qa-replay")]
+struct ReplayWire(&'static bardo_replay::Player);
+
+#[cfg(feature = "qa-replay")]
+impl Wire for ReplayWire {
+    fn get(&self, url: &str, headers: &[(&str, String)]) -> Result<WireAnswer, WireError> {
+        use bardo_replay::{NoAnswer, Request};
+
+        let headers: Vec<(&str, &str)> = headers
+            .iter()
+            .map(|(name, value)| (*name, value.as_str()))
+            .collect();
+        let answer = self
+            .0
+            .answer(&Request {
+                method: "GET",
+                url,
+                headers: &headers,
+                body: &[],
+            })
+            .map_err(|error| match error {
+                NoAnswer::Unmatched(why) | NoAnswer::NotSent(why) | NoAnswer::Unanswered(why) => {
+                    WireError::Failed(why)
+                }
+            })?;
+        Ok(WireAnswer {
+            status: answer.status,
+            headers: answer.headers,
+            body: Box::new(std::io::Cursor::new(answer.body)),
+        })
+    }
+}
+
 // ---------------------------------------------------------------------
 // The real wire
 
@@ -464,18 +511,13 @@ impl ureq::unversioned::resolver::Resolver for PublicResolver {
 
 /// HTTPS through `ureq`: no proxy, no redirect followed (the fetcher
 /// follows them), the operating system's certificates.
-pub struct UreqWire {
+struct UreqWire {
     agent: ureq::Agent,
 }
 
 impl UreqWire {
-    pub fn new() -> Self {
-        // A large file on a slow line: the body may take long.
-        Self::waiting(Duration::from_secs(60 * 60))
-    }
-
     /// One that waits at most `body` for an answer's body.
-    pub fn waiting(body: Duration) -> Self {
+    fn waiting(body: Duration) -> Self {
         let tls = ureq::tls::TlsConfig::builder()
             .root_certs(ureq::tls::RootCerts::PlatformVerifier)
             .build();
@@ -497,12 +539,6 @@ impl UreqWire {
             PublicResolver::default(),
         );
         Self { agent }
-    }
-}
-
-impl Default for UreqWire {
-    fn default() -> Self {
-        Self::new()
     }
 }
 

@@ -26,7 +26,7 @@ Requires Windows 10/11 and the stable Rust toolchain (MSVC).
 cargo xtask fetch-ffmpeg  # once: the pinned ffmpeg build into .ffmpeg/ (ADR-0007)
 cargo run                 # opens the app (crate bardo-ui)
 cargo test --workspace
-cargo xtask lint-deps     # fails if any crate other than bardo-ui depends on GPUI
+cargo xtask lint-deps     # fails if any crate other than bardo-ui depends on GPUI, or a request could miss the QA build's recordings
 cargo xtask package       # the installed layout in target/package/Bardo and, with
                           # Inno Setup 6 and cargo-about installed, the installer
 ```

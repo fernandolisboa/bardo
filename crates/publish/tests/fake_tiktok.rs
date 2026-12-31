@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, SystemTime};
 
-use bardo_ai::http::UreqTransport;
+use bardo_ai::http::Outgoing;
 use bardo_domain::{
     AppCredentials, BrowserSignIn, ConsentPages, ConsentReceiver, Network, NetworkSignIn,
     SignInFailureKind, TokenSet,
@@ -188,11 +188,12 @@ fn consent_in_browser(consent_url: &str, tiktok: &TikTok) {
 }
 
 fn sign_in(address: &str) -> TikTokSignIn {
-    TikTokSignIn::with_transport(UreqTransport::without_proxy(Duration::from_secs(10)))
-        .with_endpoints(TikTokEndpoints {
+    TikTokSignIn::with_transport(Outgoing::without_proxy(Duration::from_secs(10))).with_endpoints(
+        TikTokEndpoints {
             authorize: format!("{address}/v2/auth/authorize/"),
             api: address.to_owned(),
-        })
+        },
+    )
 }
 
 #[test]

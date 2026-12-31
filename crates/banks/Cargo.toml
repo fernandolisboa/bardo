@@ -9,6 +9,8 @@ publish.workspace = true
 
 [dependencies]
 bardo-domain.workspace = true
+# The QA build's recordings (ADR-0059): only under `qa-replay`.
+bardo-replay = { workspace = true, optional = true }
 form_urlencoded.workspace = true
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 serde_json.workspace = true
@@ -16,8 +18,19 @@ sha2 = "0.10"
 tracing.workspace = true
 ureq.workspace = true
 
+[features]
+# Answers from the recordings `BARDO_QA_CASSETTES` names (issue #530).
+# Never in a build a user gets.
+qa-replay = ["dep:bardo-replay"]
+
 [dev-dependencies]
+bardo-replay.workspace = true
 tempfile = "3"
+
+# Its processes answer from recordings, which only a QA build can.
+[[test]]
+name = "qa_replay"
+required-features = ["qa-replay"]
 
 [lints]
 workspace = true
