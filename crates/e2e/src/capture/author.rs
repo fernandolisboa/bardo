@@ -105,18 +105,16 @@ impl Author<'_> {
             }
             "array" => {
                 let item = &schema["items"];
-                // One for each network, format or whatever it is asked for.
-                for each in ["network"] {
-                    if let Some(all) = item["properties"][each]["enum"].as_array() {
-                        return all
-                            .iter()
-                            .map(|value| {
-                                let mut made = self.fill(name, item);
-                                made[each] = value.clone();
-                                made
-                            })
-                            .collect();
-                    }
+                // One for each network.
+                if let Some(all) = item["properties"]["network"]["enum"].as_array() {
+                    return all
+                        .iter()
+                        .map(|value| {
+                            let mut made = self.fill(name, item);
+                            made["network"] = value.clone();
+                            made
+                        })
+                        .collect();
                 }
                 if name == "cast" && item["type"] == "object" {
                     let picked: Vec<Value> = super::studio::PEOPLE

@@ -80,7 +80,15 @@ pub struct Billed {
 }
 
 /// How long one request to a provider may stay unfinished.
-const PATIENCE: Duration = Duration::from_secs(15 * 60);
+const PATIENCE: Duration = Duration::from_secs(45 * 60);
+
+/// Whether a price the provider gave still fits the step's most.
+fn fits(quoted: f64, spent: f64, most: f64) -> bool {
+    spent + quoted <= most + 1e-6
+}
+
+/// What was started and is not back yet.
+const IN_FLIGHT: &str = "in-flight.txt";
 
 pub struct Run {
     pub root: PathBuf,
@@ -190,9 +198,73 @@ impl Run {
     }
 
     /// Work a provider has started: enough to find it on its site if this
-    /// run ends before it does. Written at once.
-    pub fn in_flight(&self, what: &str, handle: &str) {
-        self.note(&format!("{what} started as {handle}"));
+    /// run ends before it does. Written at once, and gone when it ends
+    /// well ([`Run::landed`]).
+    pub fn in_flight(&self, what: &str, handle: &str) -> anyhow::Result<()> {
+        let mut open = std::fs::read(self.out.join(IN_FLIGHT)).unwrap_or_default();
+        open.extend(format!("{}: {what}: {handle}\n", self.step_id()).bytes());
+        self.keep_result(IN_FLIGHT, &open)
+    }
+
+    pub fn landed(&self, handle: &str) -> anyhow::Result<()> {
+        let open = std::fs::read_to_string(self.out.join(IN_FLIGHT)).unwrap_or_default();
+        let end = format!(": {handle}");
+        let left: Vec<&str> = open.lines().filter(|line| !line.ends_with(&end)).collect();
+        if left.is_empty() {
+            let _ = std::fs::remove_file(self.out.join(IN_FLIGHT));
+            return Ok(());
+        }
+        self.keep_result(IN_FLIGHT, format!("{}\n", left.join("\n")).as_bytes())
+    }
+
+    /// Asks after work that is paid for. A provider that cannot be reached
+    /// for a moment does not lose it: these questions cost nothing.
+    pub fn patiently<T>(
+        &self,
+        began: Instant,
+        ask: impl Fn() -> Result<T, bardo_domain::ProviderFailure>,
+    ) -> anyhow::Result<T> {
+        use bardo_domain::ProviderFailureKind::{ProviderDown, Unreachable};
+        loop {
+            match ask() {
+                Err(failure)
+                    if !self.rehearsal && [Unreachable, ProviderDown].contains(&failure.kind) =>
+                {
+                    self.wait(began, Duration::from_secs(20))?;
+                }
+                other => return other.why(),
+            }
+        }
+    }
+
+    /// Holds the provider's own price against what is left of the step's
+    /// most, before anything is sent. A rehearsal's prices are another
+    /// request's.
+    pub fn affords(&self, what: &str, quoted: Option<f64>) -> anyhow::Result<Option<f64>> {
+        if self.rehearsal {
+            return Ok(None);
+        }
+        let Some(quoted) = quoted else {
+            bail!("{what}: the provider gave no price, so it was not asked for");
+        };
+        self.note(&format!(
+            "{what}: priced by the provider at US$ {quoted:.3}"
+        ));
+        let step = self.step.borrow().clone().context("no step is at work")?;
+        let spent: f64 = self
+            .billed
+            .borrow()
+            .iter()
+            .filter(|one| one.step == step.id)
+            .filter_map(|one| one.usd)
+            .sum();
+        ensure!(
+            fits(quoted, spent, step.most_usd),
+            "{what}: the provider's price, US$ {quoted:.2}, does not fit the step's US$ {:.2}, so \
+             it was not asked for",
+            step.most_usd
+        );
+        Ok(Some(quoted))
     }
 
     fn write(&self, file: &Path, bytes: &[u8]) -> anyhow::Result<()> {
@@ -278,9 +350,8 @@ impl Run {
         if let Some(deadline) = *self.deadline.borrow() {
             ensure!(Instant::now() < deadline, "the step's time is up");
         }
-        if let Some(why) = self.capture.stopped() {
-            bail!("the run has stopped: {why}");
-        }
+        // A stopped run still fetches what it has paid for: the step's own
+        // time ends the wait.
         std::thread::sleep(if self.rehearsal {
             Duration::ZERO
         } else {
@@ -450,6 +521,14 @@ impl Run {
             "mp4",
         )
     }
+}
+
+#[cfg(test)]
+#[test]
+fn a_price_over_the_step_s_most_does_not_fit() {
+    assert!(fits(0.7, 0.0, 0.7));
+    assert!(!fits(0.71, 0.0, 0.7));
+    assert!(!fits(1.8, 1.9, 3.6));
 }
 
 pub fn text(path: &Path) -> anyhow::Result<&str> {

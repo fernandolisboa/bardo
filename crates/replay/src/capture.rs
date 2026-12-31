@@ -11,8 +11,9 @@
 //!   work and no more.
 //! - Any other request is **paid** unless the plan names it free, so a call
 //!   nobody thought of is refused, not paid for.
-//! - The same paid request goes twice only after an answer that says
-//!   nothing was started, and three times at most.
+//! - The same paid request goes again only when nothing was started: it
+//!   never left, or was too many (429), twelve times at most; or the
+//!   provider itself said it was unavailable, three times at most.
 //!
 //! A rehearsal passes the same guard; a [`Stand`] answers in place of the
 //! network.
@@ -96,8 +97,9 @@ pub struct Sent {
 struct Working {
     step: String,
     allowed: Vec<(Allowance, u32)>,
-    /// How often each paid request went, and whether it may go again.
-    asked: HashMap<u64, (u32, bool)>,
+    /// How often each paid request went, and how often it may in all when
+    /// its last answer lets it go again.
+    asked: HashMap<u64, (u32, Option<u32>)>,
 }
 
 #[derive(Default)]
@@ -108,8 +110,11 @@ struct State {
     exchanges: Vec<Exchange>,
 }
 
-/// The most times one request goes when each answer says nothing started.
-const SAME_AGAIN: u32 = 3;
+/// The most times one request goes when each time it was one too many or
+/// never left: an adapter tries four times, and its job is tried again.
+const NOTHING_SENT: u32 = 12;
+/// The same when the provider said it was unavailable.
+const UNAVAILABLE: u32 = 3;
 
 pub struct Capture {
     free: Vec<Address>,
@@ -274,13 +279,12 @@ impl Capture {
         let mut same = DefaultHasher::new();
         (request.method, request.url, request.body).hash(&mut same);
         let same = same.finish();
-        if let Some((times, again)) = working.asked.get(&same) {
-            if !again {
-                return Err("this same request was paid for already".into());
-            }
-            if *times >= SAME_AGAIN {
+        match working.asked.get(&same) {
+            Some((_, None)) => return Err("this same request was paid for already".into()),
+            Some((times, Some(most))) if times >= most => {
                 return Err(format!("it went {times} times already"));
             }
+            _ => {}
         }
         let step = &working.step;
         let given = working
@@ -308,8 +312,8 @@ impl Capture {
         self.write(&line)
             .map_err(|error| format!("the ledger cannot be written: {error:#}"))?;
         *used += 1;
-        let times = working.asked.entry(same).or_insert((0, false));
-        *times = (times.0 + 1, false);
+        let times = working.asked.entry(same).or_insert((0, None));
+        *times = (times.0 + 1, None);
         Ok(Some((same, index)))
     }
 
@@ -324,18 +328,27 @@ impl Capture {
 
     /// The answer to a request that was let through.
     pub fn answered(&self, ticket: &Ticket, answer: Answer, cut: bool) {
-        // Too many requests, unavailable, overloaded: nothing was started.
-        let nothing_done = [429, 503, 529].contains(&answer.status);
-        self.close(ticket, Came::Answer { answer, cut }, nothing_done);
+        let again = match answer.status {
+            429 => Some(NOTHING_SENT),
+            // Only in the provider's own words: a gateway in front of it
+            // answers the same after passing the request on (ADR-0030).
+            503 | 529 if says_an_error(&answer.body) => Some(UNAVAILABLE),
+            _ => None,
+        };
+        self.close(ticket, Came::Answer { answer, cut }, again);
     }
 
     /// It got none. `never_left` when it certainly did not reach the
     /// provider.
     pub fn unanswered(&self, ticket: &Ticket, why: &str, never_left: bool) {
-        self.close(ticket, Came::Nothing(why.to_owned()), never_left);
+        self.close(
+            ticket,
+            Came::Nothing(why.to_owned()),
+            never_left.then_some(NOTHING_SENT),
+        );
     }
 
-    fn close(&self, ticket: &Ticket, came: Came, nothing_done: bool) {
+    fn close(&self, ticket: &Ticket, came: Came, again: Option<u32>) {
         let mut state = self.state();
         // An answer read after its step ended belongs to no step.
         if state
@@ -348,17 +361,27 @@ impl Capture {
         if let Some(exchange) = state.exchanges.get_mut(ticket.exchange) {
             exchange.came = came;
         }
-        if let (true, Some((same, index)), Some(working)) =
-            (nothing_done, ticket.paid, &mut state.working)
+        if let (Some(_), Some((same, index)), Some(working)) =
+            (again, ticket.paid, &mut state.working)
         {
             if let Some(asked) = working.asked.get_mut(&same) {
-                asked.1 = true;
+                asked.1 = again;
             }
             if let Some((_, used)) = working.allowed.get_mut(index) {
                 *used = used.saturating_sub(1);
             }
         }
     }
+}
+
+/// Whether an answer is a provider's report of an error, not a gateway's
+/// page or an empty body.
+fn says_an_error(body: &[u8]) -> bool {
+    serde_json::from_slice::<serde_json::Value>(body).is_ok_and(|body| {
+        ["error", "detail", "message"]
+            .iter()
+            .any(|field| body.get(field).is_some_and(|said| !said.is_null()))
+    })
 }
 
 /// Reads an answer on its way to an adapter and hands what was read to the
@@ -497,16 +520,42 @@ mod tests {
     }
 
     #[test]
-    fn a_busy_provider_is_asked_again_three_times_at_most() {
+    fn a_provider_that_is_unavailable_is_asked_again_in_its_own_words_alone() {
         let folder = tempfile::tempdir().unwrap();
         let capture = capture_at(folder.path());
         capture.begin("texts", &two_texts());
-        for _ in 0..SAME_AGAIN {
+        for _ in 0..UNAVAILABLE {
+            let ticket = capture.admit(&ask("POST", TEXT, "a")).unwrap();
+            let body = br#"{"error":{"type":"overloaded_error"}}"#.to_vec();
+            let answer = Answer {
+                body,
+                ..answer(529)
+            };
+            capture.answered(&ticket, answer, false);
+        }
+        capture.admit(&ask("POST", TEXT, "a")).unwrap_err();
+        // A gateway's page may come after the work was passed on.
+        let ticket = capture.admit(&ask("POST", TEXT, "b")).unwrap();
+        let page = Answer {
+            body: b"<html>503</html>".to_vec(),
+            ..answer(503)
+        };
+        capture.answered(&ticket, page, false);
+        let refused = capture.admit(&ask("POST", TEXT, "b")).unwrap_err();
+        assert!(refused.contains("paid for already"), "{refused}");
+    }
+
+    #[test]
+    fn a_busy_provider_is_asked_again_a_few_times() {
+        let folder = tempfile::tempdir().unwrap();
+        let capture = capture_at(folder.path());
+        capture.begin("texts", &two_texts());
+        for _ in 0..NOTHING_SENT {
             let ticket = capture.admit(&ask("POST", TEXT, "a")).unwrap();
             capture.answered(&ticket, answer(429), false);
         }
         let refused = capture.admit(&ask("POST", TEXT, "a")).unwrap_err();
-        assert!(refused.contains("3 times"), "{refused}");
+        assert!(refused.contains("12 times"), "{refused}");
         // Nothing was billed, so both texts may still be asked for.
         capture.admit(&ask("POST", TEXT, "b")).unwrap();
         capture.admit(&ask("POST", TEXT, "c")).unwrap();

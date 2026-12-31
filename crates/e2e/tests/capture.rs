@@ -111,7 +111,7 @@ fn a_real_run_asks_nothing_until_everything_is_in_place() {
 fn a_rehearsal_s_recordings_answer_the_next_one() {
     let repository = small_repository();
     let root = repository.path();
-    let steps = "key-checks,jev,claude-text,gemini-text,openai-research,kling-clip";
+    let steps = "key-checks,jev,claude-text,gemini-text,openai-research,kling-clip,higgsfield-clip";
     let made = "gemini-pictures";
     let (well, said) = capture(
         root,
@@ -136,6 +136,16 @@ fn a_rehearsal_s_recordings_answer_the_next_one() {
     let (well, said) = capture(root, &["gate", "--out", "first"], KEYS, &[]);
     assert!(!well && said.contains("note.txt"), "{said}");
     assert!(!said.contains("planted-key"), "{said}");
+    // Only the shape of a key: that file stays behind and the rest may go.
+    std::fs::write(&hidden, format!("sk-ant-{}", "a1b2c3d4".repeat(6))).unwrap();
+    let (well, said) = capture(root, &["gate", "--out", "first"], KEYS, &[]);
+    assert!(well && said.contains("1 set aside"), "{said}");
+    assert!(
+        !hidden.exists()
+            && root
+                .join("first/result/evidence/jev/requests.jsonl")
+                .exists()
+    );
     let (well, said) = capture(root, &["gate", "--out", "first"], "", &[]);
     assert!(!well, "a gate with no key to look for passed: {said}");
 

@@ -14,6 +14,8 @@ use serde::Deserialize;
 /// What a run was told in secret, in every way it could be written down.
 pub struct Secrets {
     forms: Vec<Vec<u8>>,
+    /// All of `forms` in one search; none when there is no secret.
+    any_form: Option<BytesRegex>,
     shapes: Vec<(String, BytesRegex, Regex)>,
 }
 
@@ -22,6 +24,9 @@ pub struct Placeholder {
     pub pattern: Regex,
     pub placeholder: String,
 }
+
+/// The one hit that stops everything: a key the run was given got out.
+pub const OWN_KEY: &str = "one of the run's keys";
 
 /// Shapes of keys of the providers the audit counted.
 const SHAPES: [(&str, &str); 6] = [
@@ -121,14 +126,31 @@ impl Secrets {
                 Ok((name, bytes, Regex::new(&pattern)?))
             })
             .collect::<anyhow::Result<_>>()?;
-        Ok(Self { forms, shapes })
+        let bytes = |form: &Vec<u8>| -> String {
+            form.iter().map(|byte| format!("\\x{byte:02x}")).collect()
+        };
+        let any_form = (!forms.is_empty())
+            .then(|| {
+                let all: Vec<String> = forms.iter().map(bytes).collect();
+                BytesRegex::new(&format!("(?-u:{})", all.join("|")))
+            })
+            .transpose()?;
+        Ok(Self {
+            forms,
+            any_form,
+            shapes,
+        })
     }
 
     /// What `bytes` holds that must not leave: names only, never the value.
     pub fn found_in(&self, bytes: &[u8]) -> Vec<String> {
         let mut found = Vec::new();
-        if self.forms.iter().any(|form| memmem(bytes, form)) {
-            found.push("one of the run's keys".to_owned());
+        if self
+            .any_form
+            .as_ref()
+            .is_some_and(|any| any.is_match(bytes))
+        {
+            found.push(OWN_KEY.to_owned());
         }
         for (name, shape, _) in &self.shapes {
             if shape.is_match(bytes) {
@@ -249,21 +271,6 @@ fn written(secret: &str) -> Vec<Vec<u8>> {
         }
     }
     forms
-}
-
-fn memmem(bytes: &[u8], piece: &[u8]) -> bool {
-    let Some((first, rest)) = piece.split_first() else {
-        return false;
-    };
-    let mut from = 0;
-    while let Some(at) = bytes[from..].iter().position(|byte| byte == first) {
-        let next = from + at + 1;
-        if bytes[next..].starts_with(rest) {
-            return true;
-        }
-        from = next;
-    }
-    false
 }
 
 #[cfg(test)]

@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use bardo_replay::Library;
 
+use super::closes;
 use super::plan::Plan;
 
 fn root() -> &'static Path {
@@ -223,4 +224,22 @@ fn what_is_off_until_approved_is_done_by_no_step() {
             }
         }
     }
+}
+
+/// An account at its limit closes every step that would ask it, and none
+/// that asks others alone.
+#[test]
+fn a_closed_account_is_asked_by_no_later_step() {
+    let limit = Some(bardo_domain::ProviderFailureKind::LimitReached);
+    let kling = ("api-singapore.klingai.com".to_owned(), 429);
+    assert!(closes(limit, Some(&kling)).is_some());
+    assert!(closes(None, Some(&(kling.0.clone(), 402))).is_some());
+    assert!(closes(None, Some(&(kling.0.clone(), 400))).is_none());
+    let plan = plan();
+    let asks = |id: &str| {
+        let step = plan.step.iter().find(|step| step.id == id).unwrap();
+        step.asks(&kling.0)
+    };
+    assert!(asks("kling-take") && asks("golden-video"));
+    assert!(!asks("characters") && !asks("jev"));
 }

@@ -216,9 +216,9 @@ what = "Three minutes of the interview watched, and once more stopped after its 
 checks = ["S7.386"]
 covers = ["since-the-audit: A style learned"]
 records = ["openai-video"]
-most_usd = 3.00
+most_usd = 4.50
 paid = [
-    { at = "POST api.openai.com/v1/responses", most = 14 },
+    { at = "POST api.openai.com/v1/responses", most = 6 },
 ]
 
 [[step]]
@@ -276,6 +276,7 @@ account = "elevenlabs"
 run = "eleven-dub"
 what = "12 seconds of the interview dubbed into Portuguese"
 records = ["elevenlabs-dub"]
+minutes = 45
 most_usd = 0.60
 paid = [
     { at = "POST api.elevenlabs.io/v1/dubbing/project", most = 1 },
@@ -302,6 +303,7 @@ what = "A 5-second Kling clip of the presenter"
 checks = ["S3.30"]
 records = ["higgsfield-picture-upload", "higgsfield-clip-estimate", "higgsfield-clip"]
 needs = ["gemini-pictures"]
+minutes = 45
 most_usd = 0.70
 paid = [
     { at = "POST api.higgsfield.ai/kling-video/{model...}", most = 1 },
@@ -328,6 +330,7 @@ run = "higgsfield-take"
 what = "A performed take: the clip of the presenter performed by the keeper"
 records = ["higgsfield-video-upload", "higgsfield-take-estimate", "higgsfield-take"]
 needs = ["openai-pictures", "higgsfield-clip"]
+minutes = 45
 most_usd = 0.80
 paid = [
     { at = "POST api.higgsfield.ai/kling-video/{model...}", most = 1 },
@@ -342,6 +345,7 @@ what = "A shot fixed on a motion guide: its 480p draft and its 1080p final"
 checks = ["S7.406"]
 covers = ["since-the-audit: A clip with references"]
 needs = ["openai-pictures"]
+minutes = 60
 most_usd = 3.60
 paid = [
     { at = "POST api.higgsfield.ai/bytedance/{model...}", most = 2 },
@@ -355,6 +359,7 @@ run = "higgsfield-references"
 what = "A 3-second clip with two references on Kling O3"
 covers = ["since-the-audit: A clip with references"]
 needs = ["openai-pictures"]
+minutes = 45
 most_usd = 0.35
 paid = [
     { at = "POST api.higgsfield.ai/kling-video/{model...}", most = 1 },
@@ -368,6 +373,7 @@ run = "higgsfield-kling4"
 what = "A 3-second clip on Kling 4.0 with two references"
 covers = ["models: A 3-second clip on Kling 4.0"]
 needs = ["openai-pictures"]
+minutes = 45
 most_usd = 0.45
 paid = [
     { at = "POST api.higgsfield.ai/kling-video/{model...}", most = 1 },
@@ -382,6 +388,7 @@ what = "A 5-second clip from its first frame"
 checks = ["S7.50"]
 records = ["kling-clip"]
 needs = ["gemini-pictures"]
+minutes = 45
 most_usd = 0.45
 paid = [
     { at = "POST api-singapore.klingai.com/image-to-video/{model}", most = 1 },
@@ -395,6 +402,7 @@ what = "Two 5-second clips with a reference on Kling 3.0 Omni, 720p and 1080p"
 covers = ["since-the-audit: Two 5 s clips"]
 records = ["kling-clip-references"]
 needs = ["openai-pictures"]
+minutes = 60
 most_usd = 1.05
 paid = [
     { at = "POST api-singapore.klingai.com/omni-video/{model}", most = 2 },
@@ -407,6 +415,7 @@ run = "kling-take"
 what = "A performed take on motion control at 720p"
 records = ["kling-take"]
 needs = ["openai-pictures", "higgsfield-clip"]
+minutes = 45
 most_usd = 0.60
 paid = [
     { at = "POST api-singapore.klingai.com/motion-control/{model}", most = 1 },
@@ -420,6 +429,7 @@ run = "kling-4"
 what = "Two 3-second clips, on Kling 4.0 Flash with a reference and on Kling 4.0 ending on a frame (the Flagship package)"
 covers = ["models: Two 3-second clips"]
 needs = ["openai-pictures"]
+minutes = 60
 most_usd = 0.85
 paid = [
     { at = "POST api-singapore.klingai.com/{kind}/{model}", most = 2 },
@@ -434,6 +444,7 @@ what = "A 4-second clip on Omni at 720p"
 checks = ["S3.29"]
 records = ["omni-clip"]
 needs = ["gemini-pictures"]
+minutes = 45
 most_usd = 0.35
 paid = [
     { at = "POST generativelanguage.googleapis.com/v1beta/interactions", most = 1 },
@@ -446,6 +457,7 @@ run = "omni-edits"
 what = "The Omni clip changed, and extended by 3 seconds"
 covers = ["clips: A 4 s clip on Omni"]
 needs = ["omni-clip"]
+minutes = 60
 most_usd = 1.00
 paid = [
     { at = "POST generativelanguage.googleapis.com/v1beta/interactions", most = 2 },

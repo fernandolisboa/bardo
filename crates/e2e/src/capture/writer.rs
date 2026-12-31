@@ -11,8 +11,11 @@ use serde_json::{Value, json};
 /// Four seconds of tone.
 const SPEECH: &[u8] = include_bytes!("../../../../e2e/qa/cassettes/media/speech-4s.mp3");
 const SPEECH_WAV: &[u8] = include_bytes!("../../../../e2e/qa/cassettes/media/speech-4s.wav");
-/// How a frame of it starts.
-const SPEECH_FRAME: [u8; 2] = [0xff, 0xfb];
+/// Where its sound starts, after its tag and the frame that tells its
+/// length: Bardo reads a file up to the next tag.
+const SPEECH_START: usize = 253;
+/// How long one is: 26 ms of the four seconds.
+const SPEECH_FRAME_BYTES: usize = SPEECH.len() / 153;
 const SPEECH_SECONDS: f64 = 4.0;
 /// Characters read in a second.
 const READING: f64 = 15.0;
@@ -348,6 +351,11 @@ fn heard_by_gemini(model: &str, said: Vec<(String, u32, f64, f64)>) -> Answer {
     }))
 }
 
+/// Whether a frame starts here: one in two has a byte more, and says so.
+fn starts_a_frame(at: &[u8]) -> bool {
+    matches!(at, [0xff, 0xfb, 0x50 | 0x52, ..])
+}
+
 /// `text` at fifteen characters a second, over a tone as long: no two
 /// readings are the same file.
 fn spoken(text: &str) -> Answer {
@@ -370,15 +378,36 @@ fn spoken(text: &str) -> Answer {
         share.ceil() as usize,
         (share * SPEECH.len() as f64) as usize,
     );
-    let mut sound = SPEECH.repeat(times);
+    // No two readings are the same file, even of one text: each is a few
+    // frames longer than the one before.
+    static READINGS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let nth = READINGS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 16;
+    let long = long + nth * SPEECH_FRAME_BYTES;
+    let mut sound = SPEECH[SPEECH_START..].repeat(times + 1);
     // Cut where a frame starts.
-    let frames = sound[..long]
-        .windows(2)
-        .rposition(|two| two == &SPEECH_FRAME[..]);
+    let frames = sound[..long].windows(3).rposition(starts_a_frame);
     sound.truncate(frames.unwrap_or(long));
     json_answer(&json!({
         "audio_base64": base64::engine::general_purpose::STANDARD.encode(sound),
         "alignment": alignment,
         "normalized_alignment": alignment,
     }))
+}
+
+#[cfg(test)]
+#[test]
+fn no_two_readings_are_the_same_sound() {
+    assert!(starts_a_frame(&SPEECH[SPEECH_START..]));
+    let read = |text: &str| {
+        let answer: Value = serde_json::from_slice(&spoken(text).body).unwrap();
+        base64::engine::general_purpose::STANDARD
+            .decode(answer["audio_base64"].as_str().unwrap())
+            .unwrap()
+    };
+    let (one, two) = (read("A penny of 1943."), read("A penny of 1943."));
+    assert_ne!(one.len(), two.len());
+    // One run of frames: no second tag in the middle.
+    let long = read(&"A penny of 1943. ".repeat(20));
+    assert!(long.len() > SPEECH.len() * 4);
+    assert!(!long.windows(3).any(|three| three == b"ID3"));
 }

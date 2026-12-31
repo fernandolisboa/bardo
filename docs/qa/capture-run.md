@@ -1,6 +1,6 @@
 # Running the capture (#540)
 
-What it is and why it is safe: `docs/spec/ai-qa.md`, *The capture run*. This page is what to do. **It pays real providers**: up to about US$ 51 for everything, never more than the ceiling of US$ 67 over all its runs.
+What it is and why it is safe: `docs/spec/ai-qa.md`, *The capture run*. This page is what to do. **It pays real providers**: up to about US$ 52 for everything, never more than the ceiling of US$ 67 over all its runs.
 
 ## Before
 
@@ -15,7 +15,7 @@ What it is and why it is safe: `docs/spec/ai-qa.md`, *The capture run*. This pag
 
 To begin small, name a few steps, such as `key-checks,jev,claude-text`; the next run leaves out what this one paid for.
 
-Never press **Re-run jobs**: it does nothing. Start a new run.
+Never press **Re-run all jobs** or **Re-run failed jobs**: no job of a second attempt starts. Start a new run.
 
 ## If it stops half-way
 
@@ -23,7 +23,9 @@ What it paid for is in its ledger, and a new run goes on from there. A step that
 
 If a run asked something and left no ledger (its machine died), the next refuses to start. Read the accounts' usage pages, take what it cost off **ceiling_usd**, and name the run's number in **accounted_runs**.
 
-If the secret gate stops it, nothing but the ledger is uploaded, and what was made is lost: find what wrote the key before running anything again.
+`in-flight.txt` in the result names what was paid for and did not come back: look for it on the provider's site before paying again.
+
+If the secret gate stops it, one of the keys got out: nothing but the ledger is uploaded, and what was made is lost. Revoke the key and find what wrote the key before running anything again.
 
 ## After
 

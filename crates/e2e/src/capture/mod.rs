@@ -36,7 +36,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, bail, ensure};
 use bardo_domain::{ApiKey, Provider, ProviderFailureKind};
-use bardo_replay::{Capture, Exchange, FOLDER_VARIABLE, Library, NETWORK, Origin};
+use bardo_replay::{Came, Capture, Exchange, FOLDER_VARIABLE, Library, NETWORK, Origin};
 use serde_json::{Value, json};
 
 use plan::{Chosen, Earlier, Plan, Step, Wanted};
@@ -404,6 +404,10 @@ fn ffmpeg() -> anyhow::Result<PathBuf> {
 
 fn perform(root: &Path, asked: &Asked, rehearsal: bool) -> anyhow::Result<()> {
     run::REHEARSAL.store(rehearsal, std::sync::atomic::Ordering::Relaxed);
+    if !rehearsal {
+        // A panic's words may quote an answer, and the log is public.
+        std::panic::set_hook(Box::new(|_| eprintln!("something broke down")));
+    }
     let chosen = choose(root, asked)?;
     for step in &chosen.steps {
         driver(step)?;
@@ -496,6 +500,7 @@ fn perform(root: &Path, asked: &Asked, rehearsal: bool) -> anyhow::Result<()> {
         drafts: Vec::new(),
         findings: Vec::new(),
         booked_usd: chosen.booked_usd,
+        last_refusal: None,
     };
     watch(capture, minutes);
     let whole = show.perform(&chosen);
@@ -543,6 +548,29 @@ struct Show<'a> {
     drafts: Vec<bardo_replay::Cassette>,
     findings: Vec<record::Finding>,
     booked_usd: f64,
+    /// The last paid request of the step that was refused: its host and
+    /// the answer's status.
+    last_refusal: Option<(String, u16)>,
+}
+
+fn minutes(step: &Step) -> Duration {
+    Duration::from_secs(step.minutes.unwrap_or(20) * 60)
+}
+
+/// Why no step may ask the refusing host again, if so.
+fn closes(
+    kind: Option<ProviderFailureKind>,
+    refusal: Option<&(String, u16)>,
+) -> Option<&'static str> {
+    match (kind, refusal.map(|(_, status)| *status)) {
+        (Some(ProviderFailureKind::Rejected), _) | (_, Some(401)) => {
+            Some("the account refused its key")
+        }
+        (Some(ProviderFailureKind::LimitReached), _) | (_, Some(402)) => {
+            Some("the account is at its limit")
+        }
+        _ => None,
+    }
 }
 
 impl Show<'_> {
@@ -555,12 +583,13 @@ impl Show<'_> {
                 self.left(step, &format!("the run has stopped: {why}"));
                 continue;
             }
-            if let Some(why) = closed.get(&step.account) {
-                self.left(step, why);
+            if let Some((host, why)) = closed.iter().find(|(host, _)| step.asks(host)) {
+                self.left(step, &format!("{host}: {why}"));
                 continue;
             }
-            if Instant::now() >= self.until {
-                self.left(step, "the run's time is up");
+            // A step cut off half-way is paid for whole.
+            if Instant::now() + minutes(step) > self.until {
+                self.left(step, "it may take longer than the run has left");
                 continue;
             }
             let ended = self.step(step)?;
@@ -570,14 +599,11 @@ impl Show<'_> {
                     .stop("a key is not accepted: nothing was paid for");
             }
             if let Err(error) = &ended {
-                match error.downcast_ref::<Refused>().map(|refused| refused.0) {
-                    Some(ProviderFailureKind::Rejected) => {
-                        closed.insert(step.account.clone(), "the account refused its key");
-                    }
-                    Some(ProviderFailureKind::LimitReached) => {
-                        closed.insert(step.account.clone(), "the account is at its limit");
-                    }
-                    _ => {}
+                let kind = error.downcast_ref::<Refused>().map(|refused| refused.0);
+                if let Some(why) = closes(kind, self.last_refusal.as_ref())
+                    && let Some((host, _)) = self.last_refusal.take()
+                {
+                    closed.insert(host, why);
                 }
             }
             self.save(chosen)?;
@@ -600,8 +626,7 @@ impl Show<'_> {
         *run.step.borrow_mut() = Some(step.clone());
         run.takes.borrow_mut().clear();
         let billed_before = run.billed.borrow().len();
-        let minutes = Duration::from_secs(step.minutes.unwrap_or(20) * 60);
-        *run.deadline.borrow_mut() = Some((Instant::now() + minutes).min(self.until));
+        *run.deadline.borrow_mut() = Some((Instant::now() + minutes(step)).min(self.until));
         run.capture.begin(&step.id, &step.paid);
         let refused_before = run.capture.refused().len();
         let make = driver(step)?;
@@ -610,6 +635,12 @@ impl Show<'_> {
         let paid = run.capture.paid_so_far();
         let exchanges = run.capture.end();
         let refused = run.capture.refused().split_off(refused_before);
+        self.last_refusal = exchanges.iter().rev().find_map(|one| match &one.came {
+            Came::Answer { answer, .. } if one.paid && answer.status >= 400 => {
+                Some((one.host.clone(), answer.status))
+            }
+            _ => None,
+        });
         if ended.is_ok() && !refused.is_empty() {
             ended = Err(anyhow::anyhow!(
                 "{} request(s) the plan did not allow",
@@ -703,10 +734,18 @@ impl Show<'_> {
             if let Some(asked) = asked.as_object_mut() {
                 asked.remove("outcome");
             }
+            cut_whole(&mut asked);
             log.push_str(&scrubber.clean(&asked.to_string()));
             log.push('\n');
         }
-        run.keep_for(&step.id, "requests.jsonl", log.as_bytes())
+        run.keep_for(&step.id, "requests.jsonl", log.as_bytes())?;
+        // What the step wrote down may name what its answers did.
+        for file in gate::files(&run.out.join("evidence").join(&step.id))? {
+            if let Ok(text) = std::fs::read_to_string(&file) {
+                std::fs::write(&file, scrubber.clean(&text))?;
+            }
+        }
+        Ok(())
     }
 
     /// Everything known so far, in files: a run cut off keeps what it has.
@@ -769,8 +808,20 @@ impl Show<'_> {
     }
 }
 
-/// Searches a run's folder; a hit leaves the names of what was found and
-/// ends the job.
+/// The log keeps the last characters of a key; a public file keeps none.
+fn cut_whole(value: &mut Value) {
+    match value {
+        Value::String(text) if text.starts_with('…') => *text = "…".into(),
+        Value::Array(all) => all.iter_mut().for_each(cut_whole),
+        Value::Object(fields) => fields.values_mut().for_each(cut_whole),
+        _ => {}
+    }
+}
+
+/// Searches a run's folder. One of the run's own keys ends the job and
+/// nothing leaves. A file with only the shape of a key, or one that cannot
+/// be searched, is set aside in `held` and the rest, which is paid for, may
+/// leave.
 fn search(root: &Path, asked: &Asked) -> anyhow::Result<()> {
     let given = secrets_from_input()?;
     // A gate that looks for nothing passes everything.
@@ -782,7 +833,12 @@ fn search(root: &Path, asked: &Asked) -> anyhow::Result<()> {
         let folder = asked.out.join(part);
         if folder.exists() {
             searched += gate::files(&folder)?.len();
-            hits.extend(secrets.search(&folder)?);
+            let found = secrets.search(&folder)?;
+            hits.extend(
+                found
+                    .into_iter()
+                    .map(|(name, what)| (Path::new(part).join(name), what)),
+            );
         }
     }
     ensure!(searched > 0, "nothing to search in {}", asked.out.display());
@@ -790,10 +846,18 @@ fn search(root: &Path, asked: &Asked) -> anyhow::Result<()> {
         println!("{}: {what}", secrets.blank(&file.display().to_string()));
     }
     ensure!(
-        hits.is_empty(),
-        "{} hit(s): nothing of this run may be uploaded",
-        hits.len()
+        hits.iter().all(|(_, what)| what != gate::OWN_KEY),
+        "a key got out: nothing of this run may be uploaded"
     );
-    println!("{searched} files searched, nothing found");
+    let aside: BTreeSet<&PathBuf> = hits.iter().map(|(file, _)| file).collect();
+    for file in &aside {
+        let to = asked.out.join("held").join(file);
+        std::fs::create_dir_all(to.parent().context("a folder")?)?;
+        std::fs::rename(asked.out.join(file), to)?;
+    }
+    println!(
+        "{searched} files searched, no key of the run found, {} set aside",
+        aside.len()
+    );
     Ok(())
 }

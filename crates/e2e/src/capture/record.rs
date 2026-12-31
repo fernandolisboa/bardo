@@ -186,6 +186,14 @@ impl<'a> Scrubber<'a> {
         }
     }
 
+    /// Whether an answer gave this address, or a piece of it.
+    fn holds_a_name(&self, host: &str, path: &str) -> bool {
+        let whole = format!("https://{host}{path}");
+        self.swaps
+            .keys()
+            .any(|name| path.contains(name.as_str()) || name.starts_with(&whole))
+    }
+
     /// Where an exchange went, as its cassette says it.
     fn place(&self, exchange: &Exchange) -> (String, String) {
         let bare = format!("https://{}{}", exchange.host, exchange.path);
@@ -400,7 +408,7 @@ fn write_down(
     let mut steps = Vec::new();
     let mut from = 0;
     for (at, (exchange, answer)) in kept.iter().enumerate() {
-        let (host, path) = scrubber.place(exchange);
+        let (host, mut path) = scrubber.place(exchange);
         // The written step it stands for gives the fields that decide its
         // answer: the next of the same address, or the last one.
         let same = |step: &&Step| goes_to(step, exchange);
@@ -417,6 +425,12 @@ fn write_down(
             from = index + 1;
         }
         let model = model.map(|(_, step)| step);
+        // The provider's own word for the address, not a made-up name.
+        if !scrubber.holds_a_name(&exchange.host, &exchange.path)
+            && model.is_some_and(|step| step.path.as_ref() == Some(&exchange.path))
+        {
+            path.clone_from(&exchange.path);
+        }
         let name = format!("{FOLDER}/{id}/{}.http", at + 1);
         let (bytes, media) = answer_file(answer, model, scrubber);
         if let Some(step) = model

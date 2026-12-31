@@ -752,7 +752,8 @@ impl<T: Transport> HiggsfieldClips<T> {
             .map_err(|error| ProviderFailure::new(ProviderFailureKind::Unreachable, error.0))
     }
 
-    fn quote(&self, key: &ApiKey, request: &ClipRequest) -> Option<Money> {
+    /// What Higgsfield says `request` would cost.
+    pub fn price_clip(&self, key: &ApiKey, request: &ClipRequest) -> Option<Money> {
         self.estimate(&estimate_request(key, request).ok()?)
     }
 
@@ -886,7 +887,7 @@ impl<T: Transport> ClipGenerator for HiggsfieldClips<T> {
         // Refused before the estimate: a last frame to a model that takes
         // none is never priced or sent.
         let http = submit_request(key, request, submission)?;
-        let quote = self.quote(key, request);
+        let quote = self.price_clip(key, request);
         let response = self.send(&http)?;
         if !(200..=299).contains(&response.status) {
             return Err(higgsfield_failure(&response));

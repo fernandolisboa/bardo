@@ -634,7 +634,7 @@ pub fn gemini_sound(run: &Run) -> anyhow::Result<()> {
     run.listen("lyria-track.mp3", &track.audio)
 }
 
-fn first_voice(run: &Run) -> anyhow::Result<VoiceRef> {
+pub fn first_voice(run: &Run) -> anyhow::Result<VoiceRef> {
     let voices = ElevenLabsVoices::new()
         .voices(run.key(Provider::ElevenLabs)?)
         .why()?;
@@ -808,10 +808,10 @@ pub fn eleven_dub(run: &Run) -> anyhow::Result<()> {
                 },
             )
             .why()?;
-        run.in_flight("ElevenLabs dub", &order.project);
+        run.in_flight("ElevenLabs dub", &order.project)?;
         let began = Instant::now();
         for looks in 0.. {
-            match by.look(key, &order).why()? {
+            match run.patiently(began, || by.look(key, &order))? {
                 DubStanding::Done => break,
                 DubStanding::Working => {
                     run.wait(began, by.wait(looks))?;
@@ -819,7 +819,8 @@ pub fn eleven_dub(run: &Run) -> anyhow::Result<()> {
                 other => bail!("the dub came to {other:?}"),
             }
         }
-        let made = by.fetch(key, &order).why()?;
+        let made = run.patiently(began, || by.fetch(key, &order))?;
+        run.landed(&order.project)?;
         by.forget(key, &order).why()?;
         Ok(made)
     })?;
@@ -861,9 +862,36 @@ pub fn eleven_v4(run: &Run) -> anyhow::Result<()> {
             .synthesize(key, &eleven_speech(voice, NarrationModel::V4, said))
             .why()?;
         bill_speech(run, &speech, said, "narration on Eleven v4");
-        run.listen(name, &speech.audio)?;
+        if name == "v4-cloned.mp3" {
+            // Somebody's own voice: the files of a run are public, so what
+            // stays is that every word was said, and when.
+            run.keep_text("v4-cloned-heard.txt", &format!("{:#?}", speech.alignment))?;
+        } else {
+            run.listen(name, &speech.audio)?;
+        }
     }
     Ok(())
+}
+
+#[allow(clippy::cast_precision_loss)]
+fn usd(price: bardo_domain::Money) -> f64 {
+    price.micros() as f64 / 1e6
+}
+
+/// Bills made seconds at the provider's own price when it gave one.
+fn bill_quoted(
+    run: &Run,
+    provider: Provider,
+    model: &str,
+    seconds: u64,
+    what: &str,
+    quoted: Option<f64>,
+) {
+    let used = Metered::video_seconds(seconds);
+    match quoted {
+        Some(_) => run.bill_priced(provider, model, used, what, quoted),
+        None => run.bill(provider, model, used, what),
+    }
 }
 
 /// A clip from its first frame to its file.
@@ -920,12 +948,20 @@ impl Clip<'_> {
         let key = run.key(self.by.provider())?;
         let request = self.request(key)?;
         self.by.check_submit(key, &request).why()?;
+        let quoted = if self.by.provider() == Provider::Higgsfield {
+            let price = HiggsfieldClips::new().price_clip(key, &request);
+            run.affords("a clip", price.map(usd))?
+        } else {
+            None
+        };
         let sent = self.by.submit(key, &request, &run.tag(self.model)).why()?;
-        run.bill(
+        bill_quoted(
+            run,
             self.by.provider(),
             self.model,
-            Metered::video_seconds(u64::from(self.seconds)),
+            u64::from(self.seconds),
             "one clip",
+            quoted,
         );
         finished(run, self.by, &sent.handle)
     }
@@ -934,13 +970,18 @@ impl Clip<'_> {
 /// Waits for a clip and brings its file.
 fn finished(run: &Run, by: &dyn ClipGenerator, handle: &ClipHandle) -> anyhow::Result<Vec<u8>> {
     let key = run.key(by.provider())?;
-    run.in_flight(&format!("{:?} clip", by.provider()), &handle.0);
+    run.in_flight(&format!("{:?} clip", by.provider()), &handle.0)?;
     let began = Instant::now();
     for polls in 0.. {
-        match by.status(key, handle).why()? {
-            ClipStatus::Done { video } => return Ok(by.download(key, &video).why()?.bytes),
+        match run.patiently(began, || by.status(key, handle))? {
+            ClipStatus::Done { video } => {
+                let made = run.patiently(began, || by.download(key, &video))?.bytes;
+                run.landed(&handle.0)?;
+                return Ok(made);
+            }
             ClipStatus::Queued | ClipStatus::Running => run.wait(began, by.poll_delay(polls))?,
             ClipStatus::Failed(failure) | ClipStatus::Lost(failure) => {
+                run.landed(&handle.0)?;
                 return Err(failed(&failure));
             }
         }
@@ -984,21 +1025,14 @@ pub fn higgsfield_clip(run: &Run) -> anyhow::Result<()> {
         references: Vec::new(),
         guide: None,
     };
+    let quoted = run.affords("the clip", adapter.price_clip(key, &request).map(usd))?;
     let video = run.take_apart(
         "higgsfield-clip",
         "/estimate/",
         "higgsfield-clip-estimate",
         || {
             let sent = by.submit(key, &request, &run.tag("clip")).why()?;
-            run.bill(
-                Provider::Higgsfield,
-                clip.model,
-                Metered::video_seconds(5),
-                "one clip",
-            );
-            if let Some(quote) = sent.quote {
-                run.note(&format!("Higgsfield priced the clip at {quote}"));
-            }
+            bill_quoted(run, Provider::Higgsfield, clip.model, 5, "one clip", quoted);
             finished(run, by, &sent.handle)
         },
     )?;
@@ -1020,9 +1054,13 @@ pub fn higgsfield_cancelled(run: &Run) -> anyhow::Result<()> {
         last: None,
     };
     let request = clip.request(key)?;
+    let quoted = run.affords(
+        "the clip to cancel",
+        adapter.price_clip(key, &request).map(usd),
+    )?;
     run.take_apart("higgsfield-clip-cancelled", "/estimate/", "", || {
         let sent = by.submit(key, &request, &run.tag("cancelled")).why()?;
-        run.in_flight("Higgsfield clip to cancel", &sent.handle.0);
+        run.in_flight("Higgsfield clip to cancel", &sent.handle.0)?;
         // As the app does: it looks once, and it is still in the queue.
         by.status(key, &sent.handle).why()?;
         let cancelled = by.cancel(key, &sent.handle).why()?;
@@ -1030,18 +1068,17 @@ pub fn higgsfield_cancelled(run: &Run) -> anyhow::Result<()> {
             RequestCancel::Cancelled => "a clip cancelled in the queue: nothing is billed",
             RequestCancel::Kept => "a clip that had started when it was cancelled: billed whole",
         };
-        run.bill(
+        let kept = cancelled == RequestCancel::Kept;
+        bill_quoted(
+            run,
             Provider::Higgsfield,
             clip.model,
-            Metered::video_seconds(if cancelled == RequestCancel::Kept {
-                3
-            } else {
-                0
-            }),
+            if kept { 3 } else { 0 },
             what,
+            quoted.filter(|_| kept),
         );
         by.status(key, &sent.handle).why()?;
-        Ok(())
+        run.landed(&sent.handle.0)
     })
 }
 
@@ -1071,6 +1108,7 @@ fn taken(
     request: &TakeRequest,
     seconds: u64,
     what: &str,
+    quoted: Option<f64>,
 ) -> anyhow::Result<Vec<u8>> {
     let key = run.key(by.provider())?;
     let priced = by
@@ -1082,19 +1120,23 @@ fn taken(
     let handle = by
         .submit(key, request, &run.tag(&format!("{what} {priced}")))
         .why()?;
-    run.bill(
-        by.provider(),
-        &priced,
-        Metered::video_seconds(seconds),
-        what,
-    );
-    run.in_flight(&format!("{:?} take", by.provider()), &handle.0);
+    bill_quoted(run, by.provider(), &priced, seconds, what, quoted);
+    run.in_flight(&format!("{:?} take", by.provider()), &handle.0)?;
     let began = Instant::now();
     for polls in 0.. {
-        match by.status(key, &handle).why()? {
-            TakeStatus::Done(done) => return Ok(by.download(key, &done.video).why()?.bytes),
+        match run.patiently(began, || by.status(key, &handle))? {
+            TakeStatus::Done(done) => {
+                let made = run
+                    .patiently(began, || by.download(key, &done.video))?
+                    .bytes;
+                run.landed(&handle.0)?;
+                return Ok(made);
+            }
             TakeStatus::Queued | TakeStatus::Running => run.wait(began, by.poll_delay(polls))?,
-            TakeStatus::Failed(failure) => return Err(failed(&failure)),
+            TakeStatus::Failed(failure) => {
+                run.landed(&handle.0)?;
+                return Err(failed(&failure));
+            }
         }
     }
     unreachable!("the wait gives up first")
@@ -1134,11 +1176,9 @@ pub fn higgsfield_take(run: &Run) -> anyhow::Result<()> {
         look,
     );
     let quote = run.take("higgsfield-take-estimate", || Ok(by.quote(key, &request)))?;
-    if let Some(quote) = quote {
-        run.note(&format!("Higgsfield priced the take at {quote}"));
-    }
+    let quoted = run.affords("the take", quote.map(usd))?;
     let made = run.take("higgsfield-take", || {
-        taken(run, &by, &request, 4, "one take")
+        taken(run, &by, &request, 4, "one take", quoted)
     })?;
     run.keep("higgsfield-take.mp4", &made)
 }
@@ -1190,7 +1230,8 @@ pub fn higgsfield_guided(run: &Run) -> anyhow::Result<()> {
             video.clone(),
             look.clone(),
         );
-        let made = taken(run, &by, &request, 4, what)?;
+        let quoted = run.affords(what, by.quote(key, &request).map(usd))?;
+        let made = taken(run, &by, &request, 4, what, quoted)?;
         run.keep(name, &made)?;
     }
     Ok(())
@@ -1309,7 +1350,9 @@ pub fn kling_take(run: &Run) -> anyhow::Result<()> {
             StagedFile("inline:look".into()),
         )
     };
-    let made = run.take("kling-take", || taken(run, &by, &request, 4, "one take"))?;
+    let made = run.take("kling-take", || {
+        taken(run, &by, &request, 4, "one take", None)
+    })?;
     run.keep("kling-take.mp4", &made)
 }
 

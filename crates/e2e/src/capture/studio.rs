@@ -92,19 +92,14 @@ impl<'a> Studio<'a> {
                 .why()?;
         }
         let brief = golden::Video::read(&run.root)?;
-        let voice = bardo_domain::VoiceLibrary::voices(
-            &bardo_ai::ElevenLabsVoices::new(),
-            run.key(Provider::ElevenLabs)?,
-        )
-        .why()?
-        .into_iter()
-        .next()
-        .context("the account has no voice")?;
+        // A stock voice: what a run makes is public, and a cloned voice is
+        // somebody's own.
+        let voice = super::calls::first_voice(run)?;
         let channel = app.create_channel(channel_draft(&brief)).why()?.id;
         let narrator = app
             .create_persona(PersonaDraft {
                 name: "The collector".into(),
-                voice: Some(voice.reference),
+                voice: Some(voice),
                 tone: "Warm and curious, like a friend at a kitchen table.".into(),
                 script_style: "Short sentences. One surprise at a time.".into(),
                 presets: Default::default(),

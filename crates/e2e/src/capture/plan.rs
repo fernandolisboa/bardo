@@ -137,6 +137,16 @@ pub struct Chosen {
     pub ceiling_usd: f64,
 }
 
+impl Step {
+    /// Whether it may pay `host` for something.
+    pub fn asks(&self, host: &str) -> bool {
+        self.paid.iter().any(|one| {
+            let there = one.at.0.split_once(' ').map_or("", |(_, there)| there);
+            there.split('/').next() == Some(host)
+        })
+    }
+}
+
 impl Plan {
     pub fn read(root: &Path) -> anyhow::Result<Self> {
         let file = root.join("e2e/qa/capture.toml");
