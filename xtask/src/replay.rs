@@ -99,14 +99,17 @@ fn reached(package: &Package) -> Vec<String> {
 
 fn doors(package: &Package) -> Vec<String> {
     let name = package.name.as_str();
-    if name == "xtask" || DOORS.iter().any(|(door, _)| *door == name) {
+    if name == "xtask" {
         return Vec::new();
     }
+    let door = DOORS.iter().any(|(door, _)| *door == name);
     package
         .dependencies
         .iter()
         .filter(|dependency| dependency.kind != DependencyKind::Development)
         .filter(|dependency| HTTP_CLIENTS.contains(&dependency.name.as_str()))
+        // The door's own client, which `stray_requests` keeps to one file.
+        .filter(|dependency| !(door && dependency.name == "ureq"))
         .map(|dependency| {
             format!(
                 "{name} depends on {}: requests leave through bardo_ai::http",
@@ -136,8 +139,15 @@ fn stray_requests(workspace: &Path, folder: &Path, found: &mut Vec<String>) -> a
             continue;
         }
         let text = fs::read_to_string(&path).with_context(|| format!("reading {shown}"))?;
-        if text.contains("ureq::") {
-            found.push(format!("{shown} uses ureq: requests leave through a door"));
+        let text = text.replace("\r\n", "\n");
+        // Tests talk to servers of their own on the loopback.
+        let text = text.split("#[cfg(test)]\nmod ").next().unwrap_or(&text);
+        for around in ["ureq::", "UreqTransport"] {
+            if text.contains(around) {
+                found.push(format!(
+                    "{shown} uses {around}: requests leave through a door"
+                ));
+            }
         }
     }
     Ok(())
@@ -234,6 +244,29 @@ mod tests {
         })));
         assert_eq!(found.len(), 1);
         assert!(found[0].starts_with("bardo-publish depends on ureq"));
+
+        // A door has one client.
+        let found = doors(&package(serde_json::json!({
+            "name": "bardo-banks",
+            "dependencies": [dependency("ureq", false, &[]), dependency("reqwest", false, &[])],
+        })));
+        assert_eq!(found.len(), 1);
+        assert!(found[0].starts_with("bardo-banks depends on reqwest"));
+    }
+
+    #[test]
+    fn a_file_that_goes_round_the_choice_is_named() {
+        let folder = tempfile::tempdir().unwrap();
+        let own = "#[cfg(test)]\nmod tests { use crate::http::UreqTransport; }";
+        fs::write(folder.path().join("fine.rs"), own).unwrap();
+        fs::write(folder.path().join("round.rs"), "UreqTransport::new()").unwrap();
+        fs::write(folder.path().join("client.rs"), "ureq::get(url)").unwrap();
+        let mut found = Vec::new();
+        stray_requests(folder.path(), folder.path(), &mut found).unwrap();
+        found.sort();
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(found[0].starts_with("client.rs uses ureq::"));
+        assert!(found[1].starts_with("round.rs uses UreqTransport"));
     }
 
     #[test]

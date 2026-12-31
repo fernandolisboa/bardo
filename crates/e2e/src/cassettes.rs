@@ -50,6 +50,15 @@ fn check(folder: &Path) -> anyhow::Result<()> {
     let report = report(folder)?;
     println!("{}", serde_json::to_string_pretty(&report)?);
     ensure!(
+        report.requests > 0,
+        "nothing was asked: was it a QA build, given this folder?"
+    );
+    ensure!(
+        report.unreadable == 0,
+        "{} line(s) of the log cannot be read: what they asked is not known",
+        report.unreadable
+    );
+    ensure!(
         report.unmatched.is_empty(),
         "{} request(s) had no recording",
         report.unmatched.len()
@@ -80,6 +89,8 @@ mod tests {
                 body: b"",
             });
         };
+        let nothing = check(&folder).unwrap_err().to_string();
+        assert!(nothing.contains("nothing was asked"), "{nothing}");
         ask("https://api.anthropic.com/v1/models?limit=1");
         check(&folder).unwrap();
         ask("https://api.anthropic.com/v1/files");

@@ -102,7 +102,7 @@ pub struct Step {
     /// How long the answer takes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wait_ms: Option<u64>,
-    /// The request may come any number of times before the next step's
+    /// The request may come any number of times, or none, before the next's
     /// (the chunks of an upload, a status asked now and then).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub many: bool,

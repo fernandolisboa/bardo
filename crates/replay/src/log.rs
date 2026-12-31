@@ -17,7 +17,8 @@ use crate::matching::Parts;
 /// The log's name, in the folder of the cassettes.
 pub const LOG: &str = "requests.jsonl";
 
-/// One request. Keys and tokens are cut to their last four characters,
+/// One request. Keys and tokens are cut to their last four characters, an
+/// address inside a value loses its query,
 /// long texts to their start.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Entry {
@@ -97,12 +98,34 @@ fn shown(name: &str, value: &str) -> String {
             format!("…{}", last.into_iter().rev().collect::<String>())
         };
     }
+    let value = &without_queries(value);
     let long = value.chars().count();
     if long <= KEPT {
         return value.to_owned();
     }
     let start: String = value.chars().take(KEPT).collect();
     format!("{start}… ({long} characters)")
+}
+
+/// `text` with the query of every address in it left out: a signed link
+/// carries its key and signature there, whatever its field is called.
+fn without_queries(text: &str) -> String {
+    let ends = |c: char| c.is_whitespace() || "\"'<>()\\".contains(c);
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find("://") {
+        let end = rest[at..].find(ends).map_or(rest.len(), |end| at + end);
+        match rest[at..end].find('?') {
+            Some(query) => {
+                out.push_str(&rest[..at + query]);
+                out.push_str("?…");
+            }
+            None => out.push_str(&rest[..end]),
+        }
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
+    out
 }
 
 fn is_secret(name: &str) -> bool {
@@ -186,6 +209,9 @@ fn read(text: &str) -> Vec<Entry> {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Report {
     pub requests: usize,
+    /// Lines of the log that cannot be read: a process ended while writing
+    /// one, and what it asked is not known.
+    pub unreadable: usize,
     /// Requests nothing was recorded for, each with why. Any of them
     /// fails the journey.
     pub unmatched: Vec<String>,
@@ -200,11 +226,12 @@ pub struct Report {
 /// Reads what happened in `folder`.
 pub fn report(folder: &Path) -> anyhow::Result<Report> {
     let cassettes = Cassettes::read(&folder.join(crate::library::PACKED))?;
-    let entries = match std::fs::read(folder.join(LOG)) {
-        Ok(bytes) => read(&String::from_utf8_lossy(&bytes)),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+    let text = match std::fs::read(folder.join(LOG)) {
+        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(error) => return Err(error).context("reading the requests' log"),
     };
+    let entries = read(&text);
     let mut reached: BTreeMap<(&str, u32), usize> = BTreeMap::new();
     for played in entries.iter().filter_map(|entry| entry.played.as_ref()) {
         reached.insert((&played.cassette, played.play), played.step);
@@ -228,6 +255,7 @@ pub fn report(folder: &Path) -> anyhow::Result<Report> {
     }
     Ok(Report {
         requests: entries.len(),
+        unreadable: text.lines().count() - entries.len(),
         unmatched: entries
             .iter()
             .filter(|entry| entry.outcome == Outcome::Unmatched)

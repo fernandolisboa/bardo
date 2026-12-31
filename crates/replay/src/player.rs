@@ -35,18 +35,26 @@ pub enum NoAnswer {
 
 /// Answers requests from the cassettes of one folder.
 pub struct Player {
-    folder: PathBuf,
+    /// None in a process that was told of no folder: it has no log either.
+    folder: Option<PathBuf>,
     /// Or why the folder cannot be played: every request then fails, none
     /// falls through to the network.
     cassettes: Result<Vec<Cassette>, String>,
 }
 
 /// The player of the folder `BARDO_QA_CASSETTES` names, decided once for
-/// the process; none without the variable.
+/// the process. None, so the network, only when the variable says
+/// [`crate::NETWORK`]. Without the variable the player refuses everything:
+/// the background agent is started by Task Scheduler, not by Bardo, and
+/// must not post for real because nobody told it of the recordings.
 pub fn active() -> Option<&'static Player> {
     static ACTIVE: OnceLock<Option<Player>> = OnceLock::new();
     ACTIVE
-        .get_or_init(|| std::env::var_os(crate::FOLDER_VARIABLE).map(Player::open))
+        .get_or_init(|| match std::env::var_os(crate::FOLDER_VARIABLE) {
+            Some(value) if value == crate::NETWORK => None,
+            Some(folder) => Some(Player::open(folder)),
+            None => Some(Player::untold()),
+        })
         .as_ref()
 }
 
@@ -54,7 +62,18 @@ impl Player {
     pub fn open(folder: impl Into<PathBuf>) -> Self {
         let folder = folder.into();
         let cassettes = load(&folder).map_err(|error| format!("{error:#}"));
-        Self { folder, cassettes }
+        Self {
+            folder: Some(folder),
+            cassettes,
+        }
+    }
+
+    /// One that refuses every request.
+    pub fn untold() -> Self {
+        Self {
+            folder: None,
+            cassettes: Err(format!("{} is not set", crate::FOLDER_VARIABLE)),
+        }
     }
 
     /// The answer recorded for `request`, after the wait its step asks
@@ -73,7 +92,12 @@ impl Player {
         let unmatched =
             |why: String| NoAnswer::Unmatched(format!("qa-replay: {}: {why}", parts.address()));
         let unwritten = |error: std::io::Error| unmatched(format!("the log: {error}"));
-        let mut log = Held::open(&self.folder).map_err(unwritten)?;
+        let Some(folder) = &self.folder else {
+            return Err(unmatched(
+                self.cassettes.as_ref().err().cloned().unwrap_or_default(),
+            ));
+        };
+        let mut log = Held::open(folder).map_err(unwritten)?;
         let mut entry = Entry::of(parts);
         let found = match &self.cassettes {
             Ok(cassettes) => choose(cassettes, &log.entries, parts),
@@ -88,7 +112,7 @@ impl Player {
                 Some(Failure::Unanswered) => Err(NoAnswer::Unanswered(
                     "qa-replay: recorded as never answered".into(),
                 )),
-                None => Ok(Recording::load(&self.folder, step)
+                None => Ok(Recording::load(folder, step)
                     .map_err(|error| format!("{}: {error:#}", cassette.id))?
                     .answer),
             };
@@ -123,8 +147,8 @@ fn load(folder: &Path) -> anyhow::Result<Vec<Cassette>> {
 
 /// The step that answers `parts`:
 ///
-/// 1. the step a cassette already playing waits for, or its `many` step
-///    again, the one started last first;
+/// 1. the step a cassette already playing waits for (a `many` step may be
+///    passed over), or its `many` step again, the one started last first;
 /// 2. the start of the first cassette that may still be played.
 fn choose<'a>(
     cassettes: &'a [Cassette],
@@ -159,7 +183,11 @@ fn choose<'a>(
         let Some(cassette) = cassettes.iter().find(|one| one.id == played.cassette) else {
             continue;
         };
-        let next = played.step + 1;
+        // A `many` step may not come at all: a file sent in one piece.
+        let mut next = played.step + 1;
+        while cassette.step.get(next).is_some_and(|step| step.many) && !try_step(cassette, next) {
+            next += 1;
+        }
         let step = if next < cassette.step.len() && try_step(cassette, next) {
             next
         } else if cassette.step.get(played.step).is_some_and(|step| step.many)

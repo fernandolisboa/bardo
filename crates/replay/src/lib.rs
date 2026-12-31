@@ -25,5 +25,9 @@ pub use matching::{Request, fits};
 pub use player::{Answer, NoAnswer, Player, active};
 
 /// Names the folder a QA build answers from. Without it, a QA build
-/// reaches the network like any other (the capture run does).
+/// refuses every request.
 pub const FOLDER_VARIABLE: &str = "BARDO_QA_CASSETTES";
+
+/// The variable's value that lets a QA build reach the network: the
+/// capture run's, and nothing else's.
+pub const NETWORK: &str = "network";

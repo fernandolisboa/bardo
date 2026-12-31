@@ -190,7 +190,7 @@ capture = false
 why_not_captured = "a failure: a live call cannot be made to fail this way"
 
 [[cassette.step]]
-method = "GET"
+method = "POST"
 host = "api-singapore.klingai.com"
 path = "/image-to-video/kling-{version}"
 answer = "crates/ai/tests/fixtures/kling/submit-rejected.http"

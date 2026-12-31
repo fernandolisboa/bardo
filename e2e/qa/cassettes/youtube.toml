@@ -89,14 +89,15 @@ answer = "crates/publish/tests/fixtures/youtube-upload/upload-complete.http"
 method = "GET"
 host = "www.googleapis.com"
 path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
 answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
 
 [[cassette.step]]
 method = "GET"
 host = "www.googleapis.com"
 path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
 answer = "crates/publish/tests/fixtures/youtube-upload/videos-processed-private.http"
-many = true
 
 [[cassette]]
 id = "youtube-upload-quota"
@@ -111,6 +112,20 @@ host = "www.googleapis.com"
 path = "/upload/youtube/v3/videos"
 query = { uploadType = "resumable" }
 answer = "crates/publish/tests/fixtures/youtube-upload/quota-exceeded.http"
+
+[[cassette]]
+id = "youtube-video-status"
+call = "YouTube video read again after its upload, still private"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processed-private.http"
 
 [[cassette]]
 id = "youtube-thumbnail"
@@ -136,12 +151,14 @@ why_not_captured = "a network: the capture run signs in to nobody's account and 
 method = "GET"
 host = "www.googleapis.com"
 path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
 answer = "crates/publish/tests/fixtures/youtube-upload/videos-scheduled.http"
 
 [[cassette.step]]
 method = "PUT"
 host = "www.googleapis.com"
 path = "/youtube/v3/videos"
+query = { part = "status" }
 answer = "crates/publish/tests/fixtures/youtube-upload/update-scheduled.http"
 
 [[cassette]]

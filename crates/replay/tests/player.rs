@@ -125,6 +125,10 @@ fn a_step_marked_many_answers_until_the_next_one_comes() {
     }
     assert_eq!(ask(at, "POST", "/end").unwrap(), "c");
     unmatched(ask(at, "PUT", "/part"));
+
+    // None at all: a file sent in one piece.
+    ask(at, "POST", "/start").unwrap();
+    assert_eq!(ask(at, "POST", "/end").unwrap(), "c");
 }
 
 /// A refusal first, then what works: the order of the list decides, and
@@ -249,6 +253,8 @@ fn a_pattern_stands_for_one_piece_of_a_path() {
     assert!(fits("/files/{rest...}.mp4", "/files/a/b.mp4", true));
     assert!(!fits("/files/{rest...}.mp4", "/files/a/b.jpg", true));
     assert!(!fits("/m/{model}:go", "/m/a:stop", true));
+    assert!(fits("/m/{big|small-2}:go", "/m/small-2:go", true));
+    assert!(!fits("/m/{big|small-2}:go", "/m/quick:go", true));
 }
 
 #[test]
@@ -341,12 +347,19 @@ fn the_log_keeps_no_key_and_survives_a_torn_line() {
         ("Authorization", "Bearer sk-very-secret-1234"),
         ("content-type", "application/json"),
     ];
-    let body = br#"{"client_secret":"another-secret-5678","prompt":"a lighthouse"}"#;
+    let body = br#"{"client_secret":"another-secret-5678","prompt":"a lighthouse","content":[{"url":"https://bucket.example.com/a.mp4?X-Credential=AKsecret-1&X-Signature=secret-2"}]}"#;
     let address = "/a?api_key=third-secret-9012&page=1";
     assert_eq!(send(at, "POST", address, &headers, body).unwrap(), "a");
     let log = std::fs::read_to_string(at.join(LOG)).unwrap();
     assert!(!log.contains("secret-"), "{log}");
-    for kept in ["…1234", "…5678", "…9012", "a lighthouse", "\"page\":\"1\""] {
+    for kept in [
+        "…1234",
+        "…5678",
+        "…9012",
+        "a lighthouse",
+        "a.mp4?…",
+        "\"page\":\"1\"",
+    ] {
         assert!(log.contains(kept), "{kept} in {log}");
     }
 
@@ -355,7 +368,8 @@ fn the_log_keeps_no_key_and_survives_a_torn_line() {
     assert_eq!(send(at, "POST", address, &headers, body).unwrap(), "b");
     let log = std::fs::read_to_string(at.join(LOG)).unwrap();
     assert_eq!(log.lines().count(), 3, "{log}");
-    assert_eq!(report(at).unwrap().requests, 2);
+    let report = report(at).unwrap();
+    assert_eq!((report.requests, report.unreadable), (2, 1));
 }
 
 #[test]
@@ -404,4 +418,16 @@ fn what_makes_a_cassette_unusable_is_said() {
         let problems = cassettes.problems(folder.path()).join("; ");
         assert!(problems.contains(said), "{said}: {problems}");
     }
+}
+
+#[test]
+fn a_process_told_of_no_folder_refuses_every_request() {
+    let answer = Player::untold().answer(&Request {
+        method: "GET",
+        url: "https://api.example.com/x",
+        headers: &[],
+        body: b"",
+    });
+    let why = unmatched(answer.map(|_| String::new()));
+    assert!(why.contains("BARDO_QA_CASSETTES is not set"), "{why}");
 }

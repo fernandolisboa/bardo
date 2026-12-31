@@ -160,7 +160,7 @@ fn holds_text(value: &Value, piece: &str) -> bool {
 
 /// Whether `text` is `pattern`, whose `{anything}` pieces each stand for
 /// at least one character (`within_segment`: none of them a slash, but in
-/// a piece written `{anything...}`).
+/// a piece written `{anything...}`). `{one|other}` is one of those named.
 pub fn fits(pattern: &str, text: &str, within_segment: bool) -> bool {
     let Some(open) = pattern.find('{') else {
         return pattern == text;
@@ -172,6 +172,12 @@ pub fn fits(pattern: &str, text: &str, within_segment: bool) -> bool {
         return false;
     };
     let after = &pattern[close + 1..];
+    if pattern[open..close].contains('|') {
+        return pattern[open + 1..close].split('|').any(|one| {
+            rest.strip_prefix(one)
+                .is_some_and(|rest| fits(after, rest, within_segment))
+        });
+    }
     let within_segment_here = within_segment && !pattern[..close].ends_with("...");
     for (at, c) in rest.char_indices() {
         if within_segment_here && c == '/' {

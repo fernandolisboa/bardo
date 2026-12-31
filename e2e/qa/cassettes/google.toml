@@ -39,7 +39,7 @@ capture = true
 [[cassette.step]]
 method = "POST"
 host = "generativelanguage.googleapis.com"
-path = "/v1beta/models/gemini-4-{model}:streamGenerateContent"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
 body = { "/generationConfig/responseMimeType" = "text/plain" }
 answer = "crates/ai/tests/fixtures/gemini-text/stream-prose.http"
 
@@ -52,7 +52,7 @@ capture = true
 [[cassette.step]]
 method = "POST"
 host = "generativelanguage.googleapis.com"
-path = "/v1beta/models/gemini-4-{model}:streamGenerateContent"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
 body = { "/generationConfig/responseJsonSchema/properties/themes" = { present = true } }
 answer = "crates/ai/tests/fixtures/gemini-text/stream-themes.http"
 
@@ -65,7 +65,7 @@ capture = true
 [[cassette.step]]
 method = "POST"
 host = "generativelanguage.googleapis.com"
-path = "/v1beta/models/gemini-4-{model}:streamGenerateContent"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
 body = { "/contents" = { contains = "inlineData" } }
 answer = "crates/ai/tests/fixtures/gemini-text/stream-pictures.http"
 
@@ -245,6 +245,14 @@ answer = "crates/ai/tests/fixtures/gemini/files-start.http"
 method = "POST"
 host = "generativelanguage.googleapis.com"
 path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload" }
+answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
 headers = { x-goog-upload-command = "upload, finalize" }
 answer = "crates/ai/tests/fixtures/gemini/files-finalized.http"
 
@@ -306,6 +314,14 @@ host = "generativelanguage.googleapis.com"
 path = "/upload/v1beta/files"
 headers = { x-goog-upload-command = "start" }
 answer = "crates/ai/tests/fixtures/gemini-transcribe/upload-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload" }
+answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
+many = true
 
 [[cassette.step]]
 method = "POST"

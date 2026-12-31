@@ -16,12 +16,16 @@ cargo run -p bardo-e2e -- cassettes check target/run
   they are tried, with a copy of every file they use. `id:2` plays at most
   twice, so a refusal can come first and a success after it. A plan's
   stand-in gets its files in `stand-ins/<id>/`.
-- `BARDO_QA_CASSETTES` names that folder. Without it a QA build reaches the
-  network like any other, which the capture run does. With it, no request
-  ever does, even when the folder is missing or broken.
-- `check` prints how the run went and fails when a request had no recording.
+- `BARDO_QA_CASSETTES` names that folder. A QA build reaches the network only
+  with `BARDO_QA_CASSETTES=network`, which is for the capture run. With a
+  missing or broken folder, or without the variable, it refuses every request.
+- Task Scheduler starts the background agent, which does not get Bardo's own
+  environment: set the variable for the Windows user, not only for Bardo's
+  process, or the agent refuses what it is asked.
+- `check` prints how the run went. It fails when a request had no recording,
+  when nothing was asked at all, and when a line of the log cannot be read.
   `requests.jsonl`, in the folder, has every request, with keys and tokens
-  cut to their last four characters, and which step answered it, or the
+  cut to their last four characters and no query of a link, and which step answered it, or the
   nearest one and the field that differed.
 
 ## A cassette
@@ -43,14 +47,14 @@ answer = "crates/ai/tests/fixtures/kling/submit-submitted.http"
 
 | Field of a step | What it is |
 | --- | --- |
-| `method`, `host`, `path` | Where the request goes. `{anything}` stands for a piece without a slash, `{anything...}` for one that may hold some. |
+| `method`, `host`, `path` | Where the request goes. `{anything}` stands for a piece without a slash, `{anything...}` for one that may hold some, `{one\|other}` for one of those named. |
 | `query`, `headers`, `body` | The fields that decide the answer, and no others. A body field is a JSON pointer (`"/model"`); the fields of a form are read as one flat object. |
 | a field's value | `"gpt-6.{version}"` the whole text, `true` or a number, `{ contains = "input_image" }` a text anywhere inside, `{ present = false }`. |
 | `answer` | A recorded response from the repository's root: a `.http` file, or a `.json` file for a plain 200. |
 | `media` | A real picture, clip or sound in place of the recording's few bytes: `file`, and `at` for the JSON pointer of its base64. |
 | `fails` | Instead of an answer: `not-sent`, or `unanswered`. |
 | `wait_ms` | How long the answer takes. |
-| `many` | The request may come again before the next step's. |
+| `many` | The request may come any number of times, or none, before the next step's. |
 | `stand_in` | What a stand-in program or server is given (`player = "stand-in"`). |
 
 A request is answered by, in this order:
@@ -80,6 +84,10 @@ closed half-way, or its background agent, goes on where the run was.
   same id.
 - `youtube-upload` answers that the whole file arrived: it fits a video sent
   in one piece.
+- Signing in to a ChatGPT plan is not replayed. The answer is a token signed
+  for that one sign-in, which no recording can hold, and a QA build cannot be
+  pointed at the stand-in server yet. A journey starts signed in, with an
+  access token that does not expire during it.
 - Bardo's installer and the models it downloads have no cassette. A journey
   puts the models in place before it starts, and never installs an update.
 
