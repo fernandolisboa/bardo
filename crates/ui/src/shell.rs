@@ -2971,8 +2971,8 @@ impl Shell {
         self.world.clone()
     }
 
-    #[cfg(test)]
     /// Where an entry of the navigation leads now.
+    #[cfg(test)]
     pub(crate) fn leads_to_for_tests(&self, entry: NavEntry) -> Destination {
         self.last_tab(entry)
     }
