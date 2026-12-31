@@ -26,9 +26,11 @@ fn focused(screen: &mut Screen) -> Bounds<Pixels> {
 }
 
 fn is_on(screen: &mut Screen, id: &'static str) -> bool {
+    // Both of the same frame: what comes between two moves it.
+    let focused = focused(screen);
     let at = screen.cx.debug_bounds(id);
     let at = at.unwrap_or_else(|| panic!("no {id} on screen"));
-    at.contains(&focused(screen).center())
+    at.contains(&focused.center())
 }
 
 /// Opens the menu `menu` and picks its row `from_last`, by key or by click
