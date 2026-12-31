@@ -1,0 +1,479 @@
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Text.Json;
+
+namespace QaRunner;
+
+/// Plays a run: its journeys in order, each on a Bardo just opened. A step
+/// acts with real input, waits for the result it names, and only then is
+/// photographed.
+sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
+{
+    readonly double scale = run.Window.Scale / 100.0;
+    readonly List<string> wrong = [];
+    Process? process;
+    IntPtr window;
+    Tree? tree;
+    bool offerPutAway;
+
+    public RunResult Play()
+    {
+        var clock = Stopwatch.StartNew();
+        Directory.CreateDirectory(harnessTo);
+        var journeys = new List<JourneyResult>();
+        var played = new Dictionary<string, int>();
+        try
+        {
+            Screen.Enlarge();
+            Screen.Rescale(run.Window.Scale);
+            stage.Set(run);
+            foreach (var journey in run.Journeys)
+            {
+                Console.WriteLine($"  {journey.Id}: {journey.About}");
+                journeys.Add(Play(journey));
+            }
+            var (unanswered, origins) = stage.Answers(run);
+            wrong.AddRange(unanswered);
+            played = origins;
+        }
+        catch (Exception error)
+        {
+            wrong.Add(error is Stop ? error.Message : error.ToString());
+        }
+        finally
+        {
+            Kill();
+        }
+        try { stage.Keep(harnessTo, Path.Combine(harnessTo, "../../videos", run.Name)); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { wrong.Add($"keeping the run's files: {error.Message}"); }
+        return new(run.Name, run.Look.Name, wrong, Math.Round(clock.Elapsed.TotalSeconds, 1), played, journeys);
+    }
+
+    // The window
+
+    void Open()
+    {
+        if (process is not null) throw new Stop("Bardo is open already");
+        process = Process.Start(new ProcessStartInfo(stage.Bardo) { UseShellExecute = false })!;
+        try { window = Win.Of(process.Id); }
+        catch (TimeoutException error) { throw new Stop(error.Message); }
+        tree = new Tree(window);
+        Win.Front(window);
+        Resize(run.Window.Width, run.Window.Height);
+        tree.Settled();
+        if (run.LeaveOffers) return;
+        // The tour's offer takes the keyboard. It comes a moment after the
+        // window, and seldom again once it was put away.
+        for (var n = 0; n < (offerPutAway ? 3 : 12); n++)
+        {
+            if (tree.All().FirstOrDefault(node => node.Name == run.NotNow) is { } offer)
+            {
+                Hand.Click(OnScreen(offer.Middle));
+                offerPutAway = true;
+                break;
+            }
+            Thread.Sleep(250);
+        }
+        Still();
+        if (run.Window.Keyboard is { } keyboard) Layouts.Give(window, keyboard);
+    }
+
+    void Resize(int width, int height) => Win.Size(window, (int)(width * scale), (int)(height * scale));
+
+    /// Bardo's window is gone, with leave or without.
+    void Gone()
+    {
+        tree?.Dispose();
+        process?.Dispose();
+        (tree, process) = (null, null);
+    }
+
+    void Kill()
+    {
+        if (process is { HasExited: false })
+        {
+            process.Kill(true);
+            process.WaitForExit(15_000);
+        }
+        Gone();
+    }
+
+    Tree Seen()
+    {
+        if (process is { HasExited: true }) throw new Stop($"Bardo closed by itself, with {process.ExitCode}");
+        return tree ?? throw new Stop("Bardo is closed");
+    }
+
+    Point OnScreen(Point inWindow)
+    {
+        var at = Win.Client(window).Location;
+        return new(at.X + inWindow.X, at.Y + inWindow.Y);
+    }
+
+    byte[] Pixels()
+    {
+        using var picture = Win.Photograph(window);
+        return Win.Pixels(picture);
+    }
+
+    /// Waits until the picture holds still; what moves for good (a job's
+    /// circle) is given up on. Whether it changed from `before`.
+    bool Still(byte[]? before = null, int atMost = 4000)
+    {
+        var clock = Stopwatch.StartNew();
+        var changed = before is null;
+        var seen = before;
+        var same = 0;
+        while (clock.ElapsedMilliseconds < atMost)
+        {
+            var now = Pixels();
+            if (seen is not null && now.AsSpan().SequenceEqual(seen))
+            {
+                // Before anything changed, a while; after, a few in a row.
+                if (++same >= (changed ? 3 : 25)) break;
+            }
+            else
+            {
+                changed |= seen is not null;
+                same = 0;
+            }
+            seen = now;
+            Thread.Sleep(30);
+        }
+        return changed;
+    }
+
+    // Finding things
+
+    Node One(Target target)
+    {
+        var clock = Stopwatch.StartNew();
+        while (true)
+        {
+            var found = Tree.Find(Seen().All(), target);
+            if (found.Count == 1) return found[0];
+            if (found.Count > 1) throw new Stop($"{target} names {found.Count} elements");
+            if (clock.ElapsedMilliseconds > 2000) throw new Stop($"{target} is not in the tree");
+            Thread.Sleep(100);
+        }
+    }
+
+    static Point Spot(Node node, Target target) => target.At is [var across, var down]
+        ? new(node.X + (int)Math.Round(across * (node.Width - 1)), node.Y + (int)Math.Round(down * (node.Height - 1)))
+        : node.Middle;
+
+    /// Where `target` is on the window, rolled into view when it is not: the
+    /// tree says that what is scrolled out of sight is on screen.
+    Point Reach(Target target)
+    {
+        var node = One(target);
+        var spot = Spot(node, target);
+        var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
+        if (inside.Contains(spot)) return spot;
+        // Clear of the edges, where a bar may lie over what scrolls.
+        var clear = Rectangle.Inflate(inside, 0, -(int)(90 * scale));
+        for (var rolls = 0; rolls < 60 && !clear.Contains(spot); rolls++)
+        {
+            var over = new Point(Math.Clamp(spot.X, 4, inside.Width - 4), inside.Height / 2);
+            Hand.Wheel(OnScreen(over), spot.Y < clear.Top ? 2 : -2);
+            Thread.Sleep(120);
+            var before = spot;
+            spot = Spot(One(target), target);
+            if (spot == before) break;
+        }
+        Still();
+        spot = Spot(One(target), target);
+        if (!inside.Contains(spot)) throw new Stop($"{target} is at {spot.X}, {spot.Y}, out of the window, and the wheel does not bring it");
+        return spot;
+    }
+
+    // What a machine can read
+
+    /// Whether `condition` holds, and what was seen when it does not.
+    (bool Holds, string Seen) Read(Condition condition)
+    {
+        bool Told(string? value) => value is not null
+            && (condition.Is is { } whole ? value == stage.Fill(whole) : condition.Holds is not { } part || value.Contains(stage.Fill(part)));
+        var words = condition.Is is not null ? $"is “{condition.Is}”" : $"holds “{condition.Holds}”";
+        if (condition.Query is { } sql)
+        {
+            var value = stage.Query(sql);
+            return (Told(value), $"{sql} gives “{value}”, not what {words}");
+        }
+        if (condition.File is { } path)
+        {
+            var files = stage.Files(path);
+            if (files.Count == 0) return (false, $"no file {path}");
+            // Bardo may still be writing it.
+            try { return (condition.Holds is null || files.Any(file => Told(File.ReadAllText(file))), $"{path} does not hold “{condition.Holds}”"); }
+            catch (IOException error) { return (false, error.Message); }
+        }
+        if (condition.Asked is { } cassette)
+        {
+            var times = stage.Asked(cassette);
+            return (condition.Times is { } wanted ? times == wanted : times > 0, $"{cassette} was asked {times} times");
+        }
+        if (condition.Closed is not null)
+        {
+            if (process is { HasExited: false }) return (false, "Bardo is still open");
+            Gone();
+            return (true, "");
+        }
+        var target = condition.Shows ?? condition.Hides ?? condition.Chosen ?? condition.Off ?? condition.Field!;
+        var found = Tree.Find(Seen().All(), target);
+        if (condition.Shows is not null) return (found.Count > 0, $"{target} does not show");
+        if (condition.Hides is not null) return (found.Count == 0, $"{target} still shows");
+        if (found.Count != 1) return (false, $"{target} names {found.Count} elements");
+        var node = found[0];
+        if (condition.Chosen is not null) return (node.State is "selected" or "On", $"{target} is not the chosen one ({node.State ?? "no state"})");
+        // Windows reads it as enabled: it only loses what a press does.
+        if (condition.Off is not null) return (!node.Does.Contains("invoke"), $"{target} is not off");
+        return (Told(node.Value), $"{target} has “{node.Value}”, not what {words}");
+    }
+
+    // Steps
+
+    /// When a step acted and when its picture was taken, for the videos.
+    record Moment(DateTime Acted, DateTime Taken);
+    record Clip(string Check, string Name, DateTime From, DateTime To);
+
+    JourneyResult Play(Journey journey)
+    {
+        var checks = new List<CheckResult>();
+        var steps = new List<object>();
+        var moments = new List<Moment>();
+        var clips = new List<Clip>();
+        Recorder? recorder = null;
+        string? stopped = null;
+        var at = 0;
+        try
+        {
+            Open();
+            recorder = new Recorder(stage.Tool("ffmpeg.exe"), Recorded(journey), Path.Combine(harnessTo, $"{journey.Id}.mp4"));
+            for (; at < journey.Step.Count; at++)
+            {
+                var step = journey.Step[at];
+                var clock = Stopwatch.StartNew();
+                var acted = DateTime.UtcNow;
+                var note = Take(step);
+                moments.Add(new(acted, DateTime.UtcNow));
+                foreach (var evidence in step.Evidence) checks.Add(Record(evidence, moments, clips));
+                steps.Add(new { step = at + 1, step.What, ms = clock.ElapsedMilliseconds, note });
+            }
+        }
+        catch (Exception error)
+        {
+            var step = at < journey.Step.Count ? $"step {at + 1} ({journey.Step[at].What}): " : "";
+            stopped = step + (error is Stop ? error.Message : error.ToString());
+            Console.WriteLine($"    stopped at {stopped}");
+            Stopped(journey, at);
+        }
+        foreach (var evidence in journey.Step.Skip(at).SelectMany(step => step.Evidence))
+            if (!checks.Any(check => check.Check == evidence.Check)) checks.Add(new(evidence.Check, "not-reached", null));
+        // The seconds after the last picture.
+        if (clips.Count > 0) Thread.Sleep(700);
+        var badly = recorder?.End();
+        if (badly is null)
+            foreach (var clip in clips) badly ??= recorder!.Cut(clip.From, clip.To, clip.Name);
+        if (badly is not null) wrong.Add($"{journey.Id}: {badly}");
+        Kill();
+        Json.Write(Path.Combine(harnessTo, $"{journey.Id}.steps.json"), steps);
+        if (journey.MustStop is { } must)
+        {
+            var right = stopped?.Contains(must) ?? false;
+            stopped = right ? null : $"it had to stop saying “{must}”, and {(stopped is null ? "ran to its end" : $"said: {stopped}")}";
+        }
+        return new(journey.Id, stopped, at, checks);
+    }
+
+    /// The screen's part a journey needs: the window, at the largest size
+    /// the journey gives it.
+    Rectangle Recorded(Journey journey)
+    {
+        var area = Win.Client(window);
+        foreach (var size in journey.Step.Select(step => step.Resize).OfType<int[]>())
+            area = Rectangle.Union(area, new(area.Location, new((int)(size[0] * scale), (int)(size[1] * scale))));
+        return Rectangle.Intersect(area, new(0, 0, Win.GetSystemMetrics(0), Win.GetSystemMetrics(1)));
+    }
+
+    /// What was on screen when a journey stopped, for whoever mends it.
+    void Stopped(Journey journey, int at)
+    {
+        try
+        {
+            if (tree is null || process is not { HasExited: false }) return;
+            var name = Path.Combine(harnessTo, $"{journey.Id}.stopped-{at + 1:00}");
+            using var picture = Win.Photograph(window);
+            picture.Save(name + ".png", ImageFormat.Png);
+            Json.Write(name + ".tree.json", tree.All());
+        }
+        catch (Exception error) { wrong.Add($"{journey.Id}: no picture of where it stopped: {error.Message}"); }
+    }
+
+    /// Takes a step to its end; what is worth a note, or null.
+    string? Take(Step step)
+    {
+        var lives = step.Bardo is not null || step.Harness is not null;
+        var acts = lives || step.Click is not null || step.DoubleClick is not null || step.RightClick is not null || step.Hover is not null
+            || step.Drag is not null || step.Wheel is not null || step.Press is not null || step.Text is not null || step.Fill is not null
+            || step.Places is not null || step.ChooseFile is not null || step.Resize is not null;
+        if (acts && !lives && step.Until.Count > 0 && step.Until.All(condition => Read(condition).Holds))
+            throw new Stop("what it waits for held before it: it would prove nothing");
+        var before = lives ? null : Pixels();
+        var note = Act(step);
+        var clock = Stopwatch.StartNew();
+        foreach (var condition in step.Until)
+        {
+            while (Read(condition) is (false, var seen))
+            {
+                if (clock.Elapsed.TotalSeconds > step.Within) throw new Stop($"after {step.Within} s, {seen}{(note is null ? "" : $" ({note})")}");
+                Thread.Sleep(condition.Query is null ? 50 : 300);
+            }
+        }
+        if (tree is null) return note;
+        Seen();
+        var changed = Still(step.OnlyThePicture is null ? null : before);
+        if (step.OnlyThePicture is not null && !changed) throw new Stop("nothing changed on screen");
+        return note;
+    }
+
+    /// The step's action; what lies over its target, when something does.
+    string? Act(Step step)
+    {
+        string? note = null;
+        Point At(Target target)
+        {
+            var spot = Reach(target);
+            var under = Seen().Under(spot);
+            var node = One(target);
+            // What it holds, and what holds it, is not over it.
+            if (under is not null && !node.Box.Contains(under.Box) && !under.Box.Contains(node.Box))
+                note = $"under the pointer: {under.Type} “{under.Name}”";
+            return OnScreen(spot);
+        }
+        if (step.Click is { } click) Hand.Click(At(click));
+        else if (step.DoubleClick is { } twice) Hand.Click(At(twice), times: 2);
+        else if (step.RightClick is { } right) Hand.Click(At(right), right: true);
+        else if (step.Hover is { } hover) Hand.Move(At(hover));
+        else if (step.Drag is { } drag)
+        {
+            var from = At(drag.From);
+            Hand.Drag(from, drag.To is { } to ? At(to) : new(from.X + (int)(drag.By![0] * scale), from.Y + (int)(drag.By[1] * scale)));
+        }
+        else if (step.Wheel is { } wheel) Hand.Wheel(At(wheel.Over), wheel.Notches);
+        else if (step.Press is { } keys) Keys.Press(keys);
+        else if (step.Text is { } text) Hand.Type(stage.Fill(text));
+        else if (step.Places is { } places) places.ForEach(Keys.PressPlace);
+        else if (step.Fill is { } fill)
+        {
+            Hand.Click(At(fill.Field));
+            Thread.Sleep(100);
+            Keys.Press("ctrl+a");
+            Hand.Type(stage.Fill(fill.Text));
+        }
+        else if (step.ChooseFile is { } file) Choose(stage.Fill(file).Replace('/', '\\'));
+        else if (step.Resize is [var width, var height]) Resize(width, height);
+        else if (step.Harness is { } command)
+        {
+            if (process is not null) throw new Stop("bardo-e2e needs Bardo closed");
+            stage.Harness(command);
+        }
+        else if (step.Bardo == "open") Open();
+        else if (step.Bardo == "kill") Kill();
+        else if (step.Bardo == "close")
+        {
+            Seen();
+            Win.Close(window);
+            // Bardo may ask first: the step then waits for the question, and
+            // the one that answers it for Bardo to be `closed`.
+            if (step.Until.Count > 0) return null;
+            if (!process!.WaitForExit(20_000)) throw new Stop("Bardo did not close within 20 s");
+            Gone();
+        }
+        return note;
+    }
+
+    /// Windows' own file window opens with the keyboard in the name's field.
+    void Choose(string path)
+    {
+        IntPtr Window(bool open)
+        {
+            var clock = Stopwatch.StartNew();
+            while (true)
+            {
+                Seen();
+                var found = Win.FileWindow(process!.Id);
+                if (found != IntPtr.Zero == open) return found;
+                if (clock.ElapsedMilliseconds > 10_000) throw new Stop(open ? "no file window opened" : $"the file window did not take {path}");
+                Thread.Sleep(100);
+            }
+        }
+        Window(open: true);
+        Thread.Sleep(700);
+        Keys.Press("ctrl+a");
+        Hand.Type(path);
+        Thread.Sleep(200);
+        Keys.Press("enter");
+        Window(open: false);
+    }
+
+    // Evidence
+
+    /// One pack for each check and look, in a folder with nothing of what
+    /// the harness thinks of it; that goes to the harness's side.
+    CheckResult Record(Evidence evidence, List<Moment> moments, List<Clip> clips)
+    {
+        var pack = Path.Combine(evidenceTo, evidence.Check, run.Look.Name);
+        Directory.CreateDirectory(pack);
+        var n = Directory.EnumerateFiles(pack, "??.png").Count() + 1;
+        var name = Path.Combine(pack, $"{n:00}");
+        var ours = Path.Combine(harnessTo, $"{evidence.Check}-{n:00}");
+        if (tree is not null)
+        {
+            using var picture = Win.Photograph(window);
+            picture.Save(name + ".png", ImageFormat.Png);
+            Json.Write(ours + ".tree.json", tree.All());
+        }
+        File.WriteAllText(ours + ".held.json", stage.Harness(["held"]));
+        if (evidence.Video)
+        {
+            var first = moments[Math.Max(0, moments.Count - 1 - evidence.Since)];
+            clips.Add(new(evidence.Check, name, first.Acted.AddSeconds(-0.5), moments[^1].Taken.AddSeconds(0.5)));
+        }
+        string? missing = null;
+        foreach (var pattern in evidence.Files)
+        {
+            var files = stage.Files(pattern);
+            if (files.Count == 0) missing ??= $"no file {pattern}";
+            foreach (var file in files) KeepFile(file, name);
+        }
+        Json.Write(Path.Combine(pack, "pack.json"), new
+        {
+            evidence.Check, run.Look.Theme, run.Look.Style, run.Look.Language, interface_size = run.Look.Interface,
+            window = $"{run.Window.Width}x{run.Window.Height}", display_scale = run.Window.Scale,
+        });
+        var broke = missing ?? evidence.Expect.Select(Read).Where(one => !one.Holds).Select(one => one.Seen).FirstOrDefault();
+        if (broke is not null) Console.WriteLine($"    {evidence.Check} broke: {broke}");
+        return new(evidence.Check, broke is not null ? "broke" : evidence.Expect.Count + evidence.Files.Count > 0 ? "held" : "for-the-reviewers", broke);
+    }
+
+    /// A file a user could open, whole when it is small, and what its
+    /// properties would say.
+    void KeepFile(string file, string name)
+    {
+        var about = new FileInfo(file);
+        var plain = $"{name}-{Stage.Plain(about.Name)}";
+        if (about.Length <= 25_000_000) File.Copy(file, plain, true);
+        JsonElement? media = null;
+        if (about.Extension.ToLowerInvariant() is ".mp4" or ".mp3" or ".wav" or ".m4a" or ".mov" or ".webm")
+        {
+            using var probe = Process.Start(new ProcessStartInfo(stage.Tool("ffprobe.exe"),
+                ["-v", "error", "-of", "json", "-show_entries", "format=duration,size,bit_rate:stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels", file])
+            { UseShellExecute = false, RedirectStandardOutput = true })!;
+            media = JsonSerializer.Deserialize<JsonElement>(probe.StandardOutput.ReadToEnd());
+            probe.WaitForExit();
+        }
+        Json.Write($"{plain}.about.json", new { file = about.Name, bytes = about.Length, media });
+    }
+}

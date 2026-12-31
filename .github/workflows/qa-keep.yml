@@ -1,0 +1,77 @@
+name: Keep QA evidence
+
+# A run of the AI QA keeps its evidence for 14 days. This keeps the packs of
+# the checks that failed or were disputed for 90, for the bug that links
+# them (docs/spec/ai-qa.md, Evidence). Started by hand, or by a push to
+# `qa-keep/…` with `e2e/qa/keep.json`: {"run": 123, "checks": ["S12.682"]}.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: The AI QA run's id
+        required: true
+      checks:
+        description: The checks to keep, with spaces between them
+        required: true
+  push:
+    branches: ["qa-keep/**"]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  keep:
+    name: Keep
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: e2e/qa
+      - name: Which
+        id: which
+        env:
+          RUN: ${{ inputs.run }}
+          CHECKS: ${{ inputs.checks }}
+        run: |
+          if [ -z "$RUN" ]; then
+            RUN=$(jq -r .run e2e/qa/keep.json)
+            CHECKS=$(jq -r '.checks | join(" ")' e2e/qa/keep.json)
+          fi
+          [[ "$RUN" =~ ^[0-9]+$ && "$CHECKS" =~ ^[A-Za-z0-9._\ -]+$ ]] || { echo "not a run and checks: $RUN, $CHECKS"; exit 1; }
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          echo "checks=$CHECKS" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: qa-*-*
+          path: from
+          run-id: ${{ steps.which.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Only those checks
+        env:
+          CHECKS: ${{ steps.which.outputs.checks }}
+        run: |
+          shopt -s nullglob
+          for check in $CHECKS; do
+            found=0
+            for pack in from/qa-evidence-*/"$check"; do
+              mkdir -p "kept/evidence"
+              cp -r "$pack" kept/evidence/
+              found=1
+            done
+            [ $found = 1 ] || { echo "no pack of $check in that run"; exit 1; }
+            # The harness's side: `<run>/<check>-NN.tree.json`, `.held.json`.
+            for file in from/qa-harness-*/harness/*/"$check"-[0-9][0-9].*; do
+              to="kept/harness/$(basename "$(dirname "$file")")"
+              mkdir -p "$to"
+              cp "$file" "$to/"
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-kept-${{ steps.which.outputs.run }}
+          path: kept
+          retention-days: 90
+          if-no-files-found: error

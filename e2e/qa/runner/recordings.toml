@@ -1,0 +1,242 @@
+about = "The runner's own proof: the whole app on recordings alone"
+seed = "showcase"
+every_look = false
+minutes = 12
+cassettes = [
+    "claude-key-check",
+    "claude-text-quick",
+    "gemini-pictures-nano-banana-3",
+    "kling-clip",
+    "claude-text-json",
+]
+
+[[journey]]
+id = "runner-keys"
+about = "Saves three keys; Claude's is tested"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = "Keys and plans" }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = "Keys and plans"
+until = [{ shows = { name = "Add key: Claude", within = "API keys" } }]
+
+[[journey.step]]
+do = "Open Claude's row"
+click = { name = "Add key: Claude", within = "API keys" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+
+[[journey.step]]
+do = "Write the key"
+fill = { field = { role = "edit", within = "API keys" }, text = "sk-ant-qa-0001" }
+only_the_picture = "a key's field tells nobody what it holds"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ shows = "Test key" }]
+
+[[journey.step]]
+do = "Test it"
+click = "Test key"
+until = [{ asked = "claude-key-check", times = 1 }]
+evidence = [{ check = "R.04", video = true, since = 2 }]
+
+[[journey.step]]
+do = "Close the row"
+click = "Close: Claude"
+until = [{ shows = "Change: Claude" }]
+
+[[journey.step]]
+do = "Open Gemini's row"
+click = { name = "Add key: Gemini", within = "API keys" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+
+[[journey.step]]
+do = "Write the key"
+fill = { field = { role = "edit", within = "API keys" }, text = "AIza-qa-0002" }
+only_the_picture = "a key's field tells nobody what it holds"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ shows = "Test key" }]
+
+[[journey.step]]
+do = "Close the row"
+click = "Close: Gemini"
+until = [{ shows = "Change: Gemini" }]
+
+[[journey.step]]
+do = "Open Kling's row, further down"
+click = { name = "Add key: Kling", within = "API keys" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+
+[[journey.step]]
+do = "Write the key"
+fill = { field = { role = "edit", within = "API keys" }, text = "kling-qa-0003" }
+only_the_picture = "a key's field tells nobody what it holds"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ shows = "Test key" }]
+
+[[journey]]
+id = "runner-image"
+about = "Draws a scene's image again, on the keys a restart kept"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", role = "tabitem" }
+until = [{ shows = { starts = "2 · It crossed the orbit of Mars", role = "listitem" } }]
+
+[[journey.step]]
+do = "Choose the first scene"
+click = { starts = "1 · In 1977 a small probe", role = "listitem" }
+until = [{ shows = { starts = "Draw again · about ", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a new image"
+click = { starts = "Draw again · about ", role = "button" }
+until = [{ shows = "Continue anyway" }]
+evidence = [{ check = "R.05" }]
+
+[[journey.step]]
+do = "Go past the budget"
+click = "Continue anyway"
+within = 60
+until = [
+    { asked = "gemini-pictures-nano-banana-3" },
+    { query = "SELECT state FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = "Use new image" },
+]
+
+[[journey.step]]
+do = "Look at the image that came"
+hover = "Use new image"
+only_the_picture = "it was there already; this brings it into view"
+evidence = [
+    { check = "R.06", video = true, since = 1, expect = [
+        { query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND basis = 'reported' AND job_id = (SELECT id FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1)", is = "1" },
+    ] },
+]
+
+[[journey]]
+id = "runner-clip"
+about = "Animates the hook: a clip started, waited for and downloaded"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", role = "tabitem" }
+until = [{ shows = { starts = "Animate the hook (1) · about ", role = "button" } }]
+
+[[journey.step]]
+do = "Animate the hook"
+click = { starts = "Animate the hook (1) · about ", role = "button" }
+until = [{ shows = "Continue anyway" }]
+
+[[journey.step]]
+do = "Go past the budget"
+click = "Continue anyway"
+within = 120
+until = [
+    { asked = "kling-clip", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+evidence = [
+    { check = "R.07", video = true, expect = [
+        { query = "SELECT count(*) FROM cost_record WHERE provider = 'kling' AND job_id = (SELECT id FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1)", is = "1" },
+    ] },
+]
+
+[[journey]]
+id = "runner-ask"
+about = "Asks Bardo a question"
+
+[[journey.step]]
+do = "Open Ask Bardo"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Write the question"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "How do I add a product?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "How do I add a product?" }]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+within = 30
+until = [
+    { asked = "claude-text-quick", times = 1 },
+    { query = "SELECT count(*) FROM cost_record WHERE model LIKE 'claude-haiku%' AND job_id = (SELECT id FROM job WHERE kind = 'help_question' AND state = 'done' ORDER BY rowid DESC LIMIT 1)", is = "1" },
+]
+evidence = [{ check = "R.08", video = true, since = 1 }]
+
+[[journey]]
+id = "runner-render"
+about = "Renders a video for one network: a file a user could open"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "And everybody in the room stood up", role = "button" } }]
+
+[[journey.step]]
+do = "Open the highlight, ready to render"
+click = { name = "And everybody in the room stood up", role = "button" }
+until = [{ shows = "Render (4)" }]
+
+[[journey.step]]
+do = "Leave YouTube out"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ shows = "Render (3)" }]
+
+[[journey.step]]
+do = "Leave TikTok out"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = "Render (2)" }]
+
+[[journey.step]]
+do = "Leave Reels out"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = "Render (1)" }]
+
+[[journey.step]]
+do = "Ask for the render"
+click = "Render (1)"
+until = [{ shows = "Render now" }]
+
+[[journey.step]]
+do = "Render"
+click = "Render now"
+within = 240
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { file = "{projects}/**/render-x.mp4" },
+]
+evidence = [{ check = "R.09", files = ["{projects}/**/render-x.mp4"] }]

@@ -1,0 +1,207 @@
+name: AI QA
+
+# The journeys of the AI QA (docs/spec/ai-qa.md, ADR-0059), each driven from
+# outside on an installed QA build that answers every provider from
+# recordings. A pass is a push to `qa/pass-N`; any other `qa/` branch runs
+# every journey as pass 0. A pull request runs the runner's own proof and the
+# journeys it changes.
+
+on:
+  push:
+    branches: ["qa/**"]
+  pull_request:
+    paths:
+      - crates/e2e/**
+      - crates/replay/**
+      - e2e/qa/cassettes/**
+      - e2e/qa/journeys/**
+      - e2e/qa/runner/**
+      - e2e/windows/qa.ps1
+      - .github/workflows/qa.yml
+  workflow_dispatch:
+    inputs:
+      pass:
+        description: The pass's number; it turns the looks over
+        default: "0"
+
+concurrency:
+  group: qa-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build and plan
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: qa
+      # A change to the journeys or the runner alone builds no Bardo.
+      - name: Bardo, when these sources were built before
+        id: built
+        uses: actions/cache@v4
+        with:
+          path: qa-build
+          key: qa-bardo-${{ hashFiles('Cargo.*', 'assets/**', 'crates/**', '!crates/e2e/**', 'installer/**', 'native/**', 'xtask/**') }}
+      - name: Cache the pinned ffmpeg
+        if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: .ffmpeg
+          key: ffmpeg-${{ runner.os }}-${{ hashFiles('crates/media/ffmpeg.toml') }}
+      - name: Cache the pinned vision models
+        if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: .models
+          key: models-${{ hashFiles('crates/vision/models.toml') }}
+      - name: Install cargo-about (third-party notices)
+        if: steps.built.outputs.cache-hit != 'true'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about@0.9.2
+      - name: Package, then the QA build (never shipped)
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo xtask package
+          New-Item -ItemType Directory -Force qa-build | Out-Null
+          Copy-Item target/package/Bardo-Setup-*.exe qa-build/
+          cargo build -p bardo-ui --release --locked --features showcase,qa-replay
+          Copy-Item target/release/bardo.exe qa-build/
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build bardo-e2e and the runner
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          # Its Bardo answers from the recordings, too.
+          cargo build -p bardo-e2e --release --locked --features bardo-app/qa-replay
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item qa-build/* out/
+          Copy-Item target/release/bardo-e2e.exe out/
+          dotnet publish crates/e2e/qa-runner -c Release -o out/runner -p:RestoreLockedMode=true
+      - name: Plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.ref_name }}
+          ASKED: ${{ inputs.pass }}
+          PULL: ${{ github.event.pull_request.number }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $pass = if ($env:ASKED) { [int]$env:ASKED } elseif ($env:BRANCH -match '^qa/pass-(\d+)$') { [int]$Matches[1] } else { 0 }
+          $journeys = @('e2e/qa/journeys')
+          if ($env:EVENT -eq 'pull_request') {
+            $changed = gh api --paginate "repos/$env:GITHUB_REPOSITORY/pulls/$env:PULL/files" --jq '.[].filename'
+            $journeys = @($changed | Where-Object { $_ -like 'e2e/qa/journeys/*.toml' -and (Test-Path $_) })
+          }
+          $shards = out/bardo-e2e.exe journeys plan out/plan.json $pass e2e/qa/runner @journeys
+          "shards=$shards" >> $env:GITHUB_OUTPUT
+          "Pass $pass, jobs $shards" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-build
+          path: out/
+          retention-days: 14
+          if-no-files-found: error
+
+  journeys:
+    name: Journeys (${{ matrix.shard }})
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.build.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            e2e
+            crates/ai/tests/fixtures
+            crates/banks/fixtures
+            crates/publish/tests/fixtures
+      - uses: actions/download-artifact@v4
+        with:
+          name: qa-build
+          path: build
+      - name: Play
+        shell: pwsh
+        # Shorter than the job's: a job that times out uploads nothing.
+        timeout-minutes: 60
+        run: ./e2e/windows/qa.ps1 -Build build -Shard ${{ matrix.shard }} -Out qa-out
+      # What reviewers judge. Nothing in it says what the harness thinks.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-evidence-${{ matrix.shard }}
+          path: qa-out/evidence
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-harness-${{ matrix.shard }}
+          path: |
+            qa-out/harness
+            qa-out/install.log
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bardo-videos-${{ matrix.shard }}
+          path: qa-out/videos
+          retention-days: ${{ github.event_name == 'pull_request' && 14 || 90 }}
+          if-no-files-found: ignore
+
+  summary:
+    name: Summary
+    needs: [build, journeys]
+    if: always() && needs.build.result == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: qa-build
+          path: build
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: qa-harness-*
+          path: run
+      - name: What the run came to
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force run | Out-Null
+          Copy-Item build/plan.json run/
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $report = build/bardo-e2e.exe journeys report run
+          $green = $LASTEXITCODE -eq 0
+          $report | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+          if (-not $green) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-verdicts
+          path: run/verdicts.json
+          retention-days: 14
