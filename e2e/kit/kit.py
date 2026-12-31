@@ -53,6 +53,9 @@ def program(name):
     return Path("bin") / name / f"{name}{EXE}"
 
 
+# The programs that run ONNX Runtime.
+ONNX = ["vision-probe", "cutout-probe", "liveportrait-probe", "depth-motion-probe"]
+
 NEEDED = [
     FFMPEG,
     FFPROBE,
@@ -86,6 +89,8 @@ NEEDED = [
     Path("media/stills/photo-iceland.jpg"),
 ]
 if WINDOWS:
+    # Without its own, a program would take the older one Windows has.
+    NEEDED += [program(name).with_name("DirectML.dll") for name in ONNX]
     NEEDED += [Path("guide/d3d11/film.exe"), Path("guide/cpu/film.exe")]
 
 
@@ -120,6 +125,7 @@ class GraphicsMemory:
     read by class so that their names do not depend on Windows' language.
     """
 
+    SMI = ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"]
     COUNTERS = (
         "while ($true) { $m = Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUAdapterMemory"
         " | Measure-Object -Property DedicatedUsage -Maximum;"
@@ -128,25 +134,46 @@ class GraphicsMemory:
 
     def __init__(self):
         self.readings, self.process, self.source = [], None, None
-        ways = [("nvidia-smi", ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits", "-l", "1"])]
-        if WINDOWS:
-            ways.append(("Windows counters", ["powershell", "-NoProfile", "-NonInteractive", "-Command", self.COUNTERS]))
-        for source, command in ways:
-            if shutil.which(command[0]) is None:
-                continue
-            process = sp.Popen(command, stdout=sp.PIPE, stderr=sp.DEVNULL, stdin=sp.DEVNULL, text=True)
-            self.process, self.source = process, source
-            threading.Thread(target=self._read, args=(process,), daemon=True).start()
-            time.sleep(4)
-            if self.readings:
-                return
-            end(process)
-            self.process, self.source = None, None
+        self.stopped = threading.Event()
+        if self._ask():
+            self.source = "nvidia-smi"
+            threading.Thread(target=self._follow, daemon=True).start()
+        elif WINDOWS:
+            self.process = sp.Popen(
+                ["powershell", "-NoProfile", "-NonInteractive", "-Command", self.COUNTERS],
+                stdout=sp.PIPE, stderr=sp.DEVNULL, stdin=sp.DEVNULL, text=True,
+            )
+            threading.Thread(target=self._read, daemon=True).start()
+            # PowerShell and its first question take a while.
+            for _ in range(20):
+                if self.readings:
+                    self.source = "Windows' counters"
+                    break
+                time.sleep(1)
+            else:
+                self.stop()
 
-    def _read(self, process):
-        for line in process.stdout:
+    def _ask(self):
+        """One reading by `nvidia-smi`, a process of its own each time: what
+        it prints on a pipe while it runs may wait in a buffer."""
+        try:
+            out = sp.run(self.SMI, capture_output=True, text=True, timeout=10, stdin=sp.DEVNULL).stdout
+            self._note(max(float(line) for line in out.split()))
+        except (OSError, ValueError, sp.TimeoutExpired):
+            return False
+        return True
+
+    def _follow(self):
+        while not self.stopped.wait(1):
+            self._ask()
+
+    def _read(self):
+        for line in self.process.stdout:
             with contextlib.suppress(ValueError):
-                self.readings.append((time.monotonic(), float(line.strip())))
+                self._note(float(line.strip()))
+
+    def _note(self, mb):
+        self.readings.append((time.monotonic(), mb))
 
     def peak_gb(self, since):
         """The most in use since then, everything on the card included."""
@@ -154,8 +181,10 @@ class GraphicsMemory:
         return round(max(inside) / 1024, 2) if inside else None
 
     def stop(self):
+        self.stopped.set()
         if self.process:
             end(self.process)
+            self.process = None
 
 
 @contextlib.contextmanager
@@ -184,8 +213,13 @@ class Kit:
     def __init__(self, name):
         self.name = name
         self.results = Path("results") / name
-        if self.results.exists():
-            shutil.rmtree(self.results)
+        shutil.rmtree(self.results, ignore_errors=True)
+        # A video of the last run may still be open in a player.
+        again = 2
+        while self.results.exists():
+            self.results = Path("results") / f"{name}-{again}"
+            shutil.rmtree(self.results, ignore_errors=True)
+            again += 1
         # Goes in the zip; `made` is what stays on this computer.
         self.report = self.results / "report"
         self.made = self.results / "made"
@@ -194,6 +228,8 @@ class Kit:
         self.memory = GraphicsMemory()
         self.steps, self.lines = [], []
         self.log = None
+        # What the last program printed, even when it failed.
+        self.said = ""
         # The person's own files, whose names stay out of the report.
         self.inputs = []
         self.env = dict(
@@ -215,18 +251,24 @@ class Kit:
         # A path with a folder is looked up from here, not from PATH.
         parts[0] = str(HERE / parts[0]) if (HERE / parts[0]).exists() else parts[0]
         begin = time.monotonic()
-        process = sp.Popen(parts, stdout=sp.PIPE, stderr=sp.STDOUT, stdin=sp.DEVNULL, env=self.env)
-        try:
-            out, _ = process.communicate(timeout=minutes * 60)
-        except sp.TimeoutExpired:
-            end(process)
-            raise Failed(f"{Path(parts[0]).name} was stopped after {minutes} minutes") from None
-        except BaseException:
-            end(process)
-            raise
-        text = out.decode("utf-8", "replace").replace("\r\n", "\n")
+        # To a file, so that what a stopped program had said is kept.
+        said, stopped = self.made / "said.txt", False
+        with open(said, "wb") as out:
+            process = sp.Popen(parts, stdout=out, stderr=sp.STDOUT, stdin=sp.DEVNULL, env=self.env)
+            try:
+                process.wait(timeout=minutes * 60)
+            except sp.TimeoutExpired:
+                end(process)
+                stopped = True
+            except BaseException:
+                end(process)
+                raise
+        self.said = said.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n")
+        text = self.said
         self.log.write(text + f"\n< code {process.returncode}, {time.monotonic() - begin:.1f} s\n")
         self.log.flush()
+        if stopped:
+            raise Failed(f"{Path(parts[0]).name} was stopped after {minutes:g} minutes")
         if process.returncode != 0:
             last = [line for line in text.splitlines() if line.strip()][-1:] or ["no message"]
             raise Failed(f"{Path(parts[0]).name} failed (code {process.returncode}): {last[0].strip()}")
@@ -261,10 +303,17 @@ class Kit:
         """Writes the summary and the zip; whether every step worked."""
         self.memory.stop()
         (self.report / "summary.md").write_text(summary(self), encoding="utf-8")
-        (self.report / "steps.json").write_text(json.dumps(self.steps, indent=2) + "\n", encoding="utf-8")
+        (self.report / "steps.json").write_text(json.dumps(self.steps, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         scrub(self.report, private_words(self.inputs))
-        zipped = desktop() / f"report{'' if self.name == 'run' else '-' + self.name}.zip"
+        name = f"report{'' if self.name == 'run' else '-' + self.name}.zip"
+        zipped = self.results / name
         left_out = pack(self.report, zipped)
+        try:
+            zipped = Path(shutil.copyfile(zipped, desktop() / name))
+        except OSError as error:
+            # An antivirus may keep programs from the desktop.
+            print(f"It could not be put on the desktop ({error.strerror}).")
+            zipped = zipped.resolve()
         failed = [step["step"] for step in self.steps if not step["ok"]]
         print()
         if failed:
@@ -370,14 +419,20 @@ def machine(kit, folder):
         ).splitlines(),
         "graphics_memory_at_rest_gb": kit.memory.peak_gb(0),
     }
-    (folder / "machine.json").write_text(json.dumps(facts, indent=2) + "\n", encoding="utf-8")
+    (folder / "machine.json").write_text(json.dumps(facts, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     kit.say("Graphics card", "; ".join(facts["graphics"]) or "not read")
     kit.say("Processor", f"{facts['processor'] or 'not read'}, {facts['processors']} threads")
 
 
 def media(kit, folder):
     """S2.01, S2.02: encoders, proxies, preview start and the final render."""
-    text = kit.command(program("measure"), "--work-dir", kit.made / "media", minutes=30)
+    problem = None
+    try:
+        kit.command(program("measure"), "--work-dir", kit.made / "media", minutes=30)
+    except Failed as failure:
+        # It stops at the first encoder that fails: what came before counts.
+        problem = failure
+    text = kit.said
     (folder / "measure.md").write_text(text, encoding="utf-8")
     found = re.search(r"working encoders: (.*?) \(detected in (.*?)\)", text)
     kit.say("Encoders that work", found[1] if found else "not read", "the card's own among them (`h264_nvenc` on NVIDIA)")
@@ -386,6 +441,8 @@ def media(kit, folder):
         kit.say(f"Preview start, {row[0]}", f"{row[1]} from 0 s, {row[2]} from 31.7 s", "under 1000 ms")
     for row in re.findall(r"^\| (\w+) \| ([\d.]+ s) \| (.*?) \| (.*?) \|$", text, re.M):
         kit.say(f"Render of 60 s, `{row[0]}`", f"{row[1]}, {row[2]}")
+    if problem:
+        raise problem
 
 
 def preview(kit, folder):
@@ -411,41 +468,31 @@ def preview(kit, folder):
     (folder / "preview.md").write_text(text, encoding="utf-8")
 
 
-def installed_bardo():
-    named = os.environ.get("KIT_BARDO")
-    places = [named] if named else [
-        os.path.join(os.environ.get(root, ""), *rest, "Bardo", "bardo.exe")
-        for root, rest in [("LOCALAPPDATA", ["Programs"]), ("ProgramFiles", [])]
-    ]
-    return next((place for place in places if os.path.isfile(place)), None)
-
-
 def idle(kit, folder):
-    """S2.07: the installed Bardo with nothing moving, on this card."""
-    bardo = installed_bardo()
-    if bardo is None:
-        kit.say("Bardo at rest", "Bardo is not installed: skipped", "")
+    """S2.07: Bardo with nothing moving, on this card.
+
+    Only a Bardo the person left open is looked at. The kit never starts
+    one: it would go on with the jobs left in it, paid ones among them.
+    """
+    running = powershell(
+        "Get-CimInstance Win32_Process -Filter \"Name = 'bardo.exe'\""
+        " | ? { $_.CommandLine -notmatch '--agent' } | % { $_.ProcessId }"
+    ).split()
+    if not running:
+        kit.say("Bardo at rest", "Bardo was not open: not measured")
         return
-    process = sp.Popen([bardo], stdout=sp.DEVNULL, stderr=sp.DEVNULL, stdin=sp.DEVNULL)
-    used = f"(Get-Process -Id {process.pid}).TotalProcessorTime.TotalSeconds.ToString([cultureinfo]::InvariantCulture)"
-    try:
-        time.sleep(15)
-        if process.poll() is not None:
-            raise Failed("Bardo was open already: close it and run the kit again")
-        before, begin = float(powershell(used) or "nan"), time.monotonic()
-        time.sleep(20)
-        after, seconds = float(powershell(used) or "nan"), time.monotonic() - begin
-    finally:
-        # As its own close button does: Bardo saves, and may ask something.
-        powershell(f"[void](Get-Process -Id {process.pid} -ErrorAction SilentlyContinue).CloseMainWindow()")
-        with contextlib.suppress(sp.TimeoutExpired):
-            process.wait(20)
-    if after != after or before != before:
-        raise Failed("Windows did not say how much processor Bardo used")
-    share = 100 * (after - before) / seconds
-    note = "" if process.poll() is not None else " (its window did not close by itself: close it)"
-    kit.log.write(f"{after - before:.2f} s of processor in {seconds:.1f} s\n")
-    kit.say("Bardo at rest", f"{share:.1f}% of one core{note}", "about 2% on a runner with no card")
+    used = f"(Get-Process -Id {running[0]}).TotalProcessorTime.TotalSeconds.ToString([cultureinfo]::InvariantCulture)"
+    shares = []
+    # The lower of two: one may catch something it does now and then.
+    for _ in range(2):
+        before, begin = powershell(used), time.monotonic()
+        time.sleep(5 if QUICK else 20)
+        after, seconds = powershell(used), time.monotonic() - begin
+        if not before or not after:
+            raise Failed("Windows did not say how much processor Bardo used")
+        shares.append(100 * (float(after) - float(before)) / seconds)
+    kit.log.write(f"{shares} % of one core\n")
+    kit.say("Bardo at rest", f"{min(shares):.1f}% of one core", "about 2% on a runner with no card")
 
 
 def on_directml(text):
@@ -491,9 +538,17 @@ def cutout(kit, folder):
                 shutil.copyfile(picture, folder / f"{name}-{ep}.jpg")
 
 
-def portrait_devices(text):
-    """Whether the network that takes most of the time runs on the card."""
-    return on_directml("\n".join(line for line in text.splitlines() if line.startswith("warping_module")))[0] > 0
+def on_card(text, model):
+    """Whether an `info` says that this model runs on the card."""
+    return re.search(rf"^{model} on DirectMl\b", text, re.M) is not None
+
+
+def few_frames(text, *models):
+    """A frame takes seconds on the processor: were the card not used, the
+    whole take would take hours."""
+    if QUICK:
+        return ["--frames", "3"]
+    return [] if all(on_card(text, model) for model in models) else ["--frames", "30"]
 
 
 def animate(kit, take, look, out, *more, ep="directml", minutes=40):
@@ -514,14 +569,11 @@ def portrait_test(kit, folder):
         if name in {"warping_module", "warping_module_gridsample"}:
             left = entry.get("error") or entry["placement"]["on_cpu"] or "nothing"
             kit.say(f"LivePortrait, `{name}` left on the processor", left, "nothing" if name == "warping_module" else "")
-    # A frame takes seconds on the processor: were the card not used, the
-    # whole take would take hours.
-    few = [] if portrait_devices(info) else ["--frames", "30"]
-    few = ["--frames", "3"] if QUICK else few
+    whole, sampled, half = "warping_module", "warping_module_gridsample", ["warping_module_fp16", "spade_generator_fp16"]
     runs = [
-        ("directml", "directml", few),
-        ("gridsample", "directml", ["--warp", "warping_module_gridsample", *few]),
-        ("fp16", "directml", ["--warp", "warping_module_fp16", "--generator", "spade_generator_fp16", *few]),
+        ("directml", "directml", few_frames(info, whole, "spade_generator")),
+        ("gridsample", "directml", ["--warp", sampled, *few_frames(info, sampled, "spade_generator")]),
+        ("fp16", "directml", ["--warp", half[0], "--generator", half[1], *few_frames(info, *half)]),
         ("cpu", "cpu", ["--frames", "3" if QUICK else "30"]),
     ]
     problems = []
@@ -556,10 +608,15 @@ def guides(kit, folder):
     made = kit.made / "guides"
     cpp = ["--cpp-gpu", "guide/d3d11", "--cpp-cpu", "guide/cpu"] if WINDOWS else []
     quick = ["--runs", "1", "--only", "starter"] if QUICK else ["--runs", "3"]
-    kit.command(
-        sys.executable, "guide/bench.py", "--probe", HERE / program("motion-guide-probe"), "--ffmpeg", HERE / FFMPEG,
-        "--scenes", "guide/scenes", "--out", made, *cpp, *quick, minutes=60,
-    )
+    problem = None
+    try:
+        kit.command(sys.executable, "guide/bench.py",  "--probe", HERE / program("motion-guide-probe"), "--ffmpeg", HERE / FFMPEG,
+                    "--scenes", "guide/scenes", "--out", made, *cpp, *quick, minutes=60)
+    except Failed as failure:
+        # Its report is written again after every scene.
+        if not (made / "report.json").exists():
+            raise
+        problem = failure
     shutil.copyfile(made / "report.json", folder / "report.json")
     report = read(made / "report.json")
     adapters, seconds, worst = {}, {}, {}
@@ -578,6 +635,8 @@ def guides(kit, folder):
         kit.say(f"Motion guide, `{label}`", f"{statistics.median(times):.1f} s a scene (median)")
     for pair, share in worst.items():
         kit.say(f"Motion guide, {pair}", f"{100 * share:.3f}% of the worst frame differs", "0 or edge pixels only")
+    if problem:
+        raise problem
 
 
 def depth(kit, folder):
@@ -602,9 +661,9 @@ def run():
     kit = Kit("run")
     steps = [
         ("machine", "what this computer has", machine),
+        ("idle", "Bardo at rest, if you left it open", idle),
         ("media", "encoders, previews and renders", media),
         ("preview", "a test video on screen (four windows open and close)", preview),
-        ("idle", "Bardo at rest (it opens and closes)", idle),
         ("vision", "face, mask and depth of a take", vision),
         ("cutout", "products cut out of photos", cutout),
         ("portrait", "a portrait moved by a take (the longest)", portrait_test),
@@ -681,21 +740,32 @@ def portrait():
     print("Using the first recording and the first picture of those folders, by name.")
     kit = Kit("portrait")
     kit.inputs = [videos[0], looks[0]]
-    clip, look = None, kit.made / "look.png"
+    clip, few, look = None, [], kit.made / "look.png"
 
     def prepare(_):
-        nonlocal clip
+        nonlocal clip, few
         clip, _, _ = steady(kit, videos[0], 1)
-        kit.command(FFMPEG, "-v", "error", "-y", "-i", looks[0], "-frames:v", "1", look)
+        # Within what the encoder takes, and even on both sides.
+        fit = "scale='min(2160,iw)':'min(2160,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2"
+        kit.command(FFMPEG, "-v", "error", "-y", "-i", looks[0], "-frames:v", "1", "-vf", fit, look)
+        info = kit.command(program("liveportrait-probe"), "info", "--models", "models/liveportrait", "--ep", "directml")
+        few = few_frames(info, "warping_module", "spade_generator")
+        kit.say("Runs on the card", "yes" if on_card(info, "warping_module") else "no: only the first frames are made", "yes")
 
     def one(folder, reference):
         if clip is None or not look.exists():
             raise Failed("the recording or the picture could not be read")
         out = folder / "report.json"
-        few = ["--frames", "3"] if QUICK else []
+        moved = kit.made / f"{reference}.mp4"
         animate(
-            kit, clip, look, kit.made / f"{reference}.mp4", "--max-dim", "0", "--reference", reference,
-            "--side-by-side", kit.made / f"{reference}-side-by-side.mp4", "--report", out, *few, minutes=60,
+            kit, clip, look, moved, "--max-dim", "0", "--reference", reference,
+            "--report", out, *few, minutes=60,
+        )
+        kit.command(
+            FFMPEG, "-v", "error", "-y", "-i", clip, "-i", moved,
+            "-filter_complex", "[0:v]scale=-2:1080,setsar=1[a];[1:v]scale=-2:1080,setsar=1[b];[a][b]hstack=shortest=1[v]",
+            "-map", "[v]", "-map", "0:a:0?", "-c:v", "libopenh264", "-b:v", "12M", "-c:a", "aac", "-shortest",
+            kit.made / f"{reference}-side-by-side.mp4",
         )
         r = read(out)
         kit.say(f"Look, {reference}", f"30 s take in {r['projected_30s_take_s']:.0f} s, {r['frames_without_face']} frames without a face, pasted at {r['paste_upscale']:.2f} times", "at most 1 time")

@@ -154,7 +154,7 @@ jobs:
           for p in vision cutout liveportrait motion-guide depth-motion; do
             mkdir $k/bin/$p-probe
             cp spikes/$p-probe/target/release/$p-probe.exe $k/bin/$p-probe/
-            cp spikes/$p-probe/target/release/*.dll $k/bin/$p-probe/ 2>/dev/null || true
+            [ $p = motion-guide ] || cp spikes/$p-probe/target/release/*.dll $k/bin/$p-probe/
           done
           cp -r .ffmpeg/bin $k/bin/ffmpeg
           rm -f $k/bin/ffmpeg/ffplay.exe
@@ -224,7 +224,7 @@ jobs:
           sha256sum -c bardo-hardware-kit.zip.sha256
           7z x -y "-oC:/Medição do Bardo" bardo-hardware-kit.zip > /dev/null
           mkdir "C:/reports"
-      - name: Install the latest Bardo, for the step that watches it at rest
+      - name: Open the latest Bardo, for the step that watches it at rest
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -234,6 +234,10 @@ jobs:
           Start-Process $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
           if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Bardo\bardo.exe")) { throw 'Bardo was not installed' }
           Get-Process bardo -ErrorAction SilentlyContinue | Stop-Process -Force
+          # Outside this step's own processes, which end with it.
+          Invoke-CimMethod Win32_Process Create @{ CommandLine = "$env:LOCALAPPDATA\Programs\Bardo\bardo.exe" } | Out-Null
+          Start-Sleep 20
+          if (-not (Get-Process bardo -ErrorAction SilentlyContinue)) { throw 'Bardo did not stay open' }
       - name: run.cmd
         shell: cmd
         run: |
@@ -249,7 +253,8 @@ jobs:
           # Upright as a phone records it: the turn is a note in the file.
           & "$kit\bin\ffmpeg\ffmpeg.exe" -v error -display_rotation 90 -i "$kit\media\takes\take-head-20s.mp4" -c copy "$kit\my-take\Eu em casa.mp4"
           Copy-Item "$kit\media\takes\take-head-20s.mp4" "$kit\my-take\a frente.mp4"
-          Copy-Item "$kit\media\looks\mona-lisa.jpg" "$kit\look\Meu visual.jpg"
+          # Taller than the encoder takes, as a phone's photo is.
+          & "$kit\bin\ffmpeg\ffmpeg.exe" -v error -i "$kit\media\looks\mona-lisa.jpg" -vf "scale=3000:3000,pad=3000:4001:0:0" "$kit\look\Meu visual.jpg"
           & "$kit\take.cmd"
           if ($LASTEXITCODE) { throw 'take.cmd failed' }
           & "$kit\portrait.cmd"
@@ -263,6 +268,7 @@ jobs:
             Expand-Archive "$desktop\$name.zip" "C:\reports\$name"
             Get-Content -Encoding utf8 "C:\reports\$name\summary.md"
           }
+          if (-not (Select-String -Quiet 'at rest \| [\d.]+% of one core' C:\reports\report\summary.md)) { throw 'Bardo at rest was not read' }
           $said = Get-ChildItem C:\reports -Recurse -File | Select-String -SimpleMatch $env:USERNAME, $env:COMPUTERNAME, 'Eu em casa', 'Meu visual', 'do Bardo'
           if ($said) { $said; throw 'a report names the person or their files' }
           $pictures = Get-ChildItem C:\reports\report-take, C:\reports\report-portrait -Recurse -Include *.mp4, *.png, *.jpg

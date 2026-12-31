@@ -66,14 +66,27 @@ class Steps(InAFolder):
         self.assertIn("the driver is old", summary)
         self.assertIn("| good | done |", summary)
 
+    def test_a_stopped_program_leaves_what_it_said_and_an_unreachable_desktop_leaves_the_zip(self):
+        os.environ["KIT_REPORT_DIR"] = str(self.folder / "nowhere")
+        self.addCleanup(os.environ.pop, "KIT_REPORT_DIR")
+        run = kit.Kit("run")
+        slow = "import time; print('half way', flush=True); time.sleep(60)"
+        run.step(1, 1, "slow", "one", lambda _: run.command(kit.sys.executable, "-c", slow, minutes=0.05))
+        self.assertFalse(run.finish())
+        report = zipfile.ZipFile(run.results / "report.zip")
+        self.assertIn("\nhalf way\n", report.read("slow/log.txt").decode())
+        self.assertIn("was stopped after", report.read("summary.md").decode())
+
     def test_the_card_is_told_from_the_fallback(self):
         text = (
             "face on DirectMl: in [] out []\n"
             "warping_module on Cpu (DirectML failed: no device): in [] out []\n"
         )
         self.assertEqual(kit.on_directml(text), (1, 1))
-        self.assertFalse(kit.portrait_devices(text))
-        self.assertTrue(kit.portrait_devices("warping_module on DirectMl: in [] out []"))
+        self.assertFalse(kit.on_card(text, "warping_module"))
+        # A variant on the card says nothing of the one that is not.
+        self.assertFalse(kit.on_card(text + "warping_module_fp16 on DirectMl: in []", "warping_module"))
+        self.assertTrue(kit.on_card("warping_module on DirectMl: in [] out []", "warping_module"))
 
 
 if __name__ == "__main__":

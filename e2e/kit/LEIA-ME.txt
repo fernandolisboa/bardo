@@ -5,11 +5,13 @@ Bardo não têm. Não envia nada: deixa um zip na área de trabalho, e você
 decide se anexa. Não pede chave nenhuma e não gasta dinheiro.
 
 1. Extraia o zip inteiro para uma pasta com uns 6 GB livres.
-2. Feche o Bardo, jogos e outros programas que usem a placa de vídeo.
+2. Feche jogos e outros programas que usem a placa de vídeo. Abra o Bardo na
+   Visão geral, sem nenhum trabalho rodando, e deixe aberto: o kit lê quanto
+   processador ele usa parado. O kit nunca abre nem fecha o Bardo.
 3. Dê dois cliques em run.cmd. Se o Windows mostrar "O Windows protegeu o
    computador": Mais informações > Executar assim mesmo.
 4. Não mexa no computador até a janela dizer "Finished": de 40 minutos a
-   uma hora. Um vídeo de teste abre e fecha quatro vezes, e o Bardo uma.
+   uma hora. Um vídeo de teste abre e fecha quatro vezes.
    Se um passo não funcionar, ele fica anotado e o próximo continua.
 5. Anexe o report.zip, da área de trabalho, na issue que trouxe você aqui.
 
