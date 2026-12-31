@@ -110,7 +110,7 @@ fn shown(name: &str, value: &str) -> String {
 /// `text` with the query of every address in it left out: a signed link
 /// carries its key and signature there, whatever its field is called.
 fn without_queries(text: &str) -> String {
-    let ends = |c: char| c.is_whitespace() || "\"'<>()\\".contains(c);
+    let ends = |c: char| c.is_whitespace() || "\"<>\\".contains(c);
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(at) = rest.find("://") {

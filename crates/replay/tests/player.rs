@@ -347,7 +347,7 @@ fn the_log_keeps_no_key_and_survives_a_torn_line() {
         ("Authorization", "Bearer sk-very-secret-1234"),
         ("content-type", "application/json"),
     ];
-    let body = br#"{"client_secret":"another-secret-5678","prompt":"a lighthouse","content":[{"url":"https://bucket.example.com/a.mp4?X-Credential=AKsecret-1&X-Signature=secret-2"}]}"#;
+    let body = br#"{"client_secret":"another-secret-5678","prompt":"a lighthouse","content":[{"url":"https://bucket.example.com/a(1).mp4?name='x'&X-Credential=AKsecret-1&X-Signature=secret-2"}]}"#;
     let address = "/a?api_key=third-secret-9012&page=1";
     assert_eq!(send(at, "POST", address, &headers, body).unwrap(), "a");
     let log = std::fs::read_to_string(at.join(LOG)).unwrap();
@@ -357,7 +357,7 @@ fn the_log_keeps_no_key_and_survives_a_torn_line() {
         "…5678",
         "…9012",
         "a lighthouse",
-        "a.mp4?…",
+        "a(1).mp4?…",
         "\"page\":\"1\"",
     ] {
         assert!(log.contains(kept), "{kept} in {log}");
