@@ -65,10 +65,11 @@ static class Journey
             Write("Orbit Desk Lamp II"),
             Press("Save changes", Shows("Save anyway")),
             Press("Save anyway", Hides("Save anyway")),
-            Press(name, null),
+            // The field has the keyboard again after the question.
             Write("Orbit Desk Lamp"),
             Press("Save changes", Shows("Save anyway")),
             Press("Save anyway", Hides("Save anyway")),
+            Press("Ad angles", Hides(name)),
             Place("Go to Settings", 100, Bardo.Rows[^1], Shows("Search settings")),
             Press("Search settings", null),
             Keys("Look for backup", () => Hand.Type("backup"), Reads("Search settings", "backup")),
