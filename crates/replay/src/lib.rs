@@ -11,6 +11,7 @@
 //! `qa-replay` feature, which no release build turns on:
 //! `cargo xtask lint-deps` and `cargo xtask package` check that.
 
+mod capture;
 mod cassette;
 mod library;
 mod log;
@@ -18,6 +19,9 @@ mod matching;
 mod player;
 pub mod testing;
 
+pub use capture::{
+    Address, Allowance, Came, Capture, Exchange, Overheard, Sent, Stand, Ticket, capture, install,
+};
 pub use cassette::{Cassette, Cassettes, Expected, Media, Origin, PlayedBy, Step};
 pub use library::{Library, pack};
 pub use log::{Entry, LOG, Outcome, Report, report};
@@ -28,6 +32,7 @@ pub use player::{Answer, NoAnswer, Player, active};
 /// refuses every request.
 pub const FOLDER_VARIABLE: &str = "BARDO_QA_CASSETTES";
 
-/// The variable's value that lets a QA build reach the network: the
-/// capture run's, and nothing else's.
+/// The variable's value that lets a QA build reach the network. It is the
+/// capture run's: without a [`Capture`] in front of every request
+/// ([`install`]) it reaches nothing.
 pub const NETWORK: &str = "network";
