@@ -50,7 +50,7 @@ id = "key-checks"
 account = "free"
 run = "key-checks"
 what = "Each key is accepted; the run pays nothing if one is not"
-covers = ["providers-after-audit: The key check"]
+covers = ["openai: The key check"]
 records = [
     "claude-key-check",
     "openai-key-check",
@@ -128,7 +128,7 @@ id = "openai-text"
 account = "openai"
 run = "openai-text"
 what = "Four short texts: prose, JSON, a picture in, the quick model"
-covers = ["providers-after-audit: The key check"]
+covers = ["openai: The key check"]
 records = ["openai-text-prose", "openai-text-json", "openai-text-pictures", "openai-text-quick"]
 most_usd = 0.15
 paid = [
@@ -141,7 +141,7 @@ account = "openai"
 run = "openai-research"
 what = "One research with web search"
 checks = ["S7.267"]
-covers = ["providers-after-audit: One research"]
+covers = ["openai: One research"]
 records = ["openai-research"]
 most_usd = 0.50
 paid = [
@@ -153,7 +153,7 @@ id = "gemini-text"
 account = "google"
 run = "gemini-text"
 what = "Four short texts: prose, JSON, a picture in, the quick model"
-covers = ["providers-after-audit: The same text call kinds"]
+covers = ["google: The same text call kinds"]
 records = ["gemini-text-prose", "gemini-text-json", "gemini-text-pictures", "gemini-text-quick"]
 most_usd = 0.15
 paid = [
@@ -176,7 +176,7 @@ id = "gemini-pictures"
 account = "google"
 run = "gemini-pictures"
 what = "A picture and a figure on a clear background: the made-up presenter of the clips"
-covers = ["providers-after-audit: The same text call kinds"]
+covers = ["google: The same text call kinds"]
 records = ["gemini-pictures-nano-banana-3", "gemini-figure"]
 most_usd = 0.25
 paid = [
@@ -189,7 +189,7 @@ id = "openai-pictures"
 account = "openai"
 run = "openai-pictures"
 what = "A picture, and one that follows it as a reference: the look of the takes"
-covers = ["providers-after-audit: Two pictures"]
+covers = ["openai: Two pictures"]
 records = ["openai-pictures", "openai-pictures-references"]
 most_usd = 0.35
 paid = [
@@ -227,7 +227,7 @@ account = "google"
 run = "gemini-sound"
 what = "One part of narration, a minute heard, one track"
 checks = ["S7.273", "S7.327"]
-covers = ["models: Two one-minute excerpts", "providers-after-audit: One minute of transcription"]
+covers = ["models: Two one-minute excerpts", "google: One minute of transcription"]
 records = ["gemini-speech-part", "gemini-transcribe-inline", "lyria-track"]
 most_usd = 0.30
 paid = [
@@ -494,11 +494,14 @@ rehearse = [
 id = "long-video"
 account = "several"
 run = "long-video"
-what = "Ideas and their ranking, and a ten-minute video up to its music, thumbnail and posts"
+what = "A voice sample, ideas and their ranking, and a ten-minute video up to its music, thumbnail and posts"
 checks = [
     "G08.02",
     "G10.02",
     "S3.13",
+    "S3.20",
+    "S7.02",
+    "S7.26",
     "S7.27",
     "S7.131",
     "S7.132",
@@ -539,7 +542,8 @@ covers = [
     "composed-scenes: Four one-minute scene plans",
     "composed-scenes: One one-minute scene plan that may propose composed scenes",
     "models: Ideas, a one-minute scene plan",
-    "providers-after-audit: A full script and scene plan",
+    "live-judgment: A full script and scene plan",
+    "live-judgment: The same by Google",
 ]
 minutes = 60
 most_usd = 3.00
@@ -766,10 +770,6 @@ checks = [
     "S7.394",
 ]
 why = "A comparison that is off until it is approved by name."
-
-[[left_out]]
-checks = ["S14.66"]
-why = "BytePlus stays out of the capture run: its smallest top-up is US$ 30."
 
 [[left_out]]
 checks = ["S7.137", "S7.153", "S7.170", "S7.184"]

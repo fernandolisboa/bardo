@@ -756,10 +756,40 @@ fn in_portuguese(studio: &Studio<'_>, video: VideoProjectId) -> anyhow::Result<(
     studio.keep_narration(made, "golden-video-pt-BR")
 }
 
+/// The narrator's voice heard before anything is narrated, and the line
+/// Costs has for it.
+fn voice_sample(studio: &Studio<'_>) -> anyhow::Result<()> {
+    let voice = super::calls::first_voice(studio.run)?;
+    let made = studio
+        .app
+        .voice_sample(
+            Some(&voice),
+            GenerationPresets::default(),
+            "",
+            BudgetConsent::Confirmed,
+        )
+        .why()?
+        .run()
+        .result
+        .why()?;
+    studio
+        .run
+        .listen("voice-sample.mp3", &std::fs::read(&made.path)?)?;
+    let costs = studio.records()?;
+    studio.run.keep_text(
+        "voice-sample.txt",
+        &format!(
+            "Characters billed: {:?}\nCosts:\n{costs:#?}",
+            made.billed_characters
+        ),
+    )
+}
+
 /// Ideas and their ranking, then a video of ten minutes with all that only a
 /// long one asks for.
 pub fn long_video(run: &Run) -> anyhow::Result<()> {
     at_work(run, "long-video", |studio| {
+        voice_sample(studio)?;
         let app = &studio.app;
         let brief = &studio.brief;
         studio.job(

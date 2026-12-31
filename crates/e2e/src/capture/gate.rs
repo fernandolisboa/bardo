@@ -66,7 +66,7 @@ struct PlaceholderRow {
 }
 
 fn shapes(root: &Path) -> anyhow::Result<Shapes> {
-    let file = root.join("e2e/qa/providers-after-audit.toml");
+    let file = root.join("e2e/qa/checks.toml");
     toml::from_str(&std::fs::read_to_string(&file)?)
         .with_context(|| format!("reading {}", file.display()))
 }

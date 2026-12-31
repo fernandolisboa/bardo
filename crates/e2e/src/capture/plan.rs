@@ -48,7 +48,7 @@ pub struct Step {
     #[serde(default)]
     pub checks: Vec<String>,
     /// The start of the `what` of each capture row it does
-    /// (`e2e/qa/slices`, `providers-after-audit.toml`), as `file: start`.
+    /// of `e2e/qa/checks.toml`, as `row: start`.
     #[serde(default)]
     pub covers: Vec<String>,
     /// Steps whose files it uses.
