@@ -104,7 +104,11 @@ pub fn over(repositories: Repositories) -> Bardo {
         audio: std::sync::Arc::new(Unheard),
         ..Providers::live()
     };
-    Bardo::start(repositories, providers, Some("en-US")).unwrap()
+    let bardo = Bardo::start(repositories, providers, Some("en-US")).unwrap();
+    // No notice that a folder is lost comes and goes under what a test
+    // looks at.
+    bardo.check_folders_by_hand(std::time::Duration::from_secs(120));
+    bardo
 }
 
 pub fn bardo() -> Bardo {
