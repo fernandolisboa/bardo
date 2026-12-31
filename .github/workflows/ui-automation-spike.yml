@@ -56,7 +56,7 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - name: Build the probe
-        run: dotnet publish spikes/ui-automation-probe -c Release -o probe --locked-mode
+        run: dotnet publish spikes/ui-automation-probe -c Release -o probe -p:RestoreLockedMode=true
       - name: Ask
         timeout-minutes: 15
         run: ./spikes/ui-automation-probe/run.ps1 -Build build -Probe (Resolve-Path probe/ui-automation-probe.exe).Path -Out results -Ask ${{ matrix.ask }}
