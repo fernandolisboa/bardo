@@ -20,7 +20,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock, mpsc};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -145,7 +145,6 @@ impl FolderReader {
         Duration::from_millis(self.limit_ms.load(Ordering::Relaxed))
     }
 
-    #[cfg(test)]
     pub(crate) fn set_limit(&self, limit: Duration) {
         self.limit_ms
             .store(limit.as_millis() as u64, Ordering::Relaxed);
@@ -279,6 +278,9 @@ pub(crate) struct FolderWatch {
     /// One recount at a time: a recount that read the database before a
     /// change must never write its stale answer over a later one's.
     checking: Mutex<()>,
+    /// Nothing is read in the background
+    /// ([`Bardo::check_folders_by_hand`]).
+    by_hand: AtomicBool,
     /// Asks the background check to read the folders now.
     ask: Mutex<Option<mpsc::Sender<()>>>,
     /// Told when what is reachable changed: wakes the job queue.
@@ -500,6 +502,9 @@ impl FolderWatch {
                     let Some(watch) = watch.upgrade() else {
                         return;
                     };
+                    if watch.by_hand.load(Ordering::Relaxed) {
+                        continue;
+                    }
                     match watch.probe() {
                         Ok(true) => watch.tell(),
                         Ok(false) => {}
@@ -605,6 +610,7 @@ impl FolderBook {
             stamps: AtomicU64::new(1),
             state: RwLock::default(),
             checking: Mutex::default(),
+            by_hand: AtomicBool::new(false),
             ask: Mutex::default(),
             on_change: OnceLock::new(),
         });
@@ -1038,6 +1044,17 @@ impl Bardo {
             Ok(false) => {}
             Err(error) => tracing::warn!("could not check the project folders: {error}"),
         }
+    }
+
+    /// From now on the project folders are read only by
+    /// [`Self::check_folders_now`], which this calls, and each has `limit`
+    /// to answer. For tests: on a busy machine a folder answers late, and
+    /// would be lost and found again while a test looks at the screen.
+    pub fn check_folders_by_hand(&self, limit: Duration) {
+        let watch = &self.folder_book.watch;
+        watch.by_hand.store(true, Ordering::Relaxed);
+        watch.reader.set_limit(limit);
+        self.check_folders_now();
     }
 
     /// The projects whose folder cannot be reached, as of the last check.
