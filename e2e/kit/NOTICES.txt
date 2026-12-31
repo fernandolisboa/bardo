@@ -1,0 +1,23 @@
+What this kit carries, and under what terms
+
+- ffmpeg 8.1 (bin/ffmpeg), LGPL: bin/ffmpeg/LICENSE.txt. Its source is in
+  https://github.com/fernandolisboa/bardo/releases/tag/ffmpeg-8.1.3
+- Python and NumPy (python): python/LICENSE.txt and
+  python/numpy-*.dist-info.
+- The Rust crates of the programs in bin, ONNX Runtime and DirectML among
+  them: THIRD-PARTY-NOTICES.html, made for Bardo, whose crates these are.
+- The motion-guide engine (guide/d3d11, guide/cpu), MIT:
+  licences/motion-guide.txt
+- Models, converted to ONNX by scripts of
+  https://github.com/fernandolisboa/bardo
+  - MediaPipe Face Landmarker and selfie segmenter (Google), Depth Anything
+    V2 Small and Video Depth Anything Small (Depth Anything authors),
+    Apache-2.0: licences/apache-2.0.txt
+  - BiRefNet lite (Peng Zheng and the BiRefNet authors), MIT:
+    licences/birefnet.txt
+  - LivePortrait (KwaiVGI), MIT: licences/liveportrait.txt
+- media/takes: cut from a NASA Goddard interview (GOLD mission, 2018), a
+  work of the US federal government, in the public domain.
+- media/looks: the Mona Lisa, in the public domain.
+- media/photos and media/stills: public domain or CC0; each folder's
+  README.md names the source of every picture.

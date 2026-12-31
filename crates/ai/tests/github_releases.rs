@@ -90,6 +90,23 @@ fn a_tag_that_is_not_a_version_is_an_unexpected_answer() {
     ));
 }
 
+/// The models' mirrors and the hardware kit are pre-releases of the same
+/// repository: never an update, whatever GitHub answers as the latest.
+#[test]
+fn a_pre_release_is_never_an_update() {
+    let mut answer = fixture("github-releases", "latest");
+    let marked = answer
+        .body
+        .replace("\"prerelease\": false", "\"prerelease\": true");
+    assert_ne!(marked, answer.body);
+    answer.body = marked;
+    let feed = GitHubReleases::with_transports(Scripted::new(vec![answer]), Scripted::default());
+    assert!(matches!(
+        feed.latest(),
+        Err(UpdateCheckError::Unexpected(_))
+    ));
+}
+
 #[test]
 fn the_hourly_limit_says_when_it_resets() {
     assert_eq!(

@@ -98,9 +98,10 @@ title = "Run the hardware kit"
 kind = "only"
 why = "It measures the graphics card, which the runner does not have. One script does what used to be about twenty separate steps."
 steps = [
-  "Close games and other programs that use the graphics card.",
-  "Unzip the kit (`bardo-hardware-kit.zip`, linked from this issue once #543 has built it) and double-click `run.cmd`.",
-  "Leave the computer alone for about 40 minutes: it plays a few test videos on screen and closes them by itself.",
+  "Download [the kit](https://github.com/fernandolisboa/bardo/releases/download/hardware-kit-1/bardo-hardware-kit.zip) (1.2 GB) and extract the whole zip to a folder with about 6 GB free.",
+  "Close games and other programs that use the graphics card. Open Bardo on **Overview**, with no job running, and leave it open: the kit reads how much processor it uses at rest.",
+  "Double-click `run.cmd`. If Windows shows *Windows protected your PC*: **More info** > **Run anyway**.",
+  "Leave the computer alone for 40 minutes to an hour: it plays a few test videos on screen and closes them by itself.",
   "Attach the `report.zip` it leaves on the desktop to this issue.",
 ]
 expect = "The last line says *Finished*. The report holds the numbers and pictures; judging them is not yours to do."
@@ -387,7 +388,7 @@ steps = [
   "Set one take to **Depth** and one to **Mesh**, and play their control videos.",
   "Put both files in the kit's `my-take` folder and double-click `take.cmd`.",
 ]
-expect = "**Face mesh: done on the graphics card**, in less time than the take's length times three; the depth figure follows you without flicker and the mesh covers your face in every frame. Attach the kit's `report.zip`."
+expect = "**Face mesh: done on the graphics card**, in less time than the take's length times three; the depth figure follows you without flicker and the mesh covers your face in every frame. Attach the `report-take.zip` it leaves on the desktop."
 covers = ["S2.14", "S2.15", "S14.15", "S14.16", "S14.19", "S14.33", "S14.49"]
 
 [[item]]
@@ -400,7 +401,7 @@ steps = [
   "In the kit, put a picture of the narrator's look in `look` and double-click `portrait.cmd`.",
   "Make one take of the same recording with **Kling 3.0 Motion Control** in Bardo (about US$ 1 for 5 s), and compare.",
 ]
-expect = "Lips follow the words, blinks and head turns carry over, no seam around the face. Write which of the two you would use."
+expect = "Lips follow the words, blinks and head turns carry over, no seam around the face. Write which of the two you would use, and attach the `report-portrait.zip` it leaves on the desktop."
 covers = ["S14.76"]
 
 # --- E. The networks, day one -----------------------------------------

@@ -391,7 +391,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S2.18"
 group = "S2-03"
-text = "**CPU speed and memory.** `.\\cutout-probe.exe cut --models models --photos photos --model birefnet_lite_768x768 --ep cpu --no-arena --out cpu --report cut-cpu.json`, then `.\\cutout-probe.exe cut --models models --photos photos --model birefnet_lite_512x512 --ep cpu --no-arena --out cpu --report cut-cpu-512.json`. Attach both reports (each has the time per photo and the peak memory)."
+text = "**CPU speed and memory.** `.\\cutout-probe.exe cut --models models --photos photos --model birefnet_lite_768x768 --ep cpu --no-arena --out cpu --report cut-cpu.json`. Attach the report (it has the time per photo and the peak memory)."
 place = "Outside Bardo"
 route = "person-hardware"
 ticket = 543
@@ -16496,7 +16496,7 @@ evidence = ["screen", "video", "state"]
 [[check]]
 id = "S12.947"
 group = "S12-103"
-text = "*Make the final · price* on that draft: the new clip waits for review, is not marked *Draft*, and Costs lists *Clip final* apart from the draft."
+text = "*Make the final · price* on that draft: the new clip waits for review, is not marked *Draft*, and Costs lists the final on a line of its own, apart from the draft."
 place = "Clips, Costs"
 route = "journey"
 ticket = 533

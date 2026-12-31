@@ -32,7 +32,7 @@ use bardo_domain::{
 use sha2::Digest as _;
 
 pub use cutout::{CUTOUT_MANIFEST, CUTOUT_MEMORY, OnnxCutter};
-pub use runtime::Wanted;
+pub use runtime::{Wanted, environment};
 
 /// The manifest the models are checked against.
 pub const MANIFEST: &str = include_str!("../models.toml");
