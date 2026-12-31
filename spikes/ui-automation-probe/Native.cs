@@ -102,6 +102,7 @@ static class Hand
     [StructLayout(LayoutKind.Explicit)] struct Either { [FieldOffset(0)] public Mouse Mouse; [FieldOffset(0)] public Key Key; }
     [StructLayout(LayoutKind.Sequential)] struct Input { public uint Type; public Either Is; }
 
+    [DllImport("user32.dll")] static extern uint MapVirtualKeyW(uint code, uint kind);
     [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint count, Input[] inputs, int size);
 
     const uint KeyExtended = 1, KeyUp = 2, KeyUnicode = 4, KeyScan = 8;
@@ -159,12 +160,14 @@ static class Hand
         }
     }
 
-    /// A key by its virtual code, with others held.
+    /// A key by its virtual code, with others held. It carries its scan code
+    /// as a keyboard's does: GPUI reads the letter of a shortcut from that.
     public static void Press(ushort vk, params ushort[] held)
     {
-        foreach (var key in held) Send(Stroke(key, 0, 0));
-        Send(Stroke(vk, 0, 0), Stroke(vk, 0, KeyUp));
-        foreach (var key in held.Reverse()) Send(Stroke(key, 0, KeyUp));
+        static Input Of(ushort key, uint flags) => Stroke(key, (ushort)MapVirtualKeyW(key, 0), flags | (key is >= 0x21 and <= 0x2E ? KeyExtended : 0));
+        foreach (var key in held) Send(Of(key, 0));
+        Send(Of(vk, 0), Of(vk, KeyUp));
+        foreach (var key in held.Reverse()) Send(Of(key, KeyUp));
     }
 
     /// A key by its place on the keyboard: the layout decides what it types.
@@ -179,12 +182,12 @@ static class Hand
     }
 
     /// Text whatever the layout is.
-    public static void Type(string text)
+    public static void Type(string text, int apart = 10)
     {
         foreach (var unit in text)
         {
             Send(Stroke(0, unit, KeyUnicode), Stroke(0, unit, KeyUnicode | KeyUp));
-            Thread.Sleep(10);
+            if (apart > 0) Thread.Sleep(apart);
         }
     }
 }

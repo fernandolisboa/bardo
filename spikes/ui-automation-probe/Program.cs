@@ -15,7 +15,7 @@ static class Program
     {
         if (args is not [var command, var program, var folder, .. var rest])
         {
-            Console.Error.WriteLine("ui-automation-probe <tree|desktop|scale|abnt2|record|journey> <bardo.exe> <out folder> [style | ffmpeg.exe]");
+            Console.Error.WriteLine("ui-automation-probe <tree|input|desktop|scale|abnt2|record|journey> <bardo.exe> <out folder> [style | ffmpeg.exe]");
             return 2;
         }
         Directory.CreateDirectory(folder);
@@ -24,6 +24,7 @@ static class Program
             var answer = command switch
             {
                 "tree" => Places.Read(program, rest[0], folder),
+                "input" => Inputs.Try(program),
                 "desktop" => Desktop.Sizes(program, folder),
                 "scale" => Desktop.Scales(program, folder),
                 "abnt2" => Abnt2.Type(program, folder),
@@ -70,41 +71,34 @@ static class Desktop
     }
 
     /// Each scale with Bardo open: whether its window follows, and whether a
-    /// click still lands where the tree says.
+    /// click still lands, on what the tree has and on what it does not.
     public static object Scales(string program, string outTo)
     {
         Screen.Resize(1920, 1080);
         var (before, offered) = Screen.Scale();
-        using var bardo = new Bardo(program);
-        Win.Front(bardo.Window);
-        Win.Size(bardo.Window, 1000, 700);
-        bardo.Tree.Settled();
+        using var bardo = new Bardo(program).Ready();
         var steps = new List<object>();
         foreach (var percent in offered.Append(before))
         {
             Screen.Rescale(percent);
-            var now = Screen.Scale().Now;
+            var scale = percent / 100.0;
             Win.Front(bardo.Window);
-            bardo.Tree.Settled();
-            var landed = new[] { "Videos", "Overview" }.Select(name => Lands(bardo, name)).ToArray();
+            Win.Size(bardo.Window, (int)(1000 * scale), (int)(700 * scale));
+            var nodes = bardo.Tree.Settled();
+            bardo.Still();
             var inner = Win.Client(bardo.Window);
             using (var picture = Win.Photograph(bardo.Window)) picture.Save(Path.Combine(outTo, $"scale-{percent}{(steps.Count >= offered.Length ? "-back" : "")}.png"), ImageFormat.Png);
-            steps.Add(new { asked = percent, now, window_dpi = Win.GetDpiForWindow(bardo.Window), window = $"{inner.Width}x{inner.Height}", landed });
+            // By the tree: Open Ideas leads to the second place of the navigation.
+            var button = nodes.FirstOrDefault(node => node.Name == "Open Ideas");
+            if (button is not null) Hand.Click(bardo.OnScreen(button.Middle));
+            bardo.Still();
+            var byTree = bardo.OnRow(Bardo.Rows[1], scale);
+            Hand.Click(bardo.OnScreen(new((int)(100 * scale), (int)(Bardo.Rows[0] * scale))));
+            bardo.Still();
+            var byPlace = bardo.OnRow(Bardo.Rows[0], scale);
+            steps.Add(new { asked = percent, now = Screen.Scale().Now, window_dpi = Win.GetDpiForWindow(bardo.Window), window = $"{inner.Width}x{inner.Height}", button = button?.Box.ToString(), by_tree = byTree, by_place = byPlace });
         }
         return new { before, offered, steps };
-    }
-
-    /// Whether a click on the control changes the window's picture.
-    static string Lands(Bardo bardo, string name)
-    {
-        var target = bardo.Tree.All().FirstOrDefault(node => node.IsControl && node.Name == name);
-        if (target is null) return $"{name}: not in the tree";
-        using var before = Win.Photograph(bardo.Window);
-        Hand.Click(bardo.OnScreen(target.Middle));
-        Thread.Sleep(700);
-        using var after = Win.Photograph(bardo.Window);
-        var changed = Recorder.Changed(Win.Pixels(before), Win.Pixels(after));
-        return $"{name}: {changed:P0} of the window changed";
     }
 }
 
@@ -113,23 +107,24 @@ static class Abnt2
 {
     public static object Type(string program, string outTo)
     {
-        using var bardo = new Bardo(program);
-        Win.Front(bardo.Window);
-        bardo.Tree.Settled();
+        using var bardo = new Bardo(program).Ready();
+        // Settings' search: a field on screen in every tab.
+        Hand.Click(bardo.OnScreen(new(100, Bardo.Rows[^1])));
+        bardo.Still();
+        var field = bardo.Tree.Settled().First(node => node.Type == "Edit");
+        Hand.Click(bardo.OnScreen(field.Middle));
         var before = Layouts.Of(bardo.Window);
         var given = Layouts.Give(bardo.Window, "00010416");
         var typed = new List<object>();
         void Try(string expected, params (ushort Scan, bool Shift, bool AltGr)[] keys)
         {
-            // A field with nothing in it: the command palette's, opened again.
-            Hand.Press(0x1B);
-            Thread.Sleep(250);
-            Hand.Press(0x4B, 0x11);
-            Thread.Sleep(500);
+            Hand.Press(0x41, 0x11);
+            Hand.Press(0x2E);
+            Thread.Sleep(150);
             foreach (var (scan, shift, altGr) in keys) Hand.PressPlace(scan, shift, altGr);
             Thread.Sleep(400);
-            var seen = bardo.Tree.Focused();
-            typed.Add(new { expected, seen = seen?.Value, field = seen?.Type, name = seen?.Name, right = seen?.Value == expected });
+            var seen = bardo.Tree.All().First(node => node.Type == "Edit").Value;
+            typed.Add(new { expected, seen, right = seen == expected });
         }
         static (ushort, bool, bool) K(ushort scan) => (scan, false, false);
         static (ushort, bool, bool) S(ushort scan) => (scan, true, false);
@@ -146,7 +141,6 @@ static class Abnt2
         Try("'\"", K(0x29), S(0x29));
         Try("²£", G(0x03), G(0x05));
         using (var picture = Win.Photograph(bardo.Window)) picture.Save(Path.Combine(outTo, "abnt2.png"), ImageFormat.Png);
-        Hand.Press(0x1B);
         var after = Layouts.Give(bardo.Window, "00000409");
         return new { before, given, loaded = Layouts.Loaded(), typed, after };
     }

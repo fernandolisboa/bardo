@@ -38,8 +38,12 @@ static class Recorder
         var said = process.StandardError.ReadToEndAsync();
         return () =>
         {
-            process.StandardInput.Write('q');
-            process.StandardInput.Close();
+            try
+            {
+                process.StandardInput.Write('q');
+                process.StandardInput.Close();
+            }
+            catch (IOException) { /* it ended first: what it said tells why */ }
             if (!process.WaitForExit(20_000)) process.Kill();
             return $"exit {process.ExitCode} {said.Result}".Trim();
         };
@@ -47,9 +51,7 @@ static class Recorder
 
     public static object Compare(string program, string ffmpeg, string outTo)
     {
-        using var bardo = new Bardo(program);
-        Win.Front(bardo.Window);
-        bardo.Tree.Settled();
+        using var bardo = new Bardo(program).Ready();
         var area = Win.Client(bardo.Window);
         return new object[]
         {

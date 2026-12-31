@@ -9,7 +9,7 @@ param(
     [Parameter(Mandatory)][string]$Build,
     [Parameter(Mandatory)][string]$Probe,
     [Parameter(Mandatory)][string]$Out,
-    [string[]]$Ask = @('desktop', 'tree', 'record', 'journey', 'abnt2', 'scale')
+    [string[]]$Ask = @('desktop', 'tree', 'input', 'record', 'journey', 'abnt2', 'scale')
 )
 
 $ErrorActionPreference = 'Stop'

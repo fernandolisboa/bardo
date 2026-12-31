@@ -156,6 +156,76 @@ sealed class Bardo : IDisposable
         return new Point(at.X + inWindow.X, at.Y + inWindow.Y);
     }
 
+    /// Ready to be driven: in front, `width` x `height` inside, with the
+    /// tour's offer, which takes the keyboard, put away.
+    public Bardo Ready(int width = 1000, int height = 700)
+    {
+        Win.Front(Window);
+        Win.Size(Window, width, height);
+        Tree.Settled();
+        for (var n = 0; n < 12; n++)
+        {
+            if (Tree.All().FirstOrDefault(node => node.Name == "Not now") is { } offer)
+            {
+                Hand.Click(OnScreen(offer.Middle));
+                Still();
+                break;
+            }
+            Thread.Sleep(250);
+        }
+        return this;
+    }
+
+    /// The window's picture once two in a row are the same, and how long the
+    /// first change and the last took. What moves for good (a job's circle)
+    /// is given up on.
+    public (int First, int Still) Still(byte[]? before = null, int atMost = 4000)
+    {
+        var clock = Stopwatch.StartNew();
+        var (first, last) = (-1, 0);
+        var seen = before;
+        var same = 0;
+        while (clock.ElapsedMilliseconds < atMost)
+        {
+            using var picture = Win.Photograph(Window);
+            var now = Win.Pixels(picture);
+            if (seen is not null && now.AsSpan().SequenceEqual(seen))
+            {
+                // Before anything changed, a while; after, two in a row.
+                if (++same >= (first < 0 ? 12 : 3)) break;
+            }
+            else
+            {
+                last = (int)clock.ElapsedMilliseconds;
+                if (first < 0 && seen is not null) first = last;
+                same = 0;
+            }
+            seen = now;
+            Thread.Sleep(30);
+        }
+        return (first, last);
+    }
+
+    public byte[] Pixels()
+    {
+        using var picture = Win.Photograph(Window);
+        return Win.Pixels(picture);
+    }
+
+    /// The navigation's rows, top to bottom, in a window 700 high: they are
+    /// not in the tree. Overview, Ideas, Videos… and the four at the foot.
+    public static readonly int[] Rows = [77, 107, 137, 167, 197, 227, 257, 287, 317, 347, 377, 424, 587, 617, 647, 677];
+
+    /// Whether the row has the tint of the place on screen, at a scale.
+    public bool OnRow(int row, double scale = 1)
+    {
+        Hand.Move(OnScreen(new((int)(300 * scale), (int)(15 * scale))));
+        Still();
+        using var picture = Win.Photograph(Window);
+        Color At(int y) => picture.GetPixel((int)(192 * scale), (int)(y * scale));
+        return At(row) != At(480);
+    }
+
     public void Dispose()
     {
         Tree.Dispose();
