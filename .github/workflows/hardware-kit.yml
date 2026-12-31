@@ -1,0 +1,313 @@
+name: Hardware kit
+
+# The manual regression's kit (docs/spec/ai-qa.md, issue #543): builds the
+# probes, puts them in one zip with their models and test files, and tries
+# that zip on the runner as a person would, on as little as each measurement
+# accepts. On main it is published as the release e2e/kit/kit.py names, so
+# its link does not expire; a release that exists is left as it is, and a
+# new kit takes the next number there. A pull request gets everything but
+# the release.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - e2e/kit/**
+      - .github/workflows/hardware-kit.yml
+  pull_request:
+    paths:
+      - e2e/kit/**
+      - .github/workflows/hardware-kit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hardware-kit-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  inputs:
+    name: Convert the portrait's models and cut the takes
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      exists: ${{ steps.release.outputs.exists }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is this kit already published?
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(sed -n 's/^KIT = "\(hardware-kit-[0-9]*\)"$/\1/p' e2e/kit/kit.py)
+          test -n "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::notice::$tag is published: this kit is tried and not published. A new one needs a new number in e2e/kit/kit.py"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: The kit's own tests
+        run: python -m unittest discover e2e/kit
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Fetch the pinned ffmpeg
+        run: cargo xtask fetch-ffmpeg
+      - name: Convert LivePortrait's networks
+        run: |
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu -r spikes/liveportrait-probe/tools/requirements.txt
+          mkdir lp-models
+          python spikes/liveportrait-probe/tools/convert.py lp-models --fp16 | tee lp-models/convert.log
+          cp lp-models/.work/*/LICENSE lp-models/LICENSE
+      - name: Cut the takes
+        run: |
+          python spikes/vision-probe/tools/takes.py takes .ffmpeg/bin/ffmpeg
+          python spikes/liveportrait-probe/tools/takes.py takes .ffmpeg/bin/ffmpeg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hardware-kit-inputs
+          path: |
+            lp-models/*.onnx
+            lp-models/*.png
+            lp-models/*.json
+            lp-models/LICENSE
+            takes/take-head-*.mp4
+          if-no-files-found: error
+          retention-days: 3
+
+  build:
+    name: Build the kit
+    needs: inputs
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      # Pinned by its hash; NumPy by its version, for the same Python.
+      PYTHON: "3.13.17"
+      PYTHON_SHA256: "9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38"
+      NUMPY: "2.6.0"
+    steps:
+      - uses: actions/checkout@v4
+      # 1.99, not stable: under Rust 1.100's build-dir layout the `ort-sys`
+      # that vision-probe and cutout-probe pin (2.0.0-rc.12) cannot copy
+      # onnxruntime's DLLs on Windows.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            spikes/vision-probe
+            spikes/cutout-probe
+            spikes/liveportrait-probe
+            spikes/motion-guide-probe
+            spikes/depth-motion-probe
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about@0.9.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: hardware-kit-inputs
+      - name: Fetch the pinned ffmpeg and vision models, build the motion-guide engine
+        run: |
+          cargo xtask fetch-ffmpeg
+          cargo xtask fetch-models
+          cargo xtask build-motion-guide
+      - name: Build the programs
+        run: |
+          cargo build --release --locked -p bardo-media --example measure
+          cargo build --release --locked -p bardo-ui --example preview_probe
+          for p in vision cutout liveportrait motion-guide depth-motion; do
+            (cd spikes/$p-probe && cargo build --release --locked)
+          done
+      - name: Put the kit together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          k=out/bardo-hardware-kit
+          mkdir -p $k/{bin,python,guide,licences,my-take,look} $k/models/{vision,cutout,liveportrait} $k/media/{takes,looks,photos,stills}
+          cp e2e/kit/{kit.py,run.cmd,take.cmd,portrait.cmd,README.txt,LEIA-ME.txt,NOTICES.txt} $k/
+          sed -i 's/\r*$/\r/' $k/README.txt $k/LEIA-ME.txt $k/NOTICES.txt
+          echo "built from $GITHUB_SHA" > $k/BUILD.txt
+          echo "Put your recordings here." > $k/my-take/README.txt
+          echo "Put one picture of the narrator's look here, JPG or PNG." > $k/look/README.txt
+
+          # Each program beside its own DLLs: two versions of ONNX Runtime
+          # bring two of DirectML.
+          for e in measure preview_probe; do
+            mkdir $k/bin/$e
+            cp target/release/examples/$e.exe $k/bin/$e/
+          done
+          cp target/release/examples/*.dll $k/bin/preview_probe/ 2>/dev/null || cp target/release/*.dll $k/bin/preview_probe/
+          for p in vision cutout liveportrait motion-guide depth-motion; do
+            mkdir $k/bin/$p-probe
+            cp spikes/$p-probe/target/release/$p-probe.exe $k/bin/$p-probe/
+            cp spikes/$p-probe/target/release/*.dll $k/bin/$p-probe/ 2>/dev/null || true
+          done
+          cp -r .ffmpeg/bin $k/bin/ffmpeg
+          rm -f $k/bin/ffmpeg/ffplay.exe
+
+          cp .models/*.onnx $k/models/vision/
+          cp lp-models/*.onnx lp-models/*.png lp-models/*.json $k/models/liveportrait/
+          cp spikes/cutout-probe/models.toml $k/models/cutout/
+          # The file the app itself downloads.
+          mirror=$(sed -n 's|^mirror = ".*/releases/download/\(.*\)"$|\1|p' crates/vision/cutout.toml | head -n 1)
+          gh release download "$mirror" --repo "$GITHUB_REPOSITORY" --dir mirror
+          (cd mirror && sha256sum --check --ignore-missing SHA256SUMS)
+          cp mirror/birefnet_lite_768x768.onnx $k/models/cutout/
+
+          cp takes/take-head-*.mp4 $k/media/takes/
+          cp spikes/liveportrait-probe/looks/mona-lisa.jpg $k/media/looks/
+          cp spikes/cutout-probe/photos/* $k/media/photos/
+          cp spikes/depth-motion-probe/stills/README.md $k/media/stills/
+          for s in photo-iceland vintage-film-lava-cave documentary-pea-pickers noir-abandoned-farm oil-harvesters oil-interior storybook-dinner watercolor-dory watercolor-street ink-river; do
+            cp spikes/depth-motion-probe/stills/$s.jpg $k/media/stills/
+          done
+
+          cp -r .motion-guide/d3d11 .motion-guide/cpu $k/guide/
+          cp spikes/motion-guide-probe/tools/bench.py $k/guide/
+          cp -r spikes/motion-guide-probe/scenes $k/guide/
+
+          curl -sSfL --retry 3 -o python.zip "https://www.python.org/ftp/python/$PYTHON/python-$PYTHON-embed-amd64.zip"
+          echo "$PYTHON_SHA256  python.zip" | sha256sum -c
+          7z x -y "-o$k/python" python.zip > /dev/null
+          python -m pip install --quiet --no-deps --only-binary :all: --platform win_amd64 --python-version 3.13 --target $k/python "numpy==$NUMPY"
+
+          cp mirror/LICENSE-birefnet_lite.txt $k/licences/birefnet.txt
+          cp lp-models/LICENSE $k/licences/liveportrait.txt
+          cp native/motion-guide/engine/LICENSE $k/licences/motion-guide.txt
+          curl -sSfL --retry 3 -o $k/licences/apache-2.0.txt https://www.apache.org/licenses/LICENSE-2.0.txt
+          cargo about generate --locked --fail --manifest-path crates/ui/Cargo.toml --config installer/about.toml --output-file $k/THIRD-PARTY-NOTICES.html installer/about.hbs
+
+          ls -lR $k/bin
+          (cd out && 7z a -bso0 -mx=5 bardo-hardware-kit.zip bardo-hardware-kit)
+          (cd out && sha256sum bardo-hardware-kit.zip | tee bardo-hardware-kit.zip.sha256)
+          size=$(stat -c %s out/bardo-hardware-kit.zip)
+          echo "::notice::the kit is $((size / 1000000)) MB"
+          # A release takes files under 2 GiB.
+          test "$size" -lt 2147483648
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bardo-hardware-kit
+          path: |
+            out/bardo-hardware-kit.zip
+            out/bardo-hardware-kit.zip.sha256
+          compression-level: 0
+          retention-days: 14
+
+  try:
+    name: Try the kit
+    needs: build
+    # A clean machine: nothing of the build is on it.
+    runs-on: windows-latest
+    timeout-minutes: 75
+    env:
+      KIT_QUICK: "1"
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bardo-hardware-kit
+      - name: Extract it, in a folder with a space and an accent
+        run: |
+          sha256sum -c bardo-hardware-kit.zip.sha256
+          7z x -y "-oC:/Medição do Bardo" bardo-hardware-kit.zip > /dev/null
+          mkdir "C:/reports"
+      - name: Install the latest Bardo, for the step that watches it at rest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo $env:GITHUB_REPOSITORY --pattern 'Bardo-Setup-*-x64.exe'
+          $setup = Get-ChildItem Bardo-Setup-*-x64.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Bardo\bardo.exe")) { throw 'Bardo was not installed' }
+          Get-Process bardo -ErrorAction SilentlyContinue | Stop-Process -Force
+      - name: run.cmd
+        shell: cmd
+        run: |
+          chcp 65001 > nul
+          call "C:\Medição do Bardo\bardo-hardware-kit\run.cmd"
+      - name: take.cmd and portrait.cmd, with a recording and a look
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $kit = 'C:\Medição do Bardo\bardo-hardware-kit'
+          & "$kit\take.cmd"
+          if ($LASTEXITCODE -eq 0) { throw 'take.cmd found a recording where there is none' }
+          # Upright as a phone records it: the turn is a note in the file.
+          & "$kit\bin\ffmpeg\ffmpeg.exe" -v error -display_rotation 90 -i "$kit\media\takes\take-head-20s.mp4" -c copy "$kit\my-take\Eu em casa.mp4"
+          Copy-Item "$kit\media\takes\take-head-20s.mp4" "$kit\my-take\a frente.mp4"
+          Copy-Item "$kit\media\looks\mona-lisa.jpg" "$kit\look\Meu visual.jpg"
+          & "$kit\take.cmd"
+          if ($LASTEXITCODE) { throw 'take.cmd failed' }
+          & "$kit\portrait.cmd"
+          if ($LASTEXITCODE) { throw 'portrait.cmd failed' }
+      - name: The reports are on the desktop, whole, and say nothing of the person
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $desktop = [Environment]::GetFolderPath('Desktop')
+          foreach ($name in 'report', 'report-take', 'report-portrait') {
+            Expand-Archive "$desktop\$name.zip" "C:\reports\$name"
+            Get-Content -Encoding utf8 "C:\reports\$name\summary.md"
+          }
+          $said = Get-ChildItem C:\reports -Recurse -File | Select-String -SimpleMatch $env:USERNAME, $env:COMPUTERNAME, 'Eu em casa', 'Meu visual', 'do Bardo'
+          if ($said) { $said; throw 'a report names the person or their files' }
+          $pictures = Get-ChildItem C:\reports\report-take, C:\reports\report-portrait -Recurse -Include *.mp4, *.png, *.jpg
+          if ($pictures) { throw 'a report has pictures of the person' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hardware-kit-reports
+          path: C:/reports
+          retention-days: 14
+
+  publish:
+    name: Publish the kit
+    needs: [inputs, try]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.inputs.outputs.exists != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bardo-hardware-kit
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.inputs.outputs.tag }}
+        run: |
+          {
+            echo "Measures Bardo's work on a computer with a graphics card, for the manual"
+            echo "regression (#226, item M03). It is not Bardo: to use Bardo, take the latest"
+            echo "\`Bardo-Setup\` instead."
+            echo
+            echo "1. Download \`bardo-hardware-kit.zip\` and extract the whole of it."
+            echo "2. Close Bardo and what uses the graphics card, and double-click \`run.cmd\`"
+            echo "   (**More info › Run anyway** if Windows asks)."
+            echo "3. When it says *Finished*, attach \`report.zip\`, from the desktop, to #226."
+            echo
+            echo "It sends nothing. \`README.txt\` (\`LEIA-ME.txt\` in Portuguese) has the rest."
+            echo "Built from $GITHUB_SHA."
+          } > NOTES.md
+          gh release create "$TAG" bardo-hardware-kit.zip bardo-hardware-kit.zip.sha256 \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Hardware kit ${TAG#hardware-kit-}" \
+            --notes-file NOTES.md \
+            --prerelease \
+            --latest=false
