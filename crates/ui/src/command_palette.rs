@@ -573,7 +573,7 @@ impl CommandPalette {
         }
         let corner = kit::control_radius(&look(cx).tokens);
         kit::press_on(h_flex(), "command-field")
-            .ringed(colors.text, corner)
+            .ringed(colors.ring, corner)
             .w_full()
             .h(kit::scaled(24.))
             .px_2()

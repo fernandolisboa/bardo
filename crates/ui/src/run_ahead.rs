@@ -891,6 +891,9 @@ impl RunAheadPanel {
                     .min_h_0()
                     .scrolls_y()
                     .gap_4()
+                    // Room for a ring that stands clear of its row.
+                    .mx(-kit::scaled(4.))
+                    .px_1()
                     // At their own height: the body scrolls, its parts
                     // do not shrink.
                     .children(body.into_iter().map(|part| div().flex_none().child(part))),
