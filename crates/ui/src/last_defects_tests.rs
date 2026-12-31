@@ -167,7 +167,7 @@ impl Render for NextSteps {
             let action = Action::new(name, "Continue", kit::Rank::Quiet, Rc::new(|_, _, _| ()))
                 .estimate(price.map(SharedString::from));
             div()
-                .debug_selector(move || name.to_owned())
+                .debug_selector(move || format!("row-{name}"))
                 .child(kit::action_icon_priced(&action, cx))
         };
         div()
@@ -189,6 +189,6 @@ fn a_next_step_drawn_as_an_arrow_shows_its_price(cx: &mut TestAppContext) {
     let (_, cx) = cx.add_window_view(|_, _| NextSteps);
     cx.run_until_parked();
     let wide = |name, cx: &mut VisualTestContext| cx.debug_bounds(name).unwrap().size.width;
-    let (free, priced) = (wide("free", cx), wide("priced", cx));
+    let (free, priced) = (wide("row-free", cx), wide("row-priced", cx));
     assert!(priced > free * 2., "{priced:?} beside {free:?}");
 }
