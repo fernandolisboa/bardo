@@ -35,13 +35,30 @@ static class Program
             var text = JsonSerializer.Serialize(answer, Json);
             File.WriteAllText(Path.Combine(folder, $"{command}-answer.json"), text);
             Console.WriteLine(text);
-            return 0;
+            var wrong = Wrong(JsonSerializer.SerializeToElement(answer, Json)).ToList();
+            foreach (var one in wrong) Console.Error.WriteLine($"wrong: {one}");
+            return wrong.Count == 0 ? 0 : 3;
         }
         catch (Exception error)
         {
             Console.Error.WriteLine(error);
             return 1;
         }
+    }
+
+    /// What an answer itself says went wrong: a step's `wrong`, or a check
+    /// that is false. A green run then means right, not only answered.
+    static IEnumerable<string> Wrong(JsonElement at, string path = "")
+    {
+        if (at.ValueKind == JsonValueKind.Array)
+            return at.EnumerateArray().SelectMany((one, n) => Wrong(one, $"{path}[{n}]"));
+        if (at.ValueKind != JsonValueKind.Object) return [];
+        return at.EnumerateObject().SelectMany(field => (field.Name, field.Value.ValueKind) switch
+        {
+            ("wrong", JsonValueKind.String) => [$"{path}.wrong: {field.Value.GetString()}"],
+            ("right" or "on" or "by_tree" or "by_place" or "typed_whole", JsonValueKind.False) => [$"{path}.{field.Name}"],
+            _ => Wrong(field.Value, $"{path}.{field.Name}"),
+        });
     }
 }
 
@@ -83,9 +100,14 @@ static class Desktop
             Screen.Rescale(percent);
             var scale = percent / 100.0;
             Win.Front(bardo.Window);
-            Win.Size(bardo.Window, (int)(1000 * scale), (int)(700 * scale));
-            var nodes = bardo.Tree.Settled();
+            // 600 high, so that it fits the screen at 175% too, and the
+            // button rolled into it.
+            Win.Size(bardo.Window, (int)(1000 * scale), (int)(600 * scale));
+            bardo.Tree.Settled();
             bardo.Still();
+            Hand.Wheel(bardo.OnScreen(new((int)(600 * scale), (int)(400 * scale))), -4);
+            bardo.Still();
+            var nodes = bardo.Tree.Settled();
             var inner = Win.Client(bardo.Window);
             using (var picture = Win.Photograph(bardo.Window)) picture.Save(Path.Combine(outTo, $"scale-{percent}{(steps.Count >= offered.Length ? "-back" : "")}.png"), ImageFormat.Png);
             // By the tree: Open Ideas leads to the second place of the navigation.

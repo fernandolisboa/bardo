@@ -2,14 +2,15 @@
 # artifact), seeds the showcase's data beside its showcase build, and asks
 # the probe each of `Ask`. Every question starts Bardo again.
 #
-# It installs a program, changes the screen's size and scale and types: only
-# on a throwaway machine.
+# It installs a program, changes the screen's size and scale and types, and a
+# question that fails puts nothing back: only on a throwaway machine, and one
+# question on each.
 
 param(
     [Parameter(Mandatory)][string]$Build,
     [Parameter(Mandatory)][string]$Probe,
     [Parameter(Mandatory)][string]$Out,
-    [string[]]$Ask = @('desktop', 'tree', 'input', 'record', 'journey', 'abnt2', 'scale')
+    [Parameter(Mandatory)][string[]]$Ask
 )
 
 $ErrorActionPreference = 'Stop'
@@ -41,5 +42,5 @@ foreach ($question in $Ask) {
     Stop-BardoAll
     Write-Host '::endgroup::'
 }
-Write-Host "$failed of $($Ask.Count) questions went without an answer"
+Write-Host "$failed of $($Ask.Count) questions failed or got a wrong answer"
 if ($failed -gt 0) { exit 1 } else { exit 0 }

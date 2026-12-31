@@ -30,8 +30,9 @@ static class Journey
     static Func<Bardo, bool> Shows(string name) => bardo => Find(bardo, name) is not null;
     static Func<Bardo, bool> Hides(string name) => bardo => Find(bardo, name) is null;
     static Func<Bardo, bool> Reads(string field, string value) => bardo => Find(bardo, field, "Edit")?.Value == value;
-    /// The items of a menu have no name: only their kind tells it is open.
-    static bool Menu(Bardo bardo) => bardo.Tree.All().Any(node => node.Type == "MenuItem");
+    /// The items of a menu have no name: only its kind tells it is open. The
+    /// window's own system menu is always there as an item, not as a menu.
+    static bool Menu(Bardo bardo) => bardo.Tree.All().Any(node => node.Type == "Menu");
 
     static Step[] Steps()
     {

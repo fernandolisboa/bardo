@@ -31,6 +31,7 @@ static class Places
             }
             Thread.Sleep(50);
         }
+        if (read.Count != Busiest.Length) throw new InvalidOperationException($"the walk read {read.Count} of {Busiest.Length} places");
         return read;
     }
 

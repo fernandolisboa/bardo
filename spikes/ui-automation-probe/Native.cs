@@ -135,20 +135,6 @@ static class Hand
         Send(Pointer(right ? 0x0010u : 0x0004u));
     }
 
-    public static void Drag(Point from, Point to, int steps = 12)
-    {
-        Move(from);
-        Thread.Sleep(60);
-        Send(Pointer(0x0002));
-        for (var n = 1; n <= steps; n++)
-        {
-            Thread.Sleep(30);
-            Move(new Point(from.X + (to.X - from.X) * n / steps, from.Y + (to.Y - from.Y) * n / steps));
-        }
-        Thread.Sleep(60);
-        Send(Pointer(0x0004));
-    }
-
     public static void Wheel(Point at, int notches)
     {
         Move(at);
