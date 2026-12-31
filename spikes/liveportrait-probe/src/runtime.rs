@@ -5,10 +5,8 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
-use ort::environment::Environment;
 use ort::session::builder::{GraphOptimizationLevel, SessionBuilder};
 use ort::session::{Session, SessionInputValue};
 use ort::value::TensorRef;
@@ -44,21 +42,9 @@ fn b<T>(r: std::result::Result<T, ort::Error<SessionBuilder>>) -> Result<T> {
     r.map_err(|e| anyhow::anyhow!("{e}"))
 }
 
-/// One ONNX Runtime environment for the process, held here because ONNX
-/// Runtime keeps only a weak handle to it.
-fn environment() -> Result<&'static Environment> {
-    static ENVIRONMENT: OnceLock<Environment> = OnceLock::new();
-    if let Some(environment) = ENVIRONMENT.get() {
-        return Ok(environment);
-    }
-    let built = ort::init().with_name("liveportrait-probe").build()?;
-    Ok(ENVIRONMENT.get_or_init(|| built))
-}
-
 fn builder(profile: Option<&Path>) -> Result<SessionBuilder> {
-    let builder =
-        b(Session::builder(environment()?)?
-            .with_optimization_level(GraphOptimizationLevel::Level3))?;
+    let builder = b(Session::builder(bardo_vision::environment()?)?
+        .with_optimization_level(GraphOptimizationLevel::Level3))?;
     match profile {
         Some(path) => b(builder.with_profiling(path)),
         None => Ok(builder),
