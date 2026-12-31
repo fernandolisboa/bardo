@@ -378,9 +378,9 @@ impl Capture {
 /// page or an empty body.
 fn says_an_error(body: &[u8]) -> bool {
     serde_json::from_slice::<serde_json::Value>(body).is_ok_and(|body| {
-        ["error", "detail", "message"]
-            .iter()
-            .any(|field| body.get(field).is_some_and(|said| !said.is_null()))
+        // A gateway says `message` alone.
+        let says = |field: &str| body.get(field).is_some_and(|said| !said.is_null());
+        says("error") || says("detail") || (says("code") && says("message"))
     })
 }
 
@@ -537,7 +537,7 @@ mod tests {
         // A gateway's page may come after the work was passed on.
         let ticket = capture.admit(&ask("POST", TEXT, "b")).unwrap();
         let page = Answer {
-            body: b"<html>503</html>".to_vec(),
+            body: br#"{"message":"Service Unavailable"}"#.to_vec(),
             ..answer(503)
         };
         capture.answered(&ticket, page, false);

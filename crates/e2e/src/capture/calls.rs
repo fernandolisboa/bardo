@@ -484,7 +484,9 @@ pub fn gemini_video(run: &Run) -> anyhow::Result<()> {
         // Whatever came of it, the file leaves Google's store.
         let removed = by.remove(key, &staged).why();
         let answer = answer?;
-        removed?;
+        if removed.is_err() {
+            run.note("the video was not removed from Google's store, which drops it in two days");
+        }
         Ok(answer)
     })?;
     run.bill(
@@ -641,9 +643,14 @@ pub fn first_voice(run: &Run) -> anyhow::Result<VoiceRef> {
     voices
         .iter()
         .find(|voice| voice.category == VoiceCategory::Default)
-        .or(voices.first())
+        // Never a clone: it is somebody's own, and what a run makes is public.
+        .or_else(|| {
+            voices.iter().find(|voice| {
+                ![VoiceCategory::Cloned, VoiceCategory::Professional].contains(&voice.category)
+            })
+        })
         .map(|voice| voice.reference.clone())
-        .context("the ElevenLabs account has no voice")
+        .context("the ElevenLabs account has no voice but clones: add one from its library")
 }
 
 fn eleven_speech(voice: VoiceRef, model: NarrationModel, text: &str) -> SpeechRequest {
@@ -821,7 +828,9 @@ pub fn eleven_dub(run: &Run) -> anyhow::Result<()> {
         }
         let made = run.patiently(began, || by.fetch(key, &order))?;
         run.landed(&order.project)?;
-        by.forget(key, &order).why()?;
+        if by.forget(key, &order).is_err() {
+            run.note("the dub's project was not removed from the ElevenLabs account");
+        }
         Ok(made)
     })?;
     run.bill(
@@ -949,8 +958,8 @@ impl Clip<'_> {
         let request = self.request(key)?;
         self.by.check_submit(key, &request).why()?;
         let quoted = if self.by.provider() == Provider::Higgsfield {
-            let price = HiggsfieldClips::new().price_clip(key, &request);
-            run.affords("a clip", price.map(usd))?
+            let adapter = HiggsfieldClips::new();
+            run.affords("a clip", || adapter.price_clip(key, &request).map(usd))?
         } else {
             None
         };
@@ -1025,7 +1034,7 @@ pub fn higgsfield_clip(run: &Run) -> anyhow::Result<()> {
         references: Vec::new(),
         guide: None,
     };
-    let quoted = run.affords("the clip", adapter.price_clip(key, &request).map(usd))?;
+    let quoted = run.affords("the clip", || adapter.price_clip(key, &request).map(usd))?;
     let video = run.take_apart(
         "higgsfield-clip",
         "/estimate/",
@@ -1054,16 +1063,16 @@ pub fn higgsfield_cancelled(run: &Run) -> anyhow::Result<()> {
         last: None,
     };
     let request = clip.request(key)?;
-    let quoted = run.affords(
-        "the clip to cancel",
-        adapter.price_clip(key, &request).map(usd),
-    )?;
+    let quoted = run.affords("the clip to cancel", || {
+        adapter.price_clip(key, &request).map(usd)
+    })?;
     run.take_apart("higgsfield-clip-cancelled", "/estimate/", "", || {
         let sent = by.submit(key, &request, &run.tag("cancelled")).why()?;
         run.in_flight("Higgsfield clip to cancel", &sent.handle.0)?;
         // As the app does: it looks once, and it is still in the queue.
-        by.status(key, &sent.handle).why()?;
-        let cancelled = by.cancel(key, &sent.handle).why()?;
+        let began = Instant::now();
+        run.patiently(began, || by.status(key, &sent.handle))?;
+        let cancelled = run.patiently(began, || by.cancel(key, &sent.handle))?;
         let what = match cancelled {
             RequestCancel::Cancelled => "a clip cancelled in the queue: nothing is billed",
             RequestCancel::Kept => "a clip that had started when it was cancelled: billed whole",
@@ -1077,7 +1086,7 @@ pub fn higgsfield_cancelled(run: &Run) -> anyhow::Result<()> {
             what,
             quoted.filter(|_| kept),
         );
-        by.status(key, &sent.handle).why()?;
+        run.patiently(began, || by.status(key, &sent.handle))?;
         run.landed(&sent.handle.0)
     })
 }
@@ -1176,7 +1185,9 @@ pub fn higgsfield_take(run: &Run) -> anyhow::Result<()> {
         look,
     );
     let quote = run.take("higgsfield-take-estimate", || Ok(by.quote(key, &request)))?;
-    let quoted = run.affords("the take", quote.map(usd))?;
+    let quoted = run.affords("the take", || {
+        quote.or_else(|| by.quote(key, &request)).map(usd)
+    })?;
     let made = run.take("higgsfield-take", || {
         taken(run, &by, &request, 4, "one take", quoted)
     })?;
@@ -1230,7 +1241,7 @@ pub fn higgsfield_guided(run: &Run) -> anyhow::Result<()> {
             video.clone(),
             look.clone(),
         );
-        let quoted = run.affords(what, by.quote(key, &request).map(usd))?;
+        let quoted = run.affords(what, || by.quote(key, &request).map(usd))?;
         let made = taken(run, &by, &request, 4, what, quoted)?;
         run.keep(name, &made)?;
     }

@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 
 use bardo_replay::Library;
 
-use super::closes;
 use super::plan::Plan;
+use super::{Refusal, closes, no_credit};
 
 fn root() -> &'static Path {
     Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
@@ -231,14 +231,24 @@ fn what_is_off_until_approved_is_done_by_no_step() {
 #[test]
 fn a_closed_account_is_asked_by_no_later_step() {
     let limit = Some(bardo_domain::ProviderFailureKind::LimitReached);
-    let kling = ("api-singapore.klingai.com".to_owned(), 429);
-    assert!(closes(limit, Some(&kling)).is_some());
-    assert!(closes(None, Some(&(kling.0.clone(), 402))).is_some());
-    assert!(closes(None, Some(&(kling.0.clone(), 400))).is_none());
+    let kling = "api-singapore.klingai.com";
+    let refusal = |status: u16, body: &str| Refusal {
+        host: kling.into(),
+        status,
+        no_credit: no_credit(status, body.as_bytes()),
+    };
+    let empty = refusal(429, r#"{"code":1102,"message":"Account in arrears"}"#);
+    assert!(closes(limit, &empty, false).is_some());
+    assert!(closes(None, &refusal(402, ""), false).is_some());
+    assert!(closes(None, &refusal(400, "{}"), false).is_none());
+    // Too many at once passes; twice in a row does not.
+    let busy = refusal(429, r#"{"error":{"message":"Rate limit reached"}}"#);
+    assert!(closes(limit, &busy, false).is_none());
+    assert!(closes(limit, &busy, true).is_some());
     let plan = plan();
     let asks = |id: &str| {
         let step = plan.step.iter().find(|step| step.id == id).unwrap();
-        step.asks(&kling.0)
+        step.asks(kling)
     };
     assert!(asks("kling-take") && asks("golden-video"));
     assert!(!asks("characters") && !asks("jev"));

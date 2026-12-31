@@ -224,11 +224,12 @@ impl Run {
         began: Instant,
         ask: impl Fn() -> Result<T, bardo_domain::ProviderFailure>,
     ) -> anyhow::Result<T> {
-        use bardo_domain::ProviderFailureKind::{ProviderDown, Unreachable};
+        use bardo_domain::ProviderFailureKind::{LimitReached, ProviderDown, Unreachable};
         loop {
             match ask() {
                 Err(failure)
-                    if !self.rehearsal && [Unreachable, ProviderDown].contains(&failure.kind) =>
+                    if !self.rehearsal
+                        && [Unreachable, ProviderDown, LimitReached].contains(&failure.kind) =>
                 {
                     self.wait(began, Duration::from_secs(20))?;
                 }
@@ -239,10 +240,21 @@ impl Run {
 
     /// Holds the provider's own price against what is left of the step's
     /// most, before anything is sent. A rehearsal's prices are another
-    /// request's.
-    pub fn affords(&self, what: &str, quoted: Option<f64>) -> anyhow::Result<Option<f64>> {
+    /// request's. A price costs nothing: it is asked for three times.
+    pub fn affords(
+        &self,
+        what: &str,
+        price: impl Fn() -> Option<f64>,
+    ) -> anyhow::Result<Option<f64>> {
+        let mut quoted = price();
         if self.rehearsal {
             return Ok(None);
+        }
+        for _ in 0..2 {
+            if quoted.is_none() {
+                std::thread::sleep(Duration::from_secs(15));
+                quoted = price();
+            }
         }
         let Some(quoted) = quoted else {
             bail!("{what}: the provider gave no price, so it was not asked for");
@@ -273,13 +285,14 @@ impl Run {
         std::fs::write(file, bytes).with_context(|| format!("writing {}", file.display()))
     }
 
-    /// Evidence of the step at work.
-    pub fn keep(&self, name: &str, bytes: &[u8]) -> anyhow::Result<()> {
-        self.keep_for(&self.step_id(), name, bytes)
+    /// Where a step's evidence waits until it is cleaned: not uploaded.
+    pub fn raw_evidence(&self, step: &str) -> PathBuf {
+        self.work.join("evidence").join(step)
     }
 
-    pub fn keep_for(&self, step: &str, name: &str, bytes: &[u8]) -> anyhow::Result<()> {
-        self.write(&self.out.join("evidence").join(step).join(name), bytes)
+    /// Evidence of the step at work.
+    pub fn keep(&self, name: &str, bytes: &[u8]) -> anyhow::Result<()> {
+        self.write(&self.raw_evidence(&self.step_id()).join(name), bytes)
     }
 
     pub fn keep_text(&self, name: &str, text: &str) -> anyhow::Result<()> {

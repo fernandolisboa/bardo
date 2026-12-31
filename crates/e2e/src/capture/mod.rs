@@ -548,9 +548,28 @@ struct Show<'a> {
     drafts: Vec<bardo_replay::Cassette>,
     findings: Vec<record::Finding>,
     booked_usd: f64,
-    /// The last paid request of the step that was refused: its host and
-    /// the answer's status.
-    last_refusal: Option<(String, u16)>,
+    last_refusal: Option<Refusal>,
+}
+
+/// The last paid request of a step that was refused.
+struct Refusal {
+    host: String,
+    status: u16,
+    no_credit: bool,
+}
+
+/// Whether a refusal is about money: providers say it with a 429 too.
+fn no_credit(status: u16, body: &[u8]) -> bool {
+    // Kling: no package, none left, one that ended.
+    let code = serde_json::from_slice::<Value>(body)
+        .ok()
+        .and_then(|body| body["code"].as_u64());
+    let text = String::from_utf8_lossy(body).to_ascii_lowercase();
+    status == 402
+        || matches!(code, Some(1100..=1102))
+        || ["insufficient_quota", "quota_exceeded", "credit"]
+            .iter()
+            .any(|word| text.contains(word))
 }
 
 fn minutes(step: &Step) -> Duration {
@@ -560,17 +579,17 @@ fn minutes(step: &Step) -> Duration {
 /// Why no step may ask the refusing host again, if so.
 fn closes(
     kind: Option<ProviderFailureKind>,
-    refusal: Option<&(String, u16)>,
+    refusal: &Refusal,
+    was_busy: bool,
 ) -> Option<&'static str> {
-    match (kind, refusal.map(|(_, status)| *status)) {
-        (Some(ProviderFailureKind::Rejected), _) | (_, Some(401)) => {
-            Some("the account refused its key")
-        }
-        (Some(ProviderFailureKind::LimitReached), _) | (_, Some(402)) => {
-            Some("the account is at its limit")
-        }
-        _ => None,
+    if kind == Some(ProviderFailureKind::Rejected) || refusal.status == 401 {
+        return Some("the account refused its key");
     }
+    let limited = kind == Some(ProviderFailureKind::LimitReached) && refusal.status != 429;
+    if refusal.no_credit || limited {
+        return Some("the account is at its limit");
+    }
+    (refusal.status == 429 && was_busy).then_some("it was asked too often, two steps in a row")
 }
 
 impl Show<'_> {
@@ -578,6 +597,8 @@ impl Show<'_> {
         // An account that refuses its key or has no credit is not asked
         // again.
         let mut closed: BTreeMap<String, &'static str> = BTreeMap::new();
+        // One that was asked too often may answer the next step.
+        let mut busy: BTreeSet<String> = BTreeSet::new();
         for step in &chosen.steps {
             if let Some(why) = self.run.capture.stopped() {
                 self.left(step, &format!("the run has stopped: {why}"));
@@ -600,11 +621,16 @@ impl Show<'_> {
             }
             if let Err(error) = &ended {
                 let kind = error.downcast_ref::<Refused>().map(|refused| refused.0);
-                if let Some(why) = closes(kind, self.last_refusal.as_ref())
-                    && let Some((host, _)) = self.last_refusal.take()
-                {
-                    closed.insert(host, why);
+                if let Some(refusal) = self.last_refusal.take() {
+                    let again = busy.contains(&refusal.host);
+                    if let Some(why) = closes(kind, &refusal, again) {
+                        closed.insert(refusal.host, why);
+                    } else if refusal.status == 429 {
+                        busy.insert(refusal.host);
+                    }
                 }
+            } else {
+                busy.retain(|host| !step.asks(host));
             }
             self.save(chosen)?;
         }
@@ -636,9 +662,11 @@ impl Show<'_> {
         let exchanges = run.capture.end();
         let refused = run.capture.refused().split_off(refused_before);
         self.last_refusal = exchanges.iter().rev().find_map(|one| match &one.came {
-            Came::Answer { answer, .. } if one.paid && answer.status >= 400 => {
-                Some((one.host.clone(), answer.status))
-            }
+            Came::Answer { answer, .. } if one.paid && answer.status >= 400 => Some(Refusal {
+                host: one.host.clone(),
+                status: answer.status,
+                no_credit: no_credit(answer.status, &answer.body),
+            }),
             _ => None,
         });
         if ended.is_ok() && !refused.is_empty() {
@@ -705,6 +733,21 @@ impl Show<'_> {
         let run = self.run;
         let takes = run.takes.borrow();
         let mut scrubber = record::Scrubber::new(self.secrets, &self.placeholders);
+        scrubber.learn_all(exchanges);
+        // First: what the step wrote down may name what its answers did,
+        // and until it is cleaned it is not in the result.
+        let raw = run.raw_evidence(&step.id);
+        if raw.exists() {
+            for file in gate::files(&raw)? {
+                let mut bytes = std::fs::read(&file)?;
+                if let Ok(text) = std::str::from_utf8(&bytes) {
+                    bytes = scrubber.clean(text).into_bytes();
+                }
+                let name = file.strip_prefix(&raw)?.to_string_lossy().into_owned();
+                run.keep_result(&format!("evidence/{}/{name}", step.id), &bytes)?;
+            }
+            std::fs::remove_dir_all(&raw)?;
+        }
         let recorded = record::record(
             exchanges,
             &takes,
@@ -738,14 +781,10 @@ impl Show<'_> {
             log.push_str(&scrubber.clean(&asked.to_string()));
             log.push('\n');
         }
-        run.keep_for(&step.id, "requests.jsonl", log.as_bytes())?;
-        // What the step wrote down may name what its answers did.
-        for file in gate::files(&run.out.join("evidence").join(&step.id))? {
-            if let Ok(text) = std::fs::read_to_string(&file) {
-                std::fs::write(&file, scrubber.clean(&text))?;
-            }
-        }
-        Ok(())
+        run.keep_result(
+            &format!("evidence/{}/requests.jsonl", step.id),
+            log.as_bytes(),
+        )
     }
 
     /// Everything known so far, in files: a run cut off keeps what it has.

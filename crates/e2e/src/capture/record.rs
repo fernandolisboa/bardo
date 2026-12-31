@@ -48,6 +48,42 @@ const PUBLIC: [&str; 10] = [
 /// Where the answers go, from the repository's root.
 const FOLDER: &str = "e2e/qa/cassettes/captured";
 
+/// How the stand-in of what names an account starts.
+const ACCOUNT: &str = "qa-account-";
+
+/// `text` with `word` replaced where it stands alone: an account's or a
+/// voice's name may be a piece of an ordinary word.
+fn replace_word(text: &str, word: &str, instead: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut from = 0;
+    for (at, _) in text.match_indices(word) {
+        let end = at + word.len();
+        let joined = text[..at]
+            .chars()
+            .next_back()
+            .is_some_and(char::is_alphanumeric)
+            || text[end..]
+                .chars()
+                .next()
+                .is_some_and(char::is_alphanumeric);
+        if !joined {
+            out.push_str(&text[from..at]);
+            out.push_str(instead);
+            from = end;
+        }
+    }
+    out.push_str(&text[from..]);
+    out
+}
+
+#[cfg(test)]
+#[test]
+fn a_name_is_replaced_where_it_stands_alone() {
+    let text = r#"{"name":"Mint"} Mint's Minted."#;
+    let clean = replace_word(text, "Mint", "qa-account-1");
+    assert_eq!(clean, r#"{"name":"qa-account-1"} qa-account-1's Minted."#);
+}
+
 pub struct Scrubber<'a> {
     secrets: &'a Secrets,
     placeholders: &'a [Placeholder],
@@ -71,7 +107,11 @@ impl<'a> Scrubber<'a> {
         let mut swaps: Vec<_> = self.swaps.iter().collect();
         swaps.sort_by_key(|(value, _)| std::cmp::Reverse(value.len()));
         for (value, instead) in swaps {
-            text = text.replace(value.as_str(), instead);
+            text = if instead.starts_with(ACCOUNT) {
+                replace_word(&text, value, instead)
+            } else {
+                text.replace(value.as_str(), instead)
+            };
         }
         for one in self.placeholders {
             // What a swap already put in place keeps its shape.
@@ -88,6 +128,14 @@ impl<'a> Scrubber<'a> {
                 .into_owned();
         }
         self.secrets.blank(&text)
+    }
+
+    pub fn learn_all(&mut self, exchanges: &[Exchange]) {
+        for exchange in exchanges {
+            if let Came::Answer { answer, .. } = &exchange.came {
+                self.learn(&exchange.host, answer);
+            }
+        }
     }
 
     /// Learns what to replace from an answer of `host`.
@@ -144,7 +192,7 @@ impl<'a> Scrubber<'a> {
     fn swap_whole(&mut self, text: &str) {
         // A word this short is in every answer: only the account's own.
         if text.chars().count() >= 4 {
-            let next = format!("qa-account-{}", self.swaps.len() + 1);
+            let next = format!("{ACCOUNT}{}", self.swaps.len() + 1);
             self.swaps.entry(text.to_owned()).or_insert(next);
         }
     }
@@ -357,11 +405,7 @@ pub fn record(
         files: Vec::new(),
         findings: Vec::new(),
     };
-    for exchange in exchanges {
-        if let Came::Answer { answer, .. } = &exchange.came {
-            scrubber.learn(&exchange.host, answer);
-        }
-    }
+    scrubber.learn_all(exchanges);
     for take in takes {
         let own = &exchanges[take.from.min(exchanges.len())..take.to.min(exchanges.len())];
         let is_apart = |one: &&Exchange| {
@@ -492,11 +536,7 @@ pub fn drafts(
         files: Vec::new(),
         findings: Vec::new(),
     };
-    for exchange in exchanges {
-        if let Came::Answer { answer, .. } = &exchange.came {
-            scrubber.learn(&exchange.host, answer);
-        }
-    }
+    scrubber.learn_all(exchanges);
     let own = |at: usize| !takes.iter().any(|take| (take.from..take.to).contains(&at));
     for (at, exchange) in exchanges.iter().enumerate().filter(|(at, _)| own(*at)) {
         let Came::Answer { answer, cut: false } = &exchange.came else {
