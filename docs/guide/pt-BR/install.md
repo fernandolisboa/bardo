@@ -11,7 +11,7 @@ O Bardo se instala como qualquer app do Windows, só para o seu usuário do Wind
 <a id="download"></a>
 ## Download
 
-Cada versão do Bardo é uma release no [GitHub](https://github.com/fernandolisboa/bardo/releases), com um arquivo para baixar: `Bardo-Setup-<versão>-x64.exe`. O Bardo roda no Windows 10 e 11 de 64 bits.
+Cada versão do Bardo é uma release no [GitHub](https://github.com/fernandolisboa/bardo/releases/latest), com um arquivo para baixar: `Bardo-Setup-<versão>-x64.exe`. O Bardo roda no Windows 10 e 11 de 64 bits.
 
 Ao lado dele, um arquivo `.sha256` traz o checksum SHA-256 do instalador. Para conferir o download, rode `Get-FileHash Bardo-Setup-<versão>-x64.exe` no PowerShell e compare os dois.
 

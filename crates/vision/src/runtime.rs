@@ -34,7 +34,9 @@ fn failed(error: impl std::fmt::Display) -> VisionError {
 
 /// One ONNX Runtime environment for the process. ONNX Runtime keeps only a
 /// weak handle to it, so it is held here for as long as the app runs.
-fn environment() -> Result<&'static Environment, VisionError> {
+/// Public because it refuses a second one: a program that runs models of its
+/// own beside these has to share it.
+pub fn environment() -> Result<&'static Environment, VisionError> {
     static ENVIRONMENT: OnceLock<Environment> = OnceLock::new();
     if let Some(environment) = ENVIRONMENT.get() {
         return Ok(environment);

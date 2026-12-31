@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use anyhow::{Context, Result, anyhow};
-use bardo_domain::RgbFrame;
+use bardo_domain::{Device, RgbFrame};
 use bardo_vision::{DepthKind, OnnxVision};
 use image::{RgbImage, imageops};
 
@@ -67,6 +67,8 @@ pub struct Depth {
     pub width: usize,
     pub height: usize,
     pub near: Vec<f32>,
+    /// Where the model ran.
+    pub device: String,
     pub stats: DepthStats,
 }
 
@@ -91,6 +93,13 @@ pub fn depth(vision: &OnnxVision, frame: &RgbImage) -> Result<Depth> {
         .into_iter()
         .next()
         .ok_or_else(|| anyhow!("the depth model gave no map"))?;
+    let device = match estimator.device() {
+        Device::Gpu => "graphics card".to_owned(),
+        Device::Cpu { fallback: None } => "processor".to_owned(),
+        Device::Cpu {
+            fallback: Some(reason),
+        } => format!("processor ({reason})"),
+    };
     let mut sorted = map.data.clone();
     sorted.sort_by(f32::total_cmp);
     let (lo, mid, hi) = (
@@ -108,6 +117,7 @@ pub fn depth(vision: &OnnxVision, frame: &RgbImage) -> Result<Depth> {
         width: map.width as usize,
         height: map.height as usize,
         near,
+        device,
         stats: DepthStats {
             raw_p01: lo,
             raw_p50: mid,
@@ -141,6 +151,7 @@ impl Depth {
             return Depth {
                 near: self.near.clone(),
                 stats: self.stats.clone(),
+                device: self.device.clone(),
                 ..*self
             };
         }
@@ -166,6 +177,7 @@ impl Depth {
         Depth {
             near: pass(&pass(&self.near, true), false),
             stats: self.stats.clone(),
+            device: self.device.clone(),
             ..*self
         }
     }
@@ -178,6 +190,7 @@ impl Depth {
             return Depth {
                 near: self.near.clone(),
                 stats: self.stats.clone(),
+                device: self.device.clone(),
                 ..*self
             };
         }
@@ -210,6 +223,7 @@ impl Depth {
         Depth {
             near,
             stats: self.stats.clone(),
+            device: self.device.clone(),
             ..*self
         }
     }

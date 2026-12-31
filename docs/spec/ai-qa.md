@@ -166,7 +166,7 @@ What each line of work brought (all built on 2026-12-31 but #735 and #736, which
 | Run ahead | #509 | `run-ahead.toml`: on from the render to the export on the recordings of the post texts: a text over a limit, an ad's review, an export stopped and continued, and the counts before an upload; nothing is posted and nothing is for a person |
 | Run ahead | #510 | `run-ahead.toml`: on from the export to the posts, against stand-ins of the networks: the two ticks, each account left out on its own, times, a Stop and Bardo closed in the middle; one real Short to a private YouTube upload is a real-account row |
 | Run ahead | #865 | `run-ahead.toml`: the music and the thumbnail on the way, on the recordings the Script and Publish stages use: both choices off, on and impossible, a refused track and a refused background continued, and Bardo closed in the middle; no new call and nothing for a person |
-| Depth motion | #480 | A journey on the processor; its speed on the graphics card joins the hardware kit (M03) |
+| Depth motion | #480 | A journey on the processor; its speed on the graphics card is a step of the hardware kit (M03) |
 | Research per format | #857 | `research.toml`: journeys on recordings and on a database from before the slice; nothing paid |
 | Ideas per format, with a first line | #859 | `ideas.toml`: journeys on recordings and on a database from before the slice; nothing paid. Whether real first lines are good ones is read on the ideas the paid runs already ask for |
 | Ideas that learn from the channel's results | #860 | `ideas.toml`: journeys on recordings, on channels with and without numbers; nothing paid |
@@ -178,7 +178,7 @@ What each line of work brought (all built on 2026-12-31 but #735 and #736, which
 | Composed scenes | #504 | `composed-scenes.toml`: a channel's graphics, what they compose again, what a published video keeps and what a style suggests; nothing paid |
 | Composed scenes | #474 | `composed-scenes.toml`: plans that propose composed scenes, what falls back to a drawn one and what planning again asks, on recordings; six real plans in the capture run |
 | Custom scenes | #740 to #742 | `custom-scenes.toml`: journeys film with the runner's Edge and write on recordings; one writing on each text provider in the capture run (about US$ 1); the spike's twenty briefs on all three (about US$ 20) are a row of their own, off unless approved by name |
-| 3D scenes through Blender | #734 to #736 | `3d-scenes.toml`: journeys on Settings and Scenes with a real Blender on the runner's processor, the hostile script among them; its time on the graphics card joins the hardware kit (M03); no paid call before #736, whose texts are captured; its twelve subjects on all three providers (about US$ 20) are a row of their own, off unless approved by name |
+| 3D scenes through Blender | #734 to #736 | `3d-scenes.toml`: journeys on Settings and Scenes with a real Blender on the runner's processor, the hostile script among them; its time on the graphics card was measured on 2026-12-22 (`docs/spikes/blender-scenes.md`) and is not in the hardware kit; no paid call before #736, whose texts are captured; its twelve subjects on all three providers (about US$ 20) are a row of their own, off unless approved by name |
 
 ### Highlights
 
@@ -401,7 +401,7 @@ One guided list replaces the fourteen sessions: `e2e/qa/manual.toml`, printed on
 
 - **Only what the pass cannot do**: 32 items. The audits left 324 checks to a person; 114 of those turned out to be the pass's after all (an ABNT2 keyboard can be loaded, the runner has no sound device, a replay counts requests and sees which key each carries, an analysis runs on the processor) and are listed under `moved` with the reason. The rest are named by the item that covers them.
 - **Double checks**: 6 items the pass covers too, marked as such, where a second human look is worth its time: the golden video, the golden highlights, narration and music by ear, one real video end to end, one batch of highlights, and one paid clip closed half-way.
-- **The hardware kit** (ticket 16) turns about twenty measurements into one double-click: a workflow builds a zip with the probes, their models and test videos, and one script that runs them on the graphics card and leaves a `report.zip`. It runs by the person's hand; nothing drives their computer, and it sends nothing.
+- **The hardware kit** (ticket 16, `e2e/kit/`) turns about twenty measurements into one double-click: `.github/workflows/hardware-kit.yml` builds a zip with the probes, their models and test files, tries it on a runner and publishes it as the release `hardware-kit-<n>`, so its link does not expire. `run.cmd` (M03) measures on the graphics card and leaves a `report.zip` on the desktop; `take.cmd` (M22) and `portrait.cmd` (M23) do it with the person's own recording and look, and leave `report-take.zip` and `report-portrait.zip`, with numbers and none of their pictures. It runs by the person's hand; nothing drives their computer, and it sends nothing. A step that fails is written down and the next one runs. The cutout is measured at 768 × 768 alone, the size the app came to use, so the 512 × 512 half of `S2.18` is dropped.
 - Nothing leaves the list unseen: `qa_plan` fails when a check the audits, the providers' file or a slice leaves to a person is on no item and under no `moved`.
 
 ### An optional exploratory agent
@@ -487,5 +487,5 @@ In order; each is one pull request unless it says otherwise.
 13. **Capture run:** `qa-capture.yml`, the golden video and its brief, the golden highlights and their source, the rates read again, the table of what each account should have billed, the environment, placeholders and the secret gate, the cassette pull request, contract-check issues, evidence for the *live-judgment* checks. Built early, run with the pass; needs the keys.
 14. **Reviewer protocol and calibration:** the pack format reviewers read, `docs/qa/reviewer.md` and `docs/qa/coordinator.md`, the verdict file, the `qa-plant` build and its planted defects, the calibration run.
 15. **The pass:** run, review, file bugs, write the verdict table, close the regression issues.
-16. **The manual regression's kit:** `bardo-hardware-kit.zip` and its workflow (the probes, their models, test videos, one script, one report), and #226 printed again from `manual.toml` just before the pass.
+16. **The manual regression's kit:** `bardo-hardware-kit.zip` and its workflow (`e2e/kit/`), and #226 printed again from `manual.toml` just before the pass.
 17. *(Optional, after the pass)* **Exploratory agent** on the runner.

@@ -11,7 +11,7 @@ Bardo installs like any Windows app, for your Windows user only: it needs no adm
 <a id="download"></a>
 ## Downloading
 
-Each version of Bardo is a release on [GitHub](https://github.com/fernandolisboa/bardo/releases), with one file to download: `Bardo-Setup-<version>-x64.exe`. Bardo runs on 64-bit Windows 10 and 11.
+Each version of Bardo is a release on [GitHub](https://github.com/fernandolisboa/bardo/releases/latest), with one file to download: `Bardo-Setup-<version>-x64.exe`. Bardo runs on 64-bit Windows 10 and 11.
 
 Next to it, a `.sha256` file holds the installer's SHA-256 checksum. To check the download, run `Get-FileHash Bardo-Setup-<version>-x64.exe` in PowerShell and compare the two.
 

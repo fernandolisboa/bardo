@@ -43,7 +43,8 @@ fn b<T>(r: std::result::Result<T, ort::Error<SessionBuilder>>) -> Result<T> {
 }
 
 fn builder(profile: Option<&Path>) -> Result<SessionBuilder> {
-    let builder = b(Session::builder()?.with_optimization_level(GraphOptimizationLevel::Level3))?;
+    let builder = b(Session::builder(bardo_vision::environment()?)?
+        .with_optimization_level(GraphOptimizationLevel::Level3))?;
     match profile {
         Some(path) => b(builder.with_profiling(path)),
         None => Ok(builder),
@@ -62,17 +63,13 @@ fn cpu(path: &Path, threads: usize, profile: Option<&Path>) -> Result<Session> {
 
 #[cfg(windows)]
 fn directml(path: &Path, profile: Option<&Path>) -> Result<Session> {
-    use ort::execution_providers::DirectMLExecutionProvider;
+    use ort::ep::DirectML;
     // DirectML needs memory patterns off and sequential execution.
     let builder = b(builder(profile)?.with_memory_pattern(false))?;
     let builder = b(builder.with_parallel_execution(false))?;
-    b(
-        builder.with_execution_providers([DirectMLExecutionProvider::default()
-            .build()
-            .error_on_failure()]),
-    )?
-    .commit_from_file(path)
-    .with_context(|| format!("loading {} on DirectML", path.display()))
+    b(builder.with_execution_providers([DirectML::default().build().error_on_failure()]))?
+        .commit_from_file(path)
+        .with_context(|| format!("loading {} on DirectML", path.display()))
 }
 
 #[cfg(not(windows))]
