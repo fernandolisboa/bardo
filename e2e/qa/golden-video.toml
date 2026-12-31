@@ -33,3 +33,38 @@ source = "https://en.wikipedia.org/wiki/1943_steel_cent"
 [[myths]]
 says = "A 1943 penny the colour of copper is a copper one. Many are steel ones plated later: a magnet still picks them up."
 source = "https://en.wikipedia.org/wiki/1943_steel_cent"
+# Four more ways into the same facts, one minute each: a scene planner is
+# judged on several stories, not on one told four times.
+[[stories]]
+title = "A magnet tells you if your 1943 penny is rare"
+angle = "One test at the kitchen table: what a magnet does to a steel cent, a copper one and a plated fake, and why."
+first_line = "Before you sell that penny, hold a magnet to it."
+
+[[stories]]
+title = "The year the penny went to war"
+angle = "Why the Mint gave up copper for one year, what people thought of the grey coins, and what happened when copper came back."
+first_line = "In 1943 the copper in your pocket was needed at the front."
+
+[[stories]]
+title = "Why your 1943 penny is probably worth ten cents"
+angle = "The myth that every 1943 cent is a treasure, who it helps, and the one case in which it is true."
+first_line = "Almost everyone who finds one of these gets the same bad news."
+
+[[stories]]
+title = "The one cent coin that sold for 1.7 million dollars"
+angle = "One coin from the Denver Mint, from a leftover blank in a press to a sale in 2010."
+first_line = "Someone paid 1.7 million dollars for one cent."
+
+# A style as Bardo keeps one learned from a reference: its render line, then
+# what it says of framing, pacing, script, music, narration and themes.
+[style]
+name = "Kitchen table macro"
+render_line = "Macro photograph on a worn wooden table, warm window light, shallow depth of field, soft film grain, copper and steel tones"
+sections = [
+    "Close shots of one object at a time, seen from slightly above, with hands at most.",
+    "A new picture every two to four seconds at the start, longer once the story settles.",
+    "Opens on the object. Short sentences, one surprise at a time, and a last line that lands.",
+    "A slow plucked bass and brushed drums, dry and close, with room for the voice.",
+    "Low and near, like a friend across the table, with short pauses before each turn.",
+    "Everyday things that turn out to be worth something.",
+]

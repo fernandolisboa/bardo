@@ -155,13 +155,25 @@ impl Run {
     }
 
     pub fn bill(&self, provider: Provider, model: &str, used: Metered, what: &str) {
+        let usd = self.rates.price(provider, model, &used);
+        self.bill_priced(provider, model, used, what, usd);
+    }
+
+    pub fn bill_priced(
+        &self,
+        provider: Provider,
+        model: &str,
+        used: Metered,
+        what: &str,
+        usd: Option<f64>,
+    ) {
         self.billed.borrow_mut().push(Billed {
             step: self.step_id(),
             provider: provider.code().to_owned(),
             model: model.to_owned(),
             what: what.to_owned(),
             used: super::money::meters(&used),
-            usd: self.rates.price(provider, model, &used),
+            usd,
         });
     }
 
@@ -194,6 +206,25 @@ impl Run {
 
     pub fn keep_text(&self, name: &str, text: &str) -> anyhow::Result<()> {
         self.keep(name, text.as_bytes())
+    }
+
+    /// A file of the result, wherever in it.
+    pub fn keep_result(&self, name: &str, bytes: &[u8]) -> anyhow::Result<()> {
+        self.write(&self.out.join(name), bytes)
+    }
+
+    /// A folder of the result, copied as it is.
+    pub fn keep_folder(&self, from: &Path, name: &str) -> anyhow::Result<()> {
+        for entry in std::fs::read_dir(from)? {
+            let entry = entry?;
+            let inner = format!("{name}/{}", entry.file_name().to_string_lossy());
+            if entry.file_type()?.is_dir() {
+                self.keep_folder(&entry.path(), &inner)?;
+            } else {
+                self.keep_result(&inner, &std::fs::read(entry.path())?)?;
+            }
+        }
+        Ok(())
     }
 
     /// Something to be listened to by a person (M17).

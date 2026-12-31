@@ -423,3 +423,64 @@ paid = [
     { at = "POST generativelanguage.googleapis.com/v1beta/interactions", most = 2 },
 ]
 rehearse = ["rehearsal-omni-edit", "rehearsal-gemini-upload"]
+
+[[step]]
+id = "golden-video"
+account = "several"
+run = "golden-video"
+what = "The golden video from its brief to its export, its hook again on Kling 2.6, and its narration in Portuguese"
+minutes = 90
+most_usd = 9.00
+paid = [
+    { at = "POST api.anthropic.com/v1/messages", most = 14 },
+    { at = "POST api.elevenlabs.io/v1/text-to-speech/{voice}/with-timestamps", most = 6 },
+    { at = "POST api.elevenlabs.io/v1/music", most = 1 },
+    { at = "POST api.typesafe.ai/v1/systemone", most = 3 },
+    { at = "POST generativelanguage.googleapis.com/v1beta/models/{model}", most = 14 },
+    { at = "POST api-singapore.klingai.com/image-to-video/{model}", most = 9 },
+]
+rehearse = [
+    "elevenlabs-voices",
+    "gemini-pictures-nano-banana-3",
+    "elevenlabs-music",
+    "jev-answers",
+    "kling-clip",
+]
+
+[[step]]
+id = "long-video"
+account = "several"
+run = "long-video"
+what = "Ideas and their ranking, and a ten-minute video up to its music, thumbnail and posts"
+minutes = 90
+most_usd = 5.00
+paid = [
+    { at = "POST api.anthropic.com/v1/messages", most = 20 },
+    { at = "POST api.elevenlabs.io/v1/text-to-speech/{voice}/with-timestamps", most = 12 },
+    { at = "POST api.elevenlabs.io/v1/music", most = 1 },
+    { at = "POST api.typesafe.ai/v1/systemone", most = 4 },
+    { at = "POST generativelanguage.googleapis.com/v1beta/models/{model}", most = 1 },
+]
+rehearse = [
+    "elevenlabs-voices",
+    "gemini-pictures-nano-banana-3",
+    "elevenlabs-music",
+    "jev-answers",
+]
+
+[[step]]
+id = "plans"
+account = "several"
+run = "plans"
+what = "A one-minute script, its check and its scene plans by each text provider: one by OpenAI, one by Google, four by Claude"
+minutes = 60
+most_usd = 3.00
+paid = [
+    { at = "POST api.anthropic.com/v1/messages", most = 16 },
+    { at = "POST api.openai.com/v1/responses", most = 8 },
+    { at = "POST generativelanguage.googleapis.com/v1beta/models/{model}", most = 8 },
+    { at = "POST api.elevenlabs.io/v1/text-to-speech/{voice}/with-timestamps", most = 6 },
+]
+rehearse = [
+    "elevenlabs-voices",
+]

@@ -14,6 +14,7 @@
 //! What it prints has no key and nothing a provider said: the log of a
 //! public repository is public.
 
+mod author;
 mod calls;
 mod gate;
 mod golden;
@@ -23,6 +24,7 @@ mod record;
 #[allow(clippy::module_inception)]
 mod run;
 mod stand;
+mod studio;
 #[cfg(test)]
 mod tests;
 mod writer;
@@ -111,6 +113,9 @@ const DRIVERS: &[(&str, Driver)] = &[
     ("kling-4", calls::kling_4),
     ("omni-clip", calls::omni_clip),
     ("omni-edits", calls::omni_edits),
+    ("golden-video", studio::golden_video),
+    ("long-video", studio::long_video),
+    ("plans", studio::plans),
 ];
 
 fn driver(step: &Step) -> anyhow::Result<Driver> {

@@ -23,6 +23,27 @@ pub struct Video {
     /// asks of a provider.
     pub long_title: String,
     pub long_angle: String,
+    pub stories: Vec<Story>,
+    /// The style the golden video is drawn and told in, as one learned from
+    /// a reference is kept.
+    pub style: Style,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Story {
+    pub title: String,
+    pub angle: String,
+    pub first_line: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Style {
+    pub name: String,
+    pub render_line: String,
+    /// What a learned style says, in its order.
+    pub sections: [String; 6],
 }
 
 #[derive(Debug, Clone, Deserialize)]
