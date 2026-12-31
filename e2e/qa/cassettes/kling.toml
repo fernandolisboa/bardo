@@ -1,0 +1,243 @@
+# Kling, straight from its own API (ADR-0017).
+
+[[cassette]]
+id = "kling-key-check"
+call = "Kling key check"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { external_task_ids = "bardo-key-check" }
+answer = "crates/ai/tests/fixtures/key-check/kling-valid.http"
+
+[[cassette]]
+id = "kling-key-refused"
+call = "Kling key check, a wrong key"
+origin = "captured"
+captured_on = "2026-10-20"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { external_task_ids = "bardo-key-check" }
+answer = "crates/ai/tests/fixtures/key-check/kling-rejected.http"
+
+[[cassette]]
+id = "kling-clip"
+call = "Kling clip from its first frame: started, waited for, downloaded"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811985.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "kling-clip-references"
+call = "Kling clip with references: started, waited for, downloaded"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/omni-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811985.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "kling-take"
+call = "Kling performed take: started, waited for, downloaded"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/motion-control/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/take-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811985.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "kling-clip-declined"
+call = "Kling clip declined by moderation after it started"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-failed-moderation.http"
+
+[[cassette]]
+id = "kling-clip-no-units"
+call = "Kling clip refused for units used up"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-no-units.http"
+
+[[cassette]]
+id = "kling-clip-wrong-key"
+call = "Kling clip refused for a wrong key"
+origin = "captured"
+captured_on = "2026-10-20"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-rejected.http"
+
+[[cassette]]
+id = "kling-clip-busy"
+call = "Kling clip refused while too many tasks run"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-concurrency.http"
+
+[[cassette]]
+id = "kling-clip-lost"
+call = "Kling clip whose start got no answer, found by Bardo's own id"
+origin = "written"
+capture = false
+why_not_captured = "a failure: an answer cannot be asked to get lost"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+fails = "unanswered"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { external_task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/lookup-found.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811985.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }

@@ -28,7 +28,7 @@ use bardo_domain::{
 use base64::Engine as _;
 use serde_json::{Value, json};
 
-use crate::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use crate::kling::{
     API_URL, KlingClips, auth, json_body, kling_failure, parse_status, parse_submission,
     status_request, succeeded, task_id_for, unexpected,
@@ -196,7 +196,7 @@ pub fn parse_take_status(response: &HttpResponse) -> Result<TakeStatus, Provider
 }
 
 /// Makes takes with Kling's Motion Control models, over HTTPS.
-pub type KlingTakes<T = UreqTransport> = KlingClips<T>;
+pub type KlingTakes<T = Outgoing> = KlingClips<T>;
 
 impl<T: Transport> TakeGenerator for KlingClips<T> {
     fn provider(&self) -> Provider {

@@ -1,0 +1,107 @@
+# The user's TikTok account.
+
+[[cassette]]
+id = "tiktok-connect"
+call = "TikTok connected: the code exchanged, the account read"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/oauth/token/"
+body = { "/grant_type" = "authorization_code" }
+answer = "crates/publish/tests/fixtures/tiktok-oauth/token-exchange.http"
+
+[[cassette.step]]
+method = "GET"
+host = "open.tiktokapis.com"
+path = "/v2/user/info/"
+answer = "crates/publish/tests/fixtures/tiktok-oauth/user-info.http"
+
+[[cassette]]
+id = "tiktok-refresh"
+call = "TikTok access renewed"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/oauth/token/"
+body = { "/grant_type" = "refresh_token" }
+answer = "crates/publish/tests/fixtures/tiktok-oauth/token-refresh-rotated.http"
+
+[[cassette]]
+id = "tiktok-disconnect"
+call = "TikTok disconnected"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/oauth/revoke/"
+answer = "crates/publish/tests/fixtures/tiktok-oauth/revoke-ok.http"
+
+[[cassette]]
+id = "tiktok-upload"
+call = "TikTok upload to the inbox: started, sent, processed, in the inbox"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/inbox/video/init/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/init-ok.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "open-upload.tiktokapis.com"
+path = "/video/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/chunk-complete.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/status/fetch/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/status-processing.http"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/status/fetch/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/status-inbox.http"
+many = true
+
+[[cassette]]
+id = "tiktok-upload-pending"
+call = "TikTok upload refused for too many waiting in the inbox"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/inbox/video/init/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/init-pending-cap.http"
+
+[[cassette]]
+id = "tiktok-numbers"
+call = "TikTok numbers of posted videos"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/video/query/"
+answer = "crates/publish/tests/fixtures/tiktok-video-query/query-ok.http"

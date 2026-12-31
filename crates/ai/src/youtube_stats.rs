@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use bardo_domain::{ApiKey, ProviderFailure, STATS_BATCH, SecretText, VideoStatistics, VideoStats};
 
-use crate::http::{HttpRequest, Transport, UreqTransport};
+use crate::http::{HttpRequest, Outgoing, Transport};
 use crate::market::{call, count, items, request, unexpected, url};
 
 /// The `videos.list` request for the statistics and publish time of
@@ -40,7 +40,7 @@ fn statistics_params(ids: &str) -> [(&'static str, &str); 3] {
 }
 
 /// Reads YouTube statistics over HTTPS.
-pub struct YouTubeStats<T = UreqTransport> {
+pub struct YouTubeStats<T = Outgoing> {
     transport: T,
 }
 
@@ -48,7 +48,7 @@ impl YouTubeStats {
     pub const TIMEOUT: Duration = Duration::from_secs(30);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::new(Self::TIMEOUT))
+        Self::with_transport(Outgoing::new(Self::TIMEOUT))
     }
 }
 

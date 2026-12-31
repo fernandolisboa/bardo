@@ -46,7 +46,7 @@ use crate::byteplus::{
     API_URL, bearer, cancel_queued, credentials, error_text, is_mp4, is_task_id, joined, json_body,
     modelark_failure, refused, status_request, unexpected,
 };
-use crate::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
 /// The longest prompt passed on: the clip's own prompt is held to this
@@ -519,7 +519,7 @@ pub fn parse_status(response: &HttpResponse) -> Result<ClipStatus, ProviderFailu
 pub type Namer = Arc<dyn Fn() -> String + Send + Sync>;
 
 /// Makes scene clips with Seedance on ModelArk, over HTTPS.
-pub struct BytePlusClips<T = UreqTransport> {
+pub struct BytePlusClips<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -531,7 +531,7 @@ impl BytePlusClips {
     pub const TIMEOUT: Duration = Duration::from_secs(300);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::for_paid_calls(Self::TIMEOUT))
+        Self::with_transport(Outgoing::for_paid_calls(Self::TIMEOUT))
     }
 }
 

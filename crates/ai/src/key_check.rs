@@ -9,7 +9,7 @@ use bardo_domain::{
 };
 use serde_json::Value;
 
-use crate::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 
 /// Higgsfield has no account endpoint, so its check asks for the status of
 /// a request that cannot exist: valid credentials get 404, invalid get 401.
@@ -207,7 +207,7 @@ fn message(body: &Value) -> Option<String> {
 }
 
 /// Checks keys over HTTPS.
-pub struct HttpKeyChecker<T = UreqTransport> {
+pub struct HttpKeyChecker<T = Outgoing> {
     transport: T,
 }
 
@@ -217,7 +217,7 @@ impl HttpKeyChecker {
     pub const TIMEOUT: Duration = Duration::from_secs(15);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::new(Self::TIMEOUT))
+        Self::with_transport(Outgoing::new(Self::TIMEOUT))
     }
 }
 

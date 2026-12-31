@@ -30,7 +30,7 @@ use bardo_domain::{
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::http::{HttpRequest, HttpResponse, Method, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Method, Outgoing, Transport};
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
 /// ModelArk's API outside mainland China.
@@ -707,7 +707,7 @@ fn failure_check(part: &str, failure: ProviderFailure) -> KeyCheck {
 pub type Namer = Arc<dyn Fn() -> String + Send + Sync>;
 
 /// Makes takes with Seedance 2.5 on ModelArk, over HTTPS.
-pub struct BytePlusTakes<T = UreqTransport> {
+pub struct BytePlusTakes<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -720,7 +720,7 @@ impl BytePlusTakes {
     pub const TIMEOUT: Duration = Duration::from_secs(300);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::new(Self::TIMEOUT))
+        Self::with_transport(Outgoing::new(Self::TIMEOUT))
     }
 }
 

@@ -19,6 +19,7 @@ bardo-storage = { path = "crates/storage" }
 bardo-app = { path = "crates/app" }
 bardo-vision = { path = "crates/vision" }
 bardo-banks = { path = "crates/banks" }
+bardo-replay = { path = "crates/replay" }
 
 # GPUI family: pinned exactly (see issue #5). Only `bardo-ui` may depend on it;
 # `cargo xtask lint-deps` enforces that in CI.

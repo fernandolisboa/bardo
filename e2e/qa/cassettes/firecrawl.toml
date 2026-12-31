@@ -1,0 +1,99 @@
+# Firecrawl's free indexes (ADR-0063).
+#
+# The captured ones are spike #553's keyless calls, long text cut short.
+
+[[cassette]]
+id = "firecrawl-key-check"
+call = "Firecrawl key check (one free lookup of a fixed word)"
+origin = "written"
+capture = false
+why_not_captured = "the capture run holds no Firecrawl key: a lookup is free, and the index's records change from day to day"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/research/papers"
+query = { query = "photosynthesis" }
+answer = "crates/ai/tests/fixtures/key-check/firecrawl-valid.http"
+
+[[cassette]]
+id = "firecrawl-key-refused"
+call = "Firecrawl key check, a wrong key"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/research/papers"
+query = { query = "photosynthesis" }
+answer = "crates/ai/tests/fixtures/key-check/firecrawl-rejected.http"
+
+[[cassette]]
+id = "firecrawl-papers-lookup"
+call = "Firecrawl lookup, research papers index"
+origin = "captured"
+captured_on = "2026-12-17"
+capture = false
+why_not_captured = "the capture run holds no Firecrawl key: a lookup is free, and the index's records change from day to day"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/research/papers"
+answer = "crates/ai/tests/fixtures/firecrawl/papers-chicxulub.http"
+
+[[cassette]]
+id = "firecrawl-government-lookup"
+call = "Firecrawl lookup, US government publications index"
+origin = "captured"
+captured_on = "2026-12-17"
+capture = false
+why_not_captured = "the capture run holds no Firecrawl key: a lookup is free, and the index's records change from day to day"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/gov"
+answer = "crates/ai/tests/fixtures/firecrawl/gov-ftc-influencers.http"
+
+[[cassette]]
+id = "firecrawl-lookup-no-credits"
+call = "Firecrawl lookup refused for payment (402)"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/research/papers"
+answer = "crates/ai/tests/fixtures/firecrawl/papers-payment-required.http"
+
+[[cassette]]
+id = "firecrawl-lookup-limit"
+call = "Firecrawl lookup refused for too many requests (429)"
+origin = "captured"
+captured_on = "2026-12-17"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/gov"
+answer = "crates/ai/tests/fixtures/firecrawl/gov-keyless-cap.http"
+
+[[cassette]]
+id = "firecrawl-lookup-outage"
+call = "Firecrawl lookup during an outage"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/gov"
+answer = "crates/ai/tests/fixtures/firecrawl/gov-outage.http"

@@ -41,7 +41,7 @@ use base64::Engine as _;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use crate::key_check::failure;
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
@@ -619,7 +619,7 @@ fn is_mp4(bytes: &[u8]) -> bool {
 }
 
 /// Makes clips with Kling's models, over HTTPS.
-pub struct KlingClips<T = UreqTransport> {
+pub struct KlingClips<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -630,7 +630,7 @@ impl KlingClips {
     pub const TIMEOUT: Duration = Duration::from_secs(300);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::new(Self::TIMEOUT))
+        Self::with_transport(Outgoing::new(Self::TIMEOUT))
     }
 }
 

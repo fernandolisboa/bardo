@@ -1,0 +1,29 @@
+//! The QA build's recordings (ADR-0059 point 3, `docs/spec/ai-qa.md`
+//! *Providers answered from recordings*).
+//!
+//! A [`Cassette`] is one recorded exchange with a provider: requests in
+//! playing order, each with the fields that decide its answer. A [`Player`]
+//! answers Bardo's requests from the cassettes of one folder. A request no
+//! cassette expects gets no answer and is written down as unmatched; it
+//! never reaches the network.
+//!
+//! `bardo-ai` and `bardo-banks` use this crate only under their
+//! `qa-replay` feature, which no release build turns on:
+//! `cargo xtask lint-deps` and `cargo xtask package` check that.
+
+mod cassette;
+mod library;
+mod log;
+mod matching;
+mod player;
+pub mod testing;
+
+pub use cassette::{Cassette, Cassettes, Expected, Media, Origin, PlayedBy, Step};
+pub use library::{Library, pack};
+pub use log::{Entry, LOG, Outcome, Report, report};
+pub use matching::{Request, fits};
+pub use player::{Answer, NoAnswer, Player, active};
+
+/// Names the folder a QA build answers from. Without it, a QA build
+/// reaches the network like any other (the capture run does).
+pub const FOLDER_VARIABLE: &str = "BARDO_QA_CASSETTES";

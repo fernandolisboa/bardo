@@ -25,7 +25,7 @@
 
 use std::time::Duration;
 
-use bardo_ai::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use bardo_ai::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use bardo_domain::{
     AnalyticsError, AnalyticsErrorKind, MoneyReport, Network, OwnerAnalytics, ReportPeriod,
     RetentionPoint, SecretText, Share, VideoReport, dollars, whole,
@@ -40,7 +40,7 @@ const MONEY_METRICS: &str = "estimatedRevenue,cpm,playbackBasedCpm";
 const RETENTION_METRICS: &str = "audienceWatchRatio,relativeRetentionPerformance";
 
 /// Reads owner reports from YouTube Analytics over HTTPS.
-pub struct YouTubeAnalytics<T = UreqTransport> {
+pub struct YouTubeAnalytics<T = Outgoing> {
     transport: T,
     endpoints: GoogleEndpoints,
 }
@@ -49,7 +49,7 @@ impl YouTubeAnalytics {
     pub const TIMEOUT: Duration = Duration::from_secs(30);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::new(Self::TIMEOUT))
+        Self::with_transport(Outgoing::new(Self::TIMEOUT))
     }
 }
 

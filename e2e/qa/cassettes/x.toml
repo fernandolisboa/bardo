@@ -1,0 +1,121 @@
+# The user's X account.
+
+[[cassette]]
+id = "x-connect"
+call = "X connected: the code exchanged, the account read"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/oauth2/token"
+body = { "/grant_type" = "authorization_code" }
+answer = "crates/publish/tests/fixtures/x-oauth/token-exchange.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/users/me"
+answer = "crates/publish/tests/fixtures/x-oauth/users-me.http"
+
+[[cassette]]
+id = "x-refresh"
+call = "X access renewed"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/oauth2/token"
+body = { "/grant_type" = "refresh_token" }
+answer = "crates/publish/tests/fixtures/x-oauth/token-refresh-rotated.http"
+
+[[cassette]]
+id = "x-disconnect"
+call = "X disconnected"
+origin = "captured"
+captured_on = "2026-10-14"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/oauth2/revoke"
+answer = "crates/publish/tests/fixtures/x-oauth/revoke-ok.http"
+
+[[cassette]]
+id = "x-upload"
+call = "X post with a video: started, sent, processed, posted"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/initialize"
+answer = "crates/publish/tests/fixtures/x-upload/initialize-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/{media}/append"
+answer = "crates/publish/tests/fixtures/x-upload/append-ok.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/{media}/finalize"
+answer = "crates/publish/tests/fixtures/x-upload/finalize-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { command = "STATUS" }
+answer = "crates/publish/tests/fixtures/x-upload/status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { command = "STATUS" }
+answer = "crates/publish/tests/fixtures/x-upload/status-succeeded.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/tweets"
+answer = "crates/publish/tests/fixtures/x-upload/post-created.http"
+
+[[cassette]]
+id = "x-post-duplicate"
+call = "X post refused as the same as an earlier one"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/tweets"
+answer = "crates/publish/tests/fixtures/x-upload/post-duplicate.http"
+
+[[cassette]]
+id = "x-posts"
+call = "X posts of the account, looked through for a video already posted"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/users/{user}/tweets"
+answer = "crates/publish/tests/fixtures/x-upload/posts-none.http"

@@ -17,8 +17,8 @@ use std::time::Duration;
 
 use bardo_domain::{BankError, CreditFound, CreditLookup, LinkNetwork, LookupError, SourceLink};
 
-use crate::fetcher::read_limited;
-use crate::{UreqWire, Wire, WireError};
+use crate::fetcher::{outgoing, read_limited};
+use crate::{Wire, WireError};
 
 /// An answer is a few kilobytes; one much larger is no oEmbed answer.
 const ANSWER_LIMIT: u64 = 256 * 1024;
@@ -35,7 +35,7 @@ impl OEmbed {
     }
 
     pub fn https() -> Self {
-        Self::new(Arc::new(UreqWire::waiting(BODY_WAIT)))
+        Self::new(outgoing(BODY_WAIT))
     }
 }
 
