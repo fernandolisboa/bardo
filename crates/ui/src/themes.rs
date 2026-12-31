@@ -182,6 +182,10 @@ pub struct ThemesScreen {
     reveal_edit: Rc<Cell<bool>>,
     reveal_own: Rc<Cell<bool>>,
     revision: u64,
+    /// The idea looked for in *Search or go to…*, and the keyboard's place on
+    /// its card (#1019).
+    sought: Option<ThemeId>,
+    sought_keys: FocusHandle,
     _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
@@ -251,6 +255,8 @@ impl ThemesScreen {
             error: None,
             started: None,
             started_keys: cx.focus_handle(),
+            sought: None,
+            sought_keys: cx.focus_handle(),
             who_appears,
             without_video: Default::default(),
             budget_ask: None,
@@ -403,6 +409,52 @@ impl ThemesScreen {
         };
         if drops {
             leaving::ask(self, name, go, window, cx);
+        } else {
+            go(self, window, cx);
+        }
+    }
+
+    /// Shows the idea `id` among those of its niche, with the keyboard on its
+    /// card: the next Tab goes to its first control. Asks first where going
+    /// there would drop what was typed. One that is gone, or decided meanwhile, leaves the
+    /// screen as it is.
+    pub fn show_idea(&mut self, id: ThemeId, window: &mut Window, cx: &mut Context<Self>) {
+        let Ok(idea) = self.bardo.read(cx).theme(id) else {
+            return;
+        };
+        if idea.status() != ThemeStatus::Suggested {
+            return;
+        }
+        let another = self.selected != Some(idea.channel);
+        let elsewhere = (self.view.as_ref())
+            .and_then(|view| view.niche.as_ref())
+            .is_none_or(|niche| niche.key() != idea.niche.key());
+        let drops = another || (elsewhere && self.edited(cx));
+        let title = SharedString::from(idea.idea().title().to_owned());
+        let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            if this.selected != Some(idea.channel) {
+                this.open_record(idea.channel, window, cx);
+            }
+            let niche = this.view.as_ref().and_then(|view| view.niche.as_ref());
+            if niche.is_none_or(|niche| niche.key() != idea.niche.key()) {
+                // By the name the list of niches gives it.
+                let listed = (this.view.iter())
+                    .flat_map(|view| &view.niches)
+                    .find(|niche| niche.key() == idea.niche.key());
+                let label = listed.unwrap_or(&idea.niche).label().to_owned();
+                this.pick_niche(label, cx);
+                this.sync_niches(window, cx);
+            }
+            this.leave_started();
+            // It would lie over the idea in a narrow window.
+            layout::put_inspector_away(Destination::Themes, cx);
+            this.sought = Some(id);
+            kit::lead_to(kit::LeadTo::Field(this.sought_keys.clone()), window, cx);
+            cx.notify();
+        };
+        if drops {
+            leaving::ask(self, Some(title), go, window, cx);
+            self.keep_picks(window, cx);
         } else {
             go(self, window, cx);
         }
@@ -1848,8 +1900,19 @@ impl ThemesScreen {
         };
         // Reasons and actions line up under the title, past the badge; an
         // approved idea's card has a success border.
+        let sought = self.sought == Some(idea.id);
         kit::card(cx)
             .id(("theme", ix))
+            .debug_selector(move || format!("theme-{ix}"))
+            .when(sought, |card| {
+                card.relative()
+                    .track_focus(&self.sought_keys)
+                    .child(kit::focus_ring_while(
+                        self.sought_keys.clone(),
+                        t.focus,
+                        true,
+                    ))
+            })
             .when(approved, |card| card.border_color(t.success))
             .p_4()
             .gap_3()

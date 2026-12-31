@@ -472,6 +472,7 @@ impl CommandPalette {
             target @ (CommandTarget::Place(_)
             | CommandTarget::Entry(_)
             | CommandTarget::Video(_)
+            | CommandTarget::Idea(_)
             | CommandTarget::Project(_)
             | CommandTarget::NoProject
             | CommandTarget::AppearancePanel
@@ -524,6 +525,7 @@ impl CommandPalette {
             }
             CommandTarget::Place(at) => place(*at),
             CommandTarget::Entry(entry) => icons::entry(entry.places()[0]),
+            CommandTarget::Idea(_) => icons::destination(Destination::Themes),
             CommandTarget::Video(_) => icons::destination(Destination::Videos),
             CommandTarget::Project(_) => PROJECT,
             CommandTarget::NoProject => NO_PROJECT,

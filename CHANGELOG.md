@@ -316,6 +316,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   yours gets the script once you place `{{timed_script}}` (music) or
   `{{script}}` (thumbnail) in it. The privacy policy says what is sent, so
   Bardo asks you to accept it again before using YouTube.
+- **The music prompt's buttons are on only when they do something** (#1019):
+  **Save** and **Discard changes** stay off until the prompt changed.
 
 ### Narration
 
@@ -625,6 +627,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   never behind it, and their card moves off it where the window is small.
 - **Every tour step lights something** (#927): the steps about Ideas and
   Accounts, which are tabs now, light the sidebar's entry that holds them.
+- **Ctrl+K finds an idea that waits for you by its title** (#1019): Search
+  or go to lists the ideas you have not approved or discarded yet, and
+  picking one opens Ideas on its card. Before, the title found nothing and
+  Enter opened help.
 
 ### Jobs
 
@@ -646,6 +652,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   **Failed** and **Finished** has its end and, where it paid a provider,
   its price. The test jobs left the top of the panel for **Settings ›
   About**.
+- **A missing model is no longer blamed on ffmpeg** (#1019): when the model
+  that reads the depth of the stills, or the face in a narrator's look, is
+  missing or does not run, the job now says so and what to do.
 
 ### Settings
 
@@ -1236,6 +1245,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   niche that is not cached, instead of about 102 units each. The tour and
   the guide say the same. In a narrow window, **Older than 7 days** no
   longer touches the line above it on a result.
+- **Research says when it kept its numbers** (#1019): **Run research** with
+  every niche less than 7 days old ended with nothing on screen. A line now
+  says that Bardo kept the numbers, how old they are, and that **Refresh
+  all** fetches new ones.
 
 ### Performance
 
@@ -1635,6 +1648,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   refusal is not said twice. When every network left has to be rendered
   again, the Publish stage says so. Render no longer suggests an account to
   upload to Kick, which Bardo does not upload to.
+- **Mark as posted leads to the link** (#1019): with no link pasted, or one
+  that is not a post on the network, the keyboard goes to the field and the
+  reason is right under it. **Change link** opens with the keyboard in it,
+  Enter in it saves the link, and the keyboard goes on to **Open post**.
 
 ## 0.9.0
 
