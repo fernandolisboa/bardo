@@ -10,11 +10,7 @@ use anyhow::{Context as _, bail, ensure};
 use bardo_app::{
     Bardo, BudgetConsent, ClipsAsked, PicturesConsent, Providers, Repositories, RunOrder,
 };
-use bardo_domain::{
-    ApiKey, ChannelDraft, ClipModelRef, ContentLanguage, CostRepository, Country, EntryDraft, EntryKind, JobId,
-    JobState, LearnedStyleDraft, Mark, Marks, Network, NetworkAccountDraft, PersonaDraft, PersonaId, ProductionMode, ProjectFiles, Provider,
-    ProviderFailureKind, StyleInUse, TextProvider, VideoLength, VideoStyle, RISK_STATEMENT, RunAheadChoices, RunState, Stage, VideoFormat, VideoProjectId,
-};
+use bardo_domain::{AngleTarget, ApiKey, ChannelDraft, ClaimKind, ClipModelRef, ContentLanguage, CostRepository, Country, EntryDraft, EntryKind, GuideRendererId, JobId, JobState, LearnedStyleDraft, Look, LooseAudienceDraft, Mark, Marks, Mouth, Network, NetworkAccountDraft, PersonaDraft, PersonaId, PoseKey, PoseSlot, PoseState, ProductDraft, ProductKind, ProductOwnership, ProductionMode, ProjectFiles, Provider, ProviderFailureKind, RISK_STATEMENT, RunAheadChoices, RunState, Stage, StyleInUse, TextProvider, VideoFormat, VideoLength, VideoLook, VideoProjectId, VideoStyle, WorldItemDraft, WorldItemId, WorldKind, WorldPick};
 use bardo_storage::{DataPaths, Database, MemorySecretStore};
 
 use super::golden;
@@ -305,6 +301,17 @@ impl<'a> Studio<'a> {
         self.run.keep_text(&format!("{name}.txt"), &text)?;
         self.run
             .keep_text(&format!("{name}-whole.txt"), &format!("{plan:#?}"))
+    }
+
+    fn keep_guide(&self, video: VideoProjectId, n: usize, name: &str) -> anyhow::Result<()> {
+        let view = self.app.scene_guide(video, n).why()?;
+        for (file, end) in [(&view.file, "mp4"), (&view.sheet, "png")] {
+            if let Some(file) = file {
+                self.run.keep(&format!("{name}.{end}"), &std::fs::read(file)?)?;
+            }
+        }
+        self.run
+            .keep_text(&format!("{name}.txt"), &format!("{:#?}", view.guide))
     }
 
     fn keep_posts(&self, video: VideoProjectId, name: &str) -> anyhow::Result<()> {
@@ -667,4 +674,335 @@ fn plan_by(
     studio.write_and_check(video, name)?;
     studio.narrate(video)?;
     studio.plan_scenes(video, &format!("{name}-plan"))
+}
+
+/// A character of the run's own: made up, and drawn before anything else.
+fn character(
+    studio: &Studio<'_>,
+    name: &str,
+    appearance: &str,
+    look: &Look,
+    portrait: bool,
+) -> anyhow::Result<WorldItemId> {
+    let app = &studio.app;
+    let id = app
+        .create_world_item(
+            None,
+            WorldKind::Character,
+            WorldItemDraft {
+                name: name.into(),
+                appearance: appearance.into(),
+                always: String::new(),
+                never: "Text, logos.".into(),
+            },
+        )
+        .why()?
+        .id;
+    if portrait {
+        studio.job(
+            app.draw_world_picture(id, look.clone(), BudgetConsent::Confirmed)
+                .why()?,
+        )?;
+        let cards = app.world(None, false).why()?;
+        let drawn = cards
+            .iter()
+            .find(|card| card.character.id == id)
+            .and_then(|card| card.pictures.first())
+            .context("no portrait came")?;
+        studio
+            .run
+            .keep(&format!("{name}-portrait.png"), &std::fs::read(&drawn.path)?)?;
+        if !drawn.picture.kept {
+            app.keep_world_picture(id, drawn.picture.id).why()?;
+        }
+    }
+    Ok(id)
+}
+
+/// Draws `slots` of the character's sheet and keeps each.
+fn pose(
+    studio: &Studio<'_>,
+    character: WorldItemId,
+    name: &str,
+    look: &Look,
+    slots: &[PoseSlot],
+) -> anyhow::Result<()> {
+    let app = &studio.app;
+    let step = app.pose_step(character, look, slots, false).why()?;
+    studio
+        .run
+        .note(&format!("{name}: {} poses, estimated {:?}", slots.len(), step.estimate));
+    studio.job(
+        app.draw_poses(character, look, slots, false, BudgetConsent::Confirmed)
+            .why()?,
+    )?;
+    let item = app
+        .world(None, false)
+        .why()?
+        .into_iter()
+        .find(|card| card.character.id == character)
+        .context("the character went missing")?
+        .character;
+    for sheet in app.pose_sheets(character).why()? {
+        for picture in &sheet.pictures {
+            if !slots.contains(&picture.slot) {
+                continue;
+            }
+            match app.pose_picture_path(&item, picture) {
+                Some(path) => studio.run.keep(
+                    &format!("poses/{name}-{}.png", picture.number),
+                    &std::fs::read(path)?,
+                )?,
+                None => studio.run.note(&format!("{name}: {:?}", picture.state)),
+            }
+            if matches!(picture.state, PoseState::Waiting(_)) {
+                app.keep_pose(character, sheet.id, picture.id).why()?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The names of the two, which a plan must use.
+pub const PEOPLE: [&str; 2] = ["The keeper", "The nephew"];
+const KEEPER: &str = "A woman of about sixty with short grey curls, round glasses and a mustard \
+     cardigan over a white shirt.";
+const NEPHEW: &str = "A man of about twenty-five with a shaved head, a short beard and a green \
+     canvas jacket.";
+
+/// Pose sheets, the plans that may stand a character, three-view sheets and
+/// motion guides: all from two made-up people.
+pub fn characters(run: &Run) -> anyhow::Result<()> {
+    at_work(run, "characters", |studio| {
+        let look = Look::of(
+            VideoLook::from_notes(),
+            Some(studio.channel),
+            &studio.channel_draft().aesthetic_notes,
+        );
+        let keeper = character(studio, PEOPLE[0], KEEPER, &look, true)?;
+        pose(studio, keeper, "keeper", &look, &[PoseSlot::FIRST])?;
+        let poses: Vec<PoseSlot> = [PoseKey::Explain, PoseKey::Point, PoseKey::Think]
+            .into_iter()
+            .map(PoseSlot::pose)
+            .collect();
+        pose(studio, keeper, "keeper", &look, &poses)?;
+        // Each from its pose; thinking stays silent.
+        let mouths: Vec<PoseSlot> = PoseKey::SPEAKING
+            .into_iter()
+            .flat_map(|key| [Mouth::Small, Mouth::Wide].map(|mouth| PoseSlot::mouth(key, mouth)))
+            .collect();
+        pose(studio, keeper, "keeper", &look, &mouths)?;
+        let undrawn = character(studio, "The undrawn", KEEPER, &look, false)?;
+        pose(studio, undrawn, "keeper-without-portrait", &look, &[PoseSlot::FIRST])?;
+        let nephew = character(studio, PEOPLE[1], NEPHEW, &look, true)?;
+
+        let story = studio.brief.stories[0].clone();
+        let video = character_video(studio, &story, &[keeper, nephew])?;
+        studio.plan_scenes(video, "claude-en-plan")?;
+        // Its pictures bring the portraits the three views are drawn from.
+        guides(studio, video)?;
+        three_views(studio, video)?;
+
+        for (provider, name) in [
+            (TextProvider::OpenAi, "openai-en-plan"),
+            (TextProvider::Google, "google-en-plan"),
+        ] {
+            studio.app.set_text_provider(provider).why()?;
+            studio.plan_scenes(video, name)?;
+        }
+        studio.app.set_text_provider(TextProvider::Claude).why()?;
+
+        let brazil = studio
+            .app
+            .create_channel(ChannelDraft {
+                name: "Troco Raro".into(),
+                language: ContentLanguage::Portuguese,
+                country: Country::Brazil,
+                ..studio.channel_draft()
+            })
+            .why()?;
+        studio.channel = brazil.id;
+        let video = character_video(studio, &story, &[keeper])?;
+        studio.plan_scenes(video, "claude-pt-BR-plan")
+    })
+}
+
+/// A one-minute video, narrated, in which `people` appear.
+fn character_video(
+    studio: &Studio<'_>,
+    story: &golden::Story,
+    people: &[WorldItemId],
+) -> anyhow::Result<VideoProjectId> {
+    let app = &studio.app;
+    let video = studio.video(&story.title, &story.angle, &story.first_line, VideoFormat::Short)?;
+    app.set_project_length(video, Some(VideoLength::Minute1)).why()?;
+    let picks = people
+        .iter()
+        .map(|item| WorldPick {
+            item: *item,
+            instruction: String::new(),
+        })
+        .collect();
+    app.set_who_appears(video, picks).why()?;
+    studio.job(app.generate_script(video, BudgetConsent::Confirmed).why()?)?;
+    studio.narrate(video)?;
+    Ok(video)
+}
+
+/// The front, the back and the face of the cast, from their portraits.
+fn three_views(studio: &Studio<'_>, video: VideoProjectId) -> anyhow::Result<()> {
+    let mut drawn = 0;
+    for n in 0..studio.plan(video)?.cast().len() {
+        if drawn == 2 || !studio.plan(video)?.cast()[n].takes_sheet() {
+            continue;
+        }
+        studio.job(
+            studio
+                .app
+                .draw_cast_sheet(video, n, BudgetConsent::Confirmed)
+                .why()?,
+        )?;
+        let plan = studio.plan(video)?;
+        let sheet = plan.cast()[n].sheet().context("no sheet came")?;
+        studio
+            .run
+            .keep(&format!("three-views-{}.png", n + 1), &studio.file(video, &sheet.file)?)?;
+        drawn += 1;
+    }
+    ensure!(drawn > 0, "nobody of the plan's cast has a portrait to turn around");
+    Ok(())
+}
+
+/// A motion guide written, checked by eye and changed by Claude, and one by
+/// Google.
+fn guides(studio: &mut Studio<'_>, video: VideoProjectId) -> anyhow::Result<()> {
+    let model = ClipModelRef::new(Provider::HiggsfieldPlan, "seedance_2_5/1080p").why()?;
+    let scenes = studio.plan(video)?.scenes().len();
+    ensure!(scenes > 1, "the plan has one scene alone");
+    // Only a model of a Higgsfield plan takes a guide: nobody is signed in
+    // to one, and no clip is asked for.
+    for n in 0..2 {
+        studio.job(
+            studio
+                .app
+                .regenerate_scene_image(video, n, BudgetConsent::Confirmed)
+                .why()?,
+        )?;
+        studio
+            .app
+            .set_scene_clip_model(video, n, Some(model.clone()))
+            .why()?;
+    }
+    let make = |app: &Bardo, n| {
+        app.make_scene_guide(video, n, GuideRendererId::Rust, BudgetConsent::Confirmed)
+            .why()
+    };
+    studio.job(make(&studio.app, 0)?)?;
+    studio.keep_guide(video, 0, "guide-claude")?;
+    studio.job(
+        studio
+            .app
+            .change_scene_guide(
+                video,
+                0,
+                "Slower, and end closer to the coin.",
+                BudgetConsent::Confirmed,
+            )
+            .why()?,
+    )?;
+    studio.keep_guide(video, 0, "guide-claude-changed")?;
+    studio.app.set_text_provider(TextProvider::Google).why()?;
+    studio.job(make(&studio.app, 1)?)?;
+    studio.keep_guide(video, 1, "guide-google")?;
+    studio.app.set_text_provider(TextProvider::Claude).why()
+}
+
+/// An ad of a made-up product, from its angles to its scenes, with a
+/// backdrop drawn; and the picture of a product that is still an idea.
+pub fn ad(run: &Run) -> anyhow::Result<()> {
+    at_work(run, "ad", |studio| {
+        let app = &studio.app;
+        let product = |name: &str, kind, description: &str| ProductDraft {
+            name: name.into(),
+            kind,
+            description: description.into(),
+            audience: "People who find old coins at home and wonder what they are worth.".into(),
+            facts: "Lists 120 coins people still find in change.\nWorks without the internet."
+                .into(),
+            offer: "US$ 4, paid once.".into(),
+            link: "https://example.com/coin-checklist".into(),
+            call_to_action: "Get the checklist.".into(),
+            ownership: ProductOwnership::Mine,
+            must_say: String::new(),
+            never_say: "That a coin is worth a sum for certain.".into(),
+        };
+        let checklist = app
+            .create_product_in(
+                None,
+                product(
+                    "Pocket Coin Checklist",
+                    ProductKind::Digital,
+                    "A checklist for the phone that tells you which coins to look at twice.",
+                ),
+            )
+            .why()?
+            .id;
+        app.start_product_sheet(checklist).why()?;
+        // Its facts are claims already.
+        app.add_claim(checklist, "Costs US$ 4, paid once.", ClaimKind::Offer)
+            .why()?;
+        let audience = app
+            .create_audience(
+                checklist,
+                &LooseAudienceDraft {
+                    name: "Attic finders".into(),
+                    who: "Adults who are clearing out a relative's house.".into(),
+                    language: ContentLanguage::English,
+                    country: Country::UnitedStates,
+                    narrator: Some(studio.narrator),
+                },
+            )
+            .why()?;
+        let target = AngleTarget::Audience(audience.id);
+        studio.job(
+            app.suggest_ad_angles(checklist, target, BudgetConsent::Confirmed)
+                .why()?,
+        )?;
+        let angles = app.ad_angles(checklist, Some(target)).why()?.angles;
+        run.keep_text("angles.txt", &format!("{angles:#?}"))?;
+        let angle = angles.first().context("no angle came")?.angle.id;
+        let video = app.approve_loose_ad_angle(angle, None).why()?.id;
+        app.confirm_brief(video).why()?;
+        studio.job(app.generate_script(video, BudgetConsent::Confirmed).why()?)?;
+        let view = app.script(video).why()?;
+        let script = view.script.context("no script")?;
+        run.keep_text("ad-script.txt", script.text().as_str())?;
+        run.keep_text("ad-claims.txt", &format!("{:#?}", view.claims))?;
+        studio.narrate(video)?;
+        studio.keep_narration(video, "ad-narration")?;
+        studio.plan_scenes(video, "ad-plan")?;
+        studio.job(
+            app.draw_shot_backdrop(video, BudgetConsent::Confirmed)
+                .why()?,
+        )?;
+        studio.keep_files(video, "ad-files")?;
+
+        let idea = app
+            .create_product_in(
+                None,
+                product(
+                    "Coin tray with a hidden magnet",
+                    ProductKind::Idea,
+                    "A small wooden tray whose magnet holds a steel cent and lets a copper one go.",
+                ),
+            )
+            .why()?
+            .id;
+        studio.job(
+            app.draw_product_concept(idea, BudgetConsent::Confirmed)
+                .why()?,
+        )?;
+        let concept = app.product_concept(idea).why()?;
+        run.keep_text("concept.txt", &format!("{concept:#?}"))
+    })
 }

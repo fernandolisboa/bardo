@@ -11,6 +11,9 @@ const SCRIPT: &str = "This penny is worth more than your house, and it exists by
 
 pub fn write(prompt: &str, schema: Option<&Value>) -> String {
     let Some(schema) = schema else {
+        if let Some(frames) = between(prompt, "It lasts ", " frames at 24 fps") {
+            return guide(frames);
+        }
         // Two videos tell two stories, or their narrations would be the
         // same request.
         let kin = ["aunt", "uncle", "sister", "brother", "cousin", "neighbour", "teacher"];
@@ -18,6 +21,24 @@ pub fn write(prompt: &str, schema: Option<&Value>) -> String {
         return format!("{SCRIPT}\n\nAsk your {}, or a dealer {sum} doors away.", kin[sum % 7]);
     };
     let whole = Author { written: 0.into(), prompt, schema }.fill("", schema);
+    whole.to_string()
+}
+
+/// The number `text` has between two pieces.
+fn between(text: &str, before: &str, after: &str) -> Option<u64> {
+    let (_, rest) = text.split_once(before)?;
+    rest.split_once(after)?.0.parse().ok()
+}
+
+/// The starter motion guide, its first shot held for as long as it takes.
+fn guide(frames: u64) -> String {
+    const STARTER: &str = include_str!("../../../domain/src/motion_guide/scenes/starter.json");
+    let mut whole: Value = serde_json::from_str(STARTER).unwrap_or_default();
+    let rest: u64 = whole["shots"]
+        .as_array()
+        .map(|shots| shots.iter().skip(1).filter_map(|shot| shot["frames"].as_u64()).sum())
+        .unwrap_or_default();
+    whole["shots"][0]["frames"] = frames.saturating_sub(rest).max(24).into();
     whole.to_string()
 }
 
@@ -75,6 +96,20 @@ impl Author<'_> {
                             .collect();
                     }
                 }
+                if name == "cast" && item["type"] == "object" {
+                    let picked: Vec<Value> = super::studio::PEOPLE
+                        .iter()
+                        .filter(|person| self.prompt.contains(**person))
+                        .map(|person| {
+                            let mut made = self.fill(name, item);
+                            made["name"] = json!(person);
+                            made
+                        })
+                        .collect();
+                    if !picked.is_empty() {
+                        return picked.into();
+                    }
+                }
                 if item["properties"].get("first_sentence").is_some() {
                     return (0..4)
                         .map(|n| {
@@ -91,6 +126,8 @@ impl Author<'_> {
                 };
                 (0..count).map(|_| self.fill(name, &schema["items"])).collect()
             }
+            // Numbered from 1.
+            "integer" if name == "claims" => 1.into(),
             "integer" | "number" => schema["minimum"].as_i64().unwrap_or(0).into(),
             "boolean" => false.into(),
             "null" => Value::Null,

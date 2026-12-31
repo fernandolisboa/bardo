@@ -484,3 +484,41 @@ paid = [
 rehearse = [
     "elevenlabs-voices",
 ]
+
+[[step]]
+id = "characters"
+account = "several"
+run = "characters"
+what = "A pose sheet of ten pictures and a first pose more, four plans that may stand a character, two three-view sheets, and three motion guides"
+minutes = 90
+most_usd = 3.50
+paid = [
+    { at = "POST api.anthropic.com/v1/messages", most = 14 },
+    { at = "POST api.openai.com/v1/responses", most = 2 },
+    { at = "POST generativelanguage.googleapis.com/v1beta/models/{model}", most = 24 },
+    { at = "POST generativelanguage.googleapis.com/v1beta/interactions", most = 14 },
+    { at = "POST api.elevenlabs.io/v1/text-to-speech/{voice}/with-timestamps", most = 4 },
+]
+rehearse = [
+    "elevenlabs-voices",
+    "gemini-pictures-nano-banana-3",
+    "gemini-figure",
+]
+
+[[step]]
+id = "ad"
+account = "several"
+run = "ad"
+what = "Angles for a loose audience, and an ad from its script to its scenes, a backdrop and a concept picture"
+minutes = 40
+most_usd = 1.00
+paid = [
+    { at = "POST api.anthropic.com/v1/messages", most = 10 },
+    { at = "POST generativelanguage.googleapis.com/v1beta/models/{model}", most = 3 },
+    { at = "POST api.elevenlabs.io/v1/text-to-speech/{voice}/with-timestamps", most = 2 },
+    { at = "POST api.typesafe.ai/v1/systemone", most = 2 },
+]
+rehearse = [
+    "elevenlabs-voices",
+    "gemini-pictures-nano-banana-3",
+]

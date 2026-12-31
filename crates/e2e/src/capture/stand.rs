@@ -3,9 +3,12 @@
 //! each request asks for.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use anyhow::Context as _;
+use base64::Engine as _;
+use serde_json::Value;
 use bardo_replay::{Answer, Library, NoAnswer, Player, Request, Stand, pack};
 
 use super::plan::Step;
@@ -15,6 +18,7 @@ use super::writer;
 pub struct Theatre {
     library: Arc<Library>,
     work: PathBuf,
+    drawn: Arc<AtomicU8>,
     now: Arc<Mutex<Option<(Player, bool)>>>,
 }
 
@@ -23,6 +27,7 @@ impl Theatre {
         Self {
             library: Arc::new(library),
             work,
+            drawn: Arc::default(),
             now: Arc::default(),
         }
     }
@@ -57,6 +62,48 @@ impl Stand for Theatre {
         if *writes && let Some(answer) = writer::answer(request) {
             return Ok(answer);
         }
-        player.answer(request)
+        let mut answer = player.answer(request)?;
+        if *writes && let Ok(mut body) = serde_json::from_slice::<Value>(&answer.body) {
+            let drawn = self.drawn.fetch_add(1, Ordering::Relaxed);
+            tint(&mut body, drawn);
+            answer.body = body.to_string().into_bytes();
+        }
+        Ok(answer)
+    }
+}
+
+/// Makes every picture of an answer its own: what is drawn from two copies
+/// of one picture would be the same request twice.
+fn tint(value: &mut Value, by: u8) {
+    match value {
+        Value::Object(fields) => fields.values_mut().for_each(|value| tint(value, by)),
+        Value::Array(all) => all.iter_mut().for_each(|value| tint(value, by)),
+        Value::String(text) if text.starts_with("iVBORw0KGgo") => {
+            let engine = base64::engine::general_purpose::STANDARD;
+            let Some(mut picture) = engine
+                .decode(&*text)
+                .ok()
+                .and_then(|bytes| image::load_from_memory(&bytes).ok())
+                .map(|picture| picture.to_rgba8())
+            else {
+                return;
+            };
+            for pixel in picture.pixels_mut() {
+                pixel.0[2] = pixel.0[2].wrapping_add(by.wrapping_mul(3));
+            }
+            // A product's picture must be a large one.
+            let (wide, tall) = picture.dimensions();
+            let picture = image::imageops::resize(
+                &picture,
+                wide * 2,
+                tall * 2,
+                image::imageops::FilterType::Nearest,
+            );
+            let mut out = std::io::Cursor::new(Vec::new());
+            if picture.write_to(&mut out, image::ImageFormat::Png).is_ok() {
+                *text = engine.encode(out.into_inner());
+            }
+        }
+        _ => {}
     }
 }

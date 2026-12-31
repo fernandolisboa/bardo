@@ -21,6 +21,9 @@ pub trait Why<T> {
     fn why(self) -> anyhow::Result<T>;
 }
 
+/// Whether nothing is real, so that an error may be told whole.
+pub static REHEARSAL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 impl<T, E: std::fmt::Debug + 'static> Why<T> for Result<T, E> {
     fn why(self) -> anyhow::Result<T> {
         self.map_err(|error| {
@@ -29,6 +32,9 @@ impl<T, E: std::fmt::Debug + 'static> Why<T> for Result<T, E> {
                 Some(failure) => Refused(failure.kind).into(),
                 None => {
                     let text = format!("{error:?}");
+                    if REHEARSAL.load(std::sync::atomic::Ordering::Relaxed) {
+                        return anyhow!("{text}");
+                    }
                     let name = text.split(['(', '{', ' ']).next().unwrap_or_default();
                     anyhow!("{name}")
                 }

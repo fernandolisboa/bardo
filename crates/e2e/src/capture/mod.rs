@@ -116,6 +116,8 @@ const DRIVERS: &[(&str, Driver)] = &[
     ("golden-video", studio::golden_video),
     ("long-video", studio::long_video),
     ("plans", studio::plans),
+    ("characters", studio::characters),
+    ("ad", studio::ad),
 ];
 
 fn driver(step: &Step) -> anyhow::Result<Driver> {
@@ -370,6 +372,7 @@ fn ffmpeg() -> anyhow::Result<PathBuf> {
 }
 
 fn perform(root: &Path, asked: &Asked, rehearsal: bool) -> anyhow::Result<()> {
+    run::REHEARSAL.store(rehearsal, std::sync::atomic::Ordering::Relaxed);
     let chosen = choose(root, asked)?;
     for step in &chosen.steps {
         driver(step)?;
