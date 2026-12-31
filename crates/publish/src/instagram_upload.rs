@@ -35,7 +35,7 @@
 
 use std::time::Duration;
 
-use bardo_ai::http::{HttpRequest, HttpResponse, Method, Transport, UreqTransport};
+use bardo_ai::http::{HttpRequest, HttpResponse, Method, Outgoing, Transport};
 use bardo_domain::{
     Network, NetworkPost, PostLink, PublishingLimit, REEL_MAX_BYTES, SecretText, UploadError,
     UploadErrorKind, UploadOutcome, UploadRun, UploadedVideo, VideoState, VideoUpload,
@@ -73,7 +73,7 @@ enum Container {
 }
 
 /// Uploads Reels to Instagram over HTTPS.
-pub struct InstagramUploader<T = UreqTransport> {
+pub struct InstagramUploader<T = Outgoing> {
     transport: T,
     endpoints: MetaEndpoints,
 }
@@ -84,7 +84,7 @@ impl InstagramUploader {
     pub const TIMEOUT: Duration = Duration::from_secs(60 * 60);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::for_uploads(Self::TIMEOUT))
+        Self::with_transport(Outgoing::for_uploads(Self::TIMEOUT))
     }
 }
 

@@ -1,0 +1,122 @@
+# The user's Instagram account, through Meta's Graph API.
+
+[[cassette]]
+id = "instagram-connect"
+call = "Instagram connected: the token exchanged, the permissions and the pages read"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/oauth/access_token"
+answer = "crates/publish/tests/fixtures/meta-graph/token-exchange.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/me/permissions"
+answer = "crates/publish/tests/fixtures/meta-graph/permissions-all.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/me/accounts"
+answer = "crates/publish/tests/fixtures/meta-graph/accounts-several.http"
+
+[[cassette]]
+id = "instagram-disconnect"
+call = "Instagram disconnected"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "DELETE"
+host = "graph.facebook.com"
+path = "/v25.0/me/permissions"
+answer = "crates/publish/tests/fixtures/meta-graph/revoke-ok.http"
+
+[[cassette]]
+id = "instagram-upload"
+call = "Instagram Reel: room today, container, upload, ready, published, its link"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "crates/publish/tests/fixtures/instagram-upload/container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+answer = "crates/publish/tests/fixtures/instagram-upload/publish-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{media}"
+answer = "crates/publish/tests/fixtures/instagram-upload/permalink.http"
+
+[[cassette]]
+id = "instagram-posts"
+call = "Instagram posts of the account, two pages"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+query = { after = { present = false } }
+answer = "crates/publish/tests/fixtures/instagram-insights/media-page-1.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+query = { after = { present = true } }
+answer = "crates/publish/tests/fixtures/instagram-insights/media-page-2.http"
+
+[[cassette]]
+id = "instagram-numbers"
+call = "Instagram numbers of a Reel"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{media}/insights"
+answer = "crates/publish/tests/fixtures/instagram-insights/reel-insights.http"

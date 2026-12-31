@@ -24,7 +24,7 @@
 
 use std::time::Duration;
 
-use bardo_ai::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use bardo_ai::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use bardo_domain::{
     AppCredentials, BrowserSignIn, ConnectedIdentity, ConsentRequest, Network, NetworkSignIn,
     SecretText, SignInFailure, SignInFailureKind, TokenGrant, TokenSet,
@@ -86,7 +86,7 @@ impl Default for XEndpoints {
 }
 
 /// Signs in to X over HTTPS.
-pub struct XSignIn<T = UreqTransport> {
+pub struct XSignIn<T = Outgoing> {
     transport: T,
     endpoints: XEndpoints,
 }
@@ -95,7 +95,7 @@ impl XSignIn {
     pub const TIMEOUT: Duration = Duration::from_secs(30);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::new(Self::TIMEOUT))
+        Self::with_transport(Outgoing::new(Self::TIMEOUT))
     }
 }
 

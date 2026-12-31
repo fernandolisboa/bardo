@@ -47,7 +47,7 @@ use bardo_domain::{
 use base64::Engine as _;
 use serde_json::{Value, json};
 
-use crate::http::{FormPart, HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{FormPart, HttpRequest, HttpResponse, Outgoing, Transport};
 use crate::key_check::failure;
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
@@ -144,7 +144,7 @@ pub(crate) fn is_https(url: &str) -> bool {
 }
 
 /// Lists ElevenLabs voices over HTTPS.
-pub struct ElevenLabsVoices<T = UreqTransport> {
+pub struct ElevenLabsVoices<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -155,7 +155,7 @@ impl ElevenLabsVoices {
     pub const TIMEOUT: Duration = Duration::from_secs(20);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::new(Self::TIMEOUT))
+        Self::with_transport(Outgoing::new(Self::TIMEOUT))
     }
 }
 
@@ -230,7 +230,7 @@ impl<T: Transport> VoiceLibrary for ElevenLabsVoices<T> {
 pub const MAX_PREVIEW_BYTES: u64 = 5 * 1024 * 1024;
 
 /// Downloads stock previews over HTTPS, redirects included.
-pub struct ElevenLabsPreviews<T = UreqTransport> {
+pub struct ElevenLabsPreviews<T = Outgoing> {
     transport: T,
 }
 
@@ -239,9 +239,7 @@ impl ElevenLabsPreviews {
     pub const TIMEOUT: Duration = Duration::from_secs(20);
 
     pub fn new() -> Self {
-        Self::with_transport(
-            UreqTransport::https_only(Self::TIMEOUT).with_max_body(MAX_PREVIEW_BYTES),
-        )
+        Self::with_transport(Outgoing::https_only(Self::TIMEOUT).with_max_body(MAX_PREVIEW_BYTES))
     }
 }
 
@@ -461,7 +459,7 @@ fn alignment(value: &Value) -> Result<Alignment, ProviderFailure> {
 }
 
 /// Reads text aloud with ElevenLabs over HTTPS.
-pub struct ElevenLabsSpeech<T = UreqTransport> {
+pub struct ElevenLabsSpeech<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -475,7 +473,7 @@ impl ElevenLabsSpeech {
 
     pub fn new() -> Self {
         Self::with_transport(
-            UreqTransport::for_paid_calls(Self::TIMEOUT).with_max_body(Self::MAX_BODY_BYTES),
+            Outgoing::for_paid_calls(Self::TIMEOUT).with_max_body(Self::MAX_BODY_BYTES),
         )
     }
 }
@@ -605,7 +603,7 @@ pub fn parse_alignment(response: &HttpResponse) -> Result<AlignedSpeech, Provide
 }
 
 /// Times the characters of a recording with ElevenLabs over HTTPS.
-pub struct ElevenLabsAlignment<T = UreqTransport> {
+pub struct ElevenLabsAlignment<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -620,7 +618,7 @@ impl ElevenLabsAlignment {
 
     pub fn new() -> Self {
         Self::with_transport(
-            UreqTransport::for_paid_calls(Self::TIMEOUT).with_max_body(Self::MAX_BODY_BYTES),
+            Outgoing::for_paid_calls(Self::TIMEOUT).with_max_body(Self::MAX_BODY_BYTES),
         )
     }
 }
@@ -723,7 +721,7 @@ pub fn music_failure(response: &HttpResponse) -> ProviderFailure {
 }
 
 /// Composes music with ElevenLabs over HTTPS.
-pub struct ElevenLabsMusic<T = UreqTransport> {
+pub struct ElevenLabsMusic<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -734,9 +732,7 @@ impl ElevenLabsMusic {
     pub const TIMEOUT: Duration = Duration::from_secs(600);
 
     pub fn new() -> Self {
-        Self::with_transport(
-            UreqTransport::for_paid_calls(Self::TIMEOUT).with_max_body(MAX_MUSIC_BYTES),
-        )
+        Self::with_transport(Outgoing::for_paid_calls(Self::TIMEOUT).with_max_body(MAX_MUSIC_BYTES))
     }
 }
 
@@ -960,7 +956,7 @@ pub fn parse_transcription(response: &HttpResponse) -> Result<Transcript, Provid
 }
 
 /// Transcribes recordings with ElevenLabs over HTTPS.
-pub struct ElevenLabsTranscription<T = UreqTransport> {
+pub struct ElevenLabsTranscription<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -975,7 +971,7 @@ impl ElevenLabsTranscription {
 
     pub fn new() -> Self {
         Self::with_transport(
-            UreqTransport::for_paid_calls(Self::TIMEOUT).with_max_body(Self::MAX_BODY_BYTES),
+            Outgoing::for_paid_calls(Self::TIMEOUT).with_max_body(Self::MAX_BODY_BYTES),
         )
     }
 }
@@ -1100,7 +1096,7 @@ pub fn voice_change_request(
 }
 
 /// Converts speech into a persona's voice with ElevenLabs over HTTPS.
-pub struct ElevenLabsVoiceChanger<T = UreqTransport> {
+pub struct ElevenLabsVoiceChanger<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -1113,7 +1109,7 @@ impl ElevenLabsVoiceChanger {
 
     pub fn new() -> Self {
         Self::with_transport(
-            UreqTransport::for_paid_calls(Self::TIMEOUT).with_max_body(MAX_CHANGED_BYTES),
+            Outgoing::for_paid_calls(Self::TIMEOUT).with_max_body(MAX_CHANGED_BYTES),
         )
     }
 }
@@ -1203,7 +1199,7 @@ pub fn isolation_request(key: &ApiKey, request: &VoiceChangeRequest<'_>) -> Http
 }
 
 /// Keeps only the voice of a recording with ElevenLabs over HTTPS.
-pub struct ElevenLabsVoiceIsolator<T = UreqTransport> {
+pub struct ElevenLabsVoiceIsolator<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -1215,7 +1211,7 @@ impl ElevenLabsVoiceIsolator {
 
     pub fn new() -> Self {
         Self::with_transport(
-            UreqTransport::for_paid_calls(Self::TIMEOUT).with_max_body(MAX_ISOLATED_BYTES),
+            Outgoing::for_paid_calls(Self::TIMEOUT).with_max_body(MAX_ISOLATED_BYTES),
         )
     }
 }

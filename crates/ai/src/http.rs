@@ -400,6 +400,9 @@ pub const GIVEN_UP_UNSENT: &str = "given up before the request was sent";
 /// Real HTTPS through `ureq`. Trusts the operating system's certificate
 /// store (so a corporate proxy's root installed on Windows works) and the
 /// proxy set in the standard environment variables.
+///
+/// Only [`Outgoing`] makes one that reaches a provider: its constructors
+/// are private to this module, so no adapter can go around the choice.
 pub struct UreqTransport {
     agent: ureq::Agent,
     max_body_bytes: u64,
@@ -410,14 +413,14 @@ impl UreqTransport {
     /// Generated text and decisions stay far below it.
     pub const MAX_BODY_BYTES: u64 = 1024 * 1024;
 
-    pub fn new(timeout: Duration) -> Self {
+    fn new(timeout: Duration) -> Self {
         Self::with_redirects(timeout, true)
     }
 
     /// For resumable uploads: a 308 answer is "resume incomplete", not a
     /// redirect to follow, so redirects come back as they are. `timeout`
     /// bounds each request, a chunk of the file included.
-    pub fn for_uploads(timeout: Duration) -> Self {
+    fn for_uploads(timeout: Duration) -> Self {
         Self::with_redirects(timeout, false)
     }
 
@@ -429,14 +432,14 @@ impl UreqTransport {
     /// new connection for every request. A kept connection that died
     /// unnoticed takes the request before it fails, which would make a
     /// request that never arrived look like one that may have.
-    pub fn for_paid_calls(timeout: Duration) -> Self {
+    fn for_paid_calls(timeout: Duration) -> Self {
         Self::configured(timeout, true, false, false)
     }
 
     /// `for_paid_calls` for a request that makes something public (a post
     /// on a network): no redirect is followed either, since following one
     /// turns the request into another one. It comes back as it is.
-    pub fn for_posts(timeout: Duration) -> Self {
+    fn for_posts(timeout: Duration) -> Self {
         Self::configured(timeout, false, false, false)
     }
 
@@ -466,7 +469,7 @@ impl UreqTransport {
 
     /// For public links (voice previews): follows redirects, but only to
     /// HTTPS, so a link checked as HTTPS stays HTTPS to the end.
-    pub fn https_only(timeout: Duration) -> Self {
+    fn https_only(timeout: Duration) -> Self {
         Self::configured(timeout, true, true, true)
     }
 
@@ -474,7 +477,7 @@ impl UreqTransport {
     /// redirects, but only to HTTPS. A whole file may take a long time on a
     /// slow line, so no global timeout applies: connecting and the first
     /// answer each have `wait`, the body has `body`.
-    pub fn for_downloads(wait: Duration, body: Duration) -> Self {
+    fn for_downloads(wait: Duration, body: Duration) -> Self {
         let tls = ureq::tls::TlsConfig::builder()
             .root_certs(ureq::tls::RootCerts::PlatformVerifier)
             .build();
@@ -501,7 +504,7 @@ impl UreqTransport {
     /// the body has `whole`, a bound far past any real answer. What bounds
     /// silence inside the body is the caller's (`idle::Watched`). HTTPS
     /// only.
-    pub fn for_streams(connect: Duration, wait: Duration, whole: Duration) -> Self {
+    fn for_streams(connect: Duration, wait: Duration, whole: Duration) -> Self {
         let tls = ureq::tls::TlsConfig::builder()
             .root_certs(ureq::tls::RootCerts::PlatformVerifier)
             .build();
@@ -802,6 +805,203 @@ impl Transport for UreqTransport {
             headers,
             body: Box::new(body),
         })
+    }
+}
+
+/// Every request that leaves Bardo through this seam: the network, or in a
+/// QA build that was given a folder of recordings, those (ADR-0059). Each
+/// constructor names a kind of call and how it reaches the network; where a
+/// request goes is decided here alone. `bardo-banks` makes the same choice
+/// for its own seam.
+pub struct Outgoing(Way);
+
+enum Way {
+    Network(UreqTransport),
+    #[cfg(feature = "qa-replay")]
+    Recordings(replayed::ReplayTransport),
+}
+
+impl Outgoing {
+    /// See [`UreqTransport::MAX_BODY_BYTES`].
+    pub const MAX_BODY_BYTES: u64 = UreqTransport::MAX_BODY_BYTES;
+
+    fn choose(network: impl FnOnce() -> UreqTransport) -> Self {
+        #[cfg(feature = "qa-replay")]
+        if let Some(player) = bardo_replay::active() {
+            return Self(Way::Recordings(replayed::ReplayTransport(player)));
+        }
+        Self(Way::Network(network()))
+    }
+
+    /// An ordinary request: `timeout` bounds it whole, redirects are
+    /// followed.
+    pub fn new(timeout: Duration) -> Self {
+        Self::choose(|| UreqTransport::new(timeout))
+    }
+
+    /// For resumable uploads: a 308 answer is "resume incomplete", not a
+    /// redirect to follow, so redirects come back as they are. `timeout`
+    /// bounds each request, a chunk of the file included.
+    pub fn for_uploads(timeout: Duration) -> Self {
+        Self::choose(|| UreqTransport::for_uploads(timeout))
+    }
+
+    /// For calls the provider bills for the work it does: `new`, with a
+    /// new connection for every request.
+    pub fn for_paid_calls(timeout: Duration) -> Self {
+        Self::choose(|| UreqTransport::for_paid_calls(timeout))
+    }
+
+    /// `for_paid_calls` for a request that makes something public (a post
+    /// on a network): no redirect is followed either.
+    pub fn for_posts(timeout: Duration) -> Self {
+        Self::choose(|| UreqTransport::for_posts(timeout))
+    }
+
+    /// For public links (voice previews): follows redirects, but only to
+    /// HTTPS.
+    pub fn https_only(timeout: Duration) -> Self {
+        Self::choose(|| UreqTransport::https_only(timeout))
+    }
+
+    /// For downloading large files (an update's installer): connecting and
+    /// the first answer each have `wait`, the body has `body`.
+    pub fn for_downloads(wait: Duration, body: Duration) -> Self {
+        Self::choose(|| UreqTransport::for_downloads(wait, body))
+    }
+
+    /// For answers read as they are written (a streamed generation):
+    /// reaching the server has `connect`, the first byte `wait`, the body
+    /// `whole`.
+    pub fn for_streams(connect: Duration, wait: Duration, whole: Duration) -> Self {
+        Self::choose(|| UreqTransport::for_streams(connect, wait, whole))
+    }
+
+    /// A local server over plain HTTP, no proxy (a debug build's
+    /// `BARDO_RELEASES_API`).
+    #[doc(hidden)]
+    pub fn without_proxy(timeout: Duration) -> Self {
+        Self::choose(|| UreqTransport::without_proxy(timeout))
+    }
+
+    /// Accepts bodies up to `bytes` (audio comes back inside JSON).
+    pub fn with_max_body(self, bytes: u64) -> Self {
+        match self.0 {
+            Way::Network(network) => Self(Way::Network(network.with_max_body(bytes))),
+            #[cfg(feature = "qa-replay")]
+            Way::Recordings(recordings) => Self(Way::Recordings(recordings)),
+        }
+    }
+
+    fn way(&self) -> &dyn Transport {
+        match &self.0 {
+            Way::Network(network) => network,
+            #[cfg(feature = "qa-replay")]
+            Way::Recordings(recordings) => recordings,
+        }
+    }
+}
+
+impl Transport for Outgoing {
+    fn send(&self, request: &HttpRequest) -> Result<HttpResponse, TransportError> {
+        self.way().send(request)
+    }
+
+    fn send_for_bytes(
+        &self,
+        request: &HttpRequest,
+        max_bytes: u64,
+    ) -> Result<BinaryResponse, TransportError> {
+        self.way().send_for_bytes(request, max_bytes)
+    }
+
+    fn send_streamed(&self, request: &HttpRequest) -> Result<StreamedResponse, TransportError> {
+        self.way().send_streamed(request)
+    }
+
+    fn send_streamed_until(
+        &self,
+        request: &HttpRequest,
+        stop: &Stop,
+    ) -> Result<StreamedResponse, TransportError> {
+        self.way().send_streamed_until(request, stop)
+    }
+}
+
+#[cfg(feature = "qa-replay")]
+mod replayed {
+    use bardo_replay::{Answer, NoAnswer, Player, Request};
+
+    use super::*;
+
+    /// Answers from recordings and never reaches the network.
+    pub(super) struct ReplayTransport(pub(super) &'static Player);
+
+    impl ReplayTransport {
+        fn answer(&self, request: &HttpRequest) -> Result<Answer, TransportError> {
+            let headers: Vec<(&str, &str)> = request
+                .headers
+                .iter()
+                .map(|(name, value)| (name.as_ref(), value.as_str()))
+                .collect();
+            self.0
+                .answer(&Request {
+                    method: match request.method {
+                        Method::Get => "GET",
+                        Method::Post => "POST",
+                        Method::Put => "PUT",
+                        Method::Delete => "DELETE",
+                    },
+                    url: &request.url,
+                    headers: &headers,
+                    body: request.body.as_deref().unwrap_or_default(),
+                })
+                .map_err(|error| match error {
+                    NoAnswer::Unmatched(why) | NoAnswer::NotSent(why) => {
+                        TransportError::not_sent(why)
+                    }
+                    NoAnswer::Unanswered(why) => TransportError::unanswered(why),
+                })
+        }
+    }
+
+    impl Transport for ReplayTransport {
+        fn send(&self, request: &HttpRequest) -> Result<HttpResponse, TransportError> {
+            let answer = self.answer(request)?;
+            Ok(HttpResponse {
+                status: answer.status,
+                headers: answer.headers,
+                // As from the network: a body that is not text tells only
+                // its status.
+                body: String::from_utf8(answer.body).unwrap_or_default(),
+            })
+        }
+
+        fn send_for_bytes(
+            &self,
+            request: &HttpRequest,
+            max_bytes: u64,
+        ) -> Result<BinaryResponse, TransportError> {
+            let answer = self.answer(request)?;
+            if answer.body.len() as u64 > max_bytes {
+                return Err(TransportError::unanswered(format!(
+                    "the body is over {max_bytes} bytes"
+                )));
+            }
+            Ok(BinaryResponse {
+                status: answer.status,
+                bytes: answer.body,
+            })
+        }
+
+        fn send_streamed(&self, request: &HttpRequest) -> Result<StreamedResponse, TransportError> {
+            let answer = self.answer(request)?;
+            Ok(StreamedResponse {
+                status: answer.status,
+                headers: answer.headers,
+                body: Box::new(std::io::Cursor::new(answer.body)),
+            })
+        }
     }
 }
 

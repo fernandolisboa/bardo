@@ -10,6 +10,8 @@ publish.workspace = true
 [dependencies]
 bardo-domain.workspace = true
 base64.workspace = true
+# The QA build's recordings (ADR-0059): only under `qa-replay`.
+bardo-replay = { workspace = true, optional = true }
 form_urlencoded.workspace = true
 getrandom = "0.3"
 humantime.workspace = true
@@ -25,6 +27,15 @@ uuid.workspace = true
 # through a safe interface.
 win32job = "2.1"
 
+[features]
+# Answers from the recordings `BARDO_QA_CASSETTES` names (issue #530).
+# Never in a build a user gets.
+qa-replay = ["dep:bardo-replay"]
+
+[dev-dependencies]
+bardo-replay.workspace = true
+tempfile = "3"
+
 # The stand-in `claude` the plan-run tests start (`standin/`): never
 # shipped, the installer packages `bardo.exe` alone.
 [[bin]]
@@ -32,6 +43,11 @@ name = "claude-standin"
 path = "standin/main.rs"
 test = false
 doc = false
+
+# Its processes answer from recordings, which only a QA build can.
+[[test]]
+name = "qa_replay"
+required-features = ["qa-replay"]
 
 [lints]
 workspace = true

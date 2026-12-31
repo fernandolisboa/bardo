@@ -26,6 +26,7 @@ use bardo_e2e::{JOB_PATIENCE, seed, wait_for};
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
+mod cassettes;
 mod manual;
 mod media;
 mod motion_guide;
@@ -43,7 +44,8 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
-                     | motion-guide-cpp | manual>";
+                     | motion-guide-cpp | manual \
+                     | cassettes <list | pack <out> <id>[:plays]... | check <folder>>>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -74,6 +76,10 @@ fn main() -> anyhow::Result<()> {
     if let ("manual", []) = (command.as_str(), &args[1..]) {
         print!("{}", manual::Manual::read(Path::new("."))?.markdown());
         return Ok(());
+    }
+    // The recorded answers of a QA run: no Bardo opens.
+    if command == "cassettes" {
+        return cassettes::run(&args[1..]);
     }
     // Runs the installed C++ motion-guide engine only: no Bardo opens.
     if let ("motion-guide-cpp", []) = (command.as_str(), &args[1..]) {

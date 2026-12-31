@@ -31,7 +31,7 @@
 
 use std::time::{Duration, SystemTime};
 
-use bardo_ai::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use bardo_ai::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use bardo_domain::{
     AnalyticsError, AnalyticsErrorKind, Insights, InsightsReader, MediaItem, MediaPage, Network,
     PostNumbers, SecretText, whole,
@@ -52,7 +52,7 @@ const POST_METRICS: &str = "views,reach,likes,comments,shares,saved,total_intera
 const PAGE_SIZE: u32 = 100;
 
 /// Reads Instagram insights over HTTPS.
-pub struct InstagramInsights<T = UreqTransport> {
+pub struct InstagramInsights<T = Outgoing> {
     transport: T,
     endpoints: MetaEndpoints,
 }
@@ -61,7 +61,7 @@ impl InstagramInsights {
     pub const TIMEOUT: Duration = Duration::from_secs(30);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::new(Self::TIMEOUT))
+        Self::with_transport(Outgoing::new(Self::TIMEOUT))
     }
 }
 

@@ -17,7 +17,7 @@
 
 use std::time::{Duration, SystemTime};
 
-use bardo_ai::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use bardo_ai::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use bardo_domain::{
     AnalyticsError, AnalyticsErrorKind, Insights, InsightsReader, Network, PostNumbers, SecretText,
 };
@@ -33,7 +33,7 @@ const FIELDS: &str = "id,create_time,view_count,like_count,comment_count,share_c
 pub const QUERY_BATCH: usize = 20;
 
 /// Reads TikTok videos' numbers over HTTPS.
-pub struct TikTokInsights<T = UreqTransport> {
+pub struct TikTokInsights<T = Outgoing> {
     transport: T,
     endpoints: TikTokEndpoints,
 }
@@ -42,7 +42,7 @@ impl TikTokInsights {
     pub const TIMEOUT: Duration = Duration::from_secs(30);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::new(Self::TIMEOUT))
+        Self::with_transport(Outgoing::new(Self::TIMEOUT))
     }
 }
 

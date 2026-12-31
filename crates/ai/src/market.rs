@@ -21,7 +21,7 @@ use bardo_domain::{
 };
 use serde_json::Value;
 
-use crate::http::{HttpRequest, Transport, UreqTransport};
+use crate::http::{HttpRequest, Outgoing, Transport};
 use crate::key_check::failure;
 
 const API: &str = "https://www.googleapis.com/youtube/v3";
@@ -180,7 +180,7 @@ pub(crate) fn call<T: Transport>(
 }
 
 /// Fetches market data over HTTPS.
-pub struct YouTubeMarketData<T = UreqTransport> {
+pub struct YouTubeMarketData<T = Outgoing> {
     transport: T,
 }
 
@@ -189,7 +189,7 @@ impl YouTubeMarketData {
     pub const TIMEOUT: Duration = Duration::from_secs(30);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::new(Self::TIMEOUT))
+        Self::with_transport(Outgoing::new(Self::TIMEOUT))
     }
 }
 

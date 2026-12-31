@@ -21,7 +21,7 @@ use bardo_domain::{
 use serde_json::Value;
 
 use crate::elevenlabs::{form_failure, is_https, own_words, unexpected};
-use crate::http::{FormPart, HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{FormPart, HttpRequest, HttpResponse, Outgoing, Transport};
 use crate::key_check::failure;
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
@@ -128,7 +128,7 @@ fn lines(transcript: &Value) -> Result<Vec<DubbedLine>, ProviderFailure> {
 }
 
 /// Dubs speech with ElevenLabs over HTTPS.
-pub struct ElevenLabsDubbing<T = UreqTransport> {
+pub struct ElevenLabsDubbing<T = Outgoing> {
     /// For the order, whose upload may take a while and is never resent.
     paid: T,
     /// For everything else.
@@ -145,8 +145,8 @@ impl ElevenLabsDubbing {
 
     pub fn new() -> Self {
         Self::with_transports(
-            UreqTransport::for_paid_calls(Self::TIMEOUT),
-            UreqTransport::https_only(Self::FETCH_TIMEOUT).with_max_body(MAX_DUB_BYTES),
+            Outgoing::for_paid_calls(Self::TIMEOUT),
+            Outgoing::https_only(Self::FETCH_TIMEOUT).with_max_body(MAX_DUB_BYTES),
         )
     }
 }

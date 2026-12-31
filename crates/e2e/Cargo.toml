@@ -12,6 +12,8 @@ anyhow.workspace = true
 bardo-app.workspace = true
 bardo-domain.workspace = true
 bardo-media.workspace = true
+# Packs and checks the recorded answers of a QA run (`cassettes`).
+bardo-replay.workspace = true
 bardo-storage.workspace = true
 serde.workspace = true
 serde_json.workspace = true

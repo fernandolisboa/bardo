@@ -31,7 +31,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 use crate::higgsfield_plan::{parse_grant, random_text};
-use crate::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 
 /// OpenAI's sign-in, as its OpenID configuration names it (read on
 /// 2026-12-14). Also the ID token's issuer.
@@ -70,7 +70,7 @@ const SPENT_REFRESH: [&str; 6] = [
     "refresh_token_reused",
 ];
 
-pub struct ChatGptPlan<T: Transport = UreqTransport> {
+pub struct ChatGptPlan<T: Transport = Outgoing> {
     transport: T,
     auth_url: String,
     api_url: String,
@@ -78,11 +78,7 @@ pub struct ChatGptPlan<T: Transport = UreqTransport> {
 
 impl ChatGptPlan {
     pub fn new() -> Self {
-        Self::with_endpoints(
-            UreqTransport::new(Duration::from_secs(30)),
-            AUTH_URL,
-            API_URL,
-        )
+        Self::with_endpoints(Outgoing::new(Duration::from_secs(30)), AUTH_URL, API_URL)
     }
 }
 
