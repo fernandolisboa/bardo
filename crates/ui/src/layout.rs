@@ -1062,6 +1062,16 @@ pub(crate) fn row_for_tests(tile: crate::parts::Tile, cx: &App) -> AnyElement {
     common::row(tile, None, false, cx)
 }
 
+/// A figure's value with what is beside it, for the tests.
+#[cfg(test)]
+pub(crate) fn figure_beside_for_tests(
+    value: SharedString,
+    beside: Option<SharedString>,
+    cx: &App,
+) -> AnyElement {
+    common::figure_value(value, beside, cx)
+}
+
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;

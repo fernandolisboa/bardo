@@ -566,8 +566,8 @@ impl CostsScreen {
                     };
                     let provider = tr(bardo, Text::ProviderName(alert.provider));
                     // A project's own key is said by its project.
-                    let said = match alert.paid_by {
-                        KeyPayer::App => provider,
+                    let project = match alert.paid_by {
+                        KeyPayer::App => None,
                         KeyPayer::Project(project) => {
                             let name = view
                                 .project_keys
@@ -577,12 +577,18 @@ impl CostsScreen {
                                     || tr(bardo, Text::CostsDeletedProjectName),
                                     |key| project_name(bardo, key),
                                 );
-                            // The provider first: it is the project's name
-                            // that shortens in a narrow card.
-                            SharedString::from(format!("{provider} · {name}"))
+                            Some(small(name))
                         }
                     };
-                    kit::chip(tone, said, cx).max_w_full()
+                    // The project's name beside the mark, never cut in it:
+                    // it goes on under it in a narrow card (#1021).
+                    h_flex()
+                        .min_w_0()
+                        .flex_wrap()
+                        .gap_x_1()
+                        .items_center()
+                        .child(kit::chip(tone, provider, cx).max_w_full())
+                        .children(project)
                 }))
                 .into_any_element()
         });

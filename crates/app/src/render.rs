@@ -1352,6 +1352,15 @@ impl Bardo {
         }
     }
 
+    /// The same for a figure, whose unit stands apart from its number.
+    pub fn loudness_figure(&self, loudness: &MeasuredLoudness) -> (String, Option<&'static str>) {
+        if loudness.is_silent() {
+            (self.loudness_text(loudness), None)
+        } else {
+            (self.tenths(loudness.integrated), Some("LUFS"))
+        }
+    }
+
     /// The encoder a render uses, and on which chip.
     pub fn encoder_text(&self, encoder: VideoEncoder) -> String {
         let text = if encoder.is_hardware() {

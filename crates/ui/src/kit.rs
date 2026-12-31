@@ -90,11 +90,11 @@ pub use bars::{
 pub use bars::{toolbar_cut_on_screen, toolbar_cut_reset};
 pub use empty::empty_state;
 pub use families::{
-    Above, RowLook, Segment, action, action_at_start, action_icon, chip, chip_with, choice,
-    choice_row, choice_select, choices, choices_in_columns, chosen_mark, count, fact, facts,
-    facts_line, focus_ring, focus_ring_in, focus_ring_under, focus_ring_while, in_group, labelled,
-    name_by_key, one_of, open_in_view, paid, paid_action, segmented, segmented_menu, target_choice,
-    toggle_chip,
+    Above, RowLook, Segment, action, action_at_start, action_icon, action_icon_priced, chip,
+    chip_with, choice, choice_row, choice_select, choices, choices_in_columns, chosen_mark, count,
+    fact, facts, facts_line, focus_ring, focus_ring_in, focus_ring_under, focus_ring_while,
+    in_group, labelled, name_by_key, one_of, open_in_view, paid, paid_action, segmented,
+    segmented_menu, target_choice, toggle_chip,
 };
 pub use fitting::{first_fitting, whole_or_none};
 pub use flow::{Flow, SEPARATOR, dotted, flow};
@@ -121,7 +121,7 @@ use gpui_kit::{
     ScrollHandle, SharedString, Stateful, Window, div, rems,
 };
 pub use held::{buttons, text_width, with_mark};
-pub use lead::{Asked, Leading, Reveal, lead_if, reveal_settled, show_leader};
+pub use lead::{Asked, Leading, Reveal, lead_if, reveal_from, reveal_settled, show_leader};
 pub use line::{Piece, line, needs, whole_when_cut};
 pub use miniature::{
     miniature, miniature_filling, miniature_in_shape, picture, picture_wide, stage_segments,
@@ -153,7 +153,7 @@ pub use stuck::stuck;
 pub(crate) use stuck::uncovered;
 #[cfg(test)]
 pub(crate) use tests::{named, told};
-pub use typed::{LineInput, input, text_area};
+pub use typed::{LineInput, input, text_area, whole_words};
 
 use crate::appearance::{look, medium_controls, tokens};
 use crate::tour::Anchored as _;
@@ -1122,6 +1122,17 @@ pub fn well(cx: &App) -> Div {
         .py(scaled(6.))
         .text_body()
         .text_color(t.text)
+}
+
+/// What is set apart inside a card, where a well would be a box in a box: a
+/// rule at its left, in `ink` (#969, #1021).
+pub fn ruled(ink: gpui_kit::Hsla) -> Div {
+    v_flex()
+        .py_1()
+        .pl_3()
+        .border_l_2()
+        .border_color(ink)
+        .text_body()
 }
 
 /// An ⓘ button whose popover holds the how-it-works or billing text, so

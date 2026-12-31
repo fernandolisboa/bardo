@@ -1216,6 +1216,24 @@ as versões anteriores estão só no `CHANGELOG.md`.
   o aviso sobre a pasta ficava embaixo da lista de projetos e, com um
   caminho longo, empurrava *Novo projeto* para fora da janela. Agora ele
   vem primeiro, no espaço da própria lista.
+- **Dez pequenos defeitos das telas, e o que sobrou das últimas rodadas**
+  (#1021): um narrador ou produto global diz *Global* uma vez só;
+  **Ideias** põe dois cartões lado a lado numa janela grande, e com ideias
+  à espera o **Aprovar** da primeira é o botão principal. As etiquetas que
+  apareciam cortadas em Custos, no Dossiê e em Configurações › Sobre
+  aparecem inteiras. **Renderizar** escreve *Ligadas* e o volume do
+  tamanho dos outros números, as alegações de um briefing e as notas da
+  verificação da narração deixam de ser uma caixa dentro de outra, e a
+  variável de um modelo nunca se quebra dentro das chaves. No Caderno,
+  numa janela estreita, um próximo passo que custa dinheiro mostra a mesma
+  seta dos gratuitos, com o valor.
+- **O teclado continua de onde estava** (#1021): o campo de busca e a
+  linha de tarefas da barra de título são paradas do Tab; **Desvincular**,
+  em Publicação, leva ao campo do próximo link; em Estilos e nas poses de
+  um personagem, decidir sobre um item traz à vista o próximo, o texto ou
+  a imagem com o seu botão, e depois do último o Tab continua dali. O
+  botão de uma pose que espera diz **Revisar** e o nome dela, e o tour do
+  editor diz as teclas da linha do tempo.
 
 ### Cenas compostas
 

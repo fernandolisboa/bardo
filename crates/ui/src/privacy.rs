@@ -331,7 +331,7 @@ impl Render for PrivacyPanel {
         let t = look(cx).tokens;
         let accepted = bardo.privacy_accepted();
         let state = match bardo.privacy_consent() {
-            Some(consent) if accepted => kit::chip(
+            Some(consent) if accepted => kit::notice(
                 Tone::Success,
                 bardo.text_with(
                     Text::PrivacyAcceptedOn,

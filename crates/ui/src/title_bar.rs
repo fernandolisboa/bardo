@@ -51,6 +51,8 @@ pub struct Colors {
     pub text2: Hsla,
     pub mark: Ink,
     pub hover: Hsla,
+    /// The ring of what has the keyboard.
+    pub ring: Hsla,
     pub close: Hsla,
     pub on_close: Hsla,
 }
@@ -67,6 +69,7 @@ impl Colors {
             text2: t.text2,
             mark: Ink::interface(look(cx).theme, t.accent_text),
             hover: t.hover,
+            ring: t.focus,
             close: t.danger,
             on_close: t.surface,
         }
@@ -84,6 +87,7 @@ impl Colors {
             // whose accent for text reads on its ground.
             mark: Ink::editor(look(cx).theme, look(cx).tokens.accent_text),
             hover: editor_color(EditorColor::RaisedHover),
+            ring: editor_color(EditorColor::Text),
             close: editor_color(EditorColor::Error),
             on_close: editor_color(EditorColor::App),
         }
@@ -273,8 +277,9 @@ fn jobs_line(jobs: JobsLine, colors: Colors) -> AnyElement {
     } else {
         Icon::new(crate::icons::destination(bardo_app::Destination::Jobs))
     };
-    h_flex()
-        .id("title-bar-jobs")
+    // Its name is on it: the tooltip alone says what it opens.
+    kit::press_on(h_flex(), "title-bar-jobs")
+        .ringed(colors.ring, kit::fixed(4.))
         .flex_none()
         .h_full()
         .px_3()

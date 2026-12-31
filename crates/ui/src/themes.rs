@@ -194,6 +194,11 @@ impl EventEmitter<OpenRunForm> for ThemesScreen {}
 impl EventEmitter<OpenResearch> for ThemesScreen {}
 impl EventEmitter<OpenVideo> for ThemesScreen {}
 
+/// Whether `idea` waits to be approved or discarded.
+fn waits(idea: &Theme) -> bool {
+    idea.status() == ThemeStatus::Suggested
+}
+
 impl ThemesScreen {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let channel_select =
@@ -318,8 +323,7 @@ impl ThemesScreen {
     /// Whether an idea on screen waits to be approved or discarded.
     #[cfg(test)]
     pub(crate) fn shows_waiting_for_tests(&self) -> bool {
-        (self.view.iter().flat_map(|view| &view.themes))
-            .any(|theme| theme.status() == ThemeStatus::Suggested)
+        (self.view.iter().flat_map(|view| &view.themes)).any(waits)
     }
 
     #[cfg(test)]
@@ -1355,9 +1359,12 @@ impl ThemesScreen {
                 let suggest = kit::paid(
                     "suggest-themes",
                     tr(bardo, Text::SuggestThemes),
-                    // Before the first idea the list's own button leads.
+                    // Before the first idea the list's own button leads,
+                    // and with one that waits its *Approve* does (#1021).
                     kit::lead_if(
-                        view.is_some_and(|view| !view.themes.is_empty()),
+                        view.is_some_and(|view| {
+                            !view.themes.is_empty() && !view.themes.iter().any(waits)
+                        }),
                         kit::Lead::NextStep,
                     ),
                     view.and_then(|view| usual_price(bardo, &view.suggest_estimate)),
@@ -1538,7 +1545,7 @@ impl ThemesScreen {
         // The tour's review step lights the first idea that can still be
         // approved, edited or discarded.
         let reviewable = themes.iter().position(|idea| {
-            idea.status() != ThemeStatus::Approved
+            waits(idea)
                 && self
                     .editing
                     .as_ref()
@@ -1852,7 +1859,8 @@ impl ThemesScreen {
                         kit::button(
                             ("approve-theme", ix),
                             tr(bardo, Text::ApproveTheme),
-                            kit::Rank::Secondary,
+                            // What waits leads (#1020), the first of it.
+                            kit::lead_if(reviewable && self.editing.is_none(), kit::Lead::NextStep),
                         )
                         .debug_selector(move || format!("approve-theme-{ix}"))
                         .on_click(cx.listener(

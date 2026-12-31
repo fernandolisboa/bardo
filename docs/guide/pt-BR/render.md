@@ -21,7 +21,7 @@ Abrir a etapa verifica o corte e este computador: mede a mixagem e testa os codi
 | --- | --- |
 | Duração | Quanto tempo o corte dura |
 | Quadro do corte | 16:9 ou 9:16, como definido [no editor](editor.md#framing) |
-| Loudness da mixagem | O loudness integrado da mixagem, em LUFS |
+| Loudness | O loudness integrado da mixagem, em LUFS |
 | Legendas | Se as legendas aparecem |
 
 Um número em âmbar merece uma olhada: uma mixagem sem som, ou legendas desligadas. **Verificar de novo** roda as verificações outra vez, depois que você muda algo fora do corte.

@@ -24,7 +24,7 @@ use gpui_kit::{
 };
 
 /// Space between the lit component and the ring.
-const PADDING: f32 = 4.;
+pub(crate) const PADDING: f32 = 4.;
 /// Space between the ring and the card.
 const GAP: f32 = 12.;
 /// The least space between the card and the window's edge.

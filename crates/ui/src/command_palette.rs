@@ -571,14 +571,15 @@ impl CommandPalette {
                 .when(!self.open, |boxed| boxed.tooltip(kit::tip(tip)))
                 .into_any_element();
         }
-        h_flex()
-            .id("command-field")
+        let corner = kit::control_radius(&look(cx).tokens);
+        kit::press_on(h_flex(), "command-field")
+            .ringed(colors.ring, corner)
             .w_full()
             .h(kit::scaled(24.))
             .px_2()
             .gap(kit::scaled(6.))
             .items_center()
-            .rounded(kit::control_radius(&look(cx).tokens))
+            .rounded(corner)
             .border(colors.border_width)
             .border_color(colors.border)
             .text_color(colors.text2)

@@ -1148,30 +1148,24 @@ impl ProductsScreen {
                 tile.selected = self.editing == Some(id);
                 tile.title = Some(SharedString::from(product.brief.name().to_owned()));
                 let kind = tr(bardo, Text::ProductKindName(product.brief.kind()));
-                // Shown even when archived takes the status: editing a
-                // global product changes it everywhere.
-                tile.text = Some(
-                    if self.scope == LibraryScope::Project && product.is_global() {
-                        SharedString::from(format!(
-                            "{kind} · {}",
-                            tr(bardo, Text::LibraryGlobalTag)
-                        ))
-                    } else {
-                        kind
-                    },
-                );
+                // The archived tag takes the chip's place: the words say it
+                // then, as editing a global product changes it everywhere.
+                let global = self.scope == LibraryScope::Project && product.is_global();
+                tile.text = Some(if global && product.archived {
+                    SharedString::from(library::with_global(bardo, &kind))
+                } else {
+                    kind
+                });
                 tile.status = if product.archived {
                     Some(
                         kit::chip(Tone::Neutral, tr(bardo, Text::ProductArchivedTag), cx)
                             .into_any_element(),
                     )
                 } else {
-                    (self.scope == LibraryScope::Project && product.is_global())
-                        .then(|| library::global_tag(bardo, cx))
-                        .or_else(|| {
-                            let shared = self.shared.get(&LibraryItem::Product(product.id))?;
-                            sharing::sharing_tag(bardo, shared, cx)
-                        })
+                    global.then(|| library::global_tag(bardo, cx)).or_else(|| {
+                        let shared = self.shared.get(&LibraryItem::Product(product.id))?;
+                        sharing::sharing_tag(bardo, shared, cx)
+                    })
                 };
                 tile
             })

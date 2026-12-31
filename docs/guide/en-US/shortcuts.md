@@ -23,7 +23,7 @@ Tab and Shift+Tab go to the next and the previous control on every screen, and t
 <a id="navigation"></a>
 ## Navigation and stages
 
-The navigation is one stop for Tab, and so are a video's stages and the tabs under a screen's header, such as **Channels** and **Accounts**: the arrows go through what is inside. A stage with a lock is passed over. Where only an icon fits, its name shows beside the ring. In Caderno, in a narrow window, the navigation is behind the menu button, and with the menu open Tab goes through the places too.
+The navigation is one stop for Tab, and so are a video's stages and the tabs under a screen's header, such as **Channels** and **Accounts**: the arrows go through what is inside. A stage with a lock is passed over. Where only an icon fits, its name shows beside the ring. In the title bar of a wide window, the search field and the line that says how many jobs run are a stop each. In Caderno, in a narrow window, the navigation is behind the menu button, and with the menu open Tab goes through the places too.
 
 | Keys | Does |
 | --- | --- |

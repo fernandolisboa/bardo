@@ -12,7 +12,10 @@
 //!   ready and no key reaches it.
 
 use bardo_app::bardo_domain::ThemeFamily;
-use gpui_kit::component::input::{Input, InputState, Textarea, TextareaState};
+use gpui_kit::component::ActiveTheme as _;
+use gpui_kit::component::input::{
+    InlineToken, Input, InputContent, InputState, Textarea, TextareaState,
+};
 use gpui_kit::component::{Sizable as _, Size};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -112,6 +115,26 @@ pub fn text_area(state: &Entity<TextareaState>) -> AreaInput {
     }
 }
 
+/// `text` with each of `words` one piece in it: a line never breaks inside
+/// one, and the keyboard goes past and deletes it whole. The text a field
+/// gives back is the same.
+pub fn whole_words(text: String, words: &[String]) -> InputContent {
+    let found: Vec<_> = (words.iter())
+        .flat_map(|word| {
+            text.match_indices(word.as_str())
+                .map(|(at, _)| (at, word.clone()))
+        })
+        .collect();
+    let plain = InputContent::new(text);
+    found.into_iter().fold(plain, |content, (at, word)| {
+        let range = at..at + word.len();
+        // One the library does not take stays the letters it is.
+        (content.clone())
+            .with_token(range, InlineToken::new(word.clone(), word))
+            .unwrap_or(content)
+    })
+}
+
 /// See [`text_area`].
 #[derive(IntoElement)]
 pub struct AreaInput {
@@ -155,6 +178,15 @@ impl RenderOnce for AreaInput {
             .rounded(t.radius)
             .aria_label(placeholder)
             .disabled(self.disabled)
+            .token(|token, _, cx| {
+                let t = &look(cx).tokens;
+                div()
+                    .h(token.line_height())
+                    .whitespace_nowrap()
+                    .text_color(t.accent_text)
+                    .when(token.is_selected(), |word| word.bg(cx.theme().selection))
+                    .child(token.token().label().clone())
+            })
             .when_some(off_ground(self.disabled, cx), |area, ground| {
                 area.bg(ground)
             });

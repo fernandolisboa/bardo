@@ -719,8 +719,9 @@ impl Render for PerformanceScreen {
             return layout::screen(parts, cx);
         }
         header.trail.push(
+            // One channel is its name alone, no wider than it is.
             div()
-                .w(kit::scaled(200.))
+                .when(self.channels.len() > 1, |pick| pick.w(kit::scaled(200.)))
                 .child(kit::channel_pick(
                     kit::select(&self.channel_select),
                     &self.channels,

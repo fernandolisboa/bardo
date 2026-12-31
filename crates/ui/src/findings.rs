@@ -6,7 +6,7 @@ use bardo_app::bardo_domain::{FindingKind, FindingWeight};
 use bardo_app::{Bardo, FindingView, ReviewView, Text};
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{
-    ActiveTheme as _, Icon, IconName, Selectable as _, Sizable as _, StyledExt as _, h_flex, v_flex,
+    ActiveTheme as _, Icon, IconName, Selectable as _, Sizable as _, StyledExt as _, h_flex,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, SharedString, Window, div};
@@ -50,13 +50,7 @@ pub(crate) fn note_ruled(
         FindingWeight::Serious => Tone::Warning,
         FindingWeight::Minor => Tone::Neutral,
     };
-    let ruled = v_flex()
-        .py_1()
-        .pl_3()
-        .border_l_2()
-        .border_color(tone.ink(cx))
-        .text_body();
-    note_in(ruled, bardo, note, about, turn, cx)
+    note_in(kit::ruled(tone.ink(cx)), bardo, note, about, turn, cx)
 }
 
 fn note_in(

@@ -686,6 +686,17 @@ fn mark_as_posted_with_no_link_leads_to_its_field(cx: &mut TestAppContext) {
     press("post-change", cx);
     press("post-cancel", cx);
     opens("cancelled", cx);
+    // Kept, the post still opens; unlinked, the next link is typed at once
+    // (#1021).
+    press("post-remove", cx);
+    press("post-remove-keep", cx);
+    opens("kept", cx);
+    press("post-remove", cx);
+    press("post-remove-confirm", cx);
+    videos.update_in(cx, |screen, window, cx| {
+        assert_eq!(screen.post_link.read(cx).value(), "");
+        assert!(screen.post_link.focus_handle(cx).is_focused(window));
+    });
 }
 
 fn settle(cx: &mut VisualTestContext) {

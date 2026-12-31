@@ -2072,6 +2072,52 @@ ticket = 535
 evidence = ["screen"]
 
 [[line]]
+id = "Q1021"
+title = "The last look defects, and the keyboard goes on from where it was"
+built = true
+issues = [1021]
+
+[[check]]
+id = "Q1021.01"
+text = "In the three interface styles, at 640 x 600, 1260 x 780 and 1920 x 1040, in both languages: a global narrator and a global product say **Global** once in a project's list. Nothing is cut in the alerts of **Costs**, in a real person's entry of the **Dossier** and in the privacy group of **Settings › About**. On **Render** the four figures are the same size on one line. The claims of a **Brief** and the notes of a narration's check have a rule at their left and no box of their own."
+place = "Narrators, Products, Costs, Dossier, Settings, Render, Brief, Narration"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q1021.02"
+text = "At 1920 x 1040, **Ideas** shows two cards in a row, in the order of their ranks. With ideas waiting, **Approve** of the first is the one main button; with none waiting, **Suggest ideas** is."
+place = "Ideas"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q1021.03"
+text = "In Caderno at 640 x 600, on Overview and in Videos, the next step of each row is an arrow, and one that costs money has its amount beside the arrow and its name in the tooltip. In **Templates**, no variable breaks between two lines at any width; Backspace after one deletes it whole, Ctrl+Z brings it back, and saving keeps the text as it was."
+place = "Overview, Videos, Templates"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q1021.04"
+text = "With the keyboard only, in a window 1260 wide: Tab stops at the search field and at the jobs line of the title bar, each with a ring, and Enter opens them. On Publish, **Unlink** and its confirmation leave the keyboard in the field for the next link, and keeping the link leaves it on **Open post**."
+place = "Title bar, Publish"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q1021.05"
+text = "In Styles with two texts waiting and in a character with two poses waiting, at 640 x 600: deciding on the first brings the next one into view, the text or the picture together with its button, with the keyboard on the button, and a double click decides on one only. In Styles, a text left waiting because of a name takes the keyboard on **Allow**. After the last one, Tab goes on from the item just answered, and **Cancel** in the question about a pose's mouths gives the keyboard back to **Keep the new one**. The way to a pose reads **Review** and its name."
+place = "Styles, World"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[line]]
 id = "Q984"
 title = "Publish starts with what to do next"
 built = true

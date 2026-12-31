@@ -2741,7 +2741,7 @@ pub(super) fn collection_body(
                     .map(|focus| kit::focus_ring_in(focus, t.focus, t.radius).into_any_element());
                 row(tile, ring, false, cx)
             }))
-            .children(collection.cards)
+            .children(card_rows(collection.cards, fit.gallery(inspector)))
             .into_any_element()
     };
     // Its full height in the scrolling column: shrunk to the column's,
@@ -2754,6 +2754,33 @@ pub(super) fn collection_body(
         .child(items)
         .tour_anchor(TourAnchor::Collection, Side::Below, None)
         .into_any_element()
+}
+
+/// The least a card of a feed is given beside another, in px at 100%.
+const FEED_CARD: f32 = 560.;
+
+/// A feed's cards in a column `room` wide, two in a row where it holds two
+/// (#1021): alone in the width of a large window, a card's words end half
+/// way and the page scrolls. In the order given, row by row.
+fn card_rows(cards: Vec<AnyElement>, room: f32) -> Vec<AnyElement> {
+    if room < 2. * FEED_CARD + CARD_GAP || cards.len() < 2 {
+        return cards;
+    }
+    let mut cards = cards.into_iter();
+    let mut rows = Vec::new();
+    while let Some(first) = cards.next() {
+        let half = |card: Option<AnyElement>| div().flex_1().min_w_0().children(card);
+        rows.push(
+            h_flex()
+                .w_full()
+                .items_start()
+                .gap(kit::scaled(CARD_GAP))
+                .child(half(Some(first)))
+                .child(half(cards.next()))
+                .into_any_element(),
+        );
+    }
+    rows
 }
 
 /// The padding over and under a title that is alone in its row: what the
@@ -3219,8 +3246,9 @@ pub(super) fn said_in_words(value: &str) -> bool {
 /// (Palco's figures are the largest), on two lines between a value and
 /// its unit where one line of the smallest does not hold both (#661).
 /// What is beside it goes under it, wrapping, where one line does not hold
-/// both (#849). Never past its card. Words in the text face at the size of
-/// a card's title, wrapping where they must.
+/// both (#849). Never past its card. Words are in the text face at the size
+/// of the numbers beside them (#1021), and wrap at a card title's where
+/// their card holds no size whole.
 pub(super) fn figure_value(
     value: SharedString,
     beside: Option<SharedString>,
@@ -3231,26 +3259,36 @@ pub(super) fn figure_value(
             .clone()
             .map(|beside| div().min_w_0().text_body().font_semibold().child(beside))
     };
-    if said_in_words(&value) {
-        return h_flex()
-            .min_w_0()
-            .flex_wrap()
-            .gap_x_2()
-            .items_baseline()
-            .child(div().min_w_0().text_heading().font_semibold().child(value))
-            .children(beside_part())
-            .into_any_element();
-    }
-    let mono = cx.theme().mono_font_family.clone();
+    let words = said_in_words(&value);
+    let family = if words {
+        cx.theme().font_family.clone()
+    } else {
+        cx.theme().mono_font_family.clone()
+    };
     let number = |role: TextRole| {
         div()
             .whitespace_nowrap()
             .text_role(role)
             .font_semibold()
-            .font_family(mono.clone())
+            .font_family(family.clone())
             .child(value.clone())
     };
     let number_alone = || {
+        if words {
+            return kit::first_fitting(vec![
+                number(TextRole::Display).into_any_element(),
+                number(TextRole::Title).into_any_element(),
+                number(TextRole::Heading).into_any_element(),
+                div()
+                    .min_w_0()
+                    .text_heading()
+                    .font_semibold()
+                    .child(value.clone())
+                    .into_any_element(),
+            ])
+            .last_wraps()
+            .into_any_element();
+        }
         kit::first_fitting(vec![
             number(TextRole::Display).into_any_element(),
             number(TextRole::Title).into_any_element(),
@@ -3265,7 +3303,7 @@ pub(super) fn figure_value(
                 .gap_x_2()
                 .text_role(TextRole::Body)
                 .font_semibold()
-                .font_family(mono.clone())
+                .font_family(family.clone())
                 .children(value.split_whitespace().map(|part| {
                     div()
                         .whitespace_nowrap()
@@ -3284,7 +3322,7 @@ pub(super) fn figure_value(
     // both on one line, on as many lines as it needs. A row aligns its
     // boxes' bottoms, and the larger the text the higher its baseline is
     // over that: the words rise by the difference.
-    let rise = under_baseline(TextRole::Display, mono.clone(), cx)
+    let rise = under_baseline(TextRole::Display, family.clone(), cx)
         - under_baseline(TextRole::Body, cx.theme().font_family.clone(), cx);
     h_flex()
         .flex_wrap()

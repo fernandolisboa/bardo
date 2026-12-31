@@ -3276,7 +3276,7 @@ saved = "Salvo. Renderize de novo para fazer o arquivo com esses ajustes."
 [render.figure]
 length = "Duração"
 frame = "Quadro do corte"
-loudness = "Loudness da mixagem"
+loudness = "Loudness"
 captions = "Legendas"
 
 [render.gate]
@@ -4482,7 +4482,7 @@ body = "Todos os vídeos do projeto, ou de um canal, com o próximo passo. Novo 
 
 [tour.projects.switcher]
 title = "Seu vídeo"
-body = "O vídeo em que você está trabalhando, com o menu que troca para outro vídeo do canal. A seta antes do nome traz de volta a lista de todos os vídeos do projeto, cada um com a miniatura. Abaixo dos vídeos do canal, o menu leva aos vídeos de cada outro canal. O primeiro fato ao lado do título diz em que canal este está. À direita, o menu ⋯ lista os vídeos arquivados com Mostrar arquivados, mostra a pasta do vídeo, arquiva ou exclui."
+body = "O menu ao lado do nome troca para outro vídeo, deste canal ou de outro. A seta antes dele traz de volta a lista de todos os vídeos. O primeiro fato é o canal. À direita, o menu ⋯ mostra a pasta do vídeo, arquiva ou exclui."
 
 [tour.projects.narrator]
 title = "Quem narra"
@@ -4795,11 +4795,11 @@ body = "A prévia toca o corte a partir de cópias leves das suas mídias, entã
 
 [tour.editor.tracks]
 title = "A linha do tempo"
-body = "O corte corre da esquerda para a direita em cinco faixas: legendas, vídeo, narração, música e efeitos sonoros. Clique para mover o cursor de reprodução, e clique num item para selecioná-lo e vê-lo no inspetor. Arraste a borda de cima para faixas mais altas; Ctrl e a roda do mouse dão zoom. Abrir o mapa, embaixo de um arquivo de vídeo em Mídia, acha um trecho dele pela leitura."
+body = "O corte corre da esquerda para a direita em cinco faixas: legendas, vídeo, narração, música e efeitos sonoros. Clique para mover o cursor de reprodução, e clique num item para selecioná-lo e vê-lo no inspetor. Pelo teclado, Ctrl+← e Ctrl+→ passam pelos itens, ↑ e ↓ pelas faixas. Arraste a borda de cima para faixas mais altas; Ctrl e a roda do mouse dão zoom."
 
 [tour.editor.tools]
 title = "Cortar"
-body = "Dividir (S) corta no cursor de reprodução. Arraste a ponta de um item, ou aperte [ ou ], para apará-lo; arraste um clipe entre outros dois para reordená-lo; Delete remove a seleção. A faixa de vídeo fecha os vãos, e o áudio deixa silêncio."
+body = "Dividir (S) corta no cursor de reprodução. Arraste a ponta de um item, ou aperte [ ou ], para apará-lo; arraste um clipe entre outros dois para reordená-lo; Delete remove a seleção. A faixa de vídeo fecha os vãos, e o áudio deixa silêncio. Abrir o mapa, embaixo de um arquivo de vídeo em Mídia, acha um trecho dele pela leitura."
 
 [tour.editor.transitions]
 title = "Transições"
@@ -7690,6 +7690,7 @@ working = "Desenhando: {done} de {total}. Cada imagem espera por você aqui."
 working_elsewhere = "As poses deste personagem estão sendo desenhadas em outro visual. Este pode continuar quando aquele terminar."
 stopping = "Parando: esperando a imagem que já foi pedida."
 stopped = "O último passo parou antes da última imagem. O que foi desenhado está aqui; começar o passo de novo desenha só o que falta."
+review = "Revisar “{pose}”"
 kept = "Mantida."
 discarded = "Descartada."
 removed = "Removida."
@@ -8493,7 +8494,8 @@ sources = "Fontes"
 no_source = "Sem fonte"
 typed = "Digitada por você"
 by_model = "Escrita por um modelo"
-real_person = "Pessoa real: nunca nomeada em um prompt que desenha ou anima"
+real_person = "Pessoa real"
+real_person_rule = "Nunca nomeada em um prompt que desenha ou anima."
 filter_waiting = "Só as que aguardam"
 filter_all_marks = "Todas as marcas"
 filter_all_kinds = "Todos os tipos"

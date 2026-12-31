@@ -392,20 +392,26 @@ pub fn more_menu_in_panel(more: More, on_open: super::OnOpen) -> AnyElement {
 
 /// [`more_menu`] on a surface with colors of its own (the editor, dark
 /// under a light theme): the button `side` high and wide, its dots in
-/// `ink`, over `hover` under the mouse.
+/// `ink`, over `hover` under the mouse, with the ring in `ring`. It says
+/// its name while the ring is on it, as the buttons beside it do.
 pub fn more_menu_inked(
     more: More,
     side: Pixels,
-    (ink, hover): (Hsla, Hsla),
+    (ink, hover, ring): (Hsla, Hsla, Hsla),
     cx: &App,
 ) -> AnyElement {
     let look = ButtonCustomVariant::new(cx)
         .foreground(ink)
         .hover(hover)
         .active(hover);
+    let name = more.name.clone();
     more_menu_with(
         more,
-        |button| button.with_button(|button| button.custom(look).w(side).h(side)),
+        |button| {
+            button.with_button(|button| {
+                (button.custom(look).w(side).h(side)).named_by_key(name, Side::Below, ring)
+            })
+        },
         None,
     )
 }

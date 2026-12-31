@@ -4483,7 +4483,7 @@ body = "Every video of the project, or of one channel, with its next step. New v
 
 [tour.projects.switcher]
 title = "Your video"
-body = "The video you are working on, with the menu that switches to another video of the channel. The arrow before its name brings back the list of every video of the project, each with its miniature. Under the channel's videos, the menu has a way to the videos of each other channel. The first fact beside the title says which channel this one is in. On the right, the ⋯ menu lists the archived videos with Show archived, shows the video's folder, archives it or deletes it."
+body = "The menu beside its name switches to another video, in this channel or another. The arrow before it brings back the list of every video. The first fact is its channel. On the right, the ⋯ menu shows its folder, archives it or deletes it."
 
 [tour.projects.narrator]
 title = "Who narrates it"
@@ -4796,11 +4796,11 @@ body = "The preview plays the cut from light copies of your media, so it starts 
 
 [tour.editor.tracks]
 title = "The timeline"
-body = "The cut runs left to right on five tracks: captions, video, narration, music and sound effects. Click to move the playhead, and click an item to select it and see it in the inspector. Drag the top edge up for taller tracks; Ctrl and the scroll wheel zoom. Open the map, under a video file in Media, finds a stretch of it by reading."
+body = "The cut runs left to right on five tracks: captions, video, narration, music and sound effects. Click to move the playhead, and click an item to select it and see it in the inspector. By keyboard, Ctrl+← and Ctrl+→ go through the items, ↑ and ↓ through the tracks. Drag the top edge up for taller tracks; Ctrl and the scroll wheel zoom."
 
 [tour.editor.tools]
 title = "Cutting"
-body = "Split (S) cuts at the playhead. Drag an item's end, or press [ or ], to trim it; drag a clip between two others to reorder it; Delete removes the selection. The video track closes its gaps, while audio leaves silence."
+body = "Split (S) cuts at the playhead. Drag an item's end, or press [ or ], to trim it; drag a clip between two others to reorder it; Delete removes the selection. The video track closes its gaps, while audio leaves silence. Open the map, under a video file in Media, finds a stretch of it by reading."
 
 [tour.editor.transitions]
 title = "Transitions"
@@ -7691,6 +7691,7 @@ working = "Drawing: {done} of {total} done. Each picture waits here for you."
 working_elsewhere = "This character's poses are being drawn in another look. This one can go on when that ends."
 stopping = "Stopping: waiting for the picture already asked for."
 stopped = "The last step stopped before its last picture. What was drawn is here; starting the step again draws only what is missing."
+review = "Review “{pose}”"
 kept = "Kept."
 discarded = "Discarded."
 removed = "Removed."
@@ -8494,7 +8495,8 @@ sources = "Sources"
 no_source = "No source"
 typed = "Typed by you"
 by_model = "Written by a model"
-real_person = "Real person: never named in a prompt that draws or animates"
+real_person = "Real person"
+real_person_rule = "Never named in a prompt that draws or animates."
 filter_waiting = "Waiting only"
 filter_all_marks = "All marks"
 filter_all_kinds = "All kinds"

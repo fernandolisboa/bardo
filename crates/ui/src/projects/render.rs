@@ -333,11 +333,12 @@ impl ProjectsScreen {
     fn render_figures(&self, review: &RenderReview, cx: &App) -> Vec<Figure> {
         let bardo = self.bardo.read(cx);
         let cut = &review.cut;
-        let loudness = match &cut.mix {
-            Some(mix) => bardo.loudness_text(mix),
-            None => bardo.text(Text::RenderMeasuring).into_owned(),
+        let (loudness, unit) = match &cut.mix {
+            Some(mix) => bardo.loudness_figure(mix),
+            None => (bardo.text(Text::RenderMeasuring).into_owned(), None),
         };
         let mut loudness = Figure::new(tr(bardo, Text::RenderFigureLoudness), loudness);
+        loudness.beside = unit.map(SharedString::from);
         if cut.mix.is_some_and(|mix| mix.is_silent()) {
             loudness.tone = Some(Tone::Warning);
         }

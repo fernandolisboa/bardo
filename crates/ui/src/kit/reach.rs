@@ -21,6 +21,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use bardo_app::Side;
 use gpui_kit::component::button::{
     Button as LibraryButton, ButtonRounded, ButtonVariant, ButtonVariants,
 };
@@ -32,8 +33,9 @@ use gpui_kit::component::{ActiveTheme as _, Disableable, Icon, Selectable, Sizab
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Bounds, ClickEvent, Corners, Div, Element, ElementId, FocusHandle,
-    GlobalElementId, InspectorElementId, Interactivity, LayoutId, Length, List, ListState, Pixels,
-    Point, ScrollHandle, SharedString, Stateful, StyleRefinement, WeakFocusHandle, Window, point,
+    GlobalElementId, Hsla, InspectorElementId, Interactivity, LayoutId, Length, List, ListState,
+    Pixels, Point, ScrollHandle, SharedString, Stateful, StyleRefinement, WeakFocusHandle, Window,
+    div, point,
 };
 
 use super::press::Ways;
@@ -576,6 +578,10 @@ pub struct Reached<T: IntoElement + 'static> {
     saves: bool,
     /// Drawn as the window's primary action.
     leads: bool,
+    /// The name an icon alone says beside its ring.
+    named: Option<(SharedString, Side)>,
+    /// The ring's color, on a ground that is not the theme's.
+    ring: Option<Hsla>,
 }
 
 /// The kit's button: the library's, [`Reached`].
@@ -598,6 +604,8 @@ pub fn reached<T: IntoElement + 'static>(
         takes: None,
         saves: false,
         leads: false,
+        named: None,
+        ring: None,
     }
 }
 
@@ -614,6 +622,8 @@ impl<T: IntoElement + 'static> Reached<T> {
             takes: None,
             saves: false,
             leads: false,
+            named: None,
+            ring: None,
         }
     }
 
@@ -642,6 +652,14 @@ impl<T: IntoElement + 'static> Reached<T> {
     /// ([`super::lead::show_leader`]).
     pub(super) fn leading(mut self) -> Self {
         self.leads = true;
+        self
+    }
+
+    /// Says `name`, which it does not show, while the ring is on it; the
+    /// ring is in `ink`, that of what stands beside it.
+    pub(super) fn named_by_key(mut self, name: SharedString, side: Side, ink: Hsla) -> Self {
+        self.named = Some((name, side));
+        self.ring = Some(ink);
         self
     }
 
@@ -677,10 +695,20 @@ impl<T: IntoElement + 'static> RenderOnce for Reached<T> {
                 }
             });
         }
+        let child = match self.named {
+            Some((name, side)) => div()
+                .relative()
+                .flex_none()
+                .child(self.control)
+                .child(super::name_by_key(&focus, name, side))
+                .into_any_element(),
+            None => self.control.into_any_element(),
+        };
         Around {
-            child: self.control.into_any_element(),
+            child,
             what: What::Control {
                 focus,
+                ring: self.ring,
                 kind: self.kind,
                 corner: self.corner.unwrap_or_else(|| tokens().radius),
                 leads: self.leads,
@@ -850,6 +878,7 @@ enum What {
         kind: Kind,
         corner: Pixels,
         leads: bool,
+        ring: Option<Hsla>,
     },
     /// Something over the screen, which holds what is focused in it, and
     /// whether it keeps the focus ([`super::stops`]).
@@ -993,6 +1022,7 @@ impl Element for Around {
             focus,
             kind,
             corner,
+            ring: ink,
             ..
         } = &self.what
         else {
@@ -1027,7 +1057,7 @@ impl Element for Around {
             corners,
             gpui_kit::transparent_black(),
             fixed(LIBRARY_RING),
-            cx.theme().ring.alpha(LIBRARY_RING_ALPHA),
+            ink.unwrap_or_else(|| cx.theme().ring.alpha(LIBRARY_RING_ALPHA)),
             gpui_kit::BorderStyle::default(),
         ));
     }

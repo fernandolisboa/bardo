@@ -853,7 +853,7 @@ impl EditorScreen {
                     name: more_tools,
                     items: folded,
                 };
-                let inks = (color(TEXT_2), color(RAISED_HOVER));
+                let inks = (color(TEXT_2), color(RAISED_HOVER), color(TEXT));
                 pieces.push(Piece::whole(more_menu_inked(more, px(MORE), inks, cx)));
                 taken += px(MORE) + gap;
             }

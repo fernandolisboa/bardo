@@ -26,6 +26,12 @@ use crate::kit::{self, Tone};
 use crate::shell::tr;
 use crate::{guide, metrics};
 
+/// Whether the field for the link of `target`'s post is on screen before
+/// there is one.
+pub(super) fn takes_link(target: &ExportTarget) -> bool {
+    target.posted.is_none() && target.can_mark_posted() && !target.file_only
+}
+
 impl ProjectsScreen {
     /// Whether a render of the video runs or waits.
     pub(super) fn video_rendering(&self) -> bool {
@@ -86,7 +92,7 @@ impl ProjectsScreen {
             Some(PostSaid::Link(_)) | None => None,
         };
         let post_anchor = TourAnchor::Control(Control::PublishPost);
-        let linking = target.posted.is_none() && target.can_mark_posted() && !target.file_only;
+        let linking = takes_link(target);
         let mut link = (linking || self.post_editing).then(|| {
             kit::anchor_in(post_anchor, self.link_field(target, step, cx), scroll)
                 .into_any_element()
@@ -577,9 +583,12 @@ impl ProjectsScreen {
                                     tr(bardo, Text::PublicationRemoveKeep),
                                     kit::Rank::Quiet,
                                 )
+                                .taking_focus(&self.post_keep)
+                                .debug_selector(|| "post-remove-keep".into())
                                 .on_click(cx.listener(
-                                    |this, _: &ClickEvent, _, cx| {
+                                    |this, _: &ClickEvent, window, cx| {
                                         this.post_confirm_remove = false;
+                                        this.leave_link(window, cx);
                                         cx.notify();
                                     },
                                 )),
@@ -590,6 +599,7 @@ impl ProjectsScreen {
                                     tr(bardo, Text::PublicationRemove),
                                     kit::Rank::Danger,
                                 )
+                                .debug_selector(|| "post-remove-confirm".into())
                                 .on_click(cx.listener(
                                     move |this, _: &ClickEvent, window, cx| {
                                         this.remove_post(id, window, cx);
@@ -640,11 +650,10 @@ impl ProjectsScreen {
                             tr(bardo, Text::PublicationRemove),
                             kit::Rank::Quiet,
                         )
+                        .debug_selector(|| "post-remove".into())
                         .on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.post_confirm_remove = true;
-                                this.post_error = None;
-                                cx.notify();
+                            |this, _: &ClickEvent, window, cx| {
+                                this.ask_remove_post(window, cx);
                             },
                         )),
                     ),

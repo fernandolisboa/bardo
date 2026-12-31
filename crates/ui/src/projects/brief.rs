@@ -17,6 +17,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, SharedString, Window, div};
 
 use super::{ProjectsScreen, muted};
+use crate::appearance::look;
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
@@ -355,13 +356,18 @@ impl ProjectsScreen {
                     cx,
                 ))
             });
-        let well = kit::well(cx).p_3().gap_2().child(
+        // One the product changed since is told by its rule as well.
+        let ink = match row.drift {
+            Some(_) => Tone::Warning.ink(cx),
+            None => look(cx).tokens.border,
+        };
+        let ruled = kit::ruled(ink).gap_2().child(
             div()
                 .text_body()
                 .child(SharedString::from(row.copy.text.clone())),
         );
         match &row.drift {
-            None => well
+            None => ruled
                 .child(
                     h_flex()
                         .flex_wrap()
@@ -406,7 +412,8 @@ impl ProjectsScreen {
                         None,
                     ),
                 };
-                well.child(marks)
+                ruled
+                    .child(marks)
                     .child(said)
                     .child(
                         h_flex()
@@ -441,8 +448,7 @@ impl ProjectsScreen {
             .then(|| muted(cx, tr(bardo, Text::BriefClaimsNone)));
         let available = view.available.iter().enumerate().map(|(ix, claim)| {
             let id = claim.id;
-            kit::well(cx)
-                .p_3()
+            kit::ruled(look(cx).tokens.border)
                 .child(
                     h_flex()
                         .gap_3()

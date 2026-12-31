@@ -891,6 +891,9 @@ impl RunAheadPanel {
                     .min_h_0()
                     .scrolls_y()
                     .gap_4()
+                    // Room for a ring that stands clear of its row.
+                    .mx(-kit::scaled(4.))
+                    .px_1()
                     // At their own height: the body scrolls, its parts
                     // do not shrink.
                     .children(body.into_iter().map(|part| div().flex_none().child(part))),
@@ -1656,6 +1659,8 @@ impl RunAheadPanel {
                     h_flex(),
                     SharedString::from(format!("unseen-look-{}", thing_key(thing))),
                 )
+                // Clear of the picture at its edge (#1021).
+                .clear_ring()
                 .flex_1()
                 .min_w_0()
                 .gap_3()
