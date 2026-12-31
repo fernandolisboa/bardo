@@ -274,7 +274,7 @@ Its keys are real and the repository is public, so:
 - The *live-judgment* checks get their evidence packs from this run and go to the reviewers like any other; the *capture* checks then run as journeys on the new recordings.
 - Networks are not captured: their recordings stay written from the docs, the pass report marks the *real-account* checks as resting on written recordings, and the live list covers the network side.
 
-It reads its keys from the **environment secrets** of `qa-capture`, never from repository secrets, which any workflow could read. The workflow is not built yet (#540); it, and the pilot of #528, use these names:
+It reads its keys from the **environment secrets** of `qa-capture`, never from repository secrets, which any workflow could read. The workflow (#540) and the pilot of #528 use these names:
 
 | Secret | Whose key | Needed |
 | --- | --- | --- |
@@ -286,7 +286,7 @@ It reads its keys from the **environment secrets** of `qa-capture`, never from r
 | `QA_KLING_API_KEY` | Kling | Yes |
 | `QA_TYPESAFE_API_KEY` | TypeSafe (JEV) | Yes |
 | `QA_YOUTUBE_API_KEY` | YouTube Data API v3 | Yes, free |
-| `QA_PEXELS_API_KEY`, `QA_PIXABAY_API_KEY` | The two media banks that ask for a key | No: without them their answers stay written |
+| `QA_PEXELS_API_KEY`, `QA_PIXABAY_API_KEY` | The two media banks that ask for a key | No: the workflow does not read them, and their answers stay written |
 
 A missing key that is needed stops the run before its first call. The keys are made for the pass alone and revoked after it.
 
@@ -329,6 +329,16 @@ Clips and takes, not text, make most of it. Every amount is the rate table's of 
 The run also writes down, per account, what its usage page should show for the day (G08.03), with the cases that are easy to be billed wrongly for (a cancelled request, one in flight when Bardo closed, a refused clip), so that a person compares one table with a few pages instead of repeating each case (M14).
 
 A recapture runs only when a provider changes or a cassette is missing. A **release smoke** (one call per provider a release touched, about US$ 2–4) is possible later; it is not part of this plan.
+
+**As built (#540).** The workflow is `.github/workflows/qa-capture.yml`; how to start it and what to do after it is in `docs/qa/capture-run.md`. It has not run for real yet.
+
+- **What it does is data.** `e2e/qa/capture.toml` lists the steps. Each names the requests it may pay for, by address and number, the most it may cost, the recordings it makes, the checks it gives evidence for, and what no step does with the reason. All steps together may cost up to about US$ 51, under a ceiling of US$ 67. Tests hold the file against the cassettes, the capture rows and the *live-judgment* checks.
+- **The stop is in the program, not in the accounts.** `bardo_replay::Capture` sits where the player does, in Bardo's two doors to the network. A request that is not known to be free leaves only when the step at work has it on its list, is written and synced to a ledger before it leaves, and never leaves twice; only one that a provider refused as busy, or that never left, is sent again, three times at most. A step is booked at the most it may cost as soon as its first paid request leaves. `BARDO_QA_CASSETTES=network` alone no longer reaches the network: the program must also have the guard in place.
+- **Two kinds of step.** The short ones call Bardo's adapters, one per kind of call, and each makes a cassette. The others open a Bardo of their own, with its database in the run's folder and its keys in memory, and make videos through the same functions the window calls: the golden video by a run ahead, a ten-minute video, plans by each text provider, characters, ads and the golden highlights. What those ask is kept as evidence and as drafts of cassettes.
+- **The window does not open**, so there is no picture of it to read with Windows' OCR, and the gate searches bytes alone: each key as it is, in a URL, in JSON, in UTF-16 and in base64, and the shapes of the providers' keys. It refuses a zip, a gzip or a PDF, which would hide one.
+- **The keys** come in by standard input and are in no environment variable while the capture runs, so the ffmpeg it starts is not given them. What the log says of a failure is its kind, never the provider's words.
+- **A run knows the ones before it.** It reads every earlier run's ledger, leaves out what was paid for, and counts it under the same ceiling. A run that asked something and left no ledger stops the next until a person accounts for it. A re-run of the same run does nothing.
+- **It is rehearsed on every pull request**, whole, with recorded answers and no key (`bardo-e2e capture rehearse`), under the same guard.
 
 ### The golden video
 

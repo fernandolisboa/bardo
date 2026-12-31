@@ -117,9 +117,13 @@ const DRIVERS: &[(&str, Driver)] = &[
     ("long-video", studio::long_video),
     ("plans", studio::plans),
     ("characters", studio::characters),
+    ("google-voice", studio::google_voice),
     ("ad", studio::ad),
+    ("ad-of-an-idea", studio::ad_of_an_idea),
+    ("ad-orders", studio::ad_orders),
     ("golden-highlights", studio::golden_highlights),
     ("highlights-elsewhere", studio::highlights_elsewhere),
+    ("highlights-orders", studio::highlights_orders),
 ];
 
 fn driver(step: &Step) -> anyhow::Result<Driver> {
@@ -205,6 +209,7 @@ pub fn run(args: &[String]) -> anyhow::Result<()> {
     match command.as_str() {
         "plan" => {
             println!("{}", said(&choose(root, &asked)?));
+            println!("{}", never_done(&Plan::read(root)?));
             Ok(())
         }
         "prices" => prices(root),
@@ -258,6 +263,21 @@ fn said(chosen: &Chosen) -> String {
     ));
     for (id, why) in &chosen.skipped {
         out.push_str(&format!("\n- Left out: {id} ({why})"));
+    }
+    out
+}
+
+/// What no step does, and why.
+fn never_done(plan: &Plan) -> String {
+    let mut out = String::from("\nNo step does these:\n");
+    for one in &plan.left_out {
+        let all: Vec<&str> = one
+            .covers
+            .iter()
+            .chain(&one.checks)
+            .map(String::as_str)
+            .collect();
+        out.push_str(&format!("\n- {}: {}", all.join(", "), one.why));
     }
     out
 }
@@ -632,6 +652,7 @@ impl Show<'_> {
             "step": step.id,
             "account": step.account,
             "checks": step.checks,
+            "covers": step.covers,
             "ended": if why.is_none() { "done" } else { "failed" },
             "why": why,
             "paid_requests": paid,
@@ -677,7 +698,12 @@ impl Show<'_> {
         // What was asked, with its keys cut, for whoever finishes a draft.
         let mut log = String::new();
         for exchange in exchanges {
-            log.push_str(&scrubber.clean(&serde_json::to_string(&exchange.asked)?));
+            let mut asked = serde_json::to_value(&exchange.asked)?;
+            // What a player did with it: nothing was played here.
+            if let Some(asked) = asked.as_object_mut() {
+                asked.remove("outcome");
+            }
+            log.push_str(&scrubber.clean(&asked.to_string()));
             log.push('\n');
         }
         run.keep_for(&step.id, "requests.jsonl", log.as_bytes())

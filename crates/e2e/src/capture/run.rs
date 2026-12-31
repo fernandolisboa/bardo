@@ -365,6 +365,29 @@ impl Run {
         Ok(std::fs::read(&made)?)
     }
 
+    /// `sound` over a still picture, as a file somebody recorded.
+    pub fn talk(&self, sound: &[u8]) -> anyhow::Result<PathBuf> {
+        let heard = self.work("talk.mp3")?;
+        std::fs::write(&heard, sound)?;
+        let made = self.work("talk.mp4")?;
+        self.ffmpeg(&[
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=0x46423c:s=640x360:r=24",
+            "-i",
+            text(&heard)?,
+            // Bardo takes sources of a minute or more.
+            "-af",
+            "apad=whole_dur=90",
+            "-pix_fmt",
+            "yuv420p",
+            "-shortest",
+            text(&made)?,
+        ])?;
+        Ok(made)
+    }
+
     /// The interview the golden highlights are cut from; a drawn stand-in
     /// of three minutes in a rehearsal.
     pub fn interview(&self) -> anyhow::Result<PathBuf> {

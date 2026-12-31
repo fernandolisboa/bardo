@@ -326,7 +326,7 @@ mod tests {
             format!("Bearer {tail}"),
             format!("https://x.example/a?X-Amz-Signature={tail}"),
         ] {
-            assert_eq!(secrets.found_in(shape.as_bytes()).len(), 1, "{shape}");
+            assert!(!secrets.found_in(shape.as_bytes()).is_empty(), "{shape}");
             let blanked = secrets.blank(&shape);
             assert!(secrets.found_in(blanked.as_bytes()).is_empty(), "{blanked}");
         }

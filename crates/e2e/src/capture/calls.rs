@@ -630,6 +630,7 @@ pub fn gemini_sound(run: &Run) -> anyhow::Result<()> {
         Metered::tracks(1),
         "one track",
     );
+    run.keep_text("lyria-structure.txt", &format!("{:#?}", track.structure))?;
     run.listen("lyria-track.mp3", &track.audio)
 }
 
@@ -1280,7 +1281,6 @@ pub fn kling_references(run: &Run) -> anyhow::Result<()> {
 }
 
 pub fn kling_take(run: &Run) -> anyhow::Result<()> {
-    let key = run.key(Provider::Kling)?;
     let by = KlingTakes::new();
     let performed = performance(run)?;
     // Kling reads the recording by a link: Bardo puts it in Higgsfield's
@@ -1298,7 +1298,6 @@ pub fn kling_take(run: &Run) -> anyhow::Result<()> {
         .why()?;
     let link = storage.link(store, &video).why()?;
     let look = run.made("look.png")?;
-    let _ = key;
     let request = TakeRequest {
         video_link: Some(link),
         look_bytes: Some(look),

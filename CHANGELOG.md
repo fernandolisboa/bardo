@@ -216,6 +216,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   while a source has moments to decide on, they stand before the videos
   made of others. **Keep** or **Discard** by keyboard moves on to the same
   button of the next one, and after the last to **Make N highlights**.
+- **A video filmed in one shot can be watched for highlights** (#540):
+  finding highlights by what is seen failed with a media error on a
+  stretch whose picture never cuts, such as one person talking to a fixed
+  camera, and so did learning a style from such a video.
 
 ### Captions
 

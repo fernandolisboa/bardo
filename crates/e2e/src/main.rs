@@ -47,7 +47,8 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
                      | motion-guide-cpp | manual \
-                     | cassettes <list | pack <out> <id>[:plays]... | check <folder>>>";
+                     | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
+                     | capture <plan | prices | rehearse | run | gate | merge>>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.

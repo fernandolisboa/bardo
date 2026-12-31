@@ -16,6 +16,7 @@ pub struct Video {
     pub first_line: String,
     pub niche: String,
     pub channel: String,
+    /// Whom a reviewer reads its texts as.
     pub audience: String,
     pub facts: Vec<Entry>,
     pub myths: Vec<Entry>,
@@ -88,6 +89,21 @@ impl Video {
 impl Highlights {
     pub fn read(root: &Path) -> anyhow::Result<Self> {
         read(root, "golden-highlights.toml")
+    }
+
+    /// Where the interview comes from and by what right, for whoever keeps
+    /// a video of it.
+    pub fn source(&self) -> String {
+        format!(
+            "{}\n{}\n{} seconds\n{}\n{}\n{}\n{}\n",
+            self.title,
+            self.author,
+            self.seconds,
+            self.page,
+            self.address,
+            self.license,
+            self.license_page
+        )
     }
 
     /// Whether `file` is the interview the brief names, to the byte.

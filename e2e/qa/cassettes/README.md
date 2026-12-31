@@ -17,7 +17,8 @@ cargo run -p bardo-e2e -- cassettes check target/run
   twice, so a refusal can come first and a success after it. A plan's
   stand-in gets its files in `stand-ins/<id>/`.
 - `BARDO_QA_CASSETTES` names that folder. A QA build reaches the network only
-  with `BARDO_QA_CASSETTES=network`, which is for the capture run. With a
+  with `BARDO_QA_CASSETTES=network` and the capture run's guard in place (see
+  `docs/spec/ai-qa.md`, *The capture run*). With a
   missing or broken folder, or without the variable, it refuses every request.
 - Task Scheduler starts the background agent, which does not get Bardo's own
   environment: set the variable for the Windows user, not only for Bardo's

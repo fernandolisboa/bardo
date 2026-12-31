@@ -10,7 +10,15 @@ use serde_json::{Value, json};
 
 /// Four seconds of tone.
 const SPEECH: &[u8] = include_bytes!("../../../../e2e/qa/cassettes/media/speech-4s.mp3");
+const SPEECH_WAV: &[u8] = include_bytes!("../../../../e2e/qa/cassettes/media/speech-4s.wav");
+/// How a frame of it starts.
+const SPEECH_FRAME: [u8; 2] = [0xff, 0xfb];
 const SPEECH_SECONDS: f64 = 4.0;
+/// Characters read in a second.
+const READING: f64 = 15.0;
+
+/// What Gemini last read aloud, for whoever hears it next.
+static READ: Mutex<String> = Mutex::new(String::new());
 
 /// What was last sent to be dubbed.
 static DUBBED: Mutex<Vec<u8>> = Mutex::new(Vec::new());
@@ -27,9 +35,21 @@ pub fn answer(request: &Request<'_>) -> Option<Answer> {
         ("POST", "generativelanguage.googleapis.com") if path == "v1beta/interactions" => {
             let asked: Value = serde_json::from_slice(request.body).ok()?;
             let model = asked["model"].as_str()?;
-            model
-                .starts_with("gemini-transcribe")
-                .then(|| heard_by_gemini(model))
+            if model.ends_with("-tts") {
+                let text = asked.pointer("/input/0/content/0/text")?.as_str()?;
+                text.clone_into(&mut READ.lock().unwrap_or_else(PoisonError::into_inner));
+                return Some(read_by_gemini(model, text));
+            }
+            if !model.starts_with("gemini-transcribe") {
+                return None;
+            }
+            let read = std::mem::take(&mut *READ.lock().unwrap_or_else(PoisonError::into_inner));
+            let words = if read.is_empty() {
+                interview()
+            } else {
+                said_in(&read)
+            };
+            Some(heard_by_gemini(model, words))
         }
         // What is cleaned, changed or dubbed comes back as it went.
         ("POST", "api.elevenlabs.io")
@@ -158,7 +178,10 @@ fn written(host: &str, path: &str, asked: &Value) -> Option<Answer> {
     };
     let streams = asked["stream"] == json!(true) || path.contains("streamGenerateContent");
     if !streams {
-        return (host == "generativelanguage.googleapis.com").then(|| json_answer(&events[0]));
+        // A picture is asked for with no form to fill.
+        return schema
+            .filter(|_| host == "generativelanguage.googleapis.com")
+            .map(|_| json_answer(&events[0]));
     }
     let body: String = events
         .iter()
@@ -264,11 +287,51 @@ fn heard() -> Answer {
     }))
 }
 
-/// The interview as Gemini hears it.
-fn heard_by_gemini(model: &str) -> Answer {
+/// What was read, as it is heard back: its words at fifteen characters a
+/// second.
+fn said_in(read: &str) -> Vec<(String, u32, f64, f64)> {
+    let mut at = 1.5;
+    read.split_whitespace()
+        .map(|word| {
+            #[allow(clippy::cast_precision_loss)]
+            let long = word.chars().count() as f64;
+            let start = at / READING;
+            at += long + 1.0;
+            (word.to_owned(), 0, start, start + long / READING)
+        })
+        .collect()
+}
+
+/// `text` read over a tone, in a WAV file.
+fn read_by_gemini(model: &str, text: &str) -> Answer {
+    const HEADER: usize = 44;
+    let tone = &SPEECH_WAV[HEADER..];
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )]
+    let times = ((text.chars().count() as f64 / READING + 0.5) / SPEECH_SECONDS).ceil() as usize;
+    let sound = tone.repeat(times.max(1));
+    let mut wav = SPEECH_WAV[..HEADER].to_vec();
+    let size = u32::try_from(sound.len()).unwrap_or(u32::MAX);
+    wav[4..8].copy_from_slice(&(size + 36).to_le_bytes());
+    wav[40..44].copy_from_slice(&size.to_le_bytes());
+    wav.extend(sound);
+    json_answer(&json!({
+        "id": "v1_rehearsal", "status": "completed", "model": model, "object": "interaction",
+        "steps": [{ "type": "model_output", "content": [{ "type": "audio",
+            "mime_type": "audio/wav",
+            "data": base64::engine::general_purpose::STANDARD.encode(wav) }] }],
+        "usage": { "total_input_tokens": 60, "total_output_tokens": 900 },
+    }))
+}
+
+/// Words as Gemini gives them back.
+fn heard_by_gemini(model: &str, said: Vec<(String, u32, f64, f64)>) -> Answer {
     let mut whole = String::new();
     let mut words = Vec::new();
-    for (text, speaker, start, end) in interview() {
+    for (text, speaker, start, end) in said {
         let from = whole.len();
         whole.push_str(&text);
         words.push(json!({ "type": "word_info", "text": text,
@@ -285,27 +348,36 @@ fn heard_by_gemini(model: &str) -> Answer {
     }))
 }
 
-/// `text` at some fifteen characters a second, over a tone.
+/// `text` at fifteen characters a second, over a tone as long: no two
+/// readings are the same file.
 fn spoken(text: &str) -> Answer {
     let characters: Vec<String> = text.chars().map(String::from).collect();
     let count = characters.len();
-    #[allow(
-        clippy::cast_precision_loss,
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss
-    )]
-    let times = ((count as f64 / 15.0) / SPEECH_SECONDS).ceil().max(1.0) as usize;
     #[allow(clippy::cast_precision_loss)]
-    let each = (times as f64 * SPEECH_SECONDS - 0.4) / count.max(1) as f64;
-    #[allow(clippy::cast_precision_loss)]
-    let at = |n: usize| ((0.1 + n as f64 * each) * 1000.0).round() / 1000.0;
+    let at = |n: usize| ((0.1 + n as f64 / READING) * 1000.0).round() / 1000.0;
     let alignment = json!({
         "characters": characters,
         "character_start_times_seconds": (0..count).map(at).collect::<Vec<_>>(),
         "character_end_times_seconds": (1..=count).map(at).collect::<Vec<_>>(),
     });
+    let share = (at(count) + 0.4) / SPEECH_SECONDS;
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )]
+    let (times, long) = (
+        share.ceil() as usize,
+        (share * SPEECH.len() as f64) as usize,
+    );
+    let mut sound = SPEECH.repeat(times);
+    // Cut where a frame starts.
+    let frames = sound[..long]
+        .windows(2)
+        .rposition(|two| two == &SPEECH_FRAME[..]);
+    sound.truncate(frames.unwrap_or(long));
     json_answer(&json!({
-        "audio_base64": base64::engine::general_purpose::STANDARD.encode(SPEECH.repeat(times)),
+        "audio_base64": base64::engine::general_purpose::STANDARD.encode(sound),
         "alignment": alignment,
         "normalized_alignment": alignment,
     }))

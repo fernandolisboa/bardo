@@ -20,7 +20,7 @@ pub struct Plan {
     /// The page of each account's prices, read again before a run.
     pub price_page: Vec<PricePage>,
     pub step: Vec<Step>,
-    /// Paid rows of the checks this run does not do.
+    /// Capture rows and live-judgment checks this run does not do.
     #[serde(default)]
     pub left_out: Vec<LeftOut>,
 }
@@ -71,7 +71,12 @@ pub struct Step {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LeftOut {
-    pub covers: String,
+    /// Capture rows, as a step's `covers` names them.
+    #[serde(default)]
+    pub covers: Vec<String>,
+    /// Live-judgment checks no step gives evidence for.
+    #[serde(default)]
+    pub checks: Vec<String>,
     pub why: String,
 }
 
