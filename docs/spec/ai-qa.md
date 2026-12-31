@@ -27,7 +27,7 @@ This plan turns the pass into work agents do on Windows CI runners. A scripted r
 
 - `windows-e2e.yml` builds the installer and runs five jobs on every pull request: **Installer (fresh)**, **Installer (upgrade)**, **App** (drives `app` state through `bardo-e2e`), **Look** (the showcase build walks every place in every style, theme, language and size, and `check-shots` flags blank, cut, off-theme and look-alike shots) and **Media** (proxies, renders, cancel and resume, export, imports with the bundled ffmpeg). `e2e/README.md` maps about 50 steps of the old script to them.
 - Provider and network adapters are tested against recorded responses: about 480 `.http` files in `crates/ai` and `crates/publish`, and JSON answers in `crates/banks`. Most were **written from the documented shapes**, not recorded from live calls (each fixture folder's README says which). They prove the adapters parse what the docs promise, not what the services send.
-- GPUI (`gpui-pre`) exposes an accessibility tree through AccessKit, which Windows presents as UI Automation. Elements with an id and a role are in it; the kit gives its controls accessible names (`kit::stock_button` and the families). How much of Bardo's screen is reachable that way is not measured yet.
+- GPUI (`gpui-pre`) exposes an accessibility tree through AccessKit, which Windows presents as UI Automation. Elements with an id and a role are in it; the kit gives its controls accessible names (`kit::stock_button` and the families). A third of the controls on eight busy places can be found that way by name today (`docs/spikes/ui-automation.md`).
 - The repository is public: GitHub-hosted runners and artifact storage cost nothing, and artifacts can be kept from 1 to 90 days.
 
 ## The audit
@@ -191,14 +191,14 @@ A user's way in is the screen, so the pass drives the installed window from outs
 | WinAppDriver, Appium Windows Driver | WinAppDriver unmaintained for years, needs Developer Mode, lags the WebDriver spec | No |
 | Appium with NovaWindows | Maintained, UI Automation under a WebDriver API, but adds Node, Appium and a PowerShell back-end to every run | Not first |
 | pywinauto (UIA back-end) | Works, but adds Python to a Rust and PowerShell toolchain | Fallback |
-| **FlaUI (UIA3) from a small .NET 8 runner** | Thin, typed wrapper over UI Automation; the e2e scripts already drive the installer's wizard through UI Automation from PowerShell | **Chosen**, if the spike confirms the tree |
+| **FlaUI (UIA3) from a small .NET 8 runner** | Thin, typed wrapper over UI Automation; the e2e scripts already drive the installer's wizard through UI Automation from PowerShell | **Chosen**; the spike confirmed it, once the controls have names (ticket 2) |
 | In-process driver (the showcase handshake) | Exact and fast, but skips hit-testing and real input | For setting state and waiting, not for acting |
 
-The runner's screen is 1024 × 768 at 100%. The showcase walk already works at 1000 × 700 and 640 × 600; checks that ask for 1260 or 1700 px need a larger desktop, which the spike tries to set (a display resolution change on the runner); if it cannot, those checks are taken at the sizes the runner has and their wording says so, or they join the manual list. The spike also tries to change the scale of a display without signing out (`DisplayConfigSetDeviceInfo`): if it holds, the scaling checks of M05 become journeys and the person keeps one look at sharpness.
+The runner's screen starts at 1024 × 768 and 100%, and the spike (`docs/spikes/ui-automation.md`) set it to 1920 × 1080, the largest it takes. The showcase walk already works at 1000 × 700 and 640 × 600; checks that ask for 1260 or 1700 px run on the larger screen. The scale of the display changes there without signing out (`DisplayConfigSetDeviceInfo`), up to 175%: the scaling checks of M05 up to that become journeys, and the person keeps 200%, two monitors and one look at sharpness. M05 shrinks in `manual.toml` in the pull request that writes those journeys, not before.
 
-The **runner** (`crates/e2e/qa-runner`, a .NET 8 console app, built and run only by the QA workflow) reads a journey, finds elements in the UI Automation tree by name, role and automation id (GPUI's element id), and acts with real mouse and keyboard input (`SendInput`). Where a control is not in the tree, the QA build reports element bounds the way the showcase build reports a settled shot, and the runner clicks those coordinates: still real input, still the real hit-test. Reaching a place goes through `bardo:go/...` links, as Ask Bardo and the guide do; state the journey needs before it starts comes from `bardo-e2e` seeds, as the look and media jobs do today.
+The **runner** (`crates/e2e/qa-runner`, a .NET 8 console app, built and run only by the QA workflow) reads a journey, finds elements in the UI Automation tree by role and name, and acts with real mouse and keyboard input (`SendInput`). GPUI's element id is not in the tree, and an automation id can be given only to elements Bardo draws itself, so names carry the journeys. Where a control is not in the tree, the QA build reports element bounds the way the showcase build reports a settled shot, and the runner clicks those coordinates: still real input, still the real hit-test. Reaching a place goes through the navigation or Ctrl+K, as a user would: `bardo:go/...` links work only inside Bardo. State the journey needs before it starts comes from `bardo-e2e` seeds, as the look and media jobs do today.
 
-The first ticket is a **spike** that settles this on `windows-latest`: how many of the controls on the eight busiest places appear in the tree with a usable name, whether `SendInput` and the GPUI window agree under WARP, and how long a 30-step journey takes. If the tree is too thin, the fix is in Bardo (ids, roles and names on the kit's controls), which also serves screen reader users; the spike lists what is missing.
+The first ticket was a **spike** that settled this on `windows-latest`. Real input works under WARP and a thirty-step journey takes well under a minute, but on the eight busiest places the tree holds only a third of the visible controls with a name. The fix is in Bardo (roles and names on the kit's controls, ticket 2), which also serves screen reader users; the report lists what is missing.
 
 ### Computer use beside the driver
 
@@ -229,8 +229,8 @@ A **journey** is a TOML file of steps: go to a place, act (click, type, press, d
 - Agents write the journeys from the catalog. Each journey ticket first reads the checks it covers against `main` (the audit's *valid* means only that nothing known contradicts it), rewrites what changed, and confirms each check's route.
 - A journey asserts what a machine can read (a file exists, a state field, a control's name and enabled state) and records evidence for what a person would look at. Assertions give the **harness verdict**; reviewers never see it.
 - Each journey runs in one light, one dark, one terminal and one high contrast theme, in en-US, and its look checks again in pt-BR, as data on the journey, not copies. The three interface styles (Bancada, Palco, Caderno) are turned over those four runs, each style at least once, and the pairs move on at each pass; the look checks also run at an interface size of 90% and 125% and at 640 × 600.
-- A job runs one session's journeys and is split into shards that each stay under an hour; the spike measures a step's time to size them. GitHub's 6-hour job limit is never approached, and shards run side by side.
-- Windows display scaling (125%, 150%, 200%) cannot be changed on the runner without signing out. Bardo's own interface size (#408) can, and covers most of what those checks looked for; the rest stays in the manual list.
+- A job runs one session's journeys and is split into shards that each stay under an hour; the spike measured about 0.8 s a step, evidence included, to size them. GitHub's 6-hour job limit is never approached, and shards run side by side.
+- Windows display scaling changes on the runner without signing out at 125%, 150% and 175%, so those checks are journeys; 200% is not offered there and stays in the manual list. Bardo's own interface size (#408) is a setting of its own and runs as said above.
 
 ### Providers answered from recordings
 
@@ -315,7 +315,7 @@ For each check a journey records an **evidence pack**:
 - the window's picture at that moment (PNG, the inner area of the window, as the look job takes it);
 - for the checks the catalog marks as needing it, what the user could also open: a file Bardo wrote (an export's `metadata.txt`, a rendered file's details as the Windows player would show them), or a list Bardo shows elsewhere (the jobs list, Costs);
 - the UI Automation subtree and the state Bardo holds, as JSON, for the harness and for debugging; **reviewers do not get these**, since they are the harness's own readings;
-- for checks about movement (a tour's ring, a drag, a dock resizing, a job's progress) a short video: the window is recorded at 8 frames a second for the whole journey (the spike settles the recorder: the bundled ffmpeg's `gdigrab` if its build has it, else a frame grabber in the runner), and the pack keeps the seconds around the check as an MP4 and a GIF.
+- for checks about movement (a tour's ring, a drag, a dock resizing, a job's progress) a short video: the window is recorded at 8 frames a second for the whole journey (by the bundled ffmpeg's `gdigrab`, as the spike settled), and the pack keeps the seconds around the check as an MP4 and a GIF.
 
 What is kept, and where:
 
@@ -412,7 +412,7 @@ The order, from 2026-12-22:
 
 - Driving a person's own computer, in any form.
 - Real posts from CI to the networks.
-- GPU checks on CI (the runner has none), and Windows display scaling unless the spike finds a way.
+- GPU checks on CI (the runner has none), and Windows display scaling at 200% or across two monitors.
 - Performance numbers beyond what the look job already measures (idle processor).
 - Translating checks: they are written in English, as the issues are.
 
@@ -433,11 +433,11 @@ The order, from 2026-12-22:
 
 In order; each is one pull request unless it says otherwise.
 
-1. **Spike: drive the GPUI window through UI Automation on a Windows runner.** FlaUI from .NET 8 against the showcase build: tree coverage on eight busy places, `SendInput` under WARP, a 30-step journey's time (to size shards), screen recording, whether the runner's desktop can be made larger than 1024 × 768, whether a display's scale can be changed without signing out, whether an ABNT2 layout can be loaded and typed on; and the computer-use pilot (Claude and OpenAI on the same three journeys and ten planted defects, about US$ 5–10, needing both keys in the `qa-capture` environment). Report in `docs/spikes/ui-automation.md`.
-2. **Accessible names and roles for every kit control** (only if the spike finds gaps): ids, roles and names where the tree lacks them; a `ui` test that walks the tree of each place and fails on an unnamed interactive node.
+1. **Spike: drive the GPUI window through UI Automation on a Windows runner.** FlaUI from .NET 8 against the showcase build: tree coverage on eight busy places, `SendInput` under WARP, a 30-step journey's time (to size shards), screen recording, whether the runner's desktop can be made larger than 1024 × 768, whether a display's scale can be changed without signing out, whether an ABNT2 layout can be loaded and typed on; and the computer-use pilot (Claude and OpenAI on the same three journeys and ten planted defects, about US$ 5–10, needing both keys in the `qa-capture` environment). Report in `docs/spikes/ui-automation.md`: all but the pilot is answered; the pilot waits until it is approved and the accounts are funded.
+2. **Accessible names and roles for every kit control** (needed: the spike found 261 of 387 controls missing or without a name): roles and names where the tree lacks them, from the report's list; a `ui` test that walks the tree of each place and fails on an unnamed interactive node, and on a control that is not in the tree.
 3. **Replay transport and cassettes:** list every outgoing path (the `UreqTransport` call sites, the banks' `Wire`, the updater) and route them through one chooser; `qa-replay` feature, cassette format, matching, unmatched-request failure, seeded from the existing fixtures with *captured* or *written* marked; the release build test.
 4. **Check catalog:** `e2e/qa/checks.toml` from the audit, the 166 rewrites and new ids, the guard test, and the new rule for slices (checks go to the catalog). It takes in both audits, `providers-after-audit.toml` and `slices/`, with their guards.
-5. **QA runner and workflow:** the .NET runner, the journey format, evidence packs, `qa.yml` on `qa/**` pushes, retention as above, the run's summary.
+5. **QA runner and workflow:** the .NET runner, the journey format, evidence packs, a step that waits for a result it names and not only for a still picture, `qa.yml` on `qa/**` pushes, retention as above, the run's summary.
 6. **Journeys: shell, look, tours, guide and Ask Bardo** (session 12, the biggest).
 7. **Journeys: ideas, research, themes, performance and metrics** (sessions 3 and 11, app side).
 8. **Journeys: creation** (sessions 3 and 7: narrators, world, styles, dossier, script, narration, scenes, clips, music, ads; Highlights from the source to the batch; every provider failing, every job interrupted).

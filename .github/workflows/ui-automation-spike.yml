@@ -11,8 +11,6 @@ on:
     paths:
       - spikes/ui-automation-probe/**
       - .github/workflows/ui-automation-spike.yml
-  push:
-    branches: [claude/project-thread-0355pg]
 
 concurrency:
   group: ui-automation-spike-${{ github.ref }}
