@@ -234,8 +234,7 @@ jobs:
           Start-Process $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
           if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Bardo\bardo.exe")) { throw 'Bardo was not installed' }
           Get-Process bardo -ErrorAction SilentlyContinue | Stop-Process -Force
-          # Outside this step's own processes, which end with it.
-          Invoke-CimMethod Win32_Process Create @{ CommandLine = "$env:LOCALAPPDATA\Programs\Bardo\bardo.exe" } | Out-Null
+          Start-Process "$env:LOCALAPPDATA\Programs\Bardo\bardo.exe"
           Start-Sleep 20
           if (-not (Get-Process bardo -ErrorAction SilentlyContinue)) { throw 'Bardo did not stay open' }
       - name: run.cmd
