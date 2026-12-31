@@ -33,7 +33,7 @@ use bardo_domain::{
 use base64::Engine as _;
 use serde_json::{Value, json};
 
-use crate::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use crate::openai::{USED_UP, detail, error_code, own_words, refused};
 use crate::retry::{
     Backoff, PaidAnswer, Sleeper, lost_upstream, thread_sleeper, unanswered, unreadable,
@@ -320,7 +320,7 @@ impl<T: Transport> ImageGenerator for OpenAiImages<T> {
 }
 
 /// Draws pictures with OpenAI over HTTPS.
-pub struct OpenAiImages<T = UreqTransport> {
+pub struct OpenAiImages<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -334,7 +334,7 @@ impl OpenAiImages {
 
     pub fn new() -> Self {
         Self::with_transport(
-            UreqTransport::for_paid_calls(Self::TIMEOUT).with_max_body(Self::MAX_BODY_BYTES),
+            Outgoing::for_paid_calls(Self::TIMEOUT).with_max_body(Self::MAX_BODY_BYTES),
         )
     }
 }

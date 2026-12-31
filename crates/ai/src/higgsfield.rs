@@ -28,7 +28,7 @@ use bardo_domain::{
 };
 use serde_json::{Map, Value, json};
 
-use crate::http::{HttpRequest, HttpResponse, Method, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Method, Outgoing, Transport};
 use crate::key_check::failure;
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
@@ -705,7 +705,7 @@ fn is_mp4(bytes: &[u8]) -> bool {
 }
 
 /// Makes clips with the models Higgsfield serves, over HTTPS.
-pub struct HiggsfieldClips<T = UreqTransport> {
+pub struct HiggsfieldClips<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -716,7 +716,7 @@ impl HiggsfieldClips {
     pub const TIMEOUT: Duration = Duration::from_secs(300);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::new(Self::TIMEOUT))
+        Self::with_transport(Outgoing::new(Self::TIMEOUT))
     }
 }
 
@@ -916,7 +916,7 @@ impl<T: Transport> ClipGenerator for HiggsfieldClips<T> {
 }
 
 /// Makes takes with the take models Higgsfield serves, over HTTPS.
-pub type HiggsfieldTakes<T = UreqTransport> = HiggsfieldClips<T>;
+pub type HiggsfieldTakes<T = Outgoing> = HiggsfieldClips<T>;
 
 impl<T: Transport> TakeGenerator for HiggsfieldClips<T> {
     fn provider(&self) -> Provider {

@@ -19,5 +19,16 @@ jiff.workspace = true
 serde_json.workspace = true
 sha2 = "0.10"
 
+[features]
+# The QA build's recordings, in the seam of `bardo-ai` (issue #530).
+qa-replay = ["bardo-ai/qa-replay"]
+
+[dev-dependencies]
+bardo-replay.workspace = true
+
+[[test]]
+name = "qa_replay"
+required-features = ["qa-replay"]
+
 [lints]
 workspace = true

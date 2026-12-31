@@ -1,7 +1,9 @@
 //! Repository checks that plain cargo cannot express.
 //!
 //! `cargo xtask lint-deps`: fails if any workspace crate other than `bardo-ui`
-//! depends on GPUI, directly or transitively, in any dependency kind (ADR-0001).
+//! depends on GPUI, directly or transitively, in any dependency kind (ADR-0001),
+//! or if the AI QA's recorded answers could be in a build users get, or a
+//! request could go round them (ADR-0059).
 //!
 //! `cargo xtask lint-sizes [--list] [--record]`: the size ratchet of the
 //! interface styles (issue #396): two counts of sizes the interface crate
@@ -34,6 +36,7 @@ mod models;
 mod motion_guide;
 mod package;
 mod release;
+mod replay;
 mod sizes;
 
 use std::process::ExitCode;
@@ -125,18 +128,28 @@ fn lint_deps() -> anyhow::Result<ExitCode> {
         .exec()
         .context("running cargo metadata")?;
     let graph = deps::Graph::from_metadata(&metadata)?;
-    let violations = graph.gpui_violations(deps::UI_CRATE);
+    let gpui = graph.gpui_violations(deps::UI_CRATE);
+    let replay = replay::violations(&metadata, metadata.workspace_root.as_std_path())?;
 
-    if violations.is_empty() {
+    if gpui.is_empty() && replay.is_empty() {
         println!("lint-deps: only {} depends on GPUI", deps::UI_CRATE);
+        println!("lint-deps: recorded answers are only in a QA build, and every request asks them");
         return Ok(ExitCode::SUCCESS);
     }
-    eprintln!(
-        "lint-deps: only {} may depend on GPUI (ADR-0001)",
-        deps::UI_CRATE
-    );
-    for violation in &violations {
-        eprintln!("  {violation}");
+    if !gpui.is_empty() {
+        eprintln!(
+            "lint-deps: only {} may depend on GPUI (ADR-0001)",
+            deps::UI_CRATE
+        );
+        for violation in &gpui {
+            eprintln!("  {violation}");
+        }
+    }
+    if !replay.is_empty() {
+        eprintln!("lint-deps: recorded answers and requests (ADR-0059)");
+        for violation in &replay {
+            eprintln!("  {violation}");
+        }
     }
     Ok(ExitCode::FAILURE)
 }

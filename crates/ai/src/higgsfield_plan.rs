@@ -41,7 +41,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use crate::mcp::{CallFailure, McpClient, McpError};
 
 /// Higgsfield's MCP server.
@@ -943,7 +943,7 @@ pub fn parse_grant(body: &str) -> Result<TokenGrant, SignInFailure> {
 }
 
 /// The Higgsfield plan over its MCP server: sign-in and clips.
-pub struct HiggsfieldPlan<T = UreqTransport> {
+pub struct HiggsfieldPlan<T = Outgoing> {
     mcp: McpClient<T>,
 }
 
@@ -952,7 +952,7 @@ impl HiggsfieldPlan {
     pub const TIMEOUT: Duration = Duration::from_secs(300);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::new(Self::TIMEOUT))
+        Self::with_transport(Outgoing::new(Self::TIMEOUT))
     }
 }
 

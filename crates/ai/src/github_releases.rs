@@ -16,7 +16,7 @@ use std::time::{Duration, SystemTime};
 
 use bardo_domain::{DownloadError, Release, ReleaseAsset, ReleaseFeed, UpdateCheckError};
 
-use crate::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 
 /// Bardo's repository on GitHub.
 pub const REPOSITORY: &str = "fernandolisboa/bardo";
@@ -25,7 +25,7 @@ pub const REPOSITORY: &str = "fernandolisboa/bardo";
 pub const API: &str = "https://api.github.com";
 
 /// The releases of Bardo's repository, over HTTPS.
-pub struct GitHubReleases<T = UreqTransport, D = UreqTransport> {
+pub struct GitHubReleases<T = Outgoing, D = Outgoing> {
     /// For the API and the small checksum file.
     transport: T,
     /// For the installer, which may take minutes on a slow line.
@@ -41,8 +41,8 @@ impl GitHubReleases {
 
     pub fn new() -> Self {
         Self::with_transports(
-            UreqTransport::https_only(Self::TIMEOUT),
-            UreqTransport::for_downloads(Self::TIMEOUT, Self::DOWNLOAD_TIMEOUT),
+            Outgoing::https_only(Self::TIMEOUT),
+            Outgoing::for_downloads(Self::TIMEOUT, Self::DOWNLOAD_TIMEOUT),
         )
     }
 }

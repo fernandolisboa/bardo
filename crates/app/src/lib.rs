@@ -1200,8 +1200,8 @@ fn live_releases() -> bardo_ai::GitHubReleases {
     {
         let timeout = bardo_ai::GitHubReleases::TIMEOUT;
         return bardo_ai::GitHubReleases::with_transports(
-            bardo_ai::http::UreqTransport::without_proxy(timeout),
-            bardo_ai::http::UreqTransport::for_downloads(
+            bardo_ai::http::Outgoing::without_proxy(timeout),
+            bardo_ai::http::Outgoing::for_downloads(
                 timeout,
                 bardo_ai::GitHubReleases::DOWNLOAD_TIMEOUT,
             ),

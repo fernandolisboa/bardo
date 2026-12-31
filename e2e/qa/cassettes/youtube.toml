@@ -1,0 +1,204 @@
+# The user's YouTube channel.
+#
+# An upload's one answer says the whole file arrived, so its cassette fits a
+# video sent in one piece.
+
+[[cassette]]
+id = "youtube-connect"
+call = "YouTube channel connected: the code exchanged, the channel read"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "oauth2.googleapis.com"
+path = "/token"
+body = { "/grant_type" = "authorization_code" }
+answer = "crates/publish/tests/fixtures/google-oauth/token-exchange.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/channels"
+answer = "crates/publish/tests/fixtures/google-oauth/channels-mine.http"
+
+[[cassette]]
+id = "youtube-refresh"
+call = "YouTube access renewed"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "oauth2.googleapis.com"
+path = "/token"
+body = { "/grant_type" = "refresh_token" }
+answer = "crates/publish/tests/fixtures/google-oauth/token-refresh.http"
+
+[[cassette]]
+id = "youtube-refresh-refused"
+call = "YouTube access that was taken back"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "oauth2.googleapis.com"
+path = "/token"
+body = { "/grant_type" = "refresh_token" }
+answer = "crates/publish/tests/fixtures/google-oauth/token-invalid-grant.http"
+
+[[cassette]]
+id = "youtube-disconnect"
+call = "YouTube channel disconnected"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "oauth2.googleapis.com"
+path = "/revoke"
+answer = "crates/publish/tests/fixtures/google-oauth/revoke-ok.http"
+
+[[cassette]]
+id = "youtube-upload"
+call = "YouTube upload: started, sent in one piece, processed"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { uploadType = "resumable" }
+answer = "crates/publish/tests/fixtures/youtube-upload/session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { upload_id = { present = true } }
+answer = "crates/publish/tests/fixtures/youtube-upload/upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processed-private.http"
+
+[[cassette]]
+id = "youtube-upload-quota"
+call = "YouTube upload refused for the day's quota"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { uploadType = "resumable" }
+answer = "crates/publish/tests/fixtures/youtube-upload/quota-exceeded.http"
+
+[[cassette]]
+id = "youtube-video-status"
+call = "YouTube video read again after its upload, still private"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processed-private.http"
+
+[[cassette]]
+id = "youtube-thumbnail"
+call = "YouTube thumbnail set"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/thumbnails/set"
+answer = "crates/publish/tests/fixtures/youtube-upload/thumbnail-set.http"
+
+[[cassette]]
+id = "youtube-schedule"
+call = "YouTube video scheduled or changed: read, then written"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-scheduled.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/update-scheduled.http"
+
+[[cassette]]
+id = "youtube-video-numbers"
+call = "YouTube Analytics numbers of a video"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "youtubeanalytics.googleapis.com"
+path = "/v2/reports"
+query = { metrics = "views,{metrics}", currency = { present = false } }
+answer = "crates/publish/tests/fixtures/youtube-analytics/video-numbers.http"
+
+[[cassette]]
+id = "youtube-video-money"
+call = "YouTube Analytics numbers of a video that earns"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "youtubeanalytics.googleapis.com"
+path = "/v2/reports"
+query = { metrics = { contains = "estimatedRevenue" } }
+answer = "crates/publish/tests/fixtures/youtube-analytics/video-monetized.http"
+
+[[cassette]]
+id = "youtube-video-retention"
+call = "YouTube Analytics retention of a video"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "youtubeanalytics.googleapis.com"
+path = "/v2/reports"
+query = { dimensions = "elapsedVideoTimeRatio" }
+answer = "crates/publish/tests/fixtures/youtube-analytics/retention.http"

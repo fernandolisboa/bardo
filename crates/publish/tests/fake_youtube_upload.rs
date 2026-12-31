@@ -154,7 +154,7 @@ impl UploadRun for Run {
     }
 }
 
-fn uploader(api: String) -> YouTubeUploader {
+fn uploader(api: String) -> YouTubeUploader<UreqTransport> {
     YouTubeUploader::with_transport(UreqTransport::for_uploads_without_proxy(
         Duration::from_secs(10),
     ))

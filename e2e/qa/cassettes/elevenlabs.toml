@@ -1,0 +1,276 @@
+# ElevenLabs. A narration's answer holds the timing of each character, so its
+# cassette answers its own text and no other; a journey that narrates a script
+# brings one for each part.
+
+[[cassette]]
+id = "elevenlabs-key-check"
+call = "ElevenLabs key check"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v2/voices"
+query = { page_size = 1 }
+answer = "crates/ai/tests/fixtures/key-check/elevenlabs-valid.http"
+
+[[cassette]]
+id = "elevenlabs-key-refused"
+call = "ElevenLabs key check, a wrong key"
+origin = "captured"
+captured_on = "2026-10-01"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v2/voices"
+query = { page_size = 1 }
+answer = "crates/ai/tests/fixtures/key-check/elevenlabs-rejected.http"
+
+[[cassette]]
+id = "elevenlabs-voices"
+call = "ElevenLabs voices of the account, two pages"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v2/voices"
+query = { page_size = 100, next_page_token = { present = false } }
+answer = "crates/ai/tests/fixtures/elevenlabs/voices-page-1.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v2/voices"
+query = { next_page_token = { present = true } }
+answer = "crates/ai/tests/fixtures/elevenlabs/voices-page-2.http"
+
+[[cassette]]
+id = "elevenlabs-speech"
+call = "ElevenLabs narration with its timings, of the text \"Hello, world. It is 1969.\""
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = "Hello, world. It is 1969." }
+answer = "crates/ai/tests/fixtures/elevenlabs/tts-hello.http"
+media = { file = "e2e/qa/cassettes/media/speech-4s.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "elevenlabs-speech-quota"
+call = "ElevenLabs narration refused for characters used up"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+answer = "crates/ai/tests/fixtures/elevenlabs/tts-quota-exceeded.http"
+
+[[cassette]]
+id = "elevenlabs-speech-rate-limited"
+call = "ElevenLabs narration refused for too many requests"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+answer = "crates/ai/tests/fixtures/elevenlabs/tts-rate-limited.http"
+
+[[cassette]]
+id = "elevenlabs-speech-wrong-key"
+call = "ElevenLabs narration refused for a wrong key"
+origin = "captured"
+captured_on = "2026-10-02"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+answer = "crates/ai/tests/fixtures/elevenlabs/tts-rejected.http"
+
+[[cassette]]
+id = "elevenlabs-speech-voice-gone"
+call = "ElevenLabs narration refused for a voice that is gone"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+answer = "crates/ai/tests/fixtures/elevenlabs/tts-voice-not-found.http"
+
+[[cassette]]
+id = "elevenlabs-alignment"
+call = "ElevenLabs forced alignment"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/forced-alignment"
+body = { "/text" = { present = true } }
+answer = "crates/ai/tests/fixtures/elevenlabs/alignment-hello.http"
+
+[[cassette]]
+id = "elevenlabs-transcription"
+call = "ElevenLabs transcription with words and speakers"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+body = { "/model_id" = "scribe_{version}" }
+answer = "crates/ai/tests/fixtures/elevenlabs/stt-words.http"
+
+[[cassette]]
+id = "elevenlabs-music"
+call = "ElevenLabs music"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/music"
+body = { "/prompt" = { present = true } }
+answer = "crates/ai/tests/fixtures/elevenlabs/music-track.http"
+media = { file = "e2e/qa/cassettes/media/music-30s.mp3" }
+
+[[cassette]]
+id = "elevenlabs-music-quota"
+call = "ElevenLabs music refused for credits used up"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/music"
+answer = "crates/ai/tests/fixtures/elevenlabs/music-quota-exceeded.http"
+
+[[cassette]]
+id = "elevenlabs-voice-change"
+call = "ElevenLabs voice change of a capture"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/voice-changer/{voice}"
+answer = "crates/ai/tests/fixtures/elevenlabs/voice-changer-audio.http"
+media = { file = "e2e/qa/cassettes/media/speech-4s.mp3" }
+
+[[cassette]]
+id = "elevenlabs-isolation"
+call = "ElevenLabs voice isolation"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/audio-isolation"
+answer = "crates/ai/tests/fixtures/elevenlabs/isolation-audio.http"
+media = { file = "e2e/qa/cassettes/media/speech-4s.mp3" }
+
+[[cassette]]
+id = "elevenlabs-preview"
+call = "ElevenLabs sample of a voice, a public file"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "GET"
+host = "storage.googleapis.com"
+path = "/eleven-public-prod/{file}"
+answer = "crates/ai/tests/fixtures/elevenlabs/preview-ok.http"
+media = { file = "e2e/qa/cassettes/media/speech-4s.mp3" }
+
+[[cassette]]
+id = "elevenlabs-dub"
+call = "ElevenLabs dub: ordered, waited for, its words and sound fetched, forgotten"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-ordered.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-preparing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-ready.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-ready.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m/transcript"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-transcript.http"
+
+[[cassette.step]]
+method = "GET"
+host = "storage.example.com"
+path = "/dub.flac"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-sound.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-deleted.http"

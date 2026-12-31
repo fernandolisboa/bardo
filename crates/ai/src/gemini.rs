@@ -29,7 +29,7 @@ use bardo_domain::{
 use base64::Engine as _;
 use serde_json::{Value, json};
 
-use crate::http::{HttpRequest, HttpResponse, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use crate::key_check::failure;
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
@@ -266,7 +266,7 @@ fn read_image(body: &Value) -> Result<(Vec<u8>, ImageFormat), ProviderFailure> {
 }
 
 /// Draws images with Nano Banana over HTTPS.
-pub struct GeminiImages<T = UreqTransport> {
+pub struct GeminiImages<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -280,7 +280,7 @@ impl GeminiImages {
 
     pub fn new() -> Self {
         Self::with_transport(
-            UreqTransport::for_paid_calls(Self::TIMEOUT).with_max_body(Self::MAX_BODY_BYTES),
+            Outgoing::for_paid_calls(Self::TIMEOUT).with_max_body(Self::MAX_BODY_BYTES),
         )
     }
 }

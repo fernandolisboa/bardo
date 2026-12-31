@@ -1,11 +1,12 @@
 //! Guards `e2e/qa/providers-after-audit.toml` (#576): the QA coverage of
 //! the providers added after the audit, held as data until the check
-//! catalog (#531) and the cassette format (#530) take it in.
+//! catalog (#531) takes it in. Their cassettes are in `e2e/qa/cassettes`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use bardo_domain::{ClaudeRoute, Provider, ResearchProvider, TextProvider, TranscriptionProvider};
+use bardo_replay::{Library, PlayedBy};
 use serde::Deserialize;
 
 /// Routes as `docs/qa/regression-audit-2026-12.md` defines them.
@@ -41,7 +42,6 @@ const FIRST_NEW: [(u32, u32); 2] = [(7, 347), (12, 941)];
 struct Coverage {
     choice: Vec<Choice>,
     check: Vec<Check>,
-    cassette: Vec<Cassette>,
     capture: Vec<Capture>,
     secret_shape: Vec<Shape>,
     placeholder: Vec<Placeholder>,
@@ -70,31 +70,6 @@ struct Check {
     #[serde(default)]
     network_only: bool,
     waits_on: Option<u32>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Cassette {
-    id: String,
-    call: String,
-    auth: Option<String>,
-    player: String,
-    origin: String,
-    capture: bool,
-    why_not_captured: Option<String>,
-    step: Vec<Step>,
-}
-
-/// One request of a cassette and the answer it gets, in playing order.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Step {
-    method: Option<String>,
-    host: Option<String>,
-    path: Option<String>,
-    #[serde(rename = "match")]
-    matching: Option<Vec<String>>,
-    seed: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -375,99 +350,37 @@ fn each_text_provider_is_judged_live_on_what_a_video_is_built_on() {
     }
 }
 
-#[test]
-fn cassettes_are_seeded_from_fixtures_that_exist() {
-    let coverage = coverage();
-    let fixtures = root().join("crates/ai/tests/fixtures");
-    let ids: BTreeSet<&str> = coverage.cassette.iter().map(|c| c.id.as_str()).collect();
-    assert_eq!(
-        ids.len(),
-        coverage.cassette.len(),
-        "two cassettes share an id"
-    );
-    for cassette in &coverage.cassette {
-        let id = &cassette.id;
-        assert!(!cassette.call.is_empty(), "{id}");
-        assert!(!cassette.step.is_empty(), "{id}: no step");
-        assert!(
-            ["written", "captured"].contains(&cassette.origin.as_str()),
-            "{id}: origin"
-        );
-        for step in &cassette.step {
-            let seed = &step.seed;
-            assert!(fixtures.join(seed).exists(), "{id}: {seed} is missing");
-            match cassette.player.as_str() {
-                "transport" => check_replayed(id, step),
-                "stand-in" => assert!(
-                    step.method.is_none()
-                        && step.host.is_none()
-                        && step.path.is_none()
-                        && step.matching.is_none(),
-                    "{id}: a stand-in plays no request of the replay transport"
-                ),
-                other => panic!("{id}: player {other}"),
-            }
-        }
-        if let Some(auth) = &cassette.auth {
-            assert_eq!(auth, "plan", "{id}: auth");
-        }
-        // Plans are never captured: a runner signs in to nobody's plan.
-        if cassette.player == "stand-in" || cassette.auth.is_some() {
-            assert!(!cassette.capture, "{id}: a plan is never captured");
-        }
-        assert_eq!(
-            cassette.why_not_captured.is_some(),
-            !cassette.capture,
-            "{id}: say why it is not captured, and only then"
-        );
-    }
-    let played: BTreeSet<&str> = coverage
+fn library() -> Library {
+    Library::read(&root()).expect("the cassettes are in the repository")
+}
+
+/// The cassettes these choices play.
+fn played(coverage: &Coverage) -> BTreeSet<&str> {
+    coverage
         .choice
         .iter()
         .flat_map(|c| c.cassettes.iter().map(String::as_str))
-        .collect();
-    for id in &played {
-        assert!(
-            ids.contains(id),
-            "{id} is named by a choice but not defined"
-        );
-    }
-    for id in &ids {
-        assert!(played.contains(id), "{id} is played by no choice");
-    }
+        .collect()
 }
 
-/// A request the replay transport matches: its method, host, path and the
-/// fields that decide its answer.
-fn check_replayed(id: &str, step: &Step) {
-    let seed = &step.seed;
-    let method = step.method.as_deref().unwrap_or_default();
-    assert!(
-        ["GET", "POST", "PUT", "DELETE"].contains(&method),
-        "{id}: {seed}: method"
-    );
-    assert!(
-        step.host.as_deref().is_some_and(|h| !h.is_empty()),
-        "{id}: {seed}: host"
-    );
-    assert!(
-        step.path.as_deref().is_some_and(|p| p.starts_with('/')),
-        "{id}: {seed}: path"
-    );
-    let matching = step
-        .matching
-        .as_deref()
-        .unwrap_or_else(|| panic!("{id}: {seed}: say what the match reads"));
-    assert!(
-        matching.iter().all(|m| !m.is_empty()),
-        "{id}: {seed}: match"
-    );
+#[test]
+fn every_cassette_a_choice_plays_is_in_the_library() {
+    let library = library();
+    for id in played(&coverage()) {
+        let cassette = library
+            .get(id)
+            .unwrap_or_else(|| panic!("{id} is named by a choice but not defined"));
+        // Plans are never captured: a runner signs in to nobody's plan.
+        if cassette.player == PlayedBy::StandIn || cassette.auth.is_some() {
+            assert!(!cassette.capture, "{id}: a plan is never captured");
+        }
+    }
 }
 
 #[test]
 fn the_capture_run_records_every_cassette_it_captures_once() {
     let coverage = coverage();
-    let defined: BTreeSet<&str> = coverage.cassette.iter().map(|c| c.id.as_str()).collect();
+    let library = library();
     let mut recorded: BTreeMap<&str, usize> = BTreeMap::new();
     for row in &coverage.capture {
         assert!(!row.what.is_empty(), "{}", row.group);
@@ -475,17 +388,17 @@ fn the_capture_run_records_every_cassette_it_captures_once() {
         assert!(low > 0.0 && low <= high, "{}: estimate", row.what);
         for id in &row.cassettes {
             assert!(
-                defined.contains(id.as_str()),
+                library.get(id).is_some(),
                 "{}: {id} is not a cassette",
                 row.what
             );
             *recorded.entry(id.as_str()).or_default() += 1;
         }
     }
-    for cassette in &coverage.cassette {
-        let times = recorded.get(cassette.id.as_str()).copied().unwrap_or(0);
-        let expected = usize::from(cassette.capture);
-        assert_eq!(times, expected, "{} in the capture run", cassette.id);
+    for id in played(&coverage) {
+        let captured = library.get(id).is_some_and(|cassette| cassette.capture);
+        let times = recorded.get(id).copied().unwrap_or(0);
+        assert_eq!(times, usize::from(captured), "{id} in the capture run");
     }
 }
 

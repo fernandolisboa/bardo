@@ -40,7 +40,7 @@ use crate::google_clips::{
     API_HOST, API_URL, BLOCKED_CODES, FileState, UPLOAD_URL, google_failure, is_resource_name,
     is_safety, output_blocks, own_words, parse_file, region_limited, with_key,
 };
-use crate::http::{HttpRequest, HttpResponse, Method, Transport, UreqTransport};
+use crate::http::{HttpRequest, HttpResponse, Method, Outgoing, Transport};
 use crate::retry::{Backoff, Sleeper, thread_sleeper};
 
 /// Where interactions are created.
@@ -329,7 +329,7 @@ fn refused(response: &HttpResponse) -> ProviderFailure {
 }
 
 /// Transcribes recordings with Gemini Transcribe over HTTPS.
-pub struct GeminiTranscription<T = UreqTransport> {
+pub struct GeminiTranscription<T = Outgoing> {
     transport: T,
     backoff: Backoff,
     sleep: Sleeper,
@@ -344,7 +344,7 @@ impl GeminiTranscription {
 
     pub fn new() -> Self {
         Self::with_transport(
-            UreqTransport::for_paid_calls(Self::TIMEOUT).with_max_body(Self::MAX_BODY_BYTES),
+            Outgoing::for_paid_calls(Self::TIMEOUT).with_max_body(Self::MAX_BODY_BYTES),
         )
     }
 }

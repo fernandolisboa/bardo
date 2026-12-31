@@ -39,7 +39,7 @@
 
 use std::time::{Duration, SystemTime};
 
-use bardo_ai::http::{HttpRequest, HttpResponse, Method, Transport, UreqTransport};
+use bardo_ai::http::{HttpRequest, HttpResponse, Method, Outgoing, Transport};
 use bardo_domain::{
     Network, PostLink, Rfc3339, ScheduleChange, ScheduleOutcome, SecretText, UPLOAD_CHUNK,
     UPLOAD_CHUNK_UNIT, UploadError, UploadErrorKind, UploadOutcome, UploadRun, UploadedVideo,
@@ -69,7 +69,7 @@ enum Session {
 }
 
 /// Uploads to YouTube over HTTPS.
-pub struct YouTubeUploader<T = UreqTransport> {
+pub struct YouTubeUploader<T = Outgoing> {
     transport: T,
     endpoints: GoogleEndpoints,
     /// Bytes per chunk: a multiple of 256 KiB.
@@ -82,7 +82,7 @@ impl YouTubeUploader {
     pub const TIMEOUT: Duration = Duration::from_secs(5 * 60);
 
     pub fn new() -> Self {
-        Self::with_transport(UreqTransport::for_uploads(Self::TIMEOUT))
+        Self::with_transport(Outgoing::for_uploads(Self::TIMEOUT))
     }
 }
 
