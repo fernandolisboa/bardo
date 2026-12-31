@@ -391,7 +391,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q878.04"
-text = "In each interface style and both languages, in a light, a dark and a high contrast theme, at 1260 x 780 and 640 x 600: Settings › Checks, Dossier, Appearance, API keys, Publishing and Metrics read whole. The themes of each mode stand five to a row or three and two, never four and one, and every card of a mode is as wide as the others."
+text = "In each interface style and both languages, in a light, a dark and a high contrast theme, at 1260 x 780 and 640 x 600: Settings › Checks, Dossier, Appearance, Keys and plans, Publishing and Metrics read whole. The themes of each mode stand five to a row or three and two, never four and one, and every card of a mode is as wide as the others."
 place = "Settings"
 route = "journey"
 ticket = 535
