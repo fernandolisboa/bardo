@@ -36,7 +36,7 @@ impl Render for Screen {
             move |_: &ClickEvent, _: &mut Window, _: &mut App| did.borrow_mut().push(name.clone())
         };
         let tool = |n: usize| {
-            press(("tool", n))
+            press(("tool", n), "Tool")
                 .size(fixed(30.))
                 .chosen(n == self.chosen)
                 // The second waits for something while it cannot be pressed.
@@ -45,17 +45,19 @@ impl Render for Screen {
                 })
         };
         let rows = self.rows.iter().map(|&n| {
-            press_on(div().flex().gap_2(), ("row", n))
+            press_on(div().flex().gap_2(), ("row", n), "Row")
                 .w(fixed(200.))
                 .h(fixed(30.))
                 .on_click(did(format!("row {n}")))
-                .child(press(("drop", n)).size(fixed(20.)).on_click(cx.listener(
-                    move |this, _, _, cx| {
-                        cx.stop_propagation();
-                        this.rows.retain(|row| *row != n);
-                        cx.notify();
-                    },
-                )))
+                .child(
+                    press(("drop", n), "Drop")
+                        .size(fixed(20.))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            cx.stop_propagation();
+                            this.rows.retain(|row| *row != n);
+                            cx.notify();
+                        })),
+                )
                 .when(self.more, |row| {
                     let name = format!("more {n}");
                     row.child(button(("more", n), name.clone(), Rank::Quiet).on_click(did(name)))
@@ -87,7 +89,7 @@ impl Render for Screen {
             ))
             .child(grouped(Ways::Both, div().flex().flex_col().children(rows)))
             .child(
-                press("alone")
+                press("alone", "Alone")
                     .size(fixed(30.))
                     .on_click(did("alone".into())),
             );

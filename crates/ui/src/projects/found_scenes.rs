@@ -352,7 +352,11 @@ impl ProjectsScreen {
                                 )),
                         )
                         .children(slider.map(|slider| {
-                            Slider::new(&slider.state).horizontal().disabled(locked)
+                            kit::called(
+                                ("scene-in-point", index),
+                                bardo.text_with(Text::SceneInPoint, &[("time", &time(at))]),
+                                Slider::new(&slider.state).horizontal().disabled(locked),
+                            )
                         })),
                 );
                 let length = scene.duration();

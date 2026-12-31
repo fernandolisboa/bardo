@@ -1073,7 +1073,7 @@ impl SheetSection {
                             // Beside the first field's name.
                             .children(remove.take()),
                     )
-                    .child(kit::input(input).disabled(busy))
+                    .child(kit::input(input).called(tr(bardo, *label)).disabled(busy))
             });
             kit::well(cx)
                 .p_3()
@@ -1235,7 +1235,7 @@ impl SheetSection {
             return kit::well(cx)
                 .p_3()
                 .gap_2()
-                .child(kit::input(&edit.text))
+                .child(kit::input(&edit.text).called(tr(bardo, Text::SheetClaimsTitle)))
                 .child(h_flex().flex_wrap().child(kinds))
                 .child(
                     kit::buttons()

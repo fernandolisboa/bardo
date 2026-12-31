@@ -264,7 +264,11 @@ impl MissedPosts {
                     v_flex()
                         .gap_1()
                         .child(div().text_caption().font_semibold().child(tr(bardo, name)))
-                        .child(div().w(kit::scaled(150.)).child(input))
+                        .child(
+                            div()
+                                .w(kit::scaled(150.))
+                                .child(input.called(tr(bardo, name))),
+                        )
                 };
                 let zone =
                     bardo.text_with(Text::ScheduleZone, &[("zone", &bardo.time_zone_text())]);

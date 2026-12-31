@@ -22,7 +22,7 @@ use super::tokens::*;
 use super::{EditorScreen, color, icon, label, tool_button};
 use crate::findings::{checked_said, dismissed_said, folded, folded_said, notes_said};
 use crate::icons::Lucide;
-use crate::kit::{self, Ways, grouped};
+use crate::kit::{self, As, Spoken as _, Ways, grouped};
 use crate::shell::tr;
 use crate::spend::budget_question;
 
@@ -102,19 +102,24 @@ impl EditorScreen {
             Some(bridge) => self.render_bridge(bardo, bridge, editor.previewed_bridge(), cx),
             None if self.bridge.cut() == Some(index) => self.render_bridge_form(bardo, cx),
             None => {
-                let open = tool_button("bridge-smooth", true, false)
-                    .debug_selector(|| "bridge-smooth".into())
-                    .border_1()
-                    .border_color(color(OUTLINE))
-                    .child(
-                        Icon::new(Lucide::Sparkles)
-                            .size_4()
-                            .text_color(color(ACCENT)),
-                    )
-                    .child(tr(bardo, Text::EditorBridgeSmooth))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.open_bridge_form(index, window, cx);
-                    }));
+                let open = tool_button(
+                    "bridge-smooth",
+                    tr(bardo, Text::EditorBridgeSmooth),
+                    true,
+                    false,
+                )
+                .debug_selector(|| "bridge-smooth".into())
+                .border_1()
+                .border_color(color(OUTLINE))
+                .child(
+                    Icon::new(Lucide::Sparkles)
+                        .size_4()
+                        .text_color(color(ACCENT)),
+                )
+                .child(tr(bardo, Text::EditorBridgeSmooth))
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.open_bridge_form(index, window, cx);
+                }));
                 let waits = self.waiting_note(view, index).map(|note| {
                     let said = bardo.text_with(Text::EditorBridgeNoteWaits, &[("note", note)]);
                     two_lines(
@@ -152,7 +157,7 @@ impl EditorScreen {
                 .child(text)
         };
         let button = |name: &'static str, text: Text| {
-            tool_button(name, true, false)
+            tool_button(name, tr(bardo, text), true, false)
                 .border_1()
                 .border_color(color(OUTLINE))
                 .child(tr(bardo, text))
@@ -209,43 +214,56 @@ impl EditorScreen {
             }
             BridgeState::Ready { .. } => {
                 let previewing = previewed == Some(id);
-                let preview = tool_button("bridge-preview", true, previewing)
-                    .border_1()
-                    .border_color(color(OUTLINE))
-                    .child(icon(
-                        if previewing {
-                            IconName::Pause
-                        } else {
-                            IconName::Play
-                        },
-                        TEXT_2,
-                    ))
-                    .child(tr(
+                let preview = tool_button(
+                    "bridge-preview",
+                    tr(
                         bardo,
                         if previewing {
                             Text::EditorBridgeStopPreview
                         } else {
                             Text::EditorBridgePreview
                         },
-                    ))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        let Some(editor) = this.editor.as_mut() else {
-                            return;
-                        };
-                        editor.preview_bridge((!previewing).then_some(id));
-                        // It plays from a second before the bridge.
-                        if !previewing && !editor.is_playing() {
-                            this.toggle_play(cx);
-                        }
-                        cx.notify();
-                    }));
-                let use_it = tool_button("bridge-use", true, true)
-                    .border_1()
-                    .border_color(color(ACCENT))
-                    .child(tr(bardo, Text::EditorBridgeUse))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.bridge_action(cx, |bardo, editor| bardo.use_bridge(editor, id));
-                    }));
+                    ),
+                    true,
+                    previewing,
+                )
+                .border_1()
+                .border_color(color(OUTLINE))
+                .child(icon(
+                    if previewing {
+                        IconName::Pause
+                    } else {
+                        IconName::Play
+                    },
+                    TEXT_2,
+                ))
+                .child(tr(
+                    bardo,
+                    if previewing {
+                        Text::EditorBridgeStopPreview
+                    } else {
+                        Text::EditorBridgePreview
+                    },
+                ))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    let Some(editor) = this.editor.as_mut() else {
+                        return;
+                    };
+                    editor.preview_bridge((!previewing).then_some(id));
+                    // It plays from a second before the bridge.
+                    if !previewing && !editor.is_playing() {
+                        this.toggle_play(cx);
+                    }
+                    cx.notify();
+                }));
+                let use_it =
+                    tool_button("bridge-use", tr(bardo, Text::EditorBridgeUse), true, true)
+                        .border_1()
+                        .border_color(color(ACCENT))
+                        .child(tr(bardo, Text::EditorBridgeUse))
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.bridge_action(cx, |bardo, editor| bardo.use_bridge(editor, id));
+                        }));
                 body.child(line(
                     bardo
                         .text_with(
@@ -294,30 +312,42 @@ impl EditorScreen {
                 FindingWeight::Serious => (Text::ScriptReviewSerious, WARNING),
                 FindingWeight::Minor => (Text::ScriptReviewMinor, TEXT_2),
             };
-            let turn = tool_button(("bridge-note", index), true, false)
-                .border_1()
-                .border_color(color(OUTLINE))
-                .child(tr(
+            let turn = tool_button(
+                ("bridge-note", index),
+                tr(
                     bardo,
                     if dismissed {
                         Text::ScriptReviewRestore
                     } else {
                         Text::ScriptReviewDismiss
                     },
-                ))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    let Some(editor) = this.editor.as_ref() else {
-                        return;
-                    };
-                    let thing = ReviewedThing::bridge(editor.project(), id);
-                    this.error = this
-                        .bardo
-                        .read(cx)
-                        .dismiss_made_finding(&thing, at, index, !dismissed)
-                        .err()
-                        .map(|error| error.message());
-                    this.reload(cx);
-                }));
+                ),
+                true,
+                false,
+            )
+            .border_1()
+            .border_color(color(OUTLINE))
+            .child(tr(
+                bardo,
+                if dismissed {
+                    Text::ScriptReviewRestore
+                } else {
+                    Text::ScriptReviewDismiss
+                },
+            ))
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                let Some(editor) = this.editor.as_ref() else {
+                    return;
+                };
+                let thing = ReviewedThing::bridge(editor.project(), id);
+                this.error = this
+                    .bardo
+                    .read(cx)
+                    .dismiss_made_finding(&thing, at, index, !dismissed)
+                    .err()
+                    .map(|error| error.message());
+                this.reload(cx);
+            }));
             let kind = finding.kind.map(Text::FindingKindName);
             v_flex()
                 .gap_1()
@@ -345,23 +375,33 @@ impl EditorScreen {
         let unfolded = self.bridge.unfolded;
         let more = (!behind.is_empty()).then(|| {
             h_flex().child(
-                tool_button("bridge-notes-folded", true, unfolded)
-                    .child(folded_said(bardo, &stand, behind.len()))
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.bridge.unfolded = !this.bridge.unfolded;
-                        cx.notify();
-                    })),
+                tool_button(
+                    "bridge-notes-folded",
+                    folded_said(bardo, &stand, behind.len()),
+                    true,
+                    unfolded,
+                )
+                .child(folded_said(bardo, &stand, behind.len()))
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.bridge.unfolded = !this.bridge.unfolded;
+                    cx.notify();
+                })),
             )
         });
         let aside = self.bridge.aside;
         let toggle = (!review.dismissed.is_empty()).then(|| {
             h_flex().child(
-                tool_button("bridge-notes-aside", true, aside)
-                    .child(dismissed_said(bardo, review.dismissed.len()))
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.bridge.aside = !this.bridge.aside;
-                        cx.notify();
-                    })),
+                tool_button(
+                    "bridge-notes-aside",
+                    dismissed_said(bardo, review.dismissed.len()),
+                    true,
+                    aside,
+                )
+                .child(dismissed_said(bardo, review.dismissed.len()))
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.bridge.aside = !this.bridge.aside;
+                    cx.notify();
+                })),
             )
         });
         let none = review.open.is_empty().then(|| {
@@ -436,27 +476,37 @@ impl EditorScreen {
                 &[("name", &name)],
             )))
         });
-        let cancel = tool_button("bridge-cancel", true, false)
-            .debug_selector(|| "bridge-cancel".into())
-            .border_1()
-            .border_color(color(OUTLINE))
-            .child(tr(bardo, Text::EditorBridgeCancel))
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.drop_bridge_note(cx);
-                this.bridge = BridgeForm::default();
-                cx.notify();
-            }));
+        let cancel = tool_button(
+            "bridge-cancel",
+            tr(bardo, Text::EditorBridgeCancel),
+            true,
+            false,
+        )
+        .debug_selector(|| "bridge-cancel".into())
+        .border_1()
+        .border_color(color(OUTLINE))
+        .child(tr(bardo, Text::EditorBridgeCancel))
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.drop_bridge_note(cx);
+            this.bridge = BridgeForm::default();
+            cx.notify();
+        }));
         // Where the panel only says why there is no bridge, the note is not
         // in sight: it is not dropped unseen.
-        let close = tool_button("bridge-cancel", true, false)
-            .debug_selector(|| "bridge-cancel".into())
-            .border_1()
-            .border_color(color(OUTLINE))
-            .child(tr(bardo, Text::EditorBridgeCancel))
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.bridge = BridgeForm::default();
-                cx.notify();
-            }));
+        let close = tool_button(
+            "bridge-cancel",
+            tr(bardo, Text::EditorBridgeCancel),
+            true,
+            false,
+        )
+        .debug_selector(|| "bridge-cancel".into())
+        .border_1()
+        .border_color(color(OUTLINE))
+        .child(tr(bardo, Text::EditorBridgeCancel))
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            this.bridge = BridgeForm::default();
+            cx.notify();
+        }));
         let refusal = options
             .refusal
             .map(|refusal| BridgeError::Refused(refusal).message())
@@ -480,18 +530,23 @@ impl EditorScreen {
             .gap_1()
             .children(options.models.iter().enumerate().map(|(n, model)| {
                 let active = n == self.bridge.model;
-                tool_button(("bridge-model", n), true, active)
-                    .chosen(active)
-                    .h(px(24.))
-                    .border_1()
-                    .border_color(color(OUTLINE))
-                    .child(SharedString::from(model.model.name.to_string()))
-                    .when(!active, |button| {
-                        button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.pick_bridge_model(n);
-                            cx.notify();
-                        }))
-                    })
+                tool_button(
+                    ("bridge-model", n),
+                    SharedString::from(model.model.name.to_string()),
+                    true,
+                    active,
+                )
+                .chosen(active)
+                .h(px(24.))
+                .border_1()
+                .border_color(color(OUTLINE))
+                .child(SharedString::from(model.model.name.to_string()))
+                .when(!active, |button| {
+                    button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.pick_bridge_model(n);
+                        cx.notify();
+                    }))
+                })
             }));
         let lengths = picked.map(|model| model.lengths.as_slice()).unwrap_or(&[]);
         let at = lengths
@@ -535,7 +590,7 @@ impl EditorScreen {
                 let price = bardo.money(check.total());
                 SharedString::from(bardo.text_with(Text::ClipReviewAdds, &[("price", &price)]))
             });
-        let make = tool_button("bridge-make", picked.is_some(), true)
+        let make = tool_button("bridge-make", make_label.clone(), picked.is_some(), true)
             .debug_selector(|| "bridge-make".into())
             .border_1()
             .border_color(color(ACCENT))
@@ -589,6 +644,7 @@ impl EditorScreen {
                     // In the editor's dark look, not the app's.
                     .child(kit::reached(
                         Input::new(&self.bridge_note)
+                            .aria_label(tr(bardo, Text::EditorBridgeNote))
                             .small()
                             .bg(color(APP))
                             .text_color(color(TEXT))
@@ -848,6 +904,7 @@ impl EditorScreen {
                             .bg(color(APP))
                         }))
                         .children(name)
+                        .spoken(As::Button, tr(bardo, Text::EditorBridgeMarker))
                         .when_some(noted, |mark, (open, serious)| {
                             mark.tooltip(crate::kit::tip(notes_said(bardo, open, serious).1))
                         })

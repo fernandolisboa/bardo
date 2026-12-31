@@ -279,7 +279,15 @@ impl ProjectsScreen {
                 this.dismiss_narration_finding(reviewed_at, index, !dismissed, window, cx)
             }
         }));
-        let acts = h_flex().gap_1().children(play).child(turn);
+        let said = match &finding.sentence {
+            _ if !finding.what.is_empty() => finding.what.clone(),
+            Some((_, sentence)) => sentence.clone(),
+            None => (index + 1).to_string(),
+        };
+        let acts = kit::about(h_flex(), format!("note-acts-{index}"), said)
+            .gap_1()
+            .children(play)
+            .child(turn);
         let when = finding
             .heard
             .as_ref()

@@ -20,10 +20,10 @@ bardo-vision = { path = "../../crates/vision" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # The pin of ADR-0024, as `bardo-vision` has it.
-ort = { version = "=2.0.0-rc.12", default-features = false, features = ["std", "download-binaries", "copy-dylibs", "tls-rustls"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "copy-dylibs", "tls-rustls"] }
 
 [target.'cfg(windows)'.dependencies]
-ort = { version = "=2.0.0-rc.12", default-features = false, features = ["std", "download-binaries", "copy-dylibs", "tls-rustls", "directml"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "copy-dylibs", "tls-rustls", "directml"] }
 
 [lints.rust]
 unsafe_code = "forbid"

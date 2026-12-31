@@ -35,6 +35,7 @@ use gpui_kit::{
 };
 
 use super::line::{Cut, cut_probe, while_cut};
+use super::spoken::Choices;
 use super::{Asked, Button, Rank, TextRoles as _, Tipped as _, Tone, control_class, fixed, scaled};
 use crate::appearance::{Tokens, look, tokens};
 use crate::parts::{Action, Fact, Price};
@@ -439,6 +440,7 @@ fn in_a_well(
             })
             .rounded(ButtonRounded::Size(corner))
             .selected(chosen)
+            .toggled(chosen)
             // The one in force is never drawn as if it were off.
             .disabled(held && !chosen)
             .accessibility_label(segment.label.clone())
@@ -507,10 +509,10 @@ fn in_a_well(
         // on one line they wrap to the next, each whole (#636).
         // The well hugs its segments whatever holds it: in a block that
         // runs the width, the holder runs it and the well does not (#643).
-        Lie::Row | Lie::Wrapped => h_flex()
-            .flex_none()
-            .max_w_full()
-            .child(well.flex_none().flex_wrap().children(buttons)),
+        Lie::Row | Lie::Wrapped => h_flex().flex_none().max_w_full().child(Choices {
+            id: id.clone(),
+            well: well.flex_none().flex_wrap().children(buttons),
+        }),
         Lie::Grid(columns) => {
             let mut lines: Vec<Div> = Vec::new();
             for (ix, button) in buttons.enumerate() {
@@ -523,9 +525,10 @@ fn in_a_well(
                 }
             }
             let well = well.flex_col().w_full().children(lines);
-            h_flex().w_full().child(well.when(columns > 1, |well| {
+            let well = well.when(columns > 1, |well| {
                 well.max_w(scaled(GRID_COLUMN * columns as f32))
-            }))
+            });
+            h_flex().w_full().child(Choices { id, well })
         }
     }
 }
@@ -785,9 +788,11 @@ fn choice_named(
         .role(gpui_kit::Role::RadioButton)
         .aria_label(name.clone())
         .aria_selected(chosen)
+        // What Windows reads a radio button's state from.
+        .aria_toggled(chosen.into())
         .cursor_pointer()
         .when(tip, |choice| choice.tooltip(super::tip(name)))
-        .on_click(move |_, window, cx| on_pick(window, cx))
+        .map(|choice| super::spoken::pressed(choice, move |_, window, cx| on_pick(window, cx)))
         .capture_key_up(super::press::own_keys)
         .on_key_down(move |event: &gpui_kit::KeyDownEvent, window, cx| {
             if !event.keystroke.modifiers.modified()

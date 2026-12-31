@@ -18,7 +18,7 @@ use super::{Collection, Inspector, Tile, take_keys};
 use crate::appearance::look;
 use crate::icons;
 use crate::kit::Scrolls as _;
-use crate::kit::{self, TextRoles as _};
+use crate::kit::{self, Spoken as _, TextRoles as _};
 use crate::tour::Anchored as _;
 
 const NUMBER_WIDTH: f32 = 24.;
@@ -209,6 +209,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
     let focus = keys.as_ref().map(|keys| keys.focus.clone());
     let high_contrast = look(cx).theme.family() == ThemeFamily::HighContrast;
     let rows = tiles.into_iter().map(|tile| {
+        let (at, name) = (tile.at(), tile.said());
         let Tile {
             id,
             selected,
@@ -336,7 +337,9 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
                         .children(noted.map(|noted| note_line(noted, cx))),
                 )
             })
-            .on_click(move |event, window, cx| on_click(event, window, cx))
+            .on_press(at, name, move |event, window, cx| {
+                on_click(event, window, cx)
+            })
     });
 
     let scroll = keys.as_ref().and_then(|keys| keys.scroll.clone());
@@ -508,6 +511,7 @@ pub fn reading(
             rows.push(opened(inspector));
             continue;
         }
+        let (at, name) = (tile.at(), tile.said());
         let Tile {
             id,
             picture,
@@ -638,7 +642,7 @@ pub fn reading(
                     }
                 })
                 .child(slot(picture, slot_width, slot_height, edge, cx))
-                .on_click({
+                .on_press(at, name, {
                     // The scene that was open closes as this one opens,
                     // and the rows move: the picked one is kept in view.
                     let scroll = scroll.clone();
@@ -754,7 +758,8 @@ fn open_item(
     }
     let mut sections: Vec<AnyElement> = sections
         .into_iter()
-        .map(|section| kit::inspector_section(section, scroll, cx))
+        .enumerate()
+        .map(|(ix, section)| kit::inspector_section(section, ix, scroll, cx))
         .collect();
     // Sections stand farther apart than what one holds.
     let measure = kit::scaled(READING_WIDTH);
@@ -938,6 +943,7 @@ fn card(
     cx: &App,
 ) -> AnyElement {
     let t = &look(cx).tokens;
+    let (at, name) = (tile.at(), tile.said());
     let on_click = tile.on_click;
     let edge = if tile.selected {
         t.accent
@@ -1045,7 +1051,9 @@ fn card(
                 .text_ellipsis()
                 .child(text)
         }))
-        .on_click(move |event, window, cx| on_click(event, window, cx))
+        .on_press(at, name, move |event, window, cx| {
+            on_click(event, window, cx)
+        })
         .into_any_element()
 }
 

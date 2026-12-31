@@ -391,7 +391,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q878.04"
-text = "In each interface style and both languages, in a light, a dark and a high contrast theme, at 1260 x 780 and 640 x 600: Settings › Checks, Dossier, Appearance, API keys, Publishing and Metrics read whole. The themes of each mode stand five to a row or three and two, never four and one, and every card of a mode is as wide as the others."
+text = "In each interface style and both languages, in a light, a dark and a high contrast theme, at 1260 x 780 and 640 x 600: Settings › Checks, Dossier, Appearance, Keys and plans, Publishing and Metrics read whole. The themes of each mode stand five to a row or three and two, never four and one, and every card of a mode is as wide as the others."
 place = "Settings"
 route = "journey"
 ticket = 535
@@ -2341,4 +2341,26 @@ text = "From another screen, press Ctrl+K and type the title of an idea that wai
 place = "Ideas, search"
 route = "journey"
 ticket = 535
+evidence = ["screen", "state"]
+
+[[line]]
+id = "Q529"
+title = "A name on every control"
+issues = [529]
+built = true
+
+[[check]]
+id = "Q529.01"
+text = "On each place, in the three interface styles, at 1260 x 780 and 640 x 600, in both languages: the UI Automation tree of the window has every control the picture shows, each with a name in the interface's language. A field is called by its label and not by its example, an info mark says what it is about, and minimize, maximize and close have their names."
+place = "Every place"
+route = "journey"
+ticket = 533
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q529.02"
+text = "In the tree, a choice says whether it is the chosen one, before and after it is pressed: a stage of a video, a place of the navigation, the theme and the interface style in Settings, a clip on the editor's timeline. The buttons that repeat on ideas, niches, dossier entries and network accounts stand in a group called by their card."
+place = "Every place"
+route = "journey"
+ticket = 533
 evidence = ["screen", "state"]

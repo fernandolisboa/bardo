@@ -1263,15 +1263,14 @@ impl HighlightsScreen {
                         .flex_wrap()
                         .gap_2()
                         .items_center()
+                        .child(div().w(kit::scaled(DATE_FIELD)).child(
+                            kit::input(&self.posting.new_day).called(tr(bardo, Text::ScheduleDate)),
+                        ))
                         .child(
-                            div()
-                                .w(kit::scaled(DATE_FIELD))
-                                .child(kit::input(&self.posting.new_day)),
-                        )
-                        .child(
-                            div()
-                                .w(kit::scaled(TIME_FIELD))
-                                .child(kit::input(&self.posting.new_time)),
+                            div().w(kit::scaled(TIME_FIELD)).child(
+                                kit::input(&self.posting.new_time)
+                                    .called(tr(bardo, Text::ScheduleTime)),
+                            ),
                         )
                         .child(
                             kit::button(

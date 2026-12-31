@@ -35,8 +35,8 @@ use gpui_kit::component::{ActiveTheme as _, IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, Bounds, ClickEvent, Div, DragMoveEvent, Global, KeyDownEvent, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, ScrollWheelEvent, Stateful, Window,
-    canvas, div, fill, pattern_slash, point, px, size,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, ScrollWheelEvent, SharedString, Stateful,
+    Window, canvas, div, fill, pattern_slash, point, px, size,
 };
 
 use super::retention::RETENTION_ROW;
@@ -44,7 +44,8 @@ use super::tokens::*;
 use super::{EditorEvent, EditorScreen, clip_name, color, icon, label, sync_line, tool_button};
 use crate::appearance::EditorColor;
 use crate::kit::{
-    Piece, Scrolls as _, Ways, grouped, line, more_menu_inked, needs, press, press_on,
+    As, Piece, Scrolls as _, Spoken as _, Ways, grouped, line, more_menu_inked, needs, press,
+    press_on,
 };
 use crate::narrated::place_name;
 use crate::parts::{More, MoreItem};
@@ -262,6 +263,8 @@ impl Tool {
 struct PieceLook {
     /// The element id's prefix.
     id: &'static str,
+    /// The track it is on, which names it where its file has no name.
+    track: Track,
     fill: EditorColor,
     /// The waveform's and the outline's color.
     wave: EditorColor,
@@ -612,49 +615,53 @@ impl EditorScreen {
             .child(
                 // Named where its keys are read: its own name would lie over
                 // the ruler.
-                press_on(v_flex(), "timeline-lanes")
-                    .ringed(color(TEXT), px(0.))
-                    .place(&self.tracks_focus)
-                    .aria_label(tr(self.bardo.read(cx), Text::EditorTracks))
-                    .flex_1()
-                    .min_w_0()
-                    .overflow_hidden()
-                    .cursor_pointer()
-                    .child(measure)
-                    .child(self.render_ruler(cx))
-                    .children(lanes)
-                    .children(snap_line)
-                    .children(playhead_line)
-                    .children(cut_marks)
-                    .children(retention_marks)
-                    .on_mouse_down(
-                        MouseButton::Left,
-                        cx.listener(|this, event: &MouseDownEvent, _, cx| {
-                            let time = this.timeline.time_at(event.position.x);
-                            this.seek(time, cx);
-                            this.select(None, cx);
-                        }),
-                    )
-                    .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _, cx| {
-                        if this.timeline.drag.is_some() {
-                            this.drag_to(event, cx);
-                        } else if event.pressed_button == Some(MouseButton::Left)
+                press_on(
+                    v_flex(),
+                    "timeline-lanes",
+                    tr(self.bardo.read(cx), Text::EditorTracks),
+                )
+                .ringed(color(TEXT), px(0.))
+                .place(&self.tracks_focus)
+                .flex_1()
+                .min_w_0()
+                .overflow_hidden()
+                .cursor_pointer()
+                .child(measure)
+                .child(self.render_ruler(cx))
+                .children(lanes)
+                .children(snap_line)
+                .children(playhead_line)
+                .children(cut_marks)
+                .children(retention_marks)
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, event: &MouseDownEvent, _, cx| {
+                        let time = this.timeline.time_at(event.position.x);
+                        this.seek(time, cx);
+                        this.select(None, cx);
+                    }),
+                )
+                .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _, cx| {
+                    if this.timeline.drag.is_some() {
+                        this.drag_to(event, cx);
+                    } else if event.pressed_button == Some(MouseButton::Left)
                             // The timeline's edge, dragged down over the lanes.
                             && !cx.has_active_drag()
-                        {
-                            let time = this.timeline.time_at(event.position.x);
-                            this.seek(time, cx);
-                        }
-                    }))
-                    .on_mouse_up(
-                        MouseButton::Left,
-                        cx.listener(|this, _: &MouseUpEvent, _, cx| this.drop_drag(cx)),
-                    )
-                    .on_mouse_up_out(
-                        MouseButton::Left,
-                        cx.listener(|this, _: &MouseUpEvent, _, cx| this.drop_drag(cx)),
-                    )
-                    .on_scroll_wheel(cx.listener(|this, event: &ScrollWheelEvent, _, cx| {
+                    {
+                        let time = this.timeline.time_at(event.position.x);
+                        this.seek(time, cx);
+                    }
+                }))
+                .on_mouse_up(
+                    MouseButton::Left,
+                    cx.listener(|this, _: &MouseUpEvent, _, cx| this.drop_drag(cx)),
+                )
+                .on_mouse_up_out(
+                    MouseButton::Left,
+                    cx.listener(|this, _: &MouseUpEvent, _, cx| this.drop_drag(cx)),
+                )
+                .on_scroll_wheel(cx.listener(
+                    |this, event: &ScrollWheelEvent, _, cx| {
                         let delta = event.delta.pixel_delta(px(16.));
                         let (dx, dy): (f32, f32) = (delta.x.into(), delta.y.into());
                         if event.modifiers.control {
@@ -665,7 +672,8 @@ impl EditorScreen {
                             this.timeline.scroll -= if dx.abs() > dy.abs() { dx } else { dy };
                         }
                         cx.notify();
-                    })),
+                    },
+                )),
             )
             .tour_anchor(
                 TourAnchor::Control(Control::EditorTracks),
@@ -715,7 +723,7 @@ impl EditorScreen {
     /// usual height again.
     pub(super) fn render_timeline_edge(&self, cx: &mut Context<Self>) -> AnyElement {
         let bardo = self.bardo.read(cx);
-        press("timeline-edge")
+        press("timeline-edge", tr(bardo, Text::EditorTimelineResize))
             .ringed(color(TEXT), px(0.))
             .absolute()
             .top(px(-3.))
@@ -724,7 +732,7 @@ impl EditorScreen {
             .h(px(6.))
             .cursor_row_resize()
             .hover(|edge| edge.bg(color(OUTLINE)))
-            .named(tr(bardo, Text::EditorTimelineResize))
+            .tipped()
             .named_at(Side::Above)
             .on_drag(TimelineResize, |_, _, _, cx| cx.new(|_| Unseen))
             .on_click(cx.listener(|_, event: &ClickEvent, _, cx| {
@@ -783,18 +791,28 @@ impl EditorScreen {
             .relative()
             .gap_1()
             .child(
-                tool_button("tool-select", true, true)
-                    .child(tr(self.bardo.read(cx), Text::EditorToolSelect)),
+                tool_button(
+                    "tool-select",
+                    tr(self.bardo.read(cx), Text::EditorToolSelect),
+                    true,
+                    true,
+                )
+                .child(tr(self.bardo.read(cx), Text::EditorToolSelect)),
             )
             .child(
-                tool_button("tool-split", editing, false)
-                    .child(tr(self.bardo.read(cx), Text::EditorToolSplit))
-                    .when(editing, |button| {
-                        button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            let reach = this.timeline.snap_reach();
-                            this.edit(EditAction::SplitAtPlayhead { reach }, cx);
-                        }))
-                    }),
+                tool_button(
+                    "tool-split",
+                    tr(self.bardo.read(cx), Text::EditorToolSplit),
+                    editing,
+                    false,
+                )
+                .child(tr(self.bardo.read(cx), Text::EditorToolSplit))
+                .when(editing, |button| {
+                    button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        let reach = this.timeline.snap_reach();
+                        this.edit(EditAction::SplitAtPlayhead { reach }, cx);
+                    }))
+                }),
             )
             .tour_anchor(TourAnchor::Control(Control::EditorTools), Side::Above, None)
             .into_any_element();
@@ -810,8 +828,8 @@ impl EditorScreen {
             .map_or(Duration::ZERO, |editor| editor.playhead());
         let more_tools = tr(bardo, Text::EditorMoreTools);
         let zoom = |id: &'static str, mark: IconName, name: Text, factor: f32| {
-            tool_button(id, true, false)
-                .named(tr(bardo, name))
+            tool_button(id, tr(bardo, name), true, false)
+                .tipped()
                 .child(icon(mark, TEXT_2))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.zoom_timeline(factor, this.timeline.width() / 2., cx);
@@ -951,23 +969,26 @@ impl EditorScreen {
             Tool::Captions => Some(CAPTIONS),
         };
         let on = self.tool_is_on(tool);
-        let button = tool_button(tool.id(), editing, on)
-            .when(lit.is_some(), |button| button.switched(on))
-            .children(lit.map(|lit| {
-                div()
-                    .size(px(6.))
-                    .rounded_full()
-                    .bg(color(if on { lit } else { OUTLINE }))
-            }))
-            .when(lit.is_some() && !on, |button| {
-                button.border_1().border_color(color(HAIRLINE))
-            })
-            .child(tr(self.bardo.read(cx), self.tool_name(tool)))
-            .when(editing, |button| {
-                button.on_click(
-                    cx.listener(move |this, _: &ClickEvent, _, cx| this.use_tool(tool, cx)),
-                )
-            });
+        let button = tool_button(
+            tool.id(),
+            tr(self.bardo.read(cx), self.tool_name(tool)),
+            editing,
+            on,
+        )
+        .when(lit.is_some(), |button| button.switched(on))
+        .children(lit.map(|lit| {
+            div()
+                .size(px(6.))
+                .rounded_full()
+                .bg(color(if on { lit } else { OUTLINE }))
+        }))
+        .when(lit.is_some() && !on, |button| {
+            button.border_1().border_color(color(HAIRLINE))
+        })
+        .child(tr(self.bardo.read(cx), self.tool_name(tool)))
+        .when(editing, |button| {
+            button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.use_tool(tool, cx)))
+        });
         let button = match tool.anchor() {
             Some(anchor) => button.tour_anchor(anchor, Side::Above, None),
             None => button,
@@ -1046,8 +1067,14 @@ impl EditorScreen {
                 .overflow_hidden()
                 .text_ellipsis()
         };
-        let switch = |id: &'static str, place: usize, short: Text, on: bool, set: EditAction| {
-            press((id, place))
+        let whose = tr(bardo, name);
+        let of_track = |says: Text| SharedString::from(format!("{}: {whose}", bardo.text(says)));
+        let switch = |id: &'static str,
+                      place: usize,
+                      (short, says): (Text, SharedString),
+                      on: bool,
+                      set: EditAction| {
+            press((id, place), says)
                 .ringed(color(TEXT), px(3.))
                 .clear_ring()
                 .switched(on)
@@ -1098,7 +1125,7 @@ impl EditorScreen {
                 muted: !excerpts.muted,
                 ..excerpts
             });
-            return press_on(header, "video-header")
+            return press_on(header, "video-header", tr(bardo, name))
                 .ringed(color(TEXT), px(0.))
                 .cursor_pointer()
                 .hover(|style| style.bg(color(RAISED)))
@@ -1119,11 +1146,11 @@ impl EditorScreen {
                     switch(
                         "excerpts-mute-short",
                         0,
-                        Text::EditorMuteShort,
+                        (Text::EditorMuteShort, tr(bardo, Text::ExcerptsSoundMute)),
                         excerpts.muted,
                         set,
                     )
-                    .named(tr(bardo, Text::ExcerptsSoundMute)),
+                    .tipped(),
                 )
                 // Under it, the other tracks have their solo.
                 .child(div().flex_none().w(px(18.)))
@@ -1139,7 +1166,7 @@ impl EditorScreen {
         let mute = switch(
             "lane-mute",
             lane as usize,
-            Text::EditorMuteShort,
+            (Text::EditorMuteShort, of_track(Text::EditorMute)),
             lane_mix.muted,
             set(LaneMix {
                 muted: !lane_mix.muted,
@@ -1149,7 +1176,7 @@ impl EditorScreen {
         let solo = switch(
             "lane-solo",
             lane as usize,
-            Text::EditorSoloShort,
+            (Text::EditorSoloShort, of_track(Text::EditorSolo)),
             lane_mix.solo,
             set(LaneMix {
                 solo: !lane_mix.solo,
@@ -1161,7 +1188,7 @@ impl EditorScreen {
             readout(bardo.text_with(Text::EditorDuckReadout, &[("depth", &depth)]))
         });
         let silent = !mix.is_audible(lane);
-        press_on(header, ("lane-header", lane as usize))
+        press_on(header, ("lane-header", lane as usize), tr(bardo, name))
             .ringed(color(TEXT), px(0.))
             .chosen(picked)
             .cursor_pointer()
@@ -1216,6 +1243,7 @@ impl EditorScreen {
                 press_on(
                     label(tr(bardo, Text::MusicGo), ACCENT),
                     "editor-go-to-music",
+                    tr(bardo, Text::MusicGo),
                 )
                 .ringed(color(TEXT), px(3.))
                 .clear_ring()
@@ -1270,12 +1298,14 @@ impl EditorScreen {
         let look = match lane {
             AudioLane::Music => PieceLook {
                 id: "music",
+                track: Track::Music,
                 fill: MUSIC_FILL,
                 wave: MUSIC,
                 name_low: true,
             },
             AudioLane::Sfx | AudioLane::Narration => PieceLook {
                 id: "sfx",
+                track: Track::Sfx,
                 fill: SFX_FILL,
                 wave: SFX_EDGE,
                 name_low: false,
@@ -1459,6 +1489,7 @@ impl EditorScreen {
             })
             .map(|picture| picture.flex_none().opacity(0.85));
         let name = clip_name(bardo, clip);
+        let said = name.clone();
         let off_sync = clip
             .performance
             .as_ref()
@@ -1530,6 +1561,7 @@ impl EditorScreen {
                             )
                     })),
             )
+            .spoken(As::Row { chosen: selected }, said)
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| {
@@ -1591,6 +1623,10 @@ impl EditorScreen {
                         .border_color(color(if selected { TEXT } else { ACCENT }))
                         .cursor_pointer()
                         .children(name)
+                        .spoken(
+                            As::Row { chosen: selected },
+                            tr(bardo, Text::TransitionName(played.kind)),
+                        )
                         .on_mouse_down(
                             MouseButton::Left,
                             cx.listener(move |this, _: &MouseDownEvent, _, cx| {
@@ -1886,6 +1922,7 @@ impl EditorScreen {
                         .bg(color(CAPTIONS))
                         .when(selected, |chip| chip.border_2().border_color(color(ACCENT)))
                         .when(!captions.shown(), |chip| chip.opacity(0.4))
+                        .spoken(As::Row { chosen: selected }, text.clone())
                         .child(
                             label(text, CAPTIONS_INK)
                                 .text_size(px(11.))
@@ -1941,6 +1978,7 @@ impl EditorScreen {
                     peaks,
                     PieceLook {
                         id: "narration",
+                        track: Track::Narration,
                         fill: NARRATION_FILL,
                         wave: NARRATION,
                         name_low: false,
@@ -2010,6 +2048,8 @@ impl EditorScreen {
         if left + width < 0. || left > timeline.width() {
             return None;
         }
+        let track = tr(self.bardo.read(cx), look.track.name());
+        let said = name.clone().map_or(track, SharedString::from);
         let zoom = timeline.zoom;
         let wave = look.wave;
         let source_start = piece.start.as_secs_f32();
@@ -2096,6 +2136,7 @@ impl EditorScreen {
                 })
                 .when(silent, |piece| piece.opacity(0.4))
                 .child(waveform)
+                .spoken(As::Row { chosen: selected }, said)
                 .children(name.filter(|_| width > 48.).map(|name| {
                     h_flex()
                         .absolute()

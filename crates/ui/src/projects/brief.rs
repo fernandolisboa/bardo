@@ -361,11 +361,13 @@ impl ProjectsScreen {
             Some(_) => Tone::Warning.ink(cx),
             None => look(cx).tokens.border,
         };
-        let ruled = kit::ruled(ink).gap_2().child(
-            div()
-                .text_body()
-                .child(SharedString::from(row.copy.text.clone())),
-        );
+        let ruled = kit::about(kit::ruled(ink), ("brief-claim", ix), row.copy.text.clone())
+            .gap_2()
+            .child(
+                div()
+                    .text_body()
+                    .child(SharedString::from(row.copy.text.clone())),
+            );
         match &row.drift {
             None => ruled
                 .child(

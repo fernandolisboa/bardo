@@ -1,0 +1,25 @@
+Kit de medição do Bardo (README.txt é esta página em inglês)
+
+Ele mede, num computador com placa de vídeo, o que as máquinas de teste do
+Bardo não têm. Não envia nada: deixa um zip na área de trabalho, e você
+decide se anexa. Não pede chave nenhuma e não gasta dinheiro.
+
+1. Extraia o zip inteiro para uma pasta com uns 6 GB livres.
+2. Feche jogos e outros programas que usem a placa de vídeo. Abra o Bardo na
+   Visão geral, sem nenhum trabalho rodando, e deixe aberto: o kit lê quanto
+   processador ele usa parado. O kit nunca abre nem fecha o Bardo.
+3. Dê dois cliques em run.cmd. Se o Windows mostrar "O Windows protegeu o
+   computador": Mais informações > Executar assim mesmo.
+4. Não mexa no computador até a janela dizer "Finished": de 40 minutos a
+   uma hora. Um vídeo de teste abre e fecha quatro vezes.
+   Se um passo não funcionar, ele fica anotado e o próximo continua.
+5. Anexe o report.zip, da área de trabalho, na issue que trouxe você aqui.
+
+Com as suas gravações (elas e o que é feito a partir delas ficam nesta
+pasta; o zip leva só números):
+
+- take.cmd: antes, ponha os seus vídeos em my-take. Deixa report-take.zip.
+- portrait.cmd: ponha também uma imagem do visual do narrador (JPG ou PNG)
+  em look. Deixa report-portrait.zip e abre a pasta com os vídeos.
+
+Quando terminar, apague a pasta: nada foi instalado.
