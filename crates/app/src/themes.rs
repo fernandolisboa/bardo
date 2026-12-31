@@ -1708,6 +1708,11 @@ impl Bardo {
         Ok(project)
     }
 
+    /// The idea `id`, for a screen to show where it is.
+    pub fn theme(&self, id: ThemeId) -> Result<Theme, ThemeError> {
+        self.own_theme(id)
+    }
+
     /// The channel's approved themes with no video: the user deleted it
     /// (#336), and the theme may start another.
     pub fn themes_without_video(

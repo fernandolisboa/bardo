@@ -1,15 +1,130 @@
 # Study: the app scored, before, now and after
 
-- Status: Reviewed. Twelve fixes are filed under #851, #964 to #975. The owner chose the four proposals on 2026-12-29: A is #983, B #984, C #985, and D a section of #879.
-- Date: 2026-12-29
+- Status: Done. Scored again on 2026-12-30, after the fixes: nothing is under 9. What is left is #1019, #1020 and #1021, under #851. The first round was #964 to #975, #983 to #985 and #879.
+- Date: 2026-12-29, and 2026-12-30 for the final score
 - Kind: a review of the whole app for bugs and for the look, with a score that a second reviewer can repeat.
-- Scored: `main` at `a096084` with four open pull requests merged on top: #959 (`89c45a8`), #960 (`9698f7a`), #961 (`f421333`) and #963 (`df254b9`).
+- Scored first: `main` at `a096084` with four open pull requests merged on top: #959 (`89c45a8`), #960 (`9698f7a`), #961 (`f421333`) and #963 (`df254b9`).
 
 ## The question
 
 How good is each place now, from 0 to 10; what is broken; what would bring every place to 9 at least; and how much of a 10 is within reach of code alone. After the fixes a fresh review scores again with the rubric below, and the three numbers stand side by side.
 
-## Short answer
+## After the fixes: the final score (2026-12-30)
+
+Scored on `main` at `7137aa0`, with every fix, all four proposals and what their reviews found merged.
+
+| | Before (#726) | 29 December | Estimated | **After** |
+| --- | --- | --- | --- | --- |
+| The 38 places | 6.8 | 9.2 | 9.9 | **9.9** |
+| The 17 stages, from the idea to the post | 7.8 | 9.2 | 9.6 | **9.9** |
+| Across the app: works, words, keyboard, themes, widths, help | – | 8.7 | 9.5 | **9.5** |
+| Places under 9 | 38 | 8 | 0 | **0** |
+| The lowest place | 3.0 | 7.4 | 9.4 | **9.4** |
+
+**Nothing is under 9, and it is not a 10 in everything.** 14 of the 38 places and 11 of the 17 stages lost no check. The lowest place is *Highlights: sources* (9.4); the lowest area is *Widths* (9.0), under its estimate of 9.5. Nothing crashed, and no work or money was lost.
+
+What would take it further is filed under #851, each a pull request of its own: **#1019**, five places that answer wrong or do not answer (the only bugs found); **#1020**, what waits leads and the leading button is in view at 640 and 800 px, which is worth most; **#1021**, ten small look defects.
+
+**How far to trust it**
+
+- The scores were written down before the tables below were opened, but **the reviewer was not fully blind**: the earlier totals, and the list of places under 9, were already known. Every point taken names its check for that reason.
+- Part of the last tenths is the reviewer, not the app. In 9 places (*Themes*, *Video: header and stages*, *Capture*, *Highlight*, *Products*, *Channels*, *Ask Bardo*, *Settings: appearance*, *Settings: dossier*) and in most stages, the final passes the estimate either because a later fix went further than planned or because this reviewer did not take a point the other one took, such as the many fields of a channel or the two fields of *Ask Bardo*. The stages read best as "at the estimate, 9.6, or a little over".
+- *Before* was scored by eye from 1 to 5 and doubled. With today's rubric it would be about a point kinder (see below).
+- A 10 says that no check failed in what was seen. It does not say that nothing can be better.
+
+**Not in any figure:** Windows itself, its high contrast, 125% and a screen reader (#527, #226); sound and motion; an upload with a real account; what the models make, which keeps the default voice of *Narration* open; the later 3D parts (#735, #736).
+
+![Two places in Palco at 640 px where the leading button is out of sight](score-review/5-after-640.png)
+
+### Places
+
+*After* is Clear / Order / Same / Finish / Works, then the mean.
+
+| Place | Before | 29 Dec | Estimated | After | | What still takes points | Answered by |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Overview | 8.5 | 9.4 | 10.0 | 10 / 10 / 9 / 10 / 10 | **9.8** | Caderno, narrow: free rows show an arrow, the paid one a button with text | #1021 |
+| Overview, first use | 3.0 | 9.8 | 10.0 | 10 / 10 / 10 / 10 / 10 | **10.0** | No check lost | – |
+| Research | 7.5 | 9.0 | 9.8 | 10 / 10 / 10 / 10 / 9 | **9.8** | A run with fresh numbers ends with no answer | #1019 |
+| Themes | 7.0 | 7.8 | 9.6 | 10 / 9 / 10 / 10 / 10 | **9.8** | At 1920 px the cards use the left half | #1021 |
+| Videos | 7.5 | 9.6 | 10.0 | 10 / 10 / 9 / 10 / 10 | **9.8** | As Overview, in Caderno | #1021 |
+| Video: header and stages | 7.0 | 9.2 | 9.8 | 10 / 10 / 10 / 10 / 10 | **10.0** | No check lost | – |
+| Dossier | 7.0 | 8.1 | 9.8 | 10 / 10 / 10 / 9 / 10 | **9.8** | A chip cut in Caderno at 640 px | #1021 |
+| Brief (ad) | 8.0 | 9.2 | 9.8 | 10 / 10 / 10 / 9 / 10 | **9.8** | The claims are a box inside a box | #1021 |
+| Script | 5.0 | 9.0 | 10.0 | 10 / 10 / 9 / 10 / 10 | **9.8** | On *Music*, Save and Discard changes are on with nothing changed | #1019 |
+| Narration | 5.0 | 9.2 | 9.8 | 10 / 10 / 10 / 9 / 10 | **9.8** | The notes of the check are a box inside a box | #1021 |
+| Capture | 6.5 | 7.4 | 9.4 | 9 / 10 / 10 / 10 / 10 | **9.8** | *Build* below the fold at 640 px, and at 800 in Caderno | #1020 |
+| Scenes | 7.0 | 8.9 | 10.0 | 10 / 10 / 10 / 10 / 10 | **10.0** | No check lost | – |
+| Clips | 7.5 | 8.6 | 10.0 | 10 / 10 / 10 / 10 / 10 | **10.0** | No check lost | – |
+| Editor | 7.5 | 9.2 | 9.8 | 10 / 10 / 10 / 9 / 10 | **9.8** | A name shown only to the mouse; focus rings that touch the pictures | – |
+| Render | 5.5 | 9.1 | 9.8 | 10 / 10 / 10 / 9 / 10 | **9.8** | One figure smaller and off the baseline of the others | #1021 |
+| Publish | 5.5 | 8.4 | 9.8 | 10 / 10 / 10 / 9 / 10 | **9.8** | *Mark as posted* with no link: the error is away from the field, and the keyboard too | #1019 |
+| Highlights: sources | 7.0 | 9.0 | 9.8 | 8 / 10 / 10 / 9 / 10 | **9.4** | The open source has no title; the leading *Keep* under the player at 640 px; a player button past its card | #1020 |
+| Highlight | 6.5 | 9.4 | 9.6 | 9 / 10 / 10 / 10 / 10 | **9.8** | At 640 and 800 px the leading button is below the window | #1020 |
+| World | 7.0 | 8.6 | 9.8 | 9 / 10 / 10 / 10 / 10 | **9.8** | A pose waits for review, and *New character* leads | #1020 |
+| Styles | 7.0 | 9.4 | 9.8 | 9 / 10 / 10 / 10 / 10 | **9.8** | Three texts wait, and *New learned style* leads | #1020 |
+| Narrators | 7.5 | 9.2 | 10.0 | 9 / 10 / 10 / 10 / 10 | **9.8** | "Global" said twice in a row | #1021 |
+| Products | 7.5 | 9.0 | 9.6 | 9 / 10 / 10 / 10 / 10 | **9.8** | "Global" said twice in a row | #1021 |
+| Templates | 7.0 | 9.2 | 10.0 | 10 / 10 / 10 / 9 / 10 | **9.8** | A variable breaks in the middle of its braces in Caderno | #1021 |
+| Channels | 5.0 | 9.0 | 9.6 | 10 / 10 / 10 / 10 / 10 | **10.0** | No check lost | – |
+| Accounts | 8.0 | 9.8 | 10.0 | 10 / 10 / 10 / 10 / 10 | **10.0** | No check lost | – |
+| Performance | 4.5 | 9.0 | 10.0 | 10 / 10 / 10 / 9 / 10 | **9.8** | A gap in the title with one channel | #1021 |
+| Library | 8.5 | 9.4 | 10.0 | 10 / 10 / 10 / 10 / 10 | **10.0** | No check lost | – |
+| Jobs | 6.0 | 9.4 | 10.0 | 10 / 10 / 10 / 10 / 9.5 | **9.9** | A missing vision model is blamed on ffmpeg | #1019 |
+| Costs | 7.0 | 9.0 | 10.0 | 10 / 10 / 10 / 9 / 10 | **9.8** | A chip cut in Palco at 640 px | #1021 |
+| Guide | 8.5 | 9.8 | 10.0 | 10 / 10 / 10 / 10 / 10 | **10.0** | No check lost | – |
+| Ask Bardo | 8.0 | 9.8 | 9.8 | 10 / 10 / 10 / 10 / 10 | **10.0** | No check lost | – |
+| Search (Ctrl+K) | 7.5 | 10.0 | 10.0 | 10 / 10 / 10 / 10 / 9 | **9.8** | A waiting idea is not found by its title | #1019 |
+| Appearance panel | 8.5 | 10.0 | 10.0 | 10 / 10 / 10 / 10 / 10 | **10.0** | No check lost | – |
+| Settings: keys and plans | 6.0 | 10.0 | 10.0 | 10 / 10 / 10 / 10 / 10 | **10.0** | No check lost | – |
+| Settings: appearance | 7.5 | 9.8 | 9.8 | 10 / 10 / 10 / 10 / 10 | **10.0** | No check lost | – |
+| Settings: dossier | 5.0 | 9.6 | 9.6 | 10 / 10 / 10 / 10 / 10 | **10.0** | No check lost | – |
+| Settings: this project | 7.5 | 8.8 | 10.0 | 10 / 10 / 10 / 10 / 10 | **10.0** | No check lost | – |
+| Settings: the other places | 7.5 | 9.6 | 10.0 | 10 / 10 / 10 / 9 / 10 | **9.8** | A chip cut in *About*, Bancada at 800 px | #1021 |
+
+### From the idea to the post
+
+*Asks / Carries / Guards / Starts*, then the mean.
+
+| Stage | Before | 29 Dec | Estimated | After | | Why |
+| --- | --- | --- | --- | --- | --- | --- |
+| Research | 7 | 9.5 | 9.75 | 10 / 9 / 10 / 10 | **9.75** | A run that finds everything fresh does not say so (#1019) |
+| Ideas | 6.5 | 8.75 | 9.5 | 10 / 9 / 10 / 10 | **9.75** | The navigation counts the ideas that wait and opens on *Research* (#1020) |
+| Dossier | 9.5 | 9.5 | 9.75 | 10 / 10 / 10 / 10 | **10** | No check lost |
+| Brief (ads) | 10 | 9.75 | 10 | 10 / 10 / 10 / 10 | **10** | No check lost |
+| Script | 5 | 8.75 | 9.75 | 10 / 10 / 10 / 10 | **10** | No check lost |
+| Narration | 8 | 9.25 | 9.25 | 9 / 10 / 10 / 10 | **9.75** | The narrator is asked for only here when the channel has none; the default voice model is still open |
+| Scenes | 8.5 | 9.25 | 9.5 | 10 / 10 / 10 / 10 | **10** | No check lost |
+| Clips | 8.5 | 9.25 | 9.75 | 10 / 10 / 10 / 10 | **10** | No check lost |
+| Music | 6 | 9 | 9.25 | 9 / 10 / 10 / 10 | **9.75** | A script goes on with no word that the music is missing, until *Render* says it |
+| Edit | 8.5 | 9.25 | 9.5 | 10 / 10 / 10 / 10 | **10** | No check lost |
+| Render | 9 | 9.5 | 10 | 10 / 10 / 10 / 10 | **10** | No check lost |
+| Post texts | 7 | 9.25 | 9.5 | 10 / 10 / 10 / 10 | **10** | No check lost |
+| Thumbnail, chapters | 6 | 8.75 | 9.25 | 10 / 10 / 10 / 10 | **10** | No check lost |
+| Upload and post | – | 8 | 9.5 | 10 / 9 / 10 / 10 | **9.75** | The link of a post is asked for with no field in hand (#1019) |
+| Highlights | 9 | 9.5 | 9.75 | 10 / 9 / 10 / 10 | **9.75** | The leading button of a cut is out of sight in a narrow window (#1020) |
+| Run ahead | 8 | 9.5 | 9.5 | 10 / 10 / 10 / 10 | **10** | No check lost |
+| Performance | 7.5 | 9.25 | 9.25 | 10 / 10 / 10 / 10 | **10** | No check lost |
+
+### Across the app
+
+| Area | 29 Dec | Estimated | After | Why |
+| --- | --- | --- | --- | --- |
+| Works | 8.0 | 9.5 | **9.5** | Nothing crashed, and no work or money was lost. Five small answers that are wrong or missing (#1019) |
+| Words and languages | 7.5 | 9.5 | **9.5** | One name for each thing. One wrong text, "Global" twice, one tour card twice as long as the others |
+| Keyboard and focus | 9.5 | 9.5 | **9.5** | The editor included. In a wide window *No jobs* and the search box take no Tab stop; words of a narration play by mouse only |
+| Themes and styles | 9.5 | 9.5 | **9.8** | Ten themes and three styles hold; the figures of *Render* differ in Palco |
+| Widths, 640 to 1920 px | 8.0 | 9.5 | **9.0** | Below its estimate: at 640 and 800 px three leading buttons are out of sight (#1020), four chips are cut, and *Ideas* leaves half of a 1920 px window |
+| Guide, tours and help | 9.5 | 9.5 | **9.5** | Every tour started walks by keyboard; F1 opens the page of the place. One card is long |
+
+### How it was done
+
+- **Shot:** the same 52 places, themes, languages and sizes as on 29 December, in the three styles: 780 pictures, and a log of every text wider than its box.
+- **Used by hand:** a fresh install up to its first channel; approving an idea and opening its video; the editor (play, split, undo); a render of three files, cancelled and resumed; an export for YouTube; the cuts of a highlight; forms left with unsaved words; a wrong budget; the search; tours and Tab walks by keyboard.
+- **Checked:** each bug against the code and the open issues. **No paid call:** stand-in keys, with the network blocked.
+
+## Before the fixes: the first score (2026-12-29)
+
+From here on the page is as it was written before the fixes: *Now* means 29 December.
 
 | | Before (#726) | Now | Estimated |
 | --- | --- | --- | --- |

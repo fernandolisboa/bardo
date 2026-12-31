@@ -1563,6 +1563,13 @@ impl Shell {
                     }
                 }
             }
+            // The editor is closed here: no idea is offered over it.
+            CommandTarget::Idea(idea) => {
+                self.bardo.update(cx, |bardo, _| bardo.close_pointer());
+                self.go(GuidePlace::Screen(Destination::Themes), window, cx);
+                self.themes
+                    .update(cx, |themes, cx| themes.show_idea(idea, window, cx));
+            }
             // The editor is closed here: no project is offered over it.
             // The switcher opens it, and says so where it cannot.
             CommandTarget::Project(_) | CommandTarget::NoProject => {

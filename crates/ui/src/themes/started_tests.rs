@@ -462,3 +462,69 @@ fn approving_down_the_list_brings_the_way_to_the_video_into_view(cx: &mut TestAp
         }
     }
 }
+
+/// An idea that waits is found by its title in *Search or go to…*, from
+/// another screen and in another channel and niche than the ones shown, and
+/// its card has the keyboard, whole and in view (#1019).
+#[gpui_kit::test]
+fn an_idea_found_in_the_search_opens_on_itself(cx: &mut TestAppContext) {
+    let (themes, mut screen) = on_themes(cx);
+    let screen = &mut screen;
+    screen.open(UiStyle::Bancada, THEMES, 1260., 1600.);
+    let sought = write(&themes, "The squid that glows", screen);
+    // Newer ones stand over it.
+    for n in 0..8 {
+        write(&themes, &format!("Another idea, {n}"), screen);
+    }
+    let bardo = themes.read_with(screen.cx, |themes, _| themes.bardo.clone());
+    let other = bardo.read_with(screen.cx, |bardo, _| {
+        let draft = ChannelDraft {
+            name: "Bones".into(),
+            niche: "dinosaurs".into(),
+            ..ChannelDraft::default()
+        };
+        bardo.create_channel(draft).unwrap().id
+    });
+    for style in UiStyle::ALL {
+        for (width, height) in WIDTHS {
+            let said = format!("{style:?} at {width}");
+            screen.open(*style, THEMES, width, height);
+            themes.update_in(screen.cx, |themes, window, cx| {
+                themes.reload_channels(window, cx);
+                themes.show_channel(other, window, cx);
+                assert!(themes.view.as_ref().unwrap().themes.is_empty());
+            });
+            let overview = GuidePlace::Screen(Destination::Overview);
+            screen.open(*style, overview, width, height);
+            screen.cx.simulate_keystrokes("ctrl-k");
+            screen.cx.simulate_input("squid that glows");
+            screen.cx.simulate_keystrokes("enter");
+            screen.cx.run_until_parked();
+            for _ in 0..3 {
+                screen.cx.update(|window, cx| window.draw(cx).clear(cx));
+                screen.cx.run_until_parked();
+            }
+            let shell = screen.shell.clone();
+            let at = shell.read_with(screen.cx, |shell, _| shell.screen_for_tests());
+            assert_eq!(at, Destination::Themes, "{said}");
+            let ix = place(&themes, sought, screen);
+            themes.update_in(screen.cx, |themes, window, cx| {
+                assert!(themes.sought_keys.is_focused(window), "{said}");
+                assert_eq!(themes.shown(cx).1.as_deref(), Some("deep sea creatures"));
+            });
+            let card = find(format!("theme-{ix}"), screen).expect("its card");
+            assert!(
+                card.top() >= kit::fixed(0.) && card.top() < kit::fixed(height * 0.8),
+                "{said}: {card:?}"
+            );
+            let approve = find(format!("approve-theme-{ix}"), screen).unwrap();
+            assert!(
+                approve.bottom() <= kit::fixed(height),
+                "{said}: {approve:?}"
+            );
+            // Tab goes on to its own buttons.
+            let (_, seen) = screen.key("tab", &said);
+            assert!(approve.contains(&seen.bounds.center()), "{said}: {seen:?}");
+        }
+    }
+}

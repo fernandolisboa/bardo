@@ -5,14 +5,14 @@
 use std::time::{Duration, SystemTime};
 
 use bardo_app::bardo_domain::{
-    AdReviewItem, Export, Job, JobId, JobKind, JobRepository as _, Network, PostLink, Publication,
-    PublicationId, PublicationKind, Render, RenderId, RenderRepository as _, Upload, UploadFailure,
-    UploadStatus, VideoFormat, VideoProject, Visibility,
+    AdReviewItem, Export, ExportRepository as _, Job, JobId, JobKind, JobRepository as _, Network,
+    PostLink, Publication, PublicationId, PublicationKind, Render, RenderId, RenderRepository as _,
+    Upload, UploadFailure, UploadStatus, VideoFormat, VideoProject, Visibility,
 };
 use bardo_app::{
     Bardo, ConnectionState, ExportTarget, GuidePlace, PublishedPost, Stage, Text, UploadReview,
 };
-use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext};
+use gpui_kit::{Entity, Focusable as _, Modifiers, TestAppContext, VisualTestContext};
 
 use super::ProjectsScreen;
 use super::publish_tests::STYLES;
@@ -591,6 +591,108 @@ fn one_networks_export_waits_for_what_is_typed(cx: &mut TestAppContext) {
         assert!(screen.post_error.is_none());
         assert_eq!(screen.export_choices, [(other, false)]);
     });
+}
+
+/// With no link pasted, *Mark as posted* gives the keyboard to the field and
+/// says what is missing right under it (#1019).
+#[gpui_kit::test]
+fn mark_as_posted_with_no_link_leads_to_its_field(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Stage(Stage::Publish), cx);
+    let videos = shell.read_with(cx, |shell, _| shell.videos().clone());
+    let ready = ready(folder.path(), &videos, cx);
+    let database = bardo_storage::Database::open(&folder.path().join("bardo.db")).unwrap();
+    let export = exported(&ready.target).last.unwrap();
+    database.save_export(&export).unwrap();
+    for style in STYLES {
+        for (width, height) in [(1260., 780.), (640., 600.)] {
+            let said = format!("{style:?} at {width}");
+            cx.update(|_, cx| layout::show(style, style.scenes(), cx));
+            cx.simulate_resize(gpui_kit::size(kit::fixed(width), kit::fixed(height)));
+            videos.update_in(cx, |screen, window, cx| {
+                screen.reset_post(window, cx);
+                window.blur(cx);
+                screen.load(window, cx);
+                cx.notify();
+            });
+            cx.run_until_parked();
+            videos.update_in(cx, |screen, window, cx| {
+                screen.mark_posted(Network::YouTube, false, window, cx);
+            });
+            for _ in 0..3 {
+                cx.update(|window, cx| window.draw(cx).clear(cx));
+                cx.run_until_parked();
+            }
+            let error = cx.debug_bounds("field-error").expect("the error");
+            let button = cx.debug_bounds("post-mark").unwrap();
+            assert!(error.bottom() <= kit::fixed(height), "{said}: {error:?}");
+            assert!(error.top() >= kit::fixed(0.), "{said}: {error:?}");
+            assert!(
+                error.top() < button.bottom() + kit::fixed(12.),
+                "{said}: away from the field, {error:?} {button:?}"
+            );
+            // What is typed next goes in it, and takes the error away.
+            cx.simulate_input("https");
+            videos.read_with(cx, |screen, cx| {
+                assert_eq!(screen.post_link.read(cx).value(), "https", "{said}");
+                assert!(screen.post_error.is_none(), "{said}");
+            });
+        }
+    }
+    // Enter in the field is *Mark as posted* and *Save link*, and each way
+    // out of the field goes on to *Open post*.
+    const POST: &str = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+    let type_link = |link: &'static str, cx: &mut VisualTestContext| {
+        videos.update_in(cx, |screen, window, cx| {
+            (screen.post_link).update(cx, |input, cx| input.set_value(link, window, cx));
+            assert!(screen.post_link.focus_handle(cx).is_focused(window));
+        });
+        cx.update(|_, cx| cx.open_url("nothing"));
+        cx.simulate_keystrokes("enter");
+        settle(cx);
+        // A button is pressed as the key comes up: this one was for the
+        // field.
+        cx.simulate_event(gpui_kit::KeyUpEvent {
+            keystroke: gpui_kit::Keystroke::parse("enter").unwrap(),
+        });
+        assert_eq!(cx.opened_url().as_deref(), Some("nothing"));
+    };
+    let opens = |what: &str, cx: &mut VisualTestContext| {
+        cx.update(|_, cx| cx.open_url("nothing"));
+        cx.simulate_keystrokes("enter");
+        cx.simulate_event(gpui_kit::KeyUpEvent {
+            keystroke: gpui_kit::Keystroke::parse("enter").unwrap(),
+        });
+        cx.run_until_parked();
+        let opened = cx.opened_url();
+        assert!(
+            opened.as_ref().is_some_and(|url| url.contains("youtu")),
+            "{what}: {opened:?}"
+        );
+    };
+    type_link(POST, cx);
+    assert!(videos.read_with(cx, |screen, _| !screen.post_editing));
+    opens("marked", cx);
+    let press = |button: &'static str, cx: &mut VisualTestContext| {
+        let at = cx.debug_bounds(button).unwrap();
+        cx.simulate_click(at.center(), Modifiers::none());
+        settle(cx);
+    };
+    press("post-change", cx);
+    type_link("https://www.youtube.com/watch?v=aqz-KE-bpKQ", cx);
+    assert!(videos.read_with(cx, |screen, _| !screen.post_editing));
+    opens("changed", cx);
+    press("post-change", cx);
+    press("post-cancel", cx);
+    opens("cancelled", cx);
+}
+
+fn settle(cx: &mut VisualTestContext) {
+    for _ in 0..3 {
+        cx.run_until_parked();
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+    }
 }
 
 /// The review opens where it was asked for, and nothing is sent before it

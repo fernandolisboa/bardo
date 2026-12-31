@@ -328,6 +328,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   você coloca nele `{{timed_script}}` (música) ou `{{script}}`
   (miniatura). A política de privacidade diz o que é enviado, então o
   Bardo pede que você a aceite de novo antes de usar o YouTube.
+- **Os botões do prompt de música só ligam quando fazem algo** (#1019):
+  **Salvar** e **Descartar alterações** ficam desligados até o prompt mudar.
 
 ### Narração
 
@@ -653,6 +655,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Todo passo de tour destaca algo** (#927): os passos sobre Ideias e
   Contas, que agora são abas, destacam a entrada da barra lateral que as
   contém.
+- **O Ctrl+K acha pelo título uma ideia que espera você** (#1019): Buscar
+  ou ir para lista as ideias que você ainda não aprovou nem descartou, e
+  escolher uma abre Ideias no cartão dela. Antes, o título não achava nada
+  e o Enter abria a ajuda.
 
 ### Tarefas
 
@@ -674,6 +680,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   linha de **Com falha** e **Encerradas** traz o fim dela e, se pagou um
   provedor, o preço. As tarefas de teste saíram do alto do painel para
   **Configurações › Sobre**.
+- **Um modelo que falta não é mais culpa do ffmpeg** (#1019): quando o
+  modelo que lê a profundidade das imagens, ou o rosto no visual de um
+  narrador, falta ou não roda, a tarefa agora diz isso e o que fazer.
 
 ### Configurações
 
@@ -1309,6 +1318,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   nicho fora do cache, em vez de cerca de 102 unidades cada. O tour e o
   guia dizem o mesmo. Em uma janela estreita, **Mais de 7 dias** não
   encosta mais na linha de cima do resultado.
+- **A Pesquisa diz quando manteve os números** (#1019): **Pesquisar** com
+  todos os nichos com menos de 7 dias terminava sem nada na tela. Agora uma
+  linha diz que o Bardo manteve os números, a idade deles e que **Atualizar
+  tudo** busca novos.
 
 ### Desempenho
 
@@ -1730,6 +1743,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   que falta precisa ser renderizada de novo, a etapa Publicação avisa. Render
   não sugere mais uma conta para enviar ao Kick, para onde o Bardo não
   envia.
+- **Marcar como publicado leva ao link** (#1019): sem link colado, ou com um
+  que não é de um post na rede, o teclado vai para o campo e o motivo fica
+  logo abaixo dele. **Trocar link** abre com o teclado no campo, Enter nele
+  salva o link, e o teclado segue para **Abrir publicação**.
 
 ## 0.9.0
 

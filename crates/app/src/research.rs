@@ -7,13 +7,13 @@
 //! the user asks for a refresh.
 
 use std::sync::Arc;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
     ApiKey, Channel, ChannelId, ContentLanguage, Country, Job, JobFailure, JobFailureKind, JobId,
-    JobKind, Market, MarketData, Niche, NicheResearch, NicheResearchRepository, NicheScores,
-    NicheSeedError, NicheSeeds, NicheStatistics, ProfileId, Progress, Provider, RepositoryError,
-    SecretStore, VideoFormat, rank,
+    JobKind, JobState, Market, MarketData, Niche, NicheResearch, NicheResearchRepository,
+    NicheScores, NicheSeedError, NicheSeeds, NicheStatistics, ProfileId, Progress, Provider,
+    RepositoryError, SecretStore, VideoFormat, rank,
 };
 use serde::{Deserialize, Serialize};
 
@@ -101,6 +101,24 @@ pub struct NicheResearchView {
     /// The channel's latest research job, to show its progress or why it
     /// stopped.
     pub job: Option<Job>,
+}
+
+impl NicheResearchView {
+    /// When the oldest of the numbers was fetched, if the run asked for at
+    /// `asked` is done and measured nothing, since all of them were recent
+    /// (#1019).
+    pub fn kept_since(&self, asked: SystemTime) -> Option<SystemTime> {
+        let done = (self.job.as_ref()).is_some_and(|job| job.state() == JobState::Done);
+        let kept = |row: &NicheRow| {
+            let result = row.result.as_ref()?;
+            // The time of a fetch is kept to the millisecond.
+            let before = result.fetched_at + Duration::from_millis(1) <= asked;
+            (before && result.fresh && result.format == Some(self.format))
+                .then_some(result.fetched_at)
+        };
+        let ages: Option<Vec<SystemTime>> = self.rows.iter().map(kept).collect();
+        ages.filter(|_| done)?.into_iter().min()
+    }
 }
 
 /// The research job's payload: the market and niches it fetches, fixed at
@@ -459,11 +477,11 @@ impl Bardo {
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
-    use std::time::{Duration, Instant};
+    use std::time::Instant;
 
     use bardo_domain::{
-        ChannelDraft, JobRepository, JobState, MarketSample, ProviderFailure, ProviderFailureKind,
-        Score, UiLanguage,
+        ChannelDraft, JobRepository, MarketSample, ProviderFailure, ProviderFailureKind, Score,
+        UiLanguage,
     };
     use bardo_storage::{Database, MemorySecretStore};
 
@@ -737,6 +755,38 @@ mod tests {
             .unwrap();
         assert_eq!(wait_done(&app, again).state(), JobState::Done);
         assert_eq!(h.market.calls().len(), 1, "served from the cache");
+    }
+
+    /// A run that measured nothing says so (#1019), and one that measured
+    /// any niche does not.
+    #[test]
+    fn a_run_that_measured_nothing_says_how_old_its_numbers_are() {
+        let h = Harness::new();
+        let app = h.start_with_key();
+        let channel = channel(&app, "space history");
+        let run = |niches: &[&str], refresh| {
+            // The time of a fetch is kept to the millisecond.
+            std::thread::sleep(Duration::from_millis(3));
+            let asked = SystemTime::now();
+            let id = (app.run_niche_research(channel.id, None, niches, refresh)).unwrap();
+            wait_done(&app, id);
+            let view = app.niche_research(channel.id, None).unwrap();
+            let fetched = |row: &NicheRow| row.result.as_ref().unwrap().fetched_at;
+            let oldest = view.rows.iter().map(fetched).min();
+            (view.kept_since(asked), oldest)
+        };
+        assert_eq!(run(&["space history"], false).0, None);
+        let (kept, oldest) = run(&["space history"], false);
+        assert!(kept.is_some());
+        assert_eq!(kept, oldest);
+        assert_eq!(run(&["space history", "deep sea"], false).0, None);
+        let (kept, oldest) = run(&["space history", "deep sea"], false);
+        assert!(kept.is_some());
+        assert_eq!(kept, oldest, "the oldest of the two");
+        assert_eq!(run(&["space history", "deep sea"], true).0, None);
+        // Of the other length nothing was asked.
+        let long = app.niche_research(channel.id, Some(VideoFormat::Long));
+        assert_eq!(long.unwrap().kept_since(SystemTime::now()), None);
     }
 
     #[test]

@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use bardo_domain::{
     Job, JobFailure, JobFailureKind, JobKind, LookFaceMeasure, PersonaId, PersonaRepository,
-    VisionError, VisionModels,
+    VisionModels,
 };
 use bardo_media::MediaEngine;
 use serde::{Deserialize, Serialize};
@@ -18,6 +18,7 @@ use crate::Bardo;
 use crate::jobs::{JobContext, JobHandler};
 use crate::performed_takes::look_print;
 use crate::scenes::{id, parse, to_json, unexpected};
+use crate::take_analysis::vision_failure;
 
 /// The longest side the look is measured at, in pixels: the face tracker
 /// works on far less.
@@ -29,13 +30,6 @@ const MEASURE_SIDE: u32 = 1_280;
 struct FramingPayload {
     persona: String,
     image: String,
-}
-
-fn vision_failure(error: VisionError) -> JobFailure {
-    match error {
-        VisionError::Missing(_) => JobFailure::new(JobFailureKind::Media, error.to_string()),
-        _ => JobFailure::unexpected(error.to_string()),
-    }
 }
 
 /// `(width, height)` scaled so its longer side is at most
@@ -139,6 +133,14 @@ pub(crate) fn queue_look_framing(bardo: &Bardo, persona: PersonaId, image: &str)
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bardo_domain::VisionError;
+
+    /// ffmpeg has nothing to do with it (#1019).
+    #[test]
+    fn a_missing_model_is_said_as_such() {
+        let failure = vision_failure(VisionError::Missing("face_detector.onnx".into()));
+        assert_eq!(failure.kind, JobFailureKind::VisionModels);
+    }
 
     #[test]
     fn a_large_look_is_measured_at_most_1280_pixels_long() {

@@ -5,7 +5,8 @@
 //! It reaches the actions the screen on display gives as data (its
 //! header's and its toolbar's), every entry of the navigation by its own
 //! name with the places under its tabs, every other place of the place
-//! catalog, every video of the open project, every project, the
+//! catalog, every video of the open project and every idea of it that
+//! waits for a decision (#1019), every project, the
 //! Appearance choices and, once something is typed, Ask Bardo and the
 //! guide's sections.
 //!
@@ -26,9 +27,11 @@
 //! ([`crate::guide::fold`]): every word typed has to be in a row's label.
 //! It draws nothing.
 
+use std::cmp::Reverse;
+
 use bardo_domain::{
-    Accent, Density, InterfaceSize, ModeChoice, ProjectId, ProjectList, ThemeMode, UiStyle,
-    UiTheme, VideoProjectId,
+    Accent, Density, InterfaceSize, ModeChoice, ProjectId, ProjectList, ThemeId, ThemeMode,
+    ThemeStatus, UiStyle, UiTheme, VideoProjectId,
 };
 
 use crate::SettingsTab;
@@ -55,6 +58,8 @@ pub enum CommandGroup {
     Screen,
     Places,
     Videos,
+    /// The ideas that wait for a decision, once something is typed.
+    Ideas,
     Projects,
     Appearance,
     /// Ask Bardo and the guide's sections.
@@ -62,11 +67,12 @@ pub enum CommandGroup {
 }
 
 impl CommandGroup {
-    pub const ALL: [CommandGroup; 7] = [
+    pub const ALL: [CommandGroup; 8] = [
         CommandGroup::OpenVideo,
         CommandGroup::Screen,
         CommandGroup::Places,
         CommandGroup::Videos,
+        CommandGroup::Ideas,
         CommandGroup::Projects,
         CommandGroup::Appearance,
         CommandGroup::Help,
@@ -84,6 +90,8 @@ pub enum CommandTarget {
     /// last shown, as a click on the entry opens.
     Entry(NavEntry),
     Video(VideoProjectId),
+    /// An idea that waits for a decision, on *Ideas*.
+    Idea(ThemeId),
     Project(ProjectId),
     /// *No project*: the loose videos.
     NoProject,
@@ -447,6 +455,9 @@ impl Bardo {
         groups.push((CommandGroup::Places, self.place_rows(&typed, ground)?));
         if !ground.over_editor {
             groups.push((CommandGroup::Videos, self.video_rows(&typed, ground)?));
+            if !typed.is_empty() {
+                groups.push((CommandGroup::Ideas, typed.keep(self.idea_rows()?)));
+            }
             groups.push((CommandGroup::Projects, self.project_rows(&typed)?));
         }
         groups.push((
@@ -652,6 +663,26 @@ impl Bardo {
             rows.truncate(COMMAND_VIDEOS_AT_REST);
         }
         Ok(rows)
+    }
+
+    /// The ideas of the open project's channels that wait for a decision,
+    /// newest first. An approved one is found as its video.
+    fn idea_rows(&self) -> Result<Vec<CommandRow>, AppError> {
+        let mut waiting = Vec::new();
+        for channel in self.channels()? {
+            let ideas = self.themes.themes(channel.id)?.into_iter();
+            let ideas = ideas.filter(|idea| idea.status() == ThemeStatus::Suggested);
+            let name = channel.details.name().to_owned();
+            waiting.extend(ideas.map(|idea| (idea, name.clone())));
+        }
+        waiting.sort_by_key(|(idea, _)| (Reverse(idea.suggested_at), idea.position));
+        Ok(waiting
+            .into_iter()
+            .map(|(idea, channel)| {
+                CommandRow::new(CommandTarget::Idea(idea.id), idea.idea().title())
+                    .detail(Some(channel))
+            })
+            .collect())
     }
 
     /// The projects as the switcher orders them (favorites, opened last,
@@ -1408,6 +1439,7 @@ mod tests {
                     CommandTarget::Place(_)
                     | CommandTarget::Entry(_)
                     | CommandTarget::Video(_)
+                    | CommandTarget::Idea(_)
                     | CommandTarget::Project(_)
                     | CommandTarget::NoProject
                     | CommandTarget::AppearancePanel
@@ -1425,6 +1457,61 @@ mod tests {
             assert_eq!(paid.target, CommandTarget::Screen(0));
             assert_eq!(paid.detail.as_deref(), Some(PAID), "its price shows");
         }
+    }
+
+    #[test]
+    fn an_idea_that_waits_is_found_by_its_title_and_never_leaves_enter_to_the_help() {
+        let app = app("en-US");
+        project(&app, "Space");
+        let channel = app
+            .create_channel(ChannelDraft {
+                name: "Space Archives".into(),
+                ..ChannelDraft::default()
+            })
+            .unwrap();
+        let video = start_video(&app, channel.id, "The probe that woke up");
+        let idea = |title: &str, position| {
+            Theme::suggested(
+                app.profile().id,
+                channel.id,
+                Niche::new("deep sea").unwrap(),
+                ThemeIdea::new(title, "An angle.").unwrap(),
+                SystemTime::now(),
+                position,
+                None,
+            )
+        };
+        let waits = idea("O silêncio da sonda", 0);
+        let mut discarded = idea("O silêncio do mar", 1);
+        discarded.discard().unwrap();
+        (app.themes.save_themes(&[waits.clone(), discarded])).unwrap();
+
+        // Nothing is listed before anything is typed.
+        let list = app.command_list("", &on(VIDEOS)).unwrap();
+        assert!(list.of(CommandGroup::Ideas).is_empty());
+
+        for typed in ["O silêncio da sonda", "silencio"] {
+            let list = app.command_list(typed, &on(VIDEOS)).unwrap();
+            let rows = list.of(CommandGroup::Ideas);
+            assert_eq!(labels(rows), ["O silêncio da sonda"], "{typed}");
+            assert_eq!(rows[0].detail.as_deref(), Some("Space Archives"));
+            let target = CommandTarget::Idea(waits.id);
+            assert_eq!(lit(&list).map(|row| &row.target), Some(&target), "{typed}");
+        }
+        // An approved one is its video.
+        let list = app.command_list("probe that woke", &on(VIDEOS)).unwrap();
+        assert!(list.of(CommandGroup::Ideas).is_empty());
+        assert_eq!(
+            lit(&list).map(|row| &row.target),
+            Some(&CommandTarget::Video(video))
+        );
+        // The editor works on one video.
+        let editor = CommandGround {
+            over_editor: true,
+            ..on(GuidePlace::Stage(Stage::Edit))
+        };
+        let list = app.command_list("silencio", &editor).unwrap();
+        assert!(list.of(CommandGroup::Ideas).is_empty());
     }
 
     #[test]
