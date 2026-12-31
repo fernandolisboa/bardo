@@ -247,7 +247,7 @@ A time that has already passed is refused when you confirm.
 The **Post** section, under the network's name, follows the network's post once it is up:
 
 - An upload links its post by itself.
-- For a post you made by hand, paste its link and select **Mark as posted**: once the network is exported, the field for the link is the first thing under its name. With no link in it, or one that is not a post on that network, the button puts the keyboard in the field and says why under it; Enter in the field does what the button does. **Change link** and **Unlink** fix a wrong one; unlinking drops its numbers in Bardo, and the post stays on the network.
+- For a post you made by hand, paste its link and select **Mark as posted**: once the network is exported, the field for the link is the first thing under its name. With no link in it, or one that is not a post on that network, the button puts the keyboard in the field and says why under it; Enter in the field does what the button does. **Change link** and **Unlink** fix a wrong one; unlinking drops its numbers in Bardo, and the post stays on the network. With the keyboard, unlinking goes on from the field for the next link.
 - A TikTok draft shows its caption with **Copy caption**; once you post it in the app, mark it as posted with its link.
 
 Linked posts get their numbers on [Performance](performance-metrics.md): YouTube's public numbers with a YouTube Data API key, and each connected account's own numbers.

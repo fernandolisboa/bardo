@@ -46,6 +46,8 @@ mod jobs;
 #[cfg(test)]
 mod keep_editing_tests;
 mod kit;
+#[cfg(test)]
+mod last_defects_tests;
 mod layout;
 #[cfg(test)]
 pub(crate) mod leading_tests;

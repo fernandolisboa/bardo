@@ -23,7 +23,7 @@ Tab e Shift+Tab vão para o próximo controle e para o anterior em toda tela, e 
 <a id="navigation"></a>
 ## Navegação e etapas
 
-A navegação é uma parada só do Tab, e as etapas de um vídeo e as abas embaixo do cabeçalho de uma tela, como **Canais** e **Contas**, também: as setas passam pelo que há dentro. Uma etapa com cadeado é pulada. Onde só cabe o ícone, o nome aparece junto do anel. No Caderno, numa janela estreita, a navegação fica atrás do botão de menu, e com o menu aberto o Tab também passa pelos lugares.
+A navegação é uma parada só do Tab, e as etapas de um vídeo e as abas embaixo do cabeçalho de uma tela, como **Canais** e **Contas**, também: as setas passam pelo que há dentro. Uma etapa com cadeado é pulada. Onde só cabe o ícone, o nome aparece junto do anel. Na barra de título de uma janela larga, o campo de busca e a linha que diz quantas tarefas rodam são uma parada cada um. No Caderno, numa janela estreita, a navegação fica atrás do botão de menu, e com o menu aberto o Tab também passa pelos lugares.
 
 | Teclas | Faz |
 | --- | --- |

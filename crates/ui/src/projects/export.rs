@@ -28,6 +28,7 @@ use gpui_kit::component::{Disableable as _, Sizable as _, StyledExt as _, h_flex
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, ClipboardItem, SharedString, Window, div, point, px};
 
+use super::post_now::takes_link;
 use super::{PostSaid, ProjectsScreen, PromptShown, clock, muted};
 use crate::appearance::look;
 use crate::empties;
@@ -508,9 +509,32 @@ impl ProjectsScreen {
             Err(error) => {
                 self.post_confirm_remove = false;
                 self.post_error = Some(PostSaid::Refused(error.message()));
+                self.leave_link(window, cx);
+                self.load(window, cx);
+                cx.notify();
+                return;
             }
         }
         self.load(window, cx);
+        // The buttons of the link are gone: the keyboard goes on from what
+        // comes next (#1021).
+        let linking = (self.export_view.as_ref())
+            .and_then(|view| self.shown_network(view))
+            .is_some_and(takes_link);
+        if linking {
+            kit::lead_to(kit::LeadTo::field(&self.post_link, cx), window, cx);
+        } else {
+            window.focus(&self.post_focus, cx);
+        }
+        cx.notify();
+    }
+
+    /// Asks before the link goes, with the keyboard on the answer that
+    /// changes nothing.
+    pub(super) fn ask_remove_post(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.post_confirm_remove = true;
+        self.post_error = None;
+        kit::lead_to(kit::LeadTo::Button(Rc::clone(&self.post_keep)), window, cx);
         cx.notify();
     }
 

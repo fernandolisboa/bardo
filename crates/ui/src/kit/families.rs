@@ -990,6 +990,25 @@ pub fn action_icon(action: &Action, cx: &App) -> AnyElement {
     }
 }
 
+/// [`action_icon`] in a list where some rows cost money and others do not:
+/// a price stands beside the icon, in its fewer letters, and the action's
+/// name with the whole price is in the tooltip, as on a bar (#875).
+pub fn action_icon_priced(action: &Action, cx: &App) -> AnyElement {
+    let Some(price) = &action.price else {
+        return action_icon(action, cx);
+    };
+    if price.amount.is_some() {
+        return action_on_bar(action, true, true);
+    }
+    // Not known what it costs: the icon alone, which says so.
+    let mut unpriced = action.clone();
+    unpriced.price = None;
+    if price.rest.is_some() {
+        unpriced.label = format!("{} · {}", action.label, price.whole()).into();
+    }
+    action_icon(&unpriced, cx)
+}
+
 /// How a row of a list or a table is drawn, by whether it is the chosen
 /// one and whether it holds the keyboard's focus. The two never share a
 /// treatment: what is chosen has the selection's tint and edge; focus is

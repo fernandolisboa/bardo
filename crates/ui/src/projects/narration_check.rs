@@ -335,24 +335,27 @@ impl ProjectsScreen {
             .picked
             .as_ref()
             .and_then(|picked| picked.reveal(&index));
-        kit::well(cx)
+        let tone = match finding.weight {
+            FindingWeight::Serious => Tone::Warning,
+            FindingWeight::Minor => Tone::Neutral,
+        };
+        kit::ruled(tone.ink(cx))
             .relative()
             .py_2()
+            .pr_3()
             .gap_1()
-            // Twice the edge of the others, which in high contrast are in
-            // the colour of the text as well.
+            // The only one with an edge around it.
             .when(picked.is_some(), |note| {
                 let t = look(cx).tokens;
-                note.border_color(t.text)
-                    .child(
-                        div()
-                            .absolute()
-                            .inset_0()
-                            .border(t.border_width)
-                            .border_color(t.text)
-                            .rounded((t.radius - t.border_width).max(kit::fixed(0.))),
-                    )
-                    .debug_selector(|| "narration-note-picked".into())
+                note.child(
+                    div()
+                        .absolute()
+                        .inset_0()
+                        .border(t.border_width)
+                        .border_color(t.text)
+                        .rounded(t.radius),
+                )
+                .debug_selector(|| "narration-note-picked".into())
             })
             .child(note_head(
                 bardo,

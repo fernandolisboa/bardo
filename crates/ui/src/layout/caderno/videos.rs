@@ -168,7 +168,9 @@ fn video_row(tile: VideoTile, slot: f32, cx: &App) -> AnyElement {
         .chain(tile.waiting)
         .collect::<Vec<_>>()
         .join(kit::SEPARATOR);
+    // Its picture is at its edge: the ring stands clear of it (#1021).
     kit::press_on(h_flex(), tile.id)
+        .clear_ring()
         .min_h(t.row_miniature)
         .py_3()
         .gap(t.panel)
@@ -223,15 +225,12 @@ fn video_row(tile: VideoTile, slot: f32, cx: &App) -> AnyElement {
         .children(tile.next.map(|mut action| {
             div().flex_none().child(if narrow {
                 // Its icon alone says "go to it", never the kit's plus,
-                // which reads as "add" (#652).
-                // One with a price keeps its whole form, as wide rows
-                // draw it.
-                if action.price.is_none() {
-                    action
-                        .icon
-                        .get_or_insert_with(|| IconName::ArrowRight.into());
-                }
-                kit::action_icon(&action, cx)
+                // which reads as "add" (#652). One with a price has the
+                // amount beside the same arrow (#1021).
+                action
+                    .icon
+                    .get_or_insert_with(|| IconName::ArrowRight.into());
+                kit::action_icon_priced(&action, cx)
             } else {
                 kit::action(&action, cx).into_any_element()
             })

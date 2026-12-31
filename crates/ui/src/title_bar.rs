@@ -273,8 +273,9 @@ fn jobs_line(jobs: JobsLine, colors: Colors) -> AnyElement {
     } else {
         Icon::new(crate::icons::destination(bardo_app::Destination::Jobs))
     };
-    h_flex()
-        .id("title-bar-jobs")
+    // Its name is on it: the tooltip alone says what it opens.
+    kit::press_on(h_flex(), "title-bar-jobs")
+        .ringed(colors.text, kit::fixed(4.))
         .flex_none()
         .h_full()
         .px_3()

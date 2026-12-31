@@ -1387,11 +1387,12 @@ impl WorldScreen {
             && !self.leaving.asks()
             && !self.poses.read(cx).is_answering();
         let line = self.bardo.read(cx).poses_waiting_line(waiting.len())?;
+        let bardo = self.bardo.read(cx);
         let ways: Vec<AnyElement> = (waiting.into_iter().enumerate())
             .map(|(ix, (pose, name))| {
                 kit::button(
                     ("pose-go", ix),
-                    name,
+                    bardo.text_with(Text::PoseReview, &[("pose", &name)]),
                     kit::lead_if(leads && ix == 0, kit::Lead::Decision),
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {

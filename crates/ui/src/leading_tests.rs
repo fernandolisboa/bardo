@@ -474,6 +474,53 @@ fn a_text_low_in_a_style_never_drawn_comes_into_view(cx: &mut TestAppContext) {
     assert!(row.bottom() <= view.bottom(), "{row:?} under {view:?}");
 }
 
+/// After an answer in a small window the next text's button comes into view
+/// with the keyboard on it, and a second click does not decide on it (#1021).
+#[gpui_kit::test]
+fn the_next_text_that_waits_comes_into_view(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Screen(Destination::Styles), cx);
+    let styles = shell.read_with(cx, |shell, _| shell.styles_for_tests());
+    cx.simulate_resize(size(kit::fixed(640.), kit::fixed(600.)));
+    cx.run_until_parked();
+    styles.update_in(cx, |styles, window, cx| {
+        styles.open_again_for_tests(window, cx)
+    });
+    let waiting =
+        |cx: &mut VisualTestContext| styles.read_with(cx, |styles, _| styles.waiting_for_tests());
+    assert!(leads(cx).starts_with("pending-accept"));
+    leads(cx);
+    let before = waiting(cx);
+    let row = cx.debug_bounds("pending-leads").unwrap();
+    let button = row.origin + point(kit::fixed(12.), row.size.height / 2.);
+    for click_count in [1, 2] {
+        cx.simulate_event(gpui_kit::MouseDownEvent {
+            position: button,
+            button: gpui_kit::MouseButton::Left,
+            modifiers: Modifiers::none(),
+            click_count,
+            first_mouse: false,
+        });
+        cx.simulate_event(gpui_kit::MouseUpEvent {
+            position: button,
+            button: gpui_kit::MouseButton::Left,
+            modifiers: Modifiers::none(),
+            click_count,
+        });
+    }
+    assert_eq!(waiting(cx), before - 1, "a double click decides on one");
+    for _ in 0..2 {
+        assert!(leads(cx).starts_with("pending-accept"));
+    }
+    in_view("pending-leads", "the next one", cx);
+    cx.simulate_keystrokes("enter");
+    cx.simulate_event(gpui_kit::KeyUpEvent {
+        keystroke: gpui_kit::Keystroke::parse("enter").unwrap(),
+    });
+    assert_eq!(waiting(cx), before - 2, "the keyboard is on it");
+}
+
 #[gpui_kit::test]
 fn a_pose_that_waits_leads_its_character(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
@@ -523,6 +570,9 @@ fn ideas_opens_on_the_ideas_that_wait(cx: &mut TestAppContext) {
     });
     cx.run_until_parked();
     assert!(themes.read_with(cx, |themes, _| themes.shows_waiting_for_tests()));
+    // And the first of them leads, not the button that asks for more.
+    let lead = leads(cx);
+    assert!(lead.starts_with("approve-theme"), "{lead}");
     // A tab the user goes to there is where the entry stays.
     shell.update_in(cx, |shell, window, cx| {
         shell.press_place_for_tests(Destination::Research, window, cx)

@@ -2897,6 +2897,12 @@ impl Shell {
         self.palette.read(cx).lit(cx).map(|row| row.paid)
     }
 
+    /// Whether the search is open, and the jobs panel.
+    #[cfg(test)]
+    pub(crate) fn over_for_tests(&self, cx: &App) -> (bool, bool) {
+        (self.palette.read(cx).is_open(), self.jobs_open)
+    }
+
     #[cfg(test)]
     pub(crate) fn name_palette_rows_for_tests(&self, label: &str, cx: &mut Context<Self>) {
         self.palette

@@ -669,6 +669,9 @@ pub struct ProjectsScreen {
     /// Gives the keyboard to what follows the link's field once it closes:
     /// *Open post* (#1019).
     post_after: Rc<Cell<bool>>,
+    /// The question about unlinking a post just opened: *Keep* takes the
+    /// keyboard.
+    post_keep: Rc<Cell<bool>>,
     /// "Unlink" was clicked: the inspector asks first.
     post_confirm_remove: bool,
     /// Why the last link, unlink or sync did not happen, as said.
@@ -1164,6 +1167,7 @@ impl ProjectsScreen {
             settings_focus: cx.focus_handle(),
             post_focus: cx.focus_handle(),
             post_after: Rc::default(),
+            post_keep: Rc::default(),
             ad_focus: cx.focus_handle(),
             channel: None,
             loose: false,

@@ -70,7 +70,7 @@ As ideias feitas numa versão anterior não têm primeira frase nem formato, e f
 <a id="review"></a>
 ## Aprovar, editar ou descartar
 
-- **Aprovar** começa um projeto de vídeo a partir da ideia, no canal, e uma linha acima da lista avisa: **Abrir vídeo**, ali, leva você até ele; pelo teclado, o foco já vai para esse botão. A ideia continua na lista, marcada como aprovada, com o seu próprio **Abrir vídeo**. A primeira frase dela vai para o [roteiro](script.md#write) como o jeito de abrir.
+- **Aprovar** é o botão principal da primeira ideia que espera. Ele começa um projeto de vídeo a partir da ideia, no canal, e uma linha acima da lista avisa: **Abrir vídeo**, ali, leva você até ele; pelo teclado, o foco já vai para esse botão. A ideia continua na lista, marcada como aprovada, com o seu próprio **Abrir vídeo**. A primeira frase dela vai para o [roteiro](script.md#write) como o jeito de abrir.
 - **Aprovar e adiantar…** começa o mesmo vídeo e o abre com o [formulário de adiantar](run-ahead.md#start) por cima, para você escolher até onde o Bardo o leva sozinho. Nada roda até você apertar **Começar** ali. Fechar o formulário mantém o vídeo. Para escolher antes [quem aparece](scenes.md#who-appears) nele, use **Aprovar**, escolha abaixo de **Vídeo iniciado** e depois use **Adiantar…** no vídeo. Depois deste botão, pare na Narração, escolha em Cenas e adiante de novo.
 - **Editar** muda o título, o ângulo ou a primeira frase. Uma ideia editada perde o ranqueamento, porque os motivos falavam do texto antigo; use **Ranquear de novo**.
 - **Descartar** tira a ideia da lista. A lista conta quantas foram descartadas.

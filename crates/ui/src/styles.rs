@@ -12,7 +12,7 @@
 //! `bardo_app` and `bardo_domain`; this file maps the form to a
 //! `LearnedStyleDraft` and results back to the screen.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -173,6 +173,8 @@ pub struct StylesScreen {
     /// The buttons that answer the text that leads come into view once: a
     /// style opened on them.
     show_waiting: Rc<kit::Reveal>,
+    /// It takes the keyboard too, after an answer to the one before.
+    accept_focus: Rc<Cell<bool>>,
     /// The catalog style whose words show.
     browsing: VisualStyle,
     styles: Vec<LearnedStyle>,
@@ -293,6 +295,7 @@ impl StylesScreen {
             by_hand: false,
             pending_spots: Rc::default(),
             show_waiting: Rc::default(),
+            accept_focus: Rc::default(),
             browsing: VisualStyle::ALL[0],
             styles: Vec::new(),
             load_failed: false,
@@ -727,6 +730,7 @@ impl StylesScreen {
                 self.reload_list(cx);
                 self.load_pending(window, cx);
                 self.notice = Some(Notice::Done(Text::PendingTextAccepted));
+                self.lead_on(cx);
             }
             Err(LearnedStyleError::Invalid(errors)) => {
                 self.pending_problems[ix] = errors.into_iter().next().map(|error| error.problem);
@@ -738,6 +742,15 @@ impl StylesScreen {
             Err(error) => self.notice = Some(Notice::Error(error.message())),
         }
         cx.notify();
+    }
+
+    /// After an answer: the text that waits next is in view, with the
+    /// keyboard on its *Accept* (#1021).
+    fn lead_on(&self, cx: &App) {
+        if self.leading_text(cx).is_some() {
+            self.show_waiting.ask();
+            self.accept_focus.set(true);
+        }
     }
 
     fn discard_pending(&mut self, field: StyleField, window: &mut Window, cx: &mut Context<Self>) {
@@ -753,6 +766,7 @@ impl StylesScreen {
                 }
                 self.load_pending(window, cx);
                 self.notice = Some(Notice::Done(Text::PendingTextDiscarded));
+                self.lead_on(cx);
             }
             Err(error) => self.notice = Some(Notice::Error(error.message())),
         }
@@ -1371,10 +1385,16 @@ impl StylesScreen {
                                 tr(bardo, Text::PendingTextAccept),
                                 kit::lead_if(leads, kit::Lead::Decision),
                             )
+                            .when(leads, |accept| accept.taking_focus(&self.accept_focus))
                             .disabled(blocked)
                             .on_click(cx.listener(
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.accept_pending(field, window, cx)
+                                move |this, event: &ClickEvent, window, cx| {
+                                    // The next text may stand where this one
+                                    // did: the second click of a double one
+                                    // is not for it.
+                                    if event.click_count() < 2 {
+                                        this.accept_pending(field, window, cx)
+                                    }
                                 },
                             )),
                         )
@@ -1385,8 +1405,10 @@ impl StylesScreen {
                                 kit::Rank::Secondary,
                             )
                             .on_click(cx.listener(
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.discard_pending(field, window, cx)
+                                move |this, event: &ClickEvent, window, cx| {
+                                    if event.click_count() < 2 {
+                                        this.discard_pending(field, window, cx)
+                                    }
                                 },
                             )),
                         )

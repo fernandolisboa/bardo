@@ -1179,14 +1179,12 @@ impl PersonasScreen {
                 tile.selected = self.editing == Some(id);
                 tile.title = Some(SharedString::from(persona.details.name().to_owned()));
                 let voice = persona.details.voice().name();
-                // Shown even when a flag takes the status: editing a global
-                // narrator changes it everywhere.
+                // A flag takes the chip's place: the words say it then, as
+                // editing a global narrator changes it everywhere.
+                let global = self.scope == LibraryScope::Project && persona.is_global();
                 tile.text = Some(SharedString::from(
-                    if self.scope == LibraryScope::Project && persona.is_global() {
-                        format!(
-                            "{voice} · {}",
-                            tr(self.bardo.read(cx), Text::LibraryGlobalTag)
-                        )
+                    if global && persona.voice_flag.is_some() {
+                        library::with_global(self.bardo.read(cx), voice)
                     } else {
                         voice.to_owned()
                     },
@@ -1201,10 +1199,7 @@ impl PersonasScreen {
                         )
                         .into_any_element()
                     })
-                    .or_else(|| {
-                        (self.scope == LibraryScope::Project && persona.is_global())
-                            .then(|| library::global_tag(self.bardo.read(cx), cx))
-                    })
+                    .or_else(|| global.then(|| library::global_tag(self.bardo.read(cx), cx)))
                     .or_else(|| {
                         let shared = self.shared.get(&LibraryItem::Narrator(id))?;
                         sharing::sharing_tag(self.bardo.read(cx), shared, cx)

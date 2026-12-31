@@ -2213,6 +2213,9 @@ impl DossierPanel {
                 }
             }))
             .child(faint(SharedString::from(format!("· {origin}"))));
+        // What the mark means goes on as many lines as it needs (#1021).
+        let person_rule = (entry.state != EntryState::Rejected && entry.is_real_person())
+            .then(|| faint(tr(bardo, Text::DossierRealPersonRule)));
         let said = view.review.as_ref().and_then(|review| review.said.get(&id));
         let head = head.when(said.is_some_and(|said| said.held), |head| {
             head.child(kit::chip(
@@ -2316,6 +2319,7 @@ impl DossierPanel {
                     .overflow_hidden()
                     .gap_1()
                     .child(head)
+                    .children(person_rule)
                     .child(
                         div()
                             .text_body()

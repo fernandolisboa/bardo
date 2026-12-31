@@ -1154,6 +1154,22 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   blank half beside it, and **Capture** and the sources of **Highlights**
   open with their next button in view. An open source shows its whole
   name over its tabs, and its player fits beside the jobs panel.
+- **Ten small defects of the screens, and what was left of the last
+  rounds** (#1021): a global narrator or product says *Global* once;
+  **Ideas** puts two cards side by side in a large window, and with ideas
+  waiting the first one's **Approve** is the main button. The marks that
+  were cut in Costs, the Dossier and Settings › About are whole.
+  **Render** sets *On* and the loudness at the size of its other figures,
+  the claims of a brief and the notes of a narration's check are no longer
+  a box in a box, and a template's variable never breaks inside its
+  braces. In Caderno, in a narrow window, a next step that costs money
+  shows the same arrow as the free ones, with its amount.
+- **The keyboard goes on from where it was** (#1021): the search field and
+  the jobs line of the title bar take a Tab stop; **Unlink** on Publish
+  leads to the field for the next link; in Styles and in a character's
+  poses, deciding on one item brings the next one's button into view. The
+  button of a pose that waits says **Review** and its name, and the
+  editor's tour names the keys of the timeline.
 
 ### Composed scenes
 

@@ -365,10 +365,16 @@ impl TemplatesScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let variables: Vec<String> = (self.kind.variables().iter())
+            .map(|variable| variable.placeholder())
+            .collect();
         // Setting a text takes its caret and its scroll to the start.
         for (input, text) in [(&self.instructions, instructions), (&self.prompt, prompt)] {
             if input.read(cx).value() != text.as_str() {
-                input.update(cx, |input, cx| input.set_value(text, window, cx));
+                input.update(cx, |input, cx| {
+                    // A variable's braces stay on its line (#1021).
+                    input.set_value(kit::whole_words(text, &variables), window, cx)
+                });
             }
         }
         self.errors.clear();

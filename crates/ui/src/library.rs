@@ -100,6 +100,12 @@ pub fn global_tag(bardo: &Bardo, cx: &App) -> AnyElement {
     .into_any_element()
 }
 
+/// A row's `words` with *Global* after them, where another chip took the
+/// place of [`global_tag`].
+pub fn with_global(bardo: &Bardo, words: &str) -> String {
+    format!("{words} · {}", bardo.text(Text::LibraryGlobalTag))
+}
+
 /// The card that lists where a global item is used before a save goes
 /// through, with *Save anyway* and *Cancel*.
 pub fn confirm_uses<T: 'static>(

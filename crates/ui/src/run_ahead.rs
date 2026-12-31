@@ -1656,6 +1656,8 @@ impl RunAheadPanel {
                     h_flex(),
                     SharedString::from(format!("unseen-look-{}", thing_key(thing))),
                 )
+                // Clear of the picture at its edge (#1021).
+                .clear_ring()
                 .flex_1()
                 .min_w_0()
                 .gap_3()
