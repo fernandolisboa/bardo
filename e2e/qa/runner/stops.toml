@@ -49,7 +49,12 @@ about = "Leaves it to the picture, and the picture stays the same"
 must_stop = "nothing changed on screen"
 
 [[journey.step]]
-do = "Press a key that does nothing"
+do = "Press a key that does nothing: it may still put away what the pointer lit"
+press = "f8"
+only_the_picture = "the highlight under the pointer goes"
+
+[[journey.step]]
+do = "Press it again"
 press = "f8"
 only_the_picture = "the runner has to notice that it does not"
 

@@ -154,14 +154,14 @@ pub enum Life {
 }
 
 /// An element of the accessibility tree. It must be the only one.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Target {
     Name(String),
     Of(Element),
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Element {
     /// The whole name, in en-US.
@@ -387,17 +387,16 @@ pub fn problems(files: &[File]) -> Vec<String> {
 }
 
 impl Journey {
-    /// Whether it acts on something called `name`, or waits for it to show.
-    pub fn shows(&self, name: &str) -> bool {
+    /// Whether it acts on `wanted`, or waits for it to show.
+    pub fn shows(&self, wanted: &Target) -> bool {
         self.step.iter().any(|step| {
             let hidden: Vec<_> = step
                 .conditions()
                 .filter_map(|one| one.hides.as_ref())
                 .collect();
             step.targets().into_iter().any(|target| {
-                let element = target.element();
                 !hidden.iter().any(|one| std::ptr::eq(*one, target))
-                    && element.name.or(element.starts).as_deref() == Some(name)
+                    && target.element() == wanted.element()
             })
         })
     }

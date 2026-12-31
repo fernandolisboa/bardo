@@ -11,11 +11,6 @@ about = "Tests a key with no answer recorded for it"
 [[journey.step]]
 do = "Open Settings"
 click = { name = "Settings", role = "tabitem" }
-until = [{ shows = "Keys and plans" }]
-
-[[journey.step]]
-do = "Open Keys and plans"
-click = "Keys and plans"
 until = [{ shows = { name = "Change: Claude", within = "API keys" } }]
 
 [[journey.step]]

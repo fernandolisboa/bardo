@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Text.Json.Serialization;
 using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
@@ -10,8 +11,8 @@ namespace QaRunner;
 record Node(int Depth, string Type, string Name, string Id, int X, int Y, int Width, int Height,
     bool Enabled, bool Offscreen, bool Focusable, bool Focused, string? Value, string? State, string[] Does)
 {
-    public Rectangle Box => new(X, Y, Width, Height);
-    public Point Middle => new(X + Width / 2, Y + Height / 2);
+    [JsonIgnore] public Rectangle Box => new(X, Y, Width, Height);
+    [JsonIgnore] public Point Middle => new(X + Width / 2, Y + Height / 2);
 }
 
 /// Bardo's window, seen through UI Automation.

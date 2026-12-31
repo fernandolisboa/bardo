@@ -290,8 +290,8 @@ fn what_no_run_would_tell_is_refused() {
         ),
         (
             "check = \"S12.2\"",
-            "check = \"S12.2\", expect = [{ hides = \"Serch\" }]",
-            "is no text of the interface",
+            "check = \"S12.2\", expect = [{ hides = { name = \"Search or go to…\", role = \"list\" } }]",
+            "was never there",
         ),
         (
             "{ hides = \"Search or go to…\" }",

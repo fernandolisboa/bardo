@@ -51,7 +51,7 @@ At most one action, then what it brings about:
 | `bardo` | `open`, `close` (its close button) or `kill` (a power cut). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
 | `harness` | A `bardo-e2e` command, with Bardo closed. |
 
-**`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10), and still does when the picture is taken. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo` and `harness` steps are not asked.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is.
+**`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10); with evidence, it must still hold when the picture is taken. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo` and `harness` steps are not asked.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is, and so is the highlight under the pointer, which any key puts away.
 
 | Condition | Holds when |
 | --- | --- |
@@ -73,7 +73,7 @@ Paths take `{exports}`, `{projects}`, `{data}`, `{work}` (an empty folder for th
 A name, or `{ name, role, within, nth, at }`; it must be the only one, or the runner stops and says how many there are.
 
 - `name` is the whole name in en-US, `starts` its start (`"Draw again · about "`, whose price moves), which needs a `pt` where the journey runs in pt-BR. There the name is looked up in `crates/app/locales`, values included; a user's own words stay. Where a text has two translations the plan asks which: give it as `pt`.
-- `role` is UI Automation's: `button`, `tabitem`, `edit`, `listitem`, `checkbox`, `combobox`, `group`…
+- `role` is UI Automation's: `button`, `tabitem`, `edit`, `listitem`, `checkbox`, `combobox`, `group`, `text`…
 - `within` is the card or dialog it is in, another target.
 - `nth` counts from 1, only where no name tells two apart.
 - `at = [across, down]`, from 0 to 1, is where on it: how a trim handle or a crop frame, which have no name, is reached.
@@ -84,7 +84,7 @@ A name, or `{ name, role, within, nth, at }`; it must be the only one, or the ru
 
 `evidence = [{ check = "S12.682" }]` takes the window's picture once the step's result holds. With it:
 
-- `expect`: conditions that make the harness's verdict; without any, the check is for the reviewers alone;
+- `expect`: conditions that make the harness's verdict; without any, the check is for the reviewers alone. A `hides` there needs a step that acts on the same target or waits for it: what was never there is hidden, too;
 - `video = true`: the seconds around the step, from `since` steps before, as MP4, GIF and a sheet of frames;
 - `files`: files a user could open, copied beside the picture with their length and codec;
 - `look = true`: about how it looks, so also taken in pt-BR, at 90% and 125% and at 640 × 600. Only journeys with such evidence run there, whole, so their steps must work in all of them.
@@ -95,10 +95,10 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 
 - "Save changes" on a product already used asks again ("Save anyway").
 - The search's button and its field have the same name: tell them apart by `role`.
-- Texts and notices are not in the tree: wait for a button they bring, a `query` or an `asked`.
+- A row of the search or of a menu has its name in a `text` inside it. Other texts and notices are not in the tree: wait for a button they bring, a `query` or an `asked`.
 - A recording answers the same whatever was asked. A journey with its own script or narration brings its own answers.
 - A request with no recording fails the run, even when every step went well.
-- A run fails too when nothing asked for one of its recordings, unless a condition says `asked` with `times = 0`.
+- A run fails too when nothing asked for one of its recordings, unless a condition says `asked` with `times = 0`: a step that asks for one belongs in every look its file runs in.
 
 ## Trying one
 

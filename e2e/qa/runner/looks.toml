@@ -9,12 +9,12 @@ about = "Opens the search with the keyboard, closes it, and does it again after 
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
-evidence = [{ check = "R.01", look = true, video = true, expect = [{ shows = { name = "World", role = "listitem" } }] }]
+evidence = [{ check = "R.01", look = true, video = true, expect = [{ shows = { name = "World", role = "text" } }] }]
 
 [[journey.step]]
 do = "Look for a place"
 type = "Templates"
-until = [{ hides = { name = "World", role = "listitem" } }]
+until = [{ hides = { name = "World", role = "text" } }]
 not_in = ["pt-BR"]
 
 [[journey.step]]

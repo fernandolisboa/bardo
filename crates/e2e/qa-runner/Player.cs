@@ -47,7 +47,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         finally
         {
-            Kill();
+            try { Kill(); }
+            catch (Exception error) { wrong.Add($"ending Bardo: {error.Message}"); }
         }
         try { stage.Keep(harnessTo, Path.Combine(harnessTo, "../../videos", run.Name)); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { wrong.Add($"keeping the run's files: {error.Message}"); }
@@ -242,11 +243,14 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         if (condition.File is { } path)
         {
-            var files = stage.Files(path);
-            if (files.Count == 0) return (false, $"no file {path}");
-            // Bardo may still be writing it.
-            try { return (condition.Holds is null || files.Any(file => Told(File.ReadAllText(file))), $"{path} does not hold “{condition.Holds}”"); }
-            catch (IOException error) { return (false, error.Message); }
+            // Bardo may still be writing it, or moving its folder.
+            try
+            {
+                var files = stage.Files(path);
+                if (files.Count == 0) return (false, $"no file {path}");
+                return (condition.Holds is null || files.Any(file => Told(File.ReadAllText(file))), $"{path} does not hold “{condition.Holds}”");
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return (false, error.Message); }
         }
         if (condition.Asked is { } cassette)
         {
@@ -316,9 +320,14 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             if (!checks.Any(check => check.Check == evidence.Check)) checks.Add(new(evidence.Check, "not-reached", null));
         // The seconds after the last picture.
         if (clips.Count > 0) Thread.Sleep(700);
-        var badly = recorder?.End();
-        if (badly is null)
-            foreach (var clip in clips) badly ??= recorder!.Cut(clip.From, clip.To, clip.Name);
+        string? badly = null;
+        try
+        {
+            badly = recorder?.End();
+            if (badly is null)
+                foreach (var clip in clips) badly ??= recorder!.Cut(clip.From, clip.To, clip.Name);
+        }
+        catch (Exception error) { badly = $"the recording failed: {error.Message}"; }
         if (badly is not null) wrong.Add($"{journey.Id}: {badly}");
         // A crash after the last step would be lost otherwise.
         if (stopped is null && process is { HasExited: true }) stopped = $"Bardo closed by itself, with {process.ExitCode}";
@@ -385,6 +394,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         Seen();
         if (step.Until.Count > 0)
         {
+            // What only passes by (a job at work) is enough to go on.
+            if (step.Evidence.Count == 0) return note;
             Still();
             Wait();
             return note;
@@ -436,7 +447,11 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             stage.Harness(command);
         }
         else if (step.Bardo == "open") Open();
-        else if (step.Bardo == "kill") Kill();
+        else if (step.Bardo == "kill")
+        {
+            Seen();
+            Kill();
+        }
         else if (step.Bardo == "close")
         {
             Seen();
@@ -514,7 +529,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         // As measured. A first start chooses its look itself.
         var size = tree is null ? (Size?)null : Win.Client(window).Size;
         var look = run.Seed == "first-start" ? null : run.Look;
-        Json.Write(Path.Combine(pack, "pack.json"), new
+        Json.Write($"{name}.json", new
         {
             evidence.Check, look?.Theme, look?.Style, look?.Language, interface_size = look?.Interface,
             window = size is { } inner ? $"{inner.Width}x{inner.Height}" : null, display_scale = run.Window.Scale,
@@ -543,7 +558,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             media = said;
             if (probe.ExitCode != 0 || !said.TryGetProperty("format", out var format) || !format.TryGetProperty("duration", out _)
                 || !said.TryGetProperty("streams", out var streams) || streams.GetArrayLength() == 0)
-                wrong ??= $"{about.Name} does not play";
+                wrong ??= $"{about.Name} is no video or sound that can be read";
         }
         Json.Write($"{plain}.about.json", new { file = about.Name, bytes = about.Length, media });
         return wrong;

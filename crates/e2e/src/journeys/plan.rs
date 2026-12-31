@@ -153,7 +153,7 @@ pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> 
             }
         }
         for journey in &file.journey {
-            nothing_is_lost(file, journey, &runs[first..], names)
+            nothing_is_lost(file, journey, &runs[first..])
                 .with_context(|| format!("{}, {}, pass {pass}", file.name, journey.id))?;
         }
     }
@@ -168,12 +168,7 @@ pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> 
 
 /// Evidence kept to looks this pass does not have would go missing with no
 /// word, and a misspelt name would be hidden for ever.
-fn nothing_is_lost(
-    file: &File,
-    journey: &Journey,
-    runs: &[Run],
-    names: &Names,
-) -> anyhow::Result<()> {
+fn nothing_is_lost(file: &File, journey: &Journey, runs: &[Run]) -> anyhow::Result<()> {
     let expected = |step: &Step| step.evidence.clone();
     for evidence in journey.step.iter().flat_map(expected) {
         let taken = |run: &Run| {
@@ -189,14 +184,11 @@ fn nothing_is_lost(
             evidence.check
         );
         for hidden in evidence.expect.iter().filter_map(|one| one.hides.as_ref()) {
-            let hidden = hidden.element();
-            let Some(name) = hidden.name.or(hidden.starts) else {
-                continue;
-            };
             ensure!(
-                names.knows(&name) || journey.shows(&name),
-                "{name:?} is no text of the interface and nothing in the journey shows it: \
-                 that it is hidden says nothing"
+                journey.shows(hidden),
+                "{}: a check expects {hidden:?} hidden, and no step acts on it or waits for it: \
+                 one that was never there says nothing",
+                evidence.check
             );
         }
     }

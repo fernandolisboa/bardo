@@ -53,7 +53,11 @@ sealed class Recorder
             process.StandardInput.Close();
         }
         catch (IOException) { /* it ended first: what it said tells why */ }
-        if (!process.WaitForExit(20_000)) process.Kill();
+        if (!process.WaitForExit(20_000))
+        {
+            process.Kill();
+            process.WaitForExit();
+        }
         progress.Wait(5000);
         // What it recorded ends when it was told to stop.
         began = ended.AddSeconds(-recorded);
@@ -77,7 +81,11 @@ sealed class Recorder
         {
             using var cut = Start(ffmpeg, ["-ss", Seconds(start), "-t", Seconds(length), "-i", file, .. how, name + kind]);
             var error = cut.StandardError.ReadToEndAsync();
-            if (!cut.WaitForExit(120_000)) cut.Kill();
+            if (!cut.WaitForExit(120_000))
+            {
+                cut.Kill();
+                cut.WaitForExit();
+            }
             if (cut.ExitCode != 0 || !File.Exists(name + kind)) return $"the video {Path.GetFileName(name)}{kind} failed: {error.Result.Trim()}";
         }
         return null;

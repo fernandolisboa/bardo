@@ -14,13 +14,8 @@ id = "runner-keys"
 about = "Saves three keys; Claude's is tested"
 
 [[journey.step]]
-do = "Open Settings"
+do = "Open Settings, on its first keys"
 click = { name = "Settings", role = "tabitem" }
-until = [{ shows = "Keys and plans" }]
-
-[[journey.step]]
-do = "Open Keys and plans"
-click = "Keys and plans"
 until = [{ shows = { name = "Add key: Claude", within = "API keys" } }]
 
 [[journey.step]]
@@ -91,7 +86,7 @@ about = "Draws a scene's image again, on the keys a restart kept"
 [[journey.step]]
 do = "Open Videos"
 click = { name = "Videos", role = "tabitem" }
-until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+until = [{ shows = { name = "New video", role = "button" } }]
 
 [[journey.step]]
 do = "Open the video"
@@ -141,7 +136,7 @@ about = "Animates the hook: a clip started, waited for and downloaded"
 [[journey.step]]
 do = "Open Videos"
 click = { name = "Videos", role = "tabitem" }
-until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+until = [{ shows = { name = "New video", role = "button" } }]
 
 [[journey.step]]
 do = "Open the video"
@@ -203,7 +198,7 @@ about = "Renders a video for one network: a file a user could open"
 [[journey.step]]
 do = "Open Videos"
 click = { name = "Videos", role = "tabitem" }
-until = [{ shows = { name = "And everybody in the room stood up", role = "button" } }]
+until = [{ shows = { name = "New video", role = "button" } }]
 
 [[journey.step]]
 do = "Open the highlight, ready to render"
