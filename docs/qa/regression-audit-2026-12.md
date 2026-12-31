@@ -215,7 +215,7 @@ The app's side of each of these runs as a journey on recorded network answers. M
 
 ## Since the audit
 
-This page and the two CSV files are the record of what was read. The catalog (`e2e/qa/checks.toml`, #531) took every living check in with its text rewritten, and lists the obsolete ones under `retired`.
+This page and the two CSV files are the record of what was read. The catalog (`e2e/qa/checks.toml`, #531) took every living check in, those to rewrite with their new text, and lists the obsolete ones under `retired`. The tables above keep the ids of the day; where one was shared, the table below has the new ones (S7.94-S7.95 of the retired Google models are S7.415-S7.416).
 
 ### New ids
 

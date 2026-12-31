@@ -45,24 +45,6 @@ fn reused(id: &str) -> bool {
     split(id).is_some_and(|(session, step)| session == "S12" && REUSED.contains(&step))
 }
 
-/// The last ids of the old pass. New checks take a line of their own.
-const LAST_OLD: [(&str, u32); 14] = [
-    ("S1", 15),
-    ("S2", 20),
-    ("S3", 42),
-    ("S4", 9),
-    ("S5", 41),
-    ("S6", 1),
-    ("S7", 476),
-    ("S8", 56),
-    ("S9", 15),
-    ("S10", 82),
-    ("S11", 43),
-    ("S12", 994),
-    ("S13", 23),
-    ("S14", 90),
-];
-
 /// Highlights' slices (#704).
 const HIGHLIGHTS: std::ops::RangeInclusive<u32> = 705..=718;
 
@@ -298,8 +280,8 @@ fn journeys() -> Vec<Journey> {
 /// `S7.263` as `S7` and 263.
 fn split(id: &str) -> Option<(&str, u32)> {
     let (line, step) = id.split_once('.')?;
-    let digits = step.len() >= 2 && step.bytes().all(|b| b.is_ascii_digit());
-    Some((line, step.parse().ok().filter(|_| digits)?))
+    let number: u32 = step.parse().ok()?;
+    (step == format!("{number:02}")).then_some((line, number))
 }
 
 /// `S7.263-S7.266` as its four ids; any other text as itself.
@@ -350,15 +332,11 @@ fn faults_of_checks(catalog: &Catalog) -> Vec<String> {
         if !taken.insert(check.id.clone()) {
             fault(id, "the id is used twice");
         }
-        let Some((line, step)) = split(id) else {
+        let Some((line, _)) = split(id) else {
             fault(id, "an id is a line and a step of two digits, as Q705.01");
             continue;
         };
         if line.starts_with(OLD) {
-            match LAST_OLD.iter().find(|(session, _)| *session == line) {
-                Some((_, last)) if step <= *last => {}
-                _ => fault(id, "a new check takes a line named after its issue"),
-            }
             match &check.group {
                 Some(group)
                     if groups.contains(group.as_str())
@@ -409,10 +387,13 @@ fn faults_of_checks(catalog: &Catalog) -> Vec<String> {
         if matches!(check.route, Route::Journey | Route::Ci) && check.ticket == PERSON {
             fault(id, "an automated check is not the manual regression's");
         }
-        if let Some(issue) = check.waits_on
-            && !check.text.contains(&format!("#{issue}"))
-        {
-            fault(id, "waits on an issue its text does not name");
+        if let Some(issue) = check.waits_on {
+            if !check.text.contains(&format!("#{issue}")) {
+                fault(id, "waits on an issue its text does not name");
+            }
+            if !(catalog.line.iter()).any(|l| !l.built && l.issues.contains(&issue)) {
+                fault(id, "waits on an issue that is built or has no line");
+            }
         }
     }
 
@@ -436,15 +417,13 @@ fn faults_of_checks(catalog: &Catalog) -> Vec<String> {
         if line.title.is_empty() || line.work.is_empty() {
             fault(id, "has no title or no line of work");
         }
-        if line.issues.is_empty() && line.why.is_none() {
-            fault(id, "name its issue, or say why it exists");
-        }
         // A slice's line is named after its issue, so two slices that run
         // side by side never take the same id.
-        if let Some(issue) = id.strip_prefix('Q')
-            && (line.issues.len() != 1 || issue != line.issues[0].to_string())
+        let named = |issue: &u32| *id == format!("Q{issue}");
+        if (line.why.is_none() || id.starts_with('Q'))
+            && !matches!(line.issues.as_slice(), [issue] if named(issue))
         {
-            fault(id, "a slice's line is named after its one issue");
+            fault(id, "a slice's line is Q and its one issue");
         }
         // A new kind of call is answered for real at least once.
         if !line.calls.is_empty() && !paid.contains(line.work.as_str()) {
@@ -493,11 +472,12 @@ fn faults_of_journeys(catalog: &Catalog, journeys: &[Journey]) -> Vec<String> {
         let needs_one = check.route == Route::Journey
             || check.route.is_paid()
             || (check.route == Route::RealAccount && !check.network_only);
-        // A line still to be built has no screen to walk.
+        // A line still to be built, or a check that waits on one, has no
+        // screen to walk.
         let built = split(&check.id)
             .and_then(|(line, _)| catalog.line.iter().find(|l| l.id == line))
             .is_none_or(|line| line.built);
-        if !needs_one || !built || !written.contains(&check.ticket) {
+        if !needs_one || !built || check.waits_on.is_some() || !written.contains(&check.ticket) {
             continue;
         }
         let Some(kinds) = recorded.get(check.id.as_str()) else {
@@ -595,11 +575,21 @@ fn a_planted_fault_is_found() {
     let retired = clean.retired[0].id.clone();
     let again = planted(&|c| c.check[old].id.clone_from(&retired));
     assert!(again.contains(&format!("{retired}: the id is used twice")));
-    let new_old = planted(&|c| c.check[old].id = "S12.1999".to_owned());
+    let wide = planted(&|c| c.check[slice].id = "Q705.001".to_owned());
+    assert!(wide.contains("Q705.001: an id is a line and a step"));
+    let waits = planted(&|c| {
+        c.check[slice].text.push_str(" After #706.");
+        c.check[slice].waits_on = Some(706);
+    });
     assert_eq!(
-        new_old,
-        "S12.1999: a new check takes a line named after its issue"
+        waits,
+        "Q705.01: waits on an issue that is built or has no line"
     );
+    let named = planted(&|c| {
+        let line = c.line.iter_mut().find(|l| l.id == "Q705").expect("a line");
+        line.issues = vec![706];
+    });
+    assert_eq!(named, "Q705: a slice's line is Q and its one issue");
     let lost = planted(&|c| c.check[slice].id = "Q99999.01".to_owned());
     assert_eq!(lost, "Q99999.01: belongs to no line");
     let paid = planted(&|c| c.check[slice].route = Route::Capture);
@@ -696,10 +686,15 @@ fn every_check_of_the_audits_is_in_the_catalog() {
     for audit in AUDITS {
         for row in csv(&read(audit)) {
             let id = row["check"].as_str();
+            assert!(
+                ["valid", "rewrite", "obsolete"].contains(&row["class"].as_str()),
+                "{audit}: {id}: class"
+            );
             let known = live.contains(id) || retired.contains(id);
             assert!(known, "{audit}: {id} is not in the catalog");
             // A check may be retired after its audit, never come back.
             if row["class"] == "obsolete" {
+                assert!(!row["reason"].is_empty(), "{audit}: {id}: why");
                 assert!(
                     retired.contains(id) && (!live.contains(id) || reused(id)),
                     "{audit}: {id} was obsolete"
@@ -710,6 +705,20 @@ fn every_check_of_the_audits_is_in_the_catalog() {
                 "{audit}: {id} has two rows"
             );
         }
+    }
+    // Nothing else is of the old pass: a new check takes a line of its own,
+    // not a number the audits left free.
+    let choices: BTreeSet<&str> = (catalog.group.iter())
+        .filter(|g| g.issue == CHOICES)
+        .map(|g| g.id.as_str())
+        .collect();
+    for check in catalog.check.iter().filter(|c| c.id.starts_with(OLD)) {
+        assert!(
+            rows.contains(&(check.id.clone(), false))
+                || (check.group.as_deref()).is_some_and(|g| choices.contains(g)),
+            "{}: a new check takes a line named after its issue",
+            check.id
+        );
     }
 }
 
