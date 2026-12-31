@@ -1,0 +1,70 @@
+about = "The runner's own proof: journeys that must stop, so that a green one means something"
+seed = "showcase"
+every_look = false
+
+[[journey]]
+id = "runner-stop-held-before"
+about = "Waits for what already holds"
+must_stop = "held before it"
+
+[[journey.step]]
+do = "Open Ideas, and wait for a button that every place has"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Appearance", role = "button" } }]
+
+[[journey]]
+id = "runner-stop-never-comes"
+about = "Waits for what the step does not bring"
+must_stop = "is not the chosen one"
+
+[[journey.step]]
+do = "Open Ideas, and wait for World"
+click = { name = "Ideas", role = "tabitem" }
+within = 3
+until = [{ chosen = { name = "World", role = "tabitem" } }]
+
+[[journey]]
+id = "runner-stop-two-alike"
+about = "Names two controls at once"
+must_stop = " elements"
+
+[[journey.step]]
+do = "Press a place, whichever"
+click = { role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey]]
+id = "runner-stop-nothing-there"
+about = "Names a control that is not there"
+must_stop = "is not in the tree"
+
+[[journey.step]]
+do = "Press a button of another place"
+click = { name = "Render now", role = "button" }
+until = [{ shows = "Continue anyway" }]
+
+[[journey]]
+id = "runner-stop-nothing-changes"
+about = "Leaves it to the picture, and the picture stays the same"
+must_stop = "nothing changed on screen"
+
+[[journey.step]]
+do = "Press a key that does nothing: it may still put away what the pointer lit"
+press = "f8"
+only_the_picture = "the highlight under the pointer goes"
+
+[[journey.step]]
+do = "Press it again"
+press = "f8"
+only_the_picture = "the runner has to notice that it does not"
+
+[[journey]]
+id = "runner-stop-broken-check"
+about = "Expects of a check what is not so"
+must_stop = "still shows"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "R.10", expect = [{ hides = { name = "Search or go to…", role = "edit" } }] }]

@@ -1,0 +1,608 @@
+//! A file of journeys, as `e2e/qa/journeys/README.md` explains it. The same
+//! types go to the runner as JSON, names in the run's language.
+
+use std::collections::BTreeSet;
+use std::path::Path;
+
+use anyhow::Context as _;
+use serde::{Deserialize, Serialize};
+
+use super::plan::SHARD_MINUTES;
+
+/// One seed and the journeys on it, in order: a later one finds what an
+/// earlier one made.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct File {
+    /// The file's name without `.toml`.
+    #[serde(skip)]
+    pub name: String,
+    pub about: String,
+    pub seed: Seed,
+    /// `bardo-e2e` commands run after the seed, before Bardo opens.
+    #[serde(default)]
+    pub prepare: Vec<Vec<String>>,
+    /// The recordings that answer, in the order they are tried
+    /// (`bardo-e2e cassettes pack`).
+    #[serde(default)]
+    pub cassettes: Vec<String>,
+    /// Off for journeys whose result no look changes: they run once.
+    #[serde(default = "yes")]
+    pub every_look: bool,
+    /// Leaves the tour's offer on screen, for journeys about it; it is put
+    /// away as Bardo opens otherwise.
+    #[serde(default)]
+    pub leave_offers: bool,
+    /// How long one run takes, when its steps do not tell (a long render).
+    pub minutes: Option<u32>,
+    #[serde(default)]
+    pub window: Window,
+    /// The runner's own proof only: the run must go wrong, saying this.
+    pub must_go_wrong: Option<String>,
+    pub journey: Vec<Journey>,
+}
+
+fn yes() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Seed {
+    /// A Bardo never opened, in the look it chooses itself.
+    FirstStart,
+    /// A Bardo opened before, with nothing in it.
+    Empty,
+    /// `bardo-e2e seed-showcase`.
+    Showcase,
+}
+
+/// The window's inner size in pixels at 100%, and the desktop around it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Window {
+    pub width: u32,
+    pub height: u32,
+    /// Windows' display scale, in percent.
+    pub scale: u32,
+    /// A keyboard layout's id (`00010416` is ABNT2).
+    pub keyboard: Option<String>,
+}
+
+impl Default for Window {
+    fn default() -> Self {
+        Self {
+            width: 1000,
+            height: 700,
+            scale: 100,
+            keyboard: None,
+        }
+    }
+}
+
+/// Starts with Bardo just opened.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Journey {
+    pub id: String,
+    pub about: String,
+    /// The runner's own proof only: this journey must stop, or a check of
+    /// it break, saying this.
+    pub must_stop: Option<String>,
+    pub step: Vec<Step>,
+}
+
+/// One thing a user does, or a wait (no action).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Step {
+    /// The step in words, for the report.
+    #[serde(rename = "do")]
+    pub what: String,
+
+    pub click: Option<Target>,
+    pub double_click: Option<Target>,
+    pub right_click: Option<Target>,
+    pub hover: Option<Target>,
+    pub drag: Option<Drag>,
+    pub wheel: Option<Wheel>,
+    /// `ctrl+k`, `enter`, `shift+tab`.
+    pub press: Option<String>,
+    /// Text for what has the keyboard.
+    #[serde(rename = "type")]
+    pub text: Option<String>,
+    pub fill: Option<Fill>,
+    /// Scan codes of keys, for a keyboard layout: `27`, `shift+28`,
+    /// `altgr+03`.
+    pub places: Option<Vec<String>>,
+    /// Answers Windows' own file window with a path.
+    pub choose_file: Option<String>,
+    pub bardo: Option<Life>,
+    /// A `bardo-e2e` command. Bardo must be closed.
+    pub harness: Option<Vec<String>>,
+    pub resize: Option<[u32; 2]>,
+
+    /// What the step brings about, all of it. Waited for.
+    #[serde(default)]
+    pub until: Vec<Condition>,
+    /// Why nothing but the picture tells, for a step with no `until`.
+    pub only_the_picture: Option<String>,
+    /// Seconds `until` may take.
+    #[serde(default = "patience")]
+    pub within: u32,
+    #[serde(default)]
+    pub evidence: Vec<Evidence>,
+    /// The step is taken only in these looks (`narrow`, `palco`, `pt-BR`…).
+    #[serde(default)]
+    pub only_in: Vec<String>,
+    #[serde(default)]
+    pub not_in: Vec<String>,
+}
+
+fn patience() -> u32 {
+    10
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Life {
+    Open,
+    /// As its close button does.
+    Close,
+    /// As a power cut does.
+    Kill,
+}
+
+/// An element of the accessibility tree. It must be the only one.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Target {
+    Name(String),
+    Of(Element),
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Element {
+    /// The whole name, in en-US.
+    pub name: Option<String>,
+    /// The name's start.
+    pub starts: Option<String>,
+    /// The name in pt-BR, where the interface's own texts do not tell.
+    pub pt: Option<String>,
+    /// UI Automation's control type, in lower case (`button`, `edit`).
+    pub role: Option<String>,
+    /// The element it is in, by name: a card's group, a dialog.
+    pub within: Option<Box<Target>>,
+    /// Which one, from 1 and in the tree's order, where no name tells.
+    pub nth: Option<usize>,
+    /// Where on it, from 0 to 1 across and down; its middle otherwise.
+    pub at: Option<[f64; 2]>,
+}
+
+impl Target {
+    pub fn element(&self) -> Element {
+        match self {
+            Target::Name(name) => Element {
+                name: Some(name.clone()),
+                ..Element::default()
+            },
+            Target::Of(element) => element.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Drag {
+    pub from: Target,
+    pub to: Option<Target>,
+    /// Pixels at 100%, in place of `to`.
+    pub by: Option<[i32; 2]>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Wheel {
+    pub over: Target,
+    /// Down when negative.
+    pub notches: i32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Fill {
+    pub field: Target,
+    pub text: String,
+}
+
+/// Something a machine can read. Exactly one of the first nine.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Condition {
+    pub shows: Option<Target>,
+    pub hides: Option<Target>,
+    /// A tab, row, segment or box that is the chosen one.
+    pub chosen: Option<Target>,
+    /// A button that does nothing now. Windows reads it as enabled.
+    pub off: Option<Target>,
+    /// A field, with `is` or `holds`.
+    pub field: Option<Target>,
+    /// One value of Bardo's database, with `is` or `holds`.
+    pub query: Option<String>,
+    /// A file that is there: `{exports}/**/metadata.txt`; its text with
+    /// `holds`.
+    pub file: Option<String>,
+    /// A recording whose first request came, `times` in all.
+    pub asked: Option<String>,
+    /// Bardo closed itself, after a question answered.
+    pub closed: Option<bool>,
+
+    pub is: Option<String>,
+    pub holds: Option<String>,
+    pub times: Option<u32>,
+}
+
+/// What the step's picture is evidence of.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Evidence {
+    pub check: String,
+    /// What a machine can read of it: the harness's verdict.
+    #[serde(default)]
+    pub expect: Vec<Condition>,
+    /// The seconds around the step, too.
+    #[serde(default)]
+    pub video: bool,
+    /// The video starts this many steps before.
+    #[serde(default)]
+    pub since: usize,
+    /// Files a user could open, copied beside the picture.
+    #[serde(default)]
+    pub files: Vec<String>,
+    /// About how it looks: also taken in pt-BR, at 90% and 125% and in the
+    /// smallest window.
+    #[serde(default)]
+    pub look: bool,
+}
+
+/// The journeys of a folder, or of one file.
+pub fn read_folder(folder: &Path) -> anyhow::Result<Vec<File>> {
+    if folder.is_file() {
+        return Ok(vec![read_file(folder)?]);
+    }
+    let mut paths: Vec<_> = std::fs::read_dir(folder)
+        .with_context(|| format!("reading {}", folder.display()))?
+        .map(|entry| entry.map(|entry| entry.path()))
+        .collect::<Result<_, _>>()?;
+    paths.retain(|path| path.extension().is_some_and(|kind| kind == "toml"));
+    paths.sort();
+    paths.iter().map(|path| read_file(path)).collect()
+}
+
+fn read_file(path: &Path) -> anyhow::Result<File> {
+    let text = std::fs::read_to_string(path)?;
+    let mut file: File =
+        toml::from_str(&text).with_context(|| format!("reading {}", path.display()))?;
+    let name = path.file_stem().unwrap_or_default();
+    file.name = name.to_string_lossy().into_owned();
+    Ok(file)
+}
+
+/// What a step may be kept to or left out of.
+pub const LOOKS: [&str; 10] = [
+    "bancada", "palco", "caderno", "light", "dark", "terminal", "contrast", "narrow", "en-US",
+    "pt-BR",
+];
+
+const ROLES: [&str; 26] = [
+    "button",
+    "checkbox",
+    "combobox",
+    "dataitem",
+    "document",
+    "edit",
+    "group",
+    "header",
+    "hyperlink",
+    "image",
+    "list",
+    "listitem",
+    "menu",
+    "menuitem",
+    "pane",
+    "progressbar",
+    "radiobutton",
+    "slider",
+    "spinner",
+    "splitbutton",
+    "tab",
+    "tabitem",
+    "table",
+    "text",
+    "tree",
+    "treeitem",
+];
+
+/// What is wrong with `files`, in words; the guard test and `plan` ask.
+pub fn problems(files: &[File]) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut ids = BTreeSet::new();
+    let mut names = BTreeSet::new();
+    for file in files {
+        // A run's folder has the file's name.
+        if !names.insert(&file.name) {
+            found.push(format!("{}: another file has this name", file.name));
+        }
+        if file.minutes.is_some_and(|minutes| minutes > SHARD_MINUTES) {
+            found.push(format!(
+                "{}: a run takes at most {SHARD_MINUTES} minutes",
+                file.name
+            ));
+        }
+        if file.seed == Seed::FirstStart && !file.prepare.is_empty() {
+            found.push(format!("{}: `prepare` would open Bardo first", file.name));
+        }
+        let recorded = |id: &str| {
+            file.cassettes
+                .iter()
+                .any(|one| one.split(':').next() == Some(id))
+        };
+        if file.journey.is_empty() {
+            found.push(format!("{}: no journey", file.name));
+        }
+        let looks = file.journey.iter().flat_map(|journey| &journey.step);
+        let looks = looks.flat_map(|step| &step.evidence).any(|one| one.look);
+        if file.seed == Seed::FirstStart && (file.every_look || looks) {
+            found.push(format!(
+                "{}: a first start has one look, its own",
+                file.name
+            ));
+        }
+        for journey in &file.journey {
+            let at = format!("{}, {}", file.name, journey.id);
+            if !ids.insert(&journey.id) {
+                found.push(format!("{at}: the id is taken"));
+            }
+            let plain = |c: char| c.is_ascii_alphanumeric() || "-._".contains(c);
+            if journey.id.is_empty() || !journey.id.chars().all(plain) {
+                found.push(format!("{at}: an id is letters, digits, dots and dashes"));
+            }
+            for (n, step) in journey.step.iter().enumerate() {
+                let at = format!("{at}, step {} ({})", n + 1, step.what);
+                found.extend(
+                    step.problems(n)
+                        .into_iter()
+                        .map(|one| format!("{at}: {one}")),
+                );
+                for asked in step.conditions().filter_map(|one| one.asked.as_ref()) {
+                    if !recorded(asked) {
+                        found.push(format!("{at}: {asked} is not among the file's recordings"));
+                    }
+                }
+            }
+        }
+    }
+    found
+}
+
+impl Journey {
+    /// Whether it acts on `wanted`, or waits for it to show.
+    pub fn shows(&self, wanted: &Target) -> bool {
+        self.step.iter().any(|step| {
+            let hidden: Vec<_> = step
+                .conditions()
+                .filter_map(|one| one.hides.as_ref())
+                .collect();
+            step.targets().into_iter().any(|target| {
+                !hidden.iter().any(|one| std::ptr::eq(*one, target))
+                    && target.element() == wanted.element()
+            })
+        })
+    }
+}
+
+impl Step {
+    fn actions(&self) -> usize {
+        [
+            self.click.is_some(),
+            self.double_click.is_some(),
+            self.right_click.is_some(),
+            self.hover.is_some(),
+            self.drag.is_some(),
+            self.wheel.is_some(),
+            self.press.is_some(),
+            self.text.is_some(),
+            self.fill.is_some(),
+            self.places.is_some(),
+            self.choose_file.is_some(),
+            self.bardo.is_some(),
+            self.harness.is_some(),
+            self.resize.is_some(),
+        ]
+        .iter()
+        .filter(|one| **one)
+        .count()
+    }
+
+    fn problems(&self, place: usize) -> Vec<String> {
+        let mut found = Vec::new();
+        let actions = self.actions();
+        if actions > 1 {
+            found.push("one action a step".to_owned());
+        }
+        // Opened, closed and finished are waited for by themselves.
+        let waits = self.bardo.is_some() || self.harness.is_some();
+        match (self.until.is_empty(), &self.only_the_picture) {
+            (true, None) if actions == 0 && self.evidence.is_empty() => {
+                found.push("it does nothing".to_owned());
+            }
+            (true, None) if actions == 1 && !waits => found.push(
+                "say what it brings about (`until`), or why only the picture tells \
+                 (`only_the_picture`)"
+                    .to_owned(),
+            ),
+            (_, Some(_)) if waits => {
+                found.push("nothing was on screen to compare a picture with".to_owned());
+            }
+            (false, Some(_)) => {
+                found.push("`until` and `only_the_picture` contradict each other".to_owned());
+            }
+            _ => {}
+        }
+        if let Some(drag) = &self.drag
+            && drag.to.is_some() == drag.by.is_some()
+        {
+            found.push("a drag goes `to` something or `by` pixels".to_owned());
+        }
+        for condition in self.conditions() {
+            found.extend(condition.problem());
+        }
+        for evidence in &self.evidence {
+            let plain = |c: char| c.is_ascii_alphanumeric() || "-._".contains(c);
+            if evidence.check.is_empty() || !evidence.check.chars().all(plain) {
+                found.push(format!("{:?} is no check's id", evidence.check));
+            }
+            if evidence.since > place {
+                found.push(format!("no step {} before it", evidence.since));
+            }
+            if evidence.since > 0 && !evidence.video {
+                found.push("`since` is about a video".to_owned());
+            }
+        }
+        for look in self.only_in.iter().chain(&self.not_in) {
+            if !LOOKS.contains(&look.as_str()) {
+                found.push(format!("{look} is no look"));
+            }
+        }
+        for target in self.targets() {
+            found.extend(target.element().problem());
+        }
+        found
+    }
+
+    fn targets(&self) -> Vec<&Target> {
+        let mut targets: Vec<&Target> = [
+            &self.click,
+            &self.double_click,
+            &self.right_click,
+            &self.hover,
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        targets.extend(
+            self.drag
+                .iter()
+                .flat_map(|drag| drag.to.iter().chain([&drag.from])),
+        );
+        targets.extend(self.wheel.iter().map(|wheel| &wheel.over));
+        targets.extend(self.fill.iter().map(|fill| &fill.field));
+        targets.extend(self.conditions().filter_map(Condition::target));
+        targets
+    }
+
+    pub fn conditions(&self) -> impl Iterator<Item = &Condition> {
+        let expected = self.evidence.iter().flat_map(|one| &one.expect);
+        self.until.iter().chain(expected)
+    }
+
+    pub fn targets_mut(&mut self) -> Vec<&mut Target> {
+        let mut targets: Vec<&mut Target> = [
+            &mut self.click,
+            &mut self.double_click,
+            &mut self.right_click,
+            &mut self.hover,
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        if let Some(drag) = &mut self.drag {
+            targets.push(&mut drag.from);
+            targets.extend(&mut drag.to);
+        }
+        targets.extend(self.wheel.iter_mut().map(|wheel| &mut wheel.over));
+        targets.extend(self.fill.iter_mut().map(|fill| &mut fill.field));
+        let conditions = self
+            .until
+            .iter_mut()
+            .chain(self.evidence.iter_mut().flat_map(|one| &mut one.expect));
+        targets.extend(conditions.filter_map(Condition::target_mut));
+        targets
+    }
+
+    /// The database questions it asks, for the test that asks them.
+    #[cfg(test)]
+    pub fn queries(&self) -> impl Iterator<Item = &str> {
+        self.conditions()
+            .filter_map(|condition| condition.query.as_deref())
+    }
+}
+
+impl Condition {
+    fn target(&self) -> Option<&Target> {
+        self.shows
+            .as_ref()
+            .or(self.hides.as_ref())
+            .or(self.chosen.as_ref())
+            .or(self.off.as_ref())
+            .or(self.field.as_ref())
+    }
+
+    fn target_mut(&mut self) -> Option<&mut Target> {
+        self.shows
+            .as_mut()
+            .or(self.hides.as_mut())
+            .or(self.chosen.as_mut())
+            .or(self.off.as_mut())
+            .or(self.field.as_mut())
+    }
+
+    fn problem(&self) -> Option<String> {
+        let kinds = [
+            self.shows.is_some(),
+            self.hides.is_some(),
+            self.chosen.is_some(),
+            self.off.is_some(),
+            self.field.is_some(),
+            self.query.is_some(),
+            self.file.is_some(),
+            self.asked.is_some(),
+            self.closed == Some(true),
+        ];
+        let read = self.is.is_some() || self.holds.is_some();
+        let both = self.is.is_some() && self.holds.is_some();
+        let has_value = self.field.is_some() || self.query.is_some();
+        if kinds.iter().filter(|kind| **kind).count() != 1 {
+            Some("a condition is about one thing".to_owned())
+        } else if both || has_value != read && self.file.is_none() {
+            Some("a field or a query needs `is` or `holds`, and nothing else takes them".to_owned())
+        } else if self.file.is_some() && self.is.is_some() {
+            Some("a file is read with `holds`".to_owned())
+        } else if self.times.is_some() && self.asked.is_none() {
+            Some("`times` is about a recording".to_owned())
+        } else {
+            None
+        }
+    }
+}
+
+impl Element {
+    fn problem(&self) -> Option<String> {
+        if self.name.is_some() && self.starts.is_some() {
+            return Some("`name` or `starts`, not both".to_owned());
+        }
+        if self.name.is_none() && self.starts.is_none() && self.role.is_none() {
+            return Some("a target needs a name or a role".to_owned());
+        }
+        if self.nth == Some(0) {
+            return Some("`nth` counts from 1".to_owned());
+        }
+        if let Some(role) = &self.role
+            && !ROLES.contains(&role.as_str())
+        {
+            return Some(format!("{role} is no role"));
+        }
+        self.within.as_ref()?.element().problem()
+    }
+}

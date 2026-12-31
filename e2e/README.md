@@ -82,6 +82,9 @@ so the pull request still gets a result.
 | `edit-cut`, `cut-state` | Swaps two clips of the cut and mutes the effects lane; reads the cut, the mix, clips whose file is missing, and whether renders still match it. |
 | `media-fixtures DIR`, `import-media FILE…` | Makes files to import (taken and refused); imports them as the editor does. |
 | `cassettes list`, `cassettes pack DIR ID[:PLAYS]…`, `cassettes check DIR` | The recorded answers of the AI QA (`qa/cassettes/README.md`): lists them, makes the folder a QA build answers from, and says how a run on it went. |
+| `journeys plan OUT PASS FOLDER…`, `journeys report DIR` | The AI QA's journeys (`qa/journeys/README.md`): shares them among jobs for `qa.yml`, and sums up what the jobs left. |
+| `look THEME STYLE LANGUAGE SIZE` | Puts Bardo in a look, as Settings would. |
+| `query SQL`, `held` | One value of the database, or its jobs and costs, read beside an open Bardo. |
 | `check-shots DIR` | Reads a showcase walk's screenshots (below). |
 | `sheets DIR OUT` | Lays out the design sheets of the interface styles from a walk with `--sheets` (below) into `OUT/<style>/`, as `docs/design/styles/` keeps them (#409). |
 

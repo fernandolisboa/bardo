@@ -1,0 +1,78 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace QaRunner;
+
+/// `plan.json`, as `bardo-e2e journeys plan` writes it. What a field means
+/// is said where the journeys are read: `crates/e2e/src/journeys/format.rs`.
+record Plan(int Pass, List<Shard> Shards);
+record Shard(string Name, List<Run> Runs);
+record Run(string Name, string About, Look Look, Window Window, string Seed, bool LeaveOffers, List<List<string>> Prepare,
+    List<string> Cassettes, string NotNow, string? MustGoWrong, List<Journey> Journeys);
+record Look(string Name, string Theme, string Style, string Language, string Interface);
+record Window(int Width, int Height, int Scale, string? Keyboard);
+record Journey(string Id, string About, string? MustStop, List<Step> Step);
+
+record Step(
+    [property: JsonPropertyName("do")] string What,
+    Target? Click, Target? DoubleClick, Target? RightClick, Target? Hover, Drag? Drag, Wheel? Wheel, string? Press,
+    [property: JsonPropertyName("type")] string? Text,
+    Fill? Fill, List<string>? Places, string? ChooseFile, string? Bardo, List<string>? Harness, int[]? Resize,
+    List<Condition> Until, string? OnlyThePicture, int Within, List<Evidence> Evidence);
+
+record Drag(Target From, Target? To, int[]? By);
+record Wheel(Target Over, int Notches);
+record Fill(Target Field, string Text);
+record Condition(Target? Shows, Target? Hides, Target? Chosen, Target? Off, Target? Field, string? Query, string? File, string? Asked,
+    bool? Closed, string? Is, string? Holds, int? Times);
+record Evidence(string Check, List<Condition> Expect, bool Video, int Since, List<string> Files);
+
+[JsonConverter(typeof(TargetReader))]
+record Target(string? Name, string? Starts, string? Role, Target? Within, int? Nth, double[]? At)
+{
+    public override string ToString()
+    {
+        var what = Name is not null ? $"“{Name}”" : Starts is not null ? $"“{Starts}…”" : "anything";
+        return $"{(Role is null ? "" : Role + " ")}{what}{(Nth is null ? "" : $" number {Nth}")}{(Within is null ? "" : $" in {Within}")}";
+    }
+}
+
+/// A target is a name alone or a table.
+sealed class TargetReader : JsonConverter<Target>
+{
+    record Table(string? Name, string? Starts, string? Role, Target? Within, int? Nth, double[]? At);
+
+    public override Target Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.String) return new(reader.GetString(), null, null, null, null, null);
+        var table = JsonSerializer.Deserialize<Table>(ref reader, options)!;
+        return new(table.Name, table.Starts, table.Role, table.Within, table.Nth, table.At);
+    }
+
+    public override void Write(Utf8JsonWriter writer, Target value, JsonSerializerOptions options) => writer.WriteStringValue(value.ToString());
+}
+
+/// `result.json`, read by `bardo-e2e journeys report`.
+record RunResult(string Name, string Look, List<string> Wrong, double Seconds, Dictionary<string, int> Recordings, List<JourneyResult> Journeys);
+record JourneyResult(string Id, string? Stopped, int Steps, List<CheckResult> Checks);
+record CheckResult(string Check, string Verdict, string? Why);
+
+/// Why a journey cannot go on.
+sealed class Stop(string why) : Exception(why);
+
+static class Json
+{
+    public static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    public static void Write(string path, object what)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, JsonSerializer.Serialize(what, Options));
+    }
+}
