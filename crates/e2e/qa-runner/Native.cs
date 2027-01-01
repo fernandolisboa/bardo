@@ -75,6 +75,24 @@ static class Win
         return new Rectangle(at.X, at.Y, rect.Right, rect.Bottom);
     }
 
+    [DllImport("user32.dll", EntryPoint = "IsZoomed")] public static extern bool Maximized(IntPtr hwnd);
+    [DllImport("user32.dll", EntryPoint = "IsIconic")] public static extern bool Minimized(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool SystemParametersInfoW(uint action, uint with, out Rect rect, uint flags);
+
+    /// The whole window, its borders too.
+    public static Rectangle Outer(IntPtr hwnd)
+    {
+        GetWindowRect(hwnd, out var rect);
+        return Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
+    }
+
+    /// The screen without the taskbar.
+    public static Rectangle WorkArea()
+    {
+        SystemParametersInfoW(0x0030, 0, out var rect, 0);
+        return Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
+    }
+
     /// In front of the others and active, at the screen's corner.
     public static void Front(IntPtr hwnd)
     {
@@ -95,6 +113,8 @@ static class Win
     public static Bitmap Photograph(IntPtr hwnd)
     {
         var area = Client(hwnd);
+        // A minimized window has nothing to show.
+        if (area.Width == 0 || area.Height == 0) return new Bitmap(1, 1, PixelFormat.Format32bppRgb);
         var picture = new Bitmap(area.Width, area.Height, PixelFormat.Format32bppRgb);
         using var on = Graphics.FromImage(picture);
         on.CopyFromScreen(area.Location, Point.Empty, area.Size);

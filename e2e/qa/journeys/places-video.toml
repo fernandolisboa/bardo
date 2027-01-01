@@ -44,6 +44,7 @@ evidence = [
     { check = "N01.03", look = true },
     { check = "S12.681", look = true },
     { check = "S12.658", look = true },
+    { check = "Q529.02", expect = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }] },
 ]
 
 [[journey.step]]
@@ -57,6 +58,7 @@ evidence = [
     { check = "N01.03", look = true },
     { check = "S12.681", look = true },
     { check = "S12.658", look = true },
+    { check = "Q529.02", expect = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }] },
 ]
 
 [[journey.step]]
@@ -70,6 +72,7 @@ evidence = [
     { check = "N01.03", look = true },
     { check = "S12.681", look = true },
     { check = "S12.658", look = true },
+    { check = "Q529.02", expect = [{ chosen = { starts = "Capture · ", pt = "Captura · ", role = "tabitem" } }] },
 ]
 
 [[journey.step]]
@@ -83,6 +86,7 @@ evidence = [
     { check = "N01.03", look = true },
     { check = "S12.681", look = true },
     { check = "S12.658", look = true },
+    { check = "Q529.02", expect = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }] },
 ]
 
 [[journey.step]]
@@ -96,6 +100,7 @@ evidence = [
     { check = "N01.03", look = true },
     { check = "S12.681", look = true },
     { check = "S12.658", look = true },
+    { check = "Q529.02", expect = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }] },
 ]
 
 [[journey.step]]
@@ -109,6 +114,7 @@ evidence = [
     { check = "N01.03", look = true },
     { check = "S12.681", look = true },
     { check = "S12.658", look = true },
+    { check = "Q529.02", expect = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }] },
 ]
 
 [[journey.step]]

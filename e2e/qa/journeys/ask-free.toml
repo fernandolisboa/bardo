@@ -1,0 +1,58 @@
+about = "Ask Bardo before anything is paid: the panel, its price and what it lists"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "ask-panel"
+about = "Opens the panel over the Overview, types a question and opens a section of the guide"
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [
+    { check = "S12.691", look = true, expect = [{ shows = { name = "Open in the Guide", role = "button" } }] },
+    { check = "S12.432", look = true, expect = [{ shows = { name = "Open in the Guide", role = "button" } }] },
+    { check = "S12.700", look = true, expect = [{ shows = { name = "Open in the Guide", role = "button" } }] },
+    { check = "S12.443", look = true, expect = [{ shows = { name = "Open in the Guide", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Write a question"
+type = "why no product"
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "why no product" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write a question"
+type = "por que não há produto"
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "por que não há produto" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Read the price under it"
+until = [{ shows = { name = "Ask Bardo", role = "listitem" } }]
+evidence = [
+    { check = "S12.433", look = true, expect = [{ shows = { name = "Ask Bardo", role = "listitem" } }] },
+    { check = "S12.434", look = true, expect = [{ shows = { name = "Ask Bardo", role = "listitem" } }] },
+    { check = "S12.693", look = true, expect = [{ shows = { name = "Ask Bardo", role = "listitem" } }] },
+    { check = "S12.700", look = true, expect = [{ shows = { name = "Ask Bardo", role = "listitem" } }] },
+    { check = "S12.443", look = true, expect = [{ shows = { name = "Ask Bardo", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ hides = { name = "Ask Bardo", role = "listitem" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.698", expect = [{ hides = { name = "Search or ask", role = "edit" } }] }]

@@ -1,0 +1,189 @@
+about = "A Bardo never opened: its first steps, and what follows when they are put away"
+seed = "first-start"
+every_look = false
+leave_offers = true
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "first-steps"
+about = "Opens the first steps and follows each button, and comes back"
+
+[[journey.step]]
+do = "Look at the first steps"
+until = [{ shows = { name = "Create a channel", role = "button" } }]
+evidence = [
+    { check = "Q902.01", expect = [{ shows = { name = "Create a channel", role = "button" } }, { shows = { name = "Take the 2-minute tour", role = "button" } }, { shows = { name = "Connect", role = "button" } }] },
+    { check = "Q869.01", expect = [{ shows = { name = "Create a channel", role = "button" } }, { shows = { name = "Take the 2-minute tour", role = "button" } }, { shows = { name = "Connect", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Take the tour"
+click = { name = "Take the 2-minute tour", role = "button" }
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q902.04" }, { check = "S12.41" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Next", role = "button" } }]
+
+[[journey.step]]
+do = "Connect an AI"
+click = { name = "Connect", role = "button" }
+until = [{ hides = { name = "Create a channel", role = "button" } }]
+evidence = [
+    { check = "Q902.02", expect = [{ shows = { name = "Keys and plans", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Come back"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Create a channel", role = "button" } }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Open Ideas", role = "button" }
+until = [{ hides = { name = "Take the 2-minute tour", role = "button" } }]
+evidence = [{ check = "Q902.02" }]
+
+[[journey.step]]
+do = "Come back"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Take the 2-minute tour", role = "button" } }]
+
+[[journey.step]]
+do = "Create a channel"
+click = { name = "Create a channel", role = "button" }
+until = [{ hides = { name = "Take the 2-minute tour", role = "button" } }]
+evidence = [{ check = "Q902.02" }]
+
+[[journey.step]]
+do = "Type its name"
+type = "Deep Sea"
+until = [{ field = { name = "Name", role = "edit" }, holds = "Deep Sea" }]
+evidence = [
+    { check = "Q902.02", expect = [{ field = { name = "Name", role = "edit" }, is = "Deep Sea" }] },
+    { check = "Q869.05", expect = [{ field = { name = "Name", role = "edit" }, is = "Deep Sea" }] },
+]
+
+[[journey]]
+id = "first-openai"
+about = "Saves only an OpenAI key, which writes once it is chosen"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the row of OpenAI"
+click = { name = "Add key: OpenAI", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+
+[[journey.step]]
+do = "Paste a key"
+only_the_picture = "a key shows as dots"
+fill = { field = { nth = 2, role = "edit" }, text = "sk-proj-e2e0e2e0e2e0e2e0e2e0e2e0e2e0e2e0e2e0e2e0e2e0e2e0" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ hides = { name = "Save key", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ hides = { name = "Keys and plans", role = "listitem" } }]
+evidence = [
+    { check = "Q902.03", expect = [{ shows = { name = "Choose who writes", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Choose who writes"
+click = { name = "Choose who writes", role = "button" }
+until = [{ hides = { name = "Choose who writes", role = "button" } }]
+evidence = [
+    { check = "Q902.03", expect = [{ chosen = { name = "Who does the work", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Choose OpenAI"
+click = { name = "OpenAI", nth = 1, role = "button" }
+until = [{ chosen = { name = "OpenAI", nth = 1, role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [
+    { shows = { name = "Create a channel", role = "button" } },
+    { hides = { name = "Choose who writes", role = "button" } },
+]
+evidence = [{ check = "Q902.03" }]
+
+[[journey]]
+id = "first-steps-away"
+about = "Puts the steps away, and finds each place empty with one button"
+
+[[journey.step]]
+do = "Point at the tour"
+only_the_picture = "the highlight is a picture"
+hover = { name = "Take the 2-minute tour", role = "button" }
+
+[[journey.step]]
+do = "Put the steps away"
+click = { name = "Skip", role = "button" }
+until = [{ hides = { name = "Take the 2-minute tour", role = "button" } }]
+evidence = [
+    { check = "Q902.04", expect = [{ shows = { name = "Create a channel", role = "button" } }] },
+    { check = "Q869.01", expect = [{ shows = { name = "Create a channel", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q869.01" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+evidence = [{ check = "Q869.01" }]
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ chosen = { name = "Performance", role = "tabitem" } }]
+evidence = [{ check = "Q869.01" }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Create a channel"
+click = { name = "Create a channel", role = "button" }
+until = [{ hides = { name = "Create a channel", role = "button" } }]
+evidence = [{ check = "Q869.01" }, { check = "Q869.05" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+within = 20
+until = [{ shows = { name = "Create a channel", role = "button" } }]
+evidence = [
+    { check = "Q869.05", expect = [{ hides = { name = "Take the 2-minute tour", role = "button" } }] },
+    { check = "Q902.04", expect = [{ hides = { name = "Take the 2-minute tour", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open another place"
+click = { name = "World", role = "tabitem" }
+until = [{ chosen = { name = "World", role = "tabitem" } }]
+evidence = [{ check = "Q869.05" }]

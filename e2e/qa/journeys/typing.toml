@@ -1,0 +1,129 @@
+about = "Typing in long texts, lists that open over them and the buttons of the title bar"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "typing-arrows"
+about = "Moves in a prompt and in an open list with the arrows"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Point at a button held back"
+only_the_picture = "a tooltip is a picture"
+hover = { name = "Run ahead…", role = "button" }
+evidence = [{ check = "S12.665" }]
+
+[[journey.step]]
+do = "Write its prompt"
+click = { name = "Edit prompt", role = "button" }
+until = [{ hides = { name = "Edit prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Put the cursor in it"
+only_the_picture = "the field is lit"
+click = { name = "Image prompt", role = "edit" }
+
+[[journey.step]]
+do = "Write a new line"
+fill = { field = { name = "Image prompt", role = "edit" }, text = "A radio on a desk. Dim light, dust in the air, one lamp behind it, and nobody in the room at all." }
+until = [{ field = { name = "Image prompt", role = "edit" }, holds = "Dim light" }]
+
+[[journey.step]]
+do = "Go up a line"
+press = "up"
+nothing_happens = "only the cursor moves"
+
+[[journey.step]]
+do = "Type there"
+type = "XY"
+until = [{ field = { name = "Image prompt", role = "edit" }, holds = "XY" }]
+evidence = [
+    { check = "S12.27", video = true, since = 3, expect = [{ field = { name = "Image prompt", role = "edit" }, holds = "XY" }] },
+]
+
+[[journey.step]]
+do = "Leave it as it was"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Edit prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Open the themes"
+only_the_picture = "the list opens"
+click = { name = "Theme", role = "combobox" }
+
+[[journey.step]]
+do = "Go down in it"
+only_the_picture = "the row lit is a picture"
+press = "down"
+evidence = [{ check = "S12.27" }]
+
+[[journey.step]]
+do = "Close it"
+only_the_picture = "the list closes"
+press = "escape"
+
+[[journey]]
+id = "bar-by-keyboard"
+about = "Presses the buttons of the title bar with the keyboard"
+
+[[journey.step]]
+do = "Go to the first"
+only_the_picture = "the ring is a picture"
+press = "tab"
+evidence = [{ check = "S12.697" }]
+
+[[journey.step]]
+do = "Press it"
+press = "enter"
+until = [{ shows = { name = "New project…", role = "button" } }]
+evidence = [{ check = "S12.697" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the next"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Press it with Space"
+press = "space"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.697" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]

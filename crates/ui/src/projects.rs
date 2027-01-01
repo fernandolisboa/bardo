@@ -155,6 +155,10 @@ impl<T: Clone + PartialEq> SearchableListItem for Choice<T> {
         self.title.clone()
     }
 
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
+    }
+
     fn value(&self) -> &T {
         &self.value
     }
@@ -177,6 +181,10 @@ impl SearchableListItem for ModeOption {
 
     fn title(&self) -> SharedString {
         self.title.clone()
+    }
+
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
     }
 
     fn display_title(&self) -> Option<AnyElement> {

@@ -96,6 +96,26 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
     }
 
+    /// Where the window was when the step began.
+    Point stoodAt;
+
+    /// Whether Windows has the window as `how` says.
+    bool Stands(string how)
+    {
+        var (outer, screen) = (Win.Outer(window), Win.WorkArea());
+        bool Near(int one, int other) => Math.Abs(one - other) <= 24 * scale;
+        return how switch
+        {
+            // All of the screen but the taskbar: its borders may be outside.
+            "maximized" => Win.Maximized(window) && Near(outer.Width, screen.Width) && Near(outer.Height, screen.Height),
+            "minimized" => Win.Minimized(window),
+            "half" => !Win.Maximized(window) && Near(outer.Width, screen.Width / 2) && Near(outer.Height, screen.Height),
+            "moved" => outer.Location != stoodAt,
+            _ => how.Split('x') is [var width, var height]
+                && Win.Client(window).Size is var now && Math.Abs(now.Width - int.Parse(width) * scale) <= 1 && Math.Abs(now.Height - int.Parse(height) * scale) <= 1,
+        };
+    }
+
     /// Bardo ended by itself, and as it should.
     void Ended()
     {
@@ -210,6 +230,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     {
         var node = One(target);
         var spot = Spot(node, target);
+        // The window itself: its borders are outside what Bardo draws.
+        if (node.Type == "Window") return spot;
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
         var (top, bottom) = ((int)(200 * scale), inside.Height - (int)(90 * scale));
         bool Clear() => spot.Y >= top && spot.Y < bottom;
@@ -277,6 +299,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Ended();
             return (true, "");
         }
+        if (condition.Window is { } how) return (Stands(how), $"the window is not {how}: it is at {Win.Outer(window)}");
         var target = condition.Shows ?? condition.Hides ?? condition.Chosen ?? condition.Off ?? condition.Field!;
         var found = Tree.Find(Seen().All(), target);
         if (condition.Shows is not null) return (found.Count > 0, $"{target} does not show");
@@ -389,7 +412,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             || step.Places is not null || step.ChooseFile is not null || step.Resize is not null;
         var held = acts && !lives ? step.Until.Count(condition => Read(condition).Holds) : 0;
         if (held > 0 && held == step.Until.Count) throw new Stop("what it waits for held before it: it would prove nothing");
+        if (!lives) stoodAt = Win.Outer(window).Location;
         var before = lives ? null : Pixels();
+        var stood = step.NothingHappens is null ? null : Standing();
         var note = Act(step);
         if (held > 0) note = $"{held} of {step.Until.Count} held before it{(note is null ? "" : $"; {note}")}";
         var clock = Stopwatch.StartNew();
@@ -415,8 +440,19 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         var changed = Still(step.OnlyThePicture is null ? null : before);
         if (step.OnlyThePicture is not null && !changed) throw new Stop("nothing changed on screen");
+        if (stood is not null)
+        {
+            // What an action brings about shows well within this.
+            Thread.Sleep(1000);
+            var stands = Standing();
+            if (stands.Except(stood).Concat(stood.Except(stands)).FirstOrDefault() is { } other)
+                throw new Stop($"something happened: {other} was not as it was");
+        }
         return note;
     }
+
+    /// What is in the tree and how it stands, wherever it is.
+    HashSet<string> Standing() => Seen().All().Select(node => $"{node.Type} “{node.Name}” {node.Value} {node.State}").ToHashSet();
 
     /// The step's action; what lies over its target, when something does.
     string? Act(Step step)

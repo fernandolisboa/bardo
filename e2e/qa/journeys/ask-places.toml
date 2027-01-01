@@ -1,0 +1,95 @@
+about = "Ask Bardo from every kind of place, and with no key"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "ask-from-places"
+about = "Opens the panel from Videos, Settings and the library, and not in the editor"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.432" }, { check = "S12.698" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.432" }, { check = "S12.698" }]
+
+[[journey.step]]
+do = "Open the library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.432" }, { check = "S12.698" }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Press F1, which opens the Guide instead"
+press = "f1"
+until = [{ shows = { name = "What Bardo is", role = "listitem" } }]
+evidence = [{ check = "S12.698" }, { check = "S12.683" }]
+
+[[journey]]
+id = "ask-no-key"
+about = "Asks with no key, which leads to where one is added and sends nothing"
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “why can't I create a product?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "why can't I create a product?" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "why can't I create a product?" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+evidence = [
+    { check = "S12.433", expect = [{ shows = { name = "Ask Bardo", role = "listitem" } }] },
+    { check = "S12.693", expect = [{ shows = { name = "Ask Bardo", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Ask all the same"
+press = "ctrl+enter"
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+evidence = [
+    { check = "S12.434", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'help_question' AND state IN ('queued', 'running')", is = "0" }] },
+]

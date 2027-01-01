@@ -1,0 +1,348 @@
+about = "What Settings › Appearance changes, and what is still there after Bardo opens again"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "appearance-size"
+about = "Goes through the interface sizes, and keeps one over a restart"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the sizes"
+only_the_picture = "the place scrolls to them"
+hover = { name = "Interface size", role = "group" }
+evidence = [
+    { check = "S12.871", expect = [{ chosen = { name = "100%", within = { name = "Interface size", role = "group" }, role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Pick 90%"
+click = { name = "90%", within = { name = "Interface size", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "90%", within = { name = "Interface size", role = "group" }, role = "button" } },
+]
+evidence = [
+    { check = "S12.871", expect = [{ query = "SELECT ui_size FROM user_profile", is = "90" }] },
+]
+
+[[journey.step]]
+do = "Pick 110%"
+click = { name = "110%", within = { name = "Interface size", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "110%", within = { name = "Interface size", role = "group" }, role = "button" } },
+]
+evidence = [
+    { check = "S12.871", expect = [{ query = "SELECT ui_size FROM user_profile", is = "110" }] },
+]
+
+[[journey.step]]
+do = "Pick 125%"
+click = { name = "125%", within = { name = "Interface size", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "125%", within = { name = "Interface size", role = "group" }, role = "button" } },
+]
+evidence = [
+    { check = "S12.871", expect = [{ query = "SELECT ui_size FROM user_profile", is = "125" }] },
+]
+
+[[journey.step]]
+do = "Open the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "S12.872" }, { check = "S12.876" }, { check = "S12.877" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+evidence = [{ check = "S12.873" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+evidence = [{ check = "S12.873" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.873" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the menu of the video"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Show folder", role = "text" } }]
+evidence = [{ check = "S12.873" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Show folder", role = "text" } }]
+
+[[journey.step]]
+do = "Open its scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "S12.872" }, { check = "S12.876" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+evidence = [
+    { check = "S12.871", expect = [{ query = "SELECT ui_size FROM user_profile", is = "125" }] },
+]
+
+[[journey.step]]
+do = "Pick 100% from the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “interface size 90”"
+type = "interface size 90"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "interface size 90" },
+    { shows = { name = "Interface size: 90%", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Run it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.872", expect = [{ query = "SELECT ui_size FROM user_profile", is = "90" }] },
+    { check = "S12.874", expect = [{ query = "SELECT ui_size FROM user_profile", is = "90" }] },
+    { check = "S12.879", expect = [{ query = "SELECT ui_size FROM user_profile", is = "90" }] },
+]
+
+[[journey]]
+id = "appearance-sidebar"
+about = "Keeps the sidebar whole, folded, or by the width"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Always collapsed"
+click = { name = "Always collapsed", within = { name = "Sidebar", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Always collapsed", within = { name = "Sidebar", role = "group" }, role = "button" } },
+]
+evidence = [
+    { check = "S12.804", expect = [{ query = "SELECT ui_sidebar FROM user_profile", holds = "collapsed" }] },
+]
+
+[[journey.step]]
+do = "Point at an icon"
+only_the_picture = "a tooltip is a picture"
+hover = { name = "Jobs", role = "tabitem" }
+evidence = [{ check = "S12.804" }, { check = "S12.673" }]
+
+[[journey.step]]
+do = "Pick Always whole"
+click = { name = "Always whole", within = { name = "Sidebar", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Always whole", within = { name = "Sidebar", role = "group" }, role = "button" } },
+]
+
+[[journey.step]]
+do = "Narrow the window"
+only_the_picture = "what is laid out again is a picture"
+resize = [640, 600]
+evidence = [{ check = "S12.804" }]
+
+[[journey.step]]
+do = "Point at Jobs"
+only_the_picture = "a tooltip is a picture"
+hover = { name = "Jobs", role = "tabitem" }
+evidence = [{ check = "S12.804" }]
+
+[[journey.step]]
+do = "Widen it"
+only_the_picture = "as before"
+resize = [1260, 780]
+
+[[journey.step]]
+do = "Pick Automatic"
+click = { name = "Automatic", within = { name = "Sidebar", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Automatic", within = { name = "Sidebar", role = "group" }, role = "button" } },
+]
+
+[[journey.step]]
+do = "Narrow the window"
+only_the_picture = "as before"
+resize = [940, 700]
+evidence = [{ check = "S12.804" }, { check = "S12.673" }]
+
+[[journey]]
+id = "appearance-start"
+about = "Opens on the last video, where that is chosen"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Last video open"
+click = { name = "Last video open", within = { name = "Start screen", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Last video open", within = { name = "Start screen", role = "group" }, role = "button" } },
+]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [
+    { check = "S12.805", expect = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick it"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "S12.805", expect = [{ chosen = { name = "Overview", role = "tabitem" } }] }]
+
+[[journey]]
+id = "appearance-size-room"
+about = "Keeps 125% picked while the window has no room for it"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick 125%"
+click = { name = "125%", within = { name = "Interface size", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "125%", within = { name = "Interface size", role = "group" }, role = "button" } },
+]
+
+[[journey.step]]
+do = "Make the window its smallest"
+only_the_picture = "what is laid out again is a picture"
+resize = [640, 600]
+evidence = [
+    { check = "S12.878", expect = [{ query = "SELECT ui_size FROM user_profile", is = "125" }] },
+]
+
+[[journey.step]]
+do = "Look at the sizes"
+only_the_picture = "the place scrolls to them"
+hover = { name = "Interface size", role = "group" }
+evidence = [
+    { check = "S12.878", expect = [{ chosen = { name = "125%", within = { name = "Interface size", role = "group" }, role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Make it a little larger"
+only_the_picture = "as before"
+resize = [760, 640]
+evidence = [
+    { check = "S12.878", expect = [{ query = "SELECT ui_size FROM user_profile", is = "125" }] },
+]
+
+[[journey.step]]
+do = "Make it large"
+only_the_picture = "as before"
+resize = [1260, 780]
+evidence = [
+    { check = "S12.878", expect = [{ chosen = { name = "125%", within = { name = "Interface size", role = "group" }, role = "button" } }] },
+]

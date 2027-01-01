@@ -355,6 +355,25 @@ class Player:
         subprocess.run(["import", "-window", self.window, path], check=False)
         return path
 
+    def pixels(self):
+        return subprocess.run(["import", "-silent", "-window", self.window, "rgb:-"], capture_output=True).stdout
+
+    def changed(self, before, most=4):
+        """Waits for the picture to change, then for it to stand still."""
+        until, seen, changed = time.time() + most, before, False
+        while time.time() < until:
+            self.jog()
+            time.sleep(0.15)
+            now = self.pixels()
+            if changed and now == seen:
+                break
+            changed = changed or now != before
+            seen = now
+        return changed
+
+    def standing(self):
+        return {f"{node.type} “{node.name}” {node.state}" for node in self.nodes()}
+
     # Acting
 
     def one(self, target):
@@ -489,6 +508,8 @@ class Player:
                 return False, "Bardo is still open"
             self.bardo = None
             return True, ""
+        if condition.get("window"):
+            raise Cannot("only Windows has a title bar and borders to try")
         kind = next(kind for kind in ("shows", "hides", "chosen", "off", "field") if condition.get(kind))
         target = condition[kind]
         found = find(self.nodes(), target)
@@ -514,6 +535,8 @@ class Player:
         fields = len(self.cannot)
         if acts and step["until"] and all(self.read(one)[0] for one in step["until"]) and len(self.cannot) == fields:
             raise Stop("what it waits for held before it: it would prove nothing")
+        before = self.pixels() if step.get("only_the_picture") else None
+        stood = self.standing() if step.get("nothing_happens") else None
         self.act(step)
         until = time.time() + step["within"]
         while seen := next((why for holds, why in map(self.read, step["until"]) if not holds), None):
@@ -522,8 +545,24 @@ class Player:
             if self.bardo:
                 self.jog()
             time.sleep(0.08)
+        if self.bardo and len(self.cannot) > fields:
+            # What a field holds can't be read here: what was typed has arrived once the rest holds for a while.
+            held = time.time()
+            while time.time() < held + 1:
+                self.jog()
+                time.sleep(0.15)
+                if wrong := next((why for holds, why in map(self.read, step["until"]) if not holds), None):
+                    held = time.time()
+                    if held > until:
+                        raise Stop(wrong)
         if self.bardo and (step["evidence"] or not step["until"]):
             self.settle()
+        if before is not None and not self.changed(before):
+            raise Stop("nothing changed on screen")
+        if stood is not None:
+            time.sleep(1)
+            if other := stood ^ self.standing():
+                raise Stop(f"something happened: {min(other)} was not as it was")
 
     def play(self):
         bad = []

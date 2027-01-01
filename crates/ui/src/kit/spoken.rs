@@ -102,6 +102,12 @@ pub fn row_name(words: Div, text: SharedString) -> Stateful<Div> {
     words.id(text.clone()).role(Role::Label).aria_value(text)
 }
 
+/// An option of an open select: the library's row has no name of its own,
+/// so what it says has to be in the tree.
+pub fn option_name(text: SharedString) -> Stateful<Div> {
+    row_name(div().truncate().child(text.clone()), text)
+}
+
 /// Choices drawn in `well`, which are one thing under the label over them.
 #[derive(IntoElement)]
 pub(super) struct Choices {

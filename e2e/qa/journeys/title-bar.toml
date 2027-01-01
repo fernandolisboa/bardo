@@ -1,0 +1,199 @@
+about = "The window by its title bar and its borders, which are Windows' own"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "bar-moves"
+about = "Moves the window by the title bar, and maximizes and restores it in each way"
+
+[[journey.step]]
+do = "Drag the bar, left of the search"
+drag = { from = { role = "window", at = [0.245, 0.02] }, by = [80, 60] }
+until = [{ window = "moved" }]
+evidence = [{ check = "S12.02" }, { check = "S12.147" }, { check = "S12.163" }]
+
+[[journey.step]]
+do = "Drag the bar, right of the search"
+drag = { from = { role = "window", at = [0.8, 0.02] }, by = [60, 40] }
+until = [{ window = "moved" }]
+evidence = [{ check = "S12.02" }, { check = "S12.147" }]
+
+[[journey.step]]
+do = "Double click the bar"
+double_click = { role = "window", at = [0.245, 0.02] }
+until = [
+    { window = "maximized" },
+    { shows = { name = "Restore", pt = "Restaurar", role = "button" } },
+]
+evidence = [
+    { check = "S12.02", expect = [{ window = "maximized" }] },
+    { check = "S12.04", expect = [{ window = "maximized" }] },
+    { check = "S12.147", expect = [{ window = "maximized" }] },
+]
+
+[[journey.step]]
+do = "Double click it again"
+double_click = { role = "window", at = [0.245, 0.02] }
+until = [{ window = "1260x780" }, { shows = { name = "Maximize", role = "button" } }]
+evidence = [{ check = "S12.02" }, { check = "S12.147" }]
+
+[[journey.step]]
+do = "Point at Minimize"
+only_the_picture = "the highlight is a picture"
+hover = { name = "Minimize", role = "button" }
+evidence = [{ check = "S12.03" }]
+
+[[journey.step]]
+do = "Point at Maximize"
+only_the_picture = "the highlight is a picture"
+hover = { name = "Maximize", role = "button" }
+evidence = [{ check = "S12.03" }]
+
+[[journey.step]]
+do = "Point at Close"
+only_the_picture = "the highlight is a picture"
+hover = { name = "Close", role = "button" }
+evidence = [{ check = "S12.03" }]
+
+[[journey.step]]
+do = "Maximize it"
+click = { name = "Maximize", role = "button" }
+until = [
+    { window = "maximized" },
+    { shows = { name = "Restore", pt = "Restaurar", role = "button" } },
+]
+evidence = [{ check = "S12.02" }, { check = "S12.03" }, { check = "S12.04" }]
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore", pt = "Restaurar", role = "button" }
+until = [{ window = "1260x780" }, { shows = { name = "Maximize", role = "button" } }]
+evidence = [{ check = "S12.03" }]
+
+[[journey.step]]
+do = "Right click the bar"
+only_the_picture = "the menu is a window of Windows"
+right_click = { role = "window", at = [0.245, 0.02] }
+evidence = [{ check = "S12.03" }]
+
+[[journey.step]]
+do = "Choose Maximize in it"
+press = "x"
+until = [
+    { window = "maximized" },
+    { shows = { name = "Restore", pt = "Restaurar", role = "button" } },
+]
+evidence = [{ check = "S12.03" }]
+
+[[journey.step]]
+do = "Open the same menu with the keyboard"
+only_the_picture = "the menu is a window of Windows"
+press = "alt+space"
+evidence = [{ check = "S12.03" }]
+
+[[journey.step]]
+do = "Choose Restore in it"
+press = "r"
+until = [{ window = "1260x780" }, { shows = { name = "Maximize", role = "button" } }]
+evidence = [{ check = "S12.03" }]
+
+[[journey.step]]
+do = "Minimize it"
+click = { name = "Minimize", role = "button" }
+until = [{ window = "minimized" }]
+
+[[journey]]
+id = "bar-under-a-dialog"
+about = "Drags the bar with a dialog open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Archive project…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to archive it"
+click = { name = "Archive project…", role = "text" }
+until = [{ shows = { name = "Archive", role = "button" } }]
+
+[[journey.step]]
+do = "Drag the bar"
+drag = { from = { role = "window", at = [0.245, 0.02] }, by = [80, 60] }
+until = [{ window = "moved" }]
+evidence = [{ check = "S12.06" }]
+
+[[journey]]
+id = "window-edges"
+about = "Makes the window smaller from each edge, down to the smallest, and moves it there"
+
+[[journey.step]]
+do = "Move it off the corner"
+drag = { from = { role = "window", at = [0.245, 0.02] }, by = [200, 120] }
+until = [{ window = "moved" }]
+
+[[journey.step]]
+do = "Drag the right edge in"
+drag = { from = { role = "window", at = [0.998, 0.5] }, by = [-100, 0] }
+until = [{ window = "1160x780" }]
+evidence = [{ check = "S12.04" }]
+
+[[journey.step]]
+do = "Drag the bottom edge up"
+drag = { from = { role = "window", at = [0.5, 0.998] }, by = [0, -80] }
+until = [{ window = "1160x700" }]
+evidence = [{ check = "S12.04" }]
+
+[[journey.step]]
+do = "Drag the left edge in"
+drag = { from = { role = "window", at = [0.001, 0.5] }, by = [60, 0] }
+until = [{ window = "1100x700" }]
+evidence = [{ check = "S12.04" }]
+
+[[journey.step]]
+do = "Drag the top edge down"
+drag = { from = { role = "window", at = [0.5, 0] }, by = [0, 40] }
+until = [{ window = "1100x660" }]
+evidence = [{ check = "S12.04" }]
+
+[[journey.step]]
+do = "Drag a corner far past the smallest"
+drag = { from = { role = "window", at = [0.997, 0.997] }, by = [-900, -500] }
+until = [{ window = "640x600" }]
+evidence = [
+    { check = "S12.31", expect = [{ window = "640x600" }] },
+    { check = "S12.672", expect = [{ window = "640x600" }] },
+]
+
+[[journey.step]]
+do = "Drag the bar"
+drag = { from = { role = "window", at = [0.5, 0.02] }, by = [60, 40] }
+until = [{ window = "moved" }]
+evidence = [{ check = "S12.672" }]
+
+[[journey.step]]
+do = "Double click the bar"
+double_click = { role = "window", at = [0.5, 0.02] }
+until = [{ window = "maximized" }]
+evidence = [{ check = "S12.672" }]
+
+[[journey.step]]
+do = "Double click it again"
+double_click = { role = "window", at = [0.5, 0.02] }
+until = [{ window = "640x600" }]
+evidence = [{ check = "S12.672" }]
+
+[[journey]]
+id = "bar-snaps"
+about = "Drags the window to an edge of the screen, where it takes half"
+
+[[journey.step]]
+do = "Drag the bar to the left edge"
+drag = { from = { role = "window", at = [0.245, 0.02] }, by = [-600, 200] }
+until = [{ window = "half" }]
+evidence = [{ check = "S12.02" }]

@@ -19,13 +19,13 @@ record Step(
     Target? Click, Target? DoubleClick, Target? RightClick, Target? Hover, Drag? Drag, Wheel? Wheel, string? Press,
     [property: JsonPropertyName("type")] string? Text,
     Fill? Fill, List<string>? Places, string? ChooseFile, string? Bardo, List<string>? Harness, int[]? Resize,
-    List<Condition> Until, string? OnlyThePicture, int Within, List<Evidence> Evidence);
+    List<Condition> Until, string? OnlyThePicture, string? NothingHappens, int Within, List<Evidence> Evidence);
 
 record Drag(Target From, Target? To, int[]? By);
 record Wheel(Target Over, int Notches);
 record Fill(Target Field, string Text);
 record Condition(Target? Shows, Target? Hides, Target? Chosen, Target? Off, Target? Field, string? Query, string? File, string? Asked,
-    bool? Closed, string? Is, string? Holds, int? Times);
+    bool? Closed, string? Window, string? Is, string? Holds, int? Times);
 record Evidence(string Check, List<Condition> Expect, bool Video, int Since, List<string> Files);
 
 [JsonConverter(typeof(TargetReader))]

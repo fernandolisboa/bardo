@@ -1,0 +1,168 @@
+about = "The Guide: what its field finds, and where it leads"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "guide-finds"
+about = "Asks the Guide in words of every day, and opens what it finds"
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “why can't I create a product?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "why can't I create a product?" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "why can't I create a product?" },
+    { shows = { name = "Products › Your products", role = "listitem" } },
+]
+evidence = [
+    { check = "S12.400", expect = [{ shows = { name = "Products › Your products", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the first result"
+press = "enter"
+until = [{ shows = { name = "Go to Products", role = "button" } }]
+evidence = [{ check = "S12.400" }, { check = "S12.61" }]
+
+[[journey.step]]
+do = "Ask “budget zzzz”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "budget zzzz" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "budget zzzz" },
+    { shows = { name = "Costs and budgets › Budgets", role = "listitem" } },
+]
+evidence = [
+    { check = "S12.402", expect = [{ shows = { name = "Costs and budgets › Budgets", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ hides = { name = "Costs and budgets › Budgets", role = "listitem" } }]
+evidence = [{ check = "S12.401" }, { check = "S12.60" }]
+
+[[journey.step]]
+do = "Ask “voiceover”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "voiceover" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "voiceover" },
+    { shows = { starts = "Narration ›", pt = "Narração ›", role = "listitem" } },
+]
+evidence = [
+    { check = "S12.405", expect = [{ shows = { starts = "Narration ›", pt = "Narração ›", role = "listitem" } }] },
+    { check = "S12.402", expect = [{ shows = { starts = "Narration ›", pt = "Narração ›", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Ask “laptop”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "laptop" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "laptop" },
+    { shows = { starts = "Backup and restore ›", pt = "Backup e restauração ›", role = "listitem" } },
+]
+evidence = [
+    { check = "S12.405", expect = [{ shows = { starts = "Backup and restore ›", pt = "Backup e restauração ›", role = "listitem" } }] },
+    { check = "S12.402", expect = [{ shows = { starts = "Backup and restore ›", pt = "Backup e restauração ›", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Ask “subtitles”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "subtitles" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "subtitles" },
+    { shows = { starts = "The editor ›", pt = "O editor ›", role = "listitem" } },
+]
+evidence = [
+    { check = "S12.405", expect = [{ shows = { starts = "The editor ›", pt = "O editor ›", role = "listitem" } }] },
+    { check = "S12.402", expect = [{ shows = { starts = "The editor ›", pt = "O editor ›", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Ask “keys”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "keys" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "keys" },
+    { shows = { starts = "Your API keys ›", pt = "Suas chaves de API ›", role = "listitem" } },
+]
+evidence = [
+    { check = "S12.405", expect = [{ shows = { starts = "Your API keys ›", pt = "Suas chaves de API ›", role = "listitem" } }] },
+    { check = "S12.402", expect = [{ shows = { starts = "Your API keys ›", pt = "Suas chaves de API ›", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Go down the results"
+only_the_picture = "which one is lit is a picture"
+press = "down"
+evidence = [{ check = "S12.401" }, { check = "S12.60" }]
+
+[[journey.step]]
+do = "Go up"
+only_the_picture = "as before"
+press = "up"
+
+[[journey.step]]
+do = "Type on, quickly"
+type = " how do I render a video with captions in two languages"
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "keys how do I render a video with captions in two languages" },
+]
+evidence = [{ check = "S12.404", video = true }, { check = "S12.401", video = true }]
+
+[[journey]]
+id = "guide-from-a-place"
+about = "Opens the Guide from two places, and gets what each is about first"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “out of date”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "out of date" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "out of date" },
+    { shows = { name = "Narration › Out of date", role = "listitem" } },
+]
+evidence = [{ check = "S12.403" }]
+
+[[journey.step]]
+do = "Open the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [
+    { hides = { name = "Search or ask", role = "edit" } },
+    { chosen = { name = "Overview", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “out of date”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "out of date" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "out of date" },
+    { shows = { name = "Narration › Out of date", role = "listitem" } },
+]
+evidence = [{ check = "S12.403" }]

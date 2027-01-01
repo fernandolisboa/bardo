@@ -56,6 +56,21 @@ body = { "/model" = "claude-haiku-{version}" }
 answer = "crates/ai/tests/fixtures/claude/messages-quick-help.http"
 
 [[cassette]]
+id = "claude-text-quick-slow"
+call = "Claude text on the quick model, slow enough to be stopped"
+origin = "written"
+capture = false
+why_not_captured = "the answer of claude-text-quick, held back"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}" }
+answer = "crates/ai/tests/fixtures/claude/messages-quick-help.http"
+wait_ms = 20000
+
+[[cassette]]
 id = "claude-text-stopped"
 call = "Claude text, a streamed answer stopped half-way"
 origin = "written"

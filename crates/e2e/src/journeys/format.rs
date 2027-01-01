@@ -132,6 +132,8 @@ pub struct Step {
     pub until: Vec<Condition>,
     /// Why nothing but the picture tells, for a step with no `until`.
     pub only_the_picture: Option<String>,
+    /// Why the action must do nothing: what is in the tree stays as it was.
+    pub nothing_happens: Option<String>,
     /// Seconds `until` may take.
     #[serde(default = "patience")]
     pub within: u32,
@@ -221,7 +223,7 @@ pub struct Fill {
     pub text: String,
 }
 
-/// Something a machine can read. Exactly one of the first nine.
+/// Something a machine can read. Exactly one of the first ten.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Condition {
@@ -242,6 +244,9 @@ pub struct Condition {
     pub asked: Option<String>,
     /// Bardo closed itself, after a question answered.
     pub closed: Option<bool>,
+    /// The window as Windows has it: `maximized`, `minimized`, `half` (of the
+    /// screen), `moved` (since the step began) or its inner size, `640x600`.
+    pub window: Option<String>,
 
     pub is: Option<String>,
     pub holds: Option<String>,
@@ -300,7 +305,7 @@ pub const LOOKS: [&str; 10] = [
     "pt-BR",
 ];
 
-const ROLES: [&str; 26] = [
+const ROLES: [&str; 27] = [
     "button",
     "checkbox",
     "combobox",
@@ -327,6 +332,7 @@ const ROLES: [&str; 26] = [
     "text",
     "tree",
     "treeitem",
+    "window",
 ];
 
 /// What is wrong with `files`, in words; the guard test and `plan` ask.
@@ -442,11 +448,21 @@ impl Step {
         }
         // Opened, closed and finished are waited for by themselves.
         let waits = self.bardo.is_some() || self.harness.is_some();
+        if self.nothing_happens.is_some()
+            && (actions != 1
+                || waits
+                || !self.until.is_empty()
+                || self.only_the_picture.is_some()
+                || self.hover.is_some())
+        {
+            found
+                .push("`nothing_happens` is about one action, and says the whole of it".to_owned());
+        }
         match (self.until.is_empty(), &self.only_the_picture) {
             (true, None) if actions == 0 && self.evidence.is_empty() => {
                 found.push("it does nothing".to_owned());
             }
-            (true, None) if actions == 1 && !waits => found.push(
+            (true, None) if actions == 1 && !waits && self.nothing_happens.is_none() => found.push(
                 "say what it brings about (`until`), or why only the picture tells \
                  (`only_the_picture`)"
                     .to_owned(),
@@ -578,6 +594,7 @@ impl Condition {
             self.file.is_some(),
             self.asked.is_some(),
             self.closed == Some(true),
+            self.window.is_some(),
         ];
         let read = self.is.is_some() || self.holds.is_some();
         let both = self.is.is_some() && self.holds.is_some();
@@ -590,6 +607,13 @@ impl Condition {
             Some("a file is read with `holds`".to_owned())
         } else if self.times.is_some() && self.asked.is_none() {
             Some("`times` is about a recording".to_owned())
+        } else if let Some(window) = &self.window
+            && !["maximized", "minimized", "half", "moved"].contains(&window.as_str())
+            && !window.split_once('x').is_some_and(|(width, height)| {
+                width.parse::<u32>().is_ok() && height.parse::<u32>().is_ok()
+            })
+        {
+            Some(format!("no window is {window}"))
         } else {
             None
         }

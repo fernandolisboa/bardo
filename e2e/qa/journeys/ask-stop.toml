@@ -1,0 +1,47 @@
+about = "A question stopped while the answer is on its way, and one over the budget"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["claude-text-quick-slow:1", "claude-text-quick:1"]
+every_look = false
+
+[[journey]]
+id = "ask-stopped"
+about = "Stops a question, and asks it again"
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “I want an ad for a product, why can't I create one?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "I want an ad for a product, why can't I create one?" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "I want an ad for a product, why can't I create one?" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [{ shows = { name = "Stop", role = "button" } }]
+evidence = [
+    { check = "S12.440", expect = [{ shows = { name = "Stop", role = "button" } }] },
+    { check = "S12.643", expect = [{ shows = { name = "Stop", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Stop", role = "button" }
+until = [{ shows = { name = "Try again", role = "button" } }]
+evidence = [
+    { check = "S12.440", expect = [{ query = "SELECT state FROM job WHERE kind = 'help_question' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }] },
+]
+
+[[journey.step]]
+do = "Try again"
+click = { name = "Try again", role = "button" }
+within = 40
+until = [{ shows = { name = "Show me", role = "button" } }]
+evidence = [{ check = "S12.440" }]

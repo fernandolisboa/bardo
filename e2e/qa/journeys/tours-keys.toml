@@ -1,0 +1,162 @@
+about = "The guided tours: keys, marks and what leaves them"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "tour-by-keyboard"
+about = "Takes a tour with the keyboard alone, leaves it and takes it up again"
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey.step]]
+do = "Go on with the arrow"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [
+    { check = "S12.43", expect = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go on with Enter"
+only_the_picture = "where the card stands is a picture"
+press = "enter"
+evidence = [{ check = "S12.43" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "where the card stands is a picture"
+press = "left"
+evidence = [{ check = "S12.43" }]
+
+[[journey.step]]
+do = "Press Ctrl+K, which opens nothing in a tour"
+press = "ctrl+k"
+nothing_happens = "a tour keeps the keyboard"
+evidence = [{ check = "S12.844" }]
+
+[[journey.step]]
+do = "Click outside the card"
+click = { name = "Costs", role = "tabitem" }
+nothing_happens = "only the card answers"
+evidence = [{ check = "S12.43" }]
+
+[[journey.step]]
+do = "Go to the next button of the card"
+only_the_picture = "the ring is a picture"
+press = "tab"
+evidence = [{ check = "S12.43" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.43" }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+until = [{ shows = { name = "Welcome tour", role = "button" } }]
+evidence = [
+    { check = "S12.43", expect = [{ shows = { name = "Resume tour", role = "button" } }] },
+    { check = "S12.46", expect = [{ shows = { name = "Resume tour", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Take it up again"
+click = { name = "Resume tour", role = "button" }
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [
+    { check = "S12.43", expect = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey]]
+id = "tour-marks"
+about = "Skips a tour, which takes its mark off, and brings the marks back"
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey.step]]
+do = "Skip it"
+click = { name = "Skip tour", role = "button" }
+until = [{ hides = { name = "Tour this screen", role = "button" } }]
+evidence = [
+    { check = "S12.56", expect = [{ shows = { name = "Help", role = "button" } }] },
+    { check = "S12.682", expect = [{ shows = { name = "Help", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Help", role = "button" }
+until = [{ shows = { name = "Welcome tour", role = "button" } }]
+
+[[journey.step]]
+do = "Reset the tours"
+click = { name = "Reset tours", role = "button" }
+until = [{ shows = { name = "Not now", role = "button" } }]
+evidence = [{ check = "S12.46" }, { check = "S12.56" }]
+
+[[journey.step]]
+do = "Put the offer away"
+click = { name = "Not now", role = "button" }
+until = [{ hides = { name = "Not now", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the help button"
+only_the_picture = "a tooltip is a picture"
+hover = { name = "Tour this screen", role = "button" }
+evidence = [
+    { check = "S12.56", expect = [{ shows = { name = "Tour this screen", role = "button" } }] },
+]
+
+[[journey]]
+id = "tour-hints-off"
+about = "Turns the marks off, and finds them off after a restart"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ shows = { name = "Offer tours on new screens", role = "checkbox" } }]
+evidence = [
+    { check = "S12.56", expect = [{ shows = { name = "Tour this screen", role = "button" } }] },
+    { check = "S12.688", expect = [{ shows = { name = "Tour this screen", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Turn the offers off"
+click = { name = "Offer tours on new screens", role = "checkbox" }
+until = [
+    { hides = { name = "Tour this screen", role = "button" } },
+    { query = "SELECT offer_screen_tours FROM user_profile", is = "0" },
+]
+evidence = [{ check = "S12.56", expect = [{ shows = { name = "Help", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.56", expect = [{ shows = { name = "Help", role = "button" } }] }]

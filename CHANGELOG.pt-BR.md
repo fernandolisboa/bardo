@@ -1083,6 +1083,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Um clique em Buscar ou ir para sempre abre a linha clicada** (#533):
   um clique logo depois da última letra digitada podia abrir a primeira
   linha da lista no lugar dela.
+- **Cada opção de uma lista aberta tem nome** (#533): um leitor de tela
+  agora diz cada opção de uma lista como Tema ou Canal. Antes ele lia
+  linhas sem nada dentro.
 - **A linha acesa do Buscar ou ir para é fácil de ver** (#940): ela tem uma
   barra no começo, na cor do foco, em todo tema. Só o fundo dela mal se
   distinguia do da lista, menos ainda no Alto contraste e no Grafite. E, num

@@ -3,7 +3,7 @@
 here=$(cd "$(dirname "$0")" && pwd)
 screen=${BARDO_QA_SCREEN:-90}
 [ -e "/tmp/.X$screen-lock" ] || { Xvfb ":$screen" -screen 0 1920x1080x24 >/dev/null 2>&1 & sleep 1; }
-export DISPLAY=":$screen" NO_AT_BRIDGE=0
+export DISPLAY=":$screen" NO_AT_BRIDGE=0 PYTHONUNBUFFERED=1
 unset WAYLAND_DISPLAY
 # The window at the screen's corner with no frame, as its pixels are counted.
 cat > "/tmp/bardo-qa-openbox-$screen.xml" <<'END'

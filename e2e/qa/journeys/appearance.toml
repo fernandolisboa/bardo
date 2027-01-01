@@ -11,11 +11,11 @@ do = "Open the Appearance panel"
 click = { name = "Appearance", role = "button" }
 until = [{ shows = { name = "Density", role = "group" } }]
 evidence = [
-    { check = "S12.811", look = true, expect = [{ shows = { name = "Accent", role = "group" } }, { shows = { name = "Mode", role = "group" } }] },
-    { check = "S12.823", look = true, expect = [{ shows = { name = "Accent", role = "group" } }, { shows = { name = "Mode", role = "group" } }] },
-    { check = "S12.806", look = true, expect = [{ shows = { name = "Accent", role = "group" } }, { shows = { name = "Mode", role = "group" } }] },
-    { check = "S12.802", look = true, expect = [{ shows = { name = "Accent", role = "group" } }, { shows = { name = "Mode", role = "group" } }] },
-    { check = "Q880.06", look = true, expect = [{ shows = { name = "Accent", role = "group" } }, { shows = { name = "Mode", role = "group" } }] },
+    { check = "S12.811", look = true, expect = [{ shows = { name = "Density", role = "group" } }, { shows = { name = "Mode", role = "group" } }] },
+    { check = "S12.823", look = true, expect = [{ shows = { name = "Density", role = "group" } }, { shows = { name = "Mode", role = "group" } }] },
+    { check = "S12.806", look = true, expect = [{ shows = { name = "Density", role = "group" } }, { shows = { name = "Mode", role = "group" } }] },
+    { check = "S12.802", look = true, expect = [{ shows = { name = "Density", role = "group" } }, { shows = { name = "Mode", role = "group" } }] },
+    { check = "Q880.06", look = true, expect = [{ shows = { name = "Density", role = "group" } }, { shows = { name = "Mode", role = "group" } }] },
 ]
 
 [[journey.step]]
@@ -34,7 +34,7 @@ evidence = [
 [[journey.step]]
 do = "Look at the themes"
 only_the_picture = "the place scrolls to them"
-hover = { name = "Accent", role = "group" }
+hover = { name = "Interface size", role = "group" }
 evidence = [
     { check = "S12.798", look = true },
     { check = "S12.802", look = true },

@@ -1,0 +1,123 @@
+about = "A budget about to be passed and one already reached: what the buttons say, and what they ask"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+
+[[journey]]
+id = "budget-near"
+about = "Sets a budget the script of a video would pass, and is asked before it does"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its budget"
+click = { name = "Change", within = { name = "Claude", role = "group" }, role = "button" }
+until = [{ shows = { within = { name = "Claude", role = "group" }, role = "edit" } }]
+
+[[journey.step]]
+do = "Type 7.92"
+fill = { field = { within = { name = "Claude", role = "group" }, role = "edit" }, text = "7.92" }
+until = [{ field = { within = { name = "Claude", role = "group" }, role = "edit" }, is = "7.92" }]
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ hides = { within = { name = "Claude", role = "group" }, role = "edit" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New loose video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "Why the Moon drifts away", role = "button" }
+until = [{ hides = { name = "New loose video", role = "button" } }]
+evidence = [{ check = "S12.559" }]
+
+[[journey.step]]
+do = "Ask for its script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [
+    { check = "S12.559", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'script'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Cancel"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [
+    { check = "S12.559", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'script'", is = "0" }] },
+]
+
+[[journey]]
+id = "budget-reached"
+about = "Sets a budget already reached, which the notices say"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its budget"
+click = { name = "Change", within = { name = "Claude", role = "group" }, role = "button" }
+until = [{ shows = { within = { name = "Claude", role = "group" }, role = "edit" } }]
+
+[[journey.step]]
+do = "Type 7.90"
+fill = { field = { within = { name = "Claude", role = "group" }, role = "edit" }, text = "7.90" }
+until = [{ field = { within = { name = "Claude", role = "group" }, role = "edit" }, is = "7.90" }]
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ hides = { within = { name = "Claude", role = "group" }, role = "edit" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New loose video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "Why the Moon drifts away", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+evidence = [{ check = "S12.560" }]
+
+[[journey.step]]
+do = "Open the notices"
+only_the_picture = "they unfold"
+click = { name = "Details", role = "button" }
+evidence = [{ check = "S12.560" }]
+
+[[journey.step]]
+do = "Ask for its script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [
+    { check = "S12.560", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'script'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Cancel"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [
+    { check = "S12.560", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'script'", is = "0" }] },
+]

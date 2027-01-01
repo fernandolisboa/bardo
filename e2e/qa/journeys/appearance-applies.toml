@@ -1,0 +1,625 @@
+about = "What each choice of the Appearance panel and its place changes, and keeps"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "appearance-styles"
+about = "Goes through the three interface styles from the panel, over a video"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Pick Bancada"
+click = { name = "Bancada", role = "radiobutton" }
+until = [{ chosen = { name = "Bancada", role = "radiobutton" } }]
+not_in = ["bancada"]
+
+[[journey.step]]
+do = "Pick Palco"
+click = { name = "Palco", role = "radiobutton" }
+until = [{ chosen = { name = "Palco", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.811", expect = [{ query = "SELECT ui_style FROM user_profile", is = "palco" }, { shows = { name = "Density", role = "group" } }] },
+    { check = "S12.823", expect = [{ query = "SELECT ui_style FROM user_profile", is = "palco" }, { shows = { name = "Density", role = "group" } }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_style FROM user_profile", is = "palco" }, { shows = { name = "Density", role = "group" } }] },
+    { check = "Q529.02", expect = [{ query = "SELECT ui_style FROM user_profile", is = "palco" }, { shows = { name = "Density", role = "group" } }] },
+]
+
+[[journey.step]]
+do = "Pick Caderno"
+click = { name = "Caderno", role = "radiobutton" }
+until = [{ chosen = { name = "Caderno", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.811", expect = [{ query = "SELECT ui_style FROM user_profile", is = "caderno" }, { shows = { name = "Density", role = "group" } }] },
+    { check = "S12.823", expect = [{ query = "SELECT ui_style FROM user_profile", is = "caderno" }, { shows = { name = "Density", role = "group" } }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_style FROM user_profile", is = "caderno" }, { shows = { name = "Density", role = "group" } }] },
+    { check = "Q529.02", expect = [{ query = "SELECT ui_style FROM user_profile", is = "caderno" }, { shows = { name = "Density", role = "group" } }] },
+]
+
+[[journey.step]]
+do = "Pick Bancada"
+click = { name = "Bancada", role = "radiobutton" }
+until = [{ chosen = { name = "Bancada", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.811", expect = [{ query = "SELECT ui_style FROM user_profile", is = "bancada" }, { shows = { name = "Density", role = "group" } }] },
+    { check = "S12.823", expect = [{ query = "SELECT ui_style FROM user_profile", is = "bancada" }, { shows = { name = "Density", role = "group" } }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_style FROM user_profile", is = "bancada" }, { shows = { name = "Density", role = "group" } }] },
+    { check = "Q529.02", expect = [{ query = "SELECT ui_style FROM user_profile", is = "bancada" }, { shows = { name = "Density", role = "group" } }] },
+]
+
+[[journey.step]]
+do = "Pick Caderno, to keep"
+click = { name = "Caderno", role = "radiobutton" }
+until = [{ chosen = { name = "Caderno", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+evidence = [
+    { check = "S12.811", expect = [{ query = "SELECT ui_style FROM user_profile", is = "caderno" }] },
+    { check = "S12.823", expect = [{ query = "SELECT ui_style FROM user_profile", is = "caderno" }] },
+]
+
+[[journey]]
+id = "appearance-accents"
+about = "Paints Bardo with each accent, in a light and in a dark theme"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Pick Windows"
+click = { name = "Windows", within = { name = "Mode", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Windows", within = { name = "Mode", role = "group" }, role = "button" } },
+]
+evidence = [{ check = "S12.799" }]
+
+[[journey.step]]
+do = "Pick Light"
+click = { name = "Light", within = { name = "Mode", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Light", within = { name = "Mode", role = "group" }, role = "button" } },
+]
+evidence = [{ check = "S12.799" }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor Light", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Paper, which takes any accent"
+click = { name = "Paper", role = "text" }
+until = [{ hides = { name = "Phosphor Light", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Amber"
+click = { name = "Amber", role = "radiobutton" }
+until = [{ chosen = { name = "Amber", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "amber" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "amber" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "amber" }] },
+]
+
+[[journey.step]]
+do = "Pick Teal"
+click = { name = "Teal", role = "radiobutton" }
+until = [{ chosen = { name = "Teal", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "teal" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "teal" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "teal" }] },
+]
+
+[[journey.step]]
+do = "Pick Violet"
+click = { name = "Violet", role = "radiobutton" }
+until = [{ chosen = { name = "Violet", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "violet" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "violet" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "violet" }] },
+]
+
+[[journey.step]]
+do = "Pick Rose"
+click = { name = "Rose", role = "radiobutton" }
+until = [{ chosen = { name = "Rose", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "rose" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "rose" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "rose" }] },
+]
+
+[[journey.step]]
+do = "Pick Sky"
+click = { name = "Sky", role = "radiobutton" }
+until = [{ chosen = { name = "Sky", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "sky" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "sky" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "sky" }] },
+]
+
+[[journey.step]]
+do = "Pick Lime"
+click = { name = "Lime", role = "radiobutton" }
+until = [{ chosen = { name = "Lime", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "lime" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "lime" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "lime" }] },
+]
+
+[[journey.step]]
+do = "Pick Orange"
+click = { name = "Orange", role = "radiobutton" }
+until = [{ chosen = { name = "Orange", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "orange" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "orange" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "orange" }] },
+]
+
+[[journey.step]]
+do = "Pick Slate"
+click = { name = "Slate", role = "radiobutton" }
+until = [{ chosen = { name = "Slate", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "slate" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "slate" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "slate" }] },
+]
+
+[[journey.step]]
+do = "Pick Automatic"
+click = { name = "Automatic", within = { name = "Accent", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Automatic", within = { name = "Accent", role = "group" }, role = "button" } },
+]
+evidence = [{ check = "S12.801" }, { check = "S12.813" }]
+
+[[journey.step]]
+do = "Pick the open project's"
+click = { name = "The open project's", role = "button" }
+until = [{ chosen = { name = "The open project's", role = "button" } }]
+evidence = [{ check = "S12.801" }]
+
+[[journey.step]]
+do = "Pick Dark"
+click = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" } },
+]
+evidence = [{ check = "S12.799" }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Graphite, which takes any accent"
+click = { name = "Graphite", role = "text" }
+until = [{ hides = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Amber"
+click = { name = "Amber", role = "radiobutton" }
+until = [{ chosen = { name = "Amber", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "amber" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "amber" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "amber" }] },
+]
+
+[[journey.step]]
+do = "Pick Teal"
+click = { name = "Teal", role = "radiobutton" }
+until = [{ chosen = { name = "Teal", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "teal" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "teal" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "teal" }] },
+]
+
+[[journey.step]]
+do = "Pick Violet"
+click = { name = "Violet", role = "radiobutton" }
+until = [{ chosen = { name = "Violet", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "violet" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "violet" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "violet" }] },
+]
+
+[[journey.step]]
+do = "Pick Rose"
+click = { name = "Rose", role = "radiobutton" }
+until = [{ chosen = { name = "Rose", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "rose" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "rose" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "rose" }] },
+]
+
+[[journey.step]]
+do = "Pick Sky"
+click = { name = "Sky", role = "radiobutton" }
+until = [{ chosen = { name = "Sky", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "sky" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "sky" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "sky" }] },
+]
+
+[[journey.step]]
+do = "Pick Lime"
+click = { name = "Lime", role = "radiobutton" }
+until = [{ chosen = { name = "Lime", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "lime" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "lime" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "lime" }] },
+]
+
+[[journey.step]]
+do = "Pick Orange"
+click = { name = "Orange", role = "radiobutton" }
+until = [{ chosen = { name = "Orange", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "orange" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "orange" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "orange" }] },
+]
+
+[[journey.step]]
+do = "Pick Slate"
+click = { name = "Slate", role = "radiobutton" }
+until = [{ chosen = { name = "Slate", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.801", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "slate" }] },
+    { check = "S12.814", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "slate" }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "slate" }] },
+]
+
+[[journey.step]]
+do = "Pick Automatic"
+click = { name = "Automatic", within = { name = "Accent", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Automatic", within = { name = "Accent", role = "group" }, role = "button" } },
+]
+evidence = [{ check = "S12.801" }, { check = "S12.813" }]
+
+[[journey.step]]
+do = "Pick the open project's"
+click = { name = "The open project's", role = "button" }
+until = [{ chosen = { name = "The open project's", role = "button" } }]
+evidence = [{ check = "S12.801" }]
+
+[[journey]]
+id = "appearance-theme-list"
+about = "Picks a theme in the panel, which stays open"
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Pick Windows"
+click = { name = "Windows", within = { name = "Mode", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Windows", within = { name = "Mode", role = "group" }, role = "button" } },
+]
+
+[[journey.step]]
+do = "Pick Dark"
+click = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" } },
+]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Graphite"
+click = { name = "Graphite", role = "text" }
+until = [{ hides = { name = "Phosphor", role = "text" } }]
+evidence = [
+    { check = "S12.808", expect = [{ shows = { name = "Density", role = "group" } }, { query = "SELECT ui_theme FROM user_profile", holds = "graphite" }] },
+    { check = "S12.802", expect = [{ shows = { name = "Density", role = "group" } }, { query = "SELECT ui_theme FROM user_profile", holds = "graphite" }] },
+    { check = "S12.806", expect = [{ shows = { name = "Density", role = "group" } }, { query = "SELECT ui_theme FROM user_profile", holds = "graphite" }] },
+]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Slate"
+click = { name = "Slate", role = "text" }
+until = [{ hides = { name = "Phosphor", role = "text" } }]
+evidence = [
+    { check = "S12.808", expect = [{ shows = { name = "Density", role = "group" } }, { query = "SELECT ui_theme FROM user_profile", holds = "slate" }] },
+    { check = "S12.802", expect = [{ shows = { name = "Density", role = "group" } }, { query = "SELECT ui_theme FROM user_profile", holds = "slate" }] },
+    { check = "S12.806", expect = [{ shows = { name = "Density", role = "group" } }, { query = "SELECT ui_theme FROM user_profile", holds = "slate" }] },
+]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick High contrast dark"
+click = { name = "High contrast dark", role = "text" }
+until = [{ hides = { name = "Phosphor", role = "text" } }]
+evidence = [
+    { check = "S12.808", expect = [{ shows = { name = "Density", role = "group" } }, { query = "SELECT ui_theme FROM user_profile", holds = "hc-dark" }] },
+    { check = "S12.802", expect = [{ shows = { name = "Density", role = "group" } }, { query = "SELECT ui_theme FROM user_profile", holds = "hc-dark" }] },
+    { check = "S12.806", expect = [{ shows = { name = "Density", role = "group" } }, { query = "SELECT ui_theme FROM user_profile", holds = "hc-dark" }] },
+]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Black Gold"
+click = { name = "Black Gold", role = "text" }
+until = [{ hides = { name = "Phosphor", role = "text" } }]
+evidence = [
+    { check = "S12.808", expect = [{ shows = { name = "Density", role = "group" } }, { query = "SELECT ui_theme FROM user_profile", holds = "black-gold" }] },
+    { check = "S12.802", expect = [{ shows = { name = "Density", role = "group" } }, { query = "SELECT ui_theme FROM user_profile", holds = "black-gold" }] },
+    { check = "S12.806", expect = [{ shows = { name = "Density", role = "group" } }, { query = "SELECT ui_theme FROM user_profile", holds = "black-gold" }] },
+]
+
+[[journey.step]]
+do = "Pick the theme that brings no accent of its own"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Graphite"
+click = { name = "Graphite", role = "text" }
+until = [{ hides = { name = "Phosphor", role = "text" } }]
+evidence = [{ check = "S12.802", expect = [{ shows = { name = "Violet", role = "radiobutton" } }] }]
+
+[[journey]]
+id = "appearance-density"
+about = "Sets the density, and looks at four places in each"
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Pick Compact"
+click = { name = "Compact", within = { name = "Density", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Compact", within = { name = "Density", role = "group" }, role = "button" } },
+]
+evidence = [
+    { check = "S12.803", expect = [{ query = "SELECT ui_density FROM user_profile", is = "compact" }, { shows = { name = "Density", role = "group" } }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_density FROM user_profile", is = "compact" }, { shows = { name = "Density", role = "group" } }] },
+]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+evidence = [{ check = "S12.803" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S12.803" }]
+
+[[journey.step]]
+do = "Open the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "S12.803" }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Pick Spacious"
+click = { name = "Spacious", within = { name = "Density", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Spacious", within = { name = "Density", role = "group" }, role = "button" } },
+]
+evidence = [
+    { check = "S12.803", expect = [{ query = "SELECT ui_density FROM user_profile", is = "spacious" }, { shows = { name = "Density", role = "group" } }] },
+    { check = "S12.806", expect = [{ query = "SELECT ui_density FROM user_profile", is = "spacious" }, { shows = { name = "Density", role = "group" } }] },
+]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+evidence = [{ check = "S12.803" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S12.803" }]
+
+[[journey.step]]
+do = "Open the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "S12.803" }]
+
+[[journey]]
+id = "appearance-keyboard"
+about = "Uses the panel with the keyboard alone"
+
+[[journey.step]]
+do = "Move to the button of the panel"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Move to the button of the panel"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Move to the button of the panel"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Open the panel"
+press = "enter"
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Move to the next group"
+only_the_picture = "the ring is a picture"
+press = "tab"
+evidence = [{ check = "S12.807" }]
+
+[[journey.step]]
+do = "Move inside it"
+only_the_picture = "the ring is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Move on"
+only_the_picture = "the ring is a picture"
+press = "tab"
+evidence = [{ check = "S12.807", video = true, since = 2 }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Density", role = "group" } }]
+evidence = [{ check = "S12.807", expect = [{ hides = { name = "Density", role = "group" } }] }]
+
+[[journey.step]]
+do = "Open it with the keyboard it gave back"
+press = "enter"
+until = [{ shows = { name = "Density", role = "group" } }]
+evidence = [{ check = "S12.807" }]
+
+[[journey]]
+id = "appearance-under-way"
+about = "Changes the look with a text half written, which stays"
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Write in its field"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "budget" }
+until = [{ field = { name = "Search or ask", role = "edit" }, holds = "budget" }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Pick Compact"
+click = { name = "Compact", role = "button" }
+until = [{ chosen = { name = "Compact", role = "button" } }]
+evidence = [
+    { check = "S12.806", expect = [{ field = { name = "Search or ask", role = "edit" }, holds = "budget" }] },
+    { check = "G01.03", expect = [{ field = { name = "Search or ask", role = "edit" }, holds = "budget" }] },
+]
+
+[[journey.step]]
+do = "Pick Bancada"
+click = { name = "Bancada", role = "radiobutton" }
+until = [{ chosen = { name = "Bancada", role = "radiobutton" } }]
+not_in = ["bancada"]
+
+[[journey.step]]
+do = "Pick Palco"
+click = { name = "Palco", role = "radiobutton" }
+until = [{ chosen = { name = "Palco", role = "radiobutton" } }]
+evidence = [
+    { check = "G01.03", video = true, expect = [{ field = { name = "Search or ask", role = "edit" }, holds = "budget" }] },
+]
+
+[[journey.step]]
+do = "Pick Windows"
+click = { name = "Windows", within = { name = "Mode", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Windows", within = { name = "Mode", role = "group" }, role = "button" } },
+]
+
+[[journey.step]]
+do = "Pick Dark"
+click = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" } },
+]
+evidence = [
+    { check = "G01.03", expect = [{ field = { name = "Search or ask", role = "edit" }, holds = "budget" }] },
+    { check = "S12.806", expect = [{ field = { name = "Search or ask", role = "edit" }, holds = "budget" }] },
+]

@@ -132,6 +132,11 @@ fn a_step_that_would_prove_nothing_is_refused() {
             "bardo = \"open\"\nonly_the_picture = \"no\"",
             "nothing was on screen",
         ),
+        (
+            "press = \"escape\"\n",
+            "press = \"escape\"\nnothing_happens = \"no\"\n",
+            "says the whole of it",
+        ),
     ] {
         let found = wrong(from, to);
         assert!(found.contains(said), "{to}: {found}");

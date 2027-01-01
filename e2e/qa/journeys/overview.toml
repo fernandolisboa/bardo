@@ -1,0 +1,169 @@
+about = "The Overview and the list of videos: what they show and where they lead"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "overview-resume"
+about = "Opens a video from the Overview, which then features it"
+
+[[journey.step]]
+do = "Open another video"
+click = { name = "O navio que sumiu duas vezes", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "S12.703" }]
+
+[[journey.step]]
+do = "Go back to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ hides = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "S12.660" }, { check = "S12.701" }, { check = "S12.702" }]
+
+[[journey.step]]
+do = "Open its next step"
+click = { name = "Continue", nth = 1, role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "S12.155" }, { check = "S12.703" }]
+
+[[journey.step]]
+do = "Go back to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ hides = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "S12.701" }]
+
+[[journey.step]]
+do = "Go back to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ hides = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Open Costs", role = "hyperlink" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "Q873.04", expect = [{ chosen = { name = "Costs", role = "tabitem" } }] },
+    { check = "S12.157", expect = [{ chosen = { name = "Costs", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Go back to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Open Ideas", role = "button" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.668" }]
+
+[[journey]]
+id = "videos-list"
+about = "Filters the list by channel, opens a video, and comes back to the list"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+evidence = [
+    { check = "S12.704" },
+    { check = "S12.821" },
+    { check = "Q901.04" },
+    { check = "Q901.01" },
+]
+
+[[journey.step]]
+do = "Keep to one channel"
+click = { name = "Vozes do Mar", role = "button" }
+until = [
+    { chosen = { name = "Vozes do Mar", role = "button" } },
+    { hides = { name = "The probe that never came back", role = "button" } },
+]
+evidence = [
+    { check = "Q901.04", expect = [{ shows = { name = "O navio que sumiu duas vezes", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Show every channel"
+click = { name = "All channels", role = "button" }
+until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+evidence = [
+    { check = "Q901.04", expect = [{ shows = { name = "O navio que sumiu duas vezes", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "S12.705" }, { check = "Q900.02" }, { check = "N01.03" }]
+
+[[journey.step]]
+do = "Go back by the arrow"
+click = { name = "All videos", role = "button" }
+until = [
+    { shows = { name = "New video", role = "button" } },
+    { hides = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } },
+]
+evidence = [{ check = "S12.705" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+evidence = [{ check = "S12.705" }]
+
+[[journey.step]]
+do = "Start a video, which an idea does"
+click = { name = "New video", role = "button" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q901.04" }]
+
+[[journey]]
+id = "video-settings"
+about = "Opens the settings of a video by its channel, and switches to another"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press its channel"
+click = { name = "Channel: Space Archives", role = "button" }
+until = [{ shows = { name = "Cap", role = "edit" } }]
+evidence = [
+    { check = "Q900.02" },
+    { check = "Q947.02" },
+    { check = "S12.288" },
+    { check = "Q862.04" },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Cap", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the menu of videos"
+click = { name = "Switch video", role = "button" }
+until = [{ shows = { name = "Videos of Vozes do Mar", role = "text" } }]
+evidence = [{ check = "Q900.02" }, { check = "S12.666" }]
+
+[[journey.step]]
+do = "Open those of the other channel"
+only_the_picture = "the menu opens the channel"
+click = { name = "Videos of Vozes do Mar", role = "text" }
+evidence = [{ check = "Q900.02" }]
