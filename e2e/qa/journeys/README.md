@@ -30,6 +30,7 @@ evidence = [{ check = "S12.682", look = true }]
 | `every_look` | `false` for journeys whose result no look changes (a paid call, a render): they run once, in a look that moves on with the file. Otherwise each runs in a light, a dark, a terminal and a high contrast theme, the interface styles turned over them. |
 | `window` | `width`, `height` (inner pixels at 100%, 1000 × 700 unless told; times the scale it must fit in 1920 × 1080), `scale` (Windows' display scale, up to 175) and `keyboard` (a layout's id: `00010416` is ABNT2). |
 | `minutes` | How long a run takes, where its steps do not tell (a long render): 40 at most, a job's share. |
+| `environment` | What Windows' environment says to Bardo beside what it says on the runner: `{ OneDrive = "{documents}" }` is a OneDrive that syncs Documents. |
 | `leave_offers` | `true` leaves the tour's offer on screen; the runner puts it away otherwise. |
 
 `first-start` is a Bardo never opened, in the look it chooses itself, so its file has `every_look = false` and no evidence with `look` and no `prepare`.
@@ -51,7 +52,7 @@ At most one action, then what it brings about:
 | `choose_file` | Answers Windows' own file window with a path. |
 | `resize = [w, h]` | |
 | `bardo` | `open`, `close` (its close button) or `kill` (a power cut). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
-| `harness` | A `bardo-e2e` command, with Bardo closed. |
+| `harness` | A `bardo-e2e` command, with Bardo closed. `machine …` is what happens to the computer around Bardo (a key deleted by hand, a folder moved, a full drive, what a package holds written to a file), so Bardo may be open. |
 
 **`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10); with evidence, it must still hold when the picture is taken. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo` and `harness` steps are not asked.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is, and so is the highlight under the pointer, which any key puts away. When the action has to do nothing (a click outside a dialog, a shortcut that is off), `nothing_happens = "why"` stops the runner if anything in the tree changed within a second.
 
@@ -65,9 +66,9 @@ At most one action, then what it brings about:
 | `file`, with `holds` if its text matters | the file is there |
 | `asked`, with `times` | that recording was started since the journey began, so many times |
 | `closed = true` | Bardo ended by itself, with no error |
-| `window` | Windows has the window so: `"maximized"`, `"minimized"`, `"half"` of the screen, `"moved"` since the step began, or its inner size at 100% (`"640x600"`) |
+| `window` | Windows has the window so: `"maximized"`, `"minimized"`, `"half"` of the screen, `"moved"` since the step began, or its inner size at 100% (`"640x600"`); `"file"` is Windows' own file window open over it, which `choose_file` then answers |
 
-Paths take `{exports}`, `{projects}`, `{data}`, `{work}` (an empty folder for the run) and `{repository}`, `*` in the last piece and `**/` before it.
+Paths take `{exports}`, `{projects}`, `{documents}`, `{data}`, `{work}` (an empty folder for the run) and `{repository}`, `*` in the last piece and `**/` before it.
 
 `only_in` and `not_in` keep a step to looks: `light`, `dark`, `terminal`, `contrast`, `bancada`, `palco`, `caderno`, `en-US`, `pt-BR`, `narrow`.
 

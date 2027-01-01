@@ -1,0 +1,424 @@
+about = "Every place of Settings, one after the other, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "settings-places-general"
+about = "Opens the places of General"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "Q878.04", look = true }, { check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ hides = { name = "Appearance", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "Q878.04", look = true }, { check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Language and help", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ chosen = { name = "Language and help", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ hides = { name = "Language and help", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Storage", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Storage"
+click = { name = "Storage", role = "listitem" }
+until = [{ chosen = { name = "Storage", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Open Storage"
+click = { name = "Storage", role = "listitem" }
+until = [{ hides = { name = "Storage", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Backup", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ hides = { name = "Backup", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "About", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ hides = { name = "About", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }]
+
+[[journey]]
+id = "settings-places-ai"
+about = "Opens the places of AI"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ hides = { name = "Who does the work", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ chosen = { name = "Keys and plans", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [
+    { check = "Q906.01", look = true },
+    { check = "Q878.04", look = true },
+    { check = "S12.751", look = true },
+    { check = "Q906.04", look = true },
+]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ hides = { name = "Keys and plans", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [
+    { check = "Q906.01", look = true },
+    { check = "Q878.04", look = true },
+    { check = "S12.751", look = true },
+    { check = "Q906.04", look = true },
+]
+
+[[journey]]
+id = "settings-places-production"
+about = "Opens the places of Production"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Checks"
+click = { name = "Checks", pt = "Checagens", role = "listitem" }
+until = [{ chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "Q878.04", look = true }, { check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Open Checks"
+click = { name = "Checks", pt = "Checagens", role = "listitem" }
+until = [{ hides = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "Q878.04", look = true }, { check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Dossier", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "Q878.04", look = true }, { check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ hides = { name = "Dossier", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "Q878.04", look = true }, { check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Media banks", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Media banks"
+click = { name = "Media banks", role = "listitem" }
+until = [{ chosen = { name = "Media banks", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }, { check = "S12.587", look = true }]
+
+[[journey.step]]
+do = "Open Media banks"
+click = { name = "Media banks", role = "listitem" }
+until = [{ hides = { name = "Media banks", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }, { check = "S12.587", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Motion guides", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Motion guides"
+click = { name = "Motion guides", role = "listitem" }
+until = [{ chosen = { name = "Motion guides", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }, { check = "S12.960", look = true }]
+
+[[journey.step]]
+do = "Open Motion guides"
+click = { name = "Motion guides", role = "listitem" }
+until = [{ hides = { name = "Motion guides", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }, { check = "S12.960", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Custom scenes", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Custom scenes"
+click = { name = "Custom scenes", role = "listitem" }
+until = [{ chosen = { name = "Custom scenes", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Open Custom scenes"
+click = { name = "Custom scenes", role = "listitem" }
+until = [{ hides = { name = "Custom scenes", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }]
+
+[[journey]]
+id = "settings-places-publishing"
+about = "Opens the places of Publishing and This project"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ chosen = { name = "Networks", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ hides = { name = "Networks", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Publishing", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Publishing"
+click = { name = "Publishing", role = "listitem" }
+until = [{ chosen = { name = "Publishing", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "Q878.04", look = true }, { check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Open Publishing"
+click = { name = "Publishing", role = "listitem" }
+until = [{ hides = { name = "Publishing", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "Q878.04", look = true }, { check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Metrics", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Metrics"
+click = { name = "Metrics", role = "listitem" }
+until = [{ chosen = { name = "Metrics", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "Q878.04", look = true }, { check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Open Metrics"
+click = { name = "Metrics", role = "listitem" }
+until = [{ hides = { name = "Metrics", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "Q878.04", look = true }, { check = "S12.751", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "This project", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open This project"
+click = { name = "This project", role = "listitem" }
+until = [{ chosen = { name = "This project", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [
+    { check = "S12.751", look = true },
+    { check = "Q973.01", look = true },
+    { check = "S12.257", look = true },
+    { check = "Q906.01", look = true },
+]
+
+[[journey.step]]
+do = "Open This project"
+click = { name = "This project", role = "listitem" }
+until = [{ hides = { name = "This project", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [
+    { check = "S12.751", look = true },
+    { check = "Q973.01", look = true },
+    { check = "S12.257", look = true },
+    { check = "Q906.01", look = true },
+]

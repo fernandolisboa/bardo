@@ -727,6 +727,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   da configuração diz o que a sua escolha faz, a dica do nome diz o que
   ela é, e **Mais no guia** aparece uma vez ao lado do nome de cada grupo.
   Os temas ficam cinco por linha, ou três e dois com menos espaço.
+- **Dá para chegar ao último lugar de Configurações numa janela estreita**
+  (#1039): abaixo de 960 px, a lista de lugares passava do fim da janela
+  na altura do cabeçalho, e **Este projeto** ficava cortado ou fora de
+  alcance. Agora a lista termina junto com a janela, em todos os estilos
+  da interface.
 
 ### Modelos
 

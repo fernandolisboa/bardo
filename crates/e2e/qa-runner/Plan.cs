@@ -8,7 +8,7 @@ namespace QaRunner;
 /// is said where the journeys are read: `crates/e2e/src/journeys/format.rs`.
 record Plan(int Pass, List<Shard> Shards);
 record Shard(string Name, List<Run> Runs);
-record Run(string Name, string About, Look Look, Window Window, string Seed, bool LeaveOffers, List<List<string>> Prepare,
+record Run(string Name, string About, Look Look, Window Window, string Seed, bool LeaveOffers, Dictionary<string, string> Environment, List<List<string>> Prepare,
     List<string> Cassettes, string NotNow, string? MustGoWrong, List<Journey> Journeys);
 record Look(string Name, string Theme, string Style, string Language, string Interface);
 record Window(int Width, int Height, int Scale, string? Keyboard);

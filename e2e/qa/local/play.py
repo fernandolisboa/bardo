@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -45,8 +46,51 @@ KEYS = {"enter": "Return", "escape": "Escape", "tab": "Tab", "space": "space", "
         "+": "plus", "-": "minus", "/": "slash", ",": "comma", ".": "period", "?": "question"}
 
 
+# The one part of a desktop's portal Bardo asks for: its file window.
+PORTAL = """<node><interface name="org.freedesktop.portal.FileChooser">
+<method name="OpenFile"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="o" direction="out"/></method>
+<method name="SaveFile"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="o" direction="out"/></method>
+<property name="version" type="u" access="read"/></interface></node>"""
+
+
 class Stop(Exception):
     pass
+
+
+class FileWindow:
+    """Stands in for the desktop's file window: a question Bardo asks waits
+    here until a step says the path."""
+
+    def __init__(self):
+        self.asked, self.bus = [], None
+        threading.Thread(target=self._serve, daemon=True).start()
+
+    def _serve(self):
+        context = GLib.MainContext.new()
+        context.push_thread_default()
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        face = Gio.DBusNodeInfo.new_for_xml(PORTAL).interfaces[0]
+        self.bus.register_object("/org/freedesktop/portal/desktop", face, self._ask, lambda *_: GLib.Variant("u", 4), None)
+        self.bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "RequestName",
+                           GLib.Variant("(su)", ("org.freedesktop.portal.Desktop", 4)), None, 0, -1)
+        GLib.MainLoop.new(context, False).run()
+
+    def _ask(self, _bus, sender, _path, _face, _method, given, call):
+        token = given.unpack()[2].get("handle_token", "t")
+        handle = f"/org/freedesktop/portal/desktop/request/{sender[1:].replace('.', '_')}/{token}"
+        call.return_value(GLib.Variant("(o)", (handle,)))
+        self.asked.append((sender, handle))
+
+    def choose(self, path):
+        until = time.time() + 5
+        while not self.asked:
+            if time.time() > until:
+                raise Stop("no file window is open")
+            time.sleep(0.05)
+        time.sleep(0.2)
+        sender, handle = self.asked.pop(0)
+        found = {"uris": GLib.Variant("as", [GLib.filename_to_uri(path)])} if path else {}
+        self.bus.emit_signal(sender, handle, "org.freedesktop.portal.Request", "Response", GLib.Variant("(ua{sv})", (0 if path else 1, found)))
 
 
 def words(target):
@@ -259,7 +303,7 @@ class Player:
                         BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"))
 
     def fill(self, text):
-        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev",
+        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",
                   "{work}": self.home / "work", "{repository}": REPOSITORY}
         for name, place in places.items():
             text = str(text).replace(name, str(place))
@@ -286,7 +330,7 @@ class Player:
     def open(self):
         if self.bardo:
             raise Stop("Bardo is open already")
-        self.bardo = subprocess.Popen([self.program / "bardo"], env=self.env, cwd=self.home, stdout=open(self.home / "bardo.log", "a"), stderr=subprocess.STDOUT)
+        self.bardo = subprocess.Popen([self.program / "bardo"], env=self.env | {name: self.fill(value) for name, value in self.run["environment"].items()}, cwd=self.home, stdout=open(self.home / "bardo.log", "a"), stderr=subprocess.STDOUT)
         self.tree = Tree(self.bardo.pid)
         until = time.time() + 40
         while not (found := self.x("search", "--onlyvisible", "--pid", self.bardo.pid).split()):
@@ -494,8 +538,10 @@ class Player:
                 except subprocess.TimeoutExpired:
                     raise Stop("Bardo did not close within 20 s") from None
                 self.bardo = None
-        elif step.get("choose_file") or step.get("places"):
-            raise Cannot("Windows' own file window and scan codes are for the Windows runner")
+        elif step.get("choose_file"):
+            self.options.files_window.choose(self.fill(step["choose_file"]))
+        elif step.get("places"):
+            raise Cannot("scan codes are for the Windows runner")
 
     # Reading
 
@@ -522,6 +568,10 @@ class Player:
                 return False, "Bardo is still open"
             self.bardo = None
             return True, ""
+        if condition.get("window") == "file":
+            return bool(self.options.files_window.asked), "no file window is open"
+        if re.fullmatch(r"\d+x\d+", condition.get("window") or ""):
+            return condition["window"] == "{}x{}".format(*self.size), f"the window is {self.size}"
         if condition.get("window"):
             raise Cannot("only Windows has a title bar and borders to try")
         kind = next(kind for kind in ("shows", "hides", "chosen", "off", "field") if condition.get(kind))
@@ -590,6 +640,10 @@ class Player:
                 self.open()
                 for at, step in enumerate(steps):
                     self.take(step)
+                    if self.options.steps and self.bardo and self.bardo.poll() is None:
+                        self.settle()
+                        self.picture(f"{journey['id']}-step-{at + 1:02}")
+                        self.tell(self.shots / f"{journey['id']}-step-{at + 1:02}.txt")
                     for evidence in step["evidence"]:
                         for holds, why in map(self.read, evidence["expect"]):
                             if not holds and (journey.get("must_stop") or "\0") not in why:
@@ -640,6 +694,7 @@ def main():
     options.add_argument("--look", help="only the looks whose name holds this (bancada, pt-BR, narrow); the first without it, `all` for each")
     options.add_argument("--only", action="append", help="only this journey (the ones before it are not played)")
     options.add_argument("--tree", action="store_true", help="keep the tree each journey ends on")
+    options.add_argument("--steps", action="store_true", help="keep the tree and a picture of every step")
     options.add_argument("--pass", dest="turn", default="0", help="the pass, which turns the looks over")
     options.add_argument("--work", type=Path, default=Path("/tmp/bardo-qa"))
     options.add_argument("--shots", type=Path)
@@ -658,6 +713,7 @@ def main():
         runs = [run for run in runs if run["about"] not in seen and not seen.add(run["about"])]
     elif options.look != "all":
         runs = [run for run in runs if options.look in run["look"]["name"]]
+    options.files_window = FileWindow()
     bad = []
     for run in runs:
         print(run["name"], flush=True)

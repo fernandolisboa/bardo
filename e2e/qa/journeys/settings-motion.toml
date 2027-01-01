@@ -1,0 +1,79 @@
+about = "Settings › Motion guides: the renderers and the default, kept, exported and restored"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "settings-motion-choices"
+about = "Turns each renderer off and looks at the default"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Motion guides"
+click = { name = "Motion guides", role = "listitem" }
+until = [{ chosen = { name = "Motion guides", role = "listitem" } }]
+evidence = [{ check = "S12.960" }]
+
+[[journey.step]]
+do = "Turn the C++ one off"
+click = { name = "Offer this renderer", within = { name = "Motion guide (C++)", role = "group" }, role = "checkbox" }
+until = [{ query = "SELECT guide_cpp_on FROM user_profile", is = "0" }]
+evidence = [{ check = "S12.961" }]
+
+[[journey.step]]
+do = "Turn the C++ one on again"
+click = { name = "Offer this renderer", within = { name = "Motion guide (C++)", role = "group" }, role = "checkbox" }
+until = [{ query = "SELECT guide_cpp_on FROM user_profile", is = "1" }]
+
+[[journey.step]]
+do = "Make C++ the default"
+click = { name = "C++" }
+until = [{ query = "SELECT guide_default FROM user_profile", is = "cpp" }]
+evidence = [{ check = "S12.961" }]
+
+[[journey.step]]
+do = "Turn C++ off"
+click = { name = "Offer this renderer", within = { name = "Motion guide (C++)", role = "group" }, role = "checkbox" }
+until = [{ query = "SELECT guide_cpp_on FROM user_profile", is = "0" }, { query = "SELECT guide_default FROM user_profile", is = "rust" }]
+evidence = [{ check = "S12.961" }]
+
+[[journey.step]]
+do = "Turn Rust off too"
+click = { name = "Offer this renderer", within = { name = "Motion guide (Rust)", role = "group" }, role = "checkbox" }
+until = [{ query = "SELECT guide_rust_on FROM user_profile", is = "0" }]
+evidence = [{ check = "S12.961" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Motion guides"
+click = { name = "Motion guides", role = "listitem" }
+until = [{ chosen = { name = "Motion guides", role = "listitem" } }]
+evidence = [{ check = "S12.960" }]
+
+[[journey.step]]
+do = "Look at the choice"
+evidence = [
+    { check = "S12.961", expect = [{ query = "SELECT guide_rust_on FROM user_profile", is = "0" }, { query = "SELECT guide_cpp_on FROM user_profile", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Turn Rust on"
+click = { name = "Offer this renderer", within = { name = "Motion guide (Rust)", role = "group" }, role = "checkbox" }
+until = [{ query = "SELECT guide_rust_on FROM user_profile", is = "1" }]
+evidence = [{ check = "S12.962" }]

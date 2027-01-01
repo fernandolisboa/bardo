@@ -697,6 +697,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   says what your choice does, its name's tooltip says what the setting is,
   and **More in the guide** stands once beside each group's name. The
   themes stand five to a row, or three and two in less room.
+- **The last place of Settings can be reached in a narrow window** (#1039):
+  under 960 px the list of places ran past the bottom of the window by
+  the height of the header, so **This project** was cut or out of reach.
+  The list now ends with the window, in every interface style.
 
 ### Models
 

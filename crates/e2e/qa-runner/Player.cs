@@ -60,7 +60,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     void Open()
     {
         if (process is not null) throw new Stop("Bardo is open already");
-        process = Process.Start(new ProcessStartInfo(stage.Bardo) { UseShellExecute = false })!;
+        var start = new ProcessStartInfo(stage.Bardo) { UseShellExecute = false };
+        foreach (var (name, value) in run.Environment) start.Environment[name] = stage.Fill(value).Replace('/', '\\');
+        process = Process.Start(start)!;
         try { window = Win.Of(process.Id); }
         catch (TimeoutException error) { throw new Stop(error.Message); }
         tree = new Tree(window);
@@ -111,6 +113,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             "minimized" => Win.Minimized(window),
             "half" => !Win.Maximized(window) && Near(outer.Width, screen.Width / 2) && Near(outer.Height, screen.Height),
             "moved" => outer.Location != stoodAt,
+            "file" => Win.FileWindow(process!.Id) != IntPtr.Zero,
             _ => how.Split('x') is [var width, var height]
                 && Win.Client(window).Size is var now && Math.Abs(now.Width - int.Parse(width) * scale) <= 1 && Math.Abs(now.Height - int.Parse(height) * scale) <= 1,
         };
@@ -495,7 +498,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         else if (step.Resize is [var width, var height]) Resize(width, height);
         else if (step.Harness is { } command)
         {
-            if (process is not null) throw new Stop("bardo-e2e needs Bardo closed");
+            // What is done to the computer around it never opens Bardo's data.
+            if (process is not null && command[0] != "machine") throw new Stop("bardo-e2e needs Bardo closed");
             stage.Harness(command);
         }
         else if (step.Bardo == "open") Open();
