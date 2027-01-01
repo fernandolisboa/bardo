@@ -71,7 +71,7 @@ evidence = [{ check = "Q509.08", look = true }]
 [[journey.step]]
 do = "See the last of the list"
 only_the_picture = "it comes into view"
-hover = { name = "Mark seen", role = "button", nth = 5 }
+hover = { name = "Mark seen", role = "button", nth = 5, at = [0.5, 0.8] }
 evidence = [{ check = "Q509.08", look = true }]
 
 [[journey.step]]
@@ -81,8 +81,8 @@ until = [{ hides = { name = "Mark all seen", role = "button" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
-until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
 evidence = [{ check = "Q509.08", look = true }]
 
 [[journey.step]]

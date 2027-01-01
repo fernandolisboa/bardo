@@ -96,13 +96,17 @@ until = [
 ]
 
 [[journey.step]]
-do = "The networks get ready with the files"
+do = "X has the video ready, and posts it"
 beside = ["clock", "+6m"]
+within = 70
+until = [
+    { query = "SELECT count(*) FROM publication WHERE network = 'x' AND upload_status = 'published'", is = "1" },
+]
 
 [[journey.step]]
 do = "The agent has posted both"
 beside = ["clock", "+6m"]
-within = 60
+within = 70
 until = [
     { query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'published'", is = "2" },
     { asked = "batch-tweet-1", times = 1 },
@@ -121,14 +125,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "The networks get ready with the files"
-beside = ["clock", "+6m"]
-
-[[journey.step]]
 do = "The agent has posted both"
 beside = ["clock", "+6m"]
-within = 60
+within = 70
 until = [
+    { query = "SELECT count(*) FROM publication WHERE network = 'x' AND upload_status = 'published'", is = "2" },
     { query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'published'", is = "4" },
     { asked = "batch-tweet-2", times = 1 },
     { asked = "batch-reel-2", times = 1 },
@@ -146,14 +147,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "The networks get ready with the files"
-beside = ["clock", "+6m"]
-
-[[journey.step]]
 do = "The agent has posted both"
 beside = ["clock", "+6m"]
-within = 60
+within = 70
 until = [
+    { query = "SELECT count(*) FROM publication WHERE network = 'x' AND upload_status = 'published'", is = "3" },
     { query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'published'", is = "6" },
     { asked = "batch-tweet-3", times = 1 },
     { asked = "batch-reel-3", times = 1 },
@@ -173,6 +171,11 @@ within = 60
 until = [
     { query = "SELECT count(*) FROM publication WHERE network = 'tiktok' AND upload_status = 'draft_sent'", is = "3" },
 ]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "Open", role = "button", nth = 3 } }]
 
 [[journey.step]]
 do = "See where the first ones are"

@@ -18,6 +18,8 @@ TIMES = [
     "2028-03-12T09:00:00Z", "2028-03-12T13:00:00Z", "2028-03-12T18:00:00Z",
     # Six in the evening of New York on three days, the clocks going forward in the second.
     "2028-03-11T23:00:00Z", "2028-03-12T22:00:00Z", "2028-03-13T22:00:00Z",
+    # A day written the same in English and in Portuguese.
+    "2028-04-04T09:00:00Z",
 ]
 
 

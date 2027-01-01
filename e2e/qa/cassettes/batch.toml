@@ -388,6 +388,49 @@ query = { "part" = "snippet,status", "id" = "Batch000009" }
 answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-13-22-live-videos-processed-public.http"
 
 [[cassette]]
+id = "batch-youtube-04-04-09"
+call = "YouTube upload of a batch, made public at 2028-04-04T09:00:00Z"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "uploadType" = "resumable" }
+body = { "/status/privacyStatus" = "private", "/status/publishAt" = "2028-04-04T09:00:00Z" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-04-04-09-session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "upload_id" = "FIXTURE-batch-10" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-04-04-09-upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000010" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-04-04-09-videos-scheduled.http"
+
+[[cassette]]
+id = "batch-youtube-04-04-09-live"
+call = "The YouTube video of 2028-04-04T09:00:00Z read again, public"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000010" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-04-04-09-live-videos-processed-public.http"
+
+[[cassette]]
 id = "batch-reel-1"
 call = "Instagram Reel 1 of a batch, published at its time"
 origin = "written"

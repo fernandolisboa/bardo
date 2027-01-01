@@ -245,6 +245,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   para ler, o formulário de adiantar ainda dizia que o post sairia na
   última data certa. Essa conta agora sai de **O que vai ser postado**
   até a data ficar certa.
+- **Um Reel ou post a caminho sobrevive à suspensão do computador**
+  (#1054): quando o computador suspendia enquanto o Instagram ou o X ainda
+  processava o vídeo, o Bardo voltava, desistia do post e o deixava sem
+  publicar. Agora ele continua e publica, ainda uma vez só.
 
 ### Legendas
 

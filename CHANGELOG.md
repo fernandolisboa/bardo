@@ -236,6 +236,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   read, the form of a run ahead still said that the post would go at the
   last right one. That account now leaves **What gets posted** until its
   date is right.
+- **A Reel or post on its way survives the computer's sleep** (#1054):
+  when the computer slept while Instagram or X was still processing the
+  video, Bardo woke up, gave the post up and left it unpublished. It now
+  goes on and publishes it, still only once.
 
 ### Captions
 
