@@ -1,0 +1,4 @@
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+
+{"model": "jev-1.16.0", "answers": {"pick": {"type": "choice", "choice": "title_2", "probabilities": {"title_1": 0.2, "title_2": 0.7, "title_3": 0.1}, "confidence": 0.8}}, "usage": {"input_tokens": 512, "output_tokens": 40}}

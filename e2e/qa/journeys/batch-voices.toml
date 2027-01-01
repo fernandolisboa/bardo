@@ -1,0 +1,271 @@
+about = "What turns the disclosure of a highlight on: a changed voice and a realistic narrator, and not a cleaned voice or another narrator"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "INSERT INTO video_project (id, profile_id, channel_id, niche, title, created_at, video_format, spend_cap_kind, folder_name, folder_project_id, own_reviews, own_motion_depth, hook_model, opening_text) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium'), (3, 'Why they never switched it off'), (4, 'What a whisper costs')) SELECT substr(id, 1, 32) || printf('fe%02d', n), profile_id, channel_id, niche, name, created_at - 60000 * n, video_format, spend_cap_kind, folder_name, folder_project_id, own_reviews, own_motion_depth, hook_model, opening_text FROM video_project, more WHERE title = 'And everybody in the room stood up'"], ["write", "INSERT INTO highlight (id, source_id, start_ms, end_ms, title, opening, strongest_start_ms, strongest_end_ms, kind, reason, origin, state, edited, stands_alone_score, stands_alone_confidence, hook_score, hook_confidence, payoff_score, payoff_confidence, fit_score, fit_confidence, ranked_by, ranked_at, created_at, updated_at, found_in, strong) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium'), (3, 'Why they never switched it off'), (4, 'What a whisper costs')) SELECT substr(id, 1, 32) || printf('fe%02d', n), source_id, start_ms + 40000 * n, end_ms + 40000 * n, name, opening, strongest_start_ms, strongest_end_ms, kind, reason, origin, state, edited, 95 - 4 * n, 0.8, 93 - 4 * n, 0.8, 91 - 4 * n, 0.8, 96 - 4 * n, 0.8, 'jev', created_at, created_at, updated_at, found_in, strong FROM highlight, more WHERE title = 'And everybody in the room stood up'"], ["write", "INSERT INTO highlight_piece (id, project_id, profile_id, picture, voice, from_ns, length_ns, start_ns, end_ns, words, made_at, strongest_start_ns, strongest_end_ns, sounds, strong) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium'), (3, 'Why they never switched it off'), (4, 'What a whisper costs')) SELECT substr(id, 1, 32) || printf('fe%02d', n), substr(project_id, 1, 32) || printf('fe%02d', n), profile_id, picture, voice, from_ns, length_ns, start_ns, end_ns, words, made_at, strongest_start_ns, strongest_end_ns, sounds, strong FROM highlight_piece, more WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["write", "INSERT INTO piece_faces (piece_id, width, height, looked, shots, cameras) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium'), (3, 'Why they never switched it off'), (4, 'What a whisper costs')) SELECT substr(piece_id, 1, 32) || printf('fe%02d', n), width, height, looked, shots, cameras FROM piece_faces, more WHERE piece_id = (SELECT id FROM highlight_piece WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up'))"], ["write", "INSERT INTO highlight_video (project_id, profile_id, highlight_id, source_id, source_file, start_ms, end_ms, opening, author, title, address, own_credit, credit_in_text, credit_screen, credit_card, frame, captions, touches, captions_in, captions_show) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium'), (3, 'Why they never switched it off'), (4, 'What a whisper costs')) SELECT substr(project_id, 1, 32) || printf('fe%02d', n), profile_id, substr(highlight_id, 1, 32) || printf('fe%02d', n), source_id, source_file, start_ms + 40000 * n, end_ms + 40000 * n, opening, author, title, address, own_credit, credit_in_text, credit_screen, credit_card, frame, captions, touches, captions_in, captions_show FROM highlight_video, more WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["write", "INSERT INTO video_metadata (project_id, network, profile_id, title, description, tags, generation_id, edited, updated_at) WITH net (name) AS (VALUES ('youtube'), ('tiktok'), ('instagram_reels'), ('x'), ('kick')) SELECT p.id, net.name, p.profile_id, CASE WHEN net.name IN ('youtube', 'kick') THEN p.title ELSE '' END, p.title || '. A short piece of a long talk about Voyager, with the people who still listen to it.', 'space' || char(10) || 'voyager', (SELECT generation_id FROM video_metadata LIMIT 1), 0, p.created_at FROM video_project p, highlight_video h, net WHERE h.project_id = p.id"], ["write", "INSERT INTO piece_voice (id, piece_id, asked, file, model, covered, made_at) SELECT substr(p.id, 1, 32) || 'a' || substr(p.id, 34), p.id, '{\"speaker\":null,\"change\":{\"narrator\":\"Captain Vega\",\"provider\":\"elevenlabs\",\"voice\":\"voice-vega\",\"voice_name\":\"Vega\",\"stability\":50,\"similarity\":75,\"style\":0}}', p.voice, 'eleven_multilingual_sts_v2', '[[0,65133333333]]', p.made_at FROM highlight_piece p WHERE p.project_id = (SELECT id FROM video_project WHERE title = 'The signal that crossed the void')"], ["write", "INSERT INTO piece_voice (id, piece_id, asked, file, model, covered, made_at) SELECT substr(p.id, 1, 32) || 'a' || substr(p.id, 34), p.id, '{\"speaker\":null,\"change\":null}', p.voice, 'eleven_audio_isolation', '[[0,65133333333]]', p.made_at FROM highlight_piece p WHERE p.project_id = (SELECT id FROM video_project WHERE title = 'A dish the size of a stadium')"], ["write", "INSERT INTO narrated_part (project_id, place, profile_id, kind, backdrop, text, basis, read) SELECT v.id, 'opening', v.profile_id, 'context', 'held', 'In 1977 a probe left the Earth.', '[]', json_object('file', p.voice, 'text', 'In 1977 a probe left the Earth.', 'narrator', 'Captain Vega', 'provider', 'elevenlabs', 'voice', 'voice-vega', 'voice_name', 'Vega', 'model', 'eleven_multilingual_v2', 'realistic', json('true'), 'length_ns', 3000000000, 'words', json('[[\"In\",0,300000000],[\"1977\",300000000,1400000000],[\"a\",1400000000,1500000000],[\"probe\",1500000000,2000000000],[\"left\",2000000000,2300000000],[\"the\",2300000000,2500000000],[\"Earth.\",2500000000,2900000000]]'), 'read_at', p.made_at) FROM video_project v JOIN highlight_piece p ON p.project_id = v.id WHERE v.title = 'Why they never switched it off'"], ["write", "INSERT INTO narrated_part (project_id, place, profile_id, kind, backdrop, text, basis, read) SELECT v.id, 'opening', v.profile_id, 'context', 'held', 'In 1977 a probe left the Earth.', '[]', json_object('file', p.voice, 'text', 'In 1977 a probe left the Earth.', 'narrator', 'Captain Vega', 'provider', 'elevenlabs', 'voice', 'voice-vega', 'voice_name', 'Vega', 'model', 'eleven_multilingual_v2', 'realistic', json('false'), 'length_ns', 3000000000, 'words', json('[[\"In\",0,300000000],[\"1977\",300000000,1400000000],[\"a\",1400000000,1500000000],[\"probe\",1500000000,2000000000],[\"left\",2000000000,2300000000],[\"the\",2300000000,2500000000],[\"Earth.\",2500000000,2900000000]]'), 'read_at', p.made_at) FROM video_project v JOIN highlight_piece p ON p.project_id = v.id WHERE v.title = 'What a whisper costs'"], ["write", "UPDATE video_project SET title = 'The other probe' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'The signal that crossed the void'"], ["render", "youtube"], ["write", "UPDATE video_project SET title = 'The signal that crossed the void' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'The other probe'"], ["write", "UPDATE video_project SET title = 'The other probe' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'A dish the size of a stadium'"], ["render", "youtube"], ["write", "UPDATE video_project SET title = 'A dish the size of a stadium' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'The other probe'"], ["write", "UPDATE video_project SET title = 'The other probe' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'Why they never switched it off'"], ["render", "youtube"], ["write", "UPDATE video_project SET title = 'Why they never switched it off' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'The other probe'"], ["write", "UPDATE video_project SET title = 'The other probe' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'What a whisper costs'"], ["render", "youtube"], ["write", "UPDATE video_project SET title = 'What a whisper costs' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'The other probe'"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "batch-voice-changed"
+about = "A changed voice turns it on, says why, and lets it be turned off"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The signal that crossed the void"
+type = "the signal that crosse"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the signal that crosse" },
+    { shows = { name = "The signal that crossed the void", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The signal that crossed the void"
+click = { name = "The signal that crossed the void", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its Highlight stage"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ shows = { name = "Change it", role = "button" } }]
+
+[[journey.step]]
+do = "See what the card of its sound offers"
+only_the_picture = "it comes into view"
+hover = { name = "Import a file…", role = "button" }
+evidence = [{ check = "Q714.03" }]
+
+[[journey.step]]
+do = "Back to Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Altered or synthetic content", role = "checkbox" } }]
+
+[[journey.step]]
+do = "See the disclosure"
+only_the_picture = "it comes into view"
+hover = { name = "Altered or synthetic content", role = "checkbox" }
+evidence = [{ check = "Q714.03" }]
+
+[[journey.step]]
+do = "Turn it off"
+only_the_picture = "the box is no longer ticked"
+click = { name = "Altered or synthetic content", role = "checkbox" }
+evidence = [{ check = "Q714.03" }]
+
+[[journey]]
+id = "batch-voice-cleaned"
+about = "A cleaned voice leaves it off"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for A dish the size of a stadium"
+type = "a dish the size of a s"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "a dish the size of a s" },
+    { shows = { name = "A dish the size of a stadium", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open A dish the size of a stadium"
+click = { name = "A dish the size of a stadium", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its Highlight stage"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ shows = { name = "Change it", role = "button" } }]
+
+[[journey.step]]
+do = "See what the card of its sound offers"
+only_the_picture = "it comes into view"
+hover = { name = "Import a file…", role = "button" }
+evidence = [{ check = "Q714.03" }]
+
+[[journey.step]]
+do = "Back to Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Altered or synthetic content", role = "checkbox" } }]
+
+[[journey.step]]
+do = "See the disclosure"
+only_the_picture = "it comes into view"
+hover = { name = "Altered or synthetic content", role = "checkbox" }
+evidence = [{ check = "Q714.03" }]
+
+[[journey]]
+id = "batch-narrator-realistic"
+about = "A narrator with a realistic voice turns it on, until the part leaves the cut"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for Why they never switched it off"
+type = "why they never switche"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "why they never switche" },
+    { shows = { name = "Why they never switched it off", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open Why they never switched it off"
+click = { name = "Why they never switched it off", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its Highlight stage"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ shows = { name = "What the narrator says", role = "edit" } }]
+
+[[journey.step]]
+do = "See the part the narrator says"
+only_the_picture = "it comes into view"
+hover = { name = "Write it again", role = "button" }
+evidence = [
+    { check = "Q715.06", expect = [{ query = "SELECT json_extract(read, '$.realistic') FROM narrated_part WHERE project_id = (SELECT id FROM video_project WHERE title = 'Why they never switched it off')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Back to Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Altered or synthetic content", role = "checkbox" } }]
+
+[[journey.step]]
+do = "See the disclosure"
+only_the_picture = "it comes into view"
+hover = { name = "Altered or synthetic content", role = "checkbox" }
+evidence = [{ check = "Q715.06" }]
+
+[[journey.step]]
+do = "Leave the review"
+click = { name = "Back", role = "button" }
+until = [{ hides = { name = "Altered or synthetic content", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Editar · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the part in the cut"
+click = { name = "Before the highlight", role = "listitem", nth = 1 }
+until = [{ shows = { name = "Remove from the cut", role = "button" } }]
+evidence = [{ check = "Q715.06" }]
+
+[[journey.step]]
+do = "Take it out"
+press = "delete"
+until = [{ hides = { name = "Remove from the cut", role = "button" } }]
+evidence = [{ check = "Q715.06" }]
+
+[[journey.step]]
+do = "Go to the render"
+click = { name = "Review & render", role = "button" }
+until = [{ shows = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to render"
+click = { name = "Render (4)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render it again"
+click = { name = "Render now", role = "button" }
+within = 90
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "5" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Review the upload again"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Altered or synthetic content", role = "checkbox" } }]
+
+[[journey.step]]
+do = "See the disclosure now"
+only_the_picture = "it comes into view"
+hover = { name = "Altered or synthetic content", role = "checkbox" }
+evidence = [{ check = "Q715.06" }]
+
+[[journey]]
+id = "batch-narrator-other"
+about = "Another narrator leaves it off"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for What a whisper costs"
+type = "what a whisper costs"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "what a whisper costs" },
+    { shows = { name = "What a whisper costs", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open What a whisper costs"
+click = { name = "What a whisper costs", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its Highlight stage"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ shows = { name = "What the narrator says", role = "edit" } }]
+
+[[journey.step]]
+do = "See the part the narrator says"
+only_the_picture = "it comes into view"
+hover = { name = "Write it again", role = "button" }
+evidence = [
+    { check = "Q715.06", expect = [{ query = "SELECT json_extract(read, '$.realistic') FROM narrated_part WHERE project_id = (SELECT id FROM video_project WHERE title = 'What a whisper costs')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Back to Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Altered or synthetic content", role = "checkbox" } }]
+
+[[journey.step]]
+do = "See the disclosure"
+only_the_picture = "it comes into view"
+hover = { name = "Altered or synthetic content", role = "checkbox" }
+evidence = [{ check = "Q715.06" }]

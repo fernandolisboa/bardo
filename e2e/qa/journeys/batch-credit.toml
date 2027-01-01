@@ -1,0 +1,162 @@
+about = "Who a highlight is by, in the post of every network, and a found picture of another video"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "INSERT INTO network_account (id, profile_id, channel_id, network, handle, description_footer, visibility, created_at, updated_at) SELECT 'b3a5d3a0-6d2c-4c55-9d53-0c6f9b6f2c11', profile_id, channel_id, 'kick', handle, '', 'public', created_at, updated_at FROM network_account WHERE network = 'x' AND handle = 'space_archives'"], ["write", "UPDATE video_project SET title = 'The other probe' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'And everybody in the room stood up'"], ["render", "all"], ["write", "UPDATE video_project SET title = 'And everybody in the room stood up' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'The other probe'"], ["write", "INSERT INTO video_metadata (project_id, network, profile_id, title, description, tags, generation_id, edited, updated_at) WITH net (name) AS (VALUES ('youtube'), ('tiktok'), ('instagram_reels'), ('x'), ('kick')) SELECT p.id, net.name, p.profile_id, CASE WHEN net.name IN ('youtube', 'kick') THEN p.title ELSE '' END, p.title || '. A short piece of a long talk about Voyager, with the people who still listen to it.', 'space' || char(10) || 'voyager', (SELECT generation_id FROM video_metadata LIMIT 1), 0, p.created_at FROM video_project p, highlight_video h, net WHERE h.project_id = p.id"], ["write", "UPDATE media_asset SET source = 'found' WHERE name = 'drone over antennas.mp4'"], ["write", "INSERT INTO licence_record (id, project_id, asset_id, bank, result_id, page, raw_licence, title, author, licence, stated, credit_line, conditions, found_at, downloaded_at, size, checksum) SELECT substr(id, 1, 32) || 'b' || substr(id, 34), project_id, id, 'wikimedia-commons', '4411', 'https://commons.wikimedia.org/wiki/File:Antennas.webm', 'cc-by-4.0', 'Drone over antennas', 'Ana Prado', 'cc-by-4.0', 'cc-by-4.0', 'Drone over antennas, Ana Prado, CC BY 4.0', '', imported_at, imported_at, 1, 'abababababababababababababababababababababababababababababababab' FROM media_asset WHERE name = 'drone over antennas.mp4'"], ["render", "all"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "batch-credit-posts"
+about = "Reads the post of each network, and exports them all"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for And everybody in the room stood up"
+type = "and everybody in the r"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "and everybody in the r" },
+    { shows = { name = "And everybody in the room stood up", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open And everybody in the room stood up"
+click = { name = "And everybody in the room stood up", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "See the text of YouTube"
+only_the_picture = "it comes into view"
+hover = { name = "Open the edit", role = "button" }
+evidence = [
+    { check = "Q709.03", expect = [{ query = "SELECT count(*) FROM render WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up') AND coalesce(card_length_ns, 0) > 0 AND network IN ('tiktok', 'kick')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "See the end of the text of TikTok, and its picture"
+only_the_picture = "it comes into view"
+hover = { name = "Open the edit", role = "button" }
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "See the end of the text of Instagram Reels, and its picture"
+only_the_picture = "it comes into view"
+hover = { name = "Open the edit", role = "button" }
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "See the end of the text of X, and its picture"
+only_the_picture = "it comes into view"
+hover = { name = "Open the edit", role = "button" }
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "Pick Kick"
+click = { name = "Kick", role = "listitem" }
+until = [{ chosen = { name = "Kick", role = "listitem" } }]
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "See the end of the text of Kick, and its picture"
+only_the_picture = "it comes into view"
+hover = { name = "Open the edit", role = "button" }
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "Export them all"
+click = { name = "Export (5)", role = "button" }
+within = 60
+until = [
+    { hides = { name = "Export (5)", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [
+    { check = "Q709.03", files = ["{exports}/And everybody in the room stood up (*)/**/metadata.txt"] },
+]
+
+[[journey]]
+id = "batch-credit-card"
+about = "Reads the posts of another video with a found picture, whose credit the networks without a text for it get on a closing card"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "See the end of the text of TikTok"
+only_the_picture = "it comes into view"
+hover = { name = "Open the edit", role = "button" }
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "Pick Kick"
+click = { name = "Kick", role = "listitem" }
+until = [{ chosen = { name = "Kick", role = "listitem" } }]
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "See the end of the text of Kick"
+only_the_picture = "it comes into view"
+hover = { name = "Open the edit", role = "button" }
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "Export them all"
+click = { name = "Export (5)", role = "button" }
+within = 60
+until = [
+    { hides = { name = "Export (5)", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [
+    { check = "Q709.03", files = ["{exports}/The probe that never came back (*)/**/metadata.txt"] },
+]

@@ -1,0 +1,146 @@
+about = "Caderno in a narrow window, whose navigation is a menu"
+seed = "showcase"
+window = { width = 640, height = 600 }
+
+[[journey]]
+id = "menu-by-mouse"
+about = "Opens the menu, puts it away in each way and goes to a place"
+only_in = ["caderno"]
+
+[[journey.step]]
+do = "Point at the menu"
+hover = { name = "Open the navigation", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.826" }, { check = "Q748.01" }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Close the navigation", role = "button" } }]
+evidence = [{ check = "S12.826" }]
+
+[[journey.step]]
+do = "Close it by its X"
+click = { name = "Close the navigation", role = "button" }
+until = [{ hides = { name = "Close the navigation", role = "button" } }]
+evidence = [{ check = "Q937.04" }]
+
+[[journey.step]]
+do = "Leave it"
+only_the_picture = "the highlight leaves"
+hover = { name = "Appearance", role = "button" }
+
+[[journey.step]]
+do = "Point at it again"
+hover = { name = "Open the navigation", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q937.04" }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Close the navigation", role = "button" } }]
+
+[[journey.step]]
+do = "Close it with Esc"
+press = "escape"
+until = [{ hides = { name = "Close the navigation", role = "button" } }]
+evidence = [{ check = "S12.826" }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Close the navigation", role = "button" } }]
+
+[[journey.step]]
+do = "Go to Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ hides = { name = "Close the navigation", role = "button" } }]
+evidence = [{ check = "S12.826" }]
+
+[[journey.step]]
+do = "Widen the window"
+resize = [1260, 780]
+until = [{ hides = { name = "Open the navigation", role = "button" } }]
+evidence = [{ check = "S12.826", expect = [{ shows = { name = "Costs", role = "tabitem" } }] }]
+
+[[journey]]
+id = "menu-by-keyboard"
+about = "Walks the menu with the keyboard alone"
+only_in = ["caderno"]
+
+[[journey.step]]
+do = "Put the keyboard on the menu"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Move on"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Move on"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Move on"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ shows = { name = "Close the navigation", role = "button" } }]
+evidence = [{ check = "Q934.03" }, { check = "S12.826" }]
+
+[[journey.step]]
+do = "Go to its first place"
+only_the_picture = "the ring is a picture"
+press = "down"
+evidence = [{ check = "Q934.03" }]
+
+[[journey.step]]
+do = "Go to the last"
+only_the_picture = "the ring is a picture"
+press = "end"
+evidence = [{ check = "Q934.03" }]
+
+[[journey.step]]
+do = "Go to the first"
+only_the_picture = "the ring is a picture"
+press = "home"
+evidence = [{ check = "Q934.03" }]
+
+[[journey.step]]
+do = "Go down"
+only_the_picture = "the ring is a picture"
+press = "down"
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Close the navigation", role = "button" } }]
+evidence = [{ check = "Q934.03" }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ shows = { name = "Close the navigation", role = "button" } }]
+
+[[journey.step]]
+do = "Go down"
+only_the_picture = "the ring is a picture"
+press = "down"
+
+[[journey.step]]
+do = "Go down"
+only_the_picture = "the ring is a picture"
+press = "down"
+
+[[journey.step]]
+do = "Open the one with the ring"
+press = "enter"
+until = [{ hides = { name = "Close the navigation", role = "button" } }]
+evidence = [{ check = "Q934.03" }]

@@ -127,17 +127,20 @@ covers = ["S4.08", "S4.09", "S8.26", "S12.651", "S12.959", "S13.03", "S14.27"]
 [[item]]
 id = "M05"
 session = "A"
-title = "Bardo at 125%, 150% and 200% of Windows scaling"
+title = "Windows' own scaling, colours and taskbar"
 kind = "only"
-why = "Windows applies a new scale per sign-in and per monitor; the runner stays at 100%. If the spike (#528) finds a way, this item shrinks to a double check of sharpness."
+why = "Windows applies a new scale per sign-in and per monitor; the runner stays at 100%. If the spike (#528) finds a way, this item shrinks to a double check of sharpness. It does not change Windows' colours or pin to the taskbar either."
 steps = [
   "**Windows Settings › System › Display › Scale**: 125%. Open Bardo.",
   "Walk Overview, Videos, a video's Scenes and Publish, the editor, Products (a product's **Sheet** and **Ad angles**), Settings and the Guide.",
   "Start **Tour this screen** on one of them and resize the window while a step is lit.",
   "Do the same walk at 150%, then only the first screen at 200%.",
+  "Turn a theme on in **Windows Settings › Accessibility › Contrast themes**, look at two of the screens, and turn it off.",
+  "In Bardo, **Settings › Appearance › Mode**: **Windows**. Switch **Windows Settings › Personalization › Colors** between light and dark; then pick **Light** in Bardo and switch Windows once more.",
+  "Pin Bardo to the taskbar, close it and open it from there.",
 ]
-expect = "Nothing is cut or overlaps; small text and the logo are sharp; the tour's ring hugs its part; in the editor the crop window and the transition bands sit exactly on their picture and cuts. Note the screen's name for anything that does not."
-covers = ["S2.06", "S8.25", "S8.33", "S10.51", "S12.08", "S12.10", "S12.38", "S12.42", "S12.65", "S12.69", "S12.74", "S12.81", "S12.99", "S12.113", "S12.119", "S12.689", "S12.755", "S12.765", "S12.775", "S12.786", "S12.797", "S12.854"]
+expect = "Nothing is cut or overlaps; small text and the logo are sharp; the tour's ring hugs its part; in the editor the crop window and the transition bands sit exactly on their picture and cuts. With the contrast theme Bardo keeps its own and stays readable. On **Windows** Bardo turns with Windows within a second and says which mode it is in; on **Light** it stays. The pinned button keeps Bardo's icon. Note the screen's name for anything that does not."
+covers = ["S2.06", "S8.25", "S8.33", "S10.51", "S12.07", "S12.08", "S12.10", "S12.13", "S12.38", "S12.42", "S12.65", "S12.69", "S12.74", "S12.81", "S12.99", "S12.113", "S12.119", "S12.689", "S12.755", "S12.765", "S12.775", "S12.786", "S12.797", "S12.799", "S12.854"]
 
 [[item]]
 id = "M06"

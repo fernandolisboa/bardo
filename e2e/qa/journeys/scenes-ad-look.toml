@@ -1,0 +1,188 @@
+about = "A product shot, its controls and the product check, in every look"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "lamp-planned", "lamp-pictures", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-picture-tall:1", "scenes-picture-slow"]
+
+[[journey]]
+id = "ad-shot-look"
+about = "Composes the product shots, and looks at what a shot offers"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } }]
+evidence = [{ check = "S12.106", look = true }]
+
+[[journey.step]]
+do = "Open scene 3"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } }]
+evidence = [{ check = "S12.106", look = true }]
+
+[[journey.step]]
+do = "Compose what waits"
+click = { name = "Compose picture", pt = "Compor imagem", role = "button" }
+until = [
+    { hides = { name = "Compose picture", pt = "Compor imagem", role = "button" } },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+evidence = [{ check = "S12.106", look = true }]
+
+[[journey.step]]
+do = "Look at its layout and its position"
+only_the_picture = "it comes into view"
+hover = { name = "Left", pt = "Esquerda", role = "button" }
+evidence = [
+    { check = "S12.107", look = true },
+    { check = "S12.112", look = true, expect = [{ chosen = { name = "Center", pt = "Centro", role = "button" } }, { chosen = { name = "Cut out", pt = "Recortado", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Show the small photo"
+click = { name = "2 · Photo", pt = "2 · Foto", role = "button" }
+until = [
+    { chosen = { name = "2 · Photo", pt = "2 · Foto", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { starts = "Close", pt = "Fechar", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "2 · Photo", pt = "2 · Foto", role = "button" } }]
+
+[[journey]]
+id = "ad-in-use-look"
+about = "Draws the product in use, and is asked whether it matches"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the scene"
+click = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" }
+only_in = ["narrow"]
+until = [{ shows = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" } }]
+
+[[journey.step]]
+do = "Draw it with the product"
+click = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
+until = [{ shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }]
+
+[[journey.step]]
+do = "Use the new image"
+click = { name = "Use new image", pt = "Usar a nova imagem", role = "button" }
+until = [
+    { hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+    { shows = { name = "It matches", pt = "Está igual", role = "button" } },
+]
+
+[[journey.step]]
+do = "Look at the check"
+only_the_picture = "it comes into view"
+hover = { name = "It matches", pt = "Está igual", role = "button" }
+evidence = [{ check = "S12.117", look = true }]
+
+[[journey]]
+id = "ad-busy-look"
+about = "Looks at the choices of a product shot while a job holds the scenes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 1"
+click = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw a scene again"
+click = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
+until = [{ asked = "scenes-picture-slow", times = 1 }]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { starts = "Close", pt = "Fechar", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 3"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the choices while it draws"
+only_the_picture = "it comes into view"
+hover = { name = "Left", pt = "Esquerda", role = "button" }
+evidence = [
+    { check = "S12.112", look = true, expect = [{ off = { name = "Left", pt = "Esquerda", role = "button" } }, { off = { name = "Right", pt = "Direita", role = "button" } }] },
+]

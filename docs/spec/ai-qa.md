@@ -219,6 +219,28 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - `bardo.exe` and `bardo-e2e.exe` are behind a firewall rule, proved in each job by a blocked copy of `curl`.
 - The bounds the QA build was to report for controls outside the tree were not needed: since #529 every control has a name, and `at` reaches a part of one.
 
+**As built (#533).**
+
+- `e2e/qa/local/` plays the same plan on Linux, for writing journeys: it reads Bardo's tree over AT-SPI and acts with `xdotool`. It gives no evidence. For it, and only on systems other than Windows, the QA build keeps its stand-in keys in a file of the run.
+- A journey may be kept to some looks (`only_in`, `not_in`), and the four looks that exist for pictures alone (pt-BR, 90%, 125%, 640 px) play only the journeys with such a picture.
+- An action that has to do nothing (a shortcut that is off, a click the tour keeps) says `nothing_happens`, and the runner compares the whole tree before and after it.
+- The title bar and the borders are Windows' own, so a journey reaches them by their place on the window and reads the window itself: maximized, minimized, half of the screen, moved, or its size.
+- Where what matters is outside the window (its place on the screen, Explorer, Bardo closed), the evidence says `screen = true` and is a picture of the whole screen.
+- Every option of an open select has its name in the tree, so a journey picks one as a user does.
+
+**As built (#535).**
+
+- A **state** (`e2e/qa/states/`) is where a journey starts when getting there by hand would take many steps or a provider: one file of SQL, put on the showcase with Bardo closed (`bardo-e2e put`). What the journey is there to prove is never put.
+- What a model says in a journey is written by a script, one recording for each thing it says (`e2e/qa/cassettes/answers/`), so that the plan, the notes and the chat of a video read as one story.
+- A custom scene is filmed for real, by the browser of the computer that plays the journey; a journey waits until Bardo has tried it.
+- After a restore Bardo starts itself again, and `bardo = "again"` takes up that one.
+- A file window of Windows cannot be read from the tree: the step before `choose_file` names what its picture shows.
+- **Play** on a scene opens the computer's own player, which no journey sees, so a clip is seen moving in the cut.
+
+**As built (#1037).** Styles, Products and the Brief are in `styles*.toml`, `products*.toml`, `brief*.toml` and `rows-*.toml`. What they added to the harness: the condition `no_file`; the harness commands that write the showcase's keys and take a backup and restore it, so that one journey can play two copies of Bardo; the cutout model, which the workflow fetches, checks by its hash and keeps in a cache, and which recordings serve from `.models/` (a checkout without it still loads the recordings, and only the journeys that cut a picture stop). Four checks on what a learned style's text says (S7.455, S7.457, S7.458, S7.476) need a real answer and went to the capture run (#540).
+
+**As built (#1054).** Running ahead to the post, a batch of highlights and the loose ad are in `ahead*.toml`, `batch-*.toml` and `loose-ad*.toml`. Each post of a batch has recordings of its own, with its own ids and its own moment, so a journey tells a post made twice from two posts; `cassettes/answers/runs.py`, `batch.py` and `loose_ad.py` write them. The three days with Bardo closed (Q712.05) move the clock and put the computer in the zone of New York, so on one machine nothing else plays beside that file. What was posted to each account is read from the database and from the count of requests, and a picture shows what the screen says of it.
+
 ### Computer use beside the driver
 
 A computer-use agent (a model that looks at screenshots and answers with mouse and keyboard actions) needs no accessibility tree, which is the driver's main risk. It does not replace the scripted driver for the whole pass:
@@ -512,3 +534,7 @@ In order; each is one pull request unless it says otherwise.
 15. **The pass:** run, review, file bugs, write the verdict table, close the regression issues.
 16. **The manual regression's kit:** `bardo-hardware-kit.zip` and its workflow (`e2e/kit/`), and #226 printed again from `manual.toml` just before the pass.
 17. *(Optional, after the pass)* **Exploratory agent** on the runner.
+18. **Journeys: clips and Highlights** (#1036), **19. styles, products and the brief** (#1037), **20. world, narrators, script and narration** (#1038), **21. settings, Jobs, Costs and the shared places** (#1039), **22. characters, objects, sheets and motion guides in Scenes** (#1048), **23. styles, models and help across a video's stages** (#1049).
+24. **Journeys: channels** (#1053), **25. run ahead to the post, a batch of highlights and the loose ad** (#1054).
+
+Items 6 and 8 had two thirds of the checks between them, over every screen. Item 6 keeps what its line names; the rest went by place to the journey items above and to items 18 to 23, so that two groups never write journeys for the same screen. The dossier went to item 7, item 8 keeps the scenes. Items 24 and 25 came out of item 10 the same way. The `ticket` of each check in the catalog is what counts.

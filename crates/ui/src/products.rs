@@ -302,6 +302,15 @@ impl ProductsScreen {
         let angles =
             cx.new(|cx| AnglesSection::new(bardo.clone(), form_scroll.clone(), window, cx));
         let mut subscriptions = subscriptions;
+        subscriptions.push(cx.observe(&concept, |this, concept, cx| {
+            // The drawing that kept the product from being deleted ended.
+            if matches!(this.notice, Some(Notice::Error(Text::ConceptBusy)))
+                && !concept.read(cx).is_drawing()
+            {
+                this.notice = None;
+                cx.notify();
+            }
+        }));
         let sharing = cx.new(|_| SharingPanel::new(bardo.clone(), "product-sharing").in_menu());
         let import = cx.new(|_| {
             ImportPanel::new(bardo.clone(), "product-import", LibraryKind::Product).in_menu()
@@ -2082,14 +2091,15 @@ impl ProductsScreen {
         let main = self.main_save(cx);
 
         // About the whole item, under the heading. The sharing panel
-        // comes up here while a form one of its actions opened waits.
+        // comes up here while a form one of its actions opened waits, and
+        // with what the action did.
         let mut notices: Vec<AnyElement> = Vec::new();
         notices.extend(library::main_save_notice(bardo, main, cx));
         if self.import.read(cx).has_content() {
             notices.push(self.import.clone().into_any_element());
         }
         notices.extend(bring);
-        if self.sharing.read(cx).form_open() {
+        if self.sharing.read(cx).on_top() {
             notices.push(self.sharing.clone().into_any_element());
         }
 
@@ -2242,7 +2252,7 @@ impl ProductsScreen {
             // and the concept.
             let mut body: Vec<AnyElement> = Vec::new();
             let sharing = self.sharing.read(cx);
-            if sharing.has_card() && !sharing.form_open() {
+            if sharing.has_card() && !sharing.on_top() {
                 body.push(
                     kit::anchor_in(
                         TourAnchor::Control(Control::LibrarySharing),

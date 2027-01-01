@@ -1,0 +1,178 @@
+about = "Runs ahead that a provider declines a picture or a clip of"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "figures-narrated", "pictures-eight", "nothing-posted", "no-caps", "no-budgets", "scenes-table"]]
+cassettes = ["bardo-release-none", "scenes-plan-composed:1", "gemini-pictures-declined:1", "gemini-pictures-nano-banana-3:2", "kling-clip-declined:1", "kling-clip-tall:3"]
+every_look = false
+minutes = 15
+
+[[journey]]
+id = "ahead-picture"
+about = "Runs to Scenes with one picture declined, and goes on"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form of Run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Scenes"
+click = { name = "Scenes", role = "button" }
+until = [{ chosen = { name = "Scenes", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the risks"
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Fiction", role = "checkbox" }, notches = -20 }
+
+[[journey.step]]
+do = "Accept them"
+click = { name = "I accept these risks", pt = "Aceito estes riscos", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", pt = "Aceito estes riscos", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start"
+within = 60
+click = { name = "Start", role = "button" }
+until = [
+    { hides = { name = "Start", role = "button" } },
+    { query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "halted {\"why\":\"job_failed\",\"at\":\"draw_images\"" },
+]
+evidence = [
+    { check = "Q507.03", expect = [{ query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "halted {\"why\":\"job_failed\",\"at\":\"draw_images\"" }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.image_file IS NOT NULL", is = "1" }, { asked = "kling-clip-tall", times = 0 }] },
+]
+
+[[journey.step]]
+do = "See why it stopped"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [{ check = "Q507.03", expect = [{ shows = { name = "Continue", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go on"
+within = 40
+click = { name = "Continue", role = "button" }
+until = [
+    { query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "reached " },
+    { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.image_file IS NOT NULL", is = "2" },
+]
+evidence = [
+    { check = "Q507.03", expect = [{ query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "reached " }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.image_file IS NOT NULL", is = "2" }, { asked = "gemini-pictures-nano-banana-3", times = 2 }] },
+]
+
+[[journey]]
+id = "ahead-clip"
+about = "Runs to Clips past a new picture that waits, and past one clip declined"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form of Run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Clips"
+click = { name = "Clips", role = "button" }
+until = [{ chosen = { name = "Clips", role = "button" } }]
+evidence = [{ check = "Q507.04" }]
+
+[[journey.step]]
+do = "Roll to the risks"
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Fiction", role = "checkbox" }, notches = -20 }
+
+[[journey.step]]
+do = "Accept them"
+click = { name = "I accept these risks", pt = "Aceito estes riscos", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", pt = "Aceito estes riscos", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start"
+within = 60
+click = { name = "Start", role = "button" }
+until = [
+    { hides = { name = "Start", role = "button" } },
+    { query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "halted {\"why\":\"yours\"" },
+]
+evidence = [
+    { check = "Q507.04", expect = [{ query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "halted {\"why\":\"yours\"" }, { asked = "kling-clip-declined", times = 0 }, { query = "SELECT s.pending_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.position = 1", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Keep the current picture"
+click = { name = "Keep current", pt = "Manter a atual", role = "button" }
+until = [{ hides = { name = "Keep current", pt = "Manter a atual", role = "button" } }]
+
+[[journey.step]]
+do = "See what the run says"
+click = { name = "Details", role = "button", nth = 1 }
+until = [{ shows = { name = "Continue", role = "button" } }]
+
+[[journey.step]]
+do = "Go on"
+within = 60
+click = { name = "Continue", role = "button" }
+until = [
+    { query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "halted {\"why\":\"job_failed\",\"at\":\"animate_clips\"" },
+]
+evidence = [
+    { check = "Q507.04", expect = [{ query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "halted {\"why\":\"job_failed\",\"at\":\"animate_clips\"" }, { asked = "kling-clip-declined", times = 1 }] },
+    { check = "Q507.03", expect = [{ query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "halted {\"why\":\"job_failed\",\"at\":\"animate_clips\"" }] },
+]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [{ check = "Q507.03" }]
+
+[[journey.step]]
+do = "See what the run says"
+click = { name = "Details", role = "button", nth = 1 }
+until = [{ shows = { name = "Continue", role = "button" } }]
+
+[[journey.step]]
+do = "Go on again"
+within = 60
+click = { name = "Continue", role = "button" }
+until = [{ query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "reached " }]
+evidence = [
+    { check = "Q507.03", expect = [{ query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "reached " }, { asked = "kling-clip-tall", times = 3 }] },
+]

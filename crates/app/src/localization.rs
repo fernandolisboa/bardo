@@ -918,7 +918,7 @@ impl LocalizationHandler {
                 return Ok(false);
             }
 
-            let now = SystemTime::now();
+            let now = bardo_domain::now();
             let mut theme = Theme::suggested(
                 self.owner,
                 target.id,
@@ -1272,7 +1272,7 @@ impl LocalizationHandler {
             serde_json::from_str(&generated.text).map_err(|e| not_usable(&e.to_string()))?;
         let adaptation =
             join_adapted(&adapted.sentences, &gaps).map_err(|e| not_usable(&e.to_string()))?;
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let generation = Generation {
             id: GenerationId::new(),
             owner: self.owner,
@@ -1311,7 +1311,7 @@ impl LocalizationHandler {
 fn not_usable(detail: &str) -> JobFailure {
     JobFailure::new(
         JobFailureKind::UnexpectedAnswer,
-        format!("Claude: the adaptation is not usable ({detail})"),
+        format!("the adaptation is not usable ({detail})"),
     )
 }
 
@@ -1880,7 +1880,7 @@ impl Bardo {
             .ok_or(LocalizationError::NothingToPlace)?;
         let words = sentence_words(&adaptation.output, &starts, &narration);
         let times = sentence_times(&words, &narration);
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let placed = place_scenes(
             &plan,
             &localization.scene_sentences,
@@ -2517,6 +2517,7 @@ mod tests {
             // Run here, outside the queue: no job runs to note a call on.
             costs: crate::costs::CostBook {
                 in_flight: Arc::default(),
+                spent: Arc::default(),
                 ..app.cost_book.clone()
             },
         }

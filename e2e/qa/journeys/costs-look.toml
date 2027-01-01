@@ -1,0 +1,89 @@
+about = "The filters, figures and choices of Costs, Jobs, Ideas and the Overview, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "costs-look"
+about = "Opens both project filters, reads the figures and turns a choice over"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for the long format"
+click = { name = "Long", role = "button" }
+until = [{ chosen = { name = "Long", role = "button" } }]
+evidence = [{ check = "S12.663" }]
+
+[[journey.step]]
+do = "Go back to the short one"
+click = { name = "Short", role = "button" }
+until = [{ chosen = { name = "Short", role = "button" } }]
+evidence = [{ check = "S12.663" }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "S12.661" }, { check = "S12.653" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the filter of Costs"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "Not for a project", role = "text" } }]
+evidence = [{ check = "S12.657" }, { check = "S12.653" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Not for a project", role = "text" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "No jobs in progress", pt = "Nenhuma tarefa em andamento", role = "button" }
+until = [{ shows = { name = "Project", nth = 2, role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the filter of Jobs"
+click = { name = "Project", nth = 2, role = "combobox" }
+until = [{ shows = { name = "Not for a project", role = "text" } }]
+evidence = [{ check = "S12.657" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Not for a project", role = "text" } }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "No jobs in progress", pt = "Nenhuma tarefa em andamento", role = "button" }
+until = [{ hides = { name = "Project", nth = 2, role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show the choices"
+hover = { name = "Gallery", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.663" }]
+
+[[journey.step]]
+do = "Pick Gallery"
+click = { name = "Gallery", role = "button" }
+until = [{ chosen = { name = "Gallery", role = "button" } }]
+evidence = [{ check = "S12.663" }]

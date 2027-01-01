@@ -66,6 +66,10 @@ impl SearchableListItem for LookChoice {
         self.title.clone()
     }
 
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
+    }
+
     fn value(&self) -> &Look {
         &self.value
     }
@@ -492,6 +496,11 @@ impl PoseSheetPanel {
     pub(crate) fn start_over_for_tests(&mut self, cx: &mut Context<Self>) {
         self.start_over();
         cx.notify();
+    }
+
+    #[cfg(test)]
+    pub(crate) fn said_kept_for_tests(&self) -> bool {
+        matches!(self.notice, Some((Tone::Success, _)))
     }
 
     /// Whether the keyboard is on what came of the last answer.
@@ -2133,8 +2142,10 @@ impl PoseSheetPanel {
                                 kit::Lead::Decision,
                             )
                             .on_click(cx.listener(
-                                move |this, _: &ClickEvent, window, cx| {
-                                    this.keep(&[id], Place::Picked(pose), window, cx)
+                                move |this, event: &ClickEvent, window, cx| {
+                                    if event.click_count() < 2 {
+                                        this.keep(&[id], Place::Picked(pose), window, cx)
+                                    }
                                 },
                             )),
                         )
@@ -2155,14 +2166,15 @@ impl PoseSheetPanel {
                     tr(bardo, Text::PoseRemoveConfirm),
                     kit::Rank::Danger,
                 )
-                .on_click(
-                    cx.listener(move |this, _: &ClickEvent, window, cx| match ask {
+                .on_click(cx.listener(
+                    move |this, event: &ClickEvent, window, cx| match ask {
+                        _ if event.click_count() > 1 => {}
                         Ask::RemoveMouth(id, mouth) => {
                             this.discard(id, mouth, Text::PoseRemoved, window, cx)
                         }
                         _ => this.remove_pose(window, cx),
-                    }),
-                );
+                    },
+                ));
                 vec![
                     question,
                     kit::buttons()

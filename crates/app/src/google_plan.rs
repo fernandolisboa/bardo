@@ -634,7 +634,7 @@ impl Bardo {
 
 /// Now, cut to whole milliseconds since the Unix epoch.
 fn whole_millis_now() -> SystemTime {
-    let since = SystemTime::now()
+    let since = bardo_domain::now()
         .duration_since(SystemTime::UNIX_EPOCH)
         .unwrap_or_default();
     SystemTime::UNIX_EPOCH + std::time::Duration::from_millis(since.as_millis() as u64)

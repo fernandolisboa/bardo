@@ -1,0 +1,166 @@
+about = "Scenes in windows from the narrowest to the widest"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+minutes = 30
+
+[[journey]]
+id = "widths-stage"
+about = "Opens a video's scenes, and changes the width of the window"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Put the pointer away"
+only_the_picture = "the row under it is marked"
+hover = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+
+[[journey.step]]
+do = "Make the window 1900 wide"
+only_the_picture = "the page takes the new width"
+resize = [1900, 1040]
+evidence = [{ check = "Q900.03", look = true }, { check = "Q900.04", look = true }, { check = "S12.713", look = true }]
+
+[[journey.step]]
+do = "Make the window 1599 wide"
+only_the_picture = "the page takes the new width"
+resize = [1599, 1000]
+evidence = [{ check = "Q900.03", look = true }, { check = "S12.713", look = true }]
+
+[[journey.step]]
+do = "Make the window 1260 wide"
+only_the_picture = "the page takes the new width"
+resize = [1260, 1000]
+evidence = [
+    { check = "Q900.01", look = true },
+    { check = "Q900.04", look = true },
+    { check = "S12.713", look = true },
+    { check = "S12.817", look = true, expect = [{ shows = { starts = "Publish", pt = "Publicação", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Make the window 1000 wide"
+only_the_picture = "the page takes the new width"
+resize = [1000, 700]
+evidence = [
+    { check = "Q900.01", look = true },
+    { check = "Q900.04", look = true },
+    { check = "S12.817", look = true },
+    { check = "S12.713", look = true },
+    { check = "S12.716", look = true },
+]
+
+[[journey.step]]
+do = "Make the window 800 wide"
+only_the_picture = "the page takes the new width"
+resize = [800, 700]
+evidence = [{ check = "Q970.01", look = true }, { check = "S12.817", look = true }]
+
+[[journey.step]]
+do = "Make the window 700 wide"
+only_the_picture = "the page takes the new width"
+resize = [700, 700]
+evidence = [{ check = "Q970.01", look = true }, { check = "S12.817", look = true }]
+
+[[journey.step]]
+do = "Make the window 640 wide"
+only_the_picture = "the page takes the new width"
+resize = [640, 600]
+evidence = [
+    { check = "Q970.01", look = true },
+    { check = "Q900.01", look = true },
+    { check = "Q900.04", look = true },
+    { check = "S12.817", look = true },
+    { check = "S12.716", look = true },
+]
+
+[[journey.step]]
+do = "Make the window 1280 wide"
+only_the_picture = "the page takes the new width"
+resize = [1280, 800]
+evidence = [{ check = "Q970.01", look = true }]
+
+[[journey]]
+id = "widths-gallery"
+about = "The gallery at four widths"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Put the pointer away"
+only_the_picture = "the row under it is marked"
+hover = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+
+[[journey.step]]
+do = "Make the window 1900 wide"
+only_the_picture = "the page takes the new width"
+resize = [1900, 1040]
+
+[[journey.step]]
+do = "Show the gallery"
+click = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
+not_in = ["palco"]
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }]
+evidence = [{ check = "Q900.04", look = true }]
+
+[[journey.step]]
+do = "Make the window 1260 wide"
+only_the_picture = "the page takes the new width"
+resize = [1260, 1000]
+evidence = [{ check = "Q900.04", look = true }]
+
+[[journey.step]]
+do = "Make the window 1000 wide"
+only_the_picture = "the page takes the new width"
+resize = [1000, 700]
+evidence = [{ check = "Q900.04", look = true }]
+
+[[journey.step]]
+do = "Make the window 640 wide"
+only_the_picture = "the page takes the new width"
+resize = [640, 600]
+evidence = [{ check = "Q900.04", look = true }]

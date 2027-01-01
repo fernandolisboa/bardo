@@ -58,10 +58,31 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
 
     // The window
 
+    /// The Bardo that started itself again once the one before had `closed`.
+    void Again()
+    {
+        if (process is not null) throw new Stop("Bardo is open already");
+        var clock = Stopwatch.StartNew();
+        while (Process.GetProcessesByName("bardo").FirstOrDefault() is var found)
+        {
+            if (found is not null)
+            {
+                // Held, or how it ends could not be asked.
+                _ = found.SafeHandle;
+                process = found;
+                break;
+            }
+            if (clock.ElapsedMilliseconds > 30_000) throw new Stop("Bardo did not start again within 30 s");
+            Thread.Sleep(100);
+        }
+        Opened();
+    }
+
     void Open()
     {
         if (process is not null) throw new Stop("Bardo is open already");
         var start = new ProcessStartInfo(stage.Bardo) { UseShellExecute = false };
+        foreach (var (name, value) in run.Environment) start.Environment[name] = stage.Fill(value).Replace('/', '\\');
         // The calibration's: Bardo draws the defects the file names, and
         // says beside it which it drew.
         if (playing!.Plants.Count > 0)
@@ -70,7 +91,12 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             start.Environment["BARDO_QA_PLANT"] = Planted(playing, "json");
         }
         process = Process.Start(start)!;
-        try { window = Win.Of(process.Id); }
+        Opened();
+    }
+
+    void Opened()
+    {
+        try { window = Win.Of(process!.Id); }
         catch (TimeoutException error) { throw new Stop(error.Message); }
         tree = new Tree(window);
         Win.Front(window);
@@ -103,6 +129,27 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             if (clock.ElapsedMilliseconds > 2000) throw new Stop($"the window is {now.Width} x {now.Height}, not {asked.Width} x {asked.Height}: the screen may not hold it");
             Thread.Sleep(50);
         }
+    }
+
+    /// Where the window was when the step began.
+    Point stoodAt;
+
+    /// Whether Windows has the window as `how` says.
+    bool Stands(string how)
+    {
+        var (outer, screen) = (Win.Outer(window), Win.WorkArea());
+        bool Near(int one, int other) => Math.Abs(one - other) <= 24 * scale;
+        return how switch
+        {
+            // All of the screen but the taskbar: its borders may be outside.
+            "maximized" => Win.Maximized(window) && Near(outer.Width, screen.Width) && Near(outer.Height, screen.Height),
+            "minimized" => Win.Minimized(window),
+            "half" => !Win.Maximized(window) && Near(outer.Width, screen.Width / 2) && Near(outer.Height, screen.Height),
+            "moved" => outer.Location != stoodAt,
+            "file" => Win.FileWindow(process!.Id) != IntPtr.Zero,
+            _ => how.Split('x') is [var width, var height]
+                && Win.Client(window).Size is var now && Math.Abs(now.Width - int.Parse(width) * scale) <= 1 && Math.Abs(now.Height - int.Parse(height) * scale) <= 1,
+        };
     }
 
     /// Bardo ended by itself, and as it should.
@@ -155,6 +202,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         if (one.Length != other.Length) return true;
         if (one.AsSpan().SequenceEqual(other)) return false;
         var width = Win.Client(window).Width;
+        if (width == 0) return true;
         var (left, right) = (int.MaxValue, -1);
         for (var at = 0; at < one.Length; at++)
         {
@@ -219,11 +267,16 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     {
         var node = One(target);
         var spot = Spot(node, target);
+        // The window itself: its borders are outside what Bardo draws.
+        if (node.Depth == 0) return spot;
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
         var (top, bottom) = ((int)(200 * scale), inside.Height - (int)(90 * scale));
         bool Clear() => spot.Y >= top && spot.Y < bottom;
-        // The title bar never rolls, and a menu closes when it is left.
-        if (Clear() || node.Type == "MenuItem" || (inside.Contains(spot) && spot.Y < 32 * scale)) return Inside();
+        // The title bar never rolls, and a menu closes when it is left. What
+        // rolled out of sight under the bar stands across its edges.
+        // No check box belongs to it, and one scrolled there may fit whole.
+        var bar = new Rectangle(0, 0, inside.Width, (int)Math.Ceiling(32 * scale));
+        if (Clear() || node.Type == "MenuItem" || (node.Type != "CheckBox" && bar.Contains(node.Box))) return Inside();
         var over = OnScreen(new(Math.Clamp(spot.X, 4, inside.Width - 4), inside.Height / 2));
         Hand.Move(over);
         Still(atMost: 500);
@@ -274,6 +327,11 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return (false, error.Message); }
         }
+        if (condition.NoFile is { } gone)
+        {
+            var files = stage.Files(gone);
+            return (files.Count == 0, $"{files.FirstOrDefault()} is still there");
+        }
         if (condition.Asked is { } cassette)
         {
             var times = stage.Asked(cassette) - askedBefore.GetValueOrDefault(cassette);
@@ -286,6 +344,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Ended();
             return (true, "");
         }
+        if (condition.Window is { } how) return (Stands(how), $"the window is not {how}: it is at {Win.Outer(window)}");
         var target = condition.Shows ?? condition.Hides ?? condition.Chosen ?? condition.Off ?? condition.Field!;
         var found = Tree.Find(Seen().All(), target);
         if (condition.Shows is not null) return (found.Count > 0, $"{target} does not show");
@@ -407,10 +466,13 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var lives = step.Bardo is not null || step.Harness is not null;
         var acts = lives || step.Click is not null || step.DoubleClick is not null || step.RightClick is not null || step.Hover is not null
             || step.Drag is not null || step.Wheel is not null || step.Press is not null || step.Text is not null || step.Fill is not null
-            || step.Places is not null || step.ChooseFile is not null || step.Resize is not null;
-        var held = acts && !lives ? step.Until.Count(condition => Read(condition).Holds) : 0;
+            || step.Beside is not null || step.Places is not null || step.ChooseFile is not null || step.Resize is not null;
+        // Before the conditions are read: `moved` counts from here.
+        if (!lives) stoodAt = Win.Outer(window).Location;
+        var held = acts && !lives && step.Beside is null ? step.Until.Count(condition => Read(condition).Holds) : 0;
         if (held > 0 && held == step.Until.Count) throw new Stop("what it waits for held before it: it would prove nothing");
         var before = lives ? null : Pixels();
+        var stood = step.NothingHappens is null ? null : Standing();
         var note = Act(step);
         if (held > 0) note = $"{held} of {step.Until.Count} held before it{(note is null ? "" : $"; {note}")}";
         var clock = Stopwatch.StartNew();
@@ -436,8 +498,21 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         var changed = Still(step.OnlyThePicture is null ? null : before);
         if (step.OnlyThePicture is not null && !changed) throw new Stop("nothing changed on screen");
+        if (stood is not null)
+        {
+            // What an action brings about shows well within this.
+            Thread.Sleep(1000);
+            var stands = Standing();
+            if (stands.Except(stood).Concat(stood.Except(stands)).FirstOrDefault() is { } other)
+                throw new Stop($"something happened: {other} was not as it was");
+        }
         return note;
     }
+
+    /// What is in the tree and how it stands, wherever it is. A tooltip comes
+    /// and goes with the pointer alone.
+    HashSet<string> Standing() => Seen().All().Where(node => node.Type != "ToolTip").Select(node => $"{node.Type} “{node.Name}” {node.Value} {node.State}")
+        .GroupBy(said => said).SelectMany(alike => alike.Select((said, n) => $"{said} ({n + 1})")).ToHashSet();
 
     /// The step's action; what lies over its target, when something does.
     string? Act(Step step)
@@ -453,10 +528,16 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 note = $"under the pointer: {under.Type} “{under.Name}”";
             return OnScreen(spot);
         }
-        if (step.Click is { } click) Hand.Click(At(click));
+        Point Off(Point at) => step.Away is { } away ? new(at.X + (int)(away[0] * scale), at.Y + (int)(away[1] * scale)) : at;
+        if (step.Click is { } click) Hand.Click(Off(At(click)));
         else if (step.DoubleClick is { } twice) Hand.Click(At(twice), times: 2);
         else if (step.RightClick is { } right) Hand.Click(At(right), right: true);
-        else if (step.Hover is { } hover) Hand.Move(At(hover));
+        else if (step.Hover is { } hover)
+        {
+            Hand.Move(Off(At(hover)));
+            // A tooltip comes half a second after the pointer, the highlight at once.
+            Thread.Sleep(800);
+        }
         else if (step.Drag is { } drag)
         {
             var from = At(drag.From);
@@ -471,16 +552,20 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Hand.Click(At(fill.Field));
             Thread.Sleep(100);
             Keys.Press("ctrl+a");
-            Hand.Type(stage.Fill(fill.Text));
+            if (stage.Fill(fill.Text) is { Length: > 0 } words) Hand.Type(words);
+            else Keys.Press("backspace");
         }
         else if (step.ChooseFile is { } file) Choose(stage.Fill(file).Replace('/', '\\'));
         else if (step.Resize is [var width, var height]) Resize(width, height);
         else if (step.Harness is { } command)
         {
-            if (process is not null) throw new Stop("bardo-e2e needs Bardo closed");
+            // What is done to the computer around it never opens Bardo's data.
+            if (process is not null && command[0] != "machine") throw new Stop("bardo-e2e needs Bardo closed");
             stage.Harness(command);
         }
+        else if (step.Beside is { } beside) stage.Harness(beside);
         else if (step.Bardo == "open") Open();
+        else if (step.Bardo == "again") Again();
         else if (step.Bardo == "kill")
         {
             Seen();
@@ -502,6 +587,16 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     /// Windows' own file window opens with the keyboard in the name's field.
     void Choose(string path)
     {
+        bool Gone(int within)
+        {
+            var clock = Stopwatch.StartNew();
+            while (clock.ElapsedMilliseconds < within)
+            {
+                if (Win.FileWindow(process!.Id) == IntPtr.Zero) return true;
+                Thread.Sleep(100);
+            }
+            return false;
+        }
         IntPtr Window(bool open)
         {
             var clock = Stopwatch.StartNew();
@@ -520,6 +615,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         Hand.Type(path);
         Thread.Sleep(200);
         Keys.Press("enter");
+        // A folder typed whole may only be gone into: the next Enter takes
+        // the folder the window is in.
+        if (Directory.Exists(path) && !Gone(within: 2_000)) Keys.Press("enter");
         Window(open: false);
     }
 
@@ -535,11 +633,11 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         while (Directory.EnumerateFiles(pack, $"{n:00}*").Any()) n++;
         var name = Path.Combine(pack, $"{n:00}");
         var ours = Path.Combine(harnessTo, $"{evidence.Check}-{n:00}");
-        if (tree is not null)
+        if (tree is not null || evidence.Screen)
         {
-            using var picture = Win.Photograph(window);
+            using var picture = evidence.Screen ? Win.PhotographScreen() : Win.Photograph(window);
             picture.Save(name + ".png", ImageFormat.Png);
-            Json.Write(ours + ".tree.json", tree.All());
+            if (tree is not null) Json.Write(ours + ".tree.json", tree.All());
         }
         File.WriteAllText(ours + ".held.json", stage.Harness(["held"]));
         if (evidence.Video)
@@ -547,7 +645,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             var first = moments[Math.Max(0, moments.Count - 1 - evidence.Since)];
             clips.Add(new(evidence.Check, name, first.Acted.AddSeconds(-0.5), moments[^1].Taken.AddSeconds(0.5)));
         }
-        string? missing = tree is null && evidence.Files.Count == 0 ? "Bardo is closed: there is nothing to see" : null;
+        string? missing = tree is null && !evidence.Screen && evidence.Files.Count == 0 ? "Bardo is closed: there is nothing to see" : null;
         var kept = 0;
         foreach (var pattern in evidence.Files)
         {

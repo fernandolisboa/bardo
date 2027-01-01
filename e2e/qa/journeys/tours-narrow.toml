@@ -1,0 +1,156 @@
+about = "Tours in a narrow window: what they open to light it"
+seed = "showcase"
+window = { width = 760, height = 640 }
+
+[[journey]]
+id = "tour-ideas-narrow"
+about = "Takes the tour of Ideas, which opens the details of an idea to light them"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ideas" },
+    { shows = { name = "Ideas", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ideias" },
+    { shows = { name = "Ideas", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Ideas"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [{ check = "S12.675" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.675" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.675" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Go to step 4"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.675" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Go to step 5"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.675" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Go to step 6"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.675" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Go to step 7"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.675" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey]]
+id = "tour-welcome-narrow"
+about = "Takes the welcome tour where the navigation is folded"
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Help", role = "button" }
+until = [{ shows = { name = "Welcome tour", role = "button" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Welcome tour", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.827" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.827" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Go to step 4"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.827" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Go to step 5"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.827" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Go to step 6"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.827" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Go to step 7"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.827" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Go to step 8"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.827" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Go to step 9"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.827" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Go to step 10"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.827" }, { check = "S12.422" }]
+
+[[journey.step]]
+do = "Finish"
+click = { name = "Finish", pt = "Concluir", role = "button" }
+until = [{ hides = { name = "Finish", pt = "Concluir", role = "button" } }]
+evidence = [{ check = "S12.827" }]

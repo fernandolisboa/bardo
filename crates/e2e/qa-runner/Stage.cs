@@ -26,11 +26,11 @@ sealed class Stage(string program, string repository, string cassettes, string w
     readonly string harness = Path.Combine(program, "bardo-e2e.exe");
     public string Tool(string name) => Directory.EnumerateFiles(Path.Combine(program, "ffmpeg"), name, SearchOption.AllDirectories).First();
 
-    /// `{exports}/x`, `{data}`, `{projects}`, `{work}` (the journeys' own
-    /// files) and `{repository}` in a path.
+    /// `{exports}/x`, `{data}`, `{local}`, `{projects}`, `{documents}`, `{work}` (the
+    /// journeys' own files) and `{repository}` in a path.
     public string Fill(string text) => text
-        .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{projects}", Projects)
-        .Replace("{work}", work).Replace("{repository}", repository);
+        .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{local}", Local).Replace("{projects}", Projects)
+        .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{work}", work).Replace("{repository}", repository);
 
     /// The files a path stands for: `*` in its last piece, `**/` before it.
     public List<string> Files(string pattern)
@@ -137,12 +137,13 @@ sealed class Stage(string program, string repository, string cassettes, string w
         var wrong = report.GetProperty("unmatched").EnumerateArray().Select(one => $"no recording for {one.GetString()}").ToList();
         if (report.GetProperty("unreadable").GetInt32() is > 0 and var lines) wrong.Add($"{lines} lines of the requests cannot be read");
         // A recording nobody asked for: the journeys did not do what they were
-        // written for. Bardo's look for a newer release comes in its own time.
+        // written for. `upkeep` and
+        // Bardo's look for a newer release come in their own time.
         var silent = run.Journeys.SelectMany(journey => journey.Step)
             .SelectMany(step => step.Until.Concat(step.Evidence.SelectMany(one => one.Expect)))
             .Where(one => one.Times == 0).Select(one => one.Asked).ToHashSet();
         foreach (var one in report.GetProperty("never_played").EnumerateArray().Select(one => one.GetString()!))
-            if (!silent.Contains(one) && !one.StartsWith("bardo-release")) wrong.Add($"nothing asked for the recording {one}");
+            if (!silent.Contains(one) && !run.Upkeep.Contains(one) && !one.StartsWith("bardo-release")) wrong.Add($"nothing asked for the recording {one}");
         return (wrong, report.GetProperty("played_by_origin").Deserialize<Dictionary<string, int>>()!);
     }
 

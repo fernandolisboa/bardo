@@ -23,7 +23,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use bardo_domain::{
     ApprovalBlock, CONTROL_KEYFRAME_EVERY, Capture, CaptureId, CaptureRepository, ControlVideo,
@@ -375,7 +375,7 @@ impl JobHandler for ControlVideoHandler {
         // Taken before looking for a finished build: one that ends in
         // between has saved it by the time it lets go.
         let Some(_at_work) = self.at_work.take(&build.fingerprint) else {
-            cx.defer(SystemTime::now() + BUILD_WAIT);
+            cx.defer(bardo_domain::now() + BUILD_WAIT);
             return Ok(());
         };
         let existing = self
@@ -456,7 +456,7 @@ impl JobHandler for ControlVideoHandler {
             frames: made.frames,
             uncovered: made.uncovered,
             encoder: encoder.name().to_owned(),
-            built_at: SystemTime::now(),
+            built_at: bardo_domain::now(),
             job: Some(cx.id()),
             // An approval holds for what it saw: the same take built again
             // (its file was gone) keeps it, a changed take loses it.
@@ -1015,7 +1015,7 @@ impl Bardo {
             project,
             index as u32,
             &built.fingerprint,
-            SystemTime::now(),
+            bardo_domain::now(),
         )? {
             return Err(CaptureError::ControlNotReady);
         }

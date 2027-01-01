@@ -228,6 +228,29 @@ as versões anteriores estão só no `CHANGELOG.md`.
   (#540): achar cortes pelo que se vê falhava com um erro de mídia num
   trecho cuja imagem nunca muda de plano, como uma pessoa falando para uma
   câmera parada, e aprender um estilo de um vídeo assim também falhava.
+- **Onde estão os posts de um lote acompanha o que acontece** (#1054): com
+  os vídeos feitos na tela, um post cancelado em Tarefas continuava ali
+  como agendado, e um a caminho nunca dizia que chegou, até você sair do
+  lugar e voltar. Agora cada um muda na hora, e a linha que conta todos
+  também.
+- **Quando um rascunho na fila sai é igual em todo lugar** (#1054): um
+  rascunho do TikTok além dos cinco do dia dizia em Tarefas que esperava
+  por uma hora a partir de agora, que é só quando o Bardo procura vaga de
+  novo. Agora diz qual limite ele espera e quando abre uma vaga, como em
+  Publicar.
+- **Horários que passam pela mudança do relógio** (#1054): a revisão de
+  vários posts mostrava a distância de hoje até o UTC em dias depois da
+  mudança do relógio. Agora ela diz só o fuso.
+- **Um horário errado não é prometido** (#1054): com uma data que não dá
+  para ler, o formulário de adiantar ainda dizia que o post sairia na
+  última data certa. Essa conta agora sai de **O que vai ser postado**
+  até a data ficar certa.
+- **Um Reel ou post a caminho sobrevive à suspensão do computador**
+  (#1054): quando o computador suspendia enquanto o Instagram ou o X ainda
+  processava o vídeo, o Bardo voltava, desistia do post e o deixava sem
+  publicar. Agora ele continua e publica, ainda uma vez só. Se volta mais
+  de 15 minutos depois do horário agendado, deixa o post para você decidir,
+  como já diz que faz.
 
 ### Legendas
 
@@ -354,6 +377,21 @@ as versões anteriores estão só no `CHANGELOG.md`.
   o Edge, Chrome, Brave ou Helium que já está no computador: sem janela,
   sem rede, sem nenhum dado da sua navegação e sem deixar nada para trás
   quando termina.
+- **Os estados de uma cena não aparecem mais cortados na tabela** (#535):
+  um mais longo, como *Palavras mudaram* ou *Livre falhou*, continua numa
+  segunda linha, assim como a contagem de notas graves abaixo dele, e a
+  revisão do render diz que os valores sem apoio no dossiê também podem
+  estar em cenas livres.
+- **O valor de *Planejar de novo* não é mais cortado em janela estreita**
+  (#535): com as cenas desatualizadas e imagens faltando, *Gerar imagens*,
+  ao lado, se recolhe ao ícone e ao valor.
+- **A pergunta sobre uma etapa paga aparece com os botões** (#535): feita
+  a partir de um aviso aberto de Cenas ou Clipes, como por *Desenhar
+  todas de novo* acima do teto do vídeo, ela não cabia embaixo dos
+  avisos, e *Continuar mesmo assim* e *Cancelar* ficavam atrás da
+  tabela. Agora os avisos se recolhem e, em janela pequena, os detalhes
+  que ficam sobre a lista saem da frente e as linhas cedem à pergunta a
+  altura de que ela precisa.
 
 ### Canais
 
@@ -465,6 +503,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **N**, não Tab. As listas de vídeos, os projetos no seletor, os cortes
   encontrados, as cores e os fundos para escolher e o **Nesta página** do
   guia são alcançados do mesmo jeito.
+- **O editor diz quando um clipe é mídia encontrada** (#535): o cartão e
+  os detalhes diziam que a cena não tinha imagem.
 
 ### Anúncios
 
@@ -477,6 +517,33 @@ as versões anteriores estão só no `CHANGELOG.md`.
   primeiro recorte baixa o modelo, de uns 90 MB, uma única vez. Funciona
   para um produto sozinho e inteiro na foto, numa superfície lisa ou
   contra uma parede.
+
+### Produtos
+
+- **A pergunta ao excluir um produto diz tudo que vai junto** (#1037): ela
+  citava só as imagens e o logo; a imagem de conceito, a ficha, os públicos
+  e os ângulos de anúncio também vão.
+- **Uma exclusão recusada para de avisar quando o desenho acaba** (#1037):
+  *Uma imagem de conceito já está sendo desenhada para este produto* ficava
+  ali com nada mais sendo desenhado.
+
+### Estilos aprendidos
+
+- **Uma cópia vinculada não oferece mais Recusar de novo** (#1037): em
+  **Nomes mantidos de fora**, o botão de uma cópia que só segue o original não fazia
+  nada além de dizer isso.
+- **Um endereço ou nome recusado some quando você digita de novo**
+  (#1037): o que havia de errado no anterior ficava sob o campo, mesmo
+  com o campo vazio.
+- **Um texto que espera fica aberto enquanto você tira um nome dele**
+  (#1037): ele fechava na primeira letra digitada sobre o nome, e o resto
+  do que se digitava se perdia.
+
+### Mundo
+
+- **Um clique duplo em "Manter a nova" mantém a pose uma vez só** (#1037):
+  o segundo clique pedia de novo, e a página dizia que a imagem não existia
+  mais, embora ela tivesse sido mantida.
 
 ### Backup
 
@@ -663,9 +730,34 @@ as versões anteriores estão só no `CHANGELOG.md`.
   ou ir para lista as ideias que você ainda não aprovou nem descartou, e
   escolher uma abre Ideias no cartão dela. Antes, o título não achava nada
   e o Enter abria a ajuda.
+- **Custos diz quando um gasto não foi de um canal** (#1059): um estilo
+  aprendido, um produto ou a aparência de um narrador apareciam como canal
+  desconhecido. A contagem de notas embaixo de uma cena também aparece
+  inteira em uma janela estreita.
+- **Visão geral e Vídeos abrem na hora com uma biblioteca grande**
+  (#1039): o próximo passo de cada vídeo relia todos os custos do mês para
+  dizer quanto gastaria, e centenas de vídeos com milhares de custos
+  travavam a janela. Agora o mês é somado uma vez só, e de novo apenas
+  depois que algo é salvo.
+- **Compartilhar um item avisa que deu certo onde você está olhando**
+  (#1039): depois de **Tornar global**, o aviso de que o item está na
+  biblioteca global ficava no fim da página, fora de vista. Agora fica logo
+  abaixo do nome do item.
+- **A pergunta de apagar ou arquivar se libera sozinha** (#1039): feita
+  enquanto uma tarefa do projeto rodava, ela continuava bloqueada depois
+  que a tarefa acabava, até você fechar e perguntar de novo.
+- **Uma pasta de projeto que sumiu não é recriada em silêncio** (#1039):
+  com a pasta movida ou o disco desconectado, uma tarefa de um vídeo podia
+  criar outra no lugar antigo e salvar ali. Agora ela espera a pasta; uma
+  imagem ou uma voz já paga fica guardada e vai para a pasta quando ela
+  volta.
+- **Esc fecha o menu de projetos depois de importar um pacote** (#1039): o
+  teclado ficava no formulário que tinha acabado de fechar.
 
 ### Tarefas
 
+- **A barra de progresso de uma tarefa diz de qual tarefa é** (#1039): o
+  leitor de tela lia uma porcentagem sem nome.
 - **Uma tarefa que falhou de vez não diz mais que está tentando de novo**
   (#798): quando o provedor não respondia e as tentativas automáticas do
   Bardo já tinham acabado, Tarefas, as etapas e as cenas ainda diziam
@@ -687,6 +779,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Um modelo que falta não é mais culpa do ffmpeg** (#1019): quando o
   modelo que lê a profundidade das imagens, ou o rosto no visual de um
   narrador, falta ou não roda, a tarefa agora diz isso e o que fazer.
+- **Esquecer o nome de um projeto excluído chega ao painel Tarefas aberto**
+  (#1039): o nome saía de Custos, mas ficava nas linhas do
+  painel até outra coisa mudar. Agora sai dos dois na hora. Em Custos, a
+  linha de um projeto excluído quebra, e o nome dele não é mais cortado
+  pela data.
+- **Uma tarefa que falhou não diz mais o provedor errado** (#1039): com a OpenAI
+  ou o Gemini escrevendo, os detalhes de uma falha muitas vezes diziam
+  "Claude".
+- **Uma tarefa cancelada não mostra mais um custo que foi devolvido**
+  (#1039): quando o provedor cancelava os clipes, eles saíam de Custos, mas
+  a linha em Tarefas mantinha o valor.
 
 ### Configurações
 
@@ -727,6 +830,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   da configuração diz o que a sua escolha faz, a dica do nome diz o que
   ela é, e **Mais no guia** aparece uma vez ao lado do nome de cada grupo.
   Os temas ficam cinco por linha, ou três e dois com menos espaço.
+- **Dá para chegar ao último lugar de Configurações numa janela estreita**
+  (#1039): abaixo de 960 px, a lista de lugares passava do fim da janela
+  na altura do cabeçalho, e **Este projeto** ficava cortado ou fora de
+  alcance. Agora a lista termina junto com a janela, em todos os estilos
+  da interface.
 
 ### Modelos
 
@@ -1080,6 +1188,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Pergunte ao Bardo enquanto outra coisa responde.
 - **Ctrl+K** com o seletor de projetos ou o painel Aparência aberto fecha o
   que estava aberto, em vez de deixá-lo atrás da lista (#870).
+- **Um clique em Buscar ou ir para sempre abre a linha clicada** (#533):
+  um clique logo depois da última letra digitada podia abrir a primeira
+  linha da lista no lugar dela.
+- **Cada opção de uma lista aberta tem nome** (#533): um leitor de tela
+  agora diz cada opção de uma lista como Tema ou Canal. Antes ele lia
+  linhas sem nada dentro.
+- **As setas e o Esc funcionam em toda a resposta** (#533): depois que o Tab
+  estava num botão de uma resposta do Pergunte ao Bardo, ↑ ↓ e Esc não
+  faziam nada. Agora seguem dali e voltam ao campo.
+- **Configurações diz o que a Barra lateral faz no Caderno** (#533):
+  recolhida, ela é um menu ali. O texto prometia ícones em todo estilo da
+  interface.
 - **A linha acesa do Buscar ou ir para é fácil de ver** (#940): ela tem uma
   barra no começo, na cor do foco, em todo tema. Só o fundo dela mal se
   distinguia do da lista, menos ainda no Alto contraste e no Grafite. E, num
@@ -1794,6 +1914,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   que não é de um post na rede, o teclado vai para o campo e o motivo fica
   logo abaixo dele. **Trocar link** abre com o teclado no campo, Enter nele
   salva o link, e o teclado segue para **Abrir publicação**.
+- **Salvar os ajustes de uma rede mantém a escolha das outras** (#535):
+  no Render, isso marcava de novo as redes que você tinha deixado de
+  fora.
 
 ## 0.9.0
 

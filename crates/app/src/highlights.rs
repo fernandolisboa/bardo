@@ -20,7 +20,7 @@
 mod watching;
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, Channel, ChannelId, CostPurpose, CreditField, CreditFound, DecisionEngineId, Decisions,
@@ -1235,7 +1235,7 @@ impl FindingHandler {
                     .collect()
             })
             .collect();
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let found_in = payload.found_in();
         let found: Vec<Highlight> = choose_proposals(
             answers,
@@ -1341,7 +1341,7 @@ impl FindingHandler {
                 channel,
                 None,
             );
-            let ranked_at = crate::publications::whole_millis(SystemTime::now());
+            let ranked_at = crate::publications::whole_millis(bardo_domain::now());
             let mut rankings = Vec::new();
             for (index, highlight) in batch.iter().enumerate() {
                 let of = |aspect: Aspect| reason(&decisions, &aspect.id(index));
@@ -1884,7 +1884,7 @@ impl Bardo {
     }
 
     fn save_changed(&self, mut highlight: Highlight) -> Result<Highlight, HighlightError> {
-        highlight.updated_at = crate::publications::whole_millis(SystemTime::now());
+        highlight.updated_at = crate::publications::whole_millis(bardo_domain::now());
         self.highlights.save_highlight(&highlight)?;
         Ok(highlight)
     }
@@ -1992,7 +1992,7 @@ impl Bardo {
         } else {
             first_words(&words)
         };
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let highlight = Highlight::marked(source.id, stretch, &title, now);
         self.highlights.save_highlight(&highlight)?;
         Ok(highlight.id)

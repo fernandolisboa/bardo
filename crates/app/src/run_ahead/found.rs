@@ -9,7 +9,6 @@
 //! review said of it. A search whose record is gone added nothing.
 
 use std::collections::HashSet;
-use std::time::SystemTime;
 
 use bardo_domain::{
     CandidateId, CandidateState, Dossier, FOUND_APPROVED_MAX, FoundMediaFacts, HaltReason, Job,
@@ -265,7 +264,7 @@ impl Bardo {
         run: &RunAhead,
         candidates: &[CandidateId],
     ) -> Result<Taken, RepositoryError> {
-        let now = whole_millis(SystemTime::now());
+        let now = whole_millis(bardo_domain::now());
         let unseen: Vec<Unseen> = candidates
             .iter()
             .map(|candidate| Unseen {
@@ -319,7 +318,7 @@ impl Bardo {
         self.runs_ahead.mark_seen(
             video,
             &[UnseenThing::found(candidate)],
-            whole_millis(SystemTime::now()),
+            whole_millis(bardo_domain::now()),
             SeenHow::Edited,
         )
     }

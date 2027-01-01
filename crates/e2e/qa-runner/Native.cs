@@ -75,6 +75,24 @@ static class Win
         return new Rectangle(at.X, at.Y, rect.Right, rect.Bottom);
     }
 
+    [DllImport("user32.dll", EntryPoint = "IsZoomed")] public static extern bool Maximized(IntPtr hwnd);
+    [DllImport("user32.dll", EntryPoint = "IsIconic")] public static extern bool Minimized(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool SystemParametersInfoW(uint action, uint with, out Rect rect, uint flags);
+
+    /// The whole window, its borders too.
+    public static Rectangle Outer(IntPtr hwnd)
+    {
+        GetWindowRect(hwnd, out var rect);
+        return Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
+    }
+
+    /// The screen without the taskbar.
+    public static Rectangle WorkArea()
+    {
+        SystemParametersInfoW(0x0030, 0, out var rect, 0);
+        return Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
+    }
+
     /// In front of the others and active, at the screen's corner.
     public static void Front(IntPtr hwnd)
     {
@@ -92,9 +110,15 @@ static class Win
             height + (outer.Bottom - outer.Top - inner.Height), 0x0002);
     }
 
-    public static Bitmap Photograph(IntPtr hwnd)
+    public static Bitmap Photograph(IntPtr hwnd) => Copy(Client(hwnd));
+
+    /// The whole screen, with the taskbar and what lies around the window.
+    public static Bitmap PhotographScreen() => Copy(new(0, 0, GetSystemMetrics(0), GetSystemMetrics(1)));
+
+    static Bitmap Copy(Rectangle area)
     {
-        var area = Client(hwnd);
+        // A minimized window has nothing to show.
+        if (area.Width == 0 || area.Height == 0) return new Bitmap(1, 1, PixelFormat.Format32bppRgb);
         var picture = new Bitmap(area.Width, area.Height, PixelFormat.Format32bppRgb);
         using var on = Graphics.FromImage(picture);
         on.CopyFromScreen(area.Location, Point.Empty, area.Size);
@@ -188,7 +212,7 @@ static class Hand
     /// as a keyboard's does: GPUI reads the letter of a shortcut from that.
     public static void Press(ushort vk, params ushort[] held)
     {
-        static Input Of(ushort key, uint flags) => Stroke(key, (ushort)MapVirtualKeyW(key, 0), flags | (key is >= 0x21 and <= 0x2E ? KeyExtended : 0));
+        static Input Of(ushort key, uint flags) => Stroke(key, (ushort)MapVirtualKeyW(key, 0), flags | ((key is (>= 0x21 and <= 0x2E) or 0x5B) ? KeyExtended : 0));
         foreach (var key in held) Send(Of(key, 0));
         Send(Of(vk, 0), Of(vk, KeyUp));
         foreach (var key in held.Reverse()) Send(Of(key, KeyUp));
@@ -223,7 +247,7 @@ static class Keys
 
     static readonly Dictionary<string, ushort> Named = new()
     {
-        ["ctrl"] = 0x11, ["shift"] = 0x10, ["alt"] = 0x12,
+        ["ctrl"] = 0x11, ["shift"] = 0x10, ["alt"] = 0x12, ["win"] = 0x5B,
         ["enter"] = 0x0D, ["escape"] = 0x1B, ["tab"] = 0x09, ["space"] = 0x20, ["backspace"] = 0x08, ["delete"] = 0x2E,
         ["pageup"] = 0x21, ["pagedown"] = 0x22, ["end"] = 0x23, ["home"] = 0x24,
         ["left"] = 0x25, ["up"] = 0x26, ["right"] = 0x27, ["down"] = 0x28,

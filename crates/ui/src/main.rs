@@ -8,6 +8,8 @@
 mod accounts;
 mod ad_angles;
 mod amounts;
+#[cfg(test)]
+mod answer_keys_tests;
 mod appearance;
 mod appearance_choices;
 mod appearance_panel;
@@ -248,6 +250,7 @@ fn main() -> anyhow::Result<()> {
     // Before anything opens the data: a copy built from source keeps its
     // own folders (ADR-0014), the agent and the uninstaller alike.
     bardo_storage::use_data_home(bardo_app::this_data_home());
+    bardo_app::start_qa();
     if std::env::args().any(|arg| arg == bardo_storage::AGENT_ARGUMENT) {
         return run_agent();
     }

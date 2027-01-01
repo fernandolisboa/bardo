@@ -18,7 +18,6 @@
 
 use std::path::Path;
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     AssetSource, CommentaryExcerpt, Declaration, DeclarationDraft, DeclarationError, ExcerptSound,
@@ -230,7 +229,7 @@ impl DeclaredImport {
         let id = MediaAssetId::new();
         // The declaration is checked first: nothing is copied for one that
         // cannot be kept.
-        let declaration = Declaration::new(id, self.project, draft, SystemTime::now())?;
+        let declaration = Declaration::new(id, self.project, draft, bardo_domain::now())?;
         if !path.is_file() || std::fs::File::open(path).is_err() {
             return Err(DeclaredImportError::Unreadable);
         }
@@ -304,7 +303,7 @@ impl DeclaredImport {
                 info.duration
             },
             picture: Some(picture),
-            imported_at: SystemTime::now(),
+            imported_at: bardo_domain::now(),
         })
     }
 }
@@ -466,7 +465,7 @@ impl Bardo {
     ) -> Result<Declaration, DeclaredImportError> {
         let video = self.own_video(video)?;
         let asset = self.declarable_asset(video, asset)?;
-        let declaration = Declaration::new(asset.id, video, draft, SystemTime::now())?;
+        let declaration = Declaration::new(asset.id, video, draft, bardo_domain::now())?;
         if declaration.basis.is_commentary() {
             if !draft.basis.takes(asset.kind) {
                 return Err(DeclaredImportError::FootageOnly);
@@ -504,7 +503,7 @@ impl Bardo {
         };
         let mut excerpts = Vec::new();
         timeline.name_excerpts(&asset.file, |stretch, placing| {
-            let now = SystemTime::now();
+            let now = bardo_domain::now();
             // The cut goes on sounding as it did.
             let excerpt = CommentaryExcerpt {
                 sound: ExcerptSound::default(),

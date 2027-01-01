@@ -661,7 +661,7 @@ fn read_bible(answer: &str) -> Result<(Vec<BibleEntry>, usize), JobFailure> {
     let answer: BibleAnswer = serde_json::from_str(answer).map_err(|e| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            format!("Claude: the story bible is not usable ({e})"),
+            format!("the story bible is not usable ({e})"),
         )
     })?;
     let filled = |text: String| {
@@ -720,7 +720,7 @@ fn read_plan(answer: &str) -> Result<Plan, JobFailure> {
     let answer: PlanAnswer = serde_json::from_str(answer).map_err(|e| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            format!("Claude: the dossier's plan is not usable ({e})"),
+            format!("the dossier's plan is not usable ({e})"),
         )
     })?;
     Ok((
@@ -745,7 +745,7 @@ fn read_entries(answer: &str) -> Result<(Vec<WrittenEntry>, usize), JobFailure> 
     let answer: WritingAnswer = serde_json::from_str(answer).map_err(|e| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            format!("Claude: the dossier's entries are not usable ({e})"),
+            format!("the dossier's entries are not usable ({e})"),
         )
     })?;
     let filled = |text: String| {
@@ -1335,7 +1335,7 @@ impl JobHandler for DossierResearchHandler {
         if cx.should_stop() || saved.taken.is_some() {
             return Ok(());
         }
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let pages: Vec<PageRead> = saved.passes.iter().flat_map(SavedPass::pages).collect();
         // Taking the answer in adds to the dossier and changes nothing it
         // holds, so an attempt that saved and stopped before the queue
@@ -1460,7 +1460,7 @@ impl DossierResearchHandler {
         if cx.should_stop() || saved.taken.is_some() {
             return Ok(());
         }
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         // Taking the answer in adds and changes nothing the dossier holds,
         // so an attempt that saved and stopped before the queue knew can
         // run again.

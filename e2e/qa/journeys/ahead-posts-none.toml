@@ -1,0 +1,79 @@
+about = "A rendered video runs ahead to Publish with no account ticked: everything is exported, and nothing leaves the computer"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "INSERT INTO network_account (id, profile_id, channel_id, network, handle, description_footer, visibility, created_at, updated_at) SELECT 'b3a5d3a0-6d2c-4c55-9d53-0c6f9b6f2c11', profile_id, channel_id, 'kick', handle, '', 'public', created_at, updated_at FROM network_account WHERE network = 'x' AND handle = 'space_archives'"], ["write", "UPDATE dossier_entry SET state = 'confirmed' WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE scene SET pending_file = NULL, pending_generation_id = NULL WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene_clip SET slot = 'current' WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "DELETE FROM capture WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE narration SET source = 'generated', recording_name = NULL, aligner = NULL, model = 'eleven_multilingual_v2', billed_characters = 260 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["render", "all"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "ahead-no-account"
+about = "Reads which accounts a run ahead may post to, ticks none, and starts on the risks alone"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [
+    { shows = { name = "Start", pt = "Começar", role = "button" } },
+    { chosen = { name = "Publish", role = "button" } },
+]
+evidence = [
+    { check = "Q510.01", expect = [{ off = { name = "Start", pt = "Começar", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Roll the form to its end"
+only_the_picture = "the form is scrolled"
+wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -30 }
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+evidence = [
+    { check = "Q510.01", expect = [{ shows = { name = "Start", pt = "Começar", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", pt = "Começar", role = "button" }
+within = 40
+until = [
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
+]
+
+[[journey.step]]
+do = "See where it ended"
+click = { name = "Details", role = "button", nth = 1 }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [
+    { check = "Q510.01", expect = [{ query = "SELECT count(*) FROM export", is = "5" }, { query = "SELECT count(*) FROM publication WHERE kind = 'uploaded'", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind = 'upload'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", role = "tabitem" } }]
+evidence = [
+    { check = "Q510.01", expect = [{ query = "SELECT count(*) FROM publication WHERE kind = 'uploaded'", is = "0" }] },
+]

@@ -1,0 +1,146 @@
+about = "What Jobs says when OpenAI fails, each way it can, and that trying again works"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "DELETE FROM project_budget; DELETE FROM project_key"], ["set", "UPDATE user_profile SET text_provider = 'openai', text_model = ''"]]
+cassettes = ["openai-text-wrong-key:1", "openai-text-credit-used-up:1", "openai-text-rate-limited:4", "openai-text-server-error:2", "openai-text-stopped:1", "openai-ideas-unanswered:1", "openai-ideas-any:1", "jev-ideas-any:1"]
+every_look = false
+minutes = 6
+
+[[journey]]
+id = "jobs-failures-openai"
+about = "Asks OpenAI for ideas, which fails one way after another until they come"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Suggest ideas"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ shows = { starts = "Suggest ideas · ", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for ideas: the key is refused"
+click = { starts = "Suggest ideas · ", role = "button" }
+until = [{ asked = "openai-text-wrong-key" }, { query = "SELECT state || ' ' || COALESCE(failure_kind, '') FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "failed key_rejected" }, { shows = { name = "Retry", role = "button" } }, { hides = { name = "Cancel", role = "button" } }]
+within = 90
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Read the details"
+click = { name = "Details", role = "button" }
+only_the_picture = "the details open"
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Close the details"
+press = "escape"
+only_the_picture = "they close"
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Try again: the credit is used up"
+click = { name = "Retry", role = "button" }
+until = [{ asked = "openai-text-credit-used-up" }, { query = "SELECT state || ' ' || COALESCE(failure_kind, '') FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "failed openai_credits_used_up" }, { shows = { name = "Retry", role = "button" } }, { hides = { name = "Cancel", role = "button" } }]
+within = 90
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Read the details"
+click = { name = "Details", role = "button" }
+only_the_picture = "the details open"
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Close the details"
+press = "escape"
+only_the_picture = "they close"
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Try again: too many requests"
+click = { name = "Retry", role = "button" }
+until = [{ asked = "openai-text-rate-limited" }, { query = "SELECT state || ' ' || COALESCE(failure_kind, '') FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "failed limit_reached" }, { shows = { name = "Retry", role = "button" } }, { hides = { name = "Cancel", role = "button" } }]
+within = 90
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Read the details"
+click = { name = "Details", role = "button" }
+only_the_picture = "the details open"
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Close the details"
+press = "escape"
+only_the_picture = "they close"
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Try again: it has a problem of its own"
+click = { name = "Retry", role = "button" }
+until = [{ asked = "openai-text-server-error" }, { query = "SELECT state || ' ' || COALESCE(failure_kind, '') FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "queued provider_unavailable" }, { shows = { name = "Details", role = "button" } }]
+within = 90
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Wait for Bardo to try by itself: the answer is cut half-way"
+until = [{ asked = "openai-text-stopped" }, { query = "SELECT state || ' ' || COALESCE(failure_kind, '') FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "failed answer_lost" }, { shows = { name = "Retry", role = "button" } }, { hides = { name = "Cancel", role = "button" } }]
+within = 90
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Read the details"
+click = { name = "Details", role = "button" }
+only_the_picture = "the details open"
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Close the details"
+press = "escape"
+only_the_picture = "they close"
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Try again: no answer in time"
+click = { name = "Retry", role = "button" }
+until = [{ asked = "openai-ideas-unanswered" }, { query = "SELECT state || ' ' || COALESCE(failure_kind, '') FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "failed answer_lost" }, { shows = { name = "Retry", role = "button" } }, { hides = { name = "Cancel", role = "button" } }]
+within = 90
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Read the details"
+click = { name = "Details", role = "button" }
+only_the_picture = "the details open"
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Close the details"
+press = "escape"
+only_the_picture = "they close"
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Try again: the ideas come"
+click = { name = "Retry", role = "button" }
+until = [{ asked = "openai-ideas-any" }, { query = "SELECT state || ' ' || COALESCE(failure_kind, '') FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "done " }]
+within = 90
+evidence = [{ check = "G02.01" }]
+
+[[journey.step]]
+do = "Look at Costs again"
+hover = { name = "Previous month", role = "button" }
+only_the_picture = "the pointer is on it"
+evidence = [{ check = "G02.01" }]

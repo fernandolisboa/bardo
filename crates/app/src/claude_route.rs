@@ -23,7 +23,6 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
-use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, ClaudeCode, ClaudeRoute, ClaudeRouteSwitches, GeneratedText, JobFailure, JobId,
@@ -513,7 +512,7 @@ impl ClaudeRouteHandle {
             claude.plan_limit().is_some_and(|limit| {
                 limit.status == PlanLimitStatus::Refused
                     && limit.resets_at.is_some()
-                    && limit.still_holds(SystemTime::now())
+                    && limit.still_holds(bardo_domain::now())
             })
         };
         let settled = |outcome: Option<ClaudePlanOutcome>| {
@@ -681,6 +680,11 @@ impl RoutedText {
         stop: &Stop,
     ) -> Result<GeneratedText, ProviderFailure> {
         let paid_by = provider.provider();
+        // A failure that names nobody is that of who was asked.
+        let named = |failure: ProviderFailure| match failure.provider {
+            Some(_) => failure,
+            None => failure.by(paid_by),
+        };
         if crate::text_choice::stands_in_for(key) != Some(provider) {
             return Err(not_sent(format!(
                 "the text provider changed to {} after this job started; nothing was sent, run it again",
@@ -693,11 +697,11 @@ impl RoutedText {
         if provider == TextProvider::OpenAi
             && let Some(plan) = self.route.chatgpt.get()
         {
-            return self.write_openai(plan, request, stop);
+            return self.write_openai(plan, request, stop).map_err(named);
         }
         // Google's text by its route (#578): the Gemini key or the plan.
         if provider == TextProvider::Google {
-            return self.write_google(request, stop);
+            return self.write_google(request, stop).map_err(named);
         }
         let real = crate::text_choice::key_as_saved(&*self.keys, self.owner, paid_by)
             .map_err(|error| {
@@ -718,15 +722,7 @@ impl RoutedText {
         let Some(writer) = self.others.writer(provider, main) else {
             return Err(not_sent(format!("{main} is not a model Bardo writes with")).by(paid_by));
         };
-        let written = writer
-            .generate_until(&real, request, stop)
-            .map_err(|failure| {
-                if failure.provider.is_none() {
-                    failure.by(paid_by)
-                } else {
-                    failure
-                }
-            });
+        let written = writer.generate_until(&real, request, stop).map_err(named);
         // No Claude limit speaks for this job's failure.
         note_stopped_by(None);
         written
@@ -854,8 +850,9 @@ impl TextGenerator for RoutedText {
         if let Some(gone) = crate::text_choice::writing_now()
             .filter(|model| crate::text_choice::offered(model).is_none())
         {
+            let provider = gone.provider().provider();
             let gone = gone.model();
-            return Err(not_sent(if crate::text_choice::checking_now() {
+            let why = if crate::text_choice::checking_now() {
                 format!(
                     "the model of the AI checks, {gone}, is no longer offered; nothing was sent: choose another under AI checks for the video, its channel or in Settings, then run it again"
                 )
@@ -863,7 +860,8 @@ impl TextGenerator for RoutedText {
                 format!(
                     "the text model {gone} is no longer offered; nothing was sent: choose another for the video or its channel, then run it again"
                 )
-            }));
+            };
+            return Err(not_sent(why).by(provider));
         }
         let chosen = self.route.choice.text();
         if chosen != TextProvider::Claude {
@@ -1033,6 +1031,7 @@ impl WebResearcher for KeyOnlyResearch {
 #[cfg(test)]
 mod tests {
     use bardo_domain::{ResearchLimits, ResearchRequest, TextEffort, TextFormat, TextModel};
+    use std::time::SystemTime;
 
     use super::*;
     use crate::claude_plan::testing::{Answers, FakeClaudeCode};

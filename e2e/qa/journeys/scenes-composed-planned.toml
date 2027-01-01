@@ -1,0 +1,210 @@
+about = "A plan that proposes composed scenes"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "figures-narrated", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-plan-composed", "gemini-pictures-nano-banana-3:2"]
+every_look = false
+
+[[journey]]
+id = "composed-proposed"
+about = "Plans a narration with a year, a comparison and a quotation"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Plan the scenes"
+within = 60
+click = { starts = "Plan scenes · about", pt = "Planejar cenas · cerca de", role = "button" }
+until = [
+    { query = "SELECT group_concat(kind, ' ') FROM (SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' ORDER BY s.position)", is = "composed composed composed drawn drawn" },
+    { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.composed_file IS NOT NULL", is = "3" },
+]
+evidence = [
+    { check = "Q474.01", expect = [{ query = "SELECT group_concat(kind, ' ') FROM (SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' ORDER BY s.position)", is = "composed composed composed drawn drawn" }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.composed_file IS NOT NULL", is = "3" }, { asked = "scenes-plan-composed", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Look at the year"
+click = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" }
+until = [{ chosen = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" } }]
+evidence = [{ check = "Q474.01", expect = [{ chosen = { name = "Composed", role = "button" } }] }]
+
+[[journey.step]]
+do = "Look at the first that was not"
+click = { starts = "4 · The signal", pt = "4 · The signal", role = "listitem" }
+until = [{ chosen = { starts = "4 · The signal", pt = "4 · The signal", role = "listitem" } }]
+evidence = [{ check = "Q474.01", expect = [{ chosen = { name = "Drawn", role = "button" } }] }]
+
+[[journey.step]]
+do = "Look at the last"
+click = { starts = "5 · Nobody", pt = "5 · Nobody", role = "listitem" }
+until = [{ chosen = { starts = "5 · Nobody", pt = "5 · Nobody", role = "listitem" } }]
+evidence = [{ check = "Q474.01", expect = [{ chosen = { name = "Drawn", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the comparison"
+click = { starts = "2 · The first", pt = "2 · The first", role = "listitem" }
+until = [{ chosen = { starts = "2 · The first", pt = "2 · The first", role = "listitem" } }]
+evidence = [{ check = "Q474.02" }]
+
+[[journey.step]]
+do = "Look at its form"
+only_the_picture = "it comes into view"
+hover = { name = "Unit", pt = "Unidade", role = "edit" }
+evidence = [{ check = "Q474.02" }]
+
+[[journey.step]]
+do = "Look at the words its parts enter on"
+only_the_picture = "it comes into view"
+hover = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [{ check = "Q474.02", expect = [{ off = { name = "Save", pt = "Salvar", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Go to scene 2"
+click = { name = "Scene 2", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 2", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Put the pointer on Play while Bardo makes its light copies"
+within = 150
+hover = { name = "Play", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { shows = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Play the cut"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q474.02", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back to the scene"
+click = { name = "Open in Scenes", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Turn it into a drawn scene"
+click = { name = "Drawn", role = "button" }
+until = [{ chosen = { name = "Drawn", role = "button" } }]
+evidence = [
+    { check = "Q474.02", expect = [{ query = "SELECT s.prompt FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 1", holds = "far past the last planet" }] },
+]
+
+[[journey.step]]
+do = "Turn it back"
+click = { name = "Composed", role = "button" }
+until = [{ chosen = { name = "Composed", role = "button" } }]
+evidence = [
+    { check = "Q474.02", expect = [{ query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.composed_file IS NOT NULL", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q474.01" }]
+
+[[journey]]
+id = "composed-plan-again"
+about = "Plans it again, with nothing of the user's in it and then with a scene edited"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Plan again, which asks nothing"
+within = 30
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [
+    { asked = "scenes-plan-composed", times = 1 },
+    { hides = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+    { shows = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q474.03", expect = [{ asked = "scenes-plan-composed", times = 1 }] }]
+
+[[journey.step]]
+do = "Pick the year"
+click = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" }
+until = [{ chosen = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" } }]
+
+[[journey.step]]
+do = "Write another title"
+fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "Lift-off" }
+until = [{ field = { name = "Title", pt = "Título", role = "edit" }, is = "Lift-off" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT s.composition FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 0", holds = "Lift-off" },
+]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [
+    { shows = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" } },
+]
+evidence = [{ check = "Q474.03", expect = [{ asked = "scenes-plan-composed", times = 1 }] }]
+
+[[journey.step]]
+do = "Keep these scenes"
+click = { name = "Keep these scenes", pt = "Manter estas cenas", role = "button" }
+until = [
+    { hides = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" } },
+]
+
+[[journey.step]]
+do = "Draw the two images"
+within = 30
+click = { starts = "Generate 2 images", pt = "Gerar 2 imagens", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.image_file IS NOT NULL", is = "2" },
+]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [
+    { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+]
+evidence = [{ check = "Q474.03", expect = [{ asked = "scenes-plan-composed", times = 1 }] }]

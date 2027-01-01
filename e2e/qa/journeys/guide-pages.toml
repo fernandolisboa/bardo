@@ -1,0 +1,418 @@
+about = "Each page of the Guide, as it opens"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "guide-pages"
+about = "Opens the pages of the Guide one after the other"
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Open “About Bardo”"
+only_the_picture = "the page is a text"
+click = { name = "About Bardo", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Choose who does the AI work”"
+only_the_picture = "the page is a text"
+click = { name = "Choose who does the AI work", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “AI checks of your work”"
+only_the_picture = "the page is a text"
+click = { name = "AI checks of your work", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Your API keys”"
+only_the_picture = "the page is a text"
+click = { name = "Your API keys", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Network app credentials”"
+only_the_picture = "the page is a text"
+click = { name = "Network app credentials", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Ask Bardo”"
+only_the_picture = "the page is a text"
+click = { name = "Ask Bardo", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Publishing while Bardo is closed”"
+only_the_picture = "the page is a text"
+click = { name = "Publishing while Bardo is closed", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Backup and restore”"
+only_the_picture = "the page is a text"
+click = { name = "Backup and restore", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Brief”"
+only_the_picture = "the page is a text"
+click = { name = "Brief", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Performance capture”"
+only_the_picture = "the page is a text"
+click = { name = "Performance capture", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Channels”"
+only_the_picture = "the page is a text"
+click = { name = "Channels", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Use your ChatGPT plan”"
+only_the_picture = "the page is a text"
+click = { name = "Use your ChatGPT plan", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Checks settings”"
+only_the_picture = "the page is a text"
+click = { name = "Checks settings", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Use your Claude plan”"
+only_the_picture = "the page is a text"
+click = { name = "Use your Claude plan", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Clips”"
+only_the_picture = "the page is a text"
+click = { name = "Clips", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Connecting Instagram”"
+only_the_picture = "the page is a text"
+click = { name = "Connecting Instagram", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Connecting TikTok”"
+only_the_picture = "the page is a text"
+click = { name = "Connecting TikTok", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Connecting X”"
+only_the_picture = "the page is a text"
+click = { name = "Connecting X", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Connecting YouTube”"
+only_the_picture = "the page is a text"
+click = { name = "Connecting YouTube", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Costs and budgets”"
+only_the_picture = "the page is a text"
+click = { name = "Costs and budgets", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Custom scenes”"
+only_the_picture = "the page is a text"
+click = { name = "Custom scenes", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Where your data and keys live”"
+only_the_picture = "the page is a text"
+click = { name = "Where your data and keys live", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Dossier settings”"
+only_the_picture = "the page is a text"
+click = { name = "Dossier settings", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Dossier”"
+only_the_picture = "the page is a text"
+click = { name = "Dossier", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “The editor”"
+only_the_picture = "the page is a text"
+click = { name = "The editor", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Exporting”"
+only_the_picture = "the page is a text"
+click = { name = "Exporting", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Your first video”"
+only_the_picture = "the page is a text"
+click = { name = "Your first video", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Getting each API key”"
+only_the_picture = "the page is a text"
+click = { name = "Getting each API key", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Global library”"
+only_the_picture = "the page is a text"
+click = { name = "Global library", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Glossary”"
+only_the_picture = "the page is a text"
+click = { name = "Glossary", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Use your Google AI plan”"
+only_the_picture = "the page is a text"
+click = { name = "Use your Google AI plan", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Highlight: a video cut from a longer one”"
+only_the_picture = "the page is a text"
+click = { name = "Highlight: a video cut from a longer one", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Highlights: the best moments of a long video”"
+only_the_picture = "the page is a text"
+click = { name = "Highlights: the best moments of a long video", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey]]
+id = "guide-pages-more"
+about = "Opens the other pages"
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Open “Installing Bardo”"
+only_the_picture = "the page is a text"
+click = { name = "Installing Bardo", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Jobs”"
+only_the_picture = "the page is a text"
+click = { name = "Jobs", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Language and help”"
+only_the_picture = "the page is a text"
+click = { name = "Language and help", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Media banks”"
+only_the_picture = "the page is a text"
+click = { name = "Media banks", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Syncing metrics”"
+only_the_picture = "the page is a text"
+click = { name = "Syncing metrics", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Missed posts”"
+only_the_picture = "the page is a text"
+click = { name = "Missed posts", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Motion guides”"
+only_the_picture = "the page is a text"
+click = { name = "Motion guides", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Narration”"
+only_the_picture = "the page is a text"
+click = { name = "Narration", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Network accounts”"
+only_the_picture = "the page is a text"
+click = { name = "Network accounts", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Niche research”"
+only_the_picture = "the page is a text"
+click = { name = "Niche research", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Overview”"
+only_the_picture = "the page is a text"
+click = { name = "Overview", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Performance and metrics”"
+only_the_picture = "the page is a text"
+click = { name = "Performance and metrics", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Narrators”"
+only_the_picture = "the page is a text"
+click = { name = "Narrators", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Platform audits and reviews”"
+only_the_picture = "the page is a text"
+click = { name = "Platform audits and reviews", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Privacy policy”"
+only_the_picture = "the page is a text"
+click = { name = "Privacy policy", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Products”"
+only_the_picture = "the page is a text"
+click = { name = "Products", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “A project's own keys”"
+only_the_picture = "the page is a text"
+click = { name = "A project's own keys", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Videos and stages”"
+only_the_picture = "the page is a text"
+click = { name = "Videos and stages", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Review and render”"
+only_the_picture = "the page is a text"
+click = { name = "Review and render", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Run ahead”"
+only_the_picture = "the page is a text"
+click = { name = "Run ahead", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Scenes and images”"
+only_the_picture = "the page is a text"
+click = { name = "Scenes and images", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Script”"
+only_the_picture = "the page is a text"
+click = { name = "Script", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Settings”"
+only_the_picture = "the page is a text"
+click = { name = "Settings", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Keyboard shortcuts”"
+only_the_picture = "the page is a text"
+click = { name = "Keyboard shortcuts", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Storage”"
+only_the_picture = "the page is a text"
+click = { name = "Storage", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Styles”"
+only_the_picture = "the page is a text"
+click = { name = "Styles", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Templates”"
+only_the_picture = "the page is a text"
+click = { name = "Templates", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Ideas and ranking”"
+only_the_picture = "the page is a text"
+click = { name = "Ideas and ranking", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Troubleshooting”"
+only_the_picture = "the page is a text"
+click = { name = "Troubleshooting", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Uploading and scheduling”"
+only_the_picture = "the page is a text"
+click = { name = "Uploading and scheduling", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “What Bardo is”"
+only_the_picture = "the page is a text"
+click = { name = "What Bardo is", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “World: characters, places and objects”"
+only_the_picture = "the page is a text"
+click = { name = "World: characters, places and objects", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Your projects”"
+only_the_picture = "the page is a text"
+click = { name = "Your projects", role = "listitem" }
+evidence = [{ check = "G09.02" }, { check = "S12.246" }]

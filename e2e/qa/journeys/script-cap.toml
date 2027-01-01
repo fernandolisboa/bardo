@@ -1,0 +1,114 @@
+about = "A script asked for past the spending cap of its video"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["claude-script-again:1"]
+every_look = false
+
+[[journey]]
+id = "asked"
+about = "Types while the question about the cap is open, with a note and without"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Cap", pt = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Cap it at 0.01"
+only_the_picture = "the field holds it"
+fill = { field = { name = "Cap", pt = "Teto", role = "edit" }, text = "0.01" }
+
+[[journey.step]]
+do = "Save the cap"
+only_the_picture = "the button goes off or the notice comes"
+click = { name = "Save", pt = "Salvar", role = "button" }
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", pt = "Fechar", role = "button" }
+until = [{ hides = { name = "Cap", pt = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Say what should change"
+only_the_picture = "the field holds it"
+fill = { field = { name = "What should change (optional)", role = "edit" }, text = "Shorter, please" }
+
+[[journey.step]]
+do = "Ask for another"
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q955.02" }]
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Type a letter"
+type = "A"
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q955.02" }]
+
+[[journey.step]]
+do = "Discard it"
+click = { name = "Discard changes", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Empty the note"
+only_the_picture = "the field is empty"
+fill = { field = { name = "What should change (optional)", role = "edit" }, text = "" }
+
+[[journey.step]]
+do = "Ask for another"
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Type a letter"
+type = "A"
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+evidence = [{ check = "Q955.02", expect = [{ shows = { name = "Continue anyway", role = "button" } }] }]
+
+[[journey.step]]
+do = "Continue anyway"
+within = 30
+click = { name = "Continue anyway", role = "button" }
+until = [
+    { shows = { name = "Accept new script", role = "button" } },
+    { hides = { name = "Continue anyway", role = "button" } },
+]
+evidence = [{ check = "Q955.02" }]

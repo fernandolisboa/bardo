@@ -12,7 +12,6 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, AspectRatio, BackgroundSource, CostPurpose, DrawnBackground, Generation, GenerationId,
@@ -401,10 +400,11 @@ impl ThumbnailHandler {
             },
             project,
         );
+        let writer = crate::text_choice::provider_name(generated.provider);
         let not_usable = |detail: String| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the thumbnail is not usable ({detail})"),
+                format!("{writer}: the thumbnail is not usable ({detail})"),
             )
         };
         let answer: Answer =
@@ -418,7 +418,7 @@ impl ThumbnailHandler {
         if text.is_empty() || prompt.is_empty() {
             return Err(not_usable("empty text or prompt".to_owned()));
         }
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let generation = Generation {
             id: GenerationId::new(),
             owner: self.owner,
@@ -514,7 +514,7 @@ impl ThumbnailHandler {
         self.files
             .write(project, &file, &image.bytes)
             .map_err(unexpected)?;
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let background = DrawnBackground {
             project,
             owner: self.owner,
@@ -599,7 +599,7 @@ impl Bardo {
                 project.id,
                 self.profile.id,
                 self.channel_look(project)?,
-                SystemTime::now(),
+                bardo_domain::now(),
             ),
         })
     }
@@ -867,7 +867,7 @@ impl Bardo {
         }
         thumbnail.design = design;
         thumbnail.prompt = prompt;
-        thumbnail.updated_at = crate::publications::whole_millis(SystemTime::now());
+        thumbnail.updated_at = crate::publications::whole_millis(bardo_domain::now());
         self.thumbnails.save_thumbnail(&thumbnail)?;
         Ok(thumbnail)
     }
@@ -927,7 +927,7 @@ impl Bardo {
         }
         let file = design.file_name();
         let previous = thumbnail.file.replace(file.clone());
-        thumbnail.updated_at = crate::publications::whole_millis(SystemTime::now());
+        thumbnail.updated_at = crate::publications::whole_millis(bardo_domain::now());
         self.thumbnails.save_thumbnail(&thumbnail)?;
         // A picture an upload or export may still need stays; any other
         // leftover only costs disk space.
@@ -1527,6 +1527,7 @@ pub(crate) mod tests {
                 costs: Arc::clone(&h.db) as _,
                 themes: Arc::clone(&h.db) as _,
                 in_flight: std::sync::Arc::default(),
+                spent: std::sync::Arc::default(),
                 route: Default::default(),
             },
         };

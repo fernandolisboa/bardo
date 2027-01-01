@@ -2,7 +2,6 @@
 //! writing with the models it asks and the place its record is kept.
 
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, AspectRatio, Attempt, AttemptFrame, ChangeBase, ChangeNote, ChangeOf, CodeAnswer,
@@ -227,7 +226,7 @@ impl WritingHandler {
             return Ok(Written::Done);
         }
         let Some(custom) = plan
-            .scene_mut(at.scene, SystemTime::now())
+            .scene_mut(at.scene, bardo_domain::now())
             .map_err(unexpected)?
             .custom_scene_mut()
         else {
@@ -326,7 +325,7 @@ impl WritingHandler {
             Err(_) if record.gone => return Ok(Written::Stopped),
             Err(error) => return Err(unexpected(error)),
         };
-        let made = WritingMade::new(cx.id(), SystemTime::now());
+        let made = WritingMade::new(cx.id(), bardo_domain::now());
         match end {
             WritingEnd::Right { code, clip } => {
                 let slots = maker.slots_of(&code);
@@ -454,7 +453,7 @@ impl WritingHandler {
         };
         let gone = {
             let scene = plan
-                .scene_mut(at.scene, SystemTime::now())
+                .scene_mut(at.scene, bardo_domain::now())
                 .map_err(unexpected)?;
             let Some(custom) = scene.custom_scene_mut() else {
                 drop_clip();
@@ -518,7 +517,7 @@ impl WritingHandler {
             self.stage.remove(at.project, new);
             return Ok(Written::Stopped);
         };
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let scene = plan.scene_mut(at.scene, now).map_err(unexpected)?;
         let Some(custom) = scene.custom_scene_mut() else {
             self.stage.remove(at.project, new);
@@ -598,7 +597,7 @@ impl WritingLog for Record<'_> {
             return Err("the scene plan is gone".to_owned());
         };
         let custom = plan
-            .scene_mut(self.at.scene, SystemTime::now())
+            .scene_mut(self.at.scene, bardo_domain::now())
             .ok()
             .and_then(|scene| scene.custom_scene_mut());
         let Some(custom) = custom else {

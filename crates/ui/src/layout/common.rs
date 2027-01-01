@@ -77,6 +77,8 @@ const PLACE_AT_LEAST: f32 = 400.;
 /// toolbar, its notices) takes over a table of scenes; past it the lead
 /// scrolls by itself, so the rows never lose their room.
 pub(super) const TABLE_LEAD_AT_MOST: f32 = 0.5;
+/// The same while a question waits over the rows: it shows with its buttons.
+const TABLE_QUESTION_AT_MOST: f32 = 0.7;
 
 /// How a style frames the columns of a screen (the navigation, a list,
 /// the inspector).
@@ -1677,6 +1679,10 @@ fn main_with_inspector(
     // what the inspector holds, so no inspector shows beside it.
     let reading = opens_in_place(collection.as_ref(), cx);
     let mut inspector = inspector;
+    let lead_at_most = match &collection {
+        Some(collection) if collection.asked => TABLE_QUESTION_AT_MOST,
+        _ => TABLE_LEAD_AT_MOST,
+    };
     // A docked bar has a rule under it, where a table starts; with none,
     // a table's card stands clear of the bar as a grid does.
     let short = crate::layout::room(cx).height < SHORT_WINDOW;
@@ -1700,7 +1706,7 @@ fn main_with_inspector(
                             .id("screen-lead")
                             .w_full()
                             .flex_shrink(1.)
-                            .max_h(relative(TABLE_LEAD_AT_MOST))
+                            .max_h(relative(lead_at_most))
                             .scrolls_y()
                             .when_some(scroll, |lead, scroll| lead.track_scroll(&scroll))
                             .px(kit::scaled(PAGE_PAD))
@@ -1767,7 +1773,7 @@ fn main_with_inspector(
                             .id("screen-lead")
                             .w_full()
                             .flex_shrink(1.)
-                            .max_h(relative(TABLE_LEAD_AT_MOST))
+                            .max_h(relative(lead_at_most))
                             .scrolls_y()
                             .when_some(scroll, |lead, scroll| lead.track_scroll(&scroll))
                             .px(kit::scaled(PAGE_PAD))
@@ -2448,7 +2454,9 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
         .h_full()
         .map(|column| {
             if whole {
-                column.w_full()
+                // Under the header, so less than the whole height: its
+                // last rows stay in the window.
+                column.w_full().min_h_0()
             } else {
                 column.w(kit::scaled(width)).flex_none()
             }
@@ -2495,7 +2503,7 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
             .h_full()
             .map(|around| {
                 if whole {
-                    around.w_full().pr(kit::scaled(fit.frame.start()))
+                    (around.w_full().min_h_0()).pr(kit::scaled(fit.frame.start()))
                 } else {
                     around.flex_none()
                 }

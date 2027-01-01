@@ -87,7 +87,7 @@ impl Miniatures for LocalMiniatures {
         let file = folder.join(name(picture, modified, at));
         if let Ok(made) = fs::metadata(&file).and_then(|made| made.modified()) {
             // Used again: the sweep leaves it for another month.
-            let now = SystemTime::now();
+            let now = bardo_domain::now();
             if now.duration_since(made).is_ok_and(|age| age > MARK_EVERY)
                 && let Ok(open) = fs::File::options().write(true).open(&file)
             {
@@ -129,7 +129,7 @@ impl Miniatures for LocalMiniatures {
         let Ok(shelves) = fs::read_dir(&self.dir) else {
             return;
         };
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         for shelf in shelves.flatten() {
             let Ok(files) = fs::read_dir(shelf.path()) else {
                 continue;

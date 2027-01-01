@@ -1,0 +1,69 @@
+about = "A new picture for the first scene of a video"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-picture-tall"]
+every_look = false
+
+[[journey]]
+id = "first-picture"
+about = "Uses a new picture in the first scene, and looks for it elsewhere"
+
+[[journey.step]]
+do = "Look at the Overview"
+only_the_picture = "the video is a picture"
+hover = { name = "Ideas", role = "tabitem" }
+evidence = [{ check = "S12.707" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick the first scene"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw it again"
+within = 30
+click = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
+until = [{ shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }]
+
+[[journey.step]]
+do = "Use the new image"
+click = { name = "Use new image", pt = "Usar a nova imagem", role = "button" }
+until = [{ hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }]
+evidence = [{ check = "S12.707" }]
+
+[[journey.step]]
+do = "Open the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "S12.707" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+evidence = [{ check = "S12.707" }]

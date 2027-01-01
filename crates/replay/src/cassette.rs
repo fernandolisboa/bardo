@@ -129,13 +129,13 @@ pub enum Failure {
 }
 
 /// A real picture, clip or sound in place of the recording's stand-in
-/// bytes.
+/// bytes, or what a model said (`.json`, `.txt`) in place of its words.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Media {
     pub file: String,
-    /// Where its base64 goes in a JSON body, by JSON pointer; without it
-    /// the file is the whole body.
+    /// Where its base64 goes in a JSON body, by JSON pointer, or its text
+    /// as it is; without it the file is the whole body.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at: Option<String>,
 }
@@ -239,6 +239,16 @@ impl Step {
         problems
     }
 
+    /// A media file under `.models/` is too large for the repository and is
+    /// fetched where the journeys play. Until then, only playing it fails.
+    pub(crate) fn waits_for_a_fetch(&self, root: &Path) -> bool {
+        self.media.as_ref().is_some_and(|media| {
+            media.file.starts_with(".models/")
+                && inside(&media.file)
+                && !root.join(&media.file).exists()
+        })
+    }
+
     fn replayed_problems(&self, root: &Path) -> Vec<String> {
         let mut problems = Vec::new();
         if !self
@@ -275,6 +285,7 @@ impl Step {
             problems.push("media needs an answer to go in".into());
         }
         if self.answer.is_some()
+            && !self.waits_for_a_fetch(root)
             && let Err(error) = Recording::load(root, self)
         {
             problems.push(format!("{error:#}"));

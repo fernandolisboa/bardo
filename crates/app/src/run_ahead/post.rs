@@ -442,7 +442,7 @@ impl Bardo {
         if job.kind() != JobKind::Upload
             || job.state() != JobState::Queued
             || job.failure().is_some()
-            || job.run_at().is_none_or(|at| at <= SystemTime::now())
+            || job.run_at().is_none_or(|at| at <= bardo_domain::now())
         {
             return false;
         }

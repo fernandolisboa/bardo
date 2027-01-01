@@ -1,0 +1,115 @@
+about = "What a button of a scene costs, in a window of 640 by 600"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["save-keys"], ["put", "scenes-table", "probe-priced", "no-caps"]]
+cassettes = ["bardo-release-none"]
+
+[[journey]]
+id = "narrow-prices"
+about = "Reads the amount of each button of a scene that spends"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at “Draw again”"
+only_the_picture = "it comes into view"
+hover = { starts = "Draw again", pt = "Desenhar de novo", role = "button" }
+evidence = [{ check = "Q875.03", look = true }]
+
+[[journey.step]]
+do = "Look at “Draw portrait again”"
+only_the_picture = "it comes into view"
+hover = { starts = "Draw portrait again", pt = "Desenhar retrato de novo", role = "button" }
+evidence = [{ check = "Q875.03", look = true }]
+
+[[journey.step]]
+do = "Look at “Draw sheet”"
+only_the_picture = "it comes into view"
+hover = { starts = "Draw sheet", pt = "Desenhar folha", role = "button" }
+evidence = [{ check = "Q875.03", look = true }]
+
+[[journey.step]]
+do = "Open the chat"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Look at “Send”"
+only_the_picture = "it comes into view"
+hover = { starts = "Send", pt = "Enviar", role = "button" }
+evidence = [{ check = "Q875.03", look = true }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
+until = [{ hides = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at “Make a motion guide”"
+only_the_picture = "it comes into view"
+hover = { starts = "Make a motion guide", pt = "Criar guia de movimento", role = "button" }
+evidence = [{ check = "Q875.03", look = true }]
+
+[[journey.step]]
+do = "Look at “Animate scene”"
+only_the_picture = "it comes into view"
+hover = { starts = "Animate", pt = "Animar", role = "button", nth = 2 }
+evidence = [{ check = "Q875.03", look = true }]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Use its new clip"
+click = { name = "Use new clip", pt = "Usar o novo clipe", role = "button" }
+until = [{ hides = { name = "Use new clip", pt = "Usar o novo clipe", role = "button" } }]
+
+[[journey.step]]
+do = "Open the chat of the clip"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Look at “Send”"
+only_the_picture = "it comes into view"
+hover = { starts = "Send", pt = "Enviar", role = "button" }
+evidence = [{ check = "Q875.03", look = true }]

@@ -1,0 +1,525 @@
+about = "What a learned style can learn from: files and YouTube addresses on the form, and its limit. Nothing is sent"
+seed = "showcase"
+window = { width = 1260, height = 1040 }
+prepare = [["save-keys"]]
+every_look = false
+
+[[journey]]
+id = "reference-links"
+about = "Pastes addresses: what is no YouTube video is refused, and one comes in once"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Add reference videos"
+click = { name = "Add reference videos", role = "button" }
+until = [{ shows = { name = "YouTube link", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste https://youtube.com.example.net/watch?v=dQw4w9WgXcQ"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "https://youtube.com.example.net/watch?v=dQw4w9WgXcQ" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "https://youtube.com.example.net/watch?v=dQw4w9WgXcQ" }]
+
+[[journey.step]]
+do = "Add it"
+only_the_picture = "the form says why not"
+click = { name = "Add link", role = "button" }
+evidence = [{ check = "S12.470" }]
+
+[[journey.step]]
+do = "Write another site's"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "https://vimeo.com/76979871" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "https://vimeo.com/76979871" }]
+
+[[journey.step]]
+do = "Add it"
+only_the_picture = "the form says why not"
+press = "enter"
+evidence = [{ check = "S12.470", expect = [{ query = "SELECT COUNT(*) FROM reference_video", is = "4" }] }]
+
+[[journey.step]]
+do = "Paste youtube.com@example.net/watch?v=dQw4w9WgXcQ"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "youtube.com@example.net/watch?v=dQw4w9WgXcQ" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "youtube.com@example.net/watch?v=dQw4w9WgXcQ" }]
+
+[[journey.step]]
+do = "Add it"
+only_the_picture = "the form says why not"
+click = { name = "Add link", role = "button" }
+evidence = [{ check = "S12.470" }]
+
+[[journey.step]]
+do = "Paste https://youtu.be/dQw4w9WgXcQ?si=abc"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "https://youtu.be/dQw4w9WgXcQ?si=abc" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "https://youtu.be/dQw4w9WgXcQ?si=abc" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add link", role = "button" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "" }]
+evidence = [{ check = "S12.469" }, { check = "S12.471" }]
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Choose video files", role = "button" }, notches = -30 }
+evidence = [{ check = "S12.471" }]
+
+[[journey.step]]
+do = "Look at the button"
+only_the_picture = "the pointer lights it"
+hover = { starts = "Add and learn · up to ", role = "button" }
+evidence = [{ check = "S12.471" }]
+
+[[journey.step]]
+do = "Paste https://www.youtube.com/shorts/dQw4w9WgXcQ"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "https://www.youtube.com/shorts/dQw4w9WgXcQ" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "https://www.youtube.com/shorts/dQw4w9WgXcQ" }]
+
+[[journey.step]]
+do = "Add it"
+only_the_picture = "the form says why not"
+click = { name = "Add link", role = "button" }
+evidence = [{ check = "S12.469", expect = [{ query = "SELECT COUNT(*) FROM reference_video", is = "4" }] }]
+
+[[journey.step]]
+do = "Empty the field"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Choose video files"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Choose video files", role = "button" }
+
+[[journey.step]]
+do = "Pick clip-8s-wide.mp4"
+choose_file = "{repository}/e2e/qa/cassettes/media/clip-8s-wide.mp4"
+until = [{ shows = { name = "These videos are mine, or I may use them this way.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Roll to the confirmation"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Choose video files", role = "button" }, notches = -30 }
+evidence = [
+    { check = "S12.471", expect = [{ shows = { name = "These videos are mine, or I may use them this way.", role = "checkbox" } }, { off = { starts = "Add and learn · up to ", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Tick it"
+click = { name = "These videos are mine, or I may use them this way.", role = "checkbox" }
+until = [{ chosen = { name = "These videos are mine, or I may use them this way.", role = "checkbox" } }]
+evidence = [
+    { check = "S12.471", expect = [{ chosen = { name = "These videos are mine, or I may use them this way.", role = "checkbox" } }] },
+    { check = "S12.409", expect = [{ chosen = { name = "These videos are mine, or I may use them this way.", role = "checkbox" } }] },
+]
+
+[[journey.step]]
+do = "Leave the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "YouTube link", role = "edit" } }]
+
+[[journey]]
+id = "reference-files"
+about = "Picks files: each with its own excerpt, its faults told on its own card, one confirmation and one price"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Add reference videos"
+click = { name = "Add reference videos", role = "button" }
+until = [{ shows = { name = "YouTube link", role = "edit" } }]
+
+[[journey.step]]
+do = "Choose video files"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Choose video files", role = "button" }
+evidence = [{ check = "S12.407", screen = true }]
+
+[[journey.step]]
+do = "Pick clip-8s-wide.mp4"
+choose_file = "{repository}/e2e/qa/cassettes/media/clip-8s-wide.mp4"
+until = [{ shows = { name = "These videos are mine, or I may use them this way.", role = "checkbox" } }]
+evidence = [{ check = "S12.407" }]
+
+[[journey.step]]
+do = "Roll to the price"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Choose video files", role = "button" }, notches = -30 }
+evidence = [
+    { check = "S12.407", expect = [{ field = { name = "Label", role = "edit" }, is = "" }] },
+    { check = "S12.409", expect = [{ off = { starts = "Add and learn · up to ", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Leave it out"
+click = { name = "Leave out", role = "button" }
+until = [{ hides = { name = "These videos are mine, or I may use them this way.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Choose video files"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Choose video files", role = "button" }
+
+[[journey.step]]
+do = "Pick clip-8s-wide.mp4 and clip-8s-tall.mp4"
+choose_file = "\"{repository}/e2e/qa/cassettes/media/clip-8s-wide.mp4\" \"{repository}/e2e/qa/cassettes/media/clip-8s-tall.mp4\""
+until = [{ shows = { name = "Leave out", nth = 2, role = "button" } }]
+evidence = [{ check = "S12.423" }]
+
+[[journey.step]]
+do = "Choose video files"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Choose video files", role = "button" }
+
+[[journey.step]]
+do = "Pick clip-8s-wide.mp4"
+only_the_picture = "a card for each file shows"
+choose_file = "{repository}/e2e/qa/cassettes/media/clip-8s-wide.mp4"
+
+[[journey.step]]
+do = "Look at the list, where it is still once"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Choose video files", role = "button" }, notches = -30 }
+evidence = [{ check = "S12.423", expect = [{ hides = { name = "Leave out", nth = 3, role = "button" } }] }]
+
+[[journey.step]]
+do = "Start the first at 0:03"
+fill = { field = { name = "Excerpt starts at", nth = 1, role = "edit" }, text = "0:03" }
+until = [{ field = { name = "Excerpt starts at", nth = 1, role = "edit" }, is = "0:03" }]
+
+[[journey.step]]
+do = "Start the second past its end"
+fill = { field = { name = "Excerpt starts at", nth = 2, role = "edit" }, text = "1:30" }
+until = [{ field = { name = "Excerpt starts at", nth = 2, role = "edit" }, is = "1:30" }]
+evidence = [
+    { check = "S12.408", expect = [{ off = { starts = "Add and learn", role = "button" } }], video = true, since = 1 },
+    { check = "S12.424", expect = [{ off = { starts = "Add and learn", role = "button" } }], video = true, since = 1 },
+]
+
+[[journey.step]]
+do = "Write what is no time"
+fill = { field = { name = "Excerpt starts at", nth = 2, role = "edit" }, text = "1:75" }
+until = [{ field = { name = "Excerpt starts at", nth = 2, role = "edit" }, is = "1:75" }]
+evidence = [{ check = "S12.408" }]
+
+[[journey.step]]
+do = "Start it at 0:02"
+fill = { field = { name = "Excerpt starts at", nth = 2, role = "edit" }, text = "0:02" }
+until = [{ field = { name = "Excerpt starts at", nth = 2, role = "edit" }, is = "0:02" }]
+evidence = [{ check = "S12.424", video = true }, { check = "S12.408", video = true }]
+
+[[journey.step]]
+do = "Confirm both"
+click = { name = "These videos are mine, or I may use them this way.", role = "checkbox" }
+until = [{ chosen = { name = "These videos are mine, or I may use them this way.", role = "checkbox" } }]
+evidence = [
+    { check = "S12.423", expect = [{ chosen = { name = "These videos are mine, or I may use them this way.", role = "checkbox" } }, { shows = { starts = "Add and learn · up to ", role = "button" } }] },
+    { check = "S12.409", expect = [{ chosen = { name = "These videos are mine, or I may use them this way.", role = "checkbox" } }, { shows = { starts = "Add and learn · up to ", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Choose video files"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Choose video files", role = "button" }
+
+[[journey.step]]
+do = "Pick LICENSE"
+choose_file = "{repository}/LICENSE"
+until = [{ shows = { name = "Leave out", nth = 3, role = "button" } }]
+
+[[journey.step]]
+do = "Look at the one that is no video"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Label", nth = 1, role = "edit" }, notches = -30 }
+evidence = [{ check = "S12.408", expect = [{ query = "SELECT COUNT(*) FROM reference_video", is = "4" }] }]
+
+[[journey.step]]
+do = "Leave the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "YouTube link", role = "edit" } }]
+
+[[journey]]
+id = "reference-new"
+about = "The form of a new learned style"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start a style"
+click = { name = "New learned style", role = "button" }
+until = [{ shows = { name = "Create and learn", role = "button" } }]
+evidence = [{ check = "S12.425" }]
+
+[[journey.step]]
+do = "Paste https://youtu.be/dQw4w9WgXcQ"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "https://youtu.be/dQw4w9WgXcQ" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "https://youtu.be/dQw4w9WgXcQ" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add link", role = "button" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "" }]
+evidence = [{ check = "S12.473", expect = [{ query = "SELECT COUNT(*) FROM learned_style", is = "2" }] }]
+
+[[journey.step]]
+do = "Leave it out"
+click = { name = "Leave out", role = "button" }
+until = [{ hides = { name = "Leave out", role = "button" } }]
+
+[[journey.step]]
+do = "Choose video files"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Choose video files", role = "button" }
+evidence = [{ check = "S12.608", screen = true }]
+
+[[journey.step]]
+do = "Pick clip-8s-wide.mp4"
+choose_file = "{repository}/e2e/qa/cassettes/media/clip-8s-wide.mp4"
+until = [{ shows = { name = "These videos are mine, or I may use them this way.", role = "checkbox" } }]
+evidence = [{ check = "S12.608" }]
+
+[[journey.step]]
+do = "Confirm it"
+click = { name = "These videos are mine, or I may use them this way.", role = "checkbox" }
+until = [{ chosen = { name = "These videos are mine, or I may use them this way.", role = "checkbox" } }]
+evidence = [{ check = "S12.425", expect = [{ off = { starts = "Create and learn", role = "button" } }] }]
+
+[[journey.step]]
+do = "Write a name already taken"
+fill = { field = { name = "Name", role = "edit" }, text = "Deep-space documentary" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Deep-space documentary" }]
+
+[[journey.step]]
+do = "Create it"
+only_the_picture = "the name field says it is taken"
+click = { starts = "Create and learn · up to ", role = "button" }
+evidence = [{ check = "S12.425", expect = [{ query = "SELECT COUNT(*) FROM learned_style", is = "2" }] }]
+
+[[journey.step]]
+do = "Write another name"
+fill = { field = { name = "Name", role = "edit" }, text = "Harbor nights" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Harbor nights" }]
+evidence = [{ check = "S12.608", expect = [{ shows = { starts = "Create and learn · up to ", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Deep-space documentary", role = "listitem" }
+until = [{ shows = { name = "Open without saving", role = "button" } }]
+
+[[journey.step]]
+do = "Drop it"
+click = { name = "Open without saving", role = "button" }
+until = [{ hides = { starts = "Create and learn", role = "button" } }, { chosen = { name = "Deep-space documentary", role = "listitem" } }]
+evidence = [{ check = "S12.473", expect = [{ query = "SELECT COUNT(*) FROM learned_style", is = "2" }] }]
+
+[[journey]]
+id = "reference-limit"
+about = "The most minutes of a video Bardo analyses"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ shows = { name = "Analysis limit", role = "edit" } }]
+
+[[journey.step]]
+do = "Type 99"
+fill = { field = { name = "Analysis limit", role = "edit" }, text = "99" }
+until = [{ field = { name = "Analysis limit", role = "edit" }, is = "99" }]
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ field = { name = "Analysis limit", role = "edit" }, is = "60" }, { query = "SELECT analysis_limit FROM user_profile", is = "60" }]
+evidence = [
+    { check = "S12.411", expect = [{ query = "SELECT analysis_limit FROM user_profile", is = "60" }, { field = { name = "Analysis limit", role = "edit" }, is = "60" }] },
+]
+
+[[journey.step]]
+do = "Type abc"
+fill = { field = { name = "Analysis limit", role = "edit" }, text = "abc" }
+until = [{ field = { name = "Analysis limit", role = "edit" }, is = "abc" }]
+
+[[journey.step]]
+do = "Try to save it"
+press = "enter"
+until = [{ field = { name = "Analysis limit", role = "edit" }, is = "60" }, { query = "SELECT analysis_limit FROM user_profile", is = "60" }]
+evidence = [
+    { check = "S12.411", expect = [{ query = "SELECT analysis_limit FROM user_profile", is = "60" }, { field = { name = "Analysis limit", role = "edit" }, is = "60" }] },
+]
+
+[[journey.step]]
+do = "Type 0"
+fill = { field = { name = "Analysis limit", role = "edit" }, text = "0" }
+until = [{ field = { name = "Analysis limit", role = "edit" }, is = "0" }]
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ field = { name = "Analysis limit", role = "edit" }, is = "1" }, { query = "SELECT analysis_limit FROM user_profile", is = "1" }]
+evidence = [
+    { check = "S12.411", expect = [{ query = "SELECT analysis_limit FROM user_profile", is = "1" }, { field = { name = "Analysis limit", role = "edit" }, is = "1" }] },
+]
+
+[[journey.step]]
+do = "Type 25"
+fill = { field = { name = "Analysis limit", role = "edit" }, text = "25" }
+until = [{ field = { name = "Analysis limit", role = "edit" }, is = "25" }]
+
+[[journey.step]]
+do = "Save it"
+only_the_picture = "a note says it was saved"
+press = "enter"
+evidence = [
+    { check = "S12.411", expect = [{ query = "SELECT analysis_limit FROM user_profile", is = "25" }, { field = { name = "Analysis limit", role = "edit" }, is = "25" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ shows = { name = "Analysis limit", role = "edit" } }]
+evidence = [{ check = "S12.411", expect = [{ field = { name = "Analysis limit", role = "edit" }, is = "25" }] }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Add reference videos"
+click = { name = "Add reference videos", role = "button" }
+until = [{ shows = { name = "YouTube link", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste https://youtu.be/dQw4w9WgXcQ"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "https://youtu.be/dQw4w9WgXcQ" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "https://youtu.be/dQw4w9WgXcQ" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add link", role = "button" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Roll to what the form says of the limit"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Choose video files", role = "button" }, notches = -30 }
+evidence = [{ check = "S12.411" }]
+
+[[journey]]
+id = "reference-openai"
+about = "Has OpenAI analyse the files"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ shows = { name = "Analysis limit", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick OpenAI"
+click = { name = "OpenAI", within = { name = "Video analysis", role = "group" }, role = "button" }
+until = [{ chosen = { name = "OpenAI", within = { name = "Video analysis", role = "group" }, role = "button" } }]
+evidence = [
+    { check = "S12.951", expect = [{ chosen = { name = "OpenAI", within = { name = "Video analysis", role = "group" }, role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ shows = { name = "Analysis limit", role = "edit" } }]
+evidence = [
+    { check = "S12.951", expect = [{ chosen = { name = "OpenAI", within = { name = "Video analysis", role = "group" }, role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Add reference videos"
+click = { name = "Add reference videos", role = "button" }
+until = [{ shows = { name = "YouTube link", role = "edit" } }]
+
+[[journey.step]]
+do = "Choose video files"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Choose video files", role = "button" }
+
+[[journey.step]]
+do = "Pick clip-8s-wide.mp4"
+choose_file = "{repository}/e2e/qa/cassettes/media/clip-8s-wide.mp4"
+until = [{ shows = { name = "These videos are mine, or I may use them this way.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Roll to the notice and the price"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Choose video files", role = "button" }, notches = -30 }
+evidence = [{ check = "S12.951" }]

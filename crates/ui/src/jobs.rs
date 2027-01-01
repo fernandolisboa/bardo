@@ -5,6 +5,7 @@
 
 use std::cell::Cell;
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::rc::Rc;
 
 use std::time::Duration;
@@ -45,9 +46,10 @@ pub struct JobsPanel {
     active: usize,
     /// When each job that ended did, and what it cost.
     ends: HashMap<JobId, JobEnd>,
-    /// The listed jobs `ends` was read for, each with its attempts: one
-    /// tried again ends again.
-    ended: Vec<(JobId, u32)>,
+    /// The listed jobs `ends` was read for, each with its attempts (one
+    /// tried again ends again) and what it keeps at its provider (a request
+    /// cancelled there takes its cost back after the job ended).
+    ended: Vec<(JobId, u32, u64)>,
     filter: ProjectFilter,
     filter_select: FilterSelect,
     revision: u64,
@@ -209,11 +211,15 @@ impl JobsPanel {
     }
 
     /// Reads when the listed jobs ended and what they cost, when one ended
-    /// since: a job's progress moves the queue many times a second.
+    /// or changed since: a job's progress moves the queue many times a second.
     fn read_ends(&mut self, cx: &App) {
-        let ended: Vec<(JobId, u32)> = (self.groups.failed.iter())
+        let ended: Vec<(JobId, u32, u64)> = (self.groups.failed.iter())
             .chain(&self.groups.finished)
-            .map(|job| (job.id(), job.attempts()))
+            .map(|job| {
+                let mut kept = DefaultHasher::new();
+                job.external_handle().hash(&mut kept);
+                (job.id(), job.attempts(), kept.finish())
+            })
             .collect();
         if ended != self.ended {
             self.ends = self.bardo.read(cx).job_ends();
@@ -374,13 +380,18 @@ impl JobsPanel {
         let progress = shows_progress(state, percent).then(|| {
             let bar = h_flex()
                 .gap_2()
-                .child(div().flex_1().child(kit::progress(
-                    SharedString::from(format!("job-progress-{id}")),
-                    f32::from(percent),
-                    // How far it got before it failed.
-                    (state == JobState::Failed).then_some(Tone::Danger),
-                    cx,
-                )))
+                .child(
+                    div().flex_1().child(
+                        kit::progress(
+                            SharedString::from(format!("job-progress-{id}")),
+                            f32::from(percent),
+                            // How far it got before it failed.
+                            (state == JobState::Failed).then_some(Tone::Danger),
+                            cx,
+                        )
+                        .accessibility_label(tr(bardo, bardo.job_name(job))),
+                    ),
+                )
                 .child(
                     // A figure, in the column every row's percent ends at.
                     div()
@@ -471,14 +482,11 @@ impl JobsPanel {
                     .into_any_element(),
             ),
             // A job that waits for its time (a scheduled post) says when.
-            (JobState::Queued, None) => job.run_at().map(|at| {
+            (JobState::Queued, None) => bardo.job_wait_text(job).map(|says| {
                 div()
                     .text_caption()
                     .text_color(theme.muted_foreground)
-                    .child(SharedString::from(bardo.text_with(
-                        Text::JobWaitsUntil,
-                        &[("when", &bardo.publish_time_text(at))],
-                    )))
+                    .child(SharedString::from(says))
                     .into_any_element()
             }),
             _ => None,

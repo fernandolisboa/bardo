@@ -66,6 +66,10 @@ impl<T: Clone + PartialEq> SearchableListItem for Choice<T> {
         self.title.clone()
     }
 
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
+    }
+
     fn value(&self) -> &T {
         &self.value
     }
@@ -667,6 +671,18 @@ impl NetworkAccountsPanel {
                 }
                 self.notice = Some(Notice::Removed);
             }
+            // Said in its card: the end of the page may be out of sight.
+            Err(NetworkAccountError::StillConnected) => {
+                let text = Text::NetworkAccountStillConnected;
+                self.connection_notices.insert(
+                    id,
+                    ConnectionNotice {
+                        tone: Tone::Danger,
+                        text: kit::words(text, self.bardo.read(cx)),
+                        refusal: None,
+                    },
+                );
+            }
             Err(error) => self.show_error(&error),
         }
         self.reload(cx);
@@ -809,7 +825,9 @@ impl NetworkAccountsPanel {
             Ok(attempt) => attempt,
             Err(error) => return self.connection_failed(id, &error, cx),
         };
-        cx.open_url(attempt.consent_url());
+        if !bardo_app::takes_consent(attempt.consent_url()) {
+            cx.open_url(attempt.consent_url());
+        }
         let bardo = self.bardo.clone();
         let task = cx.spawn(async move |this, cx| {
             let result = cx

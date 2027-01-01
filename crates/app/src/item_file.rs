@@ -26,7 +26,6 @@
 
 use std::io::Read as _;
 use std::path::Path;
-use std::time::SystemTime;
 
 use bardo_domain::{
     LearnedStyleDraft, LearnedStyleText, LibraryItem, LibraryKind, Look, PendingText,
@@ -530,7 +529,7 @@ fn open_style(
         if !suggested.is_empty() {
             app.styles.save_suggested(created.id, &suggested)?;
         }
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         for field in PendingText::fields() {
             let held = match field {
                 StyleField::RenderLine => text.render_line(),
@@ -645,7 +644,7 @@ fn open_product(
             crate::ProductError::ProjectNotFound => SharingError::ProjectNotFound,
             _ => ItemFileError::Invalid.into(),
         })?;
-    let now = crate::publications::whole_millis(SystemTime::now());
+    let now = crate::publications::whole_millis(bardo_domain::now());
     for (kind, picture) in images {
         app.products
             .add_image(&ProductImage::new(created.id, picture, kind, now))?;
@@ -712,7 +711,7 @@ fn open_world(
             crate::WorldError::Repository(error) => SharingError::Repository(error),
             _ => ItemFileError::Invalid.into(),
         })?;
-    let now = crate::publications::whole_millis(SystemTime::now());
+    let now = crate::publications::whole_millis(bardo_domain::now());
     for (look, provider, model, prompt, image) in pictures {
         let id = ReferencePictureId::new();
         let file = format!("world-{id}.{}", image.format().extension());

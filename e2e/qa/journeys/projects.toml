@@ -1,0 +1,193 @@
+about = "Projects: made, starred, switched, archived, exported and deleted"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "project-search"
+about = "Finds a project in the switcher, opens it with Enter and sees only its channels"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Write part of a name"
+type = "kit"
+until = [
+    { field = { name = "Search projects", role = "edit" }, is = "kit" },
+    { hides = { name = "Archives", role = "radiobutton" } },
+]
+
+[[journey.step]]
+do = "Open the first match"
+press = "enter"
+until = [{ hides = { name = "New project…", role = "button" } }]
+evidence = [
+    { check = "S12.148", expect = [{ query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }] },
+]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+evidence = [{ check = "S12.148" }, { check = "S12.157" }]
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ chosen = { name = "Performance", role = "tabitem" } }]
+evidence = [{ check = "S12.148" }, { check = "S12.157" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+evidence = [{ check = "S12.148" }, { check = "S12.157" }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "S12.148" }, { check = "S12.157" }, { check = "Q902.05" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Star another"
+click = { name = "Add to favorites", nth = 1, role = "button" }
+until = [{ shows = { name = "Move up among the favorites", role = "button" } }]
+evidence = [{ check = "S12.149" }, { check = "S12.656" }]
+
+[[journey.step]]
+do = "Move it up"
+only_the_picture = "the order is a picture"
+click = { name = "Move up among the favorites", role = "button" }
+evidence = [{ check = "S12.149" }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+evidence = [
+    { check = "S12.149", expect = [{ query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }] },
+]
+
+[[journey]]
+id = "project-new"
+about = "Makes a project, which opens empty"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a new one"
+click = { name = "New project…", role = "button" }
+until = [{ shows = { name = "Create project", role = "button" } }]
+evidence = [{ check = "S12.150" }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Deep Sea" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Deep Sea" }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create project", role = "button" }
+until = [{ hides = { name = "Create project", role = "button" } }]
+evidence = [
+    { check = "S12.150", expect = [{ query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Deep Sea" }] },
+]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.150" }, { check = "Q869.01" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+evidence = [{ check = "S12.150" }, { check = "Q869.01" }]
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ chosen = { name = "Performance", role = "tabitem" } }]
+evidence = [{ check = "S12.150" }, { check = "Q869.01" }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "S12.150" }, { check = "Q869.01" }]
+
+[[journey]]
+id = "project-archive"
+about = "Archives the new project, finds it among the archived and deletes it"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Archive project…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to archive it"
+click = { name = "Archive project…", role = "text" }
+until = [{ shows = { name = "Archive", role = "button" } }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive", role = "button" }
+until = [
+    { hides = { name = "Archive", role = "button" } },
+    { query = "SELECT state FROM project WHERE name = 'Deep Sea'", is = "archived" },
+]
+evidence = [{ check = "S12.994" }]
+
+[[journey.step]]
+do = "Open the switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Archived projects (1)", role = "button" } }]
+evidence = [
+    { check = "S12.994", expect = [{ shows = { name = "Archived projects (1)", role = "button" } }] },
+    { check = "Q880.02", expect = [{ shows = { name = "Archived projects (1)", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open the archived"
+click = { name = "Archived projects (1)", role = "button" }
+until = [{ shows = { name = "Unarchive", role = "button" } }]
+evidence = [{ check = "S12.994" }, { check = "S12.656" }]
+
+[[journey.step]]
+do = "Bring it back"
+click = { name = "Unarchive", role = "button" }
+until = [{ query = "SELECT state FROM project WHERE name = 'Deep Sea'", is = "active" }]
+evidence = [{ check = "S12.994" }]

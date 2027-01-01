@@ -1,9 +1,9 @@
 use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    AdPostReview, ChannelId, Earnings, Insights, JobId, MetricsSnapshot, Money, MoneyReport,
-    Network, NetworkAccountId, OwnerMetrics, PostLink, PostRetention, ProfileId, Publication,
-    PublicationId, PublicationKind, PublicationRepository, RenderId, RepositoryError,
+    AdPostReview, ChannelId, Earnings, Insights, JOB_LEASE, JobId, MetricsSnapshot, Money,
+    MoneyReport, Network, NetworkAccountId, OwnerMetrics, PostLink, PostRetention, ProfileId,
+    Publication, PublicationId, PublicationKind, PublicationRepository, RenderId, RepositoryError,
     RetentionCurve, RetentionPoint, Share, ThumbnailOutcome, Upload, UploadStatus, VideoProjectId,
     Visibility,
 };
@@ -532,9 +532,25 @@ impl PublicationRepository for Database {
         // resume, keeping the first claim's time. Only the runner (the app or
         // the background agent) holding a live lease on its job claims it,
         // so a run that lost its lease never publishes it.
+        //
+        // A lease of its own that ran out while nobody took the job is renewed
+        // first, as the queue's next tick would: a computer that slept wakes
+        // with every lease past, and the run would give the post up for good.
+        let conn = self.conn();
+        conn.execute(
+            "UPDATE job SET leased_until = ?3
+             WHERE id = ?1 AND leased_by = ?2 AND leased_until <= ?4
+               AND state IN ('queued', 'running')",
+            params![
+                upload.job.to_string(),
+                self.runner(),
+                to_unix_millis(bardo_domain::now() + JOB_LEASE),
+                to_unix_millis(bardo_domain::now()),
+            ],
+        )
+        .map_err(boxed)?;
         let now = to_unix_millis(now);
-        let claimed = self
-            .conn()
+        let claimed = conn
             .execute(
                 "UPDATE publication
                  SET upload_claimed_at = coalesce(upload_claimed_at, ?3)
@@ -546,13 +562,14 @@ impl PublicationRepository for Database {
                    AND EXISTS (
                        SELECT 1 FROM job
                        WHERE job.id = ?2 AND job.leased_by = ?4
+                         AND job.state IN ('queued', 'running')
                          AND job.leased_until > ?5)",
                 params![
                     publication.id.to_string(),
                     upload.job.to_string(),
                     now,
                     self.runner(),
-                    to_unix_millis(SystemTime::now()),
+                    to_unix_millis(bardo_domain::now()),
                 ],
             )
             .map_err(boxed)?;
@@ -1112,6 +1129,47 @@ mod tests {
         );
         assert!(!db.claim_upload(&reel, time(1000)).unwrap(), "the agent's");
         assert!(agent.claim_upload(&reel, time(1000)).unwrap());
+    }
+
+    #[test]
+    fn a_lease_that_ran_out_while_the_computer_slept_still_claims_its_upload() {
+        let (db, _, project) = setup();
+        let agent = db.other_runner();
+        let reel = due_reel(&db, &project);
+        let job = reel.upload().unwrap().job;
+        let now = SystemTime::now();
+        let hour = Duration::from_secs(3600);
+        assert!(bardo_domain::JobRepository::lease(&db, job, now - hour, now - hour).unwrap());
+        assert!(db.claim_upload(&reel, time(1000)).unwrap());
+
+        // It holds the job again, so the agent cannot take it meanwhile.
+        assert!(!bardo_domain::JobRepository::lease(&agent, job, now, now + hour).unwrap());
+        assert!(!agent.claim_upload(&reel, time(1000)).unwrap());
+    }
+
+    #[test]
+    fn a_lease_that_ran_out_is_not_renewed_once_the_job_is_another_runners_or_cancelled() {
+        let (db, _, project) = setup();
+        let agent = db.other_runner();
+        let now = SystemTime::now();
+        let hour = Duration::from_secs(3600);
+
+        let taken = due_reel(&db, &project);
+        let job = taken.upload().unwrap().job;
+        assert!(bardo_domain::JobRepository::lease(&db, job, now - hour, now - hour).unwrap());
+        assert!(bardo_domain::JobRepository::lease(&agent, job, now, now + hour).unwrap());
+        assert!(!db.claim_upload(&taken, time(1000)).unwrap());
+
+        // Cancelled by the agent's side while the app slept: the app's name
+        // is still on the lease, and the post does not go.
+        let cancelled = due_reel(&db, &project);
+        let job = cancelled.upload().unwrap().job;
+        assert!(bardo_domain::JobRepository::lease(&db, job, now - hour, now - hour).unwrap());
+        let mut stored = bardo_domain::JobRepository::job(&db, job).unwrap().unwrap();
+        stored.cancel().unwrap();
+        bardo_domain::JobRepository::save(&agent, &stored).unwrap();
+        assert!(!db.claim_upload(&cancelled, time(1000)).unwrap());
+        assert_eq!(claimed_at(&db, &cancelled), None);
     }
 
     #[test]

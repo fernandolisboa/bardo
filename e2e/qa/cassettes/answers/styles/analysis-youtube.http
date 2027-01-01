@@ -1,0 +1,40 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"visual\": \"Close shots of hands and dials, a wide shot every fourth cut, warm practical light.\", \"pacing\": \"Cuts every three to four seconds, faster before each answer.\", \"script\": \"Opens on the result, then tells the steps that led to it, and ends on a question.\", \"music\": \"Plucked strings, louder between the parts.\", \"narration\": \"Quick and close, smiling at the end of a sentence.\", \"themes\": \"Old machines brought back to work.\", \"subject\": \"A radio repaired on a kitchen table\", \"names\": [\"Night Ferry\"], \"moments\": [{\"second\": 3, \"shows\": \"The radio plays before anyone explains it\"}, {\"second\": 41, \"shows\": \"The back comes off, in close-up\"}, {\"second\": 95, \"shows\": \"The first sound after the repair\"}], \"music_share_percent\": 65, \"shots_per_minute\": 16.5, \"average_shot_seconds\": 3.6}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 188000,
+    "candidatesTokenCount": 740,
+    "totalTokenCount": 188740,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 700
+      },
+      {
+        "modality": "VIDEO",
+        "tokenCount": 124866
+      },
+      {
+        "modality": "AUDIO",
+        "tokenCount": 62433
+      }
+    ]
+  },
+  "modelVersion": "gemini-helium",
+  "responseId": "analysis-youtube"
+}

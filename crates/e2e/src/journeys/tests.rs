@@ -61,9 +61,19 @@ fn the_journeys_in_the_repository_hold_together() {
     let database = folder.join("bardo.db");
     let _open = Database::open(&database).unwrap();
     for file in &files {
-        for cassette in &file.cassettes {
+        for cassette in file.cassettes.iter().chain(&file.upkeep) {
             let id = cassette.split(':').next().unwrap();
             assert!(library.get(id).is_some(), "{}: no {id}", file.name);
+        }
+        let harness = file.journey.iter().flat_map(|journey| &journey.step);
+        let harness = harness.filter_map(|step| step.harness.as_ref());
+        for command in file.prepare.iter().chain(harness) {
+            for state in command.iter().skip(1).filter(|_| command[0] == "put") {
+                let sql = root()
+                    .join(crate::states::FOLDER)
+                    .join(format!("{state}.sql"));
+                assert!(sql.exists(), "{}: no state {state}", file.name);
+            }
         }
         for step in file.journey.iter().flat_map(|journey| &journey.step) {
             for sql in step.queries() {
@@ -132,6 +142,11 @@ fn a_step_that_would_prove_nothing_is_refused() {
             "bardo = \"open\"\nonly_the_picture = \"no\"",
             "nothing was on screen",
         ),
+        (
+            "press = \"escape\"\n",
+            "press = \"escape\"\nnothing_happens = \"no\"\n",
+            "says the whole of it",
+        ),
     ] {
         let found = wrong(from, to);
         assert!(found.contains(said), "{to}: {found}");
@@ -193,6 +208,59 @@ fn the_other_looks_take_only_evidence_about_the_look() {
     );
     assert_eq!((runs[7].window.width, runs[7].window.height), (640, 600));
     assert_eq!(runs[7].journeys[0].step.len(), 1, "the step kept out of it");
+}
+
+#[test]
+fn a_file_of_the_first_look_keeps_it_in_every_pass() {
+    let names = Names::read(root()).unwrap();
+    let mut one = file(PALETTE);
+    for step in one.journey.iter_mut().flat_map(|journey| &mut journey.step) {
+        step.evidence.iter_mut().for_each(|one| one.look = false);
+    }
+    (one.every_look, one.first_look) = (false, true);
+    for pass in 0..5 {
+        let plan = plan(&[one.clone(), one.clone()], pass, &names).unwrap();
+        let runs: Vec<_> = plan.shards.iter().flat_map(|shard| &shard.runs).collect();
+        assert_eq!(runs.len(), 2);
+        assert!(runs.iter().all(|run| run.look.name == "paper-bancada"));
+    }
+}
+
+#[test]
+fn a_look_of_its_own_plays_only_what_is_about_it() {
+    let names = Names::read(root()).unwrap();
+    let more = r#"
+[[journey]]
+id = "b"
+about = "Nothing about the look"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = "New video" }]
+evidence = [{ check = "S12.4" }]
+
+[[journey]]
+id = "c"
+about = "In Portuguese alone"
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = "New video" }]
+evidence = [{ check = "S12.5", look = true }]
+"#;
+    let plan = plan(&[file(&format!("{PALETTE}{more}"))], 0, &names).unwrap();
+    let runs: Vec<Vec<&str>> = (plan.shards.iter().flat_map(|shard| &shard.runs))
+        .map(|run| run.journeys.iter().map(|one| one.id.as_str()).collect())
+        .collect();
+    let first = runs[4][0];
+    assert_eq!(runs[0], [first, "b"]);
+    assert_eq!(runs[4], [first, "c"], "pt-BR");
+    for run in &runs[5..] {
+        assert_eq!(*run, [first]);
+    }
 }
 
 #[test]

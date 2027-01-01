@@ -132,8 +132,6 @@ impl Preset {
     }
 }
 
-/// The width of the preview button in the voice picker.
-const PREVIEW_BUTTON: f32 = 20.;
 /// The room of a preset's value beside its slider, in px at 100%: the
 /// longest one, 120%, in every style and theme.
 const PRESET_VALUE: f32 = 44.;
@@ -421,6 +419,12 @@ impl PersonasScreen {
                 .update(cx, |look, cx| look.show(Some(id), window, cx));
         }
         self.reload_usage(cx);
+        // A key saved or taken out meanwhile forgets the voices listed
+        // before it, and an open list would wait for them for ever.
+        if self.picker_open && self.listing.is_none() && self.bardo.read(cx).voice_list().is_none()
+        {
+            self.load_voices(cx);
+        }
         cx.notify();
     }
 
@@ -1507,7 +1511,9 @@ impl PersonasScreen {
                     ))
                 }) {
                     Some(button) => button.into_any_element(),
-                    None => div().w(kit::scaled(PREVIEW_BUTTON)).into_any_element(),
+                    None => div()
+                        .w(crate::appearance::tokens().control)
+                        .into_any_element(),
                 };
                 kit::list_row(("voice", ix), selected, cx)
                     .child(
@@ -2020,7 +2026,8 @@ impl PersonasScreen {
         });
 
         // About the whole item, under the heading. The sharing panel
-        // comes up here while a form one of its actions opened waits.
+        // comes up here while a form one of its actions opened waits, and
+        // with what the action did.
         let mut notices: Vec<AnyElement> = Vec::new();
         notices.extend(library::main_save_notice(bardo, main, cx));
         if self.import.read(cx).has_content() {
@@ -2028,7 +2035,7 @@ impl PersonasScreen {
         }
         notices.extend(bring);
         notices.extend(flag);
-        let sharing_open = self.sharing.read(cx).form_open();
+        let sharing_open = self.sharing.read(cx).on_top();
         if sharing_open {
             notices.push(self.sharing.clone().into_any_element());
         }
@@ -2225,7 +2232,7 @@ impl Render for PersonasScreen {
             .into_any_element(),
         ];
         let sharing = self.sharing.read(cx);
-        if sharing.has_card() && !sharing.form_open() {
+        if sharing.has_card() && !sharing.on_top() {
             body.push(
                 kit::anchor_in(
                     TourAnchor::Control(Control::LibrarySharing),

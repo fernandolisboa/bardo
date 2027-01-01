@@ -1,0 +1,113 @@
+about = "The credits of a post, their second check and the ones shown on screen, in every look"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "UPDATE video_project SET spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE media_candidate SET bank = 'wikimedia-commons', result_id = '107058792', title = 'Suurupi ylemine tuletorn 2021', author = 'Sillerkiil', page = 'https://commons.wikimedia.org/wiki/File:Suurupi_ylemine_tuletorn_2021.webm', file = 'https://upload.wikimedia.org/wikipedia/commons/7/75/Suurupi_ylemine_tuletorn_2021.webm', licence = 'cc0', stated = 'cc0', raw_licence = 'cc0', restrictions = '', width = 1920, height = 1080, seconds = 14.714 WHERE bank = 'nasa' AND kind = 'footage' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE declared_import SET notice = 'Used with permission of the agency.' WHERE basis = 'press-kit' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "INSERT INTO declared_import (asset_id, project_id, basis, detail, credit_line, notice, declared_at) SELECT (SELECT id FROM media_asset WHERE name = 'drone over antennas.mp4' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')), project_id, basis, detail, credit_line, notice, declared_at FROM declared_import WHERE basis = 'press-kit' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["render", "all"]]
+cassettes = ["commons-look-up-footage"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "credits-declared"
+about = "Only what was declared is credited, so there is no page to check"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "Check the pages again", role = "button" } }]
+
+[[journey.step]]
+do = "Press Check the pages again"
+only_the_picture = "it says there is nothing to check"
+click = { name = "Check the pages again", role = "button" }
+evidence = [{ check = "S12.541" }]
+
+[[journey]]
+id = "credits-found"
+about = "Footage of a media bank is credited, and its page is read again"
+
+[[journey.step]]
+do = "The footage is now a media bank's"
+harness = ["write", "DELETE FROM declared_import WHERE asset_id = (SELECT id FROM media_asset WHERE name = 'drone over antennas.mp4' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"]
+
+[[journey.step]]
+do = "It comes from there"
+harness = ["write", "UPDATE media_asset SET source = 'found' WHERE id = (SELECT id FROM media_asset WHERE name = 'drone over antennas.mp4' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"]
+
+[[journey.step]]
+do = "It was approved there"
+harness = ["write", "INSERT INTO licence_record (id, project_id, asset_id, bank, result_id, page, raw_licence, title, author, licence, stated, credit_line, conditions, found_at, downloaded_at, size, checksum) SELECT lower(hex(randomblob(4))) || '-537a-4000-8000-' || lower(hex(randomblob(6))), project_id, (SELECT id FROM media_asset WHERE name = 'drone over antennas.mp4' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')), bank, result_id, page, raw_licence, title, author, licence, stated, title || ' by ' || author || ' · CC0 1.0', '', found_at, found_at, 1, lower(hex(zeroblob(32))) FROM media_candidate WHERE result_id = '107058792' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "Check the pages again", role = "button" } }]
+
+[[journey.step]]
+do = "See the credits"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Check the pages again", role = "button" }
+evidence = [{ check = "S12.544", look = true }]
+
+[[journey.step]]
+do = "Check the pages again"
+click = { name = "Check the pages again", role = "button" }
+until = [{ asked = "commons-look-up-footage" }]
+evidence = [{ check = "S12.544", look = true }]
+
+[[journey.step]]
+do = "Open the Dossier"
+click = { starts = "Dossier", pt = "Dossiê", role = "tabitem" }
+until = [{ shows = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Open its Media"
+click = { name = "Media", role = "button" }
+until = [{ shows = { name = "Add a declared import", role = "button" } }]
+
+[[journey.step]]
+do = "Open Credits on screen"
+click = { name = "Credits on screen", role = "button" }
+until = [{ shows = { name = "Credit on screen while it plays", role = "checkbox", nth = 1 } }]
+
+[[journey.step]]
+do = "See its credits"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Credit on screen while it plays", role = "checkbox", nth = 1 }
+evidence = [{ check = "S12.544", look = true }]

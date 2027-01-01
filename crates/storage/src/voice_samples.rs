@@ -91,7 +91,7 @@ impl LocalVoiceSamples {
         let Ok(entries) = std::fs::read_dir(&self.root) else {
             return;
         };
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let mut samples: Vec<(SystemTime, PathBuf)> = Vec::new();
         for path in entries.filter_map(Result::ok).map(|entry| entry.path()) {
             let modified = std::fs::metadata(&path)
@@ -136,7 +136,7 @@ impl VoiceSampleStore for LocalVoiceSamples {
         }
         // Played again: it counts as new, so it outlives unplayed ones.
         if let Ok(handle) = std::fs::File::options().write(true).open(&file) {
-            let _ = handle.set_modified(SystemTime::now());
+            let _ = handle.set_modified(bardo_domain::now());
         }
         Some(file)
     }

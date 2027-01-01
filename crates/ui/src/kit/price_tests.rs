@@ -357,3 +357,41 @@ fn the_stages_say_what_their_actions_cost(cx: &mut TestAppContext) {
         }
     }
 }
+
+/// With a picture missing and the scenes out of date, planning again leads
+/// and drawing stands beside it: the bar folds the drawing and never cuts
+/// the amount of what leads (#535).
+#[gpui_kit::test]
+fn the_plan_out_of_date_keeps_its_amount_beside_the_missing_pictures(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let bardo = crate::headless::showcase_changed(folder.path(), |_, db| {
+        db.execute_for_tests(
+            "UPDATE scene SET image_file = NULL, image_generation_id = NULL WHERE position = 0;
+             UPDATE scene SET text = text || ' Then it was gone.' WHERE position = 0;
+             UPDATE scene_plan SET narration_id = id;",
+        )
+        .unwrap();
+    });
+    let (shell, cx) = crate::attention_tests::shell_over(bardo, cx);
+    let place = ShowcasePlace::Place(GuidePlace::Stage(Stage::Scenes));
+    shell.update_in(cx, |shell, window, cx| shell.show_place(place, window, cx));
+    for &style in UiStyle::ALL {
+        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        for width in [640., 1000., 1260., 1900.] {
+            cx.simulate_resize(size(fixed(width), fixed(780.)));
+            cx.run_until_parked();
+            let at = format!("{style:?}, {width}");
+            let [bar, plan, draw] = [
+                "toolbar-bar",
+                "priced-plan-scenes",
+                "priced-generate-scene-images",
+            ]
+            .map(|id| {
+                cx.debug_bounds(id)
+                    .unwrap_or_else(|| panic!("no {id}: {at}"))
+            });
+            assert!(draw.right() <= plan.left(), "{at}");
+            assert!(plan.right() <= bar.right(), "{at}: {plan:?} {bar:?}");
+        }
+    }
+}

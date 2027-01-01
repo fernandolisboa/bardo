@@ -1,0 +1,68 @@
+about = "The line of notices at the two small sizes, in every look"
+seed = "showcase"
+window = { width = 1000, height = 700 }
+prepare = [["save-keys"], ["put", "probe-notices", "no-caps"]]
+minutes = 15
+
+[[journey]]
+id = "notices-look"
+about = "Reads the line over the scenes, opens it, and asks to plan again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "Q899.04", look = true, expect = [{ shows = { name = "See all", pt = "Ver todos", role = "button" } }] }]
+
+[[journey.step]]
+do = "See them all"
+click = { name = "See all", pt = "Ver todos", role = "button" }
+until = [{ shows = { name = "Collapse", pt = "Recolher", role = "button" } }]
+evidence = [{ check = "Q899.04", look = true, expect = [{ shows = { name = "Collapse", pt = "Recolher", role = "button" } }] }]
+
+[[journey.step]]
+do = "Fold them"
+click = { name = "Collapse", pt = "Recolher", role = "button" }
+until = [{ shows = { name = "See all", pt = "Ver todos", role = "button" } }, { hides = { name = "Collapse", pt = "Recolher", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a new plan"
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [
+    { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+]
+evidence = [
+    { check = "Q899.04", look = true, expect = [{ shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Keep the plan"
+click = { name = "Keep these scenes", pt = "Manter estas cenas", role = "button" }
+until = [
+    { hides = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [{ check = "Q899.04", look = true, expect = [{ shows = { name = "See all", pt = "Ver todos", role = "button" } }] }]

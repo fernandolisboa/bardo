@@ -426,7 +426,7 @@ impl JobHandler for MediaSearchHandler {
                             let pool = self.pool.candidates(project).map_err(unexpected)?;
                             let sifted =
                                 sift(results, payload.share_alike, &pool, description.as_ref());
-                            let now = SystemTime::now();
+                            let now = bardo_domain::now();
                             added = sifted
                                 .kept
                                 .iter()
@@ -472,7 +472,7 @@ impl JobHandler for MediaSearchHandler {
             }
         }
         self.pool
-            .save_search_tally(project, &state.tally(SystemTime::now()))
+            .save_search_tally(project, &state.tally(bardo_domain::now()))
             .map_err(unexpected)
     }
 }
@@ -616,7 +616,7 @@ impl MediaDownloadHandler {
             name,
             duration,
             picture: Some(PictureSize::new(video.width, video.height)),
-            imported_at: SystemTime::now(),
+            imported_at: bardo_domain::now(),
         })
     }
 }
@@ -654,7 +654,7 @@ fn record_of(
         credit_line: found_credit_line(candidate),
         conditions: candidate.licence.conditions(),
         found_at: candidate.found_at,
-        downloaded_at: SystemTime::now(),
+        downloaded_at: bardo_domain::now(),
         size,
         checksum: checksum.to_owned(),
     }

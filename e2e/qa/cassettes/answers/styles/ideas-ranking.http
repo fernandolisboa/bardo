@@ -1,0 +1,962 @@
+HTTP/2 200
+content-type: application/json
+
+{
+ "model": "jev-1.16.0",
+ "answers": {
+  "t0_hook": {
+   "type": "score",
+   "score": 3.6,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t0_fit": {
+   "type": "score",
+   "score": 3.45,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t0_trend": {
+   "type": "score",
+   "score": 3.3,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t0_competition": {
+   "type": "score",
+   "score": 3.15,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t0_performance": {
+   "type": "score",
+   "score": 3.0,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t1_hook": {
+   "type": "score",
+   "score": 3.48,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t1_fit": {
+   "type": "score",
+   "score": 3.33,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t1_trend": {
+   "type": "score",
+   "score": 3.18,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t1_competition": {
+   "type": "score",
+   "score": 3.03,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t1_performance": {
+   "type": "score",
+   "score": 2.88,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t2_hook": {
+   "type": "score",
+   "score": 3.36,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t2_fit": {
+   "type": "score",
+   "score": 3.21,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t2_trend": {
+   "type": "score",
+   "score": 3.06,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t2_competition": {
+   "type": "score",
+   "score": 2.91,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t2_performance": {
+   "type": "score",
+   "score": 2.76,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t3_hook": {
+   "type": "score",
+   "score": 3.24,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t3_fit": {
+   "type": "score",
+   "score": 3.09,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t3_trend": {
+   "type": "score",
+   "score": 2.94,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t3_competition": {
+   "type": "score",
+   "score": 2.79,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t3_performance": {
+   "type": "score",
+   "score": 2.64,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t4_hook": {
+   "type": "score",
+   "score": 3.12,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t4_fit": {
+   "type": "score",
+   "score": 2.97,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t4_trend": {
+   "type": "score",
+   "score": 2.82,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t4_competition": {
+   "type": "score",
+   "score": 2.67,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t4_performance": {
+   "type": "score",
+   "score": 2.52,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t5_hook": {
+   "type": "score",
+   "score": 3.0,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t5_fit": {
+   "type": "score",
+   "score": 2.85,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t5_trend": {
+   "type": "score",
+   "score": 2.7,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t5_competition": {
+   "type": "score",
+   "score": 2.55,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t5_performance": {
+   "type": "score",
+   "score": 2.4,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t6_hook": {
+   "type": "score",
+   "score": 2.88,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t6_fit": {
+   "type": "score",
+   "score": 2.73,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t6_trend": {
+   "type": "score",
+   "score": 2.58,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t6_competition": {
+   "type": "score",
+   "score": 2.43,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t6_performance": {
+   "type": "score",
+   "score": 2.28,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t7_hook": {
+   "type": "score",
+   "score": 2.76,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t7_fit": {
+   "type": "score",
+   "score": 2.61,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t7_trend": {
+   "type": "score",
+   "score": 2.46,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t7_competition": {
+   "type": "score",
+   "score": 2.31,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t7_performance": {
+   "type": "score",
+   "score": 2.16,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t8_hook": {
+   "type": "score",
+   "score": 2.64,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t8_fit": {
+   "type": "score",
+   "score": 2.49,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t8_trend": {
+   "type": "score",
+   "score": 2.34,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t8_competition": {
+   "type": "score",
+   "score": 2.19,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t8_performance": {
+   "type": "score",
+   "score": 2.04,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t9_hook": {
+   "type": "score",
+   "score": 2.52,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t9_fit": {
+   "type": "score",
+   "score": 2.37,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t9_trend": {
+   "type": "score",
+   "score": 2.22,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t9_competition": {
+   "type": "score",
+   "score": 2.07,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  },
+  "t9_performance": {
+   "type": "score",
+   "score": 1.92,
+   "legend": {
+    "0": "Lowest",
+    "1": "Low",
+    "2": "Middle",
+    "3": "High",
+    "4": "Highest"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.03,
+    "2": 0.12,
+    "3": 0.5,
+    "4": 0.35
+   },
+   "confidence": 0.8
+  }
+ },
+ "usage": {
+  "input_tokens": 2950,
+  "output_tokens": 240
+ }
+}

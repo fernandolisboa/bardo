@@ -1,0 +1,236 @@
+about = "The scenes as rows, the picked one open in its place"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps"]]
+every_look = false
+
+[[journey]]
+id = "rows-open"
+about = "Opens scenes in place, on Scenes and on Clips"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show the reading view"
+click = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" }
+not_in = ["caderno"]
+until = [
+    { chosen = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" } },
+    { hides = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Open the fourth"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [
+    { hides = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } },
+    { shows = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } },
+]
+evidence = [{ check = "S12.830" }]
+
+[[journey.step]]
+do = "Look at its details"
+only_the_picture = "it comes into view"
+hover = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+evidence = [{ check = "S12.830" }]
+
+[[journey.step]]
+do = "Open the second"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [
+    { hides = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } },
+    { shows = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } },
+]
+evidence = [{ check = "S12.830" }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [{ check = "S12.830" }]
+
+[[journey.step]]
+do = "Look at its clip"
+only_the_picture = "it comes into view"
+hover = { name = "Use new clip", pt = "Usar o novo clipe", role = "button" }
+evidence = [{ check = "S12.830" }]
+
+[[journey]]
+id = "rows-keys"
+about = "Walks the rows by key, and types inside the open one"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the fourth"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [
+    { hides = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } },
+    { shows = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Go down"
+press = "down"
+until = [
+    { hides = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } },
+    { shows = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } },
+]
+evidence = [
+    { check = "S12.831", expect = [{ hides = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }, { shows = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Go up"
+press = "up"
+until = [
+    { hides = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } },
+    { shows = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Go up to the one that waits"
+press = "up"
+until = [
+    { hides = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } },
+    { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+]
+evidence = [
+    { check = "S12.831", expect = [{ hides = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }, { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go up again"
+press = "up"
+until = [{ hides = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Edit its prompt"
+click = { name = "Edit prompt", pt = "Editar prompt", role = "button", nth = 2 }
+until = [{ shows = { name = "Save prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Type “The red planet, from behind the dish”"
+fill = { field = { name = "Image prompt", role = "edit" }, text = "The red planet, from behind the dish" }
+until = [{ field = { name = "Image prompt", role = "edit" }, is = "The red planet, from behind the dish" }]
+
+[[journey.step]]
+do = "Press the down key in the field"
+nothing_happens = "the field has one line, and keeps the key"
+press = "down"
+evidence = [
+    { check = "S12.831", expect = [{ hides = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }, { shows = { name = "Save prompt", role = "button" } }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.pending_file IS NOT NULL", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Cancel"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { name = "Save prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the one that waits"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+until = [
+    { hides = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } },
+    { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+]
+
+[[journey.step]]
+do = "Show what waits"
+click = { name = "Pending 1", pt = "Pendentes 1", role = "button" }
+until = [
+    { chosen = { name = "Pending 1", pt = "Pendentes 1", role = "button" } },
+    { hides = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Keep the current image"
+click = { name = "Keep current", pt = "Manter a atual", role = "button" }
+until = [
+    { hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+    { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.pending_file IS NOT NULL", is = "0" },
+]
+evidence = [
+    { check = "S12.832", expect = [{ hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.pending_file IS NOT NULL", is = "0" }, { chosen = { name = "Pending 0", pt = "Pendentes 0", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Show them all"
+click = { name = "All 5", pt = "Todas 5", role = "button" }
+until = [{ shows = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the second"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ hides = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show what waits"
+click = { name = "Pending 0", pt = "Pendentes 0", role = "button" }
+until = [
+    { hides = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } },
+    { chosen = { name = "Pending 0", pt = "Pendentes 0", role = "button" } },
+]
+evidence = [
+    { check = "S12.832", expect = [{ chosen = { name = "Pending 0", pt = "Pendentes 0", role = "button" } }, { shows = { name = "Edit prompt", pt = "Editar prompt", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Make the window 700 wide"
+only_the_picture = "the table takes the place of the rows"
+resize = [700, 700]
+evidence = [{ check = "S12.832" }]
+
+[[journey.step]]
+do = "Open the views"
+click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
+until = [
+    { shows = { name = "Reading: the window is too narrow for it, so the scenes show as the table", pt = "Leitura: a janela está estreita demais para ela, então as cenas aparecem na tabela", role = "menuitem" } },
+]
+evidence = [
+    { check = "S12.832", expect = [{ shows = { name = "Reading: the window is too narrow for it, so the scenes show as the table", pt = "Leitura: a janela está estreita demais para ela, então as cenas aparecem na tabela", role = "menuitem" } }] },
+]

@@ -23,7 +23,6 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
-use std::time::SystemTime;
 
 use bardo_domain::{
     CastMember, CastRecord, ChannelRepository, CostPurpose, FolderPlaces, FolderRepository,
@@ -348,12 +347,12 @@ impl WorldBook {
                 prompt: picture.provenance.prompt.clone(),
                 output: file,
                 usage: TokenUsage::default(),
-                generated_at: SystemTime::now(),
+                generated_at: bardo_domain::now(),
                 job,
             },
         };
         let cast = plan
-            .cast_mut(member, SystemTime::now())
+            .cast_mut(member, bardo_domain::now())
             .map_err(unexpected)?;
         let replaced = cast.set_portrait(portrait);
         // A three-view sheet of the portrait it replaces goes with it
@@ -1139,7 +1138,7 @@ impl JobHandler for WorldPictureHandler {
                         provider: Some(pen.provider()),
                         model: image.model,
                         prompt: payload.prompt,
-                        generated_at: SystemTime::now(),
+                        generated_at: bardo_domain::now(),
                         job: Some(job),
                         origin: PictureOrigin::World,
                         confirmed_at: None,
@@ -1265,7 +1264,7 @@ impl Bardo {
         }
         let details = WorldItemDetails::validate(draft).map_err(WorldError::Field)?;
         self.name_free((owner, kind), details.name(), None)?;
-        let character = WorldItem::new(self.profile.id, owner, kind, details, SystemTime::now());
+        let character = WorldItem::new(self.profile.id, owner, kind, details, bardo_domain::now());
         self.world_book.world.save_character(&character)?;
         Ok(character)
     }
@@ -1358,7 +1357,7 @@ impl Bardo {
                 .map(|(index, _)| index)
                 .collect();
             for place in places {
-                if let Ok(linked) = plan.place_mut(place, SystemTime::now())
+                if let Ok(linked) = plan.place_mut(place, bardo_domain::now())
                     && linked.edit_description(appearance.clone())
                 {
                     self.scene_plans.save_place(&plan, place)?;
@@ -1372,7 +1371,7 @@ impl Bardo {
                 .map(|(index, _)| index)
                 .collect();
             for member in members {
-                let now = SystemTime::now();
+                let now = bardo_domain::now();
                 let Ok(cast) = plan.cast_mut(member, now) else {
                     continue;
                 };
@@ -1418,7 +1417,7 @@ impl Bardo {
             original.owner_project,
             original.kind,
             details,
-            SystemTime::now(),
+            bardo_domain::now(),
         );
         copy.belongs_to = original.belongs_to;
         self.world_book.world.save_character(&copy)?;
@@ -1456,7 +1455,7 @@ impl Bardo {
     /// pictures), or brings it back.
     pub fn archive_world_item(&self, id: WorldItemId, archived: bool) -> Result<(), WorldError> {
         let mut character = self.own_item(id)?;
-        character.archived_at = archived.then(SystemTime::now);
+        character.archived_at = archived.then(bardo_domain::now);
         Ok(self.world_book.world.save_character(&character)?)
     }
 
@@ -1806,7 +1805,7 @@ impl Bardo {
                 PictureOrigin::Saved,
             )?;
         }
-        if let Ok(cast) = plan.cast_mut(member, SystemTime::now()) {
+        if let Ok(cast) = plan.cast_mut(member, bardo_domain::now()) {
             *cast = cast.clone().with_character(Some(character.id));
             self.scene_plans.save_cast_member(&plan, member)?;
         }
@@ -1881,7 +1880,7 @@ impl Bardo {
                 ..WorldItemDraft::default()
             },
         )?;
-        if let Ok(linked) = plan.place_mut(place, SystemTime::now()) {
+        if let Ok(linked) = plan.place_mut(place, bardo_domain::now()) {
             *linked = linked.clone().with_item(Some(item.id));
             self.scene_plans.save_place(&plan, place)?;
         }
@@ -2065,7 +2064,7 @@ impl Bardo {
             .files
             .write(&folder, &file, picture.bytes())
             .map_err(|_| WorldError::FolderNotFound)?;
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let saved = ReferencePicture {
             id,
             item,
@@ -2207,6 +2206,7 @@ pub(crate) mod tests {
         ChannelDraft, CostPurpose, CostRepository, ImageShape, JobState, Niche, Theme, ThemeIdea,
         VideoProject,
     };
+    use std::time::SystemTime;
 
     use super::*;
     use crate::Removable;

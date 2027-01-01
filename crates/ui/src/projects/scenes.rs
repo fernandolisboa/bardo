@@ -253,6 +253,13 @@ impl ProjectsScreen {
         cx.notify();
     }
 
+    /// Leaves a question about the scenes its room: open notices would hide
+    /// its buttons, and so would the details where they lie over the list.
+    fn make_way_for_question(cx: &mut App) {
+        crate::layout::fold_attention(cx);
+        crate::layout::put_inspector_away(bardo_app::Destination::Videos, cx);
+    }
+
     /// Starts a paid scene job. Discarding images and going past a budget
     /// are asked in the panel instead of shown as errors.
     pub(super) fn run_scene(
@@ -287,10 +294,12 @@ impl ProjectsScreen {
                 None
             }
             Err(CustomSceneError::Scene(SceneError::WouldDiscardImages(_))) => {
+                Self::make_way_for_question(cx);
                 self.confirm_replan = true;
                 None
             }
             Err(CustomSceneError::Scene(SceneError::OverBudget(estimate))) => {
+                Self::make_way_for_question(cx);
                 self.scenes_ask = Some((action, estimate));
                 None
             }
@@ -989,8 +998,9 @@ impl ProjectsScreen {
             .anchor(TourAnchor::Control(Control::ComposeNow))
         });
         // Paid: off, and saying why, while the scenes are out of date.
+        let draw_leads = !(plans_first || stale);
         let draw_action = draws.then(|| {
-            Action::on(
+            let draw = Action::on(
                 "generate-scene-images",
                 bardo.text_with(
                     Text::counted(
@@ -1000,7 +1010,7 @@ impl ProjectsScreen {
                     ),
                     &[("n", &missing.to_string())],
                 ),
-                kit::lead_if(!(plans_first || stale), kit::Lead::NextStep),
+                kit::lead_if(draw_leads, kit::Lead::NextStep),
                 cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.run_scene(SceneAction::DrawMissing, BudgetConsent::Ask, window, cx);
                 }),
@@ -1010,7 +1020,14 @@ impl ProjectsScreen {
                 view.reviews.follows,
                 Text::PictureReviewIncluded,
             ))
-            .disabled(held)
+            .disabled(held);
+            // Beside what leads it folds to its icon and its amount, so a
+            // short bar never cuts the leading one.
+            if draw_leads {
+                draw
+            } else {
+                draw.icon(Lucide::Image)
+            }
         });
         let hint = match (view.narration, plan) {
             (None, _) => tr(bardo, Text::ScenesNoNarration),
@@ -1911,6 +1928,7 @@ impl ProjectsScreen {
             ScenesForm::Gallery => t.radius_lg,
         };
         collection.upright = upright;
+        collection.asked = self.confirm_replan || self.scenes_ask.is_some();
         let floating = self.scene_chat.open_index().is_some() && self.chat_floats(cx);
         let scenes = view.plan.as_ref().map_or(&[][..], |plan| plan.scenes());
         // What a scene has, shown by its icon; what it lacks is its chip's
@@ -5518,6 +5536,7 @@ impl ProjectsScreen {
                     ))
                     .children(plan_note.map(|note| {
                         kit::anchor_in(TourAnchor::Control(Control::ClipCost), note, scroll)
+                            .max_w_full()
                     })),
             )
             .children(paid_note)

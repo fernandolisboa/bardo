@@ -13,7 +13,6 @@
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
-use std::time::SystemTime;
 
 use bardo_domain::{
     BankCode, BankDescription, CustomBank, CustomBankId, CustomBankRepository,
@@ -355,7 +354,7 @@ impl Bardo {
                 owner: self.profile.id,
                 description,
                 tested: false,
-                added_at: SystemTime::now(),
+                added_at: bardo_domain::now(),
             })?;
         self.banks.changed();
         Ok(added)

@@ -1,0 +1,421 @@
+about = "The YouTube post of a long video: three titles, chapters, a thumbnail and its export"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"], ["write", "DELETE FROM project_key"], ["slow-speech", "{projects}/Archives/Videos/**/narration-1.mp3"], ["write", "UPDATE narration SET duration_ms = 2 * duration_ms WHERE id = (SELECT narration_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE narration_word SET start_ms = 2 * start_ms, end_ms = 2 * end_ms WHERE narration_id = (SELECT narration_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene SET start_ms = 2 * start_ms, end_ms = 2 * end_ms WHERE plan_id = (SELECT scene_plan_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE timeline_caption SET start_ns = 2 * start_ns, end_ns = 2 * end_ns WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE timeline_item SET duration_ns = 2 * duration_ns WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND (track = 'narration' OR track = 'video' AND scene IS NOT NULL)"], ["write", "UPDATE timeline_item SET duration_ns = duration_ns + 4000000000 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video' AND position = 3"], ["write", "UPDATE timeline_item SET at_ns = (SELECT coalesce(sum(before.duration_ns), 0) FROM timeline_item before WHERE before.project_id = timeline_item.project_id AND before.track = 'video' AND before.position < timeline_item.position) WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video'"], ["write", "UPDATE video_project SET video_format = 'long', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]]
+cassettes = ["claude-post-texts:2", "jev-title:2", "claude-chapters:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "long-titles"
+about = "Writes the texts of a long video, and picks among the three titles"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render", pt = "Renderização", role = "tabitem" }
+until = [{ shows = { starts = "Compose now (", pt = "Compor agora (", role = "button" } }]
+
+[[journey.step]]
+do = "Compose the scene the longer narration changed"
+click = { starts = "Compose now (", pt = "Compor agora (", role = "button" }
+within = 60
+until = [{ shows = { starts = "Render (", pt = "Renderizar (", role = "button" } }]
+
+[[journey.step]]
+do = "Leave Instagram Reels out"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (5)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave X out"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ hides = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave Kick out"
+click = { name = "Kick · File", role = "checkbox" }
+until = [{ hides = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Render what is left"
+click = { starts = "Render (", pt = "Renderizar (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Go on with what there is to check"
+click = { name = "Render now", role = "button" }
+within = 240
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "2" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write chapters · about ", pt = "Escrever capítulos · cerca de ", role = "button" } },
+]
+evidence = [{ check = "Q856.02" }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+evidence = [{ check = "Q856.02" }]
+
+[[journey.step]]
+do = "Pick YouTube"
+click = { name = "YouTube", role = "listitem" }
+until = [{ chosen = { name = "YouTube", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload", role = "button" } }]
+evidence = [{ check = "Q856.02" }]
+
+[[journey.step]]
+do = "Leave the review"
+click = { name = "Back", role = "button" }
+until = [{ hides = { name = "Upload", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the chapters"
+only_the_picture = "the page rolls to them"
+click = { name = "Go to the chapters", role = "button" }
+evidence = [{ check = "Q856.02" }]
+
+[[journey.step]]
+do = "Go to the thumbnail"
+only_the_picture = "the page rolls to it"
+click = { name = "Go to the thumbnail", role = "button" }
+evidence = [{ check = "Q856.02" }]
+
+[[journey.step]]
+do = "Write the texts of every network"
+click = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
+within = 20
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "1" },
+    { field = { name = "Title", role = "edit" }, is = "The quiet morning a lost probe phoned home" },
+]
+evidence = [{ check = "Q861.01", expect = [{ asked = "jev-title", times = 1 }] }]
+
+[[journey.step]]
+do = "See the three titles"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Use", role = "button", nth = 2 }
+evidence = [{ check = "Q861.01" }, { check = "Q861.04" }]
+
+[[journey.step]]
+do = "See what was asked"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Read down the prompt"
+only_the_picture = "only the picture tells"
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -10 }
+evidence = [{ check = "Q861.01" }]
+
+[[journey.step]]
+do = "Read further"
+only_the_picture = "only the picture tells"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = -10 }
+evidence = [{ check = "Q861.01" }]
+
+[[journey.step]]
+do = "Close the prompt"
+click = { name = "Hide prompt", role = "button" }
+until = [{ shows = { name = "Show prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Put the first of the others on the clipboard"
+only_the_picture = "its button says so"
+click = { name = "Copy", role = "button", nth = 2 }
+
+[[journey.step]]
+do = "Empty the description"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Description", role = "edit" }, text = "" }
+
+[[journey.step]]
+do = "Paste the title there"
+only_the_picture = "only the picture tells"
+press = "ctrl+v"
+evidence = [{ check = "Q861.04" }]
+
+[[journey.step]]
+do = "Discard it"
+click = { name = "Revert", role = "button" }
+until = [{ hides = { name = "Revert", role = "button" } }]
+
+[[journey.step]]
+do = "Read what YouTube Studio can test"
+click = { name = "More in the guide", role = "hyperlink", nth = 1 }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "Q861.04" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Use the first of the others"
+click = { name = "Use", role = "button", nth = 1 }
+until = [{ shows = { name = "Revert", role = "button" } }]
+evidence = [{ check = "Q861.02" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Revert", role = "button" } }]
+evidence = [{ check = "Q861.02" }]
+
+[[journey.step]]
+do = "See Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See who was paid for the pick"
+only_the_picture = "only the picture tells"
+wheel = { over = { role = "window", at = [0.6, 0.6] }, notches = -10 }
+evidence = [{ check = "Q861.01" }]
+
+[[journey]]
+id = "long-titles-later"
+about = "Bardo opens again, and the title is typed by hand"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write chapters · about ", pt = "Escrever capítulos · cerca de ", role = "button" } },
+]
+evidence = [{ check = "Q861.02" }]
+
+[[journey.step]]
+do = "Type a title by hand"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Title", role = "edit" }, text = "The day a silent probe spoke" }
+evidence = [{ check = "Q861.02" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Revert", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for new texts"
+click = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
+until = [{ shows = { name = "Go back", role = "button" } }]
+evidence = [{ check = "Q861.02" }]
+
+[[journey.step]]
+do = "Write them"
+click = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
+within = 20
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "2" },
+    { hides = { name = "Go back", role = "button" } },
+]
+evidence = [{ check = "Q861.02" }]
+
+[[journey]]
+id = "long-chapters"
+about = "Writes the chapters of the video, changes them and sees when YouTube would not take them"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write chapters · about ", pt = "Escrever capítulos · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Write the chapters"
+click = { starts = "Write chapters · about ", pt = "Escrever capítulos · cerca de ", role = "button" }
+within = 20
+until = [
+    { shows = { starts = "Write the chapters again · about ", pt = "Escrever os capítulos de novo · cerca de ", role = "button" } },
+]
+evidence = [{ check = "S10.73" }]
+
+[[journey.step]]
+do = "Rename the second"
+click = { name = "Rename chapter", role = "button", nth = 2 }
+until = [{ shows = { name = "Rename chapter", role = "edit" } }]
+
+[[journey.step]]
+do = "Type its name"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Rename chapter", role = "edit" }, text = "Beyond Mars" }
+
+[[journey.step]]
+do = "Save the name"
+press = "enter"
+until = [{ hides = { name = "Rename chapter", role = "edit" } }]
+
+[[journey.step]]
+do = "Start it a sentence later"
+only_the_picture = "its time moves"
+click = { name = "Start a sentence later", role = "button", nth = 2 }
+evidence = [{ check = "S10.73" }]
+
+[[journey.step]]
+do = "And back a sentence earlier"
+only_the_picture = "its time moves"
+click = { name = "Start a sentence earlier", role = "button", nth = 2 }
+evidence = [{ check = "S10.73" }]
+
+[[journey.step]]
+do = "See them in the post as posted"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
+evidence = [{ check = "S10.73" }]
+
+[[journey.step]]
+do = "Leave them out of the description"
+only_the_picture = "the box goes off"
+click = { name = "Add chapters to the description", role = "checkbox" }
+evidence = [{ check = "Q856.02" }]
+
+[[journey.step]]
+do = "See the post without them"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
+evidence = [{ check = "S10.73" }]
+
+[[journey.step]]
+do = "Put them back"
+only_the_picture = "the box goes on"
+click = { name = "Add chapters to the description", role = "checkbox" }
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "The description is now close to its limit"
+harness = ["write", "UPDATE video_metadata SET description = trim(replace(hex(zeroblob(708)), '00', 'Probe. ')) WHERE network = 'youtube' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+until = [{ shows = { name = "Search or go to…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write the chapters again · about ", pt = "Escrever os capítulos de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Roll past the description"
+only_the_picture = "only the picture tells"
+wheel = { over = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }, notches = -12 }
+evidence = [{ check = "S10.74" }]
+
+[[journey.step]]
+do = "Remove the third"
+only_the_picture = "one goes"
+click = { name = "Remove chapter", role = "button", nth = 3 }
+evidence = [{ check = "S10.74" }]
+
+[[journey.step]]
+do = "See that the post can still be exported"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Export (", pt = "Exportar (", role = "button" }
+evidence = [{ check = "S10.74" }]

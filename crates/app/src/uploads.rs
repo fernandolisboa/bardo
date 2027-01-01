@@ -560,6 +560,12 @@ impl UploadState {
                 | UploadState::Due(_)
         )
     }
+
+    /// Whether it may still change while Bardo is open: all but a post that
+    /// went, as one that failed or was stopped can be tried again in Jobs.
+    pub fn may_move(&self) -> bool {
+        !matches!(self, UploadState::Published | UploadState::DraftSent)
+    }
 }
 
 /// Where `upload` stands given its job (`None` when the job is gone).
@@ -847,9 +853,15 @@ fn failure_of(error: &UploadError, network: Network) -> (JobFailure, Option<Uplo
             JobFailureKind::NotAllowed,
             Some(UploadFailure::Job(JobFailureKind::NotAllowed)),
         ),
-        // The network's own reason for refusing the label, as it said it.
-        UploadErrorKind::LabelRefused => (
+        // The network's own reason for refusing the label, or a text it has
+        // already, as it said it.
+        UploadErrorKind::LabelRefused | UploadErrorKind::Duplicate => (
             JobFailureKind::NotAllowed,
+            Some(UploadFailure::Rejected(error.detail.clone())),
+        ),
+        // Refused as sent: only the network's words say what to change.
+        UploadErrorKind::Invalid => (
+            JobFailureKind::UnexpectedAnswer,
             Some(UploadFailure::Rejected(error.detail.clone())),
         ),
         UploadErrorKind::RateLimited
@@ -862,11 +874,7 @@ fn failure_of(error: &UploadError, network: Network) -> (JobFailure, Option<Uplo
         ),
         // Not ready and expired are handled where they come (publishing);
         // anywhere else they are answers Bardo did not expect.
-        UploadErrorKind::Invalid
-        | UploadErrorKind::Duplicate
-        | UploadErrorKind::Unexpected
-        | UploadErrorKind::NotReady
-        | UploadErrorKind::Expired => (
+        UploadErrorKind::Unexpected | UploadErrorKind::NotReady | UploadErrorKind::Expired => (
             JobFailureKind::UnexpectedAnswer,
             Some(UploadFailure::Job(JobFailureKind::UnexpectedAnswer)),
         ),
@@ -1133,7 +1141,7 @@ impl UploadRun for JobRun<'_> {
     fn session_started(&mut self, session: &str) -> Result<(), UploadError> {
         self.cx.save_external_handle(session).map_err(Self::local)?;
         self.checkpoint.confirmed = 0;
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let window = now.checked_sub(TIKTOK_DRAFT_WINDOW).map_or(0, to_millis);
         self.checkpoint.sessions.retain(|at| *at > window);
         self.checkpoint.sessions.push(to_millis(now));
@@ -1225,7 +1233,7 @@ impl UploadHandler {
         }
         let claimed = self
             .publications
-            .claim_upload(&publication, SystemTime::now())
+            .claim_upload(&publication, bardo_domain::now())
             .map_err(unexpected)?;
         if !claimed {
             tracing::info!("a scheduled upload was not this run's to publish");
@@ -1414,7 +1422,7 @@ impl UploadHandler {
             })
             .map(|publication| publication.posted_at)
             .collect::<Vec<_>>();
-        let next = limit.next_try(SystemTime::now(), &published);
+        let next = limit.next_try(bardo_domain::now(), &published);
         tracing::info!(
             network = account.network.code(),
             used = limit.used,
@@ -1452,7 +1460,7 @@ impl UploadHandler {
     /// `creator` fill it, else an hour (drafts from other apps fill it, and
     /// Bardo cannot tell when they leave).
     fn drafts_hold(&self, account: &NetworkAccount, job: JobId, creator: &str) -> Held {
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let (until, frees) = match self.room_for_draft(account, job, creator, now) {
             DraftRoom::Full { at } => (at, true),
             DraftRoom::Room { .. } => (now + RECHECK_DRAFTS, false),
@@ -1488,7 +1496,7 @@ impl UploadHandler {
         held: Held,
         size: u64,
     ) -> Result<(), JobFailure> {
-        let again = from_millis(held.until).min(SystemTime::now() + RECHECK_DRAFTS);
+        let again = from_millis(held.until).min(bardo_domain::now() + RECHECK_DRAFTS);
         Self::hold_and_look(cx, checkpoint, held, size, again)
     }
 
@@ -1555,7 +1563,7 @@ impl UploadHandler {
             p.upload_mut().map_or(Ok(()), Upload::expired)
         })?;
         tracing::info!("the network dropped an upload; it goes again");
-        cx.defer(SystemTime::now());
+        cx.defer(bardo_domain::now());
         Ok(())
     }
 
@@ -1593,7 +1601,7 @@ impl UploadHandler {
         if network.bills_posts() {
             self.record_post(payload, job);
         }
-        self.update(publication, job, |p| p.published(post, SystemTime::now()))
+        self.update(publication, job, |p| p.published(post, bardo_domain::now()))
     }
 
     /// The network shows `post`, made by a request of `posting` whose
@@ -1674,7 +1682,7 @@ impl UploadHandler {
         // cannot be kept (the run lost the job) stops the run here.
         let earlier = checkpoint.posting;
         let posting = earlier.unwrap_or(Posting {
-            since: to_millis(SystemTime::now()),
+            since: to_millis(bardo_domain::now()),
             recorded: false,
         });
         checkpoint.posting = Some(posting);
@@ -1751,7 +1759,7 @@ impl UploadHandler {
                     // Over the limit after all (another app published in
                     // between): read it again later.
                     UploadErrorKind::UploadLimit => Ok(Publishing::Held(Held {
-                        until: to_millis(SystemTime::now() + LIMIT_RECHECK),
+                        until: to_millis(bardo_domain::now() + LIMIT_RECHECK),
                         frees: false,
                         used: None,
                         total: None,
@@ -1833,7 +1841,7 @@ impl JobHandler for UploadHandler {
             if upload.is_missed() {
                 return Err(missed());
             }
-            match due_step(due, upload.claimed_at, SystemTime::now(), self.opened_at) {
+            match due_step(due, upload.claimed_at, bardo_domain::now(), self.opened_at) {
                 DueStep::Wait(at) => {
                     cx.defer(at);
                     return Ok(());
@@ -1860,11 +1868,32 @@ impl JobHandler for UploadHandler {
         // step; false when it is not this run's any more. Claimed every
         // time, not once: a run whose job another runner took meanwhile
         // (its lease ran out) stops before it publishes.
+        // One that gets there too late for its first claim (the computer
+        // slept meanwhile) leaves the post to the user, as one that starts
+        // too late does.
         let claim_due = || -> Result<bool, JobFailure> {
-            match due {
-                Some(due) if SystemTime::now() >= due => self.claim(publication_id, job),
-                _ => Ok(true),
+            if due.is_none() {
+                return Ok(true);
             }
+            let stored = self
+                .publications
+                .publication(publication_id)
+                .map_err(unexpected)?;
+            let Some((due, claimed)) = stored
+                .as_ref()
+                .filter(|stored| stored.upload().is_some_and(|upload| upload.job == job))
+                .and_then(|stored| Some((stored.due()?, stored.upload()?.claimed_at)))
+            else {
+                return Ok(false);
+            };
+            let now = bardo_domain::now();
+            if now < due {
+                return Ok(true);
+            }
+            if claimed.is_none() && due_step(due, None, now, self.opened_at) == DueStep::Missed {
+                return Err(self.miss(publication_id, job, network));
+            }
+            self.claim(publication_id, job)
         };
         let uploader = self
             .uploaders
@@ -1920,13 +1949,17 @@ impl JobHandler for UploadHandler {
             // A new post only goes up within the publishing limit; one on
             // its way finishes, and the limit is read again before it is
             // published. One scheduled for later reads it then.
-            let early = due.is_some_and(|due| SystemTime::now() < due);
+            let early = due.is_some_and(|due| bardo_domain::now() < due);
             if live_session(cx, &checkpoint).is_none() && !early {
                 // A draft of a batch waits for its place here, asking
                 // nobody: TikTok would refuse it, and may be out of reach.
                 if network.uploads_drafts()
-                    && let DraftRoom::Full { .. } =
-                        self.room_for_draft(&account, job, &payload.destination, SystemTime::now())
+                    && let DraftRoom::Full { .. } = self.room_for_draft(
+                        &account,
+                        job,
+                        &payload.destination,
+                        bardo_domain::now(),
+                    )
                 {
                     let held = self.drafts_hold(&account, job, &payload.destination);
                     return Self::hold_draft(cx, checkpoint, held, payload.size);
@@ -2056,7 +2089,7 @@ impl JobHandler for UploadHandler {
                 // Instagram: processed, and Bardo makes the post, at its due
                 // time when it has one.
                 Ok(VideoState::Processed) => {
-                    if let Some(due) = due.filter(|due| SystemTime::now() < *due) {
+                    if let Some(due) = due.filter(|due| bardo_domain::now() < *due) {
                         return Self::wait_for_due(cx, checkpoint, due);
                     }
                     if !claim_due()? {
@@ -2104,7 +2137,7 @@ impl JobHandler for UploadHandler {
                 // TikTok: the draft waits in the creator's inbox; they post
                 // it in the app.
                 Ok(VideoState::InInbox) => {
-                    return self.update(publication_id, job, |p| p.drafted(SystemTime::now()));
+                    return self.update(publication_id, job, |p| p.drafted(bardo_domain::now()));
                 }
                 Ok(VideoState::Ready {
                     visibility,
@@ -2114,7 +2147,7 @@ impl JobHandler for UploadHandler {
                     // A schedule YouTube already published has its own time.
                     let at = published_at
                         .filter(|_| visibility != Visibility::Private)
-                        .unwrap_or_else(SystemTime::now);
+                        .unwrap_or_else(bardo_domain::now);
                     return self.update(publication_id, job, |p| {
                         p.processed(visibility, publish_at, at)
                     });
@@ -2411,6 +2444,30 @@ impl Bardo {
         }
     }
 
+    /// What a queued job waits for, when it waits for a time: an upload
+    /// over its network's limit says which, and when a place frees, which
+    /// is not when it looks for one again.
+    pub fn job_wait_text(&self, job: &Job) -> Option<String> {
+        let at = job.run_at()?;
+        let held = held(job).and_then(|held| {
+            let payload: UploadPayload = serde_json::from_str(job.payload()).ok()?;
+            Some((held, payload.network.parse::<Network>().ok()?))
+        });
+        Some(match held {
+            Some((held, network)) => self.upload_over_limit_text(
+                network,
+                from_millis(held.until),
+                held.frees,
+                held.used,
+                held.total,
+            ),
+            None => self.text_with(
+                Text::JobWaitsUntil,
+                &[("when", &self.publish_time_text(at))],
+            ),
+        })
+    }
+
     /// Why the review refuses another TikTok draft now, and when it may go.
     pub fn draft_limit_text(&self, free_at: SystemTime) -> String {
         self.text_with(
@@ -2614,7 +2671,7 @@ impl Bardo {
     /// 24 hours (`bardo_domain::draft_room`).
     fn draft_room(&self, network: Network, creator: &str) -> DraftRoom {
         let (sent, waiting) = self.drafts_of(network, creator);
-        next_draft(&sent, waiting, SystemTime::now())
+        next_draft(&sent, waiting, bardo_domain::now())
     }
 
     /// The drafts Bardo started in `creator`'s inbox, and how many more wait
@@ -2801,7 +2858,7 @@ impl Bardo {
             if !now.network.schedules_uploads() && !now.network.schedules_in_app() {
                 return Err(UploadReviewError::NoSchedule);
             }
-            check_publish_time(at, SystemTime::now()).map_err(UploadReviewError::Schedule)?;
+            check_publish_time(at, bardo_domain::now()).map_err(UploadReviewError::Schedule)?;
         }
         // Whole milliseconds, as stored.
         let publish_at = choices.publish_at.map(|at| from_millis(to_millis(at)));
@@ -2811,7 +2868,7 @@ impl Bardo {
             .filter(|_| now.network.schedules_in_app())
             .map(prepare_at)
             .or(choices.starts_at)
-            .filter(|start| *start > SystemTime::now());
+            .filter(|start| *start > bardo_domain::now());
         let reel = now.is_reel();
         if reel && choices.cover >= render.duration {
             return Err(UploadReviewError::CoverPastEnd);
@@ -2866,7 +2923,7 @@ impl Bardo {
             Some(at) => Upload::scheduled(at, job.id()),
             None => Upload::queued(visibility, job.id()),
         };
-        let reviewed_at = crate::publications::whole_millis(SystemTime::now());
+        let reviewed_at = crate::publications::whole_millis(bardo_domain::now());
         let publication = Publication {
             id: publication_id,
             owner: self.profile.id,
@@ -5899,10 +5956,11 @@ mod x_tests {
         let s = ready(TEXT);
         s.h.x.publish_answer(Err(UploadErrorKind::Duplicate));
         let job = wait_done(&s.app, start(&s));
-        assert_eq!(
-            job.failure().unwrap().kind,
-            JobFailureKind::UnexpectedAnswer
-        );
+        assert_eq!(job.failure().unwrap().kind, JobFailureKind::NotAllowed);
+        assert!(matches!(
+            upload(&s).upload().unwrap().status,
+            UploadStatus::Failed(UploadFailure::Rejected(_))
+        ));
         assert_eq!((looks(&s), posts_asked(&s)), (0, 1));
         assert!(posts_recorded(&s).is_empty());
     }

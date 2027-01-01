@@ -17,7 +17,6 @@
 use std::io::Read as _;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, CostPurpose, ImageRequest, ImageShape, Job, JobFailure, JobFailureKind, JobId, JobKind,
@@ -291,7 +290,7 @@ impl JobHandler for PersonaLookHandler {
             image.0,
             drawing,
             written.photoreal,
-            crate::publications::whole_millis(SystemTime::now()),
+            crate::publications::whole_millis(bardo_domain::now()),
         );
         self.personas.save_pending_look(&look).map_err(unexpected)?;
         Ok(())
@@ -355,7 +354,10 @@ impl PersonaLookHandler {
         let answer: Answer = serde_json::from_str(&generated.text).map_err(|e| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the look prompt is not usable ({e})"),
+                format!(
+                    "{}: the look prompt is not usable ({e})",
+                    crate::text_choice::provider_name(generated.provider)
+                ),
             )
         })?;
         let declined = answer.declined.trim();
@@ -371,7 +373,10 @@ impl PersonaLookHandler {
         if prompt.is_empty() {
             return Err(JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                "Claude: the look prompt is empty",
+                format!(
+                    "{}: the look prompt is empty",
+                    crate::text_choice::provider_name(generated.provider)
+                ),
             ));
         }
         Ok(Written {
@@ -721,7 +726,7 @@ impl Bardo {
         let look = PersonaLook::imported(
             persona,
             image,
-            crate::publications::whole_millis(SystemTime::now()),
+            crate::publications::whole_millis(bardo_domain::now()),
         );
         self.personas.save_look(&look)?;
         tracing::info!("imported a photo as a persona look");

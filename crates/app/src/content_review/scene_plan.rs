@@ -12,7 +12,6 @@
 //! no prompt to judge: they go along only beside their neighbours.
 
 use std::collections::BTreeMap;
-use std::time::SystemTime;
 
 use bardo_domain::{
     CastKind, ContentReview, CostPurpose, EntryState, FindingKind, JobFailure, JobFailureKind,
@@ -486,7 +485,7 @@ impl ReviewHandler {
                 thing: ReviewedThing::scene(project, plan, 0),
                 subject: String::new(),
                 findings: Vec::new(),
-                reviewed_at: crate::publications::whole_millis(SystemTime::now()),
+                reviewed_at: crate::publications::whole_millis(bardo_domain::now()),
                 model: generated.model,
                 job: Some(cx.id()),
             },

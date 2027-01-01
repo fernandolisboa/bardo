@@ -220,6 +220,27 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   finding highlights by what is seen failed with a media error on a
   stretch whose picture never cuts, such as one person talking to a fixed
   camera, and so did learning a style from such a video.
+- **Where a batch's posts are follows them** (#1054): with the videos
+  made on screen, a post cancelled in Jobs stayed there as scheduled, and
+  one on its way never said that it arrived, until you left the place and
+  came back. Each now changes as it happens, and so does the line that
+  counts them.
+- **When a waiting draft goes is the same everywhere** (#1054): a TikTok
+  draft past the five of a day said in Jobs that it waited for an hour
+  from now, which is only when Bardo looks for a place again. Jobs now
+  says which limit it waits for and when a place frees, as Publish does.
+- **Times across a change of the clocks** (#1054): the review of several
+  posts put today's distance from UTC on days after the clocks change. It
+  now names the time zone alone.
+- **A wrong time is not promised** (#1054): with a date that cannot be
+  read, the form of a run ahead still said that the post would go at the
+  last right one. That account now leaves **What gets posted** until its
+  date is right.
+- **A Reel or post on its way survives the computer's sleep** (#1054):
+  when the computer slept while Instagram or X was still processing the
+  video, Bardo woke up, gave the post up and left it unpublished. It now
+  goes on and publishes it, still only once. Awake more than 15 minutes
+  after a scheduled time, it leaves the post to you, as it says it does.
 
 ### Captions
 
@@ -341,6 +362,20 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   wrote, refuse what it does not know, and film it with the Edge, Chrome,
   Brave or Helium already on the computer: no window, no network, none of
   your browsing data, and nothing left behind when it ends.
+- **States of a scene are no longer cut in the table** (#535): a longer
+  one, such as *Words changed* or *Failed custom*, goes on to a second
+  line, as does the count of serious notes under it, and the review of a
+  render says that the values no entry of the dossier backs may be in
+  custom scenes too.
+- **The amount of *Plan again* is no longer cut in a narrow window**
+  (#535): with the scenes out of date and pictures missing, *Generate
+  images* beside it folds to its icon and its amount.
+- **A question about a paid step shows with its buttons** (#535): asked
+  from an open notice of Scenes or Clips, as by *Draw them again* over
+  the video's cap, it had no room under the notices, and *Continue
+  anyway* and *Cancel* stayed behind the table. The notices now fold, and
+  in a small window the details over the list go away and the rows give
+  the question the height it needs.
 
 ### Channels
 
@@ -448,6 +483,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   is **N** now, not Tab. The lists of videos, the projects in the
   switcher, the highlights found, the colors and backgrounds to choose
   and the guide's **On this page** are reached the same way.
+- **The editor says when a clip is found media** (#535): its card and its
+  details called it a scene with no image.
 
 ### Ads
 
@@ -460,6 +497,33 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   is never changed. The first cut downloads the model, about 90 MB, once.
   It works for a product alone and whole in the photo, on a plain surface
   or against a wall.
+
+### Products
+
+- **Deleting a product says all that goes with it** (#1037): the question
+  named its images and logo only; its concept image, sheet, audiences and
+  ad angles go too.
+- **A refused deletion stops saying so once the drawing ends** (#1037):
+  *A concept image is already being drawn for this product* stayed there
+  with nothing being drawn any more.
+
+### Learned styles
+
+- **A linked copy no longer offers Refuse again** (#1037): under **Names
+  kept out**, the button of a copy that only follows its original did
+  nothing but say so.
+- **A refused address or name goes when you type again** (#1037): what was
+  wrong with the last one stayed under the field, even with the field
+  empty.
+- **A waiting text stays open while you take a name out of it** (#1037):
+  it closed at the first letter typed over the name, and the rest of what
+  was typed went nowhere.
+
+### World
+
+- **A double click on "Keep the new one" keeps a pose once** (#1037): the
+  second click asked for it again, and the page said that the picture was
+  no longer there, though it had been kept.
 
 ### Backup
 
@@ -635,9 +699,32 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or go to lists the ideas you have not approved or discarded yet, and
   picking one opens Ideas on its card. Before, the title found nothing and
   Enter opened help.
+- **Costs says when money was spent for no channel** (#1059): a learned
+  style, a product or a narrator's look read as an unknown channel. The
+  count of notes under a scene is also whole in a narrow window.
+- **The Overview and Videos open at once with a large library** (#1039):
+  the next step of each video read every cost of the month again to say
+  what it would spend, so hundreds of videos and thousands of costs held
+  the window. The month is now added up once, and again only after
+  something is saved.
+- **Sharing an item says it worked where you look** (#1039): after
+  **Make global**, "It's in the global library now" was written at the end
+  of the page, out of sight. It now stands under the item's name.
+- **A delete or archive question opens up by itself** (#1039): asked while
+  a job of the project ran, it stayed blocked after the job had ended,
+  until you closed it and asked again.
+- **A project folder that is gone is not made again in silence** (#1039):
+  with the folder moved or its drive unplugged, a video's job could make a
+  new one in the old place and save there. It now waits for the folder; a
+  picture or a voice already paid for is kept, and put in the folder when
+  it is back.
+- **Esc closes the project menu after a package is imported** (#1039): the
+  keyboard was left in the form that had just closed.
 
 ### Jobs
 
+- **A job's progress bar says which job it is** (#1039): a screen reader
+  read a percentage with no name.
 - **A job that failed for good no longer says it is retrying** (#798): when
   a provider could not be reached and Bardo's automatic attempts were
   over, Jobs, the stages and the scenes still said "Retrying
@@ -659,6 +746,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A missing model is no longer blamed on ffmpeg** (#1019): when the model
   that reads the depth of the stills, or the face in a narrator's look, is
   missing or does not run, the job now says so and what to do.
+- **Forgetting a deleted project's name reaches the open Jobs panel**
+  (#1039): the name left Costs but stayed in the panel's rows until
+  something else changed. It now leaves both at once. In Costs, the
+  row of a deleted project wraps, so its name is no longer cut by its date.
+- **A failed job no longer names the wrong provider** (#1039): with OpenAI or
+  Gemini writing, the details of a failure often said "Claude".
+- **A cancelled job no longer shows a cost that was given back** (#1039):
+  when the provider cancelled the clips, Costs took them out but the row
+  in Jobs kept the amount.
 
 ### Settings
 
@@ -697,6 +793,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   says what your choice does, its name's tooltip says what the setting is,
   and **More in the guide** stands once beside each group's name. The
   themes stand five to a row, or three and two in less room.
+- **The last place of Settings can be reached in a narrow window** (#1039):
+  under 960 px the list of places ran past the bottom of the window by
+  the height of the header, so **This project** was cut or out of reach.
+  The list now ends with the window, in every interface style.
 
 ### Models
 
@@ -1033,6 +1133,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or Ask Bardo while something else answers.
 - **Ctrl+K** over the open project switcher or Appearance panel closes it,
   instead of leaving it behind the list (#870).
+- **A click in Search or go to always runs the row clicked** (#533): a
+  click that came right after the last letter typed could run the first
+  row of the list instead.
+- **Every option of an open list has a name** (#533): a screen reader now
+  says each option of a list such as Theme or Channel. It read them as
+  rows with nothing in them.
+- **The arrows and Esc work on all of an answer** (#533): once Tab was on a
+  button of an answer of Ask Bardo, ↑ ↓ and Esc did nothing. They now move
+  on from it and go back to the field.
+- **Settings says what Sidebar does in Caderno** (#533): collapsed, it is a
+  menu there. The text promised icons in every interface style.
 - **The lit row of Search or go to is easy to see** (#940): it has a bar at
   its start in the focus color, in every theme. Its ground alone was a
   shade off the list's, faintest in High contrast and Graphite. And on a
@@ -1707,6 +1818,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   that is not a post on the network, the keyboard goes to the field and the
   reason is right under it. **Change link** opens with the keyboard in it,
   Enter in it saves the link, and the keyboard goes on to **Open post**.
+- **Saving one network's settings keeps the choices of the others**
+  (#535): on Render, it ticked again the networks you had left out.
 
 ## 0.9.0
 
