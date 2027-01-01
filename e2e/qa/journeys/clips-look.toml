@@ -290,6 +290,11 @@ only_in = ["narrow"]
 evidence = [{ check = "S12.340", look = true }]
 
 [[journey.step]]
+do = "Go back to the clip in use"
+only_the_picture = "it is scrolled into view"
+hover = { name = "Use the still image", role = "button" }
+
+[[journey.step]]
 do = "Use its picture in place of the clip"
 click = { name = "Use the still image", role = "button" }
 until = [{ hides = { name = "Use the still image", role = "button" } }]
