@@ -1,0 +1,277 @@
+about = "Scripts by other models: one video by OpenAI, another by Claude, and one by Gemini"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["openai-script:2", "claude-script:1", "gemini-script:1"]
+every_look = false
+
+[[journey]]
+id = "two"
+about = "Picks a model for one video and leaves the other to the settings"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Suggest ideas", role = "button" } }]
+
+[[journey.step]]
+do = "Approve the second idea"
+click = { name = "Approve", role = "button", nth = 2 }
+until = [{ shows = { name = "The last message from Mars 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button", nth = 1 }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "Text:", role = "button" } }]
+
+[[journey.step]]
+do = "Open who writes its texts"
+click = { starts = "Text:", role = "button" }
+until = [{ shows = { starts = "GPT-6.3 Astra · OpenAI", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose GPT-6.3 Astra · OpenAI"
+click = { starts = "GPT-6.3 Astra · OpenAI", role = "menuitem" }
+until = [{ hides = { starts = "GPT-6.3 Astra · OpenAI", role = "menuitem" } }]
+evidence = [{ check = "Q607.01" }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "See its price"
+only_the_picture = "the button is lit"
+hover = { name = "Write it myself", role = "button" }
+evidence = [{ check = "Q607.01" }]
+
+[[journey.step]]
+do = "Write the script"
+within = 30
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "Q607.01" }]
+
+[[journey.step]]
+do = "See who wrote it"
+only_the_picture = "the card of the details is a picture"
+click = { name = "Details", role = "button", nth = 2 }
+evidence = [{ check = "Q607.01" }]
+
+[[journey.step]]
+do = "Close the card"
+only_the_picture = "the card closed"
+press = "escape"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Suggest ideas", role = "button" } }]
+
+[[journey.step]]
+do = "Approve another idea"
+click = { name = "Approve", role = "button", nth = 1 }
+until = [{ shows = { name = "The satellite that fell on Canada", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open video", role = "button", nth = 1 }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+evidence = [{ check = "Q607.01" }]
+
+[[journey.step]]
+do = "Write the script"
+within = 30
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "Q607.01" }]
+
+[[journey.step]]
+do = "See who wrote it"
+only_the_picture = "the card of the details is a picture"
+click = { name = "Details", role = "button", nth = 2 }
+evidence = [{ check = "Q607.01" }]
+
+[[journey.step]]
+do = "Close the card"
+only_the_picture = "the card closed"
+press = "escape"
+
+[[journey.step]]
+do = "See what they cost"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "OpenAI", role = "group" } }]
+evidence = [{ check = "Q607.01" }]
+
+[[journey]]
+id = "openai"
+about = "Writes a script with GPT-6.2 Sol"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The knife you are ruining”"
+type = "The knife you are ruining"
+until = [
+    { shows = { name = "The knife you are ruining", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The knife you are ruining" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The knife you are ruining", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "Text:", role = "button" } }]
+
+[[journey.step]]
+do = "Open who writes its texts"
+click = { starts = "Text:", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol · OpenAI", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose GPT-6.2 Sol · OpenAI"
+click = { starts = "GPT-6.2 Sol · OpenAI", role = "menuitem" }
+until = [{ hides = { starts = "GPT-6.2 Sol · OpenAI", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Write the script"
+within = 30
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "S7.347" }]
+
+[[journey.step]]
+do = "See who wrote it"
+only_the_picture = "the card of the details is a picture"
+click = { name = "Details", role = "button", nth = 2 }
+evidence = [{ check = "S7.347" }]
+
+[[journey.step]]
+do = "Close the card"
+only_the_picture = "the card closed"
+press = "escape"
+
+[[journey.step]]
+do = "See what it cost"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "OpenAI", role = "group" } }]
+evidence = [
+    { check = "S7.347", expect = [{ query = "SELECT provider || ' ' || model || ' ' || input_tokens || ' ' || output_tokens FROM cost_record WHERE project_id = (SELECT id FROM video_project WHERE title = 'The knife you are ruining') ORDER BY at DESC, rowid DESC LIMIT 1", holds = "openai " }] },
+]
+
+[[journey]]
+id = "gemini"
+about = "Writes another with Gemini 4 Neon"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Smoke without a smoker”"
+type = "Smoke without a smoker"
+until = [
+    { shows = { name = "Smoke without a smoker", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Smoke without a smoker" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Smoke without a smoker", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "Text:", role = "button" } }]
+
+[[journey.step]]
+do = "Open who writes its texts"
+click = { starts = "Text:", role = "button" }
+until = [{ shows = { starts = "Gemini 4 Neon · Gemini", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Gemini 4 Neon · Gemini"
+click = { starts = "Gemini 4 Neon · Gemini", role = "menuitem" }
+until = [{ hides = { starts = "Gemini 4 Neon · Gemini", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Have another script written"
+within = 30
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+evidence = [{ check = "S7.350" }]
+
+[[journey.step]]
+do = "See who wrote it"
+only_the_picture = "the card of the details is a picture"
+click = { name = "Details", role = "button", nth = 2 }
+evidence = [{ check = "S7.350" }]
+
+[[journey.step]]
+do = "Close the card"
+only_the_picture = "the card closed"
+press = "escape"
+
+[[journey.step]]
+do = "See what it cost"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Gemini", role = "group" } }]
+evidence = [
+    { check = "S7.350", expect = [{ query = "SELECT provider || ' ' || model || ' ' || input_tokens || ' ' || output_tokens FROM cost_record WHERE project_id = (SELECT id FROM video_project WHERE title = 'Smoke without a smoker') ORDER BY at DESC, rowid DESC LIMIT 1", holds = "gemini " }] },
+]

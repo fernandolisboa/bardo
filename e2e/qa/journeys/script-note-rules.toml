@@ -1,0 +1,146 @@
+about = "What goes with a note: the rules of an ad, the entries of a dossier, the sentences of the video a version came from"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = [
+    "claude-ad-script:1",
+    "claude-claims-check:9",
+    "claude-ad-script-again:1",
+    "claude-script-again:1",
+    "claude-dossier-check:1",
+    "claude-version:2",
+]
+every_look = false
+
+[[journey]]
+id = "ad"
+about = "Asks an ad for a claim its brief does not hold"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes your desk a set”"
+type = "The lamp that makes your desk a set"
+until = [
+    { shows = { name = "The lamp that makes your desk a set", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes your desk a set" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The lamp that makes your desk a set", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Confirm the brief"
+click = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" }
+until = [{ shows = { name = "Go to the script", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the script"
+click = { name = "Go to the script", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Write the script"
+within = 40
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for a claim of its own"
+only_the_picture = "the field holds it"
+fill = { field = { name = "What should change (optional)", role = "edit" }, text = "Say it cures insomnia" }
+
+[[journey.step]]
+do = "Have it written again"
+within = 40
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [
+    { shows = { name = "Accept new script", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q854.03" }]
+
+[[journey.step]]
+do = "Show its prompt"
+click = { name = "Show prompt", role = "button", nth = 1 }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to what it asks for"
+only_the_picture = "the page and the two boxes are rolled"
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -40 }
+evidence = [
+    { check = "Q854.03", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The lamp that makes your desk a set' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Say it cures insomnia" }] },
+]
+
+[[journey.step]]
+do = "Hide it"
+click = { name = "Hide prompt", role = "button" }
+until = [{ hides = { name = "Hide prompt", role = "button" } }]
+
+[[journey]]
+id = "dossier"
+about = "Sends a note on a video with a dossier"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “One night over Neptune”"
+type = "One night over Neptune"
+until = [
+    { shows = { name = "One night over Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "One night over Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Say what should change"
+only_the_picture = "the field holds it"
+fill = { field = { name = "What should change (optional)", role = "edit" }, text = "Open with the storm" }
+
+[[journey.step]]
+do = "Have it written again"
+within = 40
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+
+[[journey.step]]
+do = "Show its prompt"
+click = { name = "Show prompt", role = "button", nth = 1 }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to what it asks for"
+only_the_picture = "the page and the two boxes are rolled"
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -40 }
+evidence = [
+    { check = "Q854.03", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Open with the storm" }, { query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Voyager 2 passed Neptune" }] },
+]
+
+[[journey.step]]
+do = "Hide it"
+click = { name = "Hide prompt", role = "button" }
+until = [{ hides = { name = "Hide prompt", role = "button" } }]

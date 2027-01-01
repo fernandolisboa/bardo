@@ -105,13 +105,10 @@ evidence = [{ check = "Q955.02", expect = [{ shows = { name = "Continue anyway",
 
 [[journey.step]]
 do = "Continue anyway"
-click = { name = "Continue anyway", role = "button" }
-until = [{ hides = { name = "Continue anyway", role = "button" } }]
-evidence = [{ check = "Q955.02" }]
-
-[[journey.step]]
-do = "See it come"
 within = 30
-hover = { name = "Keep current", role = "button" }
-until = [{ shows = { name = "Accept new script", role = "button" } }]
+click = { name = "Continue anyway", role = "button" }
+until = [
+    { shows = { name = "Accept new script", role = "button" } },
+    { hides = { name = "Continue anyway", role = "button" } },
+]
 evidence = [{ check = "Q955.02" }]

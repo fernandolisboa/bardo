@@ -100,7 +100,7 @@ evidence = [
 
 [[journey]]
 id = "join"
-about = "Joins two sentences, and writes accents with dead keys"
+about = "Joins two sentences, and leaves the text by Tab on both sides"
 
 [[journey.step]]
 do = "Open the search"
@@ -163,6 +163,59 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Leave the text with Tab"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Press Tab"
+only_the_picture = "the ring is on the next control"
+press = "tab"
+evidence = [{ check = "Q903.03" }]
+
+[[journey.step]]
+do = "Come back with Shift+Tab"
+only_the_picture = "the ring is on the text"
+press = "shift+tab"
+evidence = [{ check = "Q903.03" }]
+
+[[journey.step]]
+do = "Leave it the other way"
+only_the_picture = "the ring is on the control before"
+press = "shift+tab"
+evidence = [{ check = "Q903.03" }]
+
+[[journey]]
+id = "accents"
+about = "Writes accents with dead keys, takes them back and brings them again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
 do = "Put the caret in the first line"
 only_the_picture = "a caret, and the ring of the field"
 click = { role = "edit", name = "Script", at = [0.018, 0.04] }
@@ -197,26 +250,3 @@ until = [{ hides = { name = "Save", role = "button" } }]
 evidence = [
     { check = "Q903.03", expect = [{ query = "SELECT script.text FROM script JOIN video_project ON video_project.id = script.project_id WHERE title = 'The cent that should not exist'", holds = "éãç" }] },
 ]
-
-[[journey.step]]
-do = "Leave the text with Tab"
-only_the_picture = "a caret, and the ring of the field"
-click = { role = "edit", name = "Script", at = [0.018, 0.04] }
-
-[[journey.step]]
-do = "Press Tab"
-only_the_picture = "the ring is on the next control"
-press = "tab"
-evidence = [{ check = "Q903.03" }]
-
-[[journey.step]]
-do = "Come back with Shift+Tab"
-only_the_picture = "the ring is on the text"
-press = "shift+tab"
-evidence = [{ check = "Q903.03" }]
-
-[[journey.step]]
-do = "Leave it the other way"
-only_the_picture = "the ring is on the control before"
-press = "shift+tab"
-evidence = [{ check = "Q903.03" }]

@@ -70,3 +70,71 @@ do = "Show note 6 in the text"
 only_the_picture = "the sentence is marked stronger and in view"
 click = { name = "Show in the text", role = "button", nth = 6 }
 evidence = [{ check = "Q903.02" }]
+
+[[journey.step]]
+do = "Go to the top of the text"
+only_the_picture = "the text is at its top"
+press = "ctrl+home"
+
+[[journey.step]]
+do = "Pick the first marked sentence"
+only_the_picture = "its note is marked"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+evidence = [{ check = "Q903.02" }]
+
+[[journey.step]]
+do = "Pick the last one on the page"
+only_the_picture = "its note is marked and in view"
+click = { role = "edit", name = "Script", at = [0.1, 0.16] }
+evidence = [{ check = "Q903.02" }]
+
+[[journey.step]]
+do = "Put the caret before it all"
+only_the_picture = "a caret, and its note"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Type before the marks"
+type = "Listen. This is long ago. "
+until = [{ shows = { name = "Save", role = "button" } }]
+evidence = [{ check = "Q903.02" }]
+
+[[journey.step]]
+do = "Go to the end of the marked sentence"
+nothing_happens = "the caret alone moves"
+press = "end"
+
+[[journey.step]]
+do = "Choose the sentence"
+only_the_picture = "the sentence is lit"
+press = "shift+home"
+
+[[journey.step]]
+do = "Delete it"
+only_the_picture = "the sentence is gone"
+press = "delete"
+
+[[journey.step]]
+do = "See what its note says"
+only_the_picture = "the page is rolled there, or the button is off"
+hover = { starts = "Check again", role = "button", nth = 1 }
+evidence = [{ check = "Q903.02" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Check it against the dossier again"
+within = 30
+click = { starts = "Check again", role = "button", nth = 1 }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'dossier_check' AND state = 'done'", is = "1" }]
+evidence = [{ check = "Q903.02" }]
+
+[[journey.step]]
+do = "Check the script again"
+within = 30
+click = { starts = "Check again", role = "button", nth = 2 }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND state = 'done'", is = "1" }]
+evidence = [{ check = "Q903.02" }]

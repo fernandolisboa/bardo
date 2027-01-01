@@ -194,15 +194,7 @@ until = [
 [[journey.step]]
 do = "Open the video"
 click = { name = "The last message from Mars 3", role = "text", nth = 1 }
-until = [
-    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
-    { hides = { name = "Search or go to…", role = "edit" } },
-]
-
-[[journey.step]]
-do = "Open its script"
-click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
-until = [{ shows = { name = "Script", role = "edit" } }]
+until = [{ shows = { name = "Script", role = "edit" } }, { hides = { name = "Search or go to…", role = "edit" } }]
 evidence = [{ check = "Q983.02" }]
 
 [[journey.step]]

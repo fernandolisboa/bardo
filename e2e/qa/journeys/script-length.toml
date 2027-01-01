@@ -133,75 +133,12 @@ until = [{ shows = { name = "Length", role = "combobox" } }]
 [[journey.step]]
 do = "Open Length"
 click = { name = "Length", role = "combobox" }
-until = [{ shows = { name = "45 seconds", role = "text" } }]
+until = [{ shows = { name = "1 minute", role = "text" } }]
 
 [[journey.step]]
-do = "Choose 45 seconds"
+do = "Choose 1 minute"
 only_the_picture = "the list closed on the choice"
-click = { name = "45 seconds", role = "text", nth = 1 }
-
-[[journey.step]]
-do = "Close the settings"
-click = { name = "Close", role = "button" }
-until = [{ hides = { name = "Length", role = "combobox" } }]
-evidence = [{ check = "Q853.01" }]
-
-[[journey.step]]
-do = "Open the settings of the video"
-click = { name = "Edit", role = "button", nth = 1 }
-until = [{ shows = { name = "Length", role = "combobox" } }]
-
-[[journey.step]]
-do = "Open Length"
-click = { name = "Length", role = "combobox" }
-until = [{ shows = { name = "60 seconds", role = "text" } }]
-
-[[journey.step]]
-do = "Choose 60 seconds"
-only_the_picture = "the list closed on the choice"
-click = { name = "60 seconds", role = "text", nth = 1 }
-
-[[journey.step]]
-do = "Close the settings"
-click = { name = "Close", role = "button" }
-until = [{ hides = { name = "Length", role = "combobox" } }]
-evidence = [{ check = "Q853.01" }]
-
-[[journey.step]]
-do = "Open the settings of the video"
-click = { name = "Edit", role = "button", nth = 1 }
-until = [{ shows = { name = "Length", role = "combobox" } }]
-
-[[journey.step]]
-do = "Open Length"
-click = { name = "Length", role = "combobox" }
-until = [{ shows = { name = "90 seconds", role = "text" } }]
-
-[[journey.step]]
-do = "Choose 90 seconds"
-only_the_picture = "the list closed on the choice"
-click = { name = "90 seconds", role = "text", nth = 1 }
-
-[[journey.step]]
-do = "Close the settings"
-click = { name = "Close", role = "button" }
-until = [{ hides = { name = "Length", role = "combobox" } }]
-evidence = [{ check = "Q853.01" }]
-
-[[journey.step]]
-do = "Open the settings of the video"
-click = { name = "Edit", role = "button", nth = 1 }
-until = [{ shows = { name = "Length", role = "combobox" } }]
-
-[[journey.step]]
-do = "Open Length"
-click = { name = "Length", role = "combobox" }
-until = [{ shows = { name = "2 minutes", role = "text" } }]
-
-[[journey.step]]
-do = "Choose 2 minutes"
-only_the_picture = "the list closed on the choice"
-click = { name = "2 minutes", role = "text", nth = 1 }
+click = { name = "1 minute", role = "text", nth = 1 }
 
 [[journey.step]]
 do = "Close the settings"

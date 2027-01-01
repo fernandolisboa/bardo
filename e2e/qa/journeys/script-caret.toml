@@ -2,7 +2,7 @@ about = "The caret stays in sight under a new version, in every look"
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["seed-texts"]]
-cassettes = ["claude-script-again:1"]
+cassettes = ["claude-script-again:1", "claude-dossier-check:1"]
 
 [[journey]]
 id = "caret"
@@ -38,7 +38,10 @@ until = [{ shows = { name = "Script", role = "edit" } }]
 do = "Ask for another"
 within = 40
 click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
-until = [{ shows = { name = "Accept new script", pt = "Aceitar novo roteiro", role = "button" } }]
+until = [
+    { shows = { name = "Accept new script", pt = "Aceitar novo roteiro", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Put the caret in the script in use"
@@ -61,6 +64,11 @@ evidence = [{ check = "Q955.03", look = true }]
 do = "Go up with Page Up"
 only_the_picture = "the page follows the caret"
 press = "pageup"
+
+[[journey.step]]
+do = "Type a letter there"
+only_the_picture = "the letter is in sight"
+type = "B"
 evidence = [{ check = "Q955.03", look = true }]
 
 [[journey.step]]

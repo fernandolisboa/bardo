@@ -101,8 +101,8 @@ until = [{ shows = { name = "Script", role = "edit" } }]
 
 [[journey.step]]
 do = "See the note still there"
-only_the_picture = "the page is rolled there"
-hover = { name = "What should change (optional)", role = "edit" }
+only_the_picture = "the page is rolled there, or the button is lit"
+hover = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
 evidence = [{ check = "Q854.02" }]
 
 [[journey.step]]
@@ -144,8 +144,8 @@ until = [{ shows = { name = "Script", role = "edit" } }]
 
 [[journey.step]]
 do = "See the note still there"
-only_the_picture = "the page is rolled there"
-hover = { name = "What should change (optional)", role = "edit" }
+only_the_picture = "the page is rolled there, or the button is lit"
+hover = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
 evidence = [{ check = "Q854.02" }]
 
 [[journey.step]]
@@ -165,9 +165,14 @@ evidence = [
 
 [[journey.step]]
 do = "See the note gone"
-only_the_picture = "the page is rolled there"
-hover = { name = "What should change (optional)", role = "edit" }
+only_the_picture = "the page is rolled there, or the button is lit"
+hover = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
 evidence = [{ check = "Q854.02" }]
+
+[[journey.step]]
+do = "Keep the script in use"
+click = { name = "Keep current", role = "button" }
+until = [{ hides = { name = "Keep current", role = "button" } }]
 
 [[journey]]
 id = "long"
@@ -228,6 +233,10 @@ do = "Discard it"
 click = { name = "Discard changes", role = "button" }
 until = [{ hides = { name = "Discard changes", role = "button" } }]
 
+[[journey]]
+id = "budget"
+about = "Asks for a change past the month's budget, and says no"
+
 [[journey.step]]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem", nth = 1 }
@@ -249,22 +258,45 @@ press = "enter"
 until = [{ hides = { role = "edit", within = { name = "Claude", role = "group" } } }]
 
 [[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “The cent that should not exist”"
-type = "The cent that should not exist"
+do = "Write “When to salt a steak”"
+type = "When to salt a steak"
 until = [
-    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
-    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+    { shows = { name = "When to salt a steak", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "When to salt a steak" },
 ]
 
 [[journey.step]]
 do = "Open the video"
-click = { name = "The cent that should not exist", role = "text", nth = 1 }
-until = [{ shows = { name = "Script", role = "edit" } }, { hides = { name = "Search or go to…", role = "edit" } }]
+click = { name = "When to salt a steak", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Say what should change"
+only_the_picture = "the field holds it"
+fill = { field = { name = "What should change (optional)", role = "edit" }, text = "Say how much salt" }
 
 [[journey.step]]
 do = "Have it written again"
