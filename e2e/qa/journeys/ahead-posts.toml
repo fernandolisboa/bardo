@@ -1,0 +1,373 @@
+about = "A rendered video runs ahead to its posts: what the form asks, what goes out, and the list afterwards"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "INSERT INTO network_account (id, profile_id, channel_id, network, handle, description_footer, visibility, created_at, updated_at) SELECT 'b3a5d3a0-6d2c-4c55-9d53-0c6f9b6f2c11', profile_id, channel_id, 'kick', handle, '', 'public', created_at, updated_at FROM network_account WHERE network = 'x' AND handle = 'space_archives'"], ["write", "UPDATE dossier_entry SET state = 'confirmed' WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE scene SET pending_file = NULL, pending_generation_id = NULL WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene_clip SET slot = 'current' WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "DELETE FROM capture WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE narration SET source = 'generated', recording_name = NULL, aligner = NULL, model = 'eleven_multilingual_v2', billed_characters = 260 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["write", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["write", "UPDATE network_connection SET connected_at = 1836288000000"], ["render", "all"]]
+cassettes = ["run-upload-youtube:1", "run-upload-reel:1", "tiktok-upload:1", "instagram-limit-room"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "ahead-posts-three"
+about = "Ticks three accounts, with a setting of each, and starts once what gets posted is accepted"
+
+[[journey.step]]
+do = "It is 9:10 of March 10, 2028"
+beside = ["clock", "2028-03-10T09:10"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [
+    { shows = { name = "Start", role = "button" } },
+    { chosen = { name = "Publish", role = "button" } },
+]
+
+[[journey.step]]
+do = "Tick YouTube"
+click = { name = "YouTube: Arquivos do Espaço", role = "checkbox" }
+until = [{ chosen = { name = "YouTube: Arquivos do Espaço", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Make it private"
+click = { name = "Private", role = "button" }
+until = [{ chosen = { name = "Private", role = "button" } }]
+
+[[journey.step]]
+do = "Say it is made for kids"
+click = { name = "Made for kids", role = "checkbox" }
+until = [{ chosen = { name = "Made for kids", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick Instagram Reels"
+click = { name = "Instagram Reels: @spacearchives", role = "checkbox" }
+until = [{ chosen = { name = "Instagram Reels: @spacearchives", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Give the Reel a time"
+click = { name = "Schedule", role = "button", nth = 2 }
+until = [{ shows = { name = "Date", role = "edit" } }]
+
+[[journey.step]]
+do = "Keep it out of the feed"
+only_the_picture = "the box is no longer ticked"
+click = { name = "Also show in Feed", role = "checkbox" }
+
+[[journey.step]]
+do = "Set its cover at 2 seconds"
+only_the_picture = "the field is a picture"
+fill = { field = { name = "Cover", role = "edit" }, text = "0:02" }
+evidence = [{ check = "Q510.02" }]
+
+[[journey.step]]
+do = "Tick TikTok"
+click = { name = "TikTok: Arquivos do Espaço", role = "checkbox" }
+until = [{ chosen = { name = "TikTok: Arquivos do Espaço", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [
+    { chosen = { name = "I accept these risks", role = "checkbox" } },
+    { off = { name = "Start", role = "button" } },
+]
+
+[[journey.step]]
+do = "Accept the posts"
+click = { name = "I accept that Bardo posts this video without my review", role = "checkbox" }
+until = [
+    { chosen = { name = "I accept that Bardo posts this video without my review", role = "checkbox" } },
+]
+evidence = [{ check = "Q510.02" }]
+
+[[journey.step]]
+do = "Change who sees the video"
+click = { name = "Unlisted", role = "button" }
+until = [{ off = { name = "Start", role = "button" } }]
+evidence = [{ check = "Q510.02" }]
+
+[[journey.step]]
+do = "See that what gets posted waits again"
+only_the_picture = "it comes into view"
+hover = { name = "I accept that Bardo posts this video without my review", role = "checkbox" }
+evidence = [{ check = "Q510.02", expect = [{ off = { name = "Start", role = "button" } }] }]
+
+[[journey.step]]
+do = "Make it private again"
+click = { name = "Private", role = "button" }
+until = [{ chosen = { name = "Private", role = "button" } }]
+
+[[journey.step]]
+do = "Accept the posts"
+click = { name = "I accept that Bardo posts this video without my review", role = "checkbox" }
+until = [
+    { chosen = { name = "I accept that Bardo posts this video without my review", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Change the cover"
+fill = { field = { name = "Cover", role = "edit" }, text = "0:03" }
+until = [{ off = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "See that it waits again"
+only_the_picture = "it comes into view"
+hover = { name = "I accept that Bardo posts this video without my review", role = "checkbox" }
+evidence = [{ check = "Q510.02", expect = [{ off = { name = "Start", role = "button" } }] }]
+
+[[journey.step]]
+do = "Set the cover back"
+only_the_picture = "the field is a picture"
+fill = { field = { name = "Cover", role = "edit" }, text = "0:02" }
+
+[[journey.step]]
+do = "Accept the posts"
+click = { name = "I accept that Bardo posts this video without my review", role = "checkbox" }
+until = [
+    { chosen = { name = "I accept that Bardo posts this video without my review", role = "checkbox" } },
+]
+evidence = [{ check = "Q510.02" }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+within = 40
+until = [
+    { hides = { name = "Start", role = "button" } },
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
+]
+
+[[journey.step]]
+do = "See what it says was posted"
+click = { name = "Details", role = "button", nth = 1 }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [
+    { check = "Q510.02", expect = [{ query = "SELECT group_concat(network || ' ' || upload_status, ', ') FROM (SELECT network, upload_status FROM publication WHERE kind = 'uploaded' ORDER BY network)", is = "instagram_reels queued, tiktok draft_sent, youtube published" }, { asked = "run-upload-youtube", times = 1 }, { asked = "tiktok-upload", times = 1 }, { query = "SELECT upload_visibility FROM publication WHERE network = 'youtube' AND kind = 'uploaded'", is = "private" }] },
+]
+
+[[journey]]
+id = "ahead-posts-unseen"
+about = "Looks at the posts nobody saw, one by one"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the list"
+click = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [
+    { check = "Q510.06", expect = [{ query = "SELECT count(*) FROM unseen WHERE kind LIKE 'post%' AND seen_at IS NULL", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Open TikTok from its row"
+click = { starts = "Post on TikTok", pt = "Post no TikTok", role = "button" }
+until = [
+    { chosen = { name = "TikTok", role = "listitem" } },
+    { hides = { name = "Mark all seen", role = "button" } },
+]
+evidence = [
+    { check = "Q510.06", expect = [{ query = "SELECT count(*) FROM unseen WHERE kind LIKE 'post%' AND seen_at IS NULL", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Open the list again"
+click = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+
+[[journey.step]]
+do = "Mark YouTube seen"
+click = { name = "Mark seen", role = "button", nth = 1 }
+until = [
+    { query = "SELECT count(*) FROM unseen WHERE kind LIKE 'post%' AND seen_at IS NULL", is = "2" },
+    { hides = { name = "Open post", role = "button" } },
+]
+evidence = [{ check = "Q510.06" }]
+
+[[journey.step]]
+do = "Mark TikTok seen"
+click = { name = "Mark seen", role = "button", nth = 2 }
+until = [
+    { query = "SELECT count(*) FROM unseen WHERE kind LIKE 'post%' AND seen_at IS NULL", is = "1" },
+]
+evidence = [{ check = "Q510.06" }]
+
+[[journey.step]]
+do = "Close the list"
+press = "escape"
+until = [{ hides = { name = "Mark all seen", role = "button" } }]
+
+[[journey]]
+id = "ahead-posts-again"
+about = "Opens the form again on another video of the channel: the settings are kept, and no account is ticked"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The cosmonaut who was erased"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The cosmonaut who was erased"
+click = { name = "The cosmonaut who was erased", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [
+    { shows = { name = "Start", role = "button" } },
+    { chosen = { name = "Publish", role = "button" } },
+]
+evidence = [{ check = "Q510.01" }]
+
+[[journey.step]]
+do = "Tick YouTube"
+click = { name = "YouTube: Arquivos do Espaço", role = "checkbox" }
+until = [
+    { chosen = { name = "YouTube: Arquivos do Espaço", role = "checkbox" } },
+    { chosen = { name = "Private", role = "button" } },
+    { chosen = { name = "Made for kids", role = "checkbox" } },
+]
+evidence = [{ check = "Q510.01" }]
+
+[[journey.step]]
+do = "Tick Instagram Reels"
+click = { name = "Instagram Reels: @spacearchives", role = "checkbox" }
+until = [{ chosen = { name = "Instagram Reels: @spacearchives", role = "checkbox" } }]
+evidence = [{ check = "Q510.01" }]
+
+[[journey.step]]
+do = "Close the form"
+press = "escape"
+until = [{ hides = { name = "Start", role = "button" } }]
+
+[[journey]]
+id = "ahead-posts-later"
+about = "The time of the Reel comes: it goes with the settings of the form, once"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "The morning of its day comes"
+beside = ["clock", "2028-03-11T09:30"]
+within = 20
+until = [{ asked = "run-upload-reel" }]
+
+[[journey.step]]
+do = "Instagram gets ready with the file"
+beside = ["clock", "2028-03-11T09:40"]
+
+[[journey.step]]
+do = "Its time comes"
+beside = ["clock", "2028-03-11T10:05"]
+
+[[journey.step]]
+do = "A few minutes more"
+beside = ["clock", "+5m"]
+within = 20
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND kind = 'uploaded'", is = "published" },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+evidence = [
+    { check = "Q510.02", expect = [{ query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND kind = 'uploaded'", is = "published" }, { asked = "run-upload-reel", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Open the list of what nobody saw"
+click = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" }
+until = [{ shows = { name = "Mark seen", role = "button" } }]
+evidence = [
+    { check = "Q510.06", expect = [{ query = "SELECT count(*) FROM unseen WHERE kind LIKE 'post%' AND seen_at IS NULL", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the post from its row"
+nothing_happens = "the link opens in the browser, outside Bardo"
+click = { name = "Open post", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Give the browser a moment"
+nothing_happens = "the browser is another window"
+press = "down"
+
+[[journey.step]]
+do = "Give the browser a moment"
+nothing_happens = "the browser is another window"
+press = "down"
+
+[[journey.step]]
+do = "Give the browser a moment"
+nothing_happens = "the browser is another window"
+press = "down"
+evidence = [{ check = "Q510.06", screen = true }]

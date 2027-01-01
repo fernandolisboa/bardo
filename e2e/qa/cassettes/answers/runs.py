@@ -62,6 +62,17 @@ REELS = post("instagram_reels", "", "One photograph, two versions, and a man who
 X = post("x", "", "They painted a cosmonaut out of a photograph. The first print survived.", ("space",))
 KICK = post("kick", TITLES[1], "The story of Grigori Nelyubov, the cosmonaut who was erased.")
 
+# The same of "The probe that never came back", TikTok's text over its limit.
+PROBE_TIKTOK = post("tiktok", "", " ".join(["It left in 1977 and went quiet. Then, one morning, it answered."] * 40), ("space", "probe"))
+PROBE = [
+    post("youtube", "A probe went silent. This is who heard it", "In 1977 a small probe left Earth on a mission nobody expected to last. Decades later "
+         "the antennas heard it again.", ("space", "history", "voyager"), other=["The quiet morning a lost probe phoned home", "What a forgotten probe said"]),
+    PROBE_TIKTOK,
+    post("instagram_reels", "", "Decades of silence, then a voice from the dark.", ("space", "history", "reels")),
+    post("x", "", "A probe went quiet in 1977. Decades later the antennas heard it again.", ("space",)),
+    post("kick", "A probe went silent. This is who heard it", "The story of the probe that never came back, and of who was listening."),
+]
+
 MUSIC = "Slow, sparse documentary score for a story of 1961. Low strings, a distant piano, a muted pulse under it. Melancholy, never grand. No vocals."
 
 NOTES = {"findings": [
@@ -129,9 +140,11 @@ TEXTS = [
      {f"{SCHEMA}/posts": "{ present = true }", f"{SCHEMA}/ad": "{ present = false }"}, {"posts": [YOUTUBE, TIKTOK, REELS, X, KICK]}),
     ("run-posts-slow", "Claude post texts of the cosmonaut's video, slow enough to be looked at while they are written", None,
      {f"{SCHEMA}/posts": "{ present = true }", f"{SCHEMA}/ad": "{ present = false }"}, {"posts": [YOUTUBE, TIKTOK, REELS, X, KICK]}, 10_000),
-    ("run-posts-long", "Claude post texts of the cosmonaut's video, TikTok's over its limit", None,
+    ("run-posts-long", "Claude post texts of the probe's video, TikTok's over its limit", None,
+     {f"{SCHEMA}/posts": "{ present = true }", f"{SCHEMA}/ad": "{ present = false }"}, {"posts": PROBE}),
+    ("run-posts-waiting", "Claude post texts of the probe's video, slow enough for its accounts to change meanwhile", None,
      {f"{SCHEMA}/posts": "{ present = true }", f"{SCHEMA}/ad": "{ present = false }"},
-     {"posts": [YOUTUBE, {**TIKTOK, "description": " ".join([TIKTOK["description"]] * 48)}, REELS, X, KICK]}),
+     {"posts": [*(text for text in PROBE if text is not PROBE_TIKTOK), {**PROBE_TIKTOK, "description": "Nobody expected it to answer. It did."}]}, 40_000),
     ("run-posts-no-tiktok", "Claude post texts of the cosmonaut's video with none for TikTok", None,
      {f"{SCHEMA}/posts": "{ present = true }", f"{SCHEMA}/ad": "{ present = false }"}, {"posts": [YOUTUBE, REELS, X, KICK]}),
     ("run-post-notes", "Claude check of the post texts of the cosmonaut's video: one serious note and one minor", None,

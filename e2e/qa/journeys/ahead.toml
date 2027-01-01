@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 1000 }
 every_look = false
 prepare = [["save-keys"], ["save-app-credentials"], ["connect", "youtube"], ["write", "DELETE FROM project_key"], ["write", "DELETE FROM network_account WHERE network NOT IN ('youtube', 'tiktok')"], ["write", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["write", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "UPDATE video_project SET video_format = 'long' WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["write", "UPDATE video_project SET own_reviews = 'post_texts=on' WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"]]
-cassettes = ["run-script", "run-voice", "run-plan", "gemini-pictures-nano-banana-3", "kling-clip", "run-posts-slow:1", "jev-title", "run-post-notes"]
+cassettes = ["run-script", "run-voice", "run-plan", "gemini-pictures-nano-banana-3", "kling-clip", "run-posts-slow:1", "jev-title", "run-post-notes", "youtube-upload"]
 upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
 
 [[journey]]
@@ -53,7 +53,7 @@ evidence = [{ check = "Q509.01", expect = [{ off = { name = "Start", role = "but
 [[journey.step]]
 do = "Roll the form to its end"
 only_the_picture = "the form is scrolled"
-wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -30 }
 
 [[journey.step]]
 do = "Accept the risks"
@@ -131,3 +131,125 @@ do = "Open Overview"
 click = { name = "Overview", role = "tabitem" }
 until = [{ chosen = { name = "Overview", role = "tabitem" } }]
 evidence = [{ check = "Q509.01" }]
+
+[[journey]]
+id = "ahead-unseen-texts"
+about = "Looks at the post texts nobody saw: on the stage, in the list and in the review of an upload, which goes all the same"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The cosmonaut who was erased"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The cosmonaut who was erased"
+click = { name = "The cosmonaut who was erased", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "See the texts on the stage nobody saw"
+only_the_picture = "it comes into view"
+hover = { name = "TikTok", role = "listitem" }
+evidence = [
+    { check = "Q509.07", expect = [{ query = "SELECT group_concat(kind) FROM (SELECT kind FROM unseen WHERE kind LIKE 'post_text%' AND seen_at IS NULL ORDER BY kind)", is = "post_text_tiktok,post_text_youtube" }] },
+]
+
+[[journey.step]]
+do = "Open what the line says"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "See the list", role = "button" } }]
+evidence = [
+    { check = "Q509.07", expect = [{ query = "SELECT group_concat(kind) FROM (SELECT kind FROM unseen WHERE kind LIKE 'post_text%' AND seen_at IS NULL ORDER BY kind)", is = "post_text_tiktok,post_text_youtube" }] },
+]
+
+[[journey.step]]
+do = "Open the list from the line"
+click = { name = "See the list", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q509.07" }]
+
+[[journey.step]]
+do = "See the texts of the posts and the notes of their check"
+only_the_picture = "it comes into view"
+hover = { starts = "Post text for TikTok", pt = "Texto da postagem para TikTok", role = "button" }
+evidence = [
+    { check = "Q509.07", expect = [{ query = "SELECT group_concat(kind) FROM (SELECT kind FROM unseen WHERE kind LIKE 'post_text%' AND seen_at IS NULL ORDER BY kind)", is = "post_text_tiktok,post_text_youtube" }] },
+]
+
+[[journey.step]]
+do = "Open TikTok from the list"
+click = { starts = "Post text for TikTok", pt = "Texto da postagem para TikTok", role = "button" }
+until = [
+    { chosen = { name = "TikTok", role = "listitem" } },
+    { hides = { name = "Mark all seen", role = "button" } },
+]
+evidence = [{ check = "Q509.07" }]
+
+[[journey.step]]
+do = "Put the line away"
+click = { name = "Collapse", role = "button" }
+until = [{ shows = { name = "See all", role = "button" } }]
+
+[[journey.step]]
+do = "Write another caption"
+fill = { field = { name = "Caption", role = "edit" }, text = "He was the best of them. Then somebody painted him out." }
+until = [{ shows = { name = "Revert", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [
+    { hides = { name = "Revert", role = "button" } },
+    { query = "SELECT group_concat(kind) FROM (SELECT kind FROM unseen WHERE kind LIKE 'post_text%' AND seen_at IS NULL ORDER BY kind)", is = "post_text_youtube" },
+]
+evidence = [
+    { check = "Q509.07", expect = [{ query = "SELECT group_concat(kind) FROM (SELECT kind FROM unseen WHERE kind LIKE 'post_text%' AND seen_at IS NULL ORDER BY kind)", is = "post_text_youtube" }] },
+]
+
+[[journey.step]]
+do = "Go back to YouTube"
+click = { name = "YouTube", role = "listitem" }
+until = [{ chosen = { name = "YouTube", role = "listitem" } }]
+evidence = [
+    { check = "Q509.07", expect = [{ query = "SELECT group_concat(kind) FROM (SELECT kind FROM unseen WHERE kind LIKE 'post_text%' AND seen_at IS NULL ORDER BY kind)", is = "post_text_youtube" }] },
+]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload", role = "button" } }]
+evidence = [{ check = "Q509.07" }]
+
+[[journey.step]]
+do = "Open the list from the review"
+click = { name = "See the list", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q509.07" }]
+
+[[journey.step]]
+do = "Close the list"
+press = "escape"
+until = [{ hides = { name = "Mark all seen", role = "button" } }]
+
+[[journey.step]]
+do = "Send it with the text unseen"
+click = { name = "Upload", role = "button" }
+within = 20
+until = [{ hides = { name = "Upload", role = "button" } }, { asked = "youtube-upload" }]
+
+[[journey.step]]
+do = "See it sent"
+only_the_picture = "it comes into view"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [
+    { check = "Q509.07", expect = [{ query = "SELECT group_concat(kind) FROM (SELECT kind FROM unseen WHERE kind LIKE 'post_text%' AND seen_at IS NULL ORDER BY kind)", is = "post_text_youtube" }, { query = "SELECT count(*) FROM publication WHERE kind = 'uploaded'", is = "1" }] },
+]

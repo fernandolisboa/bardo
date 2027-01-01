@@ -60,7 +60,7 @@ wait_ms = 10000
 
 [[cassette]]
 id = "run-posts-long"
-call = "Claude post texts of the cosmonaut's video, TikTok's over its limit"
+call = "Claude post texts of the probe's video, TikTok's over its limit"
 origin = "written"
 capture = false
 why_not_captured = "the words of a journey: the call itself is captured once for each provider"
@@ -71,6 +71,21 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/posts" = { present = true }, "/output_config/format/schema/properties/ad" = { present = false } }
 answer = "e2e/qa/cassettes/answers/runs/run-posts-long.http"
+
+[[cassette]]
+id = "run-posts-waiting"
+call = "Claude post texts of the probe's video, slow enough for its accounts to change meanwhile"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/posts" = { present = true }, "/output_config/format/schema/properties/ad" = { present = false } }
+answer = "e2e/qa/cassettes/answers/runs/run-posts-waiting.http"
+wait_ms = 40000
 
 [[cassette]]
 id = "run-posts-no-tiktok"
