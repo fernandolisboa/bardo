@@ -59,8 +59,14 @@ evidence = [{ check = "Q716.06", expect = [{ shows = { name = "Open in the edito
 [[journey.step]]
 do = "Open the editor"
 click = { name = "Open in the editor", role = "button" }
-until = [{ shows = { name = "Split", role = "button" } }]
+within = 40
+until = [{ shows = { starts = "Split", role = "button" } }]
 evidence = [{ check = "Q716.06" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Go to its render"

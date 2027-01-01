@@ -243,7 +243,7 @@ until = [{ chosen = { name = "Image", role = "button" } }]
 
 [[journey.step]]
 do = "Change this clip"
-click = { name = "Change this clip", role = "button" }
+click = { name = "Change this clip", nth = 1, role = "button" }
 until = [{ chosen = { name = "Clip", role = "button" } }]
 evidence = [{ check = "Q792.05", expect = [{ asked = "claude-clip-chat-motion", times = 0 }] }]
 

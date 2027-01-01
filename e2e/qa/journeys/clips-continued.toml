@@ -1,0 +1,467 @@
+about = "A clip that continues the one before it on Gemini Omni (#494): the choice and its price, what it costs, the cut it makes, a stopped one fetched again and a scene before that ends on a picture. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "clip-before-in-use"]]
+every_look = false
+cassettes = ["omni-clip-extended-billed:1", "omni-clip-extended-unbilled:1", "omni-clip-extended-held:1", "omni-clip-extended-held-second:1", "omni-clip:2"]
+
+[[journey]]
+id = "the-choice"
+about = "The option, which models have it, and the price it gives: the new seconds and, at most, those of the clip before."
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start from the previous scene"
+click = { name = "Start from the previous scene", role = "checkbox" }
+until = [{ shows = { name = "and continue its clip", role = "checkbox" } }]
+evidence = [{ check = "Q494.02", expect = [{ shows = { name = "Animate · about $0.21", role = "button" } }] }]
+
+[[journey.step]]
+do = "Continue its clip"
+click = { name = "and continue its clip", role = "checkbox" }
+until = [{ shows = { name = "Animate · up to $0.49", role = "button" } }]
+evidence = [{ check = "Q494.02", expect = [{ chosen = { name = "and continue its clip", role = "checkbox" } }, { shows = { name = "Animate · up to $0.49", role = "button" } }, { shows = { starts = "Animate scenes without a clip (3) · up to", role = "button" } }] }]
+
+[[journey.step]]
+do = "Animate every scene"
+click = { starts = "Animate scenes without a clip (3) · up to", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q494.02", expect = [{ shows = { name = "Continue anyway", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Turn it off"
+click = { name = "and continue its clip", role = "checkbox" }
+until = [{ shows = { name = "Animate · about $0.21", role = "button" } }]
+evidence = [{ check = "Q494.02", expect = [{ shows = { name = "Animate · about $0.21", role = "button" } }] }]
+
+[[journey.step]]
+do = "Turn it on"
+click = { name = "and continue its clip", role = "checkbox" }
+until = [{ shows = { name = "Animate · up to $0.49", role = "button" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The choice is kept"
+only_the_picture = "the options are scrolled into view"
+hover = { name = "and continue its clip", role = "checkbox" }
+evidence = [{ check = "Q494.02", expect = [{ chosen = { name = "Start from the previous scene", role = "checkbox" } }, { chosen = { name = "and continue its clip", role = "checkbox" } }, { shows = { name = "Animate · up to $0.49", role = "button" } }] }]
+
+[[journey]]
+id = "continued"
+about = "The clip is made, used and played across the cut, and Costs has only what Google billed."
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate · up to $0.49", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Animate it"
+click = { name = "Continue anyway", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Use new clip", role = "button" } },
+    { query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending' AND position = 2", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
+]
+evidence = [{ check = "Q494.03", expect = [{ asked = "omni-clip-extended-billed", times = 1 }, { query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending' AND position = 2", is = "1" }] }]
+
+[[journey.step]]
+do = "Use the new clip"
+click = { name = "Use new clip", role = "button" }
+until = [{ hides = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "The scenes around the cut"
+only_the_picture = "the pointer is on the scene"
+hover = { starts = "3 ·", role = "listitem" }
+evidence = [{ check = "Q494.03", expect = [{ query = "SELECT seconds FROM scene_clip WHERE position = 2 AND slot = 'current'", is = "3" }] }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", role = "tabitem" }
+within = 40
+until = [{ shows = { name = "Videos", role = "button" } }]
+
+[[journey.step]]
+do = "Play from the start"
+only_the_picture = "the preview plays"
+press = "space"
+within = 20
+evidence = [{ check = "Q494.03", video = true }]
+
+[[journey.step]]
+do = "Stop"
+only_the_picture = "the preview stops"
+press = "space"
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Clips", role = "tabitem" } }]
+
+[[journey.step]]
+do = "What another one would cost"
+only_the_picture = "the options are scrolled into view"
+hover = { name = "and continue its clip", role = "checkbox" }
+evidence = [{ check = "Q494.04", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND model LIKE 'gemini-omni%'", is = "1" }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+evidence = [{ check = "Q494.04", expect = [{ query = "SELECT video_seconds FROM cost_record WHERE model LIKE 'gemini-omni%' ORDER BY rowid DESC LIMIT 1", is = "3" }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "Clips", role = "tabitem" } }]
+
+[[journey]]
+id = "nothing-said-of-the-bill"
+about = "An answer that says nothing of what it billed: the line in Costs keeps the most."
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate it again"
+click = { starts = "Animate again · up to", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q494.04", expect = [{ shows = { starts = "Animate again · up to", role = "button" } }] }]
+
+[[journey.step]]
+do = "Animate it"
+click = { name = "Continue anyway", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Use new clip", role = "button" } },
+    { query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending' AND position = 2", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
+]
+evidence = [{ check = "Q494.04", expect = [{ asked = "omni-clip-extended-unbilled", times = 1 }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+evidence = [{ check = "Q494.04", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND model LIKE 'gemini-omni%'", is = "2" }, { query = "SELECT video_seconds FROM cost_record WHERE model LIKE 'gemini-omni%' ORDER BY rowid DESC LIMIT 1", is = "7" }] }]
+
+[[journey]]
+id = "stopped-and-fetched"
+about = "Stopped while the clip is made: the next Animate offers the clip already paid for."
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Discard the new clip"
+click = { name = "Discard", role = "button" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { starts = "Animate again · up to", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Animate it"
+click = { name = "Continue anyway", role = "button" }
+within = 30
+until = [
+    { asked = "omni-clip-extended-held" },
+    { query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND model LIKE 'gemini-omni%'", is = "3" },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, cancel it"
+click = { name = "Cancel the job", role = "button" }
+within = 25
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Animate it again"
+click = { name = "Animate again", role = "button" }
+until = [{ shows = { name = "Fetch the paid clip", role = "button" } }]
+evidence = [{ check = "Q494.08", expect = [{ shows = { name = "Fetch the paid clip", role = "button" } }, { query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND model LIKE 'gemini-omni%'", is = "3" }] }]
+
+[[journey.step]]
+do = "Fetch the clip"
+click = { name = "Fetch the paid clip", role = "button" }
+within = 60
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+evidence = [{ check = "Q494.08", expect = [{ shows = { name = "Use new clip", role = "button" } }, { asked = "omni-clip-extended-held", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND model LIKE 'gemini-omni%'", is = "3" }] }]
+
+[[journey]]
+id = "stopped-and-sent-anew"
+about = "Stopped again, and the option turned off: it is another request, at the ordinary price."
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Discard the new clip"
+click = { name = "Discard", role = "button" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { starts = "Animate again · up to", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Animate it"
+click = { name = "Continue anyway", role = "button" }
+within = 30
+until = [
+    { asked = "omni-clip-extended-held-second" },
+    { query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND model LIKE 'gemini-omni%'", is = "4" },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, cancel it"
+click = { name = "Cancel the job", role = "button" }
+within = 25
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Turn the option off"
+click = { name = "and continue its clip", role = "checkbox" }
+until = [{ shows = { starts = "Animate again · about $0.21", role = "button" } }]
+evidence = [{ check = "Q494.08", expect = [{ shows = { starts = "Animate again · about $0.21", role = "button" } }] }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { starts = "Animate again · about $0.21", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q494.08", expect = [{ shows = { name = "Continue anyway", role = "button" } }] }]
+
+[[journey.step]]
+do = "Animate it"
+click = { name = "Continue anyway", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Use new clip", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
+]
+evidence = [{ check = "Q494.08", expect = [{ asked = "omni-clip", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND model LIKE 'gemini-omni%'", is = "5" }] }]
+
+[[journey]]
+id = "after-a-picture"
+about = "The scene before shows its picture again: the clip starts from the picture, at the ordinary price."
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Use the still image"
+click = { name = "Use the still image", role = "button" }
+until = [{ hides = { name = "Use the still image", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Discard the new clip"
+click = { name = "Discard", role = "button" }
+until = [{ hides = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "Turn the option on"
+click = { name = "and continue its clip", role = "checkbox" }
+until = [{ shows = { starts = "Animate again · up to", role = "button" } }]
+evidence = [{ check = "Q494.07", expect = [{ chosen = { name = "and continue its clip", role = "checkbox" } }, { shows = { starts = "Animate again · up to", role = "button" } }] }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { starts = "Animate again · up to", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Animate it"
+click = { name = "Continue anyway", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Use new clip", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
+]
+evidence = [{ check = "Q494.07", expect = [{ asked = "omni-clip", times = 1 }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+evidence = [{ check = "Q494.07", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND model LIKE 'gemini-omni%'", is = "6" }, { query = "SELECT video_seconds FROM cost_record WHERE model LIKE 'gemini-omni%' ORDER BY rowid DESC LIMIT 1", is = "3" }] }]

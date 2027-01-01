@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["put", "clips-in-a-row"]]
 every_look = false
-cassettes = ["kling-clip-second:1", "kling-clip-third:1"]
+cassettes = ["kling-clip-second:1", "kling-clip-third:1", "kling-clip-fourth:1"]
 
 [[journey]]
 id = "the-choice"
@@ -183,13 +183,18 @@ until = [{ shows = { starts = "1 ·", role = "listitem" } }]
 do = "Animate them"
 click = { starts = "Animate scenes without a clip", role = "button" }
 within = 60
-until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending' AND position < 2", is = "2" }]
+until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending' AND position < 3", is = "3" }]
+
+[[journey.step]]
+do = "Look at the scene after"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "The follow-on's clip"
 click = { starts = "2 ·", role = "listitem" }
 until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
-evidence = [{ check = "S12.603", expect = [{ asked = "kling-clip-second", times = 1 }, { asked = "kling-clip-third", times = 1 }] }]
+evidence = [{ check = "S12.603", expect = [{ asked = "kling-clip-second", times = 1 }, { asked = "kling-clip-third", times = 1 }, { asked = "kling-clip-fourth", times = 1 }] }]
 
 [[journey]]
 id = "used-out-of-order"
@@ -216,11 +221,6 @@ click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
 until = [{ shows = { starts = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
-do = "Pick scene 1"
-click = { starts = "1 ·", role = "listitem" }
-until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
-
-[[journey.step]]
 do = "Pick scene 2"
 click = { starts = "2 ·", role = "listitem" }
 until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
@@ -229,16 +229,6 @@ until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
 do = "Use the follow-on's clip"
 click = { name = "Use new clip", role = "button" }
 until = [{ hides = { name = "Use new clip", role = "button" } }]
-
-[[journey.step]]
-do = "Pick scene 1"
-click = { starts = "1 ·", role = "listitem" }
-until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
-
-[[journey.step]]
-do = "Pick scene 2"
-click = { starts = "2 ·", role = "listitem" }
-until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "It waits for the scene before"

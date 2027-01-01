@@ -149,6 +149,13 @@ path = "/v1beta/interactions"
 body = { "/model" = "gemini-transcribe-{version}" }
 answer = "e2e/qa/cassettes/answers/heard-club-google.json"
 
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-transcribe-{version}" }
+answer = "e2e/qa/cassettes/answers/heard-club-google-2.json"
+
 [[cassette]]
 id = "heard-a-highlight"
 call = "ElevenLabs hears the seconds of one highlight that nobody read"
@@ -283,7 +290,14 @@ body = { "/output_config/format/schema/properties/highlights" = { present = true
 answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/found-by-the-hour-2.json", at = "/content/0/text" }
 wait_ms = 15000
-many = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-by-the-hour-3.json", at = "/content/0/text" }
 
 [[cassette]]
 id = "found-before-closing"
@@ -308,7 +322,14 @@ body = { "/output_config/format/schema/properties/highlights" = { present = true
 answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/found-before-closing-2.json", at = "/content/0/text" }
 wait_ms = 12000
-many = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-before-closing-3.json", at = "/content/0/text" }
 
 [[cassette]]
 id = "finding-refused"

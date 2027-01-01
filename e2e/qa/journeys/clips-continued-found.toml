@@ -1,0 +1,126 @@
+about = "A clip that continues a scene of found media on Gemini Omni (#494), and one that Google refuses. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "scenes-found"]]
+every_look = false
+cassettes = ["omni-clip-extended-billed:1", "omni-clip-extended-refused:1"]
+
+[[journey]]
+id = "no-licence-on-record"
+about = "The scene before shows footage with no licence on record: the scene cannot start from it."
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Try to start from it"
+click = { name = "Start from the previous scene", role = "checkbox" }
+nothing_happens = "the option is off, and a line under it says why"
+evidence = [{ check = "Q494.06" }]
+
+[[journey]]
+id = "with-a-licence"
+about = "The scene before shows footage that may be changed: the clip carries its credit."
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 ·", role = "listitem" }
+until = [{ chosen = { starts = "5 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start from the scene before"
+click = { name = "Start from the previous scene", role = "checkbox" }
+until = [{ shows = { name = "and continue its clip", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Continue its clip"
+click = { name = "and continue its clip", role = "checkbox" }
+until = [{ shows = { starts = "Animate · up to", role = "button" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { starts = "Animate · up to", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Use new clip", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
+]
+evidence = [{ check = "Q494.06", expect = [{ asked = "omni-clip-extended-billed", times = 1 }] }]
+
+[[journey.step]]
+do = "Use the new clip"
+click = { name = "Use new clip", role = "button" }
+until = [{ hides = { name = "Use new clip", role = "button" } }]
+evidence = [{ check = "Q494.06" }]
+
+[[journey]]
+id = "no-uploads-in-the-region"
+about = "Google takes no uploaded video where the account is: nothing is sent again or charged."
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 ·", role = "listitem" }
+until = [{ chosen = { starts = "5 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate it again"
+click = { starts = "Animate again · up to", role = "button" }
+within = 60
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
+]
+evidence = [{ check = "Q494.05", expect = [{ asked = "omni-clip-extended-refused", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE model LIKE 'gemini-omni%'", is = "1" }] }]
+
+[[journey.step]]
+do = "What Google said"
+only_the_picture = "it unfolds under the line"
+click = { name = "Details", nth = 2, role = "button" }
+evidence = [{ check = "Q494.05" }]

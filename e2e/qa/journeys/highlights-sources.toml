@@ -17,7 +17,7 @@ evidence = [{ check = "Q705.01", expect = [{ shows = { name = "New source video�
 [[journey.step]]
 do = "Start a new source"
 click = { name = "New source video…", role = "button" }
-until = [{ shows = { name = "Link to the original (optional)", role = "edit" } }]
+until = [{ shows = { name = "Add the source", role = "button" } }]
 
 [[journey.step]]
 do = "The form"
@@ -119,7 +119,7 @@ until = [{ shows = { name = "New source video…", role = "button" } }]
 [[journey.step]]
 do = "Start a new source"
 click = { name = "New source video…", role = "button" }
-until = [{ shows = { name = "Link to the original (optional)", role = "edit" } }]
+until = [{ shows = { name = "Add the source", role = "button" } }]
 
 [[journey.step]]
 do = "Type the author"
@@ -200,7 +200,7 @@ until = [{ shows = { name = "New source video…", role = "button" } }]
 [[journey.step]]
 do = "Start a new source"
 click = { name = "New source video…", role = "button" }
-until = [{ shows = { name = "Link to the original (optional)", role = "edit" } }]
+until = [{ shows = { name = "Add the source", role = "button" } }]
 
 [[journey.step]]
 do = "Paste a private video's link"
@@ -263,7 +263,7 @@ evidence = [{ check = "Q705.01", expect = [{ shows = { name = "New source video�
 [[journey.step]]
 do = "Start a new source"
 click = { name = "New source video…", role = "button" }
-until = [{ shows = { name = "Link to the original (optional)", role = "edit" } }]
+until = [{ shows = { name = "Add the source", role = "button" } }]
 
 [[journey.step]]
 do = "The form"

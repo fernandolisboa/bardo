@@ -13,11 +13,6 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Look for Highlights"
-type = "Highlights"
-until = [{ shows = { name = "Highlights", role = "text" } }]
-
-[[journey.step]]
 do = "Go there"
 click = { name = "Highlights", role = "text" }
 until = [{ shows = { name = "New source video…", role = "button" } }]
@@ -36,8 +31,8 @@ evidence = [{ check = "Q705.11", look = true }]
 
 [[journey.step]]
 do = "The end of its form"
-only_the_picture = "it comes into view"
-hover = { name = "Title", role = "edit" }
+only_the_picture = "the form moves up"
+wheel = { over = { name = "Title", role = "edit" }, notches = -8 }
 evidence = [{ check = "Q705.11", look = true }]
 
 [[journey.step]]
@@ -53,8 +48,8 @@ evidence = [{ check = "Q705.11", look = true }]
 
 [[journey.step]]
 do = "The end of its form"
-only_the_picture = "it comes into view"
-hover = { name = "Title", role = "edit" }
+only_the_picture = "the form moves up"
+wheel = { over = { name = "Title", role = "edit" }, notches = -8 }
 evidence = [{ check = "Q705.11", look = true }]
 
 [[journey.step]]
@@ -70,8 +65,8 @@ evidence = [{ check = "Q705.11", look = true }]
 
 [[journey.step]]
 do = "The end of its form"
-only_the_picture = "it comes into view"
-hover = { name = "Title", role = "edit" }
+only_the_picture = "the form moves up"
+wheel = { over = { name = "Title", role = "edit" }, notches = -8 }
 evidence = [{ check = "Q705.11", look = true }]
 
 [[journey]]
@@ -82,11 +77,6 @@ about = "The transcript not read, partly read, read and with the file away, a wo
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Look for Highlights"
-type = "Highlights"
-until = [{ shows = { name = "Highlights", role = "text" } }]
 
 [[journey.step]]
 do = "Go there"
@@ -102,7 +92,7 @@ evidence = [{ check = "Q706.10", look = true }]
 [[journey.step]]
 do = "Look for a word"
 only_the_picture = "the places found are marked"
-fill = { field = { name = "Find in the transcript", role = "edit" }, text = "Voyager" }
+fill = { field = { name = "Search what is said", role = "edit" }, text = "Voyager" }
 evidence = [{ check = "Q706.10", look = true }]
 
 [[journey.step]]
@@ -136,11 +126,6 @@ about = "The moments found, one of them open, one marked over the player, and no
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Look for Highlights"
-type = "Highlights"
-until = [{ shows = { name = "Highlights", role = "text" } }]
 
 [[journey.step]]
 do = "Go there"
@@ -181,8 +166,8 @@ until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
 
 [[journey.step]]
 do = "Nothing found yet"
-only_the_picture = "it comes into view"
-hover = { name = "Highlights", nth = 2, role = "tabitem" }
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ shows = { name = "What is seen", role = "button" } }]
 evidence = [{ check = "Q707.12", look = true }, { check = "Q716.07", look = true }]
 
 [[journey.step]]
@@ -199,11 +184,6 @@ about = "The options of the highlights kept, from the first to the price."
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Look for Highlights"
-type = "Highlights"
-until = [{ shows = { name = "Highlights", role = "text" } }]
 
 [[journey.step]]
 do = "Go there"
@@ -266,5 +246,5 @@ evidence = [
 [[journey.step]]
 do = "The credit of its own"
 only_the_picture = "it comes into view"
-hover = { name = "Same credit as the source", role = "button" }
+hover = { name = "Same credit as the source", role = "checkbox" }
 evidence = [{ check = "Q709.12", look = true }, { check = "Q905.03", look = true }]

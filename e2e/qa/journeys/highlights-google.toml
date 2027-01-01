@@ -30,7 +30,7 @@ do = "Read it"
 click = { starts = "Read the video", role = "button" }
 within = 90
 until = [
-    { shows = { name = "Find in the transcript", role = "edit" } },
+    { shows = { name = "Search what is said", role = "edit" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [{ check = "Q706.05", expect = [{ asked = "heard-club-google", times = 1 }] }]
@@ -38,5 +38,5 @@ evidence = [{ check = "Q706.05", expect = [{ asked = "heard-club-google", times 
 [[journey.step]]
 do = "Who speaks"
 only_the_picture = "the text moves"
-wheel = { over = { name = "Find in the transcript", role = "edit" }, notches = -4 }
+wheel = { over = { name = "0:12", role = "hyperlink" }, notches = -4 }
 evidence = [{ check = "Q706.05" }]

@@ -58,6 +58,61 @@ media = { file = "e2e/qa/cassettes/media/clip-13s-wide.mp4", at = "/steps/2/cont
 many = true
 
 [[cassette]]
+id = "omni-clip-extended-billed"
+call = "Gemini Omni extension of three seconds whose answer bills only them"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "start" }
+answer = "crates/ai/tests/fixtures/google-clips/files-upload-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload, finalize" }
+answer = "crates/ai/tests/fixtures/google-clips/files-upload-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q8w2bardoclip"
+answer = "crates/ai/tests/fixtures/google-clips/files-get-active.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-omni-{version}", "/input/0/type" = "video", "/input/0/uri" = { present = true } }
+answer = "e2e/qa/cassettes/answers/omni-clip-extended-billed-sent.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDCw"
+answer = "e2e/qa/cassettes/answers/omni-clip-extended-billed-made.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDCw"
+answer = "e2e/qa/cassettes/answers/omni-clip-extended-billed-done.http"
+media = { file = "e2e/qa/cassettes/media/clip-13s-wide.mp4", at = "/steps/2/content/0/data" }
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDCw"
+answer = "e2e/qa/cassettes/answers/omni-clip-extended-billed-done.http"
+media = { file = "e2e/qa/cassettes/media/clip-13s-wide.mp4", at = "/steps/2/content/0/data" }
+many = true
+
+[[cassette]]
 id = "omni-clip-extended-held"
 call = "Gemini Omni extension still being made when its job is stopped, and ready when it is asked for again"
 origin = "written"
@@ -101,6 +156,12 @@ answer = "e2e/qa/cassettes/answers/omni-clip-extended-held-made.http"
 method = "GET"
 host = "generativelanguage.googleapis.com"
 path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAz"
+answer = "e2e/qa/cassettes/answers/omni-clip-extended-held-made.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAz"
 answer = "e2e/qa/cassettes/answers/omni-clip-extended-held-done.http"
 media = { file = "e2e/qa/cassettes/media/clip-13s-wide.mp4", at = "/steps/2/content/0/data" }
 
@@ -113,8 +174,8 @@ media = { file = "e2e/qa/cassettes/media/clip-13s-wide.mp4", at = "/steps/2/cont
 many = true
 
 [[cassette]]
-id = "omni-clip-extended-again"
-call = "Gemini Omni extension of a scene sent anew"
+id = "omni-clip-extended-held-second"
+call = "Gemini Omni extension stopped while it is made, whose scene is then sent without the clip before"
 origin = "written"
 capture = false
 why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
@@ -144,26 +205,32 @@ method = "POST"
 host = "generativelanguage.googleapis.com"
 path = "/v1beta/interactions"
 body = { "/model" = "gemini-omni-{version}", "/input/0/type" = "video", "/input/0/uri" = { present = true } }
-answer = "e2e/qa/cassettes/answers/omni-clip-extended-again-sent.http"
+answer = "e2e/qa/cassettes/answers/omni-clip-extended-held-second-sent.http"
 
 [[cassette.step]]
 method = "GET"
 host = "generativelanguage.googleapis.com"
 path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDBx"
-answer = "e2e/qa/cassettes/answers/omni-clip-extended-again-made.http"
+answer = "e2e/qa/cassettes/answers/omni-clip-extended-held-second-made.http"
 
 [[cassette.step]]
 method = "GET"
 host = "generativelanguage.googleapis.com"
 path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDBx"
-answer = "e2e/qa/cassettes/answers/omni-clip-extended-again-done.http"
+answer = "e2e/qa/cassettes/answers/omni-clip-extended-held-second-made.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDBx"
+answer = "e2e/qa/cassettes/answers/omni-clip-extended-held-second-done.http"
 media = { file = "e2e/qa/cassettes/media/clip-13s-wide.mp4", at = "/steps/2/content/0/data" }
 
 [[cassette.step]]
 method = "GET"
 host = "generativelanguage.googleapis.com"
 path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDBx"
-answer = "e2e/qa/cassettes/answers/omni-clip-extended-again-done.http"
+answer = "e2e/qa/cassettes/answers/omni-clip-extended-held-second-done.http"
 media = { file = "e2e/qa/cassettes/media/clip-13s-wide.mp4", at = "/steps/2/content/0/data" }
 many = true
 

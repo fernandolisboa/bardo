@@ -1,0 +1,160 @@
+{
+ "format": "bardo.motion-guide/1",
+ "fps": 24,
+ "shots": [
+  {
+   "name": "Wide",
+   "frames": 64,
+   "camera": [
+    {
+     "at": 0,
+     "position": [
+      -0.8,
+      1.6,
+      6.0
+     ],
+     "target": [
+      0,
+      1.2,
+      0
+     ],
+     "lens": 24
+    },
+    {
+     "at": 63,
+     "position": [
+      0.2,
+      1.6,
+      4.8
+     ],
+     "target": [
+      0,
+      1.2,
+      0
+     ],
+     "lens": 24
+    }
+   ]
+  },
+  {
+   "name": "Closer",
+   "frames": 63,
+   "camera": [
+    {
+     "at": 0,
+     "position": [
+      0.6,
+      1.6,
+      3.8
+     ],
+     "target": [
+      0,
+      1.2,
+      0
+     ],
+     "lens": 24
+    },
+    {
+     "at": 62,
+     "position": [
+      0.6,
+      1.6,
+      3.0
+     ],
+     "target": [
+      0,
+      1.2,
+      0
+     ],
+     "lens": 24
+    }
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "name": "ground",
+   "kind": "box",
+   "group": "ground",
+   "color": "#b6b3a1",
+   "keys": [
+    {
+     "at": 0,
+     "position": [
+      0,
+      -0.1,
+      0
+     ],
+     "size": [
+      20,
+      0.2,
+      20
+     ]
+    }
+   ]
+  },
+  {
+   "name": "desk",
+   "kind": "box",
+   "group": "set",
+   "color": "#8d8a7c",
+   "keys": [
+    {
+     "at": 0,
+     "position": [
+      0,
+      0.5,
+      0
+     ],
+     "size": [
+      2.4,
+      1,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "name": "engineer",
+   "kind": "box",
+   "group": "lead",
+   "color": "#6b6f76",
+   "keys": [
+    {
+     "at": 0,
+     "position": [
+      -0.5,
+      1.3,
+      -0.9
+     ],
+     "size": [
+      0.5,
+      1.1,
+      0.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rack",
+   "kind": "box",
+   "group": "set",
+   "color": "#9aa0a6",
+   "keys": [
+    {
+     "at": 0,
+     "position": [
+      1.6,
+      1.2,
+      -1.6
+     ],
+     "size": [
+      0.8,
+      2.4,
+      0.6
+     ]
+    }
+   ]
+  }
+ ]
+}

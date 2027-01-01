@@ -65,9 +65,9 @@ do = "Open the search of the one that is read"
 click = { name = "Find again…", role = "button" }
 until = [
     { shows = { name = "How many", role = "combobox" } },
-    { off = { name = "Find highlights", role = "button" } },
+    { off = { starts = "Find highlights", role = "button" } },
 ]
-evidence = [{ check = "Q707.11", expect = [{ off = { name = "Find highlights", role = "button" } }] }]
+evidence = [{ check = "Q707.11", expect = [{ off = { starts = "Find highlights", role = "button" } }] }]
 
 [[journey.step]]
 do = "Close it"

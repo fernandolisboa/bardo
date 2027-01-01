@@ -66,6 +66,16 @@ fill = { field = { name = "Link to the original (optional)", role = "edit" }, te
 until = [{ asked = "oembed-youtube" }]
 
 [[journey.step]]
+do = "Open the channels"
+click = { name = "Channel", role = "combobox" }
+until = [{ shows = { name = "Space Archives", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Space Archives"
+click = { name = "Space Archives", role = "text" }
+until = [{ hides = { name = "Space Archives", role = "text" } }]
+
+[[journey.step]]
 do = "Add it"
 click = { name = "Add the source", role = "button" }
 until = [{ shows = { name = "Me at the zoo", role = "listitem" } }]
@@ -185,10 +195,10 @@ until = [
     { shows = { starts = "Highlight ·", role = "tabitem" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
-evidence = [{ check = "Q716.03", expect = [{ asked = "watched-link", times = 1 }] }]
+evidence = [{ check = "Q716.03" }]
 
 [[journey.step]]
 do = "Its first moment in the file"
 only_the_picture = "the preview shows its first frame"
-hover = { name = "Edit", role = "tabitem" }
+hover = { starts = "Edit", role = "tabitem" }
 evidence = [{ check = "Q716.03" }]

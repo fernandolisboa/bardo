@@ -89,14 +89,54 @@ click = { name = "Highlights", role = "tabitem" }
 until = [{ shows = { name = "New source video…", role = "button" } }]
 
 [[journey.step]]
-do = "Leave the tab"
-click = { name = "Transcript", role = "tabitem" }
-until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+do = "Tab to the project switcher"
+only_the_picture = "the ring is a picture"
+press = "tab"
 
 [[journey.step]]
-do = "Open the highlights"
-click = { name = "Highlights", nth = 2, role = "tabitem" }
-until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+do = "Tab to the search field"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Tab to the appearance"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Tab to the jobs"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Tab to the navigation"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Tab to the tour"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Tab to the new source"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Tab to the list of sources"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Tab to the source's other actions"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Tab to the tabs"
+only_the_picture = "the ring is a picture"
+press = "tab"
 
 [[journey.step]]
 do = "Tab to the mark"
@@ -176,12 +216,17 @@ click = { name = "Highlights", role = "tabitem" }
 until = [{ shows = { name = "New source video…", role = "button" } }]
 
 [[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
 do = "Show what was discarded"
-click = { name = "Discarded (2)", role = "hyperlink" }
-until = [{ shows = { name = "Keep", nth = 4, role = "button" } }]
+click = { starts = "Discarded (", pt = "Descartados (", role = "hyperlink" }
+until = [{ shows = { name = "Keep", nth = 2, role = "button" } }]
 
 [[journey.step]]
 do = "Keep one with the mouse"
 only_the_picture = "it goes to the kept ones"
-click = { name = "Keep", nth = 4, role = "button" }
+click = { name = "Keep", nth = 2, role = "button" }
 evidence = [{ check = "Q879.32" }]

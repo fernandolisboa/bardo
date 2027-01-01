@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys", "but", "jev"]]
 every_look = false
-cassettes = ["heard-club:1", "found-in-club:1", "found-in-talk:1"]
+cassettes = ["found-in-talk:1"]
 
 [[journey]]
 id = "not-scored"
