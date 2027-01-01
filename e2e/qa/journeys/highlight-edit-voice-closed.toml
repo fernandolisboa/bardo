@@ -1,4 +1,4 @@
-about = "Bardo closed while a long voice is changed: it goes on from the part it was at"
+about = "Bardo closed while a long voice is changed: what was lost is said, and only that is asked for again"
 seed = "showcase"
 window = { width = 1600, height = 960 }
 prepare = [["save-keys"], ["stage", "long"], ["proxies"], ["wait-jobs"]]

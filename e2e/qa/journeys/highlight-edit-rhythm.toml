@@ -44,7 +44,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Look at the cut"
@@ -106,7 +109,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Play it"
@@ -211,7 +217,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Look at the cut"
@@ -245,7 +254,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Play it"
@@ -261,6 +273,54 @@ evidence = [{ check = "Q713.02", video = true, since = 1 }]
 do = "Pause it"
 press = "space"
 until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Drag the start of the fourth clip over the “tipo” left out before it"
+drag = { from = { name = "Highlight", role = "listitem", nth = 4, at = [0.01, 0.5] }, by = [-45, 0] }
+until = [
+    { query = "SELECT sum(duration_ns)>14050000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Dito com pausas') AND track='video'", is = "1" },
+]
+evidence = [{ check = "Q713.02" }]
+
+[[journey.step]]
+do = "Put the playhead just before it"
+only_the_picture = "the playhead moves"
+click = { name = "Highlight", role = "listitem", nth = 3, at = [0.6, 0.5] }
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Play the word that came back"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [{ check = "Q713.02", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT sum(duration_ns)>14050000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Dito com pausas') AND track='video'", is = "0" },
+]
+evidence = [{ check = "Q713.02" }]
 
 [[journey.step]]
 do = "Back to the video"

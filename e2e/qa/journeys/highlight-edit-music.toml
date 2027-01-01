@@ -38,9 +38,16 @@ until = [
 ]
 
 [[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Open Media"
@@ -77,7 +84,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Play it: the music goes down under the voice, and each word is lit"
@@ -153,7 +163,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Play into the film and out of it"

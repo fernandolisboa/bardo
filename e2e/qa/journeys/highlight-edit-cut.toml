@@ -44,7 +44,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Look at the cut"
@@ -97,12 +100,25 @@ evidence = [{ check = "Q708.01" }]
 do = "Drag the voice alone to the right"
 nothing_happens = "the voice goes with its picture"
 drag = { from = { name = "Narration", role = "listitem", nth = 1, at = [0.5, 0.5] }, by = [120, 0] }
+evidence = [{ check = "Q708.01", video = true }]
 
 [[journey.step]]
 do = "Trim the end of the first by its picture"
 drag = { from = { name = "Highlight", role = "listitem", nth = 1, at = [0.994, 0.5] }, by = [-70, 0] }
 until = [
     { query = "SELECT duration_ns<5600000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video' AND position=0", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.01" }]
+
+[[journey.step]]
+do = "Trim the start of the last by its voice"
+drag = { from = { name = "Narration", role = "listitem", nth = 3, at = [0.006, 0.5] }, by = [60, 0] }
+until = [
+    { query = "SELECT duration_ns<6000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video' AND position=2", is = "1" },
 ]
 
 [[journey.step]]
@@ -161,7 +177,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Play what is left"
@@ -199,6 +218,11 @@ only_the_picture = "the cut goes one step back"
 press = "ctrl+z"
 
 [[journey.step]]
+do = "Undo (5)"
+only_the_picture = "the cut goes one step back"
+press = "ctrl+z"
+
+[[journey.step]]
 do = "Undo the first split"
 press = "ctrl+z"
 until = [
@@ -228,6 +252,11 @@ press = "ctrl+y"
 
 [[journey.step]]
 do = "Do it again (4)"
+only_the_picture = "the cut goes one step on"
+press = "ctrl+y"
+
+[[journey.step]]
+do = "Do it again (5)"
 only_the_picture = "the cut goes one step on"
 press = "ctrl+y"
 
@@ -288,7 +317,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Look at the cut"

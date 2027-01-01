@@ -2,7 +2,10 @@ about = "Captions in another language: the price first, one language in place of
 seed = "showcase"
 window = { width = 1600, height = 960 }
 prepare = [["save-keys"], ["stage", "talk"], ["proxies"], ["wait-jobs"]]
-cassettes = ["night-captions"]
+cassettes = [
+    "night-captions",
+    "night-posts-pt",
+]
 every_look = false
 
 [[journey]]
@@ -112,7 +115,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Play it with the translation alone"
@@ -166,7 +172,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Play it with both"
@@ -234,3 +243,24 @@ until = [{ shows = { name = "Check again", role = "button" } }]
 do = "Measure the file"
 harness = ["measure", "{projects}/**/render-youtube.mp4", "{work}/both"]
 evidence = [{ check = "Q718.01", files = ["{work}/both/*.png", "{work}/both/*.txt"] }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Have the posts written"
+click = { starts = "Write metadata · ", pt = "Escrever metadados · ", role = "button" }
+within = 30
+until = [
+    { shows = { starts = "Write all again · ", pt = "Escrever todos de novo · ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q718.08", expect = [{ query = "SELECT group_concat(title) LIKE '%A noite em que a antena%' FROM video_metadata WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "1" }] },
+]

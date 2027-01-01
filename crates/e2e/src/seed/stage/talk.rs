@@ -46,6 +46,8 @@ struct Person {
     /// The bottom of them and how tall they are, in shares of the picture.
     bottom: f64,
     tall: f64,
+    /// How much more of the shirt shows under that, in the same shares.
+    chest: f64,
     seen: [f64; 2],
 }
 
@@ -275,8 +277,15 @@ impl Stage<'_> {
         people: &[Person],
         said: &Said,
     ) -> anyhow::Result<()> {
-        // The longest one is heard, not looked at, and takes the time of four.
-        let size = if seconds > 300 { "640x360" } else { "1280x720" };
+        // The longest one is heard, not looked at, and takes the time of
+        // four. Two people get as many pixels as a camera gives them: each
+        // window shows a part of the picture.
+        let (height, rate) = match people.len() {
+            _ if seconds > 300 => (360, "3000k"),
+            0 | 1 => (720, "3000k"),
+            _ => (1080, "6000k"),
+        };
+        let size = format!("{}x{height}", height * 16 / 9);
         let dir = self.scratch("talk")?;
         let sound = dir.join("said.wav");
         std::fs::write(&sound, voiced(&said.words, seconds))?;
@@ -321,13 +330,24 @@ impl Stage<'_> {
                     String::new()
                 };
                 let next = format!("v{index}");
+                let tall = (f64::from(height) * person.tall) as u32 / 2 * 2;
+                // Whoever sits higher shows more of the shirt, down to the
+                // foot of the picture: the last rows drawn, longer.
+                let below = (f64::from(height) * person.chest) as u32 / 2 * 2;
+                let chest = if below > 0 {
+                    format!(
+                        "split[a{index}][b{index}];\
+                         [b{index}]crop=iw:2:0:ih-2,scale=iw:{below}[c{index}];\
+                         [a{index}][c{index}]vstack,"
+                    )
+                } else {
+                    String::new()
+                };
                 graph += &format!(
-                    "[{index}:v]scale=-2:{}[p{index}];\
+                    "[{index}:v]scale=-2:{tall},{chest}null[p{index}];\
                      [{last}][p{index}]overlay=x='W*({})-w/2+3*sin(t*1.3+{n})':y='H*{}-h':\
                      enable='gte(t,{from:.3})*lt(t,{to:.3}){mouth}'[{next}];",
-                    (720. * person.tall) as u32 / 2 * 2,
-                    person.x,
-                    person.bottom,
+                    person.x, person.bottom,
                 );
                 last = next;
             }
@@ -343,7 +363,7 @@ impl Stage<'_> {
                 "-c:v",
                 "libopenh264",
                 "-b:v",
-                "3000k",
+                rate,
                 "-c:a",
                 "aac",
                 "-b:a",
@@ -437,17 +457,20 @@ impl Stage<'_> {
         let mut walls = String::new();
         for (n, (from, shot)) in said.shots.iter().enumerate() {
             let to = said.shots.get(n + 1).map_or(seconds as f64, |next| next.0);
-            let someone = |speaker, x: f64, tall| Person {
+            let someone = |speaker, x: f64, [tall, chest]: [f64; 2]| Person {
                 speaker,
                 x: x.to_string(),
                 bottom: 1.,
                 tall,
+                chest,
                 seen: [*from, to],
             };
             match shot {
-                Shot::Both => people.extend([someone(1, 0.25, 0.6), someone(2, 0.75, 0.6)]),
-                Shot::Host => people.push(someone(1, 0.4, 0.9)),
-                Shot::Guest => people.push(someone(2, 0.6, 0.9)),
+                Shot::Both => {
+                    people.extend([someone(1, 0.25, [0.6, 0.14]), someone(2, 0.75, [0.6, 0.14])])
+                }
+                Shot::Host => people.push(someone(1, 0.4, [0.9, 0.])),
+                Shot::Guest => people.push(someone(2, 0.6, [0.9, 0.])),
                 Shot::Drawing => drawing = [*from, to],
             }
             let wall = match shot {
@@ -704,6 +727,7 @@ impl Stage<'_> {
                 x: "0.2+0.6*clip(t-10,0,20)/20".into(),
                 bottom: 1.,
                 tall: 0.75,
+                chest: 0.,
                 seen: [0., 70.],
             }],
             &said,
@@ -771,6 +795,7 @@ impl Stage<'_> {
                     x: x.to_string(),
                     bottom: f64::from(top + 192) / 720.,
                     tall: 0.25,
+                    chest: 0.,
                     seen: [0., 70.],
                 }],
                 &said,

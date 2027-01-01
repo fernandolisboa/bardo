@@ -90,10 +90,35 @@ click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
 until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Look at the card of captions"
-only_the_picture = "the card is in sight"
-hover = { name = "As spoken", role = "button" }
+do = "Ask for them translated"
+click = { name = "Translated", role = "button" }
+until = [
+    { chosen = { name = "Translated", role = "button" } },
+    { hides = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.09" }]
+
+[[journey.step]]
+do = "Ask for both"
+click = { name = "Both", role = "button" }
+until = [
+    { chosen = { name = "Both", role = "button" } },
+    { hides = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q718.09" }]
+
+[[journey.step]]
+do = "Leave them as spoken"
+click = { name = "As spoken", role = "button" }
+until = [{ chosen = { name = "As spoken", role = "button" } }]
 
 [[journey.step]]
 do = "Open the editor"

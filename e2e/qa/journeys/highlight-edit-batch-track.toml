@@ -58,9 +58,14 @@ fill = { field = { name = "What it sounds like", role = "edit" }, text = "A choi
 until = [{ field = { name = "What it sounds like", role = "edit" }, is = "A choir, far away" }]
 
 [[journey.step]]
+do = "Bring the whole form into sight"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Save these options…", role = "button" }
+
+[[journey.step]]
 do = "Choose Lyria"
-only_the_picture = "it is chosen"
 click = { starts = "Lyria", pt = "Lyria", role = "button" }
+until = [{ chosen = { starts = "Lyria", pt = "Lyria", role = "button" } }]
 
 [[journey.step]]
 do = "Have it composed"
@@ -109,9 +114,14 @@ fill = { field = { name = "What it sounds like", role = "edit" }, text = "Slow p
 until = [{ field = { name = "What it sounds like", role = "edit" }, is = "Slow pads under a calm voice" }]
 
 [[journey.step]]
+do = "Bring the whole form into sight"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Save these options…", role = "button" }
+
+[[journey.step]]
 do = "Choose ElevenLabs"
-only_the_picture = "it is chosen"
 click = { starts = "ElevenLabs Music", pt = "ElevenLabs Music", role = "button" }
+until = [{ chosen = { starts = "ElevenLabs Music", pt = "ElevenLabs Music", role = "button" } }]
 
 [[journey.step]]
 do = "Have it composed"
@@ -165,6 +175,16 @@ evidence = [{ check = "Q714.01", files = ["{work}/coffee/*.png", "{work}/coffee/
 do = "Measure the file"
 harness = ["measure", "{projects}/**/Tea and one good cha*/render-youtube.mp4", "{work}/tea"]
 evidence = [{ check = "Q714.01", files = ["{work}/tea/*.png", "{work}/tea/*.txt"] }]
+
+[[journey.step]]
+do = "Open Jobs, where each piece of work has its cost"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q714.01" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -255,6 +275,18 @@ until = [
 ]
 
 [[journey.step]]
-do = "Let the picture catch up"
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Look at the cut"
 harness = ["wait", "1"]
 evidence = [{ check = "Q714.01" }]

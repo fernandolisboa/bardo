@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the people of the films in `src/seed/talk.rs`: two faces, each with
+"""Draws the people of the films in `src/seed/stage/talk.rs`: two faces, each with
 its mouth closed and open. They are nobody, and like enough to a face that
 Bardo's own models find and follow them.
 

@@ -38,9 +38,16 @@ until = [
 ]
 
 [[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Show the opening line all along"
@@ -114,16 +121,19 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
-do = "Play it from two windows to one"
+do = "Play it from two windows to one and back"
 press = "space"
 until = [{ shows = { name = "Pause", role = "button" } }]
 
 [[journey.step]]
-do = "Let it play for 16 s"
-harness = ["wait", "16"]
+do = "Let it play for 36 s"
+harness = ["wait", "36"]
 evidence = [
     { check = "Q717.01", video = true, since = 1 },
     { check = "Q717.07", video = true, since = 1 },
@@ -313,9 +323,9 @@ evidence = [{ check = "Q717.04" }]
 
 [[journey.step]]
 do = "Drag the top window over the picture"
-drag = { from = { role = "window", at = [0.24, 0.4] }, by = [60, 0] }
+drag = { from = { role = "window", at = [0.24, 0.4] }, by = [150, 0] }
 until = [
-    { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"people\",[50,4%'", is = "1" },
+    { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"people\",[50,%'", is = "1" },
 ]
 evidence = [{ check = "Q717.07", video = true }]
 
@@ -328,7 +338,7 @@ evidence = [{ check = "Q717.04" }]
 do = "Undo it"
 press = "ctrl+z"
 until = [
-    { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"people\",[50,4%'", is = "0" },
+    { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"people\",[50,%'", is = "0" },
 ]
 
 [[journey.step]]
@@ -440,9 +450,16 @@ until = [
 ]
 
 [[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Roll the panel"
@@ -509,7 +526,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Play it out of the line"

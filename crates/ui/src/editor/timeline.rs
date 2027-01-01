@@ -114,6 +114,8 @@ struct Drag {
     time: Duration,
     /// How far the mouse is before the cut's start: no time of its own.
     before: Duration,
+    /// A voice that goes with its picture.
+    tied: bool,
     /// Alt is held: no snapping.
     free: bool,
     moved: bool,
@@ -132,7 +134,8 @@ impl Drag {
     /// A clip's start pulled to before the cut's: how much of what it
     /// leaves out is asked back.
     fn lengthens(&self) -> Option<Duration> {
-        let starts = self.grip == Grip::Edge(Edge::Start) && self.item.track == Lane::Video;
+        let starts =
+            self.grip == Grip::Edge(Edge::Start) && (self.item.track == Lane::Video || self.tied);
         (starts && !self.before.is_zero()).then(|| self.from + self.before)
     }
 }
@@ -1736,6 +1739,7 @@ impl EditorScreen {
             },
             time: from,
             before: Duration::ZERO,
+            tied,
             free: event.modifiers.alt,
             moved: false,
         });
