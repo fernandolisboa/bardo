@@ -41,7 +41,15 @@ until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "li
 do = "Open scene 3"
 click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3 in the table"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
 
 [[journey.step]]
 do = "Look at the camera"
@@ -108,7 +116,15 @@ until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "li
 do = "Open scene 3"
 click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3 in the table"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
 
 [[journey.step]]
 do = "Look at the camera again"

@@ -100,7 +100,15 @@ until = [{ chosen = { starts = "2 · Turn the", pt = "2 · Turn the", role = "li
 do = "Open scene 2"
 click = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2 in the table"
+click = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" } }]
 
 [[journey.step]]
 do = "Put the check of the clip in sight"

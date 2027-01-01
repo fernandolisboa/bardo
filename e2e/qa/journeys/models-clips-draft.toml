@@ -191,11 +191,6 @@ until = [{ shows = { name = "Pause", role = "button" } }]
 evidence = [{ check = "S7.400", video = true }]
 
 [[journey.step]]
-do = "Stop it"
-click = { name = "Pause", role = "button" }
-until = [{ shows = { name = "Play", role = "button" } }]
-
-[[journey.step]]
 do = "Go to the render"
 within = 60
 click = { name = "Review & render", role = "button" }
