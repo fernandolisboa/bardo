@@ -1,0 +1,189 @@
+about = "Highlights found in what is seen (#716): in a file, at a public YouTube link with no file, and in a video with no sound; then the file lined up with the link. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["source-file", "half-an-hour"], ["add-source", "no-sound", "Space Archives", "", "Ana"]]
+every_look = false
+cassettes = ["watched-club:1", "scored-two:1", "oembed-youtube:1", "watched-link:1", "scored-three:1", "watched-private:1"]
+
+[[journey]]
+id = "in-a-file"
+about = "A source nobody read: a small copy goes to Google, its moments come back scored, and the copy is removed."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick what is seen"
+click = { name = "What is seen", role = "button" }
+until = [{ shows = { starts = "Find highlights · about $0.3", role = "button" } }]
+evidence = [{ check = "Q716.01", expect = [{ shows = { starts = "Find highlights · about $0.3", role = "button" } }, { asked = "watched-club", times = 0 }] }]
+
+[[journey.step]]
+do = "Find highlights"
+click = { starts = "Find highlights", role = "button" }
+within = 60
+until = [
+    { shows = { name = "The mirror catches the light", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q716.01", expect = [{ shows = { name = "Everybody leans in", role = "button" } }, { asked = "watched-club", times = 1 }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Google", role = "group" } }]
+evidence = [{ check = "Q716.01" }]
+
+[[journey]]
+id = "at-a-link"
+about = "A source with only its link is watched there, without its file; a private one fails and leaves the rest."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Start a new source"
+click = { name = "New source video…", role = "button" }
+until = [{ shows = { name = "Link to the original (optional)", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste a YouTube link"
+fill = { field = { name = "Link to the original (optional)", role = "edit" }, text = "https://www.youtube.com/watch?v=jNQXAC9IVRw" }
+until = [{ asked = "oembed-youtube" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add the source", role = "button" }
+until = [{ shows = { name = "Me at the zoo", role = "listitem" } }]
+evidence = [{ check = "Q716.02", expect = [{ shows = { name = "Me at the zoo", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+evidence = [{ check = "Q716.02", expect = [{ shows = { starts = "Find highlights · about", role = "button" } }, { asked = "watched-link", times = 0 }] }]
+
+[[journey.step]]
+do = "Find highlights"
+click = { starts = "Find highlights", role = "button" }
+within = 60
+until = [
+    { shows = { name = "The gate opens by itself", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q716.02", expect = [{ shows = { name = "Watch on YouTube", within = { name = "The gate opens by itself", role = "button" }, role = "button" } }, { asked = "watched-link", times = 1 }] }]
+
+[[journey.step]]
+do = "Where each opens"
+hover = { name = "Watch on YouTube", within = { name = "The gate opens by itself", role = "button" }, role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q716.02" }]
+
+[[journey.step]]
+do = "Ask again"
+click = { name = "Find again…", role = "button" }
+until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
+
+[[journey.step]]
+do = "The video is private now"
+click = { starts = "Find highlights", role = "button" }
+within = 60
+until = [{ query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+evidence = [{ check = "Q716.04", expect = [{ shows = { name = "The gate opens by itself", role = "button" } }, { asked = "watched-private", times = 1 }] }]
+
+[[journey.step]]
+do = "Open the details"
+only_the_picture = "Google's words open"
+click = { name = "Details", nth = 1, role = "button" }
+evidence = [{ check = "Q716.04", expect = [{ shows = { name = "The gate opens by itself", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close them"
+only_the_picture = "they close"
+press = "escape"
+
+[[journey]]
+id = "line-it-up"
+about = "Making a video asks for the file, shows a moment of the link in it, and moves every highlight by the same difference."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Keep the gate"
+click = { name = "Keep", within = { name = "The gate opens by itself", role = "button" }, role = "button" }
+until = [{ shows = { name = "Make video", role = "button" } }]
+
+[[journey.step]]
+do = "Make a video of it"
+click = { name = "Make video", role = "button" }
+until = [{ shows = { name = "Choose the file…", role = "button" } }]
+evidence = [{ check = "Q716.03", expect = [{ shows = { name = "Choose the file…", role = "button" } }] }]
+
+[[journey.step]]
+do = "Ask for a file"
+only_the_picture = "the system's own window opens"
+click = { name = "Choose the file…", role = "button" }
+
+[[journey.step]]
+do = "Choose a file of half an hour"
+choose_file = "{data}/Source videos/half-an-hour.mp4"
+within = 20
+until = [{ shows = { name = "Use this file", role = "button" } }]
+evidence = [{ check = "Q716.03", expect = [{ shows = { name = "Use this file", role = "button" } }] }]
+
+[[journey.step]]
+do = "Move it 5 seconds later"
+only_the_picture = "the picture moves"
+click = { name = "5 seconds later", role = "button" }
+evidence = [{ check = "Q716.03" }]
+
+[[journey.step]]
+do = "Move it half a second later"
+only_the_picture = "the time moves"
+click = { name = "half a second later", role = "button" }
+evidence = [{ check = "Q716.03" }]
+
+[[journey.step]]
+do = "Type the moment"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "In your file it starts at", role = "edit" }, text = "20:40" }
+
+[[journey.step]]
+do = "Play from there"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q716.03", video = true }]
+
+[[journey.step]]
+do = "Use this file"
+click = { name = "Use this file", role = "button" }
+until = [{ hides = { name = "Use this file", role = "button" } }]
+evidence = [{ check = "Q716.03", expect = [{ query = "SELECT group_concat(start_ms, ' ') FROM (SELECT h.start_ms FROM highlight h JOIN source_video s ON s.id = h.source_id WHERE s.file_name = 'half-an-hour.mp4' ORDER BY h.start_ms)", is = "92000 1240000" }] }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+evidence = [{ check = "Q716.03", expect = [{ shows = { name = "The gate opens by itself", role = "button" } }] }]
+
+[[journey.step]]
+do = "Make the video"
+only_the_picture = "the card opens"
+click = { name = "Make video", role = "button" }

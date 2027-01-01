@@ -144,6 +144,11 @@ click = { name = "Details", role = "button" }
 evidence = [{ check = "Q706.04" }]
 
 [[journey.step]]
+do = "Close them"
+only_the_picture = "the provider's words close"
+press = "escape"
+
+[[journey.step]]
 do = "Read what is missing"
 click = { starts = "Read what is missing", role = "button" }
 within = 90

@@ -206,6 +206,20 @@ answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/found-again-1.json", at = "/content/0/text" }
 
 [[cassette]]
+id = "scored-two"
+call = "JEV scores two highlights"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/h0_hook" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scored-two.json"
+
+[[cassette]]
 id = "scored-one"
 call = "JEV scores one highlight"
 origin = "written"
@@ -533,3 +547,133 @@ method = "DELETE"
 host = "generativelanguage.googleapis.com"
 path = "/v1beta/files/q7x2m4k9wz1a"
 answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
+
+[[cassette]]
+id = "opening-written"
+call = "Claude writes what is said before any number of highlights"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/sentences" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/opening.json", at = "/content/0/text" }
+many = true
+
+[[cassette]]
+id = "opening-two-refused"
+call = "Claude writes what is said before one of three highlights, refuses the other two for its used up credit, and writes them later"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/sentences" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/opening.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/sentences" = { present = true } }
+answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/sentences" = { present = true } }
+answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/sentences" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/opening.json", at = "/content/0/text" }
+many = true
+
+[[cassette]]
+id = "opening-one-unfounded"
+call = "Claude writes what is said before two highlights: the second names a person and a year that the highlight does not say"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/sentences" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/opening.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/sentences" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/opening-named.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "opening-spoken"
+call = "ElevenLabs reads aloud what is said before any number of highlights"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "Somebody has to sit down" } }
+answer = "e2e/qa/cassettes/answers/opening-spoken.json"
+media = { file = "e2e/qa/cassettes/media/speech-4s.mp3", at = "/audio_base64" }
+many = true
+
+[[cassette]]
+id = "opening-spoken-edited"
+call = "ElevenLabs reads aloud the opening as the user changed it"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "You sit down and you wait." } }
+answer = "e2e/qa/cassettes/answers/opening-spoken-edited.json"
+media = { file = "e2e/qa/cassettes/media/speech-4s.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "captions-one-refused"
+call = "Claude refuses to translate the captions of one highlight for its used up credit, and translates those of the next"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/captions" = { present = true } }
+answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/captions" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/captions-translated.json", at = "/content/0/text" }

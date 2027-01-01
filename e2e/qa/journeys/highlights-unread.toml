@@ -1,6 +1,7 @@
 about = "Highlights with no key at all and nothing read (#706, #707): what each tab says is missing, and one marked by hand from the player."
 seed = "showcase"
 window = { width = 1260, height = 780 }
+prepare = [["save-keys", "but", "claude", "elevenlabs"]]
 every_look = false
 cassettes = []
 

@@ -19,9 +19,10 @@ struct Kind {
     size: Option<u64>,
 }
 
-const KINDS: [Kind; 7] = [
+const KINDS: [Kind; 8] = [
     Kind::new("two-hours", 2 * 60 * 60),
     Kind::new("five-hours", 5 * 60 * 60),
+    Kind::new("half-an-hour", 30 * 60),
     Kind::new("ten-minutes", 10 * 60),
     Kind::new("half-a-minute", 30),
     Kind {

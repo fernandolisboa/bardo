@@ -191,7 +191,7 @@ fill = { field = { name = "Opening line", role = "edit" }, text = "One chip had 
 [[journey.step]]
 do = "Leave the field"
 press = "tab"
-until = [{ query = "SELECT opening_line FROM highlight WHERE title = 'Moving the code, one word at a time'", is = "One chip had failed" }]
+until = [{ query = "SELECT opening FROM highlight WHERE title = 'Moving the code, one word at a time'", is = "One chip had failed" }]
 evidence = [{ check = "Q707.03" }]
 
 [[journey.step]]

@@ -334,9 +334,13 @@ fn save_keys(bardo: &mut Bardo, left_out: &[String]) -> anyhow::Result<Value> {
     for project in bardo.projects()? {
         for status in bardo.project_keys(project.id) {
             let provider = status.key.provider;
-            if matches!(status.key.state, KeyState::NotSet | KeyState::Saved { .. })
-                || !has_one(provider)
-            {
+            if matches!(status.key.state, KeyState::NotSet | KeyState::Saved { .. }) {
+                continue;
+            }
+            if !has_one(provider) {
+                bardo
+                    .remove_project_key(project.id, provider)
+                    .map_err(|error| anyhow!("the project's {} key: {error:?}", provider.code()))?;
                 continue;
             }
             bardo

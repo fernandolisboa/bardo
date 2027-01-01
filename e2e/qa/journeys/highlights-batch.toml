@@ -1,0 +1,205 @@
+about = "Highlights made into videos all at once (#711): asked once, stopped and gone on with, one that fails, and the results watched one after the other. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "highlights-kept"]]
+every_look = false
+cassettes = ["highlight-posts-one-refused:1"]
+
+[[journey]]
+id = "asked-once"
+about = "The options of four highlights, one estimate, one confirmation; stopped while they render, and gone on with."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the options"
+click = { name = "Make 4 highlights…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+evidence = [{ check = "Q711.01", expect = [{ shows = { name = "How far to go", role = "combobox" } }, { shows = { starts = "Make 4 videos", role = "button" } }] }]
+
+[[journey.step]]
+do = "The rest of the options"
+only_the_picture = "the form is scrolled"
+hover = { name = "Closer on strong lines", role = "checkbox" }
+evidence = [{ check = "Q711.01" }]
+
+[[journey.step]]
+do = "What it takes and costs"
+only_the_picture = "the form is scrolled to its end"
+hover = { starts = "Make 4 videos", role = "button" }
+evidence = [
+    { check = "Q711.01", expect = [{ shows = { starts = "Make 4 videos · about $0.11", role = "button" } }, { query = "SELECT count(*) FROM job WHERE kind = 'highlight_making' AND state = 'done'", is = "1" }] },
+    { check = "Q875.04", expect = [{ shows = { starts = "Make 4 videos · about $0.11", role = "button" } }, { query = "SELECT count(*) FROM job WHERE kind = 'highlight_making' AND state = 'done'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Make them"
+click = { starts = "Make 4 video", role = "button" }
+within = 90
+until = [{ query = "SELECT count(*) > 0 FROM job WHERE kind = 'render' AND state = 'running'", is = "1" }]
+evidence = [
+    { check = "Q711.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'highlight_making'", is = "5" }] },
+    { check = "Q711.10", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'highlight_making'", is = "5" }] },
+]
+
+[[journey.step]]
+do = "Stop them"
+click = { name = "Stop", role = "button" }
+within = 30
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+evidence = [{ check = "Q711.10", expect = [{ query = "SELECT count(*) FROM job WHERE state = 'running'", is = "0" }, { shows = { name = "Continue all that stopped", role = "button" } }, { query = "SELECT count(*) FROM job WHERE kind = 'highlight_making' AND state = 'done'", is = "5" }] }]
+
+[[journey.step]]
+do = "The others"
+only_the_picture = "the results are scrolled"
+hover = { name = "Play You cannot turn up what you cannot find", role = "button" }
+evidence = [{ check = "Q711.10" }]
+
+[[journey.step]]
+do = "Open the last by hand"
+click = { name = "Open", nth = 5, role = "button" }
+until = [{ shows = { starts = "Render", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to its render"
+click = { starts = "Render", role = "tabitem" }
+until = [{ shows = { starts = "Render (", role = "button" } }]
+
+[[journey.step]]
+do = "Render it by hand"
+click = { starts = "Render (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+within = 120
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Go back to Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "It no longer says it stopped"
+only_the_picture = "the results are scrolled"
+hover = { name = "Play You cannot turn up what you cannot find", role = "button" }
+evidence = [{ check = "Q711.10", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" }] }]
+
+[[journey.step]]
+do = "Continue the others"
+click = { name = "Continue all that stopped", role = "button" }
+within = 280
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "4" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "2" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'failed'", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q711.10", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'highlight_making'", is = "5" }, { query = "SELECT count(*) FROM job WHERE kind LIKE '%upload%'", is = "0" }] },
+    { check = "Q711.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'highlight_making'", is = "5" }, { query = "SELECT count(*) FROM job WHERE kind LIKE '%upload%'", is = "0" }] },
+]
+
+[[journey]]
+id = "one-fails"
+about = "The one whose posts were refused says why in the results and on its own stage, and goes on alone."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+evidence = [{ check = "Q711.02", expect = [{ shows = { name = "Try again", role = "button" } }] }]
+
+[[journey.step]]
+do = "The one that failed"
+only_the_picture = "the pointer is on its card"
+hover = { name = "Try again", role = "button" }
+evidence = [{ check = "Q711.02", expect = [{ shows = { name = "Try again", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", nth = 1, role = "button" }
+until = [{ shows = { starts = "Highlight ·", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Its own stage"
+only_the_picture = "the pointer is on its button"
+hover = { name = "Try again", role = "button" }
+evidence = [{ check = "Q711.02", expect = [{ shows = { name = "Try again", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back to Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Try it again"
+click = { name = "Try again", role = "button" }
+within = 40
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "3" },
+    { hides = { name = "Try again", role = "button" } },
+]
+evidence = [{ check = "Q711.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "4" }, { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "3" }, { hides = { name = "Try again", role = "button" } }, { query = "SELECT count(*) FROM job WHERE kind LIKE '%upload%'", is = "0" }] }]
+
+[[journey]]
+id = "watched"
+about = "The results play one after the other, and each is no longer to watch once it was played to its end or marked."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+evidence = [{ check = "Q711.06", expect = [{ shows = { name = "Play what is left to watch", role = "button" } }] }]
+
+[[journey.step]]
+do = "Play what is left"
+click = { name = "Play what is left to watch", role = "button" }
+until = [{ shows = { name = "Previous video", role = "button" } }]
+evidence = [{ check = "Q711.06", video = true }]
+
+[[journey.step]]
+do = "The next one starts by itself"
+within = 70
+until = [{ shows = { name = "Play Quieter than the bulb in your fridge", role = "button" } }]
+evidence = [{ check = "Q711.06", expect = [{ shows = { name = "Play Quieter than the bulb in your fridge", role = "button" } }], video = true }]
+
+[[journey.step]]
+do = "Close the player"
+click = { name = "Close the player", role = "button" }
+until = [{ hides = { name = "Close the player", role = "button" } }]
+
+[[journey.step]]
+do = "Mark one as watched"
+only_the_picture = "one is no longer to watch"
+click = { name = "Mark as watched", nth = 1, role = "button" }
+evidence = [{ check = "Q711.06" }]
+
+[[journey.step]]
+do = "Mark all the others"
+click = { name = "Mark all as watched", role = "hyperlink" }
+until = [{ hides = { name = "Play what is left to watch", role = "button" } }]
+evidence = [{ check = "Q711.06" }]
