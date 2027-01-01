@@ -1,0 +1,37 @@
+about = "Scenes at the size a window opens with"
+seed = "showcase"
+window = { width = 1000, height = 700 }
+
+[[journey]]
+id = "scenes-small"
+about = "Opens the scenes and the clips at 1000 x 700"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [
+    { check = "S12.712", look = true },
+    { check = "S12.686", look = true },
+    { check = "S12.818", look = true },
+    { check = "S12.829", look = true },
+]
