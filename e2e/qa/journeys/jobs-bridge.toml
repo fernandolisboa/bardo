@@ -53,7 +53,7 @@ only_the_picture = "the panel rolls"
 
 [[journey.step]]
 do = "Roll to the question"
-wheel = { over = { name = "Kling 3.0 Omni 720p", nth = 1, role = "radiobutton" }, notches = -4 }
+wheel = { over = { name = "Kling 3.0 Omni 720p", nth = 1, role = "radiobutton" }, notches = -6 }
 only_the_picture = "the panel rolls"
 
 [[journey.step]]
@@ -64,7 +64,7 @@ within = 30
 
 [[journey.step]]
 do = "Roll up: the bridge moved"
-wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = 20 }
+wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = 24 }
 only_the_picture = "the panel rolls to its start"
 
 [[journey.step]]
