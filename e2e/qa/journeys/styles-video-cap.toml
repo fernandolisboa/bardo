@@ -115,5 +115,5 @@ evidence = [
 [[journey.step]]
 do = "Look at what was drawn"
 only_the_picture = "it comes into view"
-hover = { name = "Jobs", role = "tabitem" }
+hover = { starts = "Costs", pt = "Costs", role = "tabitem" }
 evidence = [{ check = "S7.160", expect = [{ query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "8" }] }]
