@@ -11,10 +11,11 @@ use std::sync::Arc;
 use bardo_app::bardo_domain::{
     BasisDetail, DrawFinish, HitGrid, Job, JobState, MAP_LIMITS, Make, MapCamera, MapColours,
     ModelAction, ModelFacts, ModelLight, NotDrawnWhy, ReliefMap, Scene, SceneKind, ScenePlanId,
-    SceneText, StoredThreeDScene, ThreeDScene, ThreeDState, TypedText, UnsavedText, VideoProjectId,
+    SceneText, StoredThreeDScene, ThreeDScene, ThreeDState, TypedText, UiLanguage, UnsavedText,
+    VideoProjectId,
 };
 use bardo_app::{
-    Bardo, Control, MapPreview, ModelFileDraft, NotReady, Text, ThreeDCue, ThreeDDraft,
+    Bardo, Control, MapPreview, ModelFileDraft, NotReady, Place, Text, ThreeDCue, ThreeDDraft,
     ThreeDField, ThreeDHold, ThreeDProblems, ThreeDSceneError, ThreeDSceneView, ThreeDValue,
     ThreeDWork, TourAnchor, place_on_map, point_on_map, scene_states,
 };
@@ -679,7 +680,8 @@ impl ProjectsScreen {
             return None;
         }
         let held = (view.stale.then(|| self.held(cx)).flatten())
-            .or_else(|| (view.three_d.not_ready).map(|why| tr(bardo, not_ready_said(why))))
+            // What it needs, and the way there, is on each scene.
+            .or_else(|| (view.three_d.not_ready).map(|_| tr(bardo, Text::ThreeDNotReady)))
             .or_else(|| {
                 self.waits_for(cx, |index, text| {
                     text == SceneText::ThreeD && view.three_d.to_draw.contains(&index)
@@ -1191,10 +1193,7 @@ impl ProjectsScreen {
                         let Some(place) = places.get(*picked).copied() else {
                             return;
                         };
-                        this.edit_three_d(cx, |form| {
-                            form.draft.choose(field, place, language);
-                            form.refill();
-                        });
+                        this.choose_place(field, place, language, cx);
                     }),
                     cx,
                 )
@@ -1202,6 +1201,20 @@ impl ProjectsScreen {
             );
         }
         Some(row)
+    }
+
+    /// One of the places offered for `field` was pressed.
+    pub(super) fn choose_place(
+        &mut self,
+        field: ThreeDField,
+        place: &Place,
+        language: UiLanguage,
+        cx: &mut Context<Self>,
+    ) {
+        self.edit_three_d(cx, |form| {
+            form.draft.choose(field, place, language);
+            form.refill();
+        });
     }
 
     /// The button that places `field` by a press on the picture.
@@ -1307,6 +1320,7 @@ impl ProjectsScreen {
             .child(
                 div()
                     .id("three-d-picture")
+                    .debug_selector(|| "three-d-picture".into())
                     .relative()
                     .w_full()
                     .aspect_ratio(aspect)

@@ -11294,6 +11294,7 @@ ends_on = "Chega em"
 with_the_scene = "com a cena"
 at_the_end = "o fim da cena"
 editor_source = "3D: desenhada neste computador, nunca animada"
+not_ready = "Nenhum Blender pode desenhar agora. Abra uma dessas cenas para ver o que falta."
 
 [scenes.three_d.error]
 word = "Essa palavra é longa demais para esperar por ela."

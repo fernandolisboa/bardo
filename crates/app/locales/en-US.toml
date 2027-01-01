@@ -11295,6 +11295,7 @@ ends_on = "Arrives on"
 with_the_scene = "with the scene"
 at_the_end = "the end of the scene"
 editor_source = "3D: drawn on this computer, never animated"
+not_ready = "No Blender can draw now. Open one of these scenes to see what it needs."
 
 [scenes.three_d.error]
 word = "That word is too long to wait for."
