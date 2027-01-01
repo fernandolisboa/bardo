@@ -182,7 +182,12 @@ fn list() -> &'static List {
         // A map near a pole cannot be drawn: it is not offered.
         places.retain(|place: &Place| place.at.latitude().abs() <= f64::from(MAP_LIMITS.latitude));
         let folded = (places.iter())
-            .map(|place| place.names().map(plain).collect())
+            .map(|place| {
+                let also = (COUNTRY_ALSO.iter())
+                    .filter(|(_, code)| place.kind == PlaceKind::Country && *code == place.country)
+                    .map(|(also, _)| (*also).to_owned());
+                place.names().map(plain).chain(also).collect()
+            })
             .collect();
         List {
             places,
@@ -257,6 +262,44 @@ fn apart_km(one: GeoPoint, other: GeoPoint) -> f64 {
     east.hypot(north)
 }
 
+/// What a country is called that the list has under a longer or an older
+/// name only.
+const COUNTRY_ALSO: &[(&str, &str)] = &[
+    ("united states", "US"),
+    ("usa", "US"),
+    ("eua", "US"),
+    ("uk", "GB"),
+    ("great britain", "GB"),
+    ("china", "CN"),
+    ("czechia", "CZ"),
+    ("republica tcheca", "CZ"),
+    ("bielorrussia", "BY"),
+    ("the netherlands", "NL"),
+    ("holland", "NL"),
+    ("holanda", "NL"),
+    ("turkiye", "TR"),
+    ("bahamas", "BS"),
+    ("gambia", "GM"),
+    ("micronesia", "FM"),
+    ("timor leste", "TL"),
+    ("cote d ivoire", "CI"),
+    ("burma", "MM"),
+    ("congo", "CG"),
+    ("dr congo", "CD"),
+    ("vatican", "VA"),
+    ("russian federation", "RU"),
+    ("republic of korea", "KR"),
+];
+/// Countries of a country: where a place is, never the place itself.
+const WITHIN: &[(&str, &str)] = &[
+    ("england", "GB"),
+    ("inglaterra", "GB"),
+    ("scotland", "GB"),
+    ("escocia", "GB"),
+    ("wales", "GB"),
+    ("pais de gales", "GB"),
+];
+
 /// The one place `name` means, near `country` when it is given: both in the
 /// words of a plan. `None` for a name that is not in the list, or that two
 /// places have.
@@ -267,6 +310,12 @@ pub(crate) fn the_one(name: &str, country: Option<&str>) -> Option<&'static Plac
         .filter(|(_, names)| names.contains(&name))
         .map(|(place, _)| place)
         .collect();
+    // What is called that comes before what also goes by it: the canyon,
+    // not the village beside it.
+    let called = |place: &&Place| [place.english, place.portuguese].map(plain).contains(&name);
+    if found.iter().any(called) {
+        found.retain(called);
+    }
     if let Some(country) = country.map(plain).filter(|country| !country.is_empty()) {
         let code = (list.countries.iter())
             .find(|(code, english, portuguese)| {
@@ -275,6 +324,11 @@ pub(crate) fn the_one(name: &str, country: Option<&str>) -> Option<&'static Plac
                     || plain(portuguese) == country
             })
             .map(|(code, ..)| *code)
+            .or_else(|| {
+                (WITHIN.iter())
+                    .find(|(also, _)| *also == country)
+                    .map(|(_, code)| *code)
+            })
             // A country by another of its names.
             .or_else(|| {
                 let country = (list.places.iter().zip(&list.folded))
@@ -330,6 +384,11 @@ mod tests {
     fn a_plan_s_name_is_one_place_or_none() {
         let canyon = the_one("Grand Canyon", Some("United States")).unwrap();
         assert!((canyon.at.latitude() - 36.2).abs() < 0.5);
+        assert!(the_one("Grand Canyon", Some("USA")).is_some());
+        assert!(the_one("London", Some("UK")).is_some());
+        assert!(the_one("London", Some("England")).is_some());
+        assert_eq!(the_one("United States", None).unwrap().country, "US");
+        assert_eq!(the_one("Vietnã", None).unwrap().country, "VN");
         assert!(the_one("Mount Everest", None).is_some());
         assert!(the_one("Mount Everest", Some("Nepal")).is_some());
         assert!(the_one("Evereste", Some("Nepal")).is_some());

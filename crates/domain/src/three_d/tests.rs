@@ -415,6 +415,11 @@ fn a_click_on_the_picture_finds_the_model() {
     hits[5] = Some([10, 20, 30]);
     let grid = HitGrid::new(4, 3, hits).unwrap();
     assert_eq!(HitGrid::read(&grid.to_json()), Ok(grid.clone()));
+    // A place goes back to where the picture shows it; one behind does not.
+    let hit = grid.at(0.5, 0.5).unwrap();
+    let (x, y) = grid.place_of(hit).unwrap();
+    assert_eq!(grid.at(x, y), Some(hit));
+    assert_eq!(grid.place_of([-1_000, -1_000, -1_000]), None);
     assert_eq!(grid.at(0.3, 0.5), Some([10, 20, 30]));
     assert_eq!(grid.at(0.0, 0.0), Some([10, 20, 30]));
     assert_eq!(HitGrid::new(4, 3, vec![Some([1_001, 0, 0]); 12]), None);

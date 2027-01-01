@@ -225,9 +225,7 @@ impl Bardo {
         draft.propose_custom = draft
             .propose_custom
             .or(Some(channel.details.propose_custom()));
-        draft.propose_maps = draft
-            .propose_maps
-            .or(Some(channel.details.propose_maps()));
+        draft.propose_maps = draft.propose_maps.or(Some(channel.details.propose_maps()));
         let details = ChannelDetails::validate(draft).map_err(ChannelError::Invalid)?;
         self.ensure_name_free(&details, Some(id))?;
         self.ensure_own_persona(&details, channel.project)?;

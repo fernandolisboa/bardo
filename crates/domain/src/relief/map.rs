@@ -381,7 +381,8 @@ impl ReliefMap {
     }
 }
 
-pub(crate) mod entry_id {
+/// How a dossier entry's id is stored in what is typed of a 3D scene.
+pub mod entry_id {
     use serde::{Deserialize, Deserializer, Serializer, de::Error};
 
     use crate::DossierEntryId;

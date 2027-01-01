@@ -17,27 +17,7 @@ use bardo_media::blender::{
     Passed, Scene, SinkMaker, Stills, Timed, Trial, TrialStep,
 };
 use bardo_media::ffmpeg::Monitor;
-use bardo_storage::DataHome;
 use serde::{Deserialize, Serialize};
-
-/// Whether the installed Bardo offers 3D scenes. Off until something can be
-/// drawn (#735): turning it on is that slice's, with the line about the tab
-/// on the guide's Settings page.
-pub(crate) const THREE_D_IN_RELEASES: bool = false;
-
-/// Whether this copy of Bardo offers 3D scenes: Settings › 3D scenes with
-/// its guide page, its tour and its place in the catalog. A copy that was
-/// built and not installed does.
-pub fn three_d_offered() -> bool {
-    offered(
-        THREE_D_IN_RELEASES || cfg!(debug_assertions),
-        bardo_storage::data_home(),
-    )
-}
-
-fn offered(on: bool, home: DataHome) -> bool {
-    on || home == DataHome::Development
-}
 
 /// Where Blender is downloaded.
 pub const BLENDER_URL: &str = "https://www.blender.org/download/";
@@ -715,7 +695,8 @@ impl BlenderRoom {
     /// Where the frames of drawings under way are kept.
     fn frames(&self) -> PathBuf {
         let beside = self.file.as_ref().and_then(|file| file.parent());
-        beside.map_or_else(std::env::temp_dir, Path::to_path_buf)
+        beside
+            .map_or_else(std::env::temp_dir, Path::to_path_buf)
             .join("blender-frames")
     }
 
@@ -1016,13 +997,6 @@ mod tests {
         assert!(room.begin_test());
         assert!(!room.begin_test(), "one at a time");
         room.test();
-    }
-
-    #[test]
-    fn an_installed_bardo_does_not_offer_it_yet() {
-        assert!(!offered(THREE_D_IN_RELEASES, DataHome::Installed));
-        assert!(offered(THREE_D_IN_RELEASES, DataHome::Development));
-        assert!(offered(true, DataHome::Installed));
     }
 
     #[test]

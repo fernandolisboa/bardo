@@ -5,17 +5,17 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use bardo_domain::{
-    BasisKind, Cue, DeclarationDraft, DrawFinish, GeoPoint, Job, JobFailureKind, JobState,
-    Make, MapCentre, Mark, Marks, MapName, ModelLight, NarrationRepository, ReliefMap, 
-    Scene, SceneKind, Stage, SyntheticReason, ThreeDState, VideoProjectId, VideoSource,
+    BasisKind, Cue, DeclarationDraft, DrawFinish, GeoPoint, Job, JobFailureKind, JobState, Make,
+    MapCentre, MapName, Mark, Marks, ModelLight, NarrationRepository, ReliefMap, Scene, SceneKind,
+    Stage, SyntheticReason, ThreeDState, VideoProjectId, VideoSource,
 };
 
 use super::testing::glb;
 use crate::blender_room::NotReady;
 use crate::scenes::ReplanLoss;
 use crate::scenes::tests::{Harness, done, wait_done};
-use crate::testing::arriving::wait_until;
 use crate::stages::{StageNote, StageStatus};
+use crate::testing::arriving::wait_until;
 use crate::{Bardo, BudgetConsent, ThreeDHold, ThreeDSceneError, ThreeDSceneView, ThreeDWork};
 
 /// A long video of three scenes, with a Blender that passed its test.

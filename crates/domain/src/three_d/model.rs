@@ -395,6 +395,28 @@ impl HitGrid {
         })
     }
 
+    /// Where the picture shows the place `at`, as shares of its sides;
+    /// `None` for one it does not show.
+    pub fn place_of(&self, at: [i16; 3]) -> Option<(f64, f64)> {
+        /// How far from a place of the picture it may be, in thousandths.
+        const CLOSE: i64 = 60;
+        let far = |hit: &[i16; 3]| -> i64 {
+            (hit.iter().zip(at))
+                .map(|(a, b)| (i64::from(*a) - i64::from(b)).pow(2))
+                .sum()
+        };
+        let (place, hit) = (self.hits.iter().enumerate())
+            .filter_map(|(place, hit)| Some((place, hit.as_ref()?)))
+            .min_by_key(|(_, hit)| far(hit))?;
+        let share = |at: usize, of: usize| (at as f64 + 0.5) / of as f64;
+        (far(hit) <= CLOSE * CLOSE).then(|| {
+            (
+                share(place % self.columns, self.columns),
+                share(place / self.columns, self.rows),
+            )
+        })
+    }
+
     pub fn to_json(&self) -> String {
         serde_json::to_string(self).expect("a grid serializes")
     }

@@ -17,6 +17,7 @@
 
 mod actions;
 mod drawing;
+mod form;
 mod import;
 mod names;
 pub(crate) mod plan;
@@ -45,11 +46,15 @@ use bardo_media::blender::{DrawError, Failure};
 
 pub use actions::ThreeDSceneError;
 pub(crate) use drawing::DrawingHandler;
+pub use form::{
+    LabelDraft, MapDraft, ModelDraft, ModelFileDraft, NameDraft, PlaceDraft, RouteDraft, ThreeDCue,
+    ThreeDDraft, ThreeDField, ThreeDProblems, ThreeDValue, WaterDraft,
+};
 pub use import::{ModelImport, ModelImportError};
 pub(crate) use names::NamesHandler;
 pub use screen::{
     MapPreview, ThreeDHold, ThreeDHolds, ThreeDNotDrawn, ThreeDSceneView, ThreeDScenesView,
-    ThreeDWork, place_on_map,
+    ThreeDWork, place_on_map, point_on_map,
 };
 pub(crate) use setup::SetupHandler;
 

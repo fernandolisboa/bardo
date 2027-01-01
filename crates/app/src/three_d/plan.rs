@@ -11,8 +11,8 @@
 //!   until the user asks.
 
 use bardo_domain::{
-    ChannelRepository, ContentLanguage, Narration, PlannedMap, RepositoryError, ScenePlanSize, ThemeRepository,
-    UiLanguage, VideoProject, VideoProjectId,
+    ChannelRepository, ContentLanguage, Narration, PlannedMap, RepositoryError, ScenePlanSize,
+    ThemeRepository, UiLanguage, VideoProject, VideoProjectId,
 };
 use serde_json::{Value, json};
 
@@ -112,7 +112,7 @@ impl Bardo {
     /// Whether a plan of `project` may propose relief maps now, whatever
     /// its length.
     pub(crate) fn may_propose_maps(&self, project: &VideoProject) -> Result<bool, RepositoryError> {
-        if project.is_ad() || !crate::three_d_offered() {
+        if project.is_ad() {
             return Ok(false);
         }
         let on = self

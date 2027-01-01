@@ -15,7 +15,6 @@ pub use attention::{AttentionFit, AttentionLine, NoticeWeight, attention_line, f
 pub use attribution::{PageCheck, PageCheckItem, PageRecheck};
 mod backup;
 mod blender_room;
-mod gazetteer;
 mod bridges;
 mod caption_translations;
 mod captures;
@@ -58,6 +57,7 @@ mod following;
 mod footage;
 mod formats;
 mod found_scenes;
+mod gazetteer;
 mod google_plan;
 mod google_route;
 mod graphics;
@@ -168,8 +168,8 @@ mod take_stands;
 mod templates;
 mod text_choice;
 mod themes;
-mod thumbnails;
 mod three_d;
+mod thumbnails;
 mod title_pick;
 mod touches;
 mod tours;
@@ -243,7 +243,7 @@ pub use bardo_media::ffmpeg::{CaptionLook, VideoFrame, caption_look, highlight_c
 pub use bardo_media::pose::PoseFrame;
 pub use blender_room::{
     BLENDER_URL, BlenderDevice, BlenderDeviceFailed, BlenderRoom, BlenderRunner, BlenderStanding,
-    NotReady, blender_fault, three_d_offered,
+    NotReady, blender_fault,
 };
 pub use bridges::{
     BridgeAsk, BridgeError, BridgeLength, BridgeModel, BridgeOptions, BridgeState, BridgeView,
@@ -293,11 +293,6 @@ pub use costs::{
 };
 pub use custom_banks::{
     CustomBankAdded, CustomBankError, CustomBankMaker, CustomBankSetting, description_problem,
-};
-pub use gazetteer::{Place, PlaceKind, search as search_places};
-pub use three_d::{
-    MapPreview, ModelImport, ModelImportError, ThreeDHold, ThreeDHolds, ThreeDNotDrawn,
-    ThreeDSceneError, ThreeDSceneView, ThreeDScenesView, ThreeDWork, place_on_map,
 };
 pub use custom_scenes::{
     BrowserStanding, BrowserTested, ChangeSent, ChangeWent, CustomHold, CustomHolds, CustomOrder,
@@ -350,6 +345,7 @@ pub use folders::{
 pub use following::FollowingState;
 pub use footage::{FootageError, FootageLook, FootageMap, FootageReading};
 pub use found_scenes::FoundMedia;
+pub use gazetteer::{Place, PlaceKind, search as search_places};
 pub use google_plan::{
     GOOGLE_MODELS, GooglePlanCheck, GooglePlanChecked, GooglePlanNotSaved, GooglePlanOutcome,
     GooglePlanStatus, GoogleRouteError, GoogleRouteView,
@@ -550,6 +546,12 @@ pub use text_choice::{
     model_name, working_with, writing_with,
 };
 pub use themes::{LineStyle, NicheStanding, SUGGESTIONS_PER_RUN, ThemeError, ThemesView};
+pub use three_d::{
+    LabelDraft, MapDraft, MapPreview, ModelDraft, ModelFileDraft, ModelImport, ModelImportError,
+    NameDraft, PlaceDraft, RouteDraft, ThreeDCue, ThreeDDraft, ThreeDField, ThreeDHold,
+    ThreeDHolds, ThreeDNotDrawn, ThreeDProblems, ThreeDSceneError, ThreeDSceneView,
+    ThreeDScenesView, ThreeDValue, ThreeDWork, WaterDraft, place_on_map, point_on_map,
+};
 pub use thumbnails::{
     BackgroundChoice, ThumbnailComposer, ThumbnailEdit, ThumbnailError, ThumbnailView,
 };

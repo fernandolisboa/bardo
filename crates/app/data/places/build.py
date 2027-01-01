@@ -64,6 +64,25 @@ def code(text):
 def text(value):
     return " ".join(str(value or "").replace("\0", " ").split())
 
+# Natural Earth's Portuguese is that of Portugal: these are Brazil's.
+BRAZIL = {
+    "Belarus": "Belarus", "Benin": "Benin", "Cayman Islands": "Ilhas Cayman", "Czech Republic": "Tchéquia",
+    "Djibouti": "Djibuti", "Faroe Islands": "Ilhas Faroé", "Ireland": "Irlanda", "Malawi": "Malaui", "Mauritius": "Maurício",
+    "Saint Barthélemy": "São Bartolomeu", "Seychelles": "Seicheles", "New York City": "Nova York", "Riyadh": "Riad",
+    "Copenhagen": "Copenhague", "Stuttgart": "Stuttgart",
+}
+SPELT = {
+    "Arménia": "Armênia", "Estónia": "Estônia", "Irão": "Irã", "Quénia": "Quênia", "Letónia": "Letônia", "Madagáscar": "Madagascar",
+    "Mónaco": "Mônaco", "Caledónia": "Caledônia", "Macedónia": "Macedônia", "Polónia": "Polônia", "Roménia": "Romênia",
+    "Eslovénia": "Eslovênia", "Vietname": "Vietnã", "Iémen": "Iêmen", "Moscovo": "Moscou", "Iorque": "York", "Amesterdão": "Amsterdã",
+    "Bagdade": "Bagdá", "Teerão": "Teerã", "Patagónia": "Patagônia", "Boémia": "Boêmia", "Jónicas": "Jônicas", "Fénix": "Fênix",
+    "Colónia": "Colônia", "Génova": "Gênova", "Roterdão": "Roterdã", "Cónia": "Cônia", "Cirénia": "Cirênia", "Jónico": "Jônico",
+}
+def brazilian(kind, english, portuguese):
+    if kind in ("=", "country", "town", "islands", "island") and english in BRAZIL:
+        return BRAZIL[english]
+    return " ".join(SPELT.get(word, word) for word in portuguese.split(" "))
+
 out = []
 def put(kind, held, x, y, where=None):
     english = text(held.get("name_en")) or text(held.get("name"))
@@ -71,7 +90,7 @@ def put(kind, held, x, y, where=None):
         return
     if english.isupper():
         english = english.title()
-    portuguese = text(held.get("name_pt")) or english
+    portuguese = brazilian(kind, english, text(held.get("name_pt")) or english)
     own = text(held.get("name"))
     if own.isupper() or own in (english, portuguese):
         own = ""
@@ -117,7 +136,8 @@ for one in sorted(out, key=lambda one: (one[1], one[5], one[0], one[3])):
 with open(f"{OUT}/places.tsv", "w", encoding="utf-8", newline="\n") as to:
     for shape, held in sorted(rows("ne_50m_admin_0_countries"), key=lambda one: one[1]["name_en"]):
         if code(held["iso_a2_eh"]):
-            to.write("\t".join(["=", code(held["iso_a2_eh"]), text(held["name_en"]), text(held["name_pt"])]) + "\n")
+            english = text(held["name_en"])
+            to.write("\t".join(["=", code(held["iso_a2_eh"]), english, brazilian("=", english, text(held["name_pt"]))]) + "\n")
     for one in kept:
         to.write("\t".join(map(str, one)) + "\n")
 

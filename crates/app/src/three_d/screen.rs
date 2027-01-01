@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use bardo_domain::{
     DrawFinish, GeoPoint, Graphics, HitGrid, Job, JobKind, Make, MapError, ModelError, NotDrawnWhy,
-    ReliefMap, RepositoryError, Scene, ScenePlan, ThreeDState, ValueFlag, VideoProject,
+    ReliefMap, RepositoryError, Scene, ScenePlan, ThreeDState, UiLanguage, ValueFlag, VideoProject,
     VideoProjectId, drawn_frames,
 };
 use bardo_media::three_d::relief;
@@ -116,6 +116,8 @@ pub struct ThreeDScenesView {
     /// Whether another scene may be made one: a Blender passed its test,
     /// and the video is no ad.
     pub offered: bool,
+    /// The language places are named in: the video's.
+    pub language: UiLanguage,
     /// The latest drawing job of the video, the latest that got a scene
     /// ready and the latest that wrote names.
     pub drawing: Option<Job>,
@@ -131,6 +133,7 @@ impl Default for ThreeDScenesView {
             time: None,
             not_ready: Some(NotReady::Test),
             offered: false,
+            language: UiLanguage::EnUs,
             drawing: None,
             setup: None,
             naming: None,
@@ -279,7 +282,28 @@ pub fn place_on_map(map: &ReliefMap, point: GeoPoint) -> (f64, f64) {
     relief::preview_place(map, point)
 }
 
+/// The point at `x` and `y` of the picture of `map`: [`place_on_map`],
+/// backwards.
+pub fn point_on_map(map: &ReliefMap, x: f64, y: f64) -> Option<GeoPoint> {
+    let width = f64::from(map.width_km);
+    let (latitude, longitude) = (map.centre.at).from_here((x - 0.5) * width, (0.5 - y) * width);
+    GeoPoint::new(latitude, longitude)
+        .filter(|_| (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y))
+}
+
 impl Bardo {
+    /// How long drawing takes, as people say it: *about 40 s*, *about 14
+    /// min*, *about 3 h*.
+    pub fn drawing_time_said(&self, time: Duration) -> String {
+        let seconds = time.as_secs_f64();
+        let (text, n) = match seconds {
+            ..55.0 => (Text::ThreeDSeconds, (seconds / 5.0).ceil().max(1.0) * 5.0),
+            ..5_370.0 => (Text::ThreeDMinutes, (seconds / 60.0).round().max(1.0)),
+            _ => (Text::ThreeDHours, (seconds / 3_600.0).round().max(2.0)),
+        };
+        self.text_with(text, &[("n", &format!("{n:.0}"))])
+    }
+
     /// Where each scene of `plan` stands as a 3D scene.
     pub(super) fn three_d_states(
         &self,
@@ -388,10 +412,15 @@ impl Bardo {
             return Ok(ThreeDScenesView::default());
         };
         let may = self.blender.may_draw();
-        let offered = crate::three_d_offered() && !matches!(may, Err(NotReady::Test));
+        let offered = !matches!(may, Err(NotReady::Test));
         let view = ThreeDScenesView {
             not_ready: may.err(),
             offered,
+            language: super::plan::names_language(
+                self.themes.as_ref(),
+                self.channels.as_ref(),
+                video.id,
+            )?,
             ..ThreeDScenesView::default()
         };
         if !plan.scenes().iter().any(Scene::is_three_d_scene) {

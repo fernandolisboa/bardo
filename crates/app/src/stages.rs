@@ -347,9 +347,8 @@ pub fn project_stages(
         let three_d = scenes.three_d.holds();
         // Names are written by themselves: with no job at it, that failed.
         let naming = (scenes.three_d.naming.as_ref()).is_some_and(|job| job.state().is_active());
-        let to_set_up = three_d.to_set_up
-            + three_d.words_changed
-            + if naming { 0 } else { three_d.to_name };
+        let to_set_up =
+            three_d.to_set_up + three_d.words_changed + if naming { 0 } else { three_d.to_name };
         let in_3d = three_d.to_draw + three_d.not_drawn;
         // Every scene that waits is the jobs'.
         let drawing = three_d.all() > to_set_up && scenes.three_d.to_draw.is_empty();

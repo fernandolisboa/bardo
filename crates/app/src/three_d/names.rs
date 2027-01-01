@@ -75,8 +75,7 @@ impl ThreeDStage {
         index: usize,
         monitor: &dyn Monitor,
     ) -> Result<bool, JobFailure> {
-        let Some((scene, wanted)) =
-            (self.scene_now(project, plan, index)).map_err(unexpected)?
+        let Some((scene, wanted)) = (self.scene_now(project, plan, index)).map_err(unexpected)?
         else {
             return Ok(false);
         };

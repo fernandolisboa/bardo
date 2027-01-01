@@ -242,7 +242,7 @@ fn the_search_knows_every_option_a_place_draws(cx: &mut TestAppContext) {
         (bardo.settings_options(), left_out)
     });
     let mut wrong = Vec::new();
-    for tab in SettingsTab::offered().filter(|tab| *tab != SettingsTab::Project) {
+    for tab in SettingsTab::ALL.into_iter().filter(|tab| *tab != SettingsTab::Project) {
         take_seekable();
         screen.update(cx, |screen, cx| screen.show_tab(tab, cx));
         cx.run_until_parked();

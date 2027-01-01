@@ -4,9 +4,9 @@
 use std::time::SystemTime;
 
 use bardo_domain::{
-    DrawFinish, ImportedModel, Job, JobId, JobKind, Make,
-    MapError, ModelError, ModelShot, NoSuchScene, ReliefMap, RepositoryError, ScenePlan, SeenHow,
-    StoredThreeDScene, ThreeDError, ThreeDScene, ThreeDState, VideoProjectId,
+    DrawFinish, ImportedModel, Job, JobId, JobKind, Make, MapError, ModelError, ModelShot,
+    NoSuchScene, ReliefMap, RepositoryError, ScenePlan, SeenHow, StoredThreeDScene, ThreeDError,
+    ThreeDScene, ThreeDState, VideoProjectId,
 };
 
 use super::drawing::DrawingPayload;
@@ -466,8 +466,7 @@ impl Bardo {
     /// *Write the names again*: for a scene whose names could not be
     /// written.
     pub fn write_three_d_names(&self, project: VideoProjectId) -> Result<JobId, ThreeDSceneError> {
-        self.name_waiting(project)?
-            .ok_or(ThreeDSceneError::Nothing)
+        self.name_waiting(project)?.ok_or(ThreeDSceneError::Nothing)
     }
 
     /// The user did something themselves with the clip a drawing left on

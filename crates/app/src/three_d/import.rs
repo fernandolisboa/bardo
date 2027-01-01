@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use bardo_domain::{
-    DeclarationDraft, DeclarationError, ImportedModel, MODEL_LIMITS, ModelDeclaration, ProjectFiles,
-    VideoProjectId,
+    DeclarationDraft, DeclarationError, ImportedModel, MODEL_LIMITS, ModelDeclaration,
+    ProjectFiles, VideoProjectId,
 };
 use bardo_media::three_d::model::{self, ModelRefusal};
 use sha2::{Digest as _, Sha256};

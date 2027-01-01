@@ -78,9 +78,8 @@ fn shows_page(scene: &Scene) -> bool {
 /// video's typefaces (#735).
 fn shows_names(scene: &Scene) -> bool {
     scene.is_three_d_scene()
-        && (scene.three_d_scene()).is_some_and(|three_d| {
-            three_d.plate().is_some() && three_d.writes_names()
-        })
+        && (scene.three_d_scene())
+            .is_some_and(|three_d| three_d.plate().is_some() && three_d.writes_names())
 }
 
 /// How many scenes of `plan` follow the graphics: composed, with a
@@ -215,9 +214,8 @@ impl Bardo {
         video: &VideoProject,
     ) -> Result<Option<Graphics>, RepositoryError> {
         let composed = self.scene_plans.scene_plan(video.id)?.is_some_and(|plan| {
-            (plan.scenes().iter()).any(|scene| {
-                scene.is_composed_scene() || shows_page(scene) || shows_names(scene)
-            })
+            (plan.scenes().iter())
+                .any(|scene| scene.is_composed_scene() || shows_page(scene) || shows_names(scene))
         });
         match composed {
             true => self.video_graphics(video).map(Some),

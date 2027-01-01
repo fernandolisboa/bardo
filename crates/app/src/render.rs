@@ -462,7 +462,8 @@ impl RenderReview {
             self.gates.push(Gate::ValuesFlagged(self.values_flagged));
         }
         if !self.quick_versions.is_empty() {
-            self.gates.push(Gate::QuickVersions(self.quick_versions.len()));
+            self.gates
+                .push(Gate::QuickVersions(self.quick_versions.len()));
         }
         if self.mouths_apart > 0 {
             self.gates.push(Gate::MouthsApart(self.mouths_apart));

@@ -7,15 +7,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
 use bardo_domain::{
-    DrawFinish, DrawnPlate, Job, JobFailure, JobKind, Make, NotDrawnWhy, PlateAsk,
-    PlateOf, Progress, ScenePlanId, THREE_D_FPS, VideoProjectId, WritingMade,
+    DrawFinish, DrawnPlate, Job, JobFailure, JobKind, Make, NotDrawnWhy, PlateAsk, PlateOf,
+    Progress, ScenePlanId, THREE_D_FPS, VideoProjectId, WritingMade,
 };
 use bardo_media::blender::{DrawError, Failure, Scene};
 use bardo_media::ffmpeg::Monitor;
 use bardo_media::three_d::{model, relief};
 use serde::{Deserialize, Serialize};
 
-use super::{ThreeDStage, TURN, Wanted, failure_of, files_failed, unexpected};
+use super::{TURN, ThreeDStage, Wanted, failure_of, files_failed, unexpected};
 use crate::blender_room::Pace;
 use crate::composed_scenes::JobMonitor;
 use crate::jobs::{JobContext, JobHandler};
@@ -171,8 +171,7 @@ impl DrawingHandler {
                 format!("scene {} was not drawn: {}", index + 1, failure.detail),
             )
         };
-        let Some((scene, wanted)) =
-            (stage.scene_now(project, plan, index)).map_err(unexpected)?
+        let Some((scene, wanted)) = (stage.scene_now(project, plan, index)).map_err(unexpected)?
         else {
             return Ok(Went::Over);
         };

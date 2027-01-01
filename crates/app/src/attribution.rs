@@ -23,8 +23,8 @@ use bardo_domain::{
     AspectRatio, BankCode, BankError, BankKeys, CardPage, ContentLanguage, Credit, FoundKind,
     HighlightVideo, KeyNeed, LicenceRecord, MediaAsset, MediaAssetId, MediaBank, MediaKind,
     MediaRights, ON_SCREEN_START, OnScreenCredit, PageChange, PostCredits, ProfileId,
-    RenderAttribution, RepositoryError, ThreeDShown, Touches, VideoProject, VideoProjectId, block_fingerprint,
-    card_length, card_pages, first_appearances, page_change, source_on_screen,
+    RenderAttribution, RepositoryError, ThreeDShown, Touches, VideoProject, VideoProjectId,
+    block_fingerprint, card_length, card_pages, first_appearances, page_change, source_on_screen,
 };
 use bardo_media::ffmpeg::{ClipSource, CreditPlace, CreditText, Framing, RenderPlan, VideoClip};
 use serde::{Deserialize, Serialize};

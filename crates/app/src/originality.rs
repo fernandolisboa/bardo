@@ -9,7 +9,8 @@ use std::collections::HashSet;
 
 use bardo_domain::{
     Mark, RepositoryError, ReuseShare, ReuseThreshold, ScenePlan, StyleChoice, SyntheticReason,
-    Timeline, VideoProject, VideoProjectId, ThreeDShown, reused_files, reused_models, synthetic_reasons,
+    ThreeDShown, Timeline, VideoProject, VideoProjectId, reused_files, reused_models,
+    synthetic_reasons,
 };
 
 use crate::Bardo;

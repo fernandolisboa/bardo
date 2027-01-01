@@ -8,7 +8,7 @@
 =	AQ	Antarctica	Antártida
 =	AG	Antigua and Barbuda	Antígua e Barbuda
 =	AR	Argentina	Argentina
-=	AM	Armenia	Arménia
+=	AM	Armenia	Armênia
 =	AW	Aruba	Aruba
 =	AU	Ashmore and Cartier Islands	Ilhas Ashmore e Cartier
 =	AU	Australia	Austrália
@@ -18,10 +18,10 @@
 =	BH	Bahrain	Bahrein
 =	BD	Bangladesh	Bangladesh
 =	BB	Barbados	Barbados
-=	BY	Belarus	Bielorrússia
+=	BY	Belarus	Belarus
 =	BE	Belgium	Bélgica
 =	BZ	Belize	Belize
-=	BJ	Benin	Benim
+=	BJ	Benin	Benin
 =	BM	Bermuda	Bermudas
 =	BT	Bhutan	Butão
 =	BO	Bolivia	Bolívia
@@ -38,7 +38,7 @@
 =	CM	Cameroon	Camarões
 =	CA	Canada	Canadá
 =	CV	Cape Verde	Cabo Verde
-=	KY	Cayman Islands	Ilhas Caimão
+=	KY	Cayman Islands	Ilhas Cayman
 =	CF	Central African Republic	República Centro-Africana
 =	TD	Chad	Chade
 =	CL	Chile	Chile
@@ -50,10 +50,10 @@
 =	CU	Cuba	Cuba
 =	CW	Curaçao	Curaçao
 =	CY	Cyprus	Chipre
-=	CZ	Czech Republic	Chéquia
+=	CZ	Czech Republic	Tchéquia
 =	CD	Democratic Republic of the Congo	República Democrática do Congo
 =	DK	Denmark	Dinamarca
-=	DJ	Djibouti	Djibouti
+=	DJ	Djibouti	Djibuti
 =	DM	Dominica	Dominica
 =	DO	Dominican Republic	República Dominicana
 =	TL	East Timor	Timor-Leste
@@ -62,11 +62,11 @@
 =	SV	El Salvador	El Salvador
 =	GQ	Equatorial Guinea	Guiné Equatorial
 =	ER	Eritrea	Eritreia
-=	EE	Estonia	Estónia
+=	EE	Estonia	Estônia
 =	SZ	Eswatini	Essuatíni
 =	ET	Ethiopia	Etiópia
 =	FK	Falkland Islands	Ilhas Malvinas
-=	FO	Faroe Islands	Ilhas Feroe
+=	FO	Faroe Islands	Ilhas Faroé
 =	FM	Federated States of Micronesia	Micronésia
 =	FJ	Fiji	Fiji
 =	FI	Finland	Finlândia
@@ -94,9 +94,9 @@
 =	IS	Iceland	Islândia
 =	IN	India	Índia
 =	ID	Indonesia	Indonésia
-=	IR	Iran	Irão
+=	IR	Iran	Irã
 =	IQ	Iraq	Iraque
-=	IE	Ireland	República da Irlanda
+=	IE	Ireland	Irlanda
 =	IM	Isle of Man	Ilha de Man
 =	IL	Israel	Israel
 =	IT	Italy	Itália
@@ -106,13 +106,13 @@
 =	JE	Jersey	Jersey
 =	JO	Jordan	Jordânia
 =	KZ	Kazakhstan	Cazaquistão
-=	KE	Kenya	Quénia
+=	KE	Kenya	Quênia
 =	KI	Kiribati	Kiribati
 =	XK	Kosovo	Kosovo
 =	KW	Kuwait	Kuwait
 =	KG	Kyrgyzstan	Quirguistão
 =	LA	Laos	Laos
-=	LV	Latvia	Letónia
+=	LV	Latvia	Letônia
 =	LB	Lebanon	Líbano
 =	LS	Lesotho	Lesoto
 =	LR	Liberia	Libéria
@@ -121,18 +121,18 @@
 =	LT	Lithuania	Lituânia
 =	LU	Luxembourg	Luxemburgo
 =	MO	Macau	Macau
-=	MG	Madagascar	Madagáscar
-=	MW	Malawi	Malawi
+=	MG	Madagascar	Madagascar
+=	MW	Malawi	Malaui
 =	MY	Malaysia	Malásia
 =	MV	Maldives	Maldivas
 =	ML	Mali	Mali
 =	MT	Malta	Malta
 =	MH	Marshall Islands	Ilhas Marshall
 =	MR	Mauritania	Mauritânia
-=	MU	Mauritius	Maurícia
+=	MU	Mauritius	Maurício
 =	MX	Mexico	México
 =	MD	Moldova	Moldávia
-=	MC	Monaco	Mónaco
+=	MC	Monaco	Mônaco
 =	MN	Mongolia	Mongólia
 =	ME	Montenegro	Montenegro
 =	MS	Montserrat	Montserrat
@@ -143,7 +143,7 @@
 =	NR	Nauru	Nauru
 =	NP	Nepal	Nepal
 =	NL	Netherlands	Países Baixos
-=	NC	New Caledonia	Nova Caledónia
+=	NC	New Caledonia	Nova Caledônia
 =	NZ	New Zealand	Nova Zelândia
 =	NI	Nicaragua	Nicarágua
 =	NE	Niger	Níger
@@ -151,7 +151,7 @@
 =	NU	Niue	Niue
 =	NF	Norfolk Island	Ilha Norfolk
 =	KP	North Korea	Coreia do Norte
-=	MK	North Macedonia	Macedónia do Norte
+=	MK	North Macedonia	Macedônia do Norte
 =	MP	Northern Mariana Islands	Ilhas Marianas do Norte
 =	NO	Norway	Noruega
 =	OM	Oman	Omã
@@ -165,15 +165,15 @@
 =	PE	Peru	Peru
 =	PH	Philippines	Filipinas
 =	PN	Pitcairn Islands	Ilhas Pitcairn
-=	PL	Poland	Polónia
+=	PL	Poland	Polônia
 =	PT	Portugal	Portugal
 =	PR	Puerto Rico	Porto Rico
 =	QA	Qatar	Catar
 =	CG	Republic of the Congo	República do Congo
-=	RO	Romania	Roménia
+=	RO	Romania	Romênia
 =	RU	Russia	Rússia
 =	RW	Rwanda	Ruanda
-=	BL	Saint Barthélemy	Coletividade de São Bartolomeu
+=	BL	Saint Barthélemy	São Bartolomeu
 =	SH	Saint Helena	Santa Helena
 =	KN	Saint Kitts and Nevis	São Cristóvão e Nevis
 =	LC	Saint Lucia	Santa Lúcia
@@ -185,12 +185,12 @@
 =	SA	Saudi Arabia	Arábia Saudita
 =	SN	Senegal	Senegal
 =	RS	Serbia	Sérvia
-=	SC	Seychelles	Seychelles
+=	SC	Seychelles	Seicheles
 =	SL	Sierra Leone	Serra Leoa
 =	SG	Singapore	Singapura
 =	SX	Sint Maarten	São Martinho
 =	SK	Slovakia	Eslováquia
-=	SI	Slovenia	Eslovénia
+=	SI	Slovenia	Eslovênia
 =	SB	Solomon Islands	Ilhas Salomão
 =	SO	Somalia	Somália
 =	ZA	South Africa	África do Sul
@@ -230,10 +230,10 @@
 =	VU	Vanuatu	Vanuatu
 =	VA	Vatican City	Vaticano
 =	VE	Venezuela	Venezuela
-=	VN	Vietnam	Vietname
+=	VN	Vietnam	Vietnã
 =	WF	Wallis and Futuna	Wallis e Futuna
 =	EH	Western Sahara	Sara Ocidental
-=	YE	Yemen	Iémen
+=	YE	Yemen	Iêmen
 =	ZM	Zambia	Zâmbia
 =	ZW	Zimbabwe	Zimbábue
 =	AX	Åland	Åland
@@ -263,17 +263,17 @@ islands	0		-11.958	155.402	Melanesia	Melanésia
 town	0	MX	19.444	-99.133	Mexico City	Cidade do México	
 lake	0	US	44.039	-86.763	Michigan	Michigan	Lake Michigan
 islands	0		9.656	157.522	Micronesia	Micronésia	
-town	0	RU	55.754	37.614	Moscow	Moscovo	
+town	0	RU	55.754	37.614	Moscow	Moscou	
 town	0	IN	19.068	72.876	Mumbai	Bombaim	
 town	0	KE	-1.281	36.815	Nairobi	Nairóbi	
-town	0	US	40.722	-73.996	New York City	Nova Iorque	New York
+town	0	US	40.722	-73.996	New York City	Nova York	New York
 lake	0	KZ	46.447	60.702	North Aral Sea	Mar de Aral do Norte	
 lake	0	TZ	-1.102	32.902	Nyanza	Vitória	Lake Victoria
 lake	0	CA	43.680	-77.734	Ontario	Ontário	Lake Ontario
 town	0	FR	48.858	2.353	Paris	Paris	
 islands	0		-12.979	-153.938	Polynesia	Polinésia	
 town	0	BR	-22.907	-43.212	Rio de Janeiro	Rio de Janeiro	
-town	0	SA	24.634	46.720	Riyadh	Riade	
+town	0	SA	24.634	46.720	Riyadh	Riad	
 town	0	IT	41.898	12.481	Rome	Roma	
 lake	0	CA	42.458	-82.687	Saint Clair	Saint Clair	Lake Saint Clair
 river	0	US	33.344	-79.753	Santee	Santee	
@@ -296,7 +296,7 @@ country	1	DZ	27.397	2.808	Algeria	Argélia
 mountains	1	IT	46.438	10.236	Alps	Alpes	
 river	1	BR	-3.388	-64.596	Amazon	Amazonas	
 basin	1	BR	-7.015	-61.941	Amazon basin	Bacia do rio Amazonas	
-town	1	NL	52.352	4.915	Amsterdam	Amesterdão	
+town	1	NL	52.352	4.915	Amsterdam	Amsterdã	
 mountains	1	BO	-17.835	-67.209	Andes	Andes	
 country	1	AO	-12.183	17.984	Angola	Angola	
 country	1	AI	18.243	-63.026	Anguilla	Anguilla	
@@ -305,7 +305,7 @@ country	1	AG	17.352	-61.791	Antigua and Barbuda	Antígua e Barbuda	Antigua and B
 peninsula	1	SA	22.609	46.523	Arabian Peninsula	Arábia	
 sea	1		13.330	63.859	Arabian Sea	Mar Arábico	
 country	1	AR	-33.501	-64.173	Argentina	Argentina	
-country	1	AM	40.459	44.801	Armenia	Arménia	
+country	1	AM	40.459	44.801	Armenia	Armênia	
 town	1	GR	37.985	23.731	Athens	Atenas	
 town	1	US	33.739	-84.368	Atlanta	Atlanta	
 town	1	NZ	-36.848	174.763	Auckland	Auckland	
@@ -313,18 +313,18 @@ country	1	AU	-24.130	134.050	Australia	Austrália
 country	1	AT	47.519	14.131	Austria	Áustria	
 country	1	AZ	40.402	47.211	Azerbaijan	Azerbaijão	
 sea	1		73.578	-67.588	Baffin Bay	Baía de Baffin	
-town	1	IQ	33.341	44.392	Baghdad	Bagdade	
+town	1	IQ	33.341	44.392	Baghdad	Bagdá	
 country	1	BH	26.056	50.555	Bahrain	Bahrein	
 town	1	TH	13.752	100.515	Bangkok	Banguecoque	
 country	1	BD	24.215	89.685	Bangladesh	Bangladesh	
 country	1	BB	13.164	-59.569	Barbados	Barbados	
 sea	1		13.574	87.521	Bay of Bengal	Golfo de Bengala	
 sea	1		72.230	-136.635	Beaufort Sea	Mar de Beaufort	
-country	1	BY	53.822	28.418	Belarus	Bielorrússia	
+country	1	BY	53.822	28.418	Belarus	Belarus	
 country	1	BE	50.785	4.800	Belgium	Bélgica	
 country	1	BZ	17.202	-88.713	Belize	Belize	
 town	1	IN	12.972	77.558	Bengaluru	Bangalore	
-country	1	BJ	10.325	2.352	Benin	Benim	
+country	1	BJ	10.325	2.352	Benin	Benin	
 town	1	DE	52.524	13.400	Berlin	Berlim	
 country	1	BT	27.537	90.040	Bhutan	Butão	
 sea	1		43.252	34.159	Black Sea	Mar Negro	
@@ -352,7 +352,7 @@ islands	1		6.540	149.365	Caroline Islands	Ilhas Carolinas
 town	1	MA	33.602	-7.618	Casablanca	Casablanca	
 sea	1		41.790	50.668	Caspian Sea	Mar Cáspio	
 mountains	1	RU	43.014	43.753	Caucasus Mountains	Cordilheira do Cáucaso	
-country	1	KY	19.320	-81.241	Cayman Islands	Ilhas Caimão	Cayman Is.
+country	1	KY	19.320	-81.241	Cayman Islands	Ilhas Cayman	Cayman Is.
 country	1	CF	6.990	20.907	Central African Republic	República Centro-Africana	Central African Rep.
 isthmus	1	HN	15.118	-87.913	Central America	América Central	
 country	1	TD	15.143	18.645	Chad	Chade	
@@ -366,13 +366,13 @@ country	1	CR	10.065	-84.078	Costa Rica	Costa Rica
 country	1	HR	45.806	16.372	Croatia	Croácia	
 country	1	CU	21.334	-77.976	Cuba	Cuba	
 country	1	CY	34.913	33.084	Cyprus	Chipre	
-country	1	CZ	49.882	15.378	Czech Republic	Chéquia	Czechia
+country	1	CZ	49.882	15.378	Czech Republic	Tchéquia	Czechia
 town	1	SN	14.718	-17.475	Dakar	Dakar	
 river	1	EG	30.935	31.261	Damietta Branch	Braço Damietta	
 country	1	CD	-1.858	23.459	Democratic Republic of the Congo	República Democrática do Congo	Dem. Rep. Congo
 country	1	DK	55.967	9.018	Denmark	Dinamarca	
 town	1	US	39.741	-104.986	Denver	Denver	
-country	1	DJ	11.976	42.499	Djibouti	Djibouti	
+country	1	DJ	11.976	42.499	Djibouti	Djibuti	
 country	1	DM	15.459	-61.345	Dominica	Dominica	
 country	1	DO	19.104	-70.654	Dominican Republic	República Dominicana	Dominican Rep.
 town	1	AE	25.215	55.287	Dubai	Dubai	
@@ -382,7 +382,7 @@ country	1	EG	26.186	29.446	Egypt	Egito
 country	1	SV	13.685	-88.890	El Salvador	El Salvador	
 country	1	GQ	2.333	8.990	Equatorial Guinea	Guiné Equatorial	Eq. Guinea
 country	1	ER	15.787	38.286	Eritrea	Eritreia	
-country	1	EE	58.725	25.867	Estonia	Estónia	
+country	1	EE	58.725	25.867	Estonia	Estônia	
 country	1	SZ	-26.534	31.467	Eswatini	Essuatíni	eSwatini
 country	1	ET	8.033	39.089	Ethiopia	Etiópia	
 lake	1	AU	-28.490	137.297	Eyre North	Lago Eyre (Norte)	Lake Eyre North
@@ -441,7 +441,7 @@ country	1	KG	41.669	74.533	Kyrgyzstan	Quirguistão
 sea	1		56.090	-53.620	Labrador Sea	Mar do Labrador	
 lake	1	BR	-32.826	-52.857	Lagoa Mirim	Lagoa Mirim	
 country	1	LA	19.432	102.534	Laos	Laos	
-country	1	LV	57.067	25.459	Latvia	Letónia	
+country	1	LV	57.067	25.459	Latvia	Letônia	
 country	1	LB	34.133	35.993	Lebanon	Líbano	
 river	1	RU	57.048	106.721	Lena	Lena	
 country	1	LS	-29.480	28.247	Lesotho	Lesoto	
@@ -451,7 +451,7 @@ country	1	LI	47.111	9.559	Liechtenstein	Liechtenstein
 town	1	PE	-12.046	-77.052	Lima	Lima	
 islands	1		-2.262	-156.531	Line Islands	Espórades Equatoriais	
 country	1	LU	49.734	6.078	Luxembourg	Luxemburgo	
-country	1	MG	-18.628	46.704	Madagascar	Madagáscar	
+country	1	MG	-18.628	46.704	Madagascar	Madagascar	
 island	1	MG	-19.375	46.696	Madagascar	ilha de Madagascar	
 river	1	US	45.592	-111.575	Madison	Madison	
 town	1	ES	40.402	-3.685	Madrid	Madrid	
@@ -459,7 +459,7 @@ peninsula	1	LA	18.129	101.149	Mainland Southeast Asia	Península da Indochina
 country	1	MY	2.529	113.837	Malaysia	Malásia	
 country	1	ML	18.693	-2.038	Mali	Mali	
 town	1	PH	14.606	120.980	Manila	Manila	
-country	1	MU	-20.300	57.566	Mauritius	Maurícia	
+country	1	MU	-20.300	57.566	Mauritius	Maurício	
 sea	1		35.758	17.970	Mediterranean Sea	Mar Mediterrâneo	
 town	1	AU	-37.818	144.973	Melbourne	Melbourne	
 country	1	MX	23.920	-102.289	Mexico	México	
@@ -476,7 +476,7 @@ country	1	MM	21.574	95.804	Myanmar	Myanmar
 country	1	NA	-20.575	17.108	Namibia	Namíbia	
 country	1	NP	28.298	83.640	Nepal	Nepal	
 country	1	NL	52.422	5.611	Netherlands	Países Baixos	
-country	1	NC	-21.065	165.084	New Caledonia	Nova Caledónia	
+country	1	NC	-21.065	165.084	New Caledonia	Nova Caledônia	
 town	1	IN	28.600	77.200	New Delhi	Nova Deli	
 country	1	NZ	-39.759	172.787	New Zealand	Nova Zelândia	
 islands	1	NZ	-41.507	172.765	New Zealand	Nova Zelândia	
@@ -488,7 +488,7 @@ river	1	SD	18.899	32.303	Nile	Nilo
 plain	1	CN	34.897	117.173	North China Plain	Planície do Norte da China	
 plain	1	RU	59.967	36.834	North European Plain	Planície do Norte da Europa	
 country	1	KP	39.885	126.445	North Korea	Coreia do Norte	
-country	1	MK	41.558	21.556	North Macedonia	Macedónia do Norte	
+country	1	MK	41.558	21.556	North Macedonia	Macedônia do Norte	
 country	1	NO	61.357	9.680	Norway	Noruega	
 lake	1	US	26.945	-80.822	Okeechobee	Okeechobee	Lake Okeechobee
 river	1	RU	72.557	125.109	Olenekskaya Protoka	Canal Olenëkskay	
@@ -504,13 +504,13 @@ country	1	PE	-12.977	-72.900	Peru	Peru
 sea	1		18.719	133.672	Philippine Sea	Mar das Filipinas	
 country	1	PH	11.198	122.465	Philippines	Filipinas	
 islands	1	PH	11.228	122.330	Philippines	Filipinas	
-country	1	PL	51.990	19.490	Poland	Polónia	
+country	1	PL	51.990	19.490	Poland	Polônia	
 country	1	PR	18.235	-66.481	Puerto Rico	Porto Rico	
 country	1	QA	25.237	51.144	Qatar	Catar	
 sea	1		20.290	38.752	Red Sea	Mar Vermelho	
 country	1	CG	0.142	15.900	Republic of the Congo	República do Congo	Congo
 mountains	1	US	46.170	-113.154	Rocky Mountains	Montanhas Rochosas	
-country	1	RO	45.733	24.973	Romania	Roménia	
+country	1	RO	45.733	24.973	Romania	Romênia	
 river	1	EG	30.818	30.815	Rosetta Branch	Canal de Roseta	
 sea	1		-76.719	-157.515	Ross Sea	Mar de Ross	
 country	1	RW	-1.897	30.104	Rwanda	Ruanda	
@@ -525,12 +525,12 @@ sea	1		52.743	148.231	Sea of Okhotsk	Mar de Okhotsk
 country	1	SN	15.138	-14.779	Senegal	Senegal	
 town	1	KR	37.568	126.998	Seoul	Seul	
 country	1	RS	44.190	20.788	Serbia	Sérvia	
-country	1	SC	-4.677	55.480	Seychelles	Seychelles	
+country	1	SC	-4.677	55.480	Seychelles	Seicheles	
 country	1		35.341	77.130	Siachen Glacier	Glaciar de Siachen	
 region	1	RU	61.460	110.022	Siberia	Sibéria	
 country	1	SL	8.617	-11.764	Sierra Leone	Serra Leoa	
 country	1	SK	48.734	19.050	Slovakia	Eslováquia	
-country	1	SI	46.061	14.915	Slovenia	Eslovénia	
+country	1	SI	46.061	14.915	Slovenia	Eslovênia	
 country	1	SO	3.569	45.192	Somalia	Somália	
 country	1		9.444	46.732	Somaliland	Somalilândia	
 country	1	ZA	-29.709	23.666	South Africa	África do Sul	
@@ -549,7 +549,7 @@ country	1	TJ	38.200	72.587	Tajikistan	Tajiquistão
 lake	1	ET	12.018	37.299	Tana	Tana	Lake Tana
 town	1	UZ	41.304	69.269	Tashkent	Tasquente	
 sea	1		-39.641	160.676	Tasman Sea	Mar da Tasmânia	
-town	1	IR	35.674	51.422	Tehran	Teerão	
+town	1	IR	35.674	51.422	Tehran	Teerã	
 country	1	BS	26.402	-77.147	The Bahamas	Bahamas	
 country	1	GM	13.642	-14.998	The Gambia	Gâmbia	Gambia
 mountains	1	CN	42.294	81.948	Tian Shan	Tian Shan	
@@ -579,7 +579,7 @@ plateau	1	AU	-25.000	125.487	Western Plateau	Planalto Ocidental
 country	1	EH	23.968	-12.630	Western Sahara	Sara Ocidental	W. Sahara
 river	1	SS	8.304	30.324	White Nile	Nilo Branco	Bahr el Jebel
 river	1	CN	29.887	107.520	Yangtze	Yangtzé	Chang Jiang
-country	1	YE	15.328	45.874	Yemen	Iémen	
+country	1	YE	15.328	45.874	Yemen	Iêmen	
 country	1	ZM	-14.661	26.395	Zambia	Zâmbia	
 country	1	ZW	-18.912	29.925	Zimbabwe	Zimbábue	
 town	1	CN	43.807	87.573	Ürümqi	Ürümqi	
@@ -648,7 +648,7 @@ town	2	CN	29.567	106.593	Chongqing	Chongqing
 sea	2		69.179	-170.216	Chukchi Sea	Mar de Chukchi	
 mountains	2	CA	54.736	-129.015	Coast Mountains	Montanhas Costeiras	
 river	2	CG	-1.089	17.060	Congo	Congo	
-town	2	DK	55.681	12.562	Copenhagen	Copenhaga	København
+town	2	DK	55.681	12.562	Copenhagen	Copenhague	København
 town	2	BR	-25.418	-49.322	Curitiba	Curitiba	
 town	2	US	32.772	-96.795	Dallas	Dallas	
 town	2	SY	33.502	36.298	Damascus	Damasco	
@@ -784,7 +784,7 @@ town	2	NO	59.919	10.748	Oslo	Oslo
 mountains	2	TJ	38.414	73.667	Pamir mountains	Pamir	
 plain	2	AR	-33.958	-62.940	Pampas	Pampas	
 river	2	BR	-20.585	-57.993	Paraná River	Paraná	
-region	2	AR	-43.416	-69.389	Patagonia	Patagónia	
+region	2	AR	-43.416	-69.389	Patagonia	Patagônia	
 town	2	IN	25.627	85.128	Patna	Patna	
 river	2	CA	56.964	-117.249	Peace	Peace	
 town	2	AU	-31.953	115.838	Perth	Perth	
@@ -1054,7 +1054,7 @@ islands	3	VU	-15.230	166.854	Espiritu Santo	Espírito Santo
 river	3	IQ	33.456	43.399	Euphrates	Eufrates	
 town	3	US	64.837	-147.711	Fairbanks	Fairbanks	
 islands	3		-51.741	-59.543	Falkland Islands	Ilhas Falkland	
-country	3	FO	62.186	-7.058	Faroe Islands	Ilhas Feroe	Faeroe Is.
+country	3	FO	62.186	-7.058	Faroe Islands	Ilhas Faroé	Faeroe Is.
 country	3	FM	6.888	158.234	Federated States of Micronesia	Micronésia	Micronesia
 town	3	BR	-12.250	-38.970	Feira de Santana	Feira de Santana	
 town	3	MA	34.057	-5.002	Fez	Fez	
@@ -1125,7 +1125,7 @@ country	3	ID	-0.954	101.893	Indonesia	Indonésia
 river	3	PK	27.974	68.917	Indus	Indo	
 coast	3	AQ	-70.850	76.998	Ingrid Christensen Coast	Costa de Ingrid Christensen	
 town	3	CL	-20.250	-70.130	Iquique	Iquique	
-country	3	IR	32.166	54.931	Iran	Irão	
+country	3	IR	32.166	54.931	Iran	Irã	
 town	3	RU	52.285	104.284	Irkutsk	Irkutsk	
 islands	3	EC	-0.558	-91.042	Isabela Island	Ilha Isabela	Isabela
 town	3	IR	32.702	51.698	Isfahan	Isfahan	
@@ -1378,7 +1378,7 @@ coast	3	AQ	-68.407	118.874	Sabrina Coast	Costa Sabrina
 town	3	US	38.577	-121.472	Sacramento	Sacramento	
 lake	3	US	43.967	-83.521	Saginaw Bay	Baía de Saginaw	
 mountains	3	DZ	33.794	1.596	Saharan Atlas	Atlas Argeliano	
-country	3	BL	17.902	-62.833	Saint Barthélemy	Coletividade de São Bartolomeu	St-Barthélemy
+country	3	BL	17.902	-62.833	Saint Barthélemy	São Bartolomeu	St-Barthélemy
 country	3	SH	-15.950	-5.713	Saint Helena	Santa Helena	
 country	3	KN	17.337	-62.758	Saint Kitts and Nevis	São Cristóvão e Nevis	St. Kitts and Nevis
 country	3	MF	18.081	-63.049	Saint Martin	São Martinho	St-Martin
@@ -1406,7 +1406,7 @@ river	3	CN	32.069	81.274	Sengge Zangbo	Shiquan
 town	3	RU	44.604	33.524	Sevastopol	Sebastopol	
 islands	3	RU	79.770	96.654	Severnaya Zemlya	Severnaya Zemlya	
 town	3	ES	37.405	-5.980	Seville	Sevilha	
-islands	3		-7.455	52.984	Seychelles	Seychelles	
+islands	3		-7.455	52.984	Seychelles	Seicheles	
 plateau	3	MM	21.474	96.673	Shan Plateau	Planalto de Shan	
 peninsula	3	CN	36.752	120.407	Shandong Peninsula	Península de Shandong	Shandong Pen.
 town	3	CN	23.372	116.668	Shantou	Shantou	
@@ -1507,7 +1507,7 @@ waterfall	3	ZM	-17.928	25.853	Victoria Falls	Cataratas Vitória
 island	3	CA	70.876	-110.392	Victoria Island	Ilha Victoria	
 region	3	AQ	-73.584	163.899	Victoria Land	Terra de Vitória	
 town	3	LA	17.967	102.600	Vientiane	Vienciana	
-country	3	VN	21.715	105.387	Vietnam	Vietname	
+country	3	VN	21.715	105.387	Vietnam	Vietnã	
 town	3	BR	-12.717	-60.117	Vilhena	Vilhena	
 town	3	LT	54.683	25.317	Vilnius	Vilnius	
 mountains	3	IN	23.191	76.918	Vindhya Range	Montes Víndias	
@@ -1783,7 +1783,7 @@ town	4	IN	23.802	86.418	Dhanbad	Dhanbad
 mountains	4	BA	43.996	18.049	Dinaric Alps	Alpes Dináricos	
 town	4	ET	9.590	41.860	Dire Dawa	Dire Dawa	
 town	4	IN	26.144	91.767	Dispur	Dispur	
-town	4	DJ	11.595	43.148	Djibouti	Djibouti	
+town	4	DJ	11.595	43.148	Djibouti	Djibuti	
 river	4	BY	53.046	30.018	Dnieper	Dniepre	Dnipro
 town	4	UA	48.482	34.998	Dnipro	Dnipro	
 town	4	TZ	-6.183	35.750	Dodoma	Dodoma	
@@ -1931,7 +1931,7 @@ town	4	US	48.601	-93.411	International Falls	International Falls
 sea	4		38.023	18.626	Ionian Sea	Mar Jônico	
 town	4	CA	63.750	-68.500	Iqaluit	Iqaluit	
 town	4	PE	-3.750	-73.250	Iquitos	Iquitos	
-country	4	IE	53.079	-7.799	Ireland	República da Irlanda	
+country	4	IE	53.079	-7.799	Ireland	Irlanda	
 river	4	MM	21.315	95.048	Irrawaddy	Irauádi	Ayeyarwady
 delta	4	MM	16.769	95.326	Irrawaddy Delta	Delta de Irrawaddy	
 mountain	4	TJ	38.932	72.022	Ismoil Somoni Peak	Pico Ismail Samani	Pik Imeni Ismail Samani
@@ -1975,7 +1975,7 @@ town	4	ML	14.450	-11.440	Kayes	Kayes
 plateau	4	KZ	48.552	73.671	Kazakh Uplands	Planaltos Cazaques	
 town	4	SN	16.150	-13.500	Kaédi	Kaédi	
 town	4	RU	55.340	86.090	Kemerovo	Kemerovo	
-country	4	KE	0.549	37.908	Kenya	Quénia	
+country	4	KE	0.549	37.908	Kenya	Quênia	
 lake	4	US	42.533	-77.132	Keuka	Lago Keuka	Keuka Lake
 town	4	RU	48.455	135.120	Khabarovsk	Khabarovsk	
 mountains	4	MN	47.195	99.805	Khangai Mountains	Montes Khangai	Hangayn Mts.
@@ -2003,7 +2003,7 @@ town	4	IN	16.700	74.220	Kolhapur	Kolhapur
 river	4	RU	63.568	153.001	Kolyma	Kolyma	
 plain	4	RU	68.971	154.839	Kolyma Lowland	Planície de Kolyma	
 mountains	4	RU	63.099	159.633	Kolyma mountains	Cordilheira Kolyma	
-town	4	TR	37.877	32.473	Konya	Cónia	
+town	4	TR	37.877	32.473	Konya	Cônia	
 sea	4		34.031	128.739	Korea Strait	Estreito da Coreia	
 peninsula	4	KR	37.962	127.153	Korean Peninsula	Península da Coreia	
 mountains	4	RU	62.310	170.631	Koryak Mountains	Cordilheira Koryak	Koryak Range
@@ -2130,7 +2130,7 @@ mountain	4	US	69.281	-144.914	Mount Chamberlin	Monte Chamberlin
 mountain	4	AR	-31.992	-64.916	Mount Champaquí	Cerro Champaquí	
 town	4	PG	-5.863	144.217	Mount Hagen	Mount Hagen	Mt. Hagen
 town	4	AU	-20.724	139.490	Mount Isa	Mount Isa	
-mountain	4	KE	-0.150	37.300	Mount Kenya	Monte Quénia	
+mountain	4	KE	-0.150	37.300	Mount Kenya	Monte Quênia	
 mountain	4	MY	6.083	116.550	Mount Kinabalu	Monte Kinabalu	Gunung Kinabalu
 mountain	4	UG	0.380	29.872	Mount Stanley	Monte Stanley	
 mountain	4	CN	39.088	113.570	Mount Wutai	Monte Wutai	Wutai Shan
@@ -2671,7 +2671,7 @@ mountains	5	RU	51.379	134.409	Bureinsky Ridge	Cordilheira Bureya	Bureinskiy Ra.
 island	5	ID	-3.418	126.634	Buru	Buru	
 lake	5	RU	72.545	141.867	Bustakh	Lago Bustakh	Ozero Bustakh
 river	5	CL	-37.781	-71.704	Bío Bío	Biobío	Bío-Bío
-mountains	5	CZ	49.149	13.232	Böhmerwald	Floresta da Boémia	
+mountains	5	CZ	49.149	13.232	Böhmerwald	Floresta da Boêmia	
 cape	5	AR	-38.066	-57.563	Cabo Corrientes	Cabo Corrientes	
 cape	5		-44.894	-65.544	Cabo Dos Bahías	Cabo Dos Bahías	
 cape	5		-22.760	-41.890	Cabo Frio	Cabo Frio	
@@ -2797,7 +2797,7 @@ lake	5	RU	65.743	33.525	Engozero	Engozero
 desert	5	DZ	27.917	-3.107	Erg Iguidi	‘Erg Iguidi	
 mountains	5	AQ	-77.033	-126.083	Executive Committee Range	Cordilheira Executive Committee	
 lake	5	AU	-29.308	137.401	Eyre South	Lago Eyre (Sul)	Lake Eyre South
-islands	5		61.969	-6.865	Faroe Islands	Ilhas Feroe	Føroyar
+islands	5		61.969	-6.865	Faroe Islands	Ilhas Faroé	Føroyar
 island	5	AQ	-72.836	-91.173	Farwell Island	Ilha Farwell	
 island	5	AX	60.230	19.942	Fasta Åland	Fasta Åland	Åland
 region	5	FI	62.192	26.973	Finnish Lakeland	Região dos Lagos da Finlândia	Finnish Lake Region
@@ -2887,7 +2887,7 @@ lake	5	CA	65.066	-118.483	Hottah	Lago Hottah	Hottah Lake
 lake	5	NZ	-44.477	169.283	Hāwea	Lago Hāwea	Lake Hawea
 island	5	ES	38.995	1.423	Ibiza	Ibiza	
 river	5	RU	67.633	144.085	Indigirka	Indigirka	
-islands	5		38.668	20.379	Ionian Islands	Ilhas Jónicas	Ionian Is.
+islands	5		38.668	20.379	Ionian Islands	Ilhas Jônicas	Ionian Is.
 lake	5	CA	53.831	-94.513	Island	Island	Island Lake
 island	5		-20.560	-29.338	Islas de Martín Vaz	Ilhas de Martim Vaz	
 lake	5	PY	-24.878	-54.422	Itaipu	Itaipu	Represa Itaipu
@@ -2988,7 +2988,7 @@ island	5	ID	-7.029	113.353	Madura Island	Madura	Madura I.
 town	5	TW	23.567	119.583	Magong	Magong	
 island	5		7.118	171.160	Majuro Island	Majuro	
 island	5	SB	-8.919	160.955	Malaita	Malaita	
-country	5	MW	-13.387	33.608	Malawi	Malawi	
+country	5	MW	-13.387	33.608	Malawi	Malaui	
 island	5	KI	-4.043	-154.984	Malden Island	Ilha Malden	
 islands	5		3.203	73.189	Maldive Islands	Maldivas	
 lake	5	US	43.345	-118.783	Malheur	Lago Malheur	Malheur Lake
@@ -3060,7 +3060,7 @@ island	5	ID	3.936	108.212	Natuna Besar	Natuna Besar	Natuna Basar
 island	5	NR	-0.506	166.931	Nauru	Nauru	
 desert	5	IL	30.714	34.876	Negev	Negueve	Negev Desert
 river	5	RU	59.798	30.771	Neva	Neva	
-islands	5	NC	-20.700	164.625	New Caledonia	Nova Caledónia	
+islands	5	NC	-20.700	164.625	New Caledonia	Nova Caledônia	
 island	5	RU	75.109	148.433	New Siberia	Nova Sibéria	Novaya Sibir’ I.
 town	5	TW	25.013	121.465	New Taipei	Novo Taipé	
 lake	5	CN	34.914	97.704	Ngoring	Lago Ngoring	Ngoring Hu
@@ -3101,7 +3101,7 @@ river	5	AF	37.828	70.240	Panj	Panj
 mountains	5	AF	34.820	64.016	Paropamisus Mountains	Indocuche	Paropamisus Ra.
 island	5	GR	37.506	22.261	Peloponnese	Peloponeso	Pelopónnisos
 lake	5	US	48.151	-116.414	Pend Oreille	Lago Pend Oreille	Lake Pend Oreille
-islands	5		-3.754	-172.720	Phoenix Islands	Ilhas Fénix	
+islands	5		-3.754	-172.720	Phoenix Islands	Ilhas Fênix	
 mountains	5	GR	39.858	20.898	Pindus	Montes Pindo	Pindus Mts.
 lake	5	CA	49.566	-70.430	Pipmuacan	Represa de Pipmuacan	Réservoir Pipmuacan
 plateau	5	DZ	28.714	2.402	Plateau du Tademaït	Planalto de Tademaït	Plat. du Tademaït
@@ -3685,7 +3685,7 @@ town	6	US	44.523	-109.057	Cody	Cody
 mountain	6	US	52.885	173.133	Cold Mountain	Cold Mountain	
 lake	6	AR	-45.500	-68.788	Colhué Huapí	Lago Colhué Huapí	
 mountain	6	MX	19.567	-103.634	Colima	Colima	Volcán de Colima
-town	6	DE	50.932	6.948	Cologne	Colónia	
+town	6	DE	50.932	6.948	Cologne	Colônia	
 town	6	US	39.982	-82.992	Columbus	Columbus	
 mountain	6	ZA	-31.769	24.531	Compassberg	Compasberg	Kompasberg
 town	6	BR	-8.250	-49.290	Conceição do Araguaia	Conceição do Araguaia	
@@ -3862,7 +3862,7 @@ town	6	TR	37.077	37.383	Gaziantep	Gaziantep
 town	6	AU	-38.167	144.396	Geelong	Geelong	
 town	6	CD	3.260	19.770	Gemena	Gemena	
 river	6	ET	5.615	41.143	Genale	Ganale Dorya	
-town	6	IT	44.410	8.930	Genoa	Génova	
+town	6	IT	44.410	8.930	Genoa	Gênova	
 lake	6	US	29.309	-81.609	George	Lago George	Lake George
 town	6	AU	-18.300	143.533	Georgetown	Georgetown	
 town	6	LY	30.133	9.500	Ghadames	Gadamés	Ghadamis
@@ -4398,8 +4398,8 @@ river	6	NZ	-39.022	176.808	Mohaka	Mohaka
 town	6	NO	62.748	7.183	Molde	Molde	
 mountain	6	RO	45.608	24.748	Moldoveanu Peak	Monte Moldoveanu	Moldoveanu
 town	6	BW	-24.400	25.510	Molepolole	Molepolole	
-country	6	MC	43.740	7.398	Monaco	Mónaco	
-town	6	MC	43.740	7.407	Monaco	Mónaco	
+country	6	MC	43.740	7.398	Monaco	Mônaco	
+town	6	MC	43.740	7.407	Monaco	Mônaco	
 town	6	MX	26.900	-101.420	Monclova	Monclova	
 town	6	CA	46.083	-64.767	Moncton	Moncton	
 mountain	6	GL	66.935	-36.815	Mont Forel	Monte Forel	
@@ -4752,7 +4752,7 @@ town	6	AU	-26.559	148.791	Roma	Roma
 river	6	AU	-14.836	133.459	Roper	Roper	
 town	6	MR	16.524	-15.813	Rosso	Rosso	
 town	6	NZ	-38.132	176.248	Rotorua	Rotorua	
-town	6	NL	51.922	4.478	Rotterdam	Roterdão	
+town	6	NL	51.922	4.478	Rotterdam	Roterdã	
 mountain	6	AU	-30.440	152.235	Round Mountain	Montanha Round	
 town	6	PH	11.585	122.751	Roxas	Roxas	
 town	6	RU	51.520	81.210	Rubtsovsk	Rubtsovsk	
@@ -4904,7 +4904,7 @@ lake	6	SE	65.728	18.209	Storavan	Storavan
 sea	6		-53.095	-73.362	Strait of Magellan	Estreito de Magalhães	Estrecho de Magellanes
 town	6	FR	48.580	7.750	Strasbourg	Estrasburgo	
 lake	6	US	33.805	-82.309	Strom Thurmond	Lago J. Strom Thurmond	J. Strom Thurmond Lake
-town	6	DE	48.780	9.200	Stuttgart	Estugarda	
+town	6	DE	48.780	9.200	Stuttgart	Stuttgart	
 river	6	EG	30.721	32.344	Suez Canal	Canal de Suez	
 town	6	CN	30.535	105.531	Suining	Suining	
 town	6	GE	43.020	41.020	Sukhumi	Sukhumi	
@@ -8875,7 +8875,7 @@ town	7	GN	7.570	-9.270	Yomou	Yomou
 river	7	CN	22.810	108.475	Yong	Yong	
 river	7	CN	39.991	116.065	Yongding	Yongding	
 town	7	US	39.963	-76.728	York	York	
-town	7	GB	53.951	-1.072	York	Iorque	
+town	7	GB	53.951	-1.072	York	York	
 town	7	CA	51.217	-102.467	Yorkton	Yorkton	
 town	7	RU	56.635	47.875	Yoshkar-Ola	Iochkar-Ola	Yoshkar Ola
 river	7	CN	23.761	106.887	You	You	
@@ -8944,8 +8944,8 @@ town	7	TR	40.146	26.406	Çanakkale	Çanakkale
 town	7	RU	55.365	50.641	Çistay	Chistopol	
 town	7	CM	3.650	10.767	Éséka	Éséka	Eséka
 lake	7	HT	18.559	-72.001	Étang Saumâtre	Etang Saumâtre	
-island	7		-37.858	77.535	Île Amsterdam	Amesterdão	
-island	7		-38.720	77.526	Île Amsterdam	Amesterdão	
+island	7		-37.858	77.535	Île Amsterdam	Amsterdã	
+island	7		-38.720	77.526	Île Amsterdam	Amsterdã	
 town	7	MN	48.934	89.950	Ölgii	Ölgiy	Olgiy
 town	7	SE	59.280	15.220	Örebro	Örebro	
 sea	7		55.626	12.653	Øresund	Öresund	
@@ -11335,7 +11335,7 @@ town	10	GT	14.662	-90.820	Chimaltenango	Chimaltenango
 town	10	GT	14.797	-89.544	Chiquimula	Chiquimula	
 town	10	MW	-15.700	35.183	Chiradzulu	Chiradzulu	
 town	10	SV	13.717	-88.933	Cojutepeque	Cojutepeque	
-town	10	UY	-34.470	-57.836	Colonia del Sacramento	Colónia do Sacramento	
+town	10	UY	-34.470	-57.836	Colonia del Sacramento	Colônia do Sacramento	
 town	10	DO	18.876	-71.707	Comendador	Comendador	
 town	10	DO	19.059	-70.152	Cotuí	Cotuí	
 town	10	GT	14.279	-90.298	Cuilapa	Cuilapa	
@@ -11476,7 +11476,7 @@ town	10	MY	4.184	102.042	Kuala Lipis	Kuala Lipis
 town	10	AL	42.083	20.434	Kukës	Kukës	
 town	10	UG	1.461	33.936	Kumi Town	Kumi	
 town	10	PG	-6.023	144.960	Kundiawa	Kundiawa	
-town	10		35.326	33.333	Kyrenia	Cirénia	
+town	10		35.326	33.333	Kyrenia	Cirênia	
 town	10	TR	41.743	27.226	Kırklareli	Kırklareli	
 town	10	TR	39.142	34.171	Kırşehir	Kırşehir	
 town	10	HN	14.333	-88.167	La Esperanza	La Esperanza	

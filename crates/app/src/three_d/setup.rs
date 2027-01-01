@@ -14,7 +14,7 @@ use bardo_media::three_d::model;
 use bardo_media::three_d::terrain::{MOST_TILE_BYTES, TileHeights, TilePlan};
 use serde::{Deserialize, Serialize};
 
-use super::{ThreeDStage, TURN, failure_of, files_failed, unexpected};
+use super::{TURN, ThreeDStage, failure_of, files_failed, unexpected};
 use crate::composed_scenes::JobMonitor;
 use crate::jobs::{JobContext, JobHandler};
 
@@ -220,13 +220,13 @@ impl SetupHandler {
         let written = bardo_media::frame_png(&picture)
             .map_err(files_failed)
             .and_then(|png| {
-            (stage.files)
-                .write(project, &look.file, &png)
-                .map_err(files_failed)?;
-            (stage.files)
-                .write(project, &look.hits, hits.to_json().as_bytes())
-                .map_err(files_failed)
-        });
+                (stage.files)
+                    .write(project, &look.file, &png)
+                    .map_err(files_failed)?;
+                (stage.files)
+                    .write(project, &look.hits, hits.to_json().as_bytes())
+                    .map_err(files_failed)
+            });
         let digest = shot.file.digest.clone();
         let taken = written.and_then(|()| {
             stage
