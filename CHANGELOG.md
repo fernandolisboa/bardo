@@ -1547,6 +1547,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   no such character, and in every ad, the plan is asked for as before.
 - The privacy policy says that planning scenes sends what those poses show,
   so Bardo asks you to accept it again before using YouTube (#827).
+- **A pose sheet can be drawn by OpenAI's models** (#828): before the first
+  pose is kept, **Model** offers GPT Image 2.6 Sunburst and Flare beside
+  Nano Banana 3, which stays where every sheet starts. The two say *not
+  compared yet*: nobody has compared them at keeping a character the same
+  from pose to pose. The price follows the model, and the first pose you
+  keep settles it for the whole sheet.
+- Bardo asks OpenAI not to keep the requests that send it a picture, for
+  every picture drawn from another (#828). OpenAI kept them for 30 days.
+- The privacy policy says that a pose sheet may be drawn by OpenAI, so
+  Bardo asks you to accept it again before using YouTube (#828).
 
 ### A Short's first ten seconds
 

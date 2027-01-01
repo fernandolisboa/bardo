@@ -88,7 +88,15 @@ Pick a pose to see it large. It opens on the first mouth that waits for you. Cho
 
 If you cancel a step, or it fails midway, what was drawn stays: starting it again draws only what is missing. Everything is paid under the character's project, under **Pose sheet** in [Costs](costs.md).
 
-Poses need a see-through ground, which only some picture models give. Bardo draws them with one that does, on your Gemini key, and says so with the price when your pictures are drawn by another model; that choice does not change. If the model of a sheet stops being offered, the sheet stays in use, and adding to it asks for another first pose.
+<a id="poses-model"></a>
+## The model of a pose sheet
+
+Poses need a see-through ground, which only some picture models give. **Model** lists those Bardo offers while no first pose is in use; the first pose you keep settles the model for the whole sheet, since another one would draw another face.
+
+- **Nano Banana 3**, Google's, on your [Gemini key](get-api-keys.md#gemini), is where every sheet starts. It was tried with several characters and kept their face, clothes and size from pose to pose.
+- **GPT Image 2.6 Sunburst** and **Flare**, OpenAI's, at standard quality, on your [OpenAI key](get-api-keys.md#openai). Both are marked *not compared yet*: nobody has compared them with the first one at keeping a character the same. Look closely at the first pose and at one more before you draw the rest. The mark stays beside **Drawn with** once the pose is in use.
+
+The price by each button follows the model. To change the model of a sheet in use, remove the sheet. The [picture model](ai-providers.md#pictures) that draws everything else stays as you chose it, and the section says so when Bardo does not offer that one for poses. If the model of a sheet stops being offered, the sheet stays in use, and adding to it asks for another first pose.
 
 Editing the **appearance** leaves the sheets in use, marked as drawn from an older description. Copies, project packages and backups carry them; a linked copy shows its original's and draws none. An item file (`.bardo-item`) leaves them out, since their pictures are too large for it.
 

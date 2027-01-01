@@ -1625,6 +1625,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - A política de privacidade diz que planejar as cenas envia o que essas poses
   mostram, então o Bardo pede que você a aceite de novo antes de usar o
   YouTube (#827).
+- **Uma folha de poses pode ser desenhada pelos modelos da OpenAI** (#828):
+  antes de a primeira pose ser mantida, **Modelo** oferece o GPT Image 2.6
+  Sunburst e o Flare ao lado do Nano Banana 3, por onde toda folha continua
+  começando. Os dois dizem *ainda não comparado*: ninguém os comparou em
+  manter um personagem igual de uma pose para outra. O preço acompanha o
+  modelo, e a primeira pose que você mantiver o define para a folha inteira.
+- O Bardo pede à OpenAI que não guarde os pedidos que enviam uma imagem a
+  ela, em toda imagem desenhada a partir de outra (#828). A OpenAI os
+  guardava por 30 dias.
+- A política de privacidade diz que uma folha de poses pode ser desenhada
+  pela OpenAI, então o Bardo pede que você a aceite de novo antes de usar o
+  YouTube (#828).
 
 ### Os dez primeiros segundos de um Short
 

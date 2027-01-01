@@ -7,13 +7,16 @@ use std::path::Path;
 
 use anyhow::{Context as _, bail, ensure};
 
-mod format;
+pub mod format;
 mod names;
 mod plan;
-mod report;
+pub mod report;
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+pub use format::read_folder as read;
 
 const USAGE: &str =
     "usage: bardo-e2e journeys <plan <out.json> <pass> <folder>... | report <folder>>";
