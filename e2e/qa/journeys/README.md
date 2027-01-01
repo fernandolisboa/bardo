@@ -32,6 +32,12 @@ evidence = [{ check = "S12.682", look = true }]
 | `minutes` | How long a run takes, where its steps do not tell (a long render): 40 at most, a job's share. |
 | `leave_offers` | `true` leaves the tour's offer on screen; the runner puts it away otherwise. |
 
+Three more commands for `prepare`, beside `change` (a state of `e2e/qa/states/`):
+
+- `["source-file", "<name>"]` puts a made recording where a journey's file window finds it: two hours, a tall one, one with no sound, one that no player reads.
+- `["add-source", "<name>", "<channel>", "<link>", "<author>"]` adds that recording to Highlights, as the form would.
+- `["connect", "<network>"]` signs the channel in to a network, with a made account.
+
 `first-start` is a Bardo never opened, in the look it chooses itself, so its file has `every_look = false` and no evidence with `look` and no `prepare`.
 
 A journey of its own may have `only_in` or `not_in` (the looks of a step, below), for what only one interface style has.

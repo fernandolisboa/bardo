@@ -2,8 +2,11 @@
 //! scrolling (#968), in the window Bardo opens in.
 
 use bardo_app::bardo_domain::{ScenesForm, StyleField, UiStyle, VideoFormat};
-use bardo_app::{Destination, GuidePlace, NavEntry, ShowcasePlace, Stage};
-use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, point, px, size};
+use bardo_app::{Destination, GuidePlace, NavEntry, ShowcasePlace, Stage, Text};
+use gpui_kit::{
+    Entity, ExternalPaths, FileDropEvent, Modifiers, TestAppContext, VisualTestContext, point, px,
+    size,
+};
 
 use crate::attention_tests::shell_on;
 use crate::shell::Shell;
@@ -229,6 +232,31 @@ fn a_source_stops_as_its_place_is_left(cx: &mut TestAppContext) {
         open(&shell, left_for, cx);
         assert!(!plays(cx), "it stops for {left_for:?}");
     }
+}
+
+/// A file dropped on Highlights opens the form of a new source with it, and
+/// two at once are refused.
+#[gpui_kit::test]
+fn one_file_dropped_on_highlights_starts_a_source(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    let sources = shell.read_with(cx, |shell, _| shell.sources().clone());
+    open(&shell, GuidePlace::Screen(Destination::Highlights), cx);
+    let (one, two) = (folder.path().join("one.mp4"), folder.path().join("two.mp4"));
+    let drop = |files: &[&std::path::PathBuf], cx: &mut VisualTestContext| {
+        let position = point(px(700.), px(400.));
+        let paths = ExternalPaths(files.iter().map(|file| (*file).clone()).collect());
+        cx.simulate_event(FileDropEvent::Entered { position, paths });
+        cx.simulate_event(FileDropEvent::Submit { position });
+        sources.read_with(cx, |sources, _| sources.form_for_tests())
+    };
+    assert_eq!(
+        drop(&[&one, &two], cx),
+        (false, Some(Text::SourceOneAtATime)),
+        "two at once are refused"
+    );
+    let (reads, _) = drop(&[&one], cx);
+    assert!(reads, "the file is read into the form of a new source");
 }
 
 /// The moments to decide on come before the videos made of others, and by

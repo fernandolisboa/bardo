@@ -325,7 +325,7 @@ only_in = ["narrow"]
 [[journey.step]]
 do = "Who checks the guide, and the prices"
 only_the_picture = "it comes into view"
-hover = { starts = "Make the guide again", pt = "Fazer o guia de novo", role = "button" }
+hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
 evidence = [{ check = "Q788.06", look = true }]
 
 [[journey.step]]

@@ -51,6 +51,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   linhas da câmera de uma cena, um valor que fica sem espaço ao lado do
   rótulo agora ocupa uma linha própria embaixo dele, em vez de quebrar de
   poucas em poucas letras.
+- **Cada referência deixada de fora de um clipe guarda o motivo** (#1036):
+  **Referências** perdia o motivo de um clipe que começa ou termina num
+  quadro exato, e os nomes que vinham depois.
+- **A linha de preço de um rascunho quebra dentro do painel** (#1036): num
+  painel estreito, o fim dela ficava cortado.
 
 ### Cortes
 
@@ -228,6 +233,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   (#540): achar cortes pelo que se vê falhava com um erro de mídia num
   trecho cuja imagem nunca muda de plano, como uma pessoa falando para uma
   câmera parada, e aprender um estilo de um vídeo assim também falhava.
+- **O vídeo de origem para quando você sai dele** (#1036): ele seguia
+  tocando, com som, depois que você abria outro lugar.
 
 ### Legendas
 
@@ -1695,6 +1702,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   tomada** leva até ela. **Abrir a edição**, abaixo de uma tomada em uso, abre o
   editor na aba Mídia, onde está o clipe. Uma tomada não oferece mais
   **Analisar** quando o arquivo da gravação sumiu.
+- **A marca de informação do botão pago de uma tomada fica ao lado dele**
+  (#1047): ela caía sozinha na linha de baixo quando a linha era curta.
 
 ### Render e Publicação
 

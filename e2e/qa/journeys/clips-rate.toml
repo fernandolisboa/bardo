@@ -172,3 +172,48 @@ until = [{ shows = { starts = "Scenes · 2 to review", role = "tabitem" } }]
 do = "Open Scenes"
 click = { starts = "Scenes · 2 to review", role = "tabitem" }
 until = [{ chosen = { starts = "Scenes · 2 to review", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the new picture"
+only_the_picture = "the new picture is scrolled into view"
+hover = { name = "Use new image", role = "button" }
+
+[[journey.step]]
+do = "Use it"
+click = { name = "Use new image", role = "button" }
+until = [{ hides = { name = "Use new image", role = "button" } }]
+evidence = [{ check = "S12.337", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "0" }] }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ chosen = { starts = "Clips", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick the scene"
+only_the_picture = "the scene and its chat are in view"
+click = { starts = "4 ·", role = "listitem" }
+
+[[journey.step]]
+do = "What the chat says"
+only_the_picture = "the scene is in view"
+hover = { name = "e.g. slower camera, she turns to the window", role = "edit" }
+evidence = [{ check = "S12.337", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "0" }] }]
+
+[[journey.step]]
+do = "Go back to the clip"
+only_the_picture = "the clip's buttons come into view"
+hover = { starts = "Animate again · ", role = "button" }
+evidence = [{ check = "S12.337", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "0" }] }]
+
+[[journey.step]]
+do = "Animate it"
+click = { starts = "Animate again · ", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Past the cap, go on"
+click = { name = "Continue anyway", role = "button" }
+within = 40
+until = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "1" }]
+evidence = [{ check = "S12.337" }]

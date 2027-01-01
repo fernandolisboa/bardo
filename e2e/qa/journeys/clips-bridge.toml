@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1600, height = 960 }
 prepare = [["save-keys"]]
 every_look = false
-cassettes = ["kling-clip-held-second:1"]
+cassettes = ["higgsfield-picture-upload:2", "higgsfield-clip-held:1"]
 
 [[journey]]
 id = "closed-while-made"
@@ -41,15 +41,25 @@ click = { name = "Smooth with AI", role = "button" }
 until = [{ shows = { starts = "Make bridge", pt = "Fazer ponte", role = "button" } }]
 
 [[journey.step]]
+do = "Go down the panel"
+only_the_picture = "the button comes into view"
+wheel = { over = { name = "Kling 3.0 Standard", role = "radiobutton" }, notches = -8 }
+
+[[journey.step]]
 do = "Make the bridge"
 click = { starts = "Make bridge", pt = "Fazer ponte", role = "button" }
 until = [{ shows = { name = "Continue anyway", role = "button" } }]
 
 [[journey.step]]
+do = "Go down to the question"
+only_the_picture = "the question comes into view"
+wheel = { over = { name = "Kling 3.0 Standard", role = "radiobutton" }, notches = -8 }
+
+[[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
 within = 20
-until = [{ asked = "kling-clip-held-second" }]
+until = [{ asked = "higgsfield-clip-held" }]
 evidence = [{ check = "S12.299", expect = [{ query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "running" }] }]
 
 [[journey.step]]
@@ -71,7 +81,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 do = "It goes on by itself"
 within = 60
 until = [{ query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "done" }]
-evidence = [{ check = "S12.299", expect = [{ asked = "kling-clip-held-second", times = 1 }] }]
+evidence = [{ check = "S12.299", expect = [{ asked = "higgsfield-clip-held", times = 1 }] }]
 
 [[journey.step]]
 do = "Close Jobs"
@@ -81,5 +91,5 @@ until = [{ hides = { name = "Tour this panel", role = "button" } }]
 [[journey.step]]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
-until = [{ shows = { name = "Kling", role = "group" } }]
-evidence = [{ check = "S12.299", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "1" }] }]
+until = [{ shows = { name = "Higgsfield", role = "group" } }]
+evidence = [{ check = "S12.299", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'higgsfield'", is = "2" }] }]

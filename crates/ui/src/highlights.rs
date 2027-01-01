@@ -1627,6 +1627,15 @@ impl HighlightsScreen {
         self.toggle_playing(cx);
     }
 
+    /// Whether the form of a new source is open, and what the screen says.
+    pub(crate) fn form_for_tests(&self) -> (bool, Option<Text>) {
+        let said = self.notice.as_ref().and_then(|notice| match notice {
+            Notice::Problem(text) => Some(*text),
+            _ => None,
+        });
+        (self.form.id().is_none() && self.reading, said)
+    }
+
     /// How many moments of the source shown wait for a decision.
     pub(crate) fn suggested_for_tests(&self) -> usize {
         self.finding.suggested()

@@ -81,6 +81,11 @@ click = { starts = "2 ·", role = "listitem" }
 until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
 
 [[journey.step]]
+do = "Discard its clip"
+click = { name = "Discard", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
 do = "Start from the previous scene"
 click = { name = "Start from the previous scene", role = "checkbox" }
 until = [{ chosen = { name = "Start from the previous scene", role = "checkbox" } }]

@@ -1,0 +1,51 @@
+about = "The forms and stages of an ad that belong to no project, beside the clips of one (#726)."
+seed = "showcase"
+window = { width = 1260, height = 800 }
+prepare = [["save-keys"]]
+every_look = false
+
+[[journey]]
+id = "audience"
+about = "The form of an audience opens in view, and an ad is started with no project open."
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Products", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }]
+
+[[journey.step]]
+do = "A new audience"
+click = { name = "New audience…", role = "button" }
+until = [{ shows = { name = "Who they are", role = "edit" } }]
+evidence = [{ check = "N01.06" }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Who they are", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New loose video", role = "button" } }]
+
+[[journey.step]]
+do = "A new ad"
+only_the_picture = "what it advertises is asked"
+click = { name = "New ad…", role = "button" }
+evidence = [{ check = "N01.06" }]

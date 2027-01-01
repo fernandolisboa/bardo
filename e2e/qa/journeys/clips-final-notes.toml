@@ -20,9 +20,20 @@ click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
 until = [{ shows = { starts = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
 do = "Pick scene 3"
 click = { starts = "3 ·", role = "listitem" }
 until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "A model that makes no draft"
+only_the_picture = "the button is scrolled into view"
+hover = { starts = "Animate · ", role = "button" }
+evidence = [{ check = "Q730.03", expect = [{ shows = { starts = "Animate · ", role = "button" } }, { hides = { starts = "Animate as a draft", role = "button" } }] }]
 
 [[journey.step]]
 do = "Pick scene 1"
@@ -112,7 +123,11 @@ until = [{ shows = { starts = "Check them all again", role = "button" } }]
 do = "Check them all again"
 click = { starts = "Check them all again", role = "button" }
 within = 60
-until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'clip_review'", is = "2" }]
+until = [
+    { query = "SELECT count(*) FROM cost_record WHERE purpose = 'clip_review'", is = "2" },
+    { query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { starts = "Check them all again", role = "button" } },
+]
 
 [[journey.step]]
 do = "Close the AI panel"

@@ -142,6 +142,11 @@ click = { name = "Change the basis", nth = 1, role = "button" }
 until = [{ shows = { name = "My own", role = "button" } }]
 
 [[journey.step]]
+do = "The whole form"
+only_the_picture = "the form is scrolled into view"
+hover = { name = "Declare", role = "button" }
+
+[[journey.step]]
 do = "It is one's own"
 click = { name = "My own", role = "button" }
 until = [{ chosen = { name = "My own", role = "button" } }]
@@ -196,24 +201,9 @@ click = { name = "Videos", role = "button" }
 until = [{ shows = { starts = "Dossier", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Open the dossier"
-only_the_picture = "the dossier opens"
-click = { starts = "Dossier", role = "tabitem" }
-
-[[journey.step]]
-do = "Open its media"
-click = { name = "Media", role = "button" }
-until = [{ shows = { name = "Search the banks", role = "button" } }]
-
-[[journey.step]]
 do = "Go down to them"
 only_the_picture = "the end of the page comes into view"
-hover = { name = "Add a declared import", role = "button" }
-
-[[journey.step]]
-do = "Open the declared imports"
-click = { name = "Declared imports", role = "button" }
-until = [{ shows = { name = "Change the basis", role = "button" } }]
+hover = { name = "Remove", nth = 1, role = "button" }
 
 [[journey.step]]
 do = "Remove it"

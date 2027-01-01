@@ -50,6 +50,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   scene's camera lines, a value the label leaves too little room for now
   takes a line of its own under it, instead of wrapping a few letters to
   a line.
+- **Every reference left out of a clip keeps its reason** (#1036): **References**
+  lost the reason of a clip that starts or ends on an exact frame, and the
+  names after it.
+- **The price line of a draft wraps inside its panel** (#1036): in a
+  narrow panel its end was cut.
 
 ### Highlights
 
@@ -220,6 +225,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   finding highlights by what is seen failed with a media error on a
   stretch whose picture never cuts, such as one person talking to a fixed
   camera, and so did learning a style from such a video.
+- **A source video stops when you leave it** (#1036): it kept playing, with
+  its sound, after you opened another place.
 
 ### Captions
 
@@ -1613,6 +1620,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   the way. **Open the edit**, under a take in use, opens the editor on its
   Media tab, where the clip is. A take is no longer offered **Analyze**
   when the recording's file is gone.
+- **The info mark of a take's paid button stays beside it** (#1047): it
+  wrapped alone to the next line when the line was short.
 
 ### Render and Publish
 
