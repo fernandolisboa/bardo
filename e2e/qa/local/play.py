@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -198,7 +199,53 @@ def empty(folder):
     raise SystemExit(f"{folder} does not go: is a Bardo of an earlier run still open on it?")
 
 
+class FileWindow:
+    """What opens in place of a desktop's file window: Bardo asks for one on the session's bus, and a step answers it."""
+
+    FACES = """<node><interface name="org.freedesktop.portal.FileChooser"><property name="version" type="u" access="read"/>
+        <method name="OpenFile"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="o" direction="out"/></method>
+        <method name="SaveFile"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="o" direction="out"/></method>
+        </interface></node>"""
+
+    def __init__(self):
+        self.waiting, ready = [], threading.Event()
+        threading.Thread(target=self._serve, args=(ready,), daemon=True).start()
+        ready.wait(5)
+
+    def _serve(self, ready):
+        context = GLib.MainContext.new()
+        context.push_thread_default()
+        flags = Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION
+        bus = Gio.DBusConnection.new_for_address_sync(os.environ["DBUS_SESSION_BUS_ADDRESS"], flags)
+
+        def asked(_bus, sender, _path, _face, _method, arguments, call):
+            token = arguments.unpack()[2].get("handle_token", "one")
+            request = f"/org/freedesktop/portal/desktop/request/{sender[1:].replace('.', '_')}/{token}"
+            self.waiting.append((bus, request))
+            call.return_value(GLib.Variant("(o)", (request,)))
+
+        face = Gio.DBusNodeInfo.new_for_xml(self.FACES).interfaces[0]
+        bus.register_object("/org/freedesktop/portal/desktop", face, asked, lambda *_: GLib.Variant("u", 3), None)
+        bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "RequestName",
+                      GLib.Variant("(su)", ("org.freedesktop.portal.Desktop", 4)), None, 0, -1)
+        ready.set()
+        GLib.MainLoop.new(context, False).run()
+
+    def answer(self, path):
+        """Chooses `path`, or cancels with none."""
+        until = time.time() + 10
+        while not self.waiting:
+            if time.time() > until:
+                raise Stop("no file window opened")
+            time.sleep(0.1)
+        bus, request = self.waiting.pop()
+        chosen = {"uris": GLib.Variant("as", [Path(path).as_uri()])} if path else {}
+        bus.emit_signal(None, request, "org.freedesktop.portal.Request", "Response", GLib.Variant("(ua{sv})", (0 if path else 1, chosen)))
+
+
 class Player:
+    files = None
+
     def __init__(self, options, run):
         self.options, self.run = options, run
         self.home = options.work / run["name"]
@@ -494,8 +541,10 @@ class Player:
                 except subprocess.TimeoutExpired:
                     raise Stop("Bardo did not close within 20 s") from None
                 self.bardo = None
-        elif step.get("choose_file") or step.get("places"):
-            raise Cannot("Windows' own file window and scan codes are for the Windows runner")
+        elif step.get("choose_file"):
+            Player.files.answer(self.fill(step["choose_file"]))
+        elif step.get("places"):
+            raise Cannot("scan codes are for the Windows runner")
 
     # Reading
 
@@ -659,6 +708,7 @@ def main():
     elif options.look != "all":
         runs = [run for run in runs if options.look in run["look"]["name"]]
     bad = []
+    Player.files = FileWindow()
     for run in runs:
         print(run["name"], flush=True)
         player = Player(options, run)

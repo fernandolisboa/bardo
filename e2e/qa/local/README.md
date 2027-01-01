@@ -39,7 +39,8 @@ e2e/qa/local/play.sh --only search-by-keyboard --tree e2e/qa/journeys/search.tom
 | | Here |
 | --- | --- |
 | What a field holds (`field`) | not read; the run lists those conditions as *not checked here* |
-| `choose_file`, `places`, Windows' display scale | a step with one stops the journey |
+| `choose_file` | answered without a window: what the window shows or filters is not seen |
+| `places`, Windows' display scale | a step with one stops the journey |
 | The title bar, drags of the window, the taskbar, Explorer, notifications | Windows' own: write them from the README of the journeys and prove them there |
 | Keys | in a file of the run (`BARDO_QA_SECRETS`, in this build only), not in Credential Manager |
 | Fonts, sharpness | other drawing than Windows': never judged here |
