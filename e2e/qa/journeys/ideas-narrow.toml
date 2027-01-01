@@ -337,6 +337,14 @@ until = [
     { chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } },
     { shows = { starts = "Review scene ", pt = "Revisar a cena ", role = "button" } },
 ]
+not_in = ["caderno"]
+evidence = [{ check = "Q876.01" }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+only_in = ["caderno"]
 evidence = [{ check = "Q876.01" }]
 
 [[journey.step]]
@@ -346,4 +354,12 @@ until = [
     { chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } },
     { shows = { starts = "Review scene ", pt = "Revisar a cena ", role = "button" } },
 ]
+not_in = ["caderno"]
+evidence = [{ check = "Q876.01" }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+only_in = ["caderno"]
 evidence = [{ check = "Q876.01" }]

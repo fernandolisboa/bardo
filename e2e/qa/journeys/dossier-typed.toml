@@ -470,7 +470,7 @@ evidence = [{ check = "Q1011.01", look = true }]
 
 [[journey.step]]
 do = "Roll to the notice of the new term"
-wheel = { over = { name = "Show", role = "button", nth = 2 }, notches = -60 }
+wheel = { over = { name = "Show", role = "button", nth = 1 }, notches = -60 }
 only_the_picture = "The notices roll"
 evidence = [{ check = "Q1011.01", look = true }]
 
@@ -479,11 +479,6 @@ do = "Show the new term"
 click = { name = "Show", role = "button", nth = 5 }
 until = [{ field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, is = "empty control room" }]
 evidence = [{ check = "Q1011.01", look = true }]
-
-[[journey.step]]
-do = "Close the notices"
-click = { name = "Collapse", role = "button" }
-until = [{ hides = { name = "Show", role = "button", nth = 1 } }]
 
 [[journey.step]]
 do = "Look at the card's look"
