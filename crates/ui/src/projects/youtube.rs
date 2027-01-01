@@ -159,7 +159,6 @@ impl ProjectsScreen {
         cx: &mut Context<Self>,
     ) {
         self.thumbnail_ask = None;
-        self.thumbnail_notice = None;
         self.thumbnail_error = None;
         self.thumbnail_refused = None;
         let Some(id) = self.project else {
@@ -247,7 +246,6 @@ impl ProjectsScreen {
             Ok(_) => {
                 self.thumbnail_error = None;
                 self.thumbnail_refused = None;
-                self.thumbnail_notice = None;
                 if typed {
                     // Read back as stored (trimmed): the fields follow.
                     self.thumbnail_loaded = None;
@@ -256,7 +254,6 @@ impl ProjectsScreen {
             Err(error) => {
                 self.thumbnail_error = None;
                 self.thumbnail_refused = None;
-                self.thumbnail_notice = None;
                 if typed {
                     self.refuse_thumbnail(ThumbnailButton::Apply, &error);
                 } else {
@@ -296,7 +293,6 @@ impl ProjectsScreen {
         };
         self.thumbnail_error = None;
         self.thumbnail_refused = None;
-        self.thumbnail_notice = None;
         self.thumbnail_saving = Some(cx.spawn_in(window, async move |this, cx| {
             let made = cx
                 .background_executor()
@@ -310,10 +306,7 @@ impl ProjectsScreen {
                 let saved =
                     made.and_then(|design| this.bardo.read(cx).thumbnail_composed(id, &design));
                 match saved {
-                    Ok(_) => {
-                        this.thumbnail_notice = Some(Text::ThumbnailSaved);
-                        this.review_what_was_saved(window, cx);
-                    }
+                    Ok(_) => this.review_what_was_saved(window, cx),
                     Err(error) => {
                         this.refuse_thumbnail(ThumbnailButton::Save, &error);
                         this.load(window, cx);
@@ -816,10 +809,6 @@ impl ProjectsScreen {
                     .child(heading)
                     .child(state)
                     .children(preview)
-                    .children(
-                        self.thumbnail_notice
-                            .map(|notice| kit::said(Tone::Success, notice, bardo, cx)),
-                    )
                     .children(
                         self.thumbnail_error
                             .map(|error| kit::said(Tone::Danger, error, bardo, cx)),

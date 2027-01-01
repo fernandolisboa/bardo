@@ -1830,6 +1830,7 @@ mod tests {
         assert_eq!(editor.view().depths().1, 0);
         // All but the first can be read now.
         h.vision.seen.still_fails.store(1, Ordering::SeqCst);
+        let read = h.vision.seen.stills_read.load(Ordering::SeqCst);
 
         write_texts(&h, &app, &project);
         let review = review(&app, &project);
@@ -1841,6 +1842,8 @@ mod tests {
             )
             .unwrap();
         done(&app, job);
+        // One still read, once for both shapes; the other failed.
+        assert_eq!(h.vision.seen.stills_read.load(Ordering::SeqCst), read + 1);
         let calls = h.media.renders();
         assert_eq!(calls.len(), 2);
         for call in calls {
@@ -1859,9 +1862,6 @@ mod tests {
                 [false, true],
                 "only the one that failed goes without"
             );
-            for clip in &call.plan.video {
-                assert!(clip.depth.as_ref().is_none_or(|depth| depth.exists()));
-            }
         }
     }
 

@@ -8,7 +8,7 @@ event: content_block_start
 data: {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}
 
 event: content_block_delta
-data: {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "{\"chapters\": [{\"sentence\": 1, \"title\": \"A probe nobody expected to last\"}, {\"sentence\": 2, \"title\": \"Past the orbit of Mars\"}, {\"sentence\": 3, \"title\": \"The signal grows faint\"}, {\"sentence\": 5, \"title\": \"The antennas hear it again\"}]}"}}
+data: {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "{\"chapters\": [{\"sentence\": 1, \"title\": \"A probe nobody expected to last\"}, {\"sentence\": 2, \"title\": \"Past the orbit of Mars\"}, {\"sentence\": 4, \"title\": \"Listening in the dark\"}, {\"sentence\": 5, \"title\": \"The antennas hear it again\"}]}"}}
 
 event: content_block_stop
 data: {"type": "content_block_stop", "index": 0}
