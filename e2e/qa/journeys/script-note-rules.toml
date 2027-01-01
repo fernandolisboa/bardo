@@ -8,7 +8,6 @@ cassettes = [
     "claude-ad-script-again:1",
     "claude-script-again:1",
     "claude-dossier-check:1",
-    "claude-version:2",
 ]
 every_look = false
 
@@ -135,9 +134,27 @@ until = [{ shows = { name = "Hide prompt", role = "button" } }]
 [[journey.step]]
 do = "Roll to what it asks for"
 only_the_picture = "the page and the two boxes are rolled"
-wheel = { over = { name = "Hide prompt", role = "button" }, notches = -40 }
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -20 }
 evidence = [
-    { check = "Q854.03", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Open with the storm" }, { query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Voyager 2 passed Neptune" }] },
+    { check = "Q854.03", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Voyager 2 passed Neptune" }] },
+]
+
+[[journey.step]]
+do = "Hide it"
+click = { name = "Hide prompt", role = "button" }
+until = [{ hides = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Show its prompt"
+click = { name = "Show prompt", role = "button", nth = 1 }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to what it asks for"
+only_the_picture = "the page and the two boxes are rolled"
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -90 }
+evidence = [
+    { check = "Q854.03", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Open with the storm" }] },
 ]
 
 [[journey.step]]

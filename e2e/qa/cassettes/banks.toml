@@ -307,6 +307,20 @@ answer = "e2e/qa/cassettes/answers/picture.http"
 media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
 
 [[cassette]]
+id = "pexels-footage-thumbnail"
+call = "The picture of a clip at Pexels"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "vod-progressive.akamaized.net"
+path = "/{file...}"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
 id = "pexels-footage-file"
 call = "A clip downloaded from Pexels"
 origin = "written"
