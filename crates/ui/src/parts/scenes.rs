@@ -25,6 +25,9 @@ const NUMBER_WIDTH: f32 = 24.;
 const TIME_WIDTH: f32 = 84.;
 const FACT_WIDTH: f32 = 104.;
 const STATE_WIDTH: f32 = 96.;
+/// The state's column in a theme whose text is monospaced: *To look at* and
+/// the count under it take that much.
+const STATE_WIDTH_MONOSPACED: f32 = 124.;
 /// Between two columns (`gap_3`) and at each end of a row (`px_4`).
 const COLUMN_GAP: f32 = 12.;
 const ROW_PADDING: f32 = 16.;
@@ -70,7 +73,7 @@ struct Columns {
 /// from the last, only show while the text keeps more room than its
 /// least, and never one alone (the state says more). What gives way
 /// stays in the inspector beside the table.
-fn columns(width: f32, offered: Offered) -> Columns {
+fn columns(width: f32, state_width: f32, offered: Offered) -> Columns {
     let column = |own: f32| own + COLUMN_GAP;
     let mut room = width - 2. * ROW_PADDING - TEXT_AT_LEAST;
     if offered.numbered {
@@ -86,7 +89,7 @@ fn columns(width: f32, offered: Offered) -> Columns {
         }
         fits
     };
-    let state = take(offered.stated, STATE_WIDTH);
+    let state = take(offered.stated, state_width);
     let time = take(offered.timed, TIME_WIDTH);
     let beside = room - (TEXT_BESIDE_FACTS - TEXT_AT_LEAST);
     let facts = ((beside / column(FACT_WIDTH)).floor().max(0.) as usize).min(offered.facts);
@@ -97,6 +100,15 @@ fn columns(width: f32, offered: Offered) -> Columns {
         facts
     };
     Columns { state, time, facts }
+}
+
+/// How wide the state's column is in the theme's typeface.
+fn state_width(cx: &App) -> f32 {
+    if cx.theme().font_family.contains("Mono") {
+        STATE_WIDTH_MONOSPACED
+    } else {
+        STATE_WIDTH
+    }
 }
 
 /// The slot of a scene's miniature in a row: as high as the density's
@@ -150,8 +162,10 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
         .iter()
         .map(|fact| (fact.label.clone(), fact.numeric))
         .collect();
+    let state_width = state_width(cx);
     let shown = columns(
         width,
+        state_width,
         Offered {
             numbered,
             picture: pictured.then_some(slot_width),
@@ -202,7 +216,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
                 .child(label.to_uppercase())
         }))
         .when(shown.state, |row| {
-            row.child(cell(STATE_WIDTH).child(heading(headings.state)))
+            row.child(cell(state_width).child(heading(headings.state)))
         });
 
     let mono = cx.theme().mono_font_family.clone();
@@ -328,7 +342,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
             }))
             .when(shown.state, |row| {
                 row.child(
-                    cell(STATE_WIDTH)
+                    cell(state_width)
                         .flex()
                         .flex_col()
                         .items_start()
@@ -440,8 +454,8 @@ impl OpenColumns {
 /// Whether a row of the reading view in a page `room` wide holds a scene's
 /// prompt beside its narration, not under it, past the row's other parts
 /// (its number, its state, and a miniature `slot` wide).
-fn prompt_beside(room: Option<f32>, slot: f32) -> bool {
-    let others = READING_TIME_WIDTH + STATE_WIDTH + slot + 3. * ROW_GAP;
+fn prompt_beside(room: Option<f32>, state_width: f32, slot: f32) -> bool {
+    let others = READING_TIME_WIDTH + state_width + slot + 3. * ROW_GAP;
     room.is_some_and(|room| {
         let texts = room - 2. * ROWS_PADDING - 2. * OPEN_PADDING - others;
         texts >= READING_WIDTH + ROW_TEXTS_GAP + ROW_PROMPT_LEAST
@@ -490,7 +504,8 @@ pub fn reading(
     let focus = keys.as_ref().map(|keys| keys.focus.clone());
     let measure = kit::scaled(READING_WIDTH);
     let (slot_width, slot_height) = row_slot(upright, cx);
-    let beside = prompt_beside(room, slot_width);
+    let state_width = state_width(cx);
+    let beside = prompt_beside(room, state_width, slot_width);
     let mono = cx.theme().mono_font_family.clone();
     let none = tiles.is_empty();
     let mut open = open;
@@ -623,7 +638,7 @@ pub fn reading(
                     let state = state.map(|state| {
                         div()
                             .flex_none()
-                            .max_w(kit::scaled(STATE_WIDTH))
+                            .max_w(kit::scaled(state_width))
                             .overflow_hidden()
                             .child(kit::state_in_column(&state, cx))
                             .children(noted.map(|noted| note_line(noted, cx)))
@@ -633,7 +648,7 @@ pub fn reading(
                         row.child(
                             h_flex()
                                 .flex_none()
-                                .w(kit::scaled(STATE_WIDTH))
+                                .w(kit::scaled(state_width))
                                 .justify_end()
                                 .children(state),
                         )
@@ -875,11 +890,14 @@ fn slot(picture: Option<AnyElement>, width: f32, height: f32, edge: Hsla, cx: &A
 
 /// What a check noted on an item, under its state: the ink of a warning
 /// for a serious note, the quieter one otherwise. The words say it too.
-/// How many is what the line is for, so with no room it takes a second line.
+/// How many is what the line is for, so with no room, as in a wide typeface,
+/// it goes on to a second line.
 fn note_line((tone, said): (kit::Tone, SharedString), cx: &App) -> Div {
     let quiet = look(cx).tokens.text2;
     div()
         .max_w_full()
+        .line_clamp(2)
+        .text_ellipsis()
         .text_caption()
         .text_color(match tone {
             kit::Tone::Warning => tone.ink(cx),
@@ -1108,52 +1126,59 @@ mod tests {
 
     #[test]
     fn a_prompt_stands_beside_its_narration_where_both_have_room() {
-        assert!(!prompt_beside(None, 96.));
-        assert!(!prompt_beside(Some(1024.), 30.));
-        assert!(prompt_beside(Some(1363.), 30.));
-        assert!(prompt_beside(Some(1363.), 96.));
+        assert!(!prompt_beside(None, STATE_WIDTH, 96.));
+        assert!(!prompt_beside(Some(1024.), STATE_WIDTH, 30.));
+        assert!(prompt_beside(Some(1363.), STATE_WIDTH, 30.));
+        assert!(prompt_beside(Some(1363.), STATE_WIDTH, 96.));
     }
 
     #[test]
     fn a_wide_table_shows_every_column() {
         // Beside the inspector in a 1920 px window.
-        assert_eq!(columns(1344., SCENES), shown(true, true, 4));
+        assert_eq!(columns(1344., STATE_WIDTH, SCENES), shown(true, true, 4));
     }
 
     #[test]
     fn facts_give_way_from_the_last() {
-        assert_eq!(columns(1083., SCENES), shown(true, true, 3));
-        assert_eq!(columns(968., SCENES), shown(true, true, 3));
-        assert_eq!(columns(967., SCENES), shown(true, true, 2));
-        assert_eq!(columns(852., SCENES), shown(true, true, 2));
+        assert_eq!(columns(1083., STATE_WIDTH, SCENES), shown(true, true, 3));
+        assert_eq!(columns(968., STATE_WIDTH, SCENES), shown(true, true, 3));
+        assert_eq!(columns(967., STATE_WIDTH, SCENES), shown(true, true, 2));
+        assert_eq!(columns(852., STATE_WIDTH, SCENES), shown(true, true, 2));
     }
 
     #[test]
     fn a_single_fact_gives_way_to_the_state() {
-        assert_eq!(columns(851., SCENES), shown(true, true, 0));
+        assert_eq!(columns(851., STATE_WIDTH, SCENES), shown(true, true, 0));
         let one = Offered { facts: 1, ..SCENES };
-        assert_eq!(columns(851., one), shown(true, true, 1));
+        assert_eq!(columns(851., STATE_WIDTH, one), shown(true, true, 1));
     }
 
     #[test]
     fn the_design_window_shows_state_and_time_and_no_fact() {
         // 1280 wide: 704 beside the navigation and the inspector.
-        assert_eq!(columns(704., SCENES), shown(true, true, 0));
-        assert_eq!(columns(704., UPRIGHT), shown(true, true, 0));
+        assert_eq!(columns(704., STATE_WIDTH, SCENES), shown(true, true, 0));
+        assert_eq!(columns(704., STATE_WIDTH, UPRIGHT), shown(true, true, 0));
     }
 
     #[test]
     fn the_time_gives_way_before_the_state() {
         // 1000 wide: 476 beside the navigation and the narrow inspector.
-        assert_eq!(columns(476., SCENES), shown(true, false, 0));
+        assert_eq!(columns(476., STATE_WIDTH, SCENES), shown(true, false, 0));
         // An upright video's slot leaves the time its room.
-        assert_eq!(columns(476., UPRIGHT), shown(true, true, 0));
+        assert_eq!(columns(476., STATE_WIDTH, UPRIGHT), shown(true, true, 0));
+    }
+
+    #[test]
+    fn a_monospaced_theme_gives_the_state_its_words_before_the_time() {
+        let mono = STATE_WIDTH_MONOSPACED;
+        assert_eq!(columns(704., mono, SCENES), shown(true, true, 0));
+        assert_eq!(columns(476., mono, UPRIGHT), shown(true, false, 0));
     }
 
     #[test]
     fn number_picture_and_text_always_show() {
-        assert_eq!(columns(400., SCENES), shown(false, false, 0));
-        assert_eq!(columns(0., SCENES), shown(false, false, 0));
+        assert_eq!(columns(400., STATE_WIDTH, SCENES), shown(false, false, 0));
+        assert_eq!(columns(0., STATE_WIDTH, SCENES), shown(false, false, 0));
     }
 
     #[test]
@@ -1171,7 +1196,7 @@ mod tests {
         };
         for width in (300..1500).step_by(7) {
             let width = width as f32;
-            let shown = columns(width, SCENES);
+            let shown = columns(width, STATE_WIDTH, SCENES);
             let text = room(shown)(width);
             if shown.facts > 0 {
                 assert!(text >= TEXT_BESIDE_FACTS, "{width}: {text}");
@@ -1188,6 +1213,6 @@ mod tests {
             stated: false,
             ..SCENES
         };
-        assert_eq!(columns(704., plain), shown(false, false, 2));
+        assert_eq!(columns(704., STATE_WIDTH, plain), shown(false, false, 2));
     }
 }
