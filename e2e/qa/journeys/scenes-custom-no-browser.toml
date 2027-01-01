@@ -30,9 +30,9 @@ only_the_picture = "its test ends"
 choose_file = "{repository}/e2e/qa/states/media/not-a-browser.exe"
 
 [[journey.step]]
-do = "Look for the next scenes"
-only_the_picture = "the result of the test shows"
-hover = { name = "Use another…", role = "button" }
+do = "Wait for the end of its test"
+within = 120
+until = [{ shows = { name = "Test again", role = "button" } }]
 evidence = [{ check = "Q742.03", expect = [{ shows = { name = "Test again", role = "button" } }] }]
 
 [[journey.step]]

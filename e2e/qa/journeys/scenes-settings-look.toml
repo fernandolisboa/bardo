@@ -208,7 +208,29 @@ about = "The menus of a channel"
 [[journey.step]]
 do = "Open the channels"
 click = { name = "Channels and accounts", role = "tabitem" }
+not_in = ["caderno"]
 until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem" }
+only_in = ["caderno"]
+not_in = ["narrow"]
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the navigation, a menu here"
+click = { name = "Open the navigation", role = "button" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ shows = { name = "Close the navigation", role = "button" } }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ hides = { name = "Close the navigation", role = "button" } }]
 
 [[journey.step]]
 do = "Look at the models"
@@ -223,7 +245,31 @@ about = "Costs and a page of the Guide"
 [[journey.step]]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
+not_in = ["caderno"]
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q782.01", look = true }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+only_in = ["caderno"]
+not_in = ["narrow"]
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q782.01", look = true }]
+
+[[journey.step]]
+do = "Open the navigation, a menu here"
+click = { name = "Open the navigation", role = "button" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ shows = { name = "Close the navigation", role = "button" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ hides = { name = "Close the navigation", role = "button" } }]
 evidence = [{ check = "Q782.01", look = true }]
 
 [[journey.step]]
@@ -257,5 +303,5 @@ click = { name = "Choose who does the AI work › Transcription", pt = "Escolher
 [[journey.step]]
 do = "Read it once the page has come to rest"
 only_the_picture = "the section is at the top of the page"
-hover = { name = "Search or ask", role = "edit" }
+hover = { name = "Appearance", pt = "Aparência", role = "button" }
 evidence = [{ check = "Q782.01", look = true }]

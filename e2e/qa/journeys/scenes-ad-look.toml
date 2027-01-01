@@ -35,9 +35,18 @@ until = [{ chosen = { starts = "3 · It has", pt = "3 · It has", role = "listit
 evidence = [{ check = "S12.106", look = true }]
 
 [[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } }]
+evidence = [{ check = "S12.106", look = true }]
+
+[[journey.step]]
 do = "Open scene 3"
 click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } }]
 evidence = [{ check = "S12.106", look = true }]
 
@@ -70,9 +79,9 @@ evidence = [{ check = "S12.106", look = true }]
 
 [[journey.step]]
 do = "Put the panel away"
-click = { starts = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { name = "2 · Photo", pt = "2 · Foto", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
 
 [[journey]]
 id = "ad-in-use-look"
@@ -152,9 +161,17 @@ not_in = ["caderno"]
 until = [{ chosen = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" } }]
 
 [[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" } }]
+
+[[journey.step]]
 do = "Open scene 1"
 click = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" } }]
 
 [[journey.step]]
@@ -164,9 +181,9 @@ until = [{ asked = "scenes-picture-slow", times = 1 }]
 
 [[journey.step]]
 do = "Put the panel away"
-click = { starts = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
@@ -175,9 +192,17 @@ not_in = ["caderno"]
 until = [{ chosen = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } }]
 
 [[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } }]
+
+[[journey.step]]
 do = "Open scene 3"
 click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } }]
 
 [[journey.step]]

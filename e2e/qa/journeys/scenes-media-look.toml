@@ -35,9 +35,17 @@ not_in = ["caderno"]
 until = [{ chosen = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } }]
 
 [[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } }]
+
+[[journey.step]]
 do = "Open scene 5"
 click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } }]
 
 [[journey.step]]
@@ -85,7 +93,29 @@ until = [{ hides = { name = "Got it", pt = "Entendi", role = "button" } }]
 [[journey.step]]
 do = "Open Settings"
 click = { name = "Settings", role = "tabitem", nth = 1 }
+not_in = ["caderno"]
 until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+only_in = ["caderno"]
+not_in = ["narrow"]
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the navigation, a menu here"
+click = { name = "Open the navigation", role = "button" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ shows = { name = "Close the navigation", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ shows = { name = "Checks", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open Checks"

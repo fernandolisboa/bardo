@@ -45,9 +45,17 @@ not_in = ["caderno"]
 until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
 
 [[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+
+[[journey.step]]
 do = "Open scene 2"
 click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
 
 [[journey.step]]
@@ -63,9 +71,17 @@ not_in = ["caderno"]
 until = [{ chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } }]
 
 [[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } }]
+
+[[journey.step]]
 do = "Open scene 1"
 click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } }]
 
 [[journey.step]]

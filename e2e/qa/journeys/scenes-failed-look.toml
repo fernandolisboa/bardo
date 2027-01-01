@@ -50,6 +50,12 @@ wheel = { over = { role = "window", at = [0.45, 0.75] }, notches = -5 }
 evidence = [{ check = "S12.647", look = true }]
 
 [[journey.step]]
+do = "Make room for the switch of views"
+only_the_picture = "the page takes the new width"
+resize = [1900, 1000]
+not_in = ["narrow"]
+
+[[journey.step]]
 do = "Show them as the style does not"
 only_the_picture = "the view changes"
 click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
