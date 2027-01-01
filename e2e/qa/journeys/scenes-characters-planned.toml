@@ -53,6 +53,8 @@ until = [
     { query = "SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "composed" },
     { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "No jobs in progress", pt = "Nenhuma tarefa em andamento", role = "button" } },
+    { hides = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" } },
 ]
 
 [[journey.step]]

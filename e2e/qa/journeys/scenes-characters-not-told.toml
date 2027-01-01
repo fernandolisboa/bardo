@@ -42,7 +42,12 @@ until = [{ shows = { starts = "Plan again and", pt = "Planejar de novo e", role 
 do = "Plan again"
 within = 60
 click = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" }
-until = [{ asked = "scenes-plan", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+until = [
+    { asked = "scenes-plan", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "No jobs in progress", pt = "Nenhuma tarefa em andamento", role = "button" } },
+    { hides = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" } },
+]
 
 [[journey.step]]
 do = "Look at the plan"
@@ -210,7 +215,12 @@ until = [{ shows = { starts = "Plan again and", pt = "Planejar de novo e", role 
 do = "Plan again"
 within = 60
 click = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" }
-until = [{ asked = "scenes-plan-ad", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+until = [
+    { asked = "scenes-plan-ad", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "No jobs in progress", pt = "Nenhuma tarefa em andamento", role = "button" } },
+    { hides = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" } },
+]
 
 [[journey.step]]
 do = "Look at the plan"
