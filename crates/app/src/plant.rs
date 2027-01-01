@@ -33,7 +33,7 @@ pub enum Plant {
     Chip { says: String, tone: String },
     /// The menu has no row called `named`.
     MenuRow { named: String },
-    /// A color of the theme (`text2`, `danger`…) is `is`, as `0xRRGGBB`.
+    /// A color of the theme (`text2`, `border-strong`…) is `is`, as `0xRRGGBB`.
     Color { token: String, is: u32 },
     /// The choice called `named` is drawn as the one in force.
     Chosen { named: String },

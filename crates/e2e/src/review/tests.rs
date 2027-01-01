@@ -105,7 +105,10 @@ fn two_passes_close_a_check_and_two_fails_are_a_bug() {
 #[test]
 fn a_batch_tells_nothing_of_the_check_s_id_or_of_the_harness() {
     let folder = Folder::new("blind");
-    folder.plan(&[("one", false, &["S12.682"]), ("two", false, &["S12.682", "R.01"])]);
+    folder.plan(&[
+        ("one", false, &["S12.682"]),
+        ("two", false, &["S12.682", "R.01"]),
+    ]);
     folder.evidence("01", "S12.682", "one");
     folder.evidence("02", "S12.682", "two");
     folder.evidence("02", "R.01", "two");
@@ -229,7 +232,11 @@ fn reviewers_who_miss_one_in_ten_still_pass_and_more_do_not() {
     assert!(!score::score(root(), &out, &[]).unwrap().passes());
     // A fail for another reason caught nothing.
     verdicts(0);
-    let at = key.batches["01"].iter().position(|one| one.planted).unwrap() + 1;
+    let at = key.batches["01"]
+        .iter()
+        .position(|one| one.planted)
+        .unwrap()
+        + 1;
     let named = format!("01-a-{at}");
     let whole = score::score(root(), &out, &[]).unwrap();
     let less = score::score(root(), &out, &[&named]).unwrap();
@@ -250,7 +257,12 @@ fn the_calibration_set_holds_together() {
     let mut ids = std::collections::BTreeSet::new();
     for check in &plants.check {
         assert!(ids.insert(&check.id), "{} is there twice", check.id);
-        assert!(pages::of(&check.place).is_ok(), "{}: {}", check.id, check.place);
+        assert!(
+            pages::of(&check.place).is_ok(),
+            "{}: {}",
+            check.id,
+            check.place
+        );
         assert_eq!(
             usize::from(check.plant.is_some()) + usize::from(check.in_file.is_some()),
             1,
@@ -263,16 +275,18 @@ fn the_calibration_set_holds_together() {
         let plant: bardo_app::plant::Plant = serde_json::from_value(plant.clone())
             .unwrap_or_else(|error| panic!("{}: {error}", check.id));
         if let bardo_app::plant::Plant::Text { key, is } = plant {
-            for texts in [&english, &portuguese] {
-                let text = key.split('.').try_fold(None::<&toml::Value>, |at, piece| {
-                    Some(Some(match at {
-                        None => texts.get(piece)?,
-                        Some(table) => table.get(piece)?,
-                    }))
-                });
-                let text = text.flatten().and_then(toml::Value::as_str);
-                assert!(text.is_some_and(|text| text != is), "{}: {key}", check.id);
-            }
+            let of = |texts: &toml::Table| {
+                let mut at = texts;
+                let (table, last) = key.rsplit_once('.').unwrap();
+                for piece in table.split('.') {
+                    at = at.get(piece)?.as_table()?;
+                }
+                Some(at.get(last)?.as_str()?.to_owned())
+            };
+            let texts = [&english, &portuguese]
+                .map(|texts| of(texts).unwrap_or_else(|| panic!("{}: no {key}", check.id)));
+            // An English word is the defect of a Portuguese screen.
+            assert!(texts.iter().any(|text| *text != is), "{}: {key}", check.id);
         }
     }
     // Each is recorded once, so that each is dealt once right and once not.

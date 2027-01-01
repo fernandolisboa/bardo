@@ -582,7 +582,12 @@ pub fn screen_area(
             #[cfg(feature = "qa-plant")]
             let jobs = {
                 let up = crate::kit::scaled(crate::kit::plant::panel_up());
-                div().relative().top(-up).h_full().child(jobs).into_any_element()
+                div()
+                    .relative()
+                    .top(-up)
+                    .h_full()
+                    .child(jobs)
+                    .into_any_element()
             };
             let panel = div()
                 .absolute()

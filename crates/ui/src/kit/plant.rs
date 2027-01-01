@@ -2,12 +2,12 @@
 //! and the tour ask here, in a build with `qa-plant` only.
 
 use bardo_app::plant::{Plant, Wrong, find};
+use bardo_app::{Resolved, Rgb};
 use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{Hsla, Pixels, Point, SharedString, point};
+use gpui_kit::{Pixels, Point, SharedString, point};
 
 use super::{Button, Tone, scaled, scaled_px};
-use crate::appearance::Tokens;
 
 pub fn button(button: Button, name: &SharedString) -> Button {
     let how = find(|plant| match plant {
@@ -42,10 +42,8 @@ pub fn chip(tone: Tone, label: &SharedString) -> Option<Tone> {
 }
 
 pub fn menu_row_gone(label: &SharedString) -> bool {
-    find(|plant| {
-        matches!(plant, Plant::MenuRow { named } if named == label.as_ref()).then_some(())
-    })
-    .is_some()
+    find(|plant| matches!(plant, Plant::MenuRow { named } if named == label.as_ref()).then_some(()))
+        .is_some()
 }
 
 /// The place of the choice to draw as the one in force.
@@ -56,26 +54,24 @@ pub fn chosen(labels: &[&SharedString]) -> Option<usize> {
     })
 }
 
-pub fn colors(tokens: &mut Tokens) {
-    find(|plant| {
-        let Plant::Color { token, is } = plant else {
-            return None;
-        };
-        Some((token.as_str(), Hsla::from(gpui_kit::rgb(*is))))
-    })
-    .into_iter()
-    .for_each(|(token, is)| match token {
-        "text" => tokens.text = is,
-        "text2" => tokens.text2 = is,
-        "accent" => tokens.accent = is,
-        "border" => tokens.border = is,
-        "frame" => tokens.frame = is,
-        "success" => tokens.success = is,
-        "warning" => tokens.warning = is,
-        "danger" => tokens.danger = is,
-        "selected" => tokens.selected = is,
-        _ => panic!("no color {token} to plant in"),
+pub fn colors(mut look: Resolved) -> Resolved {
+    let planted = find(|plant| match plant {
+        Plant::Color { token, is } => Some((token.as_str(), Rgb(*is))),
+        _ => None,
     });
+    let Some((token, is)) = planted else {
+        return look;
+    };
+    let colors = &mut look.colors;
+    *match token {
+        "text" => &mut colors.text,
+        "text2" => &mut colors.text2,
+        "accent" => &mut colors.accent,
+        "border" => &mut colors.border,
+        "border-strong" => &mut colors.border_strong,
+        _ => panic!("no color {token} to plant in"),
+    } = is;
+    look
 }
 
 pub fn ring() -> Point<Pixels> {

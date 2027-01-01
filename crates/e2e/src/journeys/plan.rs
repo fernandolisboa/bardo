@@ -4,7 +4,7 @@ use anyhow::{Context as _, ensure};
 use bardo_domain::{InterfaceSize, ThemeFamily, ThemeMode, UiLanguage, UiStyle, UiTheme};
 use serde::Serialize;
 
-use super::format::{Evidence, File, Journey, OnlyLook, Seed, Step, Window};
+use super::format::{Evidence, File, Journey, OneLook, Seed, Step, Window};
 use super::names::Names;
 use crate::plants::Plants;
 
@@ -130,12 +130,16 @@ pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> 
     for (at, file) in files.iter().enumerate() {
         let first = runs.len();
         if let Some(plants) = &file.plants {
-            let about = match file.only_look {
-                None => About::Colors,
-                Some(OnlyLook::Portuguese) => About::Portuguese,
-                Some(OnlyLook::Narrow) => About::Narrow,
+            let (n, about) = match file.look {
+                None | Some(OneLook::Light) => (0, About::Colors),
+                Some(OneLook::Dark) => (1, About::Colors),
+                Some(OneLook::Terminal) => (2, About::Colors),
+                Some(OneLook::Contrast) => (3, About::Colors),
+                Some(OneLook::Portuguese) => (4, About::Portuguese),
+                Some(OneLook::Narrow) => (5, About::Narrow),
             };
-            let right = run(file, look(pass, at, about), names, |_| true)?;
+            // The same whatever the pass.
+            let right = run(file, look(0, n, about), names, |_| true)?;
             runs.extend(twice(right, plants));
         } else if file.every_look {
             for n in 0..4 {
@@ -188,7 +192,10 @@ fn twice(mut right: Run, plants: &Plants) -> [Run; 2] {
         let of = |one: &Evidence| plants.of(&one.check);
         let checks: Vec<_> = journey.evidence().filter_map(of).collect();
         journey.plants = checks.iter().filter_map(|one| one.plant.clone()).collect();
-        journey.in_files = checks.iter().filter_map(|one| one.in_file.clone()).collect();
+        journey.in_files = checks
+            .iter()
+            .filter_map(|one| one.in_file.clone())
+            .collect();
     }
     for (run, ends) in [(&mut right, "-1"), (&mut planted, "-2")] {
         run.name.push_str(ends);

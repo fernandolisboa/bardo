@@ -255,7 +255,10 @@ fn write(root: &Path, out: &Path, key: &mut Key, dealt: &[Dealt]) -> anyhow::Res
             item,
             place: one.place.clone(),
             check: one.text.clone(),
-            guide: guide.iter().map(|page| format!("guide/{page}.md")).collect(),
+            guide: guide
+                .iter()
+                .map(|page| format!("guide/{page}.md"))
+                .collect(),
             looks,
         });
     }
@@ -310,8 +313,11 @@ pub fn again(out: &Path) -> anyhow::Result<Vec<String>> {
         if check.outcome != Outcome::ThirdReviewer {
             continue;
         }
-        let dealt = key.batches.iter().filter(|(_, items)| items.contains(&check.key));
-        let (batch, items) = dealt.last().context("a check of no batch")?;
+        let dealt = key
+            .batches
+            .iter()
+            .filter(|(_, items)| items.contains(&check.key));
+        let (batch, items) = dealt.next_back().context("a check of no batch")?;
         let at = items.iter().position(|one| *one == check.key);
         let first = check.batches == 1;
         ensure!(
@@ -319,7 +325,11 @@ pub fn again(out: &Path) -> anyhow::Result<Vec<String>> {
             "{} was dealt again, and batch {batch} is not answered",
             check.key.check
         );
-        third.push((batch.clone(), at.context("a check of no batch")? + 1, check.key.clone()));
+        third.push((
+            batch.clone(),
+            at.context("a check of no batch")? + 1,
+            check.key.clone(),
+        ));
     }
     let mut made = Vec::new();
     let mut rest = third.as_slice();

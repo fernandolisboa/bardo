@@ -40,9 +40,8 @@ pub struct File {
     pub window: Window,
     /// The runner's own proof only: the run must go wrong, saying this.
     pub must_go_wrong: Option<String>,
-    /// The calibration set only: the one look it runs in, in pt-BR or in the
-    /// smallest window.
-    pub only_look: Option<OnlyLook>,
+    /// The calibration set only: the one look it runs in.
+    pub look: Option<OneLook>,
     pub journey: Vec<Journey>,
     /// The calibration set its journeys are of (`e2e/qa/calibration`).
     #[serde(skip)]
@@ -50,10 +49,15 @@ pub struct File {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-pub enum OnlyLook {
+/// A theme of that kind, or the language or the window.
+#[serde(rename_all = "kebab-case")]
+pub enum OneLook {
+    Light,
+    Dark,
+    Terminal,
+    Contrast,
     #[serde(rename = "pt-BR")]
     Portuguese,
-    #[serde(rename = "narrow")]
     Narrow,
 }
 
@@ -393,8 +397,8 @@ pub fn problems(files: &[File]) -> Vec<String> {
         }
         if let Some(plants) = &file.plants {
             found.extend(calibration_problems(file, plants));
-        } else if file.only_look.is_some() {
-            found.push(format!("{}: `only_look` is the calibration's", file.name));
+        } else if file.look.is_some() {
+            found.push(format!("{}: `look` is the calibration's", file.name));
         }
         for journey in &file.journey {
             let at = format!("{}, {}", file.name, journey.id);
@@ -426,8 +430,11 @@ pub fn problems(files: &[File]) -> Vec<String> {
 /// A calibration run is one look, twice: right, and planted.
 fn calibration_problems(file: &File, plants: &Plants) -> Vec<String> {
     let mut found = Vec::new();
-    if file.every_look {
-        found.push(format!("{}: a calibration file has one look", file.name));
+    if file.look.is_none() {
+        found.push(format!(
+            "{}: a calibration file names its `look`",
+            file.name
+        ));
     }
     for journey in &file.journey {
         for evidence in journey.evidence() {

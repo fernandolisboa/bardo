@@ -1,0 +1,98 @@
+about = "The calibration set in a light theme"
+seed = "showcase"
+look = "light"
+
+[[journey]]
+id = "k-01"
+about = "Overview"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "K.01" }]
+
+[[journey]]
+id = "k-02"
+about = "Costs"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "K.02" }]
+
+[[journey]]
+id = "k-03"
+about = "Performance"
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ chosen = { name = "Performance", role = "tabitem" } }]
+evidence = [{ check = "K.03" }]
+
+[[journey]]
+id = "k-04"
+about = "Settings, on its keys"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Add key: Claude", within = "API keys" } }]
+evidence = [{ check = "K.04" }]
+
+[[journey]]
+id = "k-05"
+about = "A product's menu"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the product's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Duplicate", role = "text" } }]
+evidence = [{ check = "K.05" }]
+
+[[journey]]
+id = "k-06"
+about = "Ideas"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ chosen = { name = "Ideas", role = "tabitem" } }]
+evidence = [{ check = "K.06" }]
+
+[[journey]]
+id = "k-07"
+about = "Jobs over a screen"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Jobs over it"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Retry", role = "button" } }]
+evidence = [{ check = "K.07" }]
+
+[[journey]]
+id = "k-08"
+about = "A product"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+evidence = [{ check = "K.08" }]

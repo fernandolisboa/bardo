@@ -106,9 +106,9 @@ mod personas;
 mod pictures;
 mod place_catalog;
 mod placements;
+mod plans;
 #[cfg(feature = "qa-plant")]
 pub mod plant;
-mod plans;
 mod pointers;
 mod pose_screen;
 mod pose_sheets;

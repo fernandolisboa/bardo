@@ -84,10 +84,13 @@ const PAGES: [(&str, Option<&str>); 73] = [
 pub fn of(place: &str) -> Result<Vec<&'static str>, String> {
     let mut found = Vec::new();
     for piece in place.split(',').map(str::trim) {
-        let known = PAGES.iter().find(|(name, _)| name.eq_ignore_ascii_case(piece)).or_else(|| {
-            let whole = piece.split(" › ").next()?;
-            PAGES.iter().find(|(name, _)| *name == whole)
-        });
+        let known = PAGES
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case(piece))
+            .or_else(|| {
+                let whole = piece.split(" › ").next()?;
+                PAGES.iter().find(|(name, _)| *name == whole)
+            });
         let (_, page) = known.ok_or_else(|| format!("no guide page is given for {piece:?}"))?;
         found.extend(page.filter(|page| !found.contains(page)));
     }

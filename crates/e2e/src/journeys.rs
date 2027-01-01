@@ -15,6 +15,7 @@ pub mod report;
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
 pub use format::read_folder as read;
 
 const USAGE: &str =
