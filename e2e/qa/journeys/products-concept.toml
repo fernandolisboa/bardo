@@ -1,0 +1,314 @@
+about = "An idea's concept image, and the ad that carries its mark"
+seed = "showcase"
+window = { width = 1260, height = 1040 }
+prepare = [["save-keys"]]
+cassettes = ["claude-concept-prompt", "gemini-picture-slow:1", "gemini-picture-product", "claude-ad-angles", "jev-ad-angles"]
+every_look = false
+
+[[journey]]
+id = "concept-draw"
+about = "Draws an idea, and keeps the picture"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write a new product"
+click = { name = "New product", role = "button" }
+until = [{ shows = { starts = "Create product", role = "button" } }]
+
+[[journey.step]]
+do = "Say it is an idea"
+click = { name = "Idea", role = "button" }
+until = [{ chosen = { name = "Idea", role = "button" } }]
+
+[[journey.step]]
+do = "Write Name"
+fill = { field = { name = "Name", role = "edit" }, text = "Cloud Chair" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Cloud Chair" }]
+
+[[journey.step]]
+do = "Write What it is"
+fill = { field = { name = "What it is", role = "edit" }, text = "A chair that looks like a cloud." }
+until = [{ field = { name = "What it is", role = "edit" }, is = "A chair that looks like a cloud." }]
+
+[[journey.step]]
+do = "Write Who it is for"
+fill = { field = { name = "Who it is for", role = "edit" }, text = "People who read at home." }
+until = [{ field = { name = "Who it is for", role = "edit" }, is = "People who read at home." }]
+
+[[journey.step]]
+do = "Write Facts you stand behind"
+fill = { field = { name = "Facts you stand behind", role = "edit" }, text = "Sits one" }
+until = [{ field = { name = "Facts you stand behind", role = "edit" }, is = "Sits one" }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create product", role = "button" }
+until = [{ shows = { starts = "Draw a concept", role = "button" } }, { shows = { name = "Cloud Chair", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw a concept"
+click = { starts = "Draw a concept", role = "button" }
+until = [{ off = { starts = "Draw a concept", role = "button" } }]
+
+[[journey.step]]
+do = "Open the product's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete…", role = "menuitem" }
+until = [{ shows = { name = "Delete", role = "button" } }]
+
+[[journey.step]]
+do = "Delete it, while it draws"
+click = { name = "Delete", role = "button" }
+until = [{ hides = { name = "Delete", role = "button" } }]
+evidence = [{ check = "S12.121", expect = [{ query = "SELECT COUNT(*) FROM product WHERE name = 'Cloud Chair'", is = "1" }] }]
+
+[[journey.step]]
+do = "Wait for the drawing"
+within = 40
+until = [{ shows = { name = "Keep", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the concept image"
+only_the_picture = "the page rolls"
+hover = { name = "Keep", role = "button" }
+evidence = [{ check = "S12.121" }, { check = "S12.123" }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Pick Dark"
+click = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Graphite"
+click = { name = "Graphite", role = "text" }
+until = [{ hides = { name = "Phosphor", role = "text" } }, { shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+evidence = [{ check = "S12.123" }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick High contrast dark"
+click = { name = "High contrast dark", role = "text" }
+until = [{ hides = { name = "Phosphor", role = "text" } }, { shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+evidence = [{ check = "S12.123" }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ hides = { name = "Keep", role = "button" } }]
+evidence = [{ check = "S12.121" }]
+
+[[journey.step]]
+do = "Roll to the concept image"
+only_the_picture = "the page rolls"
+hover = { starts = "Draw", role = "button" }
+evidence = [{ check = "S12.121" }]
+
+[[journey.step]]
+do = "Ask to add a photo"
+click = { name = "Add image…", role = "button" }
+until = [{ shows = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" }
+until = [{ chosen = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Ask for the file"
+only_the_picture = "Windows' own window opens"
+click = { name = "Choose image…", role = "button" }
+
+[[journey.step]]
+do = "Choose it"
+choose_file = "{repository}/e2e/qa/files/product-on-plain-ground.png"
+until = [{ shows = { name = "Remove image", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the end"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Add logo…", role = "button" }, notches = -20 }
+evidence = [{ check = "S12.121" }]
+
+[[journey]]
+id = "concept-ad"
+about = "Starts the idea's ad, then says the product exists"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+
+[[journey.step]]
+do = "Fill it by hand"
+click = { name = "Fill in by hand", role = "button" }
+until = [{ shows = { name = "One statement, in your own words", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a claim"
+fill = { field = { name = "One statement, in your own words", role = "edit" }, text = "Folds flat" }
+until = [{ field = { name = "One statement, in your own words", role = "edit" }, is = "Folds flat" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add a claim", role = "button" }
+until = [{ shows = { name = "Reject", nth = 2, role = "button" } }]
+
+[[journey.step]]
+do = "Open the angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }]
+
+[[journey.step]]
+do = "Propose angles"
+click = { starts = "Propose ad angles", role = "button" }
+within = 30
+until = [{ shows = { name = "Approve and start the ad", nth = 2, role = "button" } }]
+
+[[journey.step]]
+do = "Approve one"
+click = { name = "Approve and start the ad", nth = 1, role = "button" }
+until = [{ shows = { name = "Open the project", nth = 2, role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Point at the mark"
+only_the_picture = "the tip says what the mark is"
+hover = { name = "The desk that looks finished", role = "button", at = [1.6, 0.5] }
+evidence = [{ check = "S12.122" }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Graphite"
+click = { name = "Graphite", role = "text" }
+until = [{ hides = { name = "Phosphor", role = "text" } }, { shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+evidence = [{ check = "S12.123" }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick High contrast dark"
+click = { name = "High contrast dark", role = "text" }
+until = [{ hides = { name = "Phosphor", role = "text" } }, { shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+evidence = [{ check = "S12.123" }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The desk that looks finished", role = "button" }
+until = [{ shows = { starts = "Brief", role = "tabitem" } }]
+evidence = [{ check = "S12.122" }]
+
+[[journey.step]]
+do = "Open the list of videos"
+click = { name = "Switch video", role = "button" }
+until = [{ shows = { starts = "The desk that looks finished", role = "menuitem" } }]
+evidence = [{ check = "S12.122" }]
+
+[[journey.step]]
+do = "Close the list"
+press = "escape"
+until = [{ hides = { starts = "The desk that looks finished", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the brief"
+click = { name = "Brief", role = "button" }
+until = [{ chosen = { name = "Brief", role = "button" } }]
+
+[[journey.step]]
+do = "Say it is a physical product"
+click = { name = "Physical product", role = "button" }
+until = [{ chosen = { name = "Physical product", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S12.122", expect = [{ query = "SELECT kind FROM product WHERE name = 'Cloud Chair'", is = "physical" }] }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the list of videos"
+click = { name = "Switch video", role = "button" }
+until = [{ shows = { starts = "The desk that looks finished", role = "menuitem" } }]
+evidence = [{ check = "S12.122" }]

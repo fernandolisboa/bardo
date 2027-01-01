@@ -19,7 +19,8 @@ bardo-storage.workspace = true
 form_urlencoded.workspace = true
 jiff.workspace = true
 # Reads Bardo's database beside an open Bardo (`query`).
-rusqlite.workspace = true
+# `functions`: what the SQL of a state has beside SQLite's own (`put`).
+rusqlite = { workspace = true, features = ["functions"] }
 serde.workspace = true
 serde_json.workspace = true
 # Reads `e2e/qa/*.toml` (`manual`, and the tests that guard them).

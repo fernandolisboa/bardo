@@ -89,7 +89,8 @@ class FileWindow:
             time.sleep(0.05)
         time.sleep(0.2)
         sender, handle = self.asked.pop(0)
-        found = {"uris": GLib.Variant("as", [GLib.filename_to_uri(path)])} if path else {}
+        paths = re.findall('"([^"]+)"', path) or [path]
+        found = {"uris": GLib.Variant("as", [GLib.filename_to_uri(one) for one in paths])} if path else {}
         self.bus.emit_signal(sender, handle, "org.freedesktop.portal.Request", "Response", GLib.Variant("(ua{sv})", (0 if path else 1, found)))
 
 
@@ -267,6 +268,8 @@ class Adopted:
 
 
 class Player:
+    files = None
+
     def __init__(self, options, run):
         self.options, self.run = options, run
         self.home = options.work / run["name"]
@@ -291,10 +294,12 @@ class Player:
         """As `Stage.Set`, with the seed kept between tries."""
         run, kept = self.run, self.options.work / "seeds"
         key = re.sub(r"[^a-z0-9]+", "-", json.dumps([run["seed"], run["prepare"]]).lower()).strip("-")[:150]
+        bare = kept / f"{self.options.home.name}-bare.tar"
+        states = max((one.stat().st_mtime for one in (REPOSITORY / "e2e/qa/states").rglob("*")), default=0)
         program = max((self.program / name).stat().st_mtime for name in ("bardo", "bardo-e2e"))
         empty(self.home)
         seed = kept / f"{self.options.home.name}-{key}.tar"
-        if not seed.exists() or (not self.options.keep_seeds and seed.stat().st_mtime < program):
+        if not seed.exists() or (not self.options.keep_seeds and seed.stat().st_mtime < max(program, states)):
             kept.mkdir(parents=True, exist_ok=True)
             # Paths in the database are whole, so a seed is made where it is used.
             place, home = self.options.home, self.home
@@ -304,8 +309,11 @@ class Player:
             (place / "config/user-dirs.dirs").write_text('XDG_DOCUMENTS_DIR="$HOME/Documents"\nXDG_VIDEOS_DIR="$HOME/Videos"\n')
             if run["seed"] != "first-start":
                 self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
-                if run["seed"] == "showcase":
+                if run["seed"] == "showcase" and bare.exists() and bare.stat().st_mtime > program:
+                    subprocess.run(["tar", "-xf", bare, "-C", place], check=True)
+                elif run["seed"] == "showcase":
                     self.command("seed-showcase")
+                    subprocess.run(["tar", "-cf", bare, "-C", place, "."], check=True)
                 for command in run["prepare"]:
                     self.command(*command)
             shutil.rmtree(self.cassettes, ignore_errors=True)
@@ -492,7 +500,7 @@ class Player:
         x, y = node.middle(at)
         width, height = self.size
         top, bottom = 200, height - 90
-        if top <= y < bottom or node.type == "MenuItem" or 0 <= y < 32:
+        if top <= y < bottom or node.type == "MenuItem" or (0 <= node.y and node.y + node.h <= 32):
             return x, y
         self.point(min(max(x, 4), width - 4), height // 2)
         time.sleep(0.1)
@@ -570,6 +578,8 @@ class Player:
             notches = step["wheel"]["notches"]
             self.point(*self.reach(step["wheel"]["over"]))
             self.x("click", "--repeat", abs(notches), "--delay", 20, 4 if notches > 0 else 5)
+        elif step.get("press") == "escape" and self.options.files_window.asked:
+            self.options.files_window.choose("")
         elif step.get("press"):
             self.keys(step["press"])
         elif step.get("type"):
@@ -621,6 +631,8 @@ class Player:
         if condition.get("file"):
             files = glob.glob(self.fill(condition["file"]), recursive=True)
             return bool(files) and (condition.get("holds") is None or any(self.told(condition, Path(one).read_text()) for one in files)), f"no file {condition['file']}"
+        if condition.get("no_file"):
+            return not glob.glob(self.fill(condition["no_file"]), recursive=True), f"{condition['no_file']} is still there"
         if condition.get("asked"):
             times = self.asked(condition["asked"]) - self.before.get(condition["asked"], 0)
             return times == condition["times"] if condition.get("times") is not None else times > 0, f"{condition['asked']} was asked {times} times"

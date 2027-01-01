@@ -1,0 +1,110 @@
+about = "The same scenes in each view"
+seed = "showcase"
+window = { width = 1600, height = 900 }
+
+[[journey]]
+id = "scenes-each-view"
+about = "Shows the same scenes in each view, and keeps the one chosen"
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show the gallery"
+click = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" }
+not_in = ["palco"]
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }]
+evidence = [
+    { check = "S12.647", look = true },
+    { check = "S12.714", look = true },
+    { check = "S12.644", expect = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Show the reading view"
+click = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" }
+not_in = ["caderno"]
+until = [{ chosen = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" } }]
+evidence = [{ check = "S12.829", look = true }, { check = "S12.833", look = true }]
+
+[[journey.step]]
+do = "Show the table"
+click = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" }
+until = [{ chosen = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" } }]
+evidence = [
+    { check = "S12.647", look = true },
+    { check = "S12.644", expect = [{ chosen = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Show the gallery again"
+click = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }]
+evidence = [{ check = "S12.714", look = true }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [
+    { check = "S12.644", expect = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }] },
+    { check = "S12.720", look = true },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [
+    { check = "S12.644", expect = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }] },
+    { check = "S12.722", expect = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }] },
+]

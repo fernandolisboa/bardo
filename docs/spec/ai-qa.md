@@ -228,6 +228,8 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - Where what matters is outside the window (its place on the screen, Explorer, Bardo closed), the evidence says `screen = true` and is a picture of the whole screen.
 - Every option of an open select has its name in the tree, so a journey picks one as a user does.
 
+**As built (#1037).** Styles, Products and the Brief are in `styles*.toml`, `products*.toml`, `brief*.toml` and `rows-*.toml`. What they added to the harness: the condition `no_file`; the harness commands that write the showcase's keys and take a backup and restore it, so that one journey can play two copies of Bardo; the cutout model, which the workflow fetches, checks by its hash and keeps in a cache, and which recordings serve from `.models/` (a checkout without it still loads the recordings, and only the journeys that cut a picture stop). Four checks on what a learned style's text says (S7.455, S7.457, S7.458, S7.476) need a real answer and went to the capture run (#540).
+
 ### Computer use beside the driver
 
 A computer-use agent (a model that looks at screenshots and answers with mouse and keyboard actions) needs no accessibility tree, which is the driver's main risk. It does not replace the scripted driver for the whole pass:
@@ -511,6 +513,6 @@ In order; each is one pull request unless it says otherwise.
 15. **The pass:** run, review, file bugs, write the verdict table, close the regression issues.
 16. **The manual regression's kit:** `bardo-hardware-kit.zip` and its workflow (`e2e/kit/`), and #226 printed again from `manual.toml` just before the pass.
 17. *(Optional, after the pass)* **Exploratory agent** on the runner.
-18. **Journeys: clips and Highlights** (#1036), **19. styles, products and the brief** (#1037), **20. world, narrators, script and narration** (#1038), **21. settings, Jobs, Costs and the shared places** (#1039).
+18. **Journeys: clips and Highlights** (#1036), **19. styles, products and the brief** (#1037), **20. world, narrators, script and narration** (#1038), **21. settings, Jobs, Costs and the shared places** (#1039), **22. characters, objects, sheets and motion guides in Scenes** (#1048), **23. styles, models and help across a video's stages** (#1049).
 
-Items 6 and 8 had two thirds of the checks between them, over every screen. Item 6 keeps what its line names; the rest went by place to the journey items above and to items 18 to 21, so that two groups never write journeys for the same screen. The dossier went to item 7, item 8 keeps the scenes. The `ticket` of each check in the catalog is what counts.
+Items 6 and 8 had two thirds of the checks between them, over every screen. Item 6 keeps what its line names; the rest went by place to the journey items above and to items 18 to 23, so that two groups never write journeys for the same screen. The dossier went to item 7, item 8 keeps the scenes. The `ticket` of each check in the catalog is what counts.

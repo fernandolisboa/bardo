@@ -1,0 +1,183 @@
+HTTP/2 200
+content-type: application/json
+
+{
+  "model": "jev-1.16.0",
+  "answers": {
+    "a0_fit": {
+      "type": "score",
+      "score": 3.4,
+      "legend": {
+        "0": "Lowest",
+        "1": "Low",
+        "2": "Middle",
+        "3": "High",
+        "4": "Highest"
+      },
+      "probabilities": {
+        "0": 0.0,
+        "1": 0.03,
+        "2": 0.12,
+        "3": 0.5,
+        "4": 0.35
+      },
+      "confidence": 0.8
+    },
+    "a0_hook": {
+      "type": "score",
+      "score": 3.5,
+      "legend": {
+        "0": "Lowest",
+        "1": "Low",
+        "2": "Middle",
+        "3": "High",
+        "4": "Highest"
+      },
+      "probabilities": {
+        "0": 0.0,
+        "1": 0.03,
+        "2": 0.12,
+        "3": 0.5,
+        "4": 0.35
+      },
+      "confidence": 0.78
+    },
+    "a0_clarity": {
+      "type": "score",
+      "score": 3.2,
+      "legend": {
+        "0": "Lowest",
+        "1": "Low",
+        "2": "Middle",
+        "3": "High",
+        "4": "Highest"
+      },
+      "probabilities": {
+        "0": 0.0,
+        "1": 0.03,
+        "2": 0.12,
+        "3": 0.5,
+        "4": 0.35
+      },
+      "confidence": 0.84
+    },
+    "a1_fit": {
+      "type": "score",
+      "score": 3.0,
+      "legend": {
+        "0": "Lowest",
+        "1": "Low",
+        "2": "Middle",
+        "3": "High",
+        "4": "Highest"
+      },
+      "probabilities": {
+        "0": 0.0,
+        "1": 0.03,
+        "2": 0.12,
+        "3": 0.5,
+        "4": 0.35
+      },
+      "confidence": 0.8
+    },
+    "a1_hook": {
+      "type": "score",
+      "score": 3.1,
+      "legend": {
+        "0": "Lowest",
+        "1": "Low",
+        "2": "Middle",
+        "3": "High",
+        "4": "Highest"
+      },
+      "probabilities": {
+        "0": 0.0,
+        "1": 0.03,
+        "2": 0.12,
+        "3": 0.5,
+        "4": 0.35
+      },
+      "confidence": 0.78
+    },
+    "a1_clarity": {
+      "type": "score",
+      "score": 3.6,
+      "legend": {
+        "0": "Lowest",
+        "1": "Low",
+        "2": "Middle",
+        "3": "High",
+        "4": "Highest"
+      },
+      "probabilities": {
+        "0": 0.0,
+        "1": 0.03,
+        "2": 0.12,
+        "3": 0.5,
+        "4": 0.35
+      },
+      "confidence": 0.84
+    },
+    "a2_fit": {
+      "type": "score",
+      "score": 2.6,
+      "legend": {
+        "0": "Lowest",
+        "1": "Low",
+        "2": "Middle",
+        "3": "High",
+        "4": "Highest"
+      },
+      "probabilities": {
+        "0": 0.0,
+        "1": 0.03,
+        "2": 0.12,
+        "3": 0.5,
+        "4": 0.35
+      },
+      "confidence": 0.8
+    },
+    "a2_hook": {
+      "type": "score",
+      "score": 2.4,
+      "legend": {
+        "0": "Lowest",
+        "1": "Low",
+        "2": "Middle",
+        "3": "High",
+        "4": "Highest"
+      },
+      "probabilities": {
+        "0": 0.0,
+        "1": 0.03,
+        "2": 0.12,
+        "3": 0.5,
+        "4": 0.35
+      },
+      "confidence": 0.78
+    },
+    "a2_clarity": {
+      "type": "score",
+      "score": 3.3,
+      "legend": {
+        "0": "Lowest",
+        "1": "Low",
+        "2": "Middle",
+        "3": "High",
+        "4": "Highest"
+      },
+      "probabilities": {
+        "0": 0.0,
+        "1": 0.03,
+        "2": 0.12,
+        "3": 0.5,
+        "4": 0.35
+      },
+      "confidence": 0.84
+    }
+  },
+  "usage": {
+    "input_tokens": 1460,
+    "output_tokens": 118
+  }
+}

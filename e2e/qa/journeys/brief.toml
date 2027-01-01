@@ -1,0 +1,258 @@
+about = "What an ad says: its claims, offer, call to action and length, and what happens when the product changes"
+seed = "showcase"
+window = { width = 1260, height = 1040 }
+every_look = false
+
+[[journey]]
+id = "brief-say"
+about = "Chooses what the ad says, and confirms it"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ad it made"
+click = { name = "Open the project", role = "button" }
+until = [{ shows = { starts = "Brief", role = "tabitem" } }]
+evidence = [{ check = "S12.84" }]
+
+[[journey.step]]
+do = "Leave a claim out"
+click = { name = "Leave out", nth = 2, role = "button" }
+until = [{ shows = { name = "Use", role = "button" } }]
+evidence = [{ check = "S12.85" }]
+
+[[journey.step]]
+do = "Bring it back"
+click = { name = "Use", role = "button" }
+until = [{ hides = { name = "Use", role = "button" } }]
+evidence = [{ check = "S12.85" }]
+
+[[journey.step]]
+do = "Roll to the end"
+only_the_picture = "the page is at its end"
+wheel = { over = { name = "USB-C powered", role = "group" }, notches = -20 }
+evidence = [{ check = "S12.85" }]
+
+[[journey.step]]
+do = "Pick 1 minute"
+click = { name = "1 minute", role = "button" }
+until = [{ chosen = { name = "1 minute", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { starts = "9 more", role = "button" }
+until = [{ shows = { name = "Length", role = "combobox" } }]
+evidence = [{ check = "S12.85" }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Pick 3 minutes"
+click = { name = "3 minutes", role = "button" }
+until = [{ chosen = { name = "3 minutes", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { starts = "9 more", role = "button" }
+until = [{ shows = { name = "Length", role = "combobox" } }]
+evidence = [{ check = "S12.85" }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Pick 30 seconds"
+click = { name = "30 seconds", role = "button" }
+until = [{ chosen = { name = "30 seconds", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { starts = "9 more", role = "button" }
+until = [{ shows = { name = "Length", role = "combobox" } }]
+evidence = [{ check = "S12.85" }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Erase the call to action"
+fill = { field = { name = "Call to action", role = "edit" }, text = "" }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+evidence = [{ check = "S12.85", expect = [{ shows = { name = "Save the words", role = "button" } }] }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save the words", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }, { off = { name = "Confirm the brief", role = "button" } }]
+evidence = [{ check = "S12.85", expect = [{ off = { name = "Confirm the brief", role = "button" } }] }]
+
+[[journey.step]]
+do = "Write another"
+fill = { field = { name = "Call to action", role = "edit" }, text = "Order yours" }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+evidence = [{ check = "S12.85" }]
+
+[[journey.step]]
+do = "Confirm the brief"
+click = { name = "Confirm the brief", role = "button" }
+until = [{ shows = { name = "Go to the script", role = "button" } }]
+evidence = [
+    { check = "S12.85", expect = [{ query = "SELECT call_to_action FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')", is = "Order yours" }] },
+]
+
+[[journey.step]]
+do = "Go to the script"
+click = { name = "Go to the script", role = "button" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+evidence = [{ check = "S12.85" }, { check = "S12.88" }]
+
+[[journey.step]]
+do = "Open its versions"
+click = { name = "Other languages", role = "button" }
+until = [{ chosen = { name = "Other languages", role = "button" } }]
+evidence = [{ check = "S12.88" }]
+
+[[journey]]
+id = "brief-changed"
+about = "The product changes what it says after the ad copied it"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+
+[[journey.step]]
+do = "Edit a claim"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Claims", role = "edit" } }]
+
+[[journey.step]]
+do = "Write it again"
+fill = { field = { name = "Claims", role = "edit" }, text = "Four light colors" }
+until = [{ field = { name = "Claims", role = "edit" }, is = "Four light colors" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", nth = 1, role = "button" }
+until = [{ hides = { name = "Claims", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ad"
+click = { name = "Open the project", role = "button" }
+until = [{ shows = { name = "Take the product's words", role = "button" } }]
+evidence = [
+    { check = "S12.86", expect = [{ query = "SELECT COUNT(*) FROM ad_brief_claim WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set') AND text = 'Three light colors'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Keep the video's words"
+click = { name = "Keep this video's words", role = "button" }
+until = [{ hides = { name = "Keep this video's words", role = "button" } }, { shows = { name = "Leave out", role = "button" } }]
+evidence = [{ check = "S12.86" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+
+[[journey.step]]
+do = "Edit another claim"
+click = { name = "Edit", nth = 2, role = "button" }
+until = [{ shows = { name = "Claims", role = "edit" } }]
+
+[[journey.step]]
+do = "Write it again"
+fill = { field = { name = "Claims", role = "edit" }, text = "Powered by USB-C" }
+until = [{ field = { name = "Claims", role = "edit" }, is = "Powered by USB-C" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", nth = 1, role = "button" }
+until = [{ hides = { name = "Claims", role = "edit" } }]
+
+[[journey.step]]
+do = "Reject the third"
+click = { name = "Reject", nth = 3, role = "button" }
+until = [{ shows = { name = "Bring back", role = "button" } }]
+
+[[journey.step]]
+do = "Open its angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ad"
+click = { name = "Open the project", role = "button" }
+until = [{ shows = { name = "Take the product's words", role = "button" } }]
+evidence = [{ check = "S12.86" }]
+
+[[journey.step]]
+do = "Take the product's words"
+click = { name = "Take the product's words", role = "button" }
+until = [{ hides = { name = "Take the product's words", role = "button" } }]
+evidence = [
+    { check = "S12.86", expect = [{ query = "SELECT COUNT(*) FROM ad_brief_claim WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set') AND text = 'Powered by USB-C'", is = "1" }, { query = "SELECT COUNT(*) FROM ad_brief_claim WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set') AND text = 'Three light colors'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Leave the rejected claim out"
+click = { name = "Leave out", nth = 2, role = "button" }
+until = [{ hides = { name = "Keep this video's words", role = "button" } }]
+evidence = [
+    { check = "S12.86", expect = [{ query = "SELECT COUNT(*) FROM ad_brief_claim WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set') AND 1 = 1", is = "2" }] },
+]
+
+[[journey]]
+id = "brief-refuse"
+about = "What an ad project does not let go"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the product's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete…", role = "menuitem" }
+until = [{ shows = { name = "Delete", role = "button" } }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete", role = "button" }
+until = [{ hides = { name = "Delete", role = "button" } }]
+evidence = [{ check = "S12.88", expect = [{ query = "SELECT COUNT(*) FROM product WHERE name = 'Orbit Desk Lamp'", is = "1" }] }]

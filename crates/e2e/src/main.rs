@@ -40,13 +40,15 @@ mod machine;
 mod manual;
 mod media;
 mod motion_guide;
+mod seed_texts;
 mod sheets;
 mod shots;
+mod states;
 
 const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
-                     | restore <zip> | window-lock | seed-showcase \
+                     | restore <zip> | window-lock | seed-showcase | seed-texts \
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
@@ -60,7 +62,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | timezone <zone> | hold-port <port> | free-port <port> | delete-files <pattern> \
                      | rename-files <pattern> <suffix> | grow-files <pattern> <megabytes> \
                      | slow-start <pattern> \
-                     | look <theme> <style> <language> <size> | query <sql> | write <sql> | held>";
+                     | look <theme> <style> <language> <size> | put <state>... | query <sql> | write <sql> | held>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -128,6 +130,23 @@ fn main() -> anyhow::Result<()> {
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
+    // Writes the database of a closed Bardo: no Bardo opens.
+    if let ("put", names) = (command.as_str(), &args[1..])
+        && !names.is_empty()
+    {
+        let home = bardo_storage::data_home();
+        let places =
+            bardo_storage::folder_places(home, bardo_storage::default_projects_dir()?);
+        let videos = places.documents.map(|folder| folder.join(home.folder()));
+        let out = states::put(
+            &bardo_storage::default_database_path()?,
+            &videos.unwrap_or(places.old_media),
+            Path::new("."),
+            names,
+        )?;
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
     // Changes the computer around a QA run's Bardo: none opens.
     let changed = match (command.as_str(), &args[1..]) {
         ("start-over", []) => Some(machine::start_over()?),
@@ -166,6 +185,7 @@ fn main() -> anyhow::Result<()> {
         ("restore", [zip]) => restore(&bardo, zip)?,
         ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
         ("seed-library", []) => seed::seed_library(&mut bardo, &DataPaths::local_default()?)?,
+        ("seed-texts", []) => seed_texts::seed_texts(&bardo, &DataPaths::local_default()?)?,
         ("look", [theme, style, language, size]) => {
             look_at::look(&mut bardo, [theme, style, language, size])?
         }

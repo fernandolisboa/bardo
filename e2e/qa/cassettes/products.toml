@@ -1,0 +1,164 @@
+# What the journeys of Products ask: a sheet, the angles of a product and
+# their ranking, and the drawing of an idea.
+
+[[cassette]]
+id = "claude-product-sheet"
+call = "Claude writing a product's sheet from what a research read"
+origin = "written"
+capture = false
+why_not_captured = "a stand-in for one journey, with the words its checks read; claude-text-json's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/segments" = { present = true } }
+answer = "e2e/qa/cassettes/answers/products/sheet.http"
+
+[[cassette]]
+id = "claude-ad-angles"
+call = "Claude proposing three ad angles"
+origin = "written"
+capture = false
+why_not_captured = "a stand-in for one journey, with the words its checks read; claude-text-json's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/angles" = { present = true } }
+answer = "e2e/qa/cassettes/answers/products/angles.http"
+
+[[cassette]]
+id = "claude-ad-angles-slow"
+call = "The same three angles, slow enough to try something meanwhile"
+origin = "written"
+capture = false
+why_not_captured = "a stand-in for one journey, with the words its checks read; claude-text-json's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/angles" = { present = true } }
+answer = "e2e/qa/cassettes/answers/products/angles.http"
+wait_ms = 12000
+
+[[cassette]]
+id = "jev-ad-angles"
+call = "JEV ranking three ad angles"
+origin = "written"
+capture = false
+why_not_captured = "its answer holds the questions of those three angles"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+answer = "e2e/qa/cassettes/answers/products/ranking.http"
+
+[[cassette]]
+id = "claude-concept-prompt"
+call = "Claude writing what a concept image shows"
+origin = "written"
+capture = false
+why_not_captured = "a stand-in for one journey, with the words its checks read; claude-text-json's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/prompt" = { present = true } }
+answer = "e2e/qa/cassettes/answers/products/concept-prompt.http"
+
+[[cassette]]
+id = "gemini-picture-slow"
+call = "A picture that takes long enough to try something meanwhile"
+origin = "written"
+capture = false
+why_not_captured = "gemini-pictures-nano-banana-3's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/product-tall.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+wait_ms = 12000
+
+[[cassette]]
+id = "gemini-picture-product"
+call = "A product drawn at the size a product image needs"
+origin = "written"
+capture = false
+why_not_captured = "gemini-pictures-nano-banana-3's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/product-tall.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+# Answers of Ask Bardo that point at one control.
+
+[[cassette]]
+id = "claude-help-new-product"
+call = "Claude answering where a product is created"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the step a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}" }
+answer = "e2e/qa/cassettes/answers/products/help-new.http"
+
+# The model that cuts a product out of its photo. The file is 90 MB and is
+# kept in no commit: the QA workflow fetches it from Bardo's own release into
+# `.models/` and checks it, as `crates/vision/cutout.toml` pins it.
+
+[[cassette]]
+id = "cutout-model"
+call = "The cutout model downloaded from Bardo's release"
+origin = "written"
+capture = false
+why_not_captured = "a wait of our own, to see the download; the file itself is fetched from the release where the journeys play, and Bardo checks it against its hash"
+
+[[cassette.step]]
+method = "GET"
+host = "github.com"
+path = "/fernandolisboa/bardo/releases/download/{release}/{file}"
+answer = "e2e/qa/cassettes/answers/products/model.http"
+media = { file = ".models/birefnet_lite_768x768.onnx" }
+wait_ms = 6000
+
+[[cassette]]
+id = "cutout-model-slow"
+call = "The same download, slow enough to be stopped"
+origin = "written"
+capture = false
+why_not_captured = "a wait of our own: the download is the one of cutout-model"
+
+[[cassette.step]]
+method = "GET"
+host = "github.com"
+path = "/fernandolisboa/bardo/releases/download/{release}/{file}"
+answer = "e2e/qa/cassettes/answers/products/model.http"
+media = { file = ".models/birefnet_lite_768x768.onnx" }
+wait_ms = 10000
+
+[[cassette]]
+id = "cutout-model-offline"
+call = "The cutout model asked for with no network"
+origin = "written"
+capture = false
+why_not_captured = "no network is not something a provider answers"
+
+[[cassette.step]]
+method = "GET"
+host = "github.com"
+path = "/fernandolisboa/bardo/releases/download/{release}/{file}"
+fails = "not-sent"

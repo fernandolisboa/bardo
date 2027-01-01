@@ -1,0 +1,212 @@
+about = "Learned styles from YouTube addresses: a Short with a board, a private video, and a start past the end"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["gemini-style-youtube:1", "gemini-style-youtube-private:1", "gemini-style-youtube-past-end:1", "claude-style-writing:1"]
+every_look = false
+
+[[journey]]
+id = "learn-short"
+about = "Learns from a Short, with a board of its moments"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Product Ads"
+click = { name = "Product Ads", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Start a style"
+click = { name = "New learned style", role = "button" }
+until = [{ shows = { name = "Create and learn", role = "button" } }]
+
+[[journey.step]]
+do = "Paste https://www.youtube.com/shorts/Xk4Rt9bLw2E"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "https://www.youtube.com/shorts/Xk4Rt9bLw2E" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "https://www.youtube.com/shorts/Xk4Rt9bLw2E" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add link", role = "button" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "" }]
+evidence = [{ check = "S7.473" }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Repair bench" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Repair bench" }]
+
+[[journey.step]]
+do = "Ask for a board"
+click = { name = "Make a board", role = "checkbox" }
+until = [{ chosen = { name = "Make a board", role = "checkbox" } }]
+evidence = [{ check = "S12.624" }]
+
+[[journey.step]]
+do = "Create and learn"
+click = { starts = "Create and learn · up to ", role = "button" }
+within = 20
+until = [{ chosen = { name = "Repair bench", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let it end"
+within = 40
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'style_learning' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Details", role = "button" } },
+    { shows = { name = "Text · 7 waiting", role = "tabitem" } },
+]
+evidence = [
+    { check = "S7.473", expect = [{ query = "SELECT state FROM job WHERE kind = 'style_learning' ORDER BY rowid DESC LIMIT 1", is = "done" }] },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Details", role = "button" }
+until = [{ shows = { name = "Hide details", role = "button" } }]
+evidence = [{ check = "S7.473" }]
+
+[[journey.step]]
+do = "Roll to its board"
+only_the_picture = "the page rolls"
+hover = { name = "Watch on YouTube", nth = 3, role = "button" }
+evidence = [{ check = "S12.624", expect = [{ shows = { name = "Watch on YouTube", nth = 3, role = "button" } }], video = true }]
+
+[[journey]]
+id = "learn-private"
+about = "Learns from a video that is private"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the style"
+click = { name = "Repair bench", role = "listitem" }
+until = [{ chosen = { name = "Repair bench", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Add reference videos"
+click = { name = "Add reference videos", role = "button" }
+until = [{ shows = { name = "YouTube link", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste https://youtu.be/kR3vN8wT1yE"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "https://youtu.be/kR3vN8wT1yE" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "https://youtu.be/kR3vN8wT1yE" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add link", role = "button" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Add and learn"
+click = { starts = "Add and learn · up to ", role = "button" }
+within = 40
+until = [
+    { hides = { name = "YouTube link", role = "edit" } },
+    { shows = { name = "Details", nth = 2, role = "button" } },
+    { query = "SELECT state FROM job WHERE kind = 'style_learning' ORDER BY rowid DESC LIMIT 1", is = "failed" },
+]
+evidence = [{ check = "S7.474", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'style_analysis'", is = "1" }] }]
+
+[[journey.step]]
+do = "Look at the video"
+only_the_picture = "the page rolls"
+hover = { name = "Details", nth = 2, role = "button" }
+evidence = [{ check = "S7.474" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Project", role = "combobox" } }]
+evidence = [{ check = "S7.474" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey]]
+id = "learn-past-end"
+about = "Starts after a video ends"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the style"
+click = { name = "Repair bench", role = "listitem" }
+until = [{ chosen = { name = "Repair bench", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Add reference videos"
+click = { name = "Add reference videos", role = "button" }
+until = [{ shows = { name = "YouTube link", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste https://youtu.be/Pz7Qm2Lc5Ua"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "https://youtu.be/Pz7Qm2Lc5Ua" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "https://youtu.be/Pz7Qm2Lc5Ua" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add link", role = "button" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Start at 50:00"
+fill = { field = { name = "Excerpt starts at", role = "edit" }, text = "50:00" }
+until = [{ field = { name = "Excerpt starts at", role = "edit" }, is = "50:00" }]
+evidence = [{ check = "S7.475" }]
+
+[[journey.step]]
+do = "Add and learn"
+click = { starts = "Add and learn · up to ", role = "button" }
+within = 40
+until = [
+    { hides = { name = "YouTube link", role = "edit" } },
+    { shows = { name = "Details", nth = 3, role = "button" } },
+    { query = "SELECT state FROM job WHERE kind = 'style_learning' ORDER BY rowid DESC LIMIT 1", is = "failed" },
+]
+evidence = [{ check = "S7.475", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'style_analysis'", is = "1" }] }]
+
+[[journey.step]]
+do = "Look at the video"
+only_the_picture = "the page rolls"
+hover = { name = "Details", nth = 3, role = "button" }
+evidence = [{ check = "S7.475" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Project", role = "combobox" } }]
+evidence = [{ check = "S7.475" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]

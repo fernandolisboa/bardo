@@ -34,8 +34,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Bounds, ClickEvent, Corners, Div, Element, ElementId, FocusHandle,
     GlobalElementId, Hsla, InspectorElementId, Interactivity, LayoutId, Length, List, ListState,
-    Pixels, Point, ScrollHandle, SharedString, Stateful, StyleRefinement, WeakFocusHandle, Window,
-    div, point,
+    Pixels, Point, ScrollHandle, ScrollWheelEvent, SharedString, Stateful, StyleRefinement,
+    WeakFocusHandle, Window, div, point,
 };
 
 use super::press::Ways;
@@ -546,11 +546,35 @@ impl RenderOnce for Scroll {
                 .read(cx)
                 .clone()
         });
+        let scrolls = self.base.style().overflow.y == Some(gpui_kit::Overflow::Scroll);
+        let wheel = handle.clone();
+        let base = self.base.when(scrolls, |base| {
+            base.on_scroll_wheel(move |event, window, cx| {
+                if moved(&wheel, event, window) {
+                    cx.stop_propagation();
+                }
+            })
+        });
         Around {
-            child: self.base.track_scroll(&handle).into_any_element(),
+            child: base.track_scroll(&handle).into_any_element(),
             what: What::Scroll(handle),
         }
     }
+}
+
+/// Whether the wheel just moved what `handle` scrolls. GPUI turns every
+/// scroll under the pointer at once: one that moves keeps the wheel for
+/// itself, and at its end the one around it goes on.
+fn moved(handle: &ScrollHandle, event: &ScrollWheelEvent, window: &Window) -> bool {
+    let turned = event.delta.pixel_delta(window.line_height());
+    let turned = if turned.y == fixed(0.) {
+        turned.x
+    } else {
+        turned.y
+    };
+    let (now, most) = (handle.offset().y, handle.max_offset().y);
+    let within = |at: Pixels| at.clamp(-most, fixed(0.));
+    within(now) != within(now - turned)
 }
 
 /// How a control's own focus is found.

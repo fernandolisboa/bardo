@@ -20,6 +20,7 @@
 
    Again after a change to `crates/`; a change to a journey or a recording needs neither.
 3. ffmpeg, where `cargo xtask fetch-ffmpeg` puts it or with `--ffmpeg <folder>`.
+4. For the journeys that cut a product out of its photo, the model Bardo downloads, which is in no commit: the `file` of `crates/vision/cutout.toml`, from its `mirror`, into `.models/`.
 
 With no graphics card, `export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`.
 

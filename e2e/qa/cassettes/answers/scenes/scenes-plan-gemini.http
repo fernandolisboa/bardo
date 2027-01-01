@@ -1,0 +1,53 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+data: {"candidates":[{"content":{"parts":[{"text":"{\"story\": \"The same journey told from the sky: the probe alo"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"ne, then the dish that hears it.\", \"cast\": [], \"places\": [],"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" \"props\": [], \"scenes\": [{\"first_sentence\": 0, \"place\": -1, "}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"\"prompt\": \"A bright trail over a flat horizon at dusk, seen "}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"from a field\", \"cast\": [], \"motion\": \"The trail grows\", \"obj"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"ects\": [], \"props\": [], \"continues\": false, \"camera\": {\"posi"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"tion\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_s"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"entence\": 1, \"place\": -1, \"prompt\": \"The red edge of Mars fi"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"lling the lower third of a black sky\", \"cast\": [], \"motion\":"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" \"Slow pan to the right\", \"objects\": [], \"props\": [], \"conti"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"nues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\":"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" \"\", \"learns\": \"\"}}, {\"first_sentence\": 2, \"place\": -1, \"pro"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"mpt\": \"A paper chart with a line that runs flat, close\", \"ca"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"st\": [], \"motion\": \"The paper moves\", \"objects\": [], \"props\""}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\":"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 3, \"plac"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"e\": -1, \"prompt\": \"A large dish under a field of stars, two "}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"lit windows at its foot\", \"cast\": [], \"motion\": \"The stars t"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"urn slowly\", \"objects\": [], \"props\": [], \"continues\": false,"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\""}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":": \"\"}}, {\"first_sentence\": 4, \"place\": -1, \"prompt\": \"The sa"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"me dish at sunrise, dew on its rim\", \"cast\": [], \"motion\": \""}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"The sun comes up\", \"objects\": [], \"props\": [], \"continues\": "}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"l"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"earns\": \"\"}}]}"}],"role":"model"},"index":0,"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1510,"candidatesTokenCount":363,"thoughtsTokenCount":300,"totalTokenCount":2173},"modelVersion":"gemini-4-neon","responseId":"scenes-plan-gemini"}
+

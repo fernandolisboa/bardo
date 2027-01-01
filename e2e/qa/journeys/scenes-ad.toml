@@ -1,0 +1,313 @@
+about = "The product shots of an ad: kinds, layouts, positions, backdrops"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "lamp-planned", "lamp-pictures", "no-caps", "scenes-table"]]
+cassettes = ["bardo-release-none", "scenes-picture-slow"]
+every_look = false
+
+[[journey]]
+id = "ad-shot"
+about = "Composes a product shot and changes how it looks"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick a drawn scene"
+click = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" }
+until = [
+    { chosen = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" } },
+    { shows = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" } },
+]
+
+[[journey.step]]
+do = "Pick a product shot"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+until = [
+    { chosen = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } },
+    { hides = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" } },
+]
+evidence = [{ check = "S12.319", expect = [{ hides = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" } }] }]
+
+[[journey.step]]
+do = "Compose all that waits"
+within = 20
+click = { starts = "Compose now", pt = "Compor agora", role = "button", nth = 1 }
+until = [
+    { hides = { starts = "Compose now", pt = "Compor agora", role = "button" } },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 3", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 4", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+evidence = [{ check = "S12.108", expect = [{ chosen = { name = "Cut out", pt = "Recortado", role = "button" } }] }]
+
+[[journey.step]]
+do = "Make it a card"
+click = { name = "Card", pt = "Cartão", role = "button" }
+until = [
+    { chosen = { name = "Card", pt = "Cartão", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+evidence = [
+    { check = "S12.108", expect = [{ chosen = { name = "Card", pt = "Cartão", role = "button" } }] },
+    { check = "Q868.02", expect = [{ chosen = { name = "Card", pt = "Cartão", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Show the photo with no see-through part"
+click = { name = "2 · Photo", pt = "2 · Foto", role = "button" }
+until = [
+    { chosen = { name = "2 · Photo", pt = "2 · Foto", role = "button" } },
+    { hides = { name = "Card", pt = "Cartão", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+evidence = [
+    { check = "S12.108", expect = [{ hides = { name = "Card", pt = "Cartão", role = "button" } }] },
+    { check = "S12.102", expect = [{ chosen = { name = "2 · Photo", pt = "2 · Foto", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Show the phone"
+click = { name = "3 · Screen", pt = "3 · Tela", role = "button" }
+until = [
+    { chosen = { name = "3 · Screen", pt = "3 · Tela", role = "button" } },
+    { shows = { name = "Device", pt = "Aparelho", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+
+[[journey.step]]
+do = "Set it in a device"
+click = { name = "Device", pt = "Aparelho", role = "button" }
+until = [
+    { chosen = { name = "Device", pt = "Aparelho", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+evidence = [
+    { check = "S12.108", expect = [{ chosen = { name = "Device", pt = "Aparelho", role = "button" } }] },
+    { check = "S12.102", expect = [{ chosen = { name = "3 · Screen", pt = "3 · Tela", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Show the lamp again"
+click = { name = "1 · Photo", pt = "1 · Foto", role = "button" }
+until = [
+    { chosen = { name = "1 · Photo", pt = "1 · Foto", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+evidence = [{ check = "S12.102" }]
+
+[[journey.step]]
+do = "Press Left"
+click = { name = "Left", pt = "Esquerda", role = "button" }
+until = [
+    { chosen = { name = "Left", pt = "Esquerda", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+evidence = [{ check = "S12.109", expect = [{ chosen = { name = "Left", pt = "Esquerda", role = "button" } }] }]
+
+[[journey.step]]
+do = "Press Right"
+click = { name = "Right", pt = "Direita", role = "button" }
+until = [
+    { chosen = { name = "Right", pt = "Direita", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+evidence = [{ check = "S12.109", expect = [{ chosen = { name = "Right", pt = "Direita", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick white"
+click = { name = "#fafaf8", role = "radiobutton" }
+until = [
+    { chosen = { name = "#fafaf8", role = "radiobutton", nth = 1 } },
+    { shows = { name = "#fafaf8", role = "radiobutton", nth = 2 } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+evidence = [{ check = "S12.109", expect = [{ chosen = { name = "#fafaf8", role = "radiobutton", nth = 1 } }] }, { check = "S12.107" }]
+
+[[journey.step]]
+do = "Pick black under Gradient to"
+click = { name = "#141417", role = "radiobutton", nth = 2 }
+until = [
+    { shows = { name = "Top to bottom", pt = "De cima para baixo", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+evidence = [
+    { check = "S12.109", expect = [{ chosen = { name = "Top to bottom", pt = "De cima para baixo", role = "button" } }] },
+    { check = "S12.107" },
+]
+
+[[journey.step]]
+do = "Left to right"
+click = { name = "Left to right", pt = "Da esquerda para a direita", role = "button" }
+until = [
+    { chosen = { name = "Left to right", pt = "Da esquerda para a direita", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+evidence = [{ check = "S12.109", expect = [{ chosen = { name = "Left to right", pt = "Da esquerda para a direita", role = "button" } }] }]
+
+[[journey.step]]
+do = "Diagonal"
+click = { name = "Diagonal", pt = "Diagonal", role = "button" }
+until = [
+    { chosen = { name = "Diagonal", pt = "Diagonal", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+evidence = [{ check = "S12.109", expect = [{ chosen = { name = "Diagonal", pt = "Diagonal", role = "button" } }] }]
+
+[[journey.step]]
+do = "Back to the backdrop from the image"
+click = { name = "From the image", pt = "Da imagem", role = "button" }
+until = [
+    { hides = { name = "Top to bottom", pt = "De cima para baixo", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+evidence = [
+    { check = "S12.109", expect = [{ hides = { name = "Top to bottom", pt = "De cima para baixo", role = "button" } }, { shows = { name = "From the image", pt = "Da imagem", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Turn it into a drawn scene"
+click = { name = "Drawn", role = "button" }
+until = [{ chosen = { name = "Drawn", role = "button" } }]
+evidence = [
+    { check = "S12.101", expect = [{ chosen = { name = "Drawn", role = "button" } }, { query = "SELECT s.image_file IS NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Turn it back into a product shot"
+click = { name = "Product shot", pt = "Foto do produto", role = "button" }
+until = [
+    { chosen = { name = "Product shot", pt = "Foto do produto", role = "button" } },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+
+[[journey.step]]
+do = "Pick a drawn scene"
+click = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" }
+until = [{ chosen = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Product shot"
+click = { name = "Product shot", pt = "Foto do produto", role = "button" }
+until = [
+    { chosen = { name = "Product shot", pt = "Foto do produto", role = "button" } },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 0", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "S12.101", expect = [{ chosen = { name = "Product shot", pt = "Foto do produto", role = "button" } }, { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 0", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Press Drawn"
+click = { name = "Drawn", role = "button" }
+until = [
+    { chosen = { name = "Drawn", role = "button" } },
+    { shows = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" } },
+]
+evidence = [
+    { check = "S12.101", expect = [{ chosen = { name = "Drawn", role = "button" } }, { query = "SELECT s.image_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 0", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Look at Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S12.109" }, { check = "S12.101" }]
+
+[[journey]]
+id = "ad-end-card"
+about = "Looks at the end card, turns it off and on"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Get yours", pt = "5 · Get yours", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get yours", pt = "5 · Get yours", role = "listitem" } }]
+evidence = [
+    { check = "S12.125", expect = [{ shows = { name = "Headline", pt = "Título", role = "edit" } }, { chosen = { name = "End card", pt = "Cartão final", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Look at its texts"
+only_the_picture = "it comes into view"
+hover = { name = "Show the offer", pt = "Mostrar a oferta", role = "checkbox" }
+evidence = [{ check = "S12.125", expect = [{ chosen = { name = "Show the offer", pt = "Mostrar a oferta", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Type “Your desk, lit right”"
+fill = { field = { name = "Headline", pt = "Título", role = "edit" }, text = "Your desk, lit right" }
+until = [{ field = { name = "Headline", pt = "Título", role = "edit" }, is = "Your desk, lit right" }]
+
+[[journey.step]]
+do = "Save the card"
+click = { name = "Save card", pt = "Salvar cartão final", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT s.card FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 4", holds = "lit right" },
+]
+
+[[journey.step]]
+do = "Make it a drawn scene"
+click = { name = "Drawn", role = "button" }
+until = [{ chosen = { name = "Drawn", role = "button" } }]
+evidence = [{ check = "S12.131", expect = [{ chosen = { name = "Drawn", role = "button" } }] }]
+
+[[journey.step]]
+do = "Make it the end card again"
+click = { name = "End card", pt = "Cartão final", role = "button" }
+until = [{ chosen = { name = "End card", pt = "Cartão final", role = "button" } }, { shows = { name = "Headline", pt = "Título", role = "edit" } }]
+evidence = [{ check = "S12.131", expect = [{ field = { name = "Headline", pt = "Título", role = "edit" }, is = "Your desk, lit right" }] }]

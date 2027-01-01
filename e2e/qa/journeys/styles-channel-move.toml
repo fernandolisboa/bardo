@@ -1,0 +1,118 @@
+about = "A channel whose default style is one of its project stays there; with a global one it moves"
+seed = "showcase"
+window = { width = 1260, height = 1040 }
+every_look = false
+
+[[journey]]
+id = "channel-style-move"
+about = "Asks to move a channel with its project's style, then moves one that follows a global style"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at its default style"
+only_the_picture = "the page rolls"
+hover = { name = "Learned style", role = "combobox" }
+evidence = [{ check = "S12.388" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Move to another project…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to move it"
+click = { name = "Move to another project…", role = "text" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.388" }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Start a new channel"
+click = { name = "New channel", role = "button" }
+until = [{ shows = { name = "Create channel", role = "button" } }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Night Shift" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Night Shift" }]
+
+[[journey.step]]
+do = "Give it a niche"
+fill = { field = { name = "Niche", role = "edit" }, text = "space history" }
+until = [{ field = { name = "Niche", role = "edit" }, is = "space history" }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create channel", role = "button" }
+until = [{ shows = { name = "Night Shift", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the list of styles"
+click = { name = "Learned style", role = "combobox" }
+until = [{ shows = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick the global one"
+click = { name = "Fast explainer · Global library", role = "text" }
+until = [{ hides = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [
+    { query = "SELECT s.name FROM channel c JOIN channel_style cs ON cs.channel_id = c.id JOIN learned_style s ON s.id = cs.style_id WHERE c.name = 'Night Shift'", is = "Fast explainer" },
+]
+evidence = [{ check = "S12.388" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Move to another project…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to move it"
+click = { name = "Move to another project…", role = "text" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.388", expect = [{ shows = { name = "Move channel", role = "button" } }] }]
+
+[[journey.step]]
+do = "Move it"
+click = { name = "Move channel", role = "button" }
+until = [{ hides = { name = "Night Shift", role = "listitem" } }]
+evidence = [
+    { check = "S12.388", expect = [{ query = "SELECT p.name || ' · ' || s.name FROM channel c JOIN project p ON p.id = c.owner_project_id JOIN channel_style cs ON cs.channel_id = c.id JOIN learned_style s ON s.id = cs.style_id WHERE c.name = 'Night Shift'", is = "Kitchen Lab · Fast explainer" }] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Look at its style there"
+only_the_picture = "the page rolls"
+hover = { name = "Learned style", role = "combobox" }
+evidence = [{ check = "S12.388" }]

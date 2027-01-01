@@ -461,6 +461,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   It works for a product alone and whole in the photo, on a plain surface
   or against a wall.
 
+### Products
+
+- **Deleting a product says all that goes with it** (#1037): the question
+  named its images and logo only; its concept image, sheet, audiences and
+  ad angles go too.
+
+### Learned styles
+
+- **A linked copy no longer offers Refuse again** (#1037): under **Names
+  kept out**, the button of a copy that only follows its original did
+  nothing but say so.
+
 ### Backup
 
 - **A restore no longer waits for a job nobody runs** (#294): after Bardo

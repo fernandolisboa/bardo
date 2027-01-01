@@ -1,0 +1,33 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01Writing0000","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":2450,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"render_line\": \"Flat graphic illustration, broad fields of saturated color, hard edges, even light\", \"visual\": \"One field of color at a time, full frame. A small counter stays in the same corner.\", \"pacing\": \"Long takes of eight seconds or more; estimated cuts of three to four seconds only before a"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n answer.\", \"script\": \"Opens on the result and ends on a question. Few words, in the manner of Harbor Lights.\", \"music\": \"A single steady tone that never resolves.\", \"narration\": \"Quick and close, with a smile at the end of a sentence.\", \"themes\": \"Signals, countdowns and machines waiting for someon"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e.\", \"suggested_settings\": {\"format\": \"short\", \"caption_style\": \"boxed\", \"caption_highlight\": \"off\", \"transition\": \"fade_black\", \"motion\": \"none\", \"motion_strength\": \"unsure\", \"graphics_ground\": \"#1b2a4a\", \"graphics_ink\": \"#f5f0e1\", \"graphics_accent\": \"unsure\", \"graphics_type\": \"condensed\", \"why\": {"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"format\": \"Both videos run under a minute.\", \"caption_style\": \"White words on a dark band.\", \"caption_highlight\": \"Every word keeps its color.\", \"transition\": \"Every change passes through black.\", \"motion\": \"The frame never moves.\", \"motion_strength\": \"\", \"graphics_ground\": \"Titles stand on navy.\", "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"graphics_ink\": \"Their letters are cream.\", \"graphics_accent\": \"\", \"graphics_type\": \"Narrow capitals in every title.\"}}}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":690}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

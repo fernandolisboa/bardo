@@ -264,8 +264,10 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
         var (top, bottom) = ((int)(200 * scale), inside.Height - (int)(90 * scale));
         bool Clear() => spot.Y >= top && spot.Y < bottom;
-        // The title bar never rolls, and a menu closes when it is left.
-        if (Clear() || node.Type == "MenuItem" || (inside.Contains(spot) && spot.Y < 32 * scale)) return Inside();
+        // The title bar never rolls, and a menu closes when it is left. What
+        // rolled out of sight under the bar stands across its edges.
+        var bar = new Rectangle(0, 0, inside.Width, (int)Math.Ceiling(32 * scale));
+        if (Clear() || node.Type == "MenuItem" || bar.Contains(node.Box)) return Inside();
         var over = OnScreen(new(Math.Clamp(spot.X, 4, inside.Width - 4), inside.Height / 2));
         Hand.Move(over);
         Still(atMost: 500);
@@ -315,6 +317,11 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 return (condition.Holds is null || files.Any(file => Told(File.ReadAllText(file))), $"{path} does not hold “{condition.Holds}”");
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return (false, error.Message); }
+        }
+        if (condition.NoFile is { } gone)
+        {
+            var files = stage.Files(gone);
+            return (files.Count == 0, $"{files.FirstOrDefault()} is still there");
         }
         if (condition.Asked is { } cassette)
         {

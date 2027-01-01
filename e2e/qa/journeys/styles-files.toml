@@ -1,0 +1,408 @@
+about = "Learned styles that leave Bardo and come back: item files, a project package, and a board that stays behind"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "style-copy-board"
+about = "Copies a style with a board to another project: the board stays behind"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the style's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Export to another project"
+click = { name = "Export to another project", role = "menuitem" }
+until = [{ shows = { name = "Name of the copy", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick the project"
+click = { name = "Kitchen Lab", role = "button" }
+until = [{ chosen = { name = "Kitchen Lab", role = "button" } }]
+
+[[journey.step]]
+do = "Export it"
+click = { name = "Export to Kitchen Lab", role = "button" }
+until = [{ hides = { name = "Name of the copy", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the first video"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Hide details", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to where its board was"
+only_the_picture = "the page rolls"
+hover = { name = "Details", nth = 1, role = "button" }
+evidence = [{ check = "S12.626" }]
+
+[[journey]]
+id = "style-package"
+about = "Exports the project as a package and brings it back: its style comes, with what uses it"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project's menu"
+click = { name = "More actions", role = "button" }
+until = [{ shows = { name = "Export project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Export it"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Export project…", role = "menuitem" }
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/archives.zip"
+until = [{ file = "{work}/archives.zip" }, { shows = { name = "New project…", role = "button" } }]
+evidence = [
+    { check = "S12.377", files = ["{work}/archives.zip"] },
+    { check = "S12.393", files = ["{work}/archives.zip"] },
+    { check = "S12.626", files = ["{work}/archives.zip"] },
+]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of importing"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Import a project package…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Import a package"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Import a project package…", role = "menuitem" }
+
+[[journey.step]]
+do = "Pick the package"
+choose_file = "{work}/archives.zip"
+until = [{ shows = { name = "Import", role = "button" } }]
+evidence = [{ check = "S12.393" }, { check = "S12.377" }]
+
+[[journey.step]]
+do = "Roll to the end of the card"
+only_the_picture = "the card rolls"
+wheel = { over = { name = "Choose…", role = "button" }, notches = -30 }
+
+[[journey.step]]
+do = "Import it"
+click = { name = "Import", role = "button" }
+within = 60
+until = [
+    { hides = { name = "Import", role = "button" } },
+    { query = "SELECT COUNT(*) FROM project WHERE name = 'Archives (2)'", is = "1" },
+    { query = "SELECT state FROM job ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+evidence = [{ check = "S12.393" }]
+
+[[journey.step]]
+do = "Open the project that came"
+click = { name = "Archives (2)", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }, { shows = { name = "Deep-space documentary", role = "listitem" } }]
+evidence = [
+    { check = "S12.377", expect = [{ query = "SELECT COUNT(*) FROM learned_style WHERE owner_project_id = (SELECT id FROM project WHERE name = 'Archives (2)')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Use and sharing"
+click = { name = "Use and sharing", role = "tabitem" }
+until = [{ chosen = { name = "Use and sharing", role = "tabitem" } }]
+evidence = [
+    { check = "S12.393", expect = [{ query = "SELECT COUNT(*) FROM channel_style c JOIN learned_style s ON s.id = c.style_id WHERE s.owner_project_id = (SELECT id FROM project WHERE name = 'Archives (2)')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the first video"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Hide details", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to where its board was"
+only_the_picture = "the page rolls"
+hover = { name = "Details", nth = 1, role = "button" }
+evidence = [{ check = "S12.626" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the channel's default style"
+only_the_picture = "the page rolls"
+hover = { name = "Learned style", role = "combobox" }
+evidence = [{ check = "S12.393" }]
+
+[[journey]]
+id = "style-file"
+about = "Saves a style to a file and opens it in another project; one with a studio's name is refused"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the style's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Save to file"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Save to file…", role = "menuitem" }
+evidence = [{ check = "S12.771", screen = true }, { check = "S12.375", screen = true }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/deep-space.bardo-item"
+until = [{ file = "{work}/deep-space.bardo-item" }]
+evidence = [
+    { check = "S12.375", expect = [{ file = "{work}/deep-space.bardo-item", holds = "Deep-space documentary" }], files = ["{work}/deep-space.bardo-item"] },
+    { check = "S12.771", expect = [{ file = "{work}/deep-space.bardo-item", holds = "Deep-space documentary" }], files = ["{work}/deep-space.bardo-item"] },
+    { check = "S12.772", expect = [{ file = "{work}/deep-space.bardo-item", holds = "Deep-space documentary" }], files = ["{work}/deep-space.bardo-item"] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Product Ads"
+click = { name = "Product Ads", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the style's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open item file"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Open item file…", role = "menuitem" }
+evidence = [{ check = "S12.771", screen = true }]
+
+[[journey.step]]
+do = "Pick one that names a studio"
+only_the_picture = "the page says why it was refused"
+choose_file = "{repository}/e2e/qa/files/style-with-a-studio.bardo-item"
+evidence = [{ check = "S12.375", expect = [{ query = "SELECT COUNT(*) FROM learned_style WHERE name = 'Fairy tale'", is = "0" }] }]
+
+[[journey.step]]
+do = "Open the style's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open item file"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Open item file…", role = "menuitem" }
+
+[[journey.step]]
+do = "Pick the one that was saved"
+choose_file = "{work}/deep-space.bardo-item"
+until = [{ shows = { name = "Deep-space documentary", role = "listitem" } }, { shows = { name = "Text · 7 waiting", role = "tabitem" } }]
+evidence = [
+    { check = "S12.375" },
+    { check = "S12.430", expect = [{ query = "SELECT COUNT(*) FROM style_pending p JOIN learned_style s ON s.id = p.style_id JOIN project o ON o.id = s.owner_project_id WHERE o.name = 'Product Ads'", is = "7" }] },
+]
+
+[[journey.step]]
+do = "Look at its names and settings"
+only_the_picture = "the form rolls to its end"
+wheel = { over = { name = "Suggested settings", role = "group" }, notches = -60 }
+evidence = [{ check = "S12.430" }]
+
+[[journey]]
+id = "style-board-moves"
+about = "Makes a style with a board global, then deletes it: the stills go along, and go"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the style's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Make global"
+click = { name = "Make global", role = "menuitem" }
+until = [{ shows = { name = "Name in the global library", role = "edit" } }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name in the global library", role = "edit" }, text = "Deep-space, for all" }
+until = [{ field = { name = "Name in the global library", role = "edit" }, is = "Deep-space, for all" }]
+
+[[journey.step]]
+do = "Make it global"
+click = { name = "Make global", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM learned_style WHERE name = 'Deep-space, for all' AND owner_project_id IS NULL", is = "1" }]
+evidence = [
+    { check = "S12.389", expect = [{ query = "SELECT COUNT(*) FROM channel_style c JOIN learned_style s ON s.id = c.style_id WHERE s.owner_project_id IS NULL", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the first video"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Hide details", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to its board"
+only_the_picture = "the page rolls"
+hover = { name = "Details", nth = 1, role = "button" }
+evidence = [
+    { check = "S12.626", expect = [{ file = "{projects}/Global/Boards/still-*.jpg" }, { no_file = "{projects}/Archives/Boards/still-*.jpg" }], files = ["{projects}/Global/Boards/still-*.jpg"] },
+    { check = "S12.623", expect = [{ file = "{projects}/Global/Boards/still-*.jpg" }, { no_file = "{projects}/Archives/Boards/still-*.jpg" }], files = ["{projects}/Global/Boards/still-*.jpg"] },
+]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the channel's default style"
+only_the_picture = "the page rolls"
+hover = { name = "Learned style", role = "combobox" }
+evidence = [{ check = "S12.389" }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the style's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Delete"
+click = { name = "Delete", role = "menuitem" }
+until = [{ shows = { name = "Delete style", role = "button" } }]
+evidence = [{ check = "S12.625" }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete style", role = "button" }
+until = [{ hides = { name = "Deep-space, for all", role = "listitem" } }, { no_file = "{projects}/Global/Boards/still-*.jpg" }]
+evidence = [
+    { check = "S12.625", expect = [{ query = "SELECT COUNT(*) FROM board_still b JOIN reference_video r ON r.id = b.video_id JOIN learned_style s ON s.id = r.style_id WHERE s.name = 'Deep-space, for all'", is = "0" }, { no_file = "{projects}/Global/Boards/still-*.jpg" }] },
+]
+
+[[journey]]
+id = "style-file-global"
+about = "Opens the same file in the Global library"
+
+[[journey.step]]
+do = "Open the Global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ shows = { name = "Templates", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its styles"
+click = { name = "Styles", nth = 2, role = "tabitem" }
+until = [{ shows = { name = "Fast explainer", role = "listitem" } }, { chosen = { name = "Styles", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the style's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open item file"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Open item file…", role = "menuitem" }
+
+[[journey.step]]
+do = "Pick the same file"
+choose_file = "{work}/deep-space.bardo-item"
+until = [{ shows = { name = "Deep-space documentary", role = "listitem" } }]
+evidence = [
+    { check = "S12.375", expect = [{ query = "SELECT COUNT(*) FROM learned_style WHERE name = 'Deep-space documentary' AND owner_project_id IS NULL", is = "1" }] },
+]

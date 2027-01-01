@@ -821,3 +821,7 @@ why = "Depth on stills in four styles needs eight pictures rendered through the 
 [[left_out]]
 checks = ["Q716.08"]
 why = "It needs a match or a demonstration with no speech, whose rights allow keeping it: none is brought. The interview is watched instead."
+
+[[left_out]]
+checks = ["S7.455", "S7.457", "S7.458", "S7.476"]
+why = "The run watches the videos and writes no style from them. That names are caught, prices shown and settings offered is seen on recorded answers; how well a real style reads shows on the first one a user learns."

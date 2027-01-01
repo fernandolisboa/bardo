@@ -1,0 +1,54 @@
+about = "Drawing an idea with no key"
+seed = "showcase"
+window = { width = 1260, height = 1040 }
+every_look = false
+
+[[journey]]
+id = "concept-no-key"
+about = "Asks for a drawing with no key saved"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write a new product"
+click = { name = "New product", role = "button" }
+until = [{ shows = { starts = "Create product", role = "button" } }]
+
+[[journey.step]]
+do = "Say it is an idea"
+click = { name = "Idea", role = "button" }
+until = [{ chosen = { name = "Idea", role = "button" } }]
+
+[[journey.step]]
+do = "Write Name"
+fill = { field = { name = "Name", role = "edit" }, text = "Cloud Chair" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Cloud Chair" }]
+
+[[journey.step]]
+do = "Write What it is"
+fill = { field = { name = "What it is", role = "edit" }, text = "A chair that looks like a cloud." }
+until = [{ field = { name = "What it is", role = "edit" }, is = "A chair that looks like a cloud." }]
+
+[[journey.step]]
+do = "Write Who it is for"
+fill = { field = { name = "Who it is for", role = "edit" }, text = "People who read at home." }
+until = [{ field = { name = "Who it is for", role = "edit" }, is = "People who read at home." }]
+
+[[journey.step]]
+do = "Write Facts you stand behind"
+fill = { field = { name = "Facts you stand behind", role = "edit" }, text = "Sits one" }
+until = [{ field = { name = "Facts you stand behind", role = "edit" }, is = "Sits one" }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create product", role = "button" }
+until = [{ shows = { starts = "Draw a concept", role = "button" } }, { shows = { name = "Cloud Chair", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw a concept"
+only_the_picture = "it says which key to add"
+click = { starts = "Draw a concept", role = "button" }
+evidence = [{ check = "S12.120", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'product_concept'", is = "0" }] }]
