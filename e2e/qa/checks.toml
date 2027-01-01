@@ -9127,7 +9127,7 @@ text = "Move a channel to a project on another drive: a media move runs, copies 
 place = "Project switcher"
 route = "journey"
 ticket = 1039
-evidence = ["screen"]
+evidence = ["screen", "file"]
 
 [[check]]
 id = "S12.169"

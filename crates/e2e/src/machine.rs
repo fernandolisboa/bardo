@@ -145,6 +145,7 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
         ["drive", "empty", folder] => std::fs::remove_file(Path::new(folder).join(FILLER))?,
         ["keys", to] => write(to, &keychain()?)?,
         ["look-in", to, path] => write(to, &contents(Path::new(path))?)?,
+        ["list", to, path] => write(to, &listed(Path::new(path))?)?,
         ["search", to, text, ref places @ ..] if !places.is_empty() => {
             write(to, &searched(text, places)?)?;
         }
@@ -160,7 +161,8 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
         ["bin-list", to] => write(to, &binned()?)?,
         ["bin-restore", name] => restore_from_bin(name)?,
         ["big-file", to, megabytes] => {
-            std::fs::create_dir_all(Path::new(to).parent().context("no folder")?)?;
+            let to = named(Path::new(to))?;
+            std::fs::create_dir_all(to.parent().context("no folder")?)?;
             std::fs::File::create(to)?.set_len(megabytes.parse::<u64>()? << 20)?;
         }
         _ => bail!("no such change: machine {}", words.join(" ")),
@@ -267,6 +269,60 @@ fn contents(path: &Path) -> anyhow::Result<String> {
         }
     }
     Ok(said)
+}
+
+/// Every folder and file of `path` with its size, none of them opened: what
+/// Explorer shows, also of a file that is being copied.
+fn listed(path: &Path) -> anyhow::Result<String> {
+    let mut said = format!("{}\n", path.display());
+    let mut found: Vec<PathBuf> = Vec::new();
+    let mut waiting = vec![path.to_owned()];
+    while let Some(folder) = waiting.pop() {
+        for entry in std::fs::read_dir(&folder)? {
+            let entry = entry?.path();
+            if entry.is_dir() {
+                waiting.push(entry.clone());
+            }
+            found.push(entry);
+        }
+    }
+    found.sort();
+    for entry in found {
+        let name = entry.strip_prefix(path)?.display();
+        // One that went since the folder was read is left out.
+        let Ok(about) = entry.metadata() else {
+            continue;
+        };
+        said += &if about.is_dir() {
+            format!("{name}  (folder)\n")
+        } else {
+            format!("{name}  {} bytes\n", about.len())
+        };
+    }
+    Ok(said)
+}
+
+/// `path` with a folder named `Start*`, as Bardo names a video's by its
+/// title and its id, as the one folder whose name starts so.
+fn named(path: &Path) -> anyhow::Result<PathBuf> {
+    let mut whole = PathBuf::new();
+    for part in path.components() {
+        let name = part.as_os_str().to_string_lossy();
+        let Some(start) = name.strip_suffix('*') else {
+            whole.push(part);
+            continue;
+        };
+        let mut found = Vec::new();
+        for entry in std::fs::read_dir(&whole)? {
+            let entry = entry?;
+            if entry.file_name().to_string_lossy().starts_with(start) {
+                found.push(entry.path());
+            }
+        }
+        ensure!(found.len() == 1, "{name}: {} folders", found.len());
+        whole = found.remove(0);
+    }
+    Ok(whole)
 }
 
 /// Looks for `text` in every file of `places`, and in their names.
@@ -489,6 +545,20 @@ mod tests {
         assert!(seed_release("v0.5.1", &[]).is_err());
         assert!(set("DELETE FROM job").is_err());
         assert!(machine(&["remove".into(), "x".into()]).is_err());
+    }
+
+    #[test]
+    fn a_folder_is_found_by_the_start_of_its_name_and_listed_whole() {
+        let base = tempfile::tempdir().unwrap();
+        let video = base.path().join("A ship-1a2b");
+        std::fs::create_dir_all(video.join("Exports")).unwrap();
+        let file = named(&base.path().join("A ship*").join("large.bin")).unwrap();
+        assert_eq!(file, video.join("large.bin"));
+        std::fs::write(file, "four").unwrap();
+        let said = listed(base.path()).unwrap();
+        assert!(said.contains("Exports  (folder)"), "{said}");
+        assert!(said.contains("large.bin  4 bytes"), "{said}");
+        assert!(named(&base.path().join("Another*")).is_err());
     }
 
     #[test]
