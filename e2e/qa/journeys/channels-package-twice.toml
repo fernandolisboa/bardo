@@ -59,7 +59,7 @@ evidence = [{ check = "S12.239" }]
 [[journey.step]]
 do = "Roll to the end of the form"
 only_the_picture = "it rolls"
-wheel = { over = { name = "Image prompts", role = "checkbox" }, notches = -20 }
+wheel = { over = { name = "Choose…", role = "button" }, notches = -20 }
 
 [[journey.step]]
 do = "Import it"

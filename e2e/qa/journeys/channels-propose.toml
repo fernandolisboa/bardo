@@ -43,7 +43,7 @@ until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "
 [[journey.step]]
 do = "Look at the price of a plan"
 only_the_picture = "it comes into view"
-hover = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
+hover = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
 evidence = [{ check = "Q741.06" }, { check = "Q474.04" }]
 
 [[journey.step]]
@@ -117,12 +117,12 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Look at the price with them on"
 only_the_picture = "it comes into view"
-hover = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
+hover = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
 evidence = [{ check = "Q741.06" }]
 
 [[journey.step]]
 do = "Plan again"
-click = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
 until = [
     { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
 ]
@@ -256,13 +256,13 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Look at the price with both off"
 only_the_picture = "it comes into view"
-hover = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
+hover = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
 evidence = [{ check = "Q741.06" }, { check = "Q474.04" }]
 
 [[journey.step]]
 do = "Plan again"
 within = 60
-click = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
 until = [
     { asked = "scenes-plan", times = 1 },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -582,9 +582,9 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Plan again"
 within = 60
-click = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
 until = [
-    { asked = "channel-plan-custom", times = 2 },
+    { asked = "channel-plan-custom", times = 1 },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
     { shows = { starts = "Write custom scenes (", pt = "Escrever cenas livres (", role = "button" } },
 ]

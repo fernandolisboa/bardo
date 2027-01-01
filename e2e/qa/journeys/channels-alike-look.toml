@@ -347,7 +347,7 @@ evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Close the review"
-press = "escape"
+click = { name = "Back", role = "button" }
 until = [{ hides = { name = "Send to TikTok inbox", role = "button" } }]
 
 [[journey.step]]

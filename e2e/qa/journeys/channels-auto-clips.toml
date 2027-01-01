@@ -203,6 +203,11 @@ wheel = { over = { name = "Use on every cut", pt = "Usar em todos os cortes", ro
 evidence = [{ check = "Q792.07" }]
 
 [[journey.step]]
+do = "Move the pointer away"
+only_the_picture = "the pointer moves"
+hover = { name = "Split (S)", role = "button" }
+
+[[journey.step]]
 do = "Look at the price of the bridge"
 only_the_picture = "the button is lit"
 hover = { starts = "Make bridge · about", pt = "Fazer ponte · cerca de", role = "button" }

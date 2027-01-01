@@ -252,6 +252,11 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [{ chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } }]
+
+[[journey.step]]
 do = "Look at the price of another with the switch off"
 only_the_picture = "the button is lit"
 hover = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
