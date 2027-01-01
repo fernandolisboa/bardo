@@ -54,6 +54,7 @@ click = { starts = "Confirm 17 posts", pt = "Confirmar 17 posts", role = "button
 within = 30
 until = [
     { hides = { starts = "Confirm 17 posts", pt = "Confirmar 17 posts", role = "button" } },
+    { shows = { name = "Schedule…", role = "button" } },
     { query = "SELECT count(*) FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL", is = "17" },
 ]
 
@@ -80,8 +81,20 @@ hover = { name = "Cancel", role = "button", nth = 8 }
 evidence = [{ check = "Q712.04" }]
 
 [[journey.step]]
-do = "A day goes by since the first"
-beside = ["clock", "+24h"]
+do = "Almost a day goes by since the first"
+beside = ["clock", "+23h40m"]
+
+[[journey.step]]
+do = "See it wait still"
+only_the_picture = "it comes into view"
+hover = { name = "Cancel", role = "button", nth = 1 }
+evidence = [
+    { check = "Q712.04", expect = [{ query = "SELECT count(*) FROM publication WHERE network = 'tiktok' AND upload_status = 'draft_sent'", is = "5" }, { asked = "tiktok-upload", times = 5 }] },
+]
+
+[[journey.step]]
+do = "The day is over"
+beside = ["clock", "+20m"]
 within = 40
 until = [{ asked = "tiktok-upload", times = 6 }]
 

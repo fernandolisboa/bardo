@@ -64,6 +64,7 @@ click = { starts = "Confirm 12 posts", pt = "Confirmar 12 posts", role = "button
 within = 30
 until = [
     { hides = { starts = "Confirm 12 posts", pt = "Confirmar 12 posts", role = "button" } },
+    { shows = { name = "Schedule…", role = "button" } },
     { query = "SELECT count(*) FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL", is = "12" },
 ]
 
@@ -78,8 +79,10 @@ until = [
 [[journey.step]]
 do = "See where each one is"
 only_the_picture = "it comes into view"
-hover = { name = "Play all", role = "button" }
-evidence = [{ check = "Q712.05" }]
+hover = { name = "Open", role = "button", nth = 3 }
+evidence = [
+    { check = "Q712.05", expect = [{ asked = "batch-youtube-03-11-23", times = 1 }, { asked = "batch-youtube-03-12-22", times = 1 }, { asked = "batch-youtube-03-13-22", times = 1 }] },
+]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -106,6 +109,9 @@ until = [
     { asked = "batch-tweet-1", times = 1 },
     { asked = "batch-reel-1", times = 1 },
 ]
+evidence = [
+    { check = "Q712.05", expect = [{ query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'published'", is = "2" }, { asked = "batch-tweet-1", times = 1 }, { asked = "batch-reel-1", times = 1 }] },
+]
 
 [[journey.step]]
 do = "It is six in the evening of the second, when the clocks went forward in the night"
@@ -127,6 +133,9 @@ until = [
     { query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'published'", is = "4" },
     { asked = "batch-tweet-2", times = 1 },
     { asked = "batch-reel-2", times = 1 },
+]
+evidence = [
+    { check = "Q712.05", expect = [{ query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'published'", is = "4" }, { asked = "batch-tweet-2", times = 1 }, { asked = "batch-reel-2", times = 1 }] },
 ]
 
 [[journey.step]]
@@ -150,6 +159,9 @@ until = [
     { asked = "batch-tweet-3", times = 1 },
     { asked = "batch-reel-3", times = 1 },
 ]
+evidence = [
+    { check = "Q712.05", expect = [{ query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'published'", is = "6" }, { asked = "batch-tweet-3", times = 1 }, { asked = "batch-reel-3", times = 1 }] },
+]
 
 [[journey.step]]
 do = "Open Bardo"
@@ -164,9 +176,17 @@ until = [
 ]
 
 [[journey.step]]
-do = "See where each one is"
+do = "See where the first ones are"
 only_the_picture = "it comes into view"
-hover = { name = "Play all", role = "button" }
+hover = { name = "Open", role = "button", nth = 1 }
+evidence = [
+    { check = "Q712.05", expect = [{ query = "SELECT count(*) FROM publication WHERE network = 'tiktok' AND upload_status = 'draft_sent'", is = "3" }, { query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'published'", is = "6" }] },
+]
+
+[[journey.step]]
+do = "See where the last one is"
+only_the_picture = "it comes into view"
+hover = { name = "Open", role = "button", nth = 3 }
 evidence = [{ check = "Q712.05" }]
 
 [[journey.step]]

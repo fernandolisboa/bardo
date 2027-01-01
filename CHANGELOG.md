@@ -225,6 +225,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   one on its way never said that it arrived, until you left the place and
   came back. Each now changes as it happens, and so does the line that
   counts them.
+- **When a waiting draft goes is the same everywhere** (#1054): a TikTok
+  draft past the five of a day said in Jobs that it waited for an hour
+  from now, which is only when Bardo looks for a place again. Jobs now
+  says which limit it waits for and when a place frees, as Publish does.
+- **Times across a change of the clocks** (#1054): the review of several
+  posts put today's distance from UTC on days after the clocks change. It
+  now names the time zone alone.
+- **A wrong time is not promised** (#1054): with a date that cannot be
+  read, the form of a run ahead still said that the post would go at the
+  last right one. That account now leaves **What gets posted** until its
+  date is right.
 
 ### Captions
 

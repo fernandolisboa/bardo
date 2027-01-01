@@ -266,8 +266,8 @@ impl HighlightsScreen {
 
     /// Whether a post of a video made is on its way: where it is shows.
     pub(super) fn posts_move(&self) -> bool {
-        let states = self.posting.made.values().flatten();
-        PostingTally::of(states.filter_map(|post| post.state.as_ref())).moves()
+        let mut posts = self.posting.made.values().flatten();
+        posts.any(|post| post.state.as_ref().is_some_and(UploadState::may_move))
     }
 
     fn plan_posting(&mut self, cx: &App) {
@@ -856,7 +856,7 @@ impl HighlightsScreen {
                         .child(kit::input(field).disabled(checking))
                 }),
         );
-        let zone = bardo.text_with(Text::PostingTimesZone, &[("zone", &bardo.time_zone_text())]);
+        let zone = bardo.text_with(Text::PostingTimesZone, &[("zone", &bardo.time_zone_name())]);
         let order = kit::segmented(
             "posting-order",
             PostingOrder::ALL.map(|order| tr(bardo, Text::PostingOrderName(order))),
@@ -1796,7 +1796,7 @@ fn account_name(bardo: &Bardo, post: &PostReview) -> String {
 
 /// Whose clock the times around it are in.
 fn times_zone(bardo: &Bardo, cx: &App) -> gpui_kit::Div {
-    let zone = bardo.time_zone_text();
+    let zone = bardo.time_zone_name();
     kit::field_note(
         bardo.text_with(Text::PostingTimesIn, &[("zone", &zone)]),
         cx,

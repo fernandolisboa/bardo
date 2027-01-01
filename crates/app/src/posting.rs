@@ -402,11 +402,6 @@ impl PostingTally {
         }
         tally
     }
-
-    /// Whether one of them still moves: its job may end, or be cancelled.
-    pub fn moves(&self) -> bool {
-        self.coming > 0
-    }
 }
 
 /// What the user picks for all the posts of a batch at once.

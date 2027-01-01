@@ -32,8 +32,10 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "See the text of YouTube"
 only_the_picture = "it comes into view"
-hover = { name = "Tags", role = "edit" }
-evidence = [{ check = "Q709.03" }]
+hover = { name = "Open the edit", role = "button" }
+evidence = [
+    { check = "Q709.03", expect = [{ query = "SELECT count(*) FROM render WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up') AND coalesce(card_length_ns, 0) > 0 AND network IN ('tiktok', 'kick')", is = "0" }] },
+]
 
 [[journey.step]]
 do = "Pick TikTok"
@@ -42,7 +44,7 @@ until = [{ chosen = { name = "TikTok", role = "listitem" } }]
 evidence = [{ check = "Q709.03" }]
 
 [[journey.step]]
-do = "See the credit on TikTok's picture"
+do = "See the end of the text of TikTok, and its picture"
 only_the_picture = "it comes into view"
 hover = { name = "Open the edit", role = "button" }
 evidence = [{ check = "Q709.03" }]
@@ -54,9 +56,21 @@ until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
 evidence = [{ check = "Q709.03" }]
 
 [[journey.step]]
+do = "See the end of the text of Instagram Reels, and its picture"
+only_the_picture = "it comes into view"
+hover = { name = "Open the edit", role = "button" }
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
 do = "Pick X"
 click = { name = "X", role = "listitem" }
 until = [{ chosen = { name = "X", role = "listitem" } }]
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "See the end of the text of X, and its picture"
+only_the_picture = "it comes into view"
+hover = { name = "Open the edit", role = "button" }
 evidence = [{ check = "Q709.03" }]
 
 [[journey.step]]
@@ -66,7 +80,7 @@ until = [{ chosen = { name = "Kick", role = "listitem" } }]
 evidence = [{ check = "Q709.03" }]
 
 [[journey.step]]
-do = "See the credit on Kick's picture"
+do = "See the end of the text of Kick, and its picture"
 only_the_picture = "it comes into view"
 hover = { name = "Open the edit", role = "button" }
 evidence = [{ check = "Q709.03" }]
@@ -118,9 +132,21 @@ until = [{ chosen = { name = "TikTok", role = "listitem" } }]
 evidence = [{ check = "Q709.03" }]
 
 [[journey.step]]
+do = "See the end of the text of TikTok"
+only_the_picture = "it comes into view"
+hover = { name = "Open the edit", role = "button" }
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
 do = "Pick Kick"
 click = { name = "Kick", role = "listitem" }
 until = [{ chosen = { name = "Kick", role = "listitem" } }]
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "See the end of the text of Kick"
+only_the_picture = "it comes into view"
+hover = { name = "Open the edit", role = "button" }
 evidence = [{ check = "Q709.03" }]
 
 [[journey.step]]

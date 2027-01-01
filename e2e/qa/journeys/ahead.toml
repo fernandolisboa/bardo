@@ -32,7 +32,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Open the form of a run ahead"
 click = { name = "Run ahead…", role = "button" }
-until = [{ shows = { name = "Start", role = "button" } }]
+until = [{ shows = { name = "Start", pt = "Começar", role = "button" } }]
 
 [[journey.step]]
 do = "Go as far as Publish"
@@ -48,7 +48,9 @@ click = { name = "Compose the music", role = "checkbox" }
 do = "Leave out the thumbnail"
 only_the_picture = "the box is no longer ticked"
 click = { name = "Make the thumbnail", role = "checkbox" }
-evidence = [{ check = "Q509.01", expect = [{ off = { name = "Start", role = "button" } }] }]
+evidence = [
+    { check = "Q509.01", expect = [{ off = { name = "Start", pt = "Começar", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Roll the form to its end"
@@ -62,9 +64,9 @@ until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 
 [[journey.step]]
 do = "Start it"
-click = { name = "Start", role = "button" }
+click = { name = "Start", pt = "Começar", role = "button" }
 until = [
-    { hides = { name = "Start", role = "button" } },
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
     { shows = { name = "Stop", role = "button" } },
     { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY started_at DESC LIMIT 1", is = "going" },
 ]
@@ -116,8 +118,13 @@ until = [
     { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY started_at DESC LIMIT 1", is = "reached" },
     { query = "SELECT count(*) FROM job WHERE kind = 'export' AND state = 'done'", is = "1" },
 ]
+
+[[journey.step]]
+do = "Read where it ended"
+only_the_picture = "it comes into view"
+hover = { name = "Collapse", role = "button" }
 evidence = [
-    { check = "Q509.01", expect = [{ query = "SELECT count(*) FROM publication WHERE kind = 'uploaded'", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind = 'upload'", is = "0" }, { query = "SELECT count(*) FROM export WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')", is = "2" }], files = ["{exports}/**/metadata.txt"] },
+    { check = "Q509.01", expect = [{ query = "SELECT count(*) FROM publication WHERE kind = 'uploaded'", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind = 'upload'", is = "0" }, { query = "SELECT count(*) FROM export WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')", is = "2" }, { file = "{exports}/**/*.mp4" }], files = ["{exports}/**/metadata.txt"] },
 ]
 
 [[journey.step]]

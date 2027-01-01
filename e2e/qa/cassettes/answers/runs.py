@@ -76,6 +76,10 @@ PROBE_SHORT = [*(text for text in PROBE if text is not PROBE_TIKTOK), post("tikt
 
 MUSIC = "Slow, sparse documentary score for a story of 1961. Low strings, a distant piano, a muted pulse under it. Melancholy, never grand. No vocals."
 
+BATCH_NOTES = {"findings": [
+    {"text": 2, "kind": "wasted_line", "weight": "minor",
+     "what": "The text says what the whole talk is, not what happens in this piece.",
+     "why": "Who stops on a short video wants to know what it shows.", "mend": "Say what the room saw on the screen."}]}
 NOTES = {"findings": [
     {"text": 1, "kind": "broken_promise", "weight": "serious", "what": "The title says he vanished, and the video never says who removed him.",
      "why": "Who clicks for the answer leaves without it.", "mend": "Promise the story of the man, not of the brush."},
@@ -154,6 +158,8 @@ TEXTS = [
      {f"{SCHEMA}/posts": "{ present = true }", f"{SCHEMA}/ad": "{ present = false }"}, {"posts": [YOUTUBE, REELS, X, KICK]}),
     ("run-post-notes", "Claude check of the post texts of the cosmonaut's video: one serious note and one minor", None,
      {f"{SCHEMA}/findings": "{ present = true }"}, NOTES),
+    ("run-batch-notes", "Claude check of the post texts of a highlight: one note, on its text for TikTok", None,
+     {f"{SCHEMA}/findings": "{ present = true }"}, BATCH_NOTES),
     ("run-music-prompt", "Claude music prompt of the cosmonaut's video", "You write prompts for AI music tools", {}, MUSIC),
 ]
 WHY = 'origin = "written"\ncapture = false\nwhy_not_captured = "the words of a journey: the call itself is captured once for each provider"\n'

@@ -33,7 +33,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open the form of a run ahead"
 click = { name = "Run ahead…", role = "button" }
 until = [
-    { shows = { name = "Start", role = "button" } },
+    { shows = { name = "Start", pt = "Começar", role = "button" } },
     { chosen = { name = "Publish", role = "button" } },
 ]
 
@@ -49,10 +49,10 @@ until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 
 [[journey.step]]
 do = "Start it"
-click = { name = "Start", role = "button" }
+click = { name = "Start", pt = "Começar", role = "button" }
 within = 40
 until = [
-    { hides = { name = "Start", role = "button" } },
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
     { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" },
 ]
 
@@ -73,6 +73,12 @@ until = [{ chosen = { starts = "Publish · ", role = "tabitem" } }]
 do = "Pick TikTok"
 click = { name = "TikTok", role = "listitem" }
 until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the text over its limit"
+only_the_picture = "it comes into view"
+hover = { name = "Caption", role = "edit" }
+evidence = [{ check = "Q509.03" }]
 
 [[journey.step]]
 do = "Shorten the caption"
@@ -97,16 +103,13 @@ until = [
     { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
     { query = "SELECT group_concat(network) FROM (SELECT network FROM export WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY network)", is = "instagram_reels,kick,tiktok,x,youtube" },
 ]
-evidence = [
-    { check = "Q509.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'metadata'", is = "1" }, { asked = "run-posts-probe-long", times = 1 }] },
-]
 
 [[journey.step]]
 do = "See where it ended"
 only_the_picture = "it comes into view"
 hover = { name = "YouTube", role = "listitem" }
 evidence = [
-    { check = "Q509.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "2" }] },
+    { check = "Q509.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "2" }, { query = "SELECT count(*) FROM job WHERE kind = 'metadata'", is = "1" }, { asked = "run-posts-probe-long", times = 1 }] },
 ]
 
 [[journey]]
@@ -136,7 +139,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open the form of a run ahead"
 click = { name = "Run ahead…", role = "button" }
 until = [
-    { shows = { name = "Start", role = "button" } },
+    { shows = { name = "Start", pt = "Começar", role = "button" } },
     { chosen = { name = "Publish", role = "button" } },
 ]
 
@@ -157,9 +160,9 @@ until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 
 [[journey.step]]
 do = "Start it"
-click = { name = "Start", role = "button" }
+click = { name = "Start", pt = "Começar", role = "button" }
 until = [
-    { hides = { name = "Start", role = "button" } },
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
     { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY started_at DESC LIMIT 1", is = "going" },
 ]
 

@@ -86,6 +86,22 @@ click = { name = "A dish the size of a stadium", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
+do = "Open its Highlight stage"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ shows = { name = "Change it", role = "button" } }]
+
+[[journey.step]]
+do = "See what the card of its sound offers"
+only_the_picture = "it comes into view"
+hover = { name = "Import a file…", role = "button" }
+evidence = [{ check = "Q714.03" }]
+
+[[journey.step]]
+do = "Back to Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
 do = "Review the upload to YouTube"
 click = { name = "Review upload", role = "button" }
 until = [{ shows = { name = "Altered or synthetic content", role = "checkbox" } }]
@@ -118,6 +134,24 @@ until = [
 do = "Open Why they never switched it off"
 click = { name = "Why they never switched it off", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its Highlight stage"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ shows = { name = "What the narrator says", role = "edit" } }]
+
+[[journey.step]]
+do = "See the part the narrator says"
+only_the_picture = "it comes into view"
+hover = { name = "Write it again", role = "button" }
+evidence = [
+    { check = "Q715.06", expect = [{ query = "SELECT json_extract(read, '$.realistic') FROM narrated_part WHERE project_id = (SELECT id FROM video_project WHERE title = 'Why they never switched it off')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Back to Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Review the upload to YouTube"
@@ -206,6 +240,24 @@ until = [
 do = "Open What a whisper costs"
 click = { name = "What a whisper costs", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its Highlight stage"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ shows = { name = "What the narrator says", role = "edit" } }]
+
+[[journey.step]]
+do = "See the part the narrator says"
+only_the_picture = "it comes into view"
+hover = { name = "Write it again", role = "button" }
+evidence = [
+    { check = "Q715.06", expect = [{ query = "SELECT json_extract(read, '$.realistic') FROM narrated_part WHERE project_id = (SELECT id FROM video_project WHERE title = 'What a whisper costs')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Back to Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Review the upload to YouTube"

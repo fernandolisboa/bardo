@@ -2,6 +2,7 @@ about = "A rendered video runs ahead to its posts: what the form asks, what goes
 seed = "showcase"
 window = { width = 1260, height = 1000 }
 every_look = false
+first_look = true
 prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "INSERT INTO network_account (id, profile_id, channel_id, network, handle, description_footer, visibility, created_at, updated_at) SELECT 'b3a5d3a0-6d2c-4c55-9d53-0c6f9b6f2c11', profile_id, channel_id, 'kick', handle, '', 'public', created_at, updated_at FROM network_account WHERE network = 'x' AND handle = 'space_archives'"], ["write", "UPDATE dossier_entry SET state = 'confirmed' WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE scene SET pending_file = NULL, pending_generation_id = NULL WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene_clip SET slot = 'current' WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "DELETE FROM capture WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE narration SET source = 'generated', recording_name = NULL, aligner = NULL, model = 'eleven_multilingual_v2', billed_characters = 260 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["write", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["write", "UPDATE network_connection SET connected_at = 1836288000000"], ["render", "all"]]
 cassettes = ["run-upload-youtube:1", "run-upload-reel:1", "tiktok-upload:1", "instagram-limit-room"]
 upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
@@ -37,7 +38,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open the form of a run ahead"
 click = { name = "Run ahead…", role = "button" }
 until = [
-    { shows = { name = "Start", role = "button" } },
+    { shows = { name = "Start", pt = "Começar", role = "button" } },
     { chosen = { name = "Publish", role = "button" } },
 ]
 
@@ -87,7 +88,7 @@ do = "Accept the risks"
 click = { name = "I accept these risks", role = "checkbox" }
 until = [
     { chosen = { name = "I accept these risks", role = "checkbox" } },
-    { off = { name = "Start", role = "button" } },
+    { off = { name = "Start", pt = "Começar", role = "button" } },
 ]
 
 [[journey.step]]
@@ -101,14 +102,16 @@ evidence = [{ check = "Q510.02" }]
 [[journey.step]]
 do = "Change who sees the video"
 click = { name = "Unlisted", role = "button" }
-until = [{ off = { name = "Start", role = "button" } }]
+until = [{ off = { name = "Start", pt = "Começar", role = "button" } }]
 evidence = [{ check = "Q510.02" }]
 
 [[journey.step]]
 do = "See that what gets posted waits again"
 only_the_picture = "it comes into view"
 hover = { name = "I accept that Bardo posts this video without my review", role = "checkbox" }
-evidence = [{ check = "Q510.02", expect = [{ off = { name = "Start", role = "button" } }] }]
+evidence = [
+    { check = "Q510.02", expect = [{ off = { name = "Start", pt = "Começar", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Make it private again"
@@ -125,13 +128,18 @@ until = [
 [[journey.step]]
 do = "Change the cover"
 fill = { field = { name = "Cover", role = "edit" }, text = "0:03" }
-until = [{ off = { name = "Start", role = "button" } }]
+until = [{ off = { name = "Start", pt = "Começar", role = "button" } }]
+evidence = [
+    { check = "Q510.02", expect = [{ off = { name = "Start", pt = "Começar", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "See that it waits again"
 only_the_picture = "it comes into view"
 hover = { name = "I accept that Bardo posts this video without my review", role = "checkbox" }
-evidence = [{ check = "Q510.02", expect = [{ off = { name = "Start", role = "button" } }] }]
+evidence = [
+    { check = "Q510.02", expect = [{ off = { name = "Start", pt = "Começar", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Set the cover back"
@@ -148,10 +156,10 @@ evidence = [{ check = "Q510.02" }]
 
 [[journey.step]]
 do = "Start it"
-click = { name = "Start", role = "button" }
+click = { name = "Start", pt = "Começar", role = "button" }
 within = 40
 until = [
-    { hides = { name = "Start", role = "button" } },
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
     { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
 ]
 
@@ -160,7 +168,7 @@ do = "See what it says was posted"
 click = { name = "Details", role = "button", nth = 1 }
 until = [{ shows = { name = "Collapse", role = "button" } }]
 evidence = [
-    { check = "Q510.02", expect = [{ query = "SELECT group_concat(network || ' ' || upload_status, ', ') FROM (SELECT network, upload_status FROM publication WHERE kind = 'uploaded' ORDER BY network)", is = "instagram_reels queued, tiktok draft_sent, youtube published" }, { asked = "run-upload-youtube", times = 1 }, { asked = "tiktok-upload", times = 1 }, { query = "SELECT upload_visibility FROM publication WHERE network = 'youtube' AND kind = 'uploaded'", is = "private" }] },
+    { check = "Q510.02", expect = [{ query = "SELECT group_concat(network || ' ' || upload_status, ', ') FROM (SELECT network, upload_status FROM publication WHERE kind = 'uploaded' ORDER BY network)", is = "instagram_reels queued, tiktok draft_sent, youtube published" }, { asked = "run-upload-youtube", times = 1 }, { asked = "tiktok-upload", times = 1 }, { query = "SELECT upload_visibility FROM publication WHERE network = 'youtube' AND kind = 'uploaded'", is = "private" }, { query = "SELECT json_extract(payload, '$.made_for_kids') || ' ' || json_extract(payload, '$.synthetic') FROM job WHERE id = (SELECT upload_job FROM publication WHERE network = 'youtube' AND kind = 'uploaded')", is = "1 1" }, { query = "SELECT json_extract(payload, '$.share_to_feed') || ' ' || json_extract(payload, '$.cover_ms') || ' ' || json_extract(payload, '$.synthetic') FROM job WHERE id = (SELECT upload_job FROM publication WHERE network = 'instagram_reels' AND kind = 'uploaded')", is = "0 2000 1" }] },
 ]
 
 [[journey]]
@@ -224,6 +232,7 @@ do = "Mark TikTok seen"
 click = { name = "Mark seen", role = "button", nth = 2 }
 until = [
     { query = "SELECT count(*) FROM unseen WHERE kind LIKE 'post%' AND seen_at IS NULL", is = "1" },
+    { hides = { starts = "Post on TikTok", pt = "Post no TikTok", role = "button" } },
 ]
 evidence = [{ check = "Q510.06" }]
 
@@ -259,7 +268,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open the form of a run ahead"
 click = { name = "Run ahead…", role = "button" }
 until = [
-    { shows = { name = "Start", role = "button" } },
+    { shows = { name = "Start", pt = "Começar", role = "button" } },
     { chosen = { name = "Publish", role = "button" } },
 ]
 evidence = [{ check = "Q510.01" }]
@@ -281,9 +290,15 @@ until = [{ chosen = { name = "Instagram Reels: @spacearchives", role = "checkbox
 evidence = [{ check = "Q510.01" }]
 
 [[journey.step]]
+do = "See the rest of its settings"
+only_the_picture = "it comes into view"
+hover = { name = "Also show in Feed", role = "checkbox" }
+evidence = [{ check = "Q510.01" }]
+
+[[journey.step]]
 do = "Close the form"
 press = "escape"
-until = [{ hides = { name = "Start", role = "button" } }]
+until = [{ hides = { name = "Start", pt = "Começar", role = "button" } }]
 
 [[journey]]
 id = "ahead-posts-later"

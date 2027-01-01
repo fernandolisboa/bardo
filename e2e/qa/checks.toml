@@ -21257,7 +21257,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.02"
-text = "One review shows of each post what the review of a single one shows (title, text, tags, credit, file, account, moment, disclosure); closed or sent back to the list, no post and no job exists; confirmed, there is one of each per post. A post that failed after its file or its request reached the network is not offered by Schedule… again; one that failed or was cancelled before is."
+text = "One review shows of each post what the review of a single one shows (title, text, tags, credit, file, account, moment, disclosure), and with texts that were checked how many notes are open on it, as the list does; closed or sent back to the list, no post and no job exists; confirmed, there is one of each per post. A post that failed after its file or its request reached the network is not offered by Schedule… again; one that failed or was cancelled before is."
 place = "Highlights"
 route = "journey"
 ticket = 1054
@@ -21281,7 +21281,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.05"
-text = "Bardo closed, the agent on, the clock moved over three days: every Instagram and X post goes once at its local time, over a clock change too, and a YouTube video already up is public at its own. TikTok drafts still held go when Bardo opens."
+text = "Bardo closed, the agent on, the clock moved over three days: every Instagram and X post goes once at its local time, over a clock change too, and the YouTube videos went up before with a time of their own, at which YouTube makes them public. TikTok drafts still held go when Bardo opens."
 place = "Publish"
 route = "journey"
 ticket = 1054
@@ -25799,7 +25799,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q509.08"
-text = "The form with **Publish** chosen, the line halted at a text over a limit and at an ad's review, the list with five post texts, and the Publish stage and the upload review with their lines, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
+text = "The form with **Publish** chosen, the line halted at a text over a limit and at an ad's review, the list with five post texts, and the Publish stage and the upload review with their lines, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut, other than a long title or text that ends in **…**."
 place = "Videos, Publish"
 route = "journey"
 ticket = 1054
@@ -25823,7 +25823,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q510.02"
-text = "YouTube private and made for kids, a Reel at a time with a cover at 2 s and out of the feed, and TikTok ticked: **What gets posted** has a line for each with its channel and how it goes out, and **Start** waits for the second tick. Changing any of the settings takes that tick off. The stand-ins get one upload each with exactly those settings, the synthetic-content label is on where the upload review would set it, and the end tells what was posted, what waits for its time and the draft to finish in TikTok."
+text = "YouTube private and made for kids, a Reel at a time with a cover at 2 s and out of the feed, and TikTok ticked: **What gets posted** has a line for each with its channel and how it goes out, and **Start** waits for the second tick. Changing who sees the video, or the cover, takes that tick off. The stand-ins get one upload each with exactly those settings, the synthetic-content label is on where the upload review would set it, and the end tells what was posted, what waits for its time and the draft to finish in TikTok."
 place = "Videos, Publish, Jobs"
 route = "journey"
 ticket = 1054
@@ -25831,7 +25831,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q510.03"
-text = "Started with three accounts ticked, one is disconnected and the time of another goes by before the files are out: each in turn is left out and named with its reason while the others go. A post marked by hand on one of them meanwhile ends the run there, with its reason and nothing sent. With all three left out the run halts; the first connected again, **Continue** posts to it alone. An account whose channel was changed for another is left out too."
+text = "Started with two or three accounts ticked, one is disconnected or the time of one goes by before the files are out: each in turn is left out and named with its reason while the others go. A post marked by hand meanwhile ends the run there, with its reason and nothing sent. With all three left out the run halts; the first connected again, **Continue** posts to it alone. An account whose channel was changed for another is left out too."
 place = "Videos, Publish, Accounts"
 route = "journey"
 ticket = 1054

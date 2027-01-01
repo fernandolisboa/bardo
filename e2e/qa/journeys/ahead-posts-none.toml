@@ -33,10 +33,12 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open the form of a run ahead"
 click = { name = "Run ahead…", role = "button" }
 until = [
-    { shows = { name = "Start", role = "button" } },
+    { shows = { name = "Start", pt = "Começar", role = "button" } },
     { chosen = { name = "Publish", role = "button" } },
 ]
-evidence = [{ check = "Q510.01", expect = [{ off = { name = "Start", role = "button" } }] }]
+evidence = [
+    { check = "Q510.01", expect = [{ off = { name = "Start", pt = "Começar", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Roll the form to its end"
@@ -47,14 +49,16 @@ wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -30 }
 do = "Accept the risks"
 click = { name = "I accept these risks", role = "checkbox" }
 until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
-evidence = [{ check = "Q510.01", expect = [{ shows = { name = "Start", role = "button" } }] }]
+evidence = [
+    { check = "Q510.01", expect = [{ shows = { name = "Start", pt = "Começar", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Start it"
-click = { name = "Start", role = "button" }
+click = { name = "Start", pt = "Começar", role = "button" }
 within = 40
 until = [
-    { hides = { name = "Start", role = "button" } },
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
     { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
 ]
 
@@ -63,7 +67,7 @@ do = "See where it ended"
 click = { name = "Details", role = "button", nth = 1 }
 until = [{ shows = { name = "Collapse", role = "button" } }]
 evidence = [
-    { check = "Q510.01", expect = [{ query = "SELECT count(*) FROM export", is = "5" }, { query = "SELECT count(*) FROM publication WHERE kind = 'uploaded'", is = "0" }] },
+    { check = "Q510.01", expect = [{ query = "SELECT count(*) FROM export", is = "5" }, { query = "SELECT count(*) FROM publication WHERE kind = 'uploaded'", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind = 'upload'", is = "0" }] },
 ]
 
 [[journey.step]]

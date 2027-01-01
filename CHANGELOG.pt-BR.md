@@ -233,6 +233,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   como agendado, e um a caminho nunca dizia que chegou, até você sair do
   lugar e voltar. Agora cada um muda na hora, e a linha que conta todos
   também.
+- **Quando um rascunho na fila sai é igual em todo lugar** (#1054): um
+  rascunho do TikTok além dos cinco do dia dizia em Tarefas que esperava
+  por uma hora a partir de agora, que é só quando o Bardo procura vaga de
+  novo. Agora diz qual limite ele espera e quando abre uma vaga, como em
+  Publicar.
+- **Horários que passam pela mudança do relógio** (#1054): a revisão de
+  vários posts mostrava a distância de hoje até o UTC em dias depois da
+  mudança do relógio. Agora ela diz só o fuso.
+- **Um horário errado não é prometido** (#1054): com uma data que não dá
+  para ler, o formulário de adiantar ainda dizia que o post sairia na
+  última data certa. Essa conta agora sai de **O que vai ser postado**
+  até a data ficar certa.
 
 ### Legendas
 

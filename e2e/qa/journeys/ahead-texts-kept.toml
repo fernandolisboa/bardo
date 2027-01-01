@@ -54,7 +54,7 @@ evidence = [{ check = "Q509.02" }]
 do = "Open the form of a run ahead"
 click = { name = "Run ahead…", role = "button" }
 until = [
-    { shows = { name = "Start", role = "button" } },
+    { shows = { name = "Start", pt = "Começar", role = "button" } },
     { chosen = { name = "Publish", role = "button" } },
 ]
 
@@ -77,10 +77,10 @@ evidence = [{ check = "Q509.02" }]
 
 [[journey.step]]
 do = "Start it"
-click = { name = "Start", role = "button" }
+click = { name = "Start", pt = "Começar", role = "button" }
 within = 40
 until = [
-    { hides = { name = "Start", role = "button" } },
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
     { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
 ]
 

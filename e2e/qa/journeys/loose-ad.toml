@@ -3,6 +3,7 @@ seed = "showcase"
 prepare = [["save-keys"], ["put", "no-caps", "lamp-pictures"], ["write", "DELETE FROM project_key"], ["write", "DELETE FROM budget"]]
 window = { width = 1260, height = 1000 }
 every_look = false
+first_look = true
 cassettes = ["claude-ad-angles:1", "jev-ad-angles:1", "loose-ad-script:1", "loose-ad-claims:1", "loose-ad-voice:1", "scenes-plan-ad:1", "gemini-pictures-nano-banana-3", "claude-ad-texts:1", "claude-ad-claims:1"]
 upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
 
@@ -112,6 +113,7 @@ do = "Write the script, with its claims checked"
 click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" }
 within = 40
 until = [
+    { shows = { starts = "Check again · ", pt = "Conferir de novo · ", role = "button" } },
     { asked = "loose-ad-claims" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
@@ -183,7 +185,10 @@ evidence = [{ check = "S12.989" }]
 [[journey.step]]
 do = "Open Edit"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
-until = [{ shows = { name = "Review & render", role = "button" } }]
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 evidence = [{ check = "S12.989" }]
 
 [[journey.step]]

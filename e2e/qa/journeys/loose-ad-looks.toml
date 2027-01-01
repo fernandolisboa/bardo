@@ -28,7 +28,9 @@ evidence = [{ check = "S12.988", look = true }]
 do = "Ask for a new ad"
 click = { name = "New ad…", role = "button" }
 until = [{ shows = { starts = "Orbit Desk Lamp", pt = "Orbit Desk Lamp", role = "radiobutton" } }]
-evidence = [{ check = "S12.988", look = true }]
+evidence = [
+    { check = "S12.988", expect = [{ query = "SELECT count(*) FROM product_claim WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Floor Lamp') AND state = 'confirmed'", is = "0" }, { query = "SELECT archived FROM product WHERE name = 'Orbit Night Light'", is = "1" }], look = true },
+]
 
 [[journey.step]]
 do = "Pick the product"

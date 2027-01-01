@@ -663,6 +663,18 @@ fn drafts_past_tiktoks_cap_wait_for_a_place_and_have_no_time() {
             .iter()
             .all(|job| job.state() == JobState::Queued && job.attempts() == 0)
     );
+    // Jobs tells when a place frees, not when Bardo looks for one again.
+    let Some(UploadState::OverLimit { until, .. }) = state(5) else {
+        unreachable!()
+    };
+    assert!(held[5].run_at().unwrap() < until);
+    assert_eq!(
+        s.app.job_wait_text(&held[5]),
+        Some(
+            s.app
+                .upload_over_limit_text(Network::TikTok, until, true, None, None)
+        )
+    );
 }
 
 #[test]
@@ -877,8 +889,11 @@ fn a_confirmed_batch_says_what_became_of_it_and_never_that_all_is_well_over_a_fa
     ];
     let tally = PostingTally::of(&states);
     assert_eq!((tally.needs_you, tally.coming, tally.sent), (2, 1, 1));
-    assert!(tally.moves(), "the scheduled one may still be cancelled");
-    assert!(!PostingTally::of([&UploadState::Published, &UploadState::Stopped]).moves());
+    assert!(
+        UploadState::Stopped.may_move(),
+        "Jobs offers to try it again"
+    );
+    assert!(!UploadState::Published.may_move());
     let says = s.app.posting_tally_text(tally, 3);
     assert_eq!(
         says,

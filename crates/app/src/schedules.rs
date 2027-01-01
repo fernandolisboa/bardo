@@ -269,6 +269,12 @@ impl Bardo {
         self.zone_at(bardo_domain::now())
     }
 
+    /// The time zone's name alone, for times of several days: a change of
+    /// the clocks may put them at two distances from UTC.
+    pub fn time_zone_name(&self) -> String {
+        local_time(bardo_domain::now(), &self.zone).zone
+    }
+
     /// The time zone in words as it is at the typed time, which a change of
     /// the clocks may put at another distance from UTC than today; today's
     /// while nothing readable is typed.
@@ -800,6 +806,7 @@ mod tests {
             ["America/New_York, UTC−05:00", "America/New_York, UTC−04:00"],
             "the clocks change between them"
         );
+        assert_eq!(s.app.time_zone_name(), "America/New_York");
         s.app.set_time_zone(here);
 
         s.app

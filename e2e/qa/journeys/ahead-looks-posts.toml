@@ -66,9 +66,9 @@ fill = { field = { name = "Date", role = "edit", nth = 2 }, text = "31/31/2028" 
 until = [{ field = { name = "Date", role = "edit", nth = 2 }, is = "31/31/2028" }]
 
 [[journey.step]]
-do = "Write a cover past the end of the video"
-fill = { field = { name = "Cover", role = "edit" }, text = "9:59" }
-until = [{ field = { name = "Cover", role = "edit" }, is = "9:59" }]
+do = "Write a cover that is no time"
+fill = { field = { name = "Cover", role = "edit" }, text = "two seconds" }
+until = [{ field = { name = "Cover", role = "edit" }, is = "two seconds" }]
 evidence = [{ check = "Q510.07", look = true }]
 
 [[journey.step]]

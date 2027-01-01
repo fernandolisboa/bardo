@@ -98,6 +98,7 @@ click = { name = "Stop", role = "button" }
 until = [
     { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" },
     { query = "SELECT count(*) FROM job WHERE kind = 'upload' AND state = 'queued'", is = "0" },
+    { hides = { name = "Stop", role = "button" } },
 ]
 evidence = [{ check = "Q510.04", expect = [{ asked = "tiktok-upload", times = 0 }] }]
 

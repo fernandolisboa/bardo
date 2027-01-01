@@ -560,6 +560,12 @@ impl UploadState {
                 | UploadState::Due(_)
         )
     }
+
+    /// Whether it may still change while Bardo is open: all but a post that
+    /// went, as one that failed or was stopped can be tried again in Jobs.
+    pub fn may_move(&self) -> bool {
+        !matches!(self, UploadState::Published | UploadState::DraftSent)
+    }
 }
 
 /// Where `upload` stands given its job (`None` when the job is gone).
@@ -2415,6 +2421,30 @@ impl Bardo {
             ),
             _ => self.text_with(Text::UploadOverLimitSoonHint, &[("when", &when)]),
         }
+    }
+
+    /// What a queued job waits for, when it waits for a time: an upload
+    /// over its network's limit says which, and when a place frees, which
+    /// is not when it looks for one again.
+    pub fn job_wait_text(&self, job: &Job) -> Option<String> {
+        let at = job.run_at()?;
+        let held = held(job).and_then(|held| {
+            let payload: UploadPayload = serde_json::from_str(job.payload()).ok()?;
+            Some((held, payload.network.parse::<Network>().ok()?))
+        });
+        Some(match held {
+            Some((held, network)) => self.upload_over_limit_text(
+                network,
+                from_millis(held.until),
+                held.frees,
+                held.used,
+                held.total,
+            ),
+            None => self.text_with(
+                Text::JobWaitsUntil,
+                &[("when", &self.publish_time_text(at))],
+            ),
+        })
     }
 
     /// Why the review refuses another TikTok draft now, and when it may go.

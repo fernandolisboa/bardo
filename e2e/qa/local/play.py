@@ -709,6 +709,9 @@ class Player:
         try:
             return self._play()
         finally:
+            if self.agent:
+                self.agent.kill()
+                self.agent.wait()
             if zone[1] and os.readlink(zone[0]) != zone[1]:
                 zone[0].unlink()
                 zone[0].symlink_to(zone[1])
@@ -757,9 +760,6 @@ class Player:
                 self.tell(self.shots / f"{journey['id']}-end.txt")
             self.kill()
             print(f" {'STOPPED' if stopped else 'ok'} {journey['id']} ({time.time() - began:.0f} s, {len(steps)} steps) {stopped or ''}", flush=True)
-        if self.agent:
-            self.agent.kill()
-            self.agent.wait()
         check = subprocess.run([self.program / "bardo-e2e", "cassettes", "check", self.cassettes], capture_output=True, text=True, cwd=REPOSITORY, env=self.env).stdout
         check = json.loads(check) if check.strip() else {"unmatched": [], "never_played": []}
         said = [f"no recording for {one}" for one in check["unmatched"]]

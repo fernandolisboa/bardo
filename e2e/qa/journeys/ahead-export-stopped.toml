@@ -80,7 +80,7 @@ do = "See why it stopped"
 click = { name = "Details", role = "button", nth = 1 }
 until = [{ shows = { name = "Collapse", role = "button" } }]
 evidence = [
-    { check = "Q509.05", expect = [{ query = "SELECT count(*) < 3 FROM export", is = "1" }] },
+    { check = "Q509.05", expect = [{ query = "SELECT count(*) BETWEEN 1 AND 2 FROM export", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -93,7 +93,7 @@ do = "Open Publish"
 click = { starts = "Publish · ", role = "tabitem" }
 until = [{ chosen = { starts = "Publish · ", role = "tabitem" } }]
 evidence = [
-    { check = "Q509.05", expect = [{ query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT count(*) < 3 FROM export", is = "1" }, { query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "1" }] },
+    { check = "Q509.05", expect = [{ query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT count(*) BETWEEN 1 AND 2 FROM export", is = "1" }, { query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -105,7 +105,7 @@ do = "See that nothing was exported meanwhile"
 only_the_picture = "it comes into view"
 hover = { name = "YouTube", role = "listitem" }
 evidence = [
-    { check = "Q509.05", expect = [{ query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT count(*) < 3 FROM export", is = "1" }, { query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "1" }] },
+    { check = "Q509.05", expect = [{ query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT count(*) BETWEEN 1 AND 2 FROM export", is = "1" }, { query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -121,7 +121,7 @@ do = "See it still stopped on the Overview"
 only_the_picture = "the card is a picture"
 hover = { name = "Continue", role = "button", nth = 1 }
 evidence = [
-    { check = "Q509.05", expect = [{ query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT count(*) < 3 FROM export", is = "1" }, { query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "1" }] },
+    { check = "Q509.05", expect = [{ query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT count(*) BETWEEN 1 AND 2 FROM export", is = "1" }, { query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -148,7 +148,7 @@ do = "Open Publish again"
 click = { starts = "Publish · ", role = "tabitem" }
 until = [{ chosen = { starts = "Publish · ", role = "tabitem" } }]
 evidence = [
-    { check = "Q509.05", expect = [{ query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT count(*) < 3 FROM export", is = "1" }, { query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "1" }] },
+    { check = "Q509.05", expect = [{ query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT count(*) BETWEEN 1 AND 2 FROM export", is = "1" }, { query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "1" }] },
 ]
 
 [[journey.step]]
