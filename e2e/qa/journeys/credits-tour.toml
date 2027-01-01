@@ -1,0 +1,170 @@
+about = "The tours, the Guide and the privacy policy say what every post must carry"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "UPDATE video_project SET spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE media_candidate SET bank = 'wikimedia-commons', result_id = '107058792', title = 'Suurupi ylemine tuletorn 2021', author = 'Sillerkiil', page = 'https://commons.wikimedia.org/wiki/File:Suurupi_ylemine_tuletorn_2021.webm', file = 'https://upload.wikimedia.org/wikipedia/commons/7/75/Suurupi_ylemine_tuletorn_2021.webm', licence = 'cc0', stated = 'cc0', raw_licence = 'cc0', restrictions = '', width = 1920, height = 1080, seconds = 14.714 WHERE bank = 'nasa' AND kind = 'footage' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE declared_import SET notice = 'Used with permission of the agency.' WHERE basis = 'press-kit' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["render", "youtube"], ["write", "INSERT INTO tour_progress (profile_id, tour, content_version, state, last_step, updated_at) SELECT id, 'dossier-media', 5, 'in_progress', 0, 1 FROM user_profile"]]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "credits-tours"
+about = "Each tour goes to its step on credits"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "Show prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Tour Publish"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "the tour moves on"
+click = { name = "Next", role = "button" }
+evidence = [{ check = "Q984.04" }]
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "the tour moves on"
+click = { name = "Next", role = "button" }
+
+[[journey.step]]
+do = "Go to step 4"
+only_the_picture = "the tour moves on"
+click = { name = "Next", role = "button" }
+
+[[journey.step]]
+do = "Go to step 5"
+only_the_picture = "the tour moves on"
+click = { name = "Next", role = "button" }
+
+[[journey.step]]
+do = "Go to what every post must say"
+only_the_picture = "the tour moves on"
+click = { name = "Next", role = "button" }
+evidence = [{ check = "S12.543" }]
+
+[[journey.step]]
+do = "Go to the last step"
+click = { name = "Next", role = "button" }
+until = [{ shows = { name = "Finish", role = "button" } }]
+evidence = [{ check = "S12.543" }]
+
+[[journey.step]]
+do = "Finish"
+click = { name = "Finish", role = "button" }
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+until = [{ shows = { name = "Resume tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go on with the tour of the dossier's media"
+click = { name = "Resume tour", role = "button" }
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2 of it"
+only_the_picture = "the tour moves on"
+click = { name = "Next", role = "button" }
+
+[[journey.step]]
+do = "Go to step 3 of it"
+only_the_picture = "the tour moves on"
+click = { name = "Next", role = "button" }
+
+[[journey.step]]
+do = "Go to step 4 of it"
+only_the_picture = "the tour moves on"
+click = { name = "Next", role = "button" }
+
+[[journey.step]]
+do = "Go to step 5 of it"
+only_the_picture = "the tour moves on"
+click = { name = "Next", role = "button" }
+
+[[journey.step]]
+do = "Go to step 6 of it"
+only_the_picture = "the tour moves on"
+click = { name = "Next", role = "button" }
+
+[[journey.step]]
+do = "Go to its last step"
+click = { name = "Next", role = "button" }
+until = [{ shows = { name = "Finish", role = "button" } }]
+evidence = [{ check = "S12.543" }]
+
+[[journey.step]]
+do = "Finish it"
+click = { name = "Finish", role = "button" }
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey]]
+id = "credits-guide"
+about = "The Guide tells the same"
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the page on uploading"
+click = { name = "Uploading and scheduling", role = "listitem" }
+until = [{ shows = { name = "Checking the pages again", role = "button" } }]
+
+[[journey.step]]
+do = "Go to Credits"
+only_the_picture = "the page rolls"
+click = { name = "Credits", role = "button" }
+evidence = [{ check = "S12.543" }]
+
+[[journey.step]]
+do = "Go to the pages' second check"
+only_the_picture = "the page rolls"
+click = { name = "Checking the pages again", role = "button" }
+evidence = [{ check = "S12.543" }]
+
+[[journey.step]]
+do = "Open the page on the dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ shows = { name = "Credits on screen", role = "button" } }]
+
+[[journey.step]]
+do = "Go to Credits on screen"
+only_the_picture = "the page rolls"
+click = { name = "Credits on screen", role = "button" }
+evidence = [{ check = "S12.543" }]
+
+[[journey.step]]
+do = "Open the privacy policy"
+click = { name = "Privacy policy", role = "listitem" }
+until = [{ shows = { name = "What is sent, and to whom", role = "button" } }]
+
+[[journey.step]]
+do = "Go to what is sent"
+only_the_picture = "the page rolls"
+click = { name = "What is sent, and to whom", role = "button" }

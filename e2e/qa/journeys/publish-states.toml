@@ -1,0 +1,49 @@
+about = "What is next for a network not rendered yet, and the help a first post has"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["render", "youtube"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "publish-not-rendered"
+about = "A network with no file leads to Render"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [
+    { chosen = { name = "TikTok", role = "listitem" } },
+    { shows = { name = "Open Render", role = "button" } },
+]
+evidence = [{ check = "Q984.01", look = true }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { name = "Open Render", role = "button" }
+until = [{ hides = { name = "Open Render", role = "button" } }]
+evidence = [{ check = "Q984.01" }]

@@ -49,7 +49,7 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::dossier::{DossierChanged, DossierPanel};
-use crate::dossier_media::PickExcerpt;
+use crate::dossier_media::{CreditsChanged, PickExcerpt};
 use crate::empties;
 use crate::graphics::{GraphicsForm, VideoGraphicsChanged};
 use crate::icons::{self, Lucide};
@@ -992,6 +992,14 @@ impl ProjectsScreen {
             },
         ));
         let dossier_media = dossier.read(cx).media().clone();
+        subscriptions.push(cx.subscribe_in(
+            &dossier_media,
+            window,
+            |this, _, _: &CreditsChanged, window, cx| {
+                this.load(window, cx);
+                cx.notify();
+            },
+        ));
         subscriptions.push(
             cx.subscribe(&dossier_media, |this, _, event: &PickExcerpt, cx| {
                 if let Some(project) = this.project {

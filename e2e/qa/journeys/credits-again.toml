@@ -1,0 +1,223 @@
+about = "A credit shown over its clip, and a declaration that goes"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "UPDATE video_project SET spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE media_candidate SET bank = 'wikimedia-commons', result_id = '107058792', title = 'Suurupi ylemine tuletorn 2021', author = 'Sillerkiil', page = 'https://commons.wikimedia.org/wiki/File:Suurupi_ylemine_tuletorn_2021.webm', file = 'https://upload.wikimedia.org/wikipedia/commons/7/75/Suurupi_ylemine_tuletorn_2021.webm', licence = 'cc0', stated = 'cc0', raw_licence = 'cc0', restrictions = '', width = 1920, height = 1080, seconds = 14.714 WHERE bank = 'nasa' AND kind = 'footage' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE declared_import SET notice = 'Used with permission of the agency.' WHERE basis = 'press-kit' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "INSERT INTO declared_import (asset_id, project_id, basis, detail, credit_line, notice, declared_at) SELECT (SELECT id FROM media_asset WHERE name = 'drone over antennas.mp4' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')), project_id, basis, detail, credit_line, notice, declared_at FROM declared_import WHERE basis = 'press-kit' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["render", "youtube"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "credits-screen"
+about = "A clip's credit is shown in its corner while it plays"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its Media"
+click = { name = "Media", role = "button" }
+until = [{ shows = { name = "Add a declared import", role = "button" } }]
+
+[[journey.step]]
+do = "Open Credits on screen"
+click = { name = "Credits on screen", role = "button" }
+until = [{ shows = { name = "Credit on screen while it plays", role = "checkbox", nth = 1 } }]
+
+[[journey.step]]
+do = "Show one credit on screen"
+click = { name = "Credit on screen while it plays", role = "checkbox", nth = 1 }
+until = [{ chosen = { name = "Credit on screen while it plays", role = "checkbox", nth = 1 } }]
+evidence = [{ check = "S12.540" }]
+
+[[journey.step]]
+do = "Open the render"
+click = { starts = "Render", pt = "Renderização", role = "tabitem" }
+until = [{ shows = { name = "Render (4)", pt = "Renderizar (4)", role = "button" } }]
+evidence = [{ check = "S12.540" }]
+
+[[journey.step]]
+do = "Leave TikTok out"
+click = { starts = "TikTok · ", pt = "TikTok · ", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", pt = "Renderizar (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave Instagram Reels out"
+click = { starts = "Instagram Reels · ", pt = "Instagram Reels · ", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", pt = "Renderizar (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave X out"
+click = { starts = "X · ", pt = "X · ", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", pt = "Renderizar (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to render"
+click = { name = "Render (1)", pt = "Renderizar (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+within = 420
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "2" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "Check the pages again", role = "button" } }]
+
+[[journey.step]]
+do = "Go to where the clip is"
+only_the_picture = "the picture goes there"
+click = { name = "The rendered file", role = "slider", at = [0.34, 0.5] }
+
+[[journey.step]]
+do = "See the clip, with its credit"
+only_the_picture = "the picture goes there"
+click = { name = "The rendered file", role = "slider", at = [0.44, 0.5] }
+evidence = [{ check = "S12.540" }]
+
+[[journey.step]]
+do = "Go back to just before it"
+only_the_picture = "the picture goes there"
+click = { name = "The rendered file", role = "slider", at = [0.34, 0.5] }
+evidence = [{ check = "S12.540" }]
+
+[[journey.step]]
+do = "Play the file"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "S12.540" }]
+
+[[journey.step]]
+do = "Let it play to its end"
+within = 45
+until = [{ shows = { name = "Play", role = "button" } }]
+evidence = [{ check = "S12.540", video = true, since = 1 }]
+
+[[journey]]
+id = "credits-removed"
+about = "The declaration goes, and the file that needed it is refused"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", pt = "Edição", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the press kit's clip"
+click = { name = "drone over antennas.mp4", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "drone over antennas.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Take it off the cut"
+press = "delete"
+until = [{ hides = { name = "drone over antennas.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Dossier", pt = "Dossiê", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Media"
+click = { name = "Media", role = "button" }
+until = [{ shows = { name = "Add a declared import", role = "button" } }]
+
+[[journey.step]]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Remove", role = "button", nth = 3 } }]
+
+[[journey.step]]
+do = "Remove the press kit's clip"
+click = { name = "Remove", role = "button", nth = 3 }
+until = [{ shows = { name = "Remove it", role = "button" } }]
+
+[[journey.step]]
+do = "Agree"
+click = { name = "Remove it", role = "button" }
+until = [
+    { hides = { name = "Remove it", role = "button" } },
+    { hides = { name = "Remove", role = "button", nth = 3 } },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "Open Render", role = "button" } }]
+evidence = [
+    { check = "S12.542", expect = [{ hides = { starts = "Export (", pt = "Exportar (", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open the render"
+click = { starts = "Render", pt = "Renderização", role = "tabitem" }
+until = [{ shows = { name = "Render (4)", pt = "Renderizar (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave TikTok out"
+click = { starts = "TikTok · ", pt = "TikTok · ", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", pt = "Renderizar (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave Instagram Reels out"
+click = { starts = "Instagram Reels · ", pt = "Instagram Reels · ", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", pt = "Renderizar (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave X out"
+click = { starts = "X · ", pt = "X · ", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", pt = "Renderizar (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to render"
+click = { name = "Render (1)", pt = "Renderizar (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+within = 420
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "3" }]
+
+[[journey.step]]
+do = "Go back to Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+evidence = [{ check = "S12.542" }]

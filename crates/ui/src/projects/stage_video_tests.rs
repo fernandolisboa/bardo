@@ -13,6 +13,7 @@ use gpui_kit::{Entity, TestAppContext, VisualTestContext, size};
 
 use super::super::publish_tests::{STYLES, on_stage, render_ready, shows};
 use super::super::{EditorAt, OpenEditor, ProjectsScreen, Stage};
+use crate::dossier_media::CreditsChanged;
 use crate::kit::{self, PlayerAct};
 use crate::layout;
 
@@ -352,6 +353,33 @@ fn publish_looks_for_its_files_as_it_opens(cx: &mut TestAppContext) {
         let target = targets.find(|target| target.network == render.network);
         assert!(target.unwrap().file_gone);
     });
+}
+
+/// A credit turned on or a declaration removed on Dossier reaches Render
+/// and Publish at once: the file made before is out of date.
+#[gpui_kit::test]
+fn a_change_of_the_credits_reads_the_renders_again(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Dossier, cx);
+    let render = rendered(folder.path(), &screen, cx);
+    let database = bardo_storage::Database::open(&folder.path().join("bardo.db")).unwrap();
+    let again = Render {
+        encoder: "another".into(),
+        ..render
+    };
+    database.save_render(&again).unwrap();
+    let encoder = |screen: &ProjectsScreen| {
+        let view = screen.export_view.as_ref().unwrap();
+        let target = (view.targets.iter()).find(|target| target.network == again.network);
+        target.unwrap().render.as_ref().unwrap().encoder.clone()
+    };
+    screen.update(cx, |screen, cx| {
+        assert_ne!(encoder(screen), "another");
+        let media = screen.dossier.read(cx).media().clone();
+        media.update(cx, |_, cx| cx.emit(CreditsChanged));
+    });
+    cx.run_until_parked();
+    screen.update(cx, |screen, _| assert_eq!(encoder(screen), "another"));
 }
 
 /// A rendered file moved or deleted is not ready to publish: its row, its
