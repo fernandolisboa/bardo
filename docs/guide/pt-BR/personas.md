@@ -32,7 +32,7 @@ Um provedor que não responde avisa sob o próprio título; os outros listam do 
 <a id="style"></a>
 ## Tom e estilo de roteiro
 
-O **Tom** diz como o narrador soa ("sóbrio, comedido, sem exagero"), e o **Estilo de roteiro**, como os roteiros são escritos para ele: estrutura, tamanho das frases, ganchos. O Claude lê os dois sempre que escreve o roteiro de um vídeo que este narrador narra.
+O **Tom** diz como o narrador soa ("sóbrio, comedido, sem exagero"), e o **Estilo de roteiro**, como os roteiros são escritos para ele: estrutura, tamanho das frases, ganchos. O modelo de texto lê os dois sempre que escreve o roteiro de um vídeo que este narrador narra.
 
 <a id="presets"></a>
 ## Presets de geração
@@ -66,7 +66,7 @@ Marque **Voz sintética realista ou clone de uma pessoa real** quando a voz soa 
 
 A aparência é como este narrador aparece nos clipes de atuação. Um narrador sem aparência não pode atuar. Há dois tipos:
 
-- **Desenhada**: descreva o personagem em **Descreva o personagem** e escolha **Desenhar**. O Claude escreve um prompt de imagem a partir da sua descrição com o [modelo de prompt de aparência](templates.md), só para personagens originais e adultos: ele recusa uma pessoa real e identificável, uma criança ou um personagem protegido por direitos autorais e diz por quê, mesmo que o modelo tenha sido editado. Depois o Nano Banana desenha em formato vertical 2:3. As duas chamadas são estimadas antes de começar e registradas em [Custos](costs.md). O desenho espera revisão em **Novo desenho para revisar**: **Ficar com esta aparência** faz dele a aparência, **Descartar** joga fora, e **Desenhar de novo** troca por um novo. Você precisa das chaves do Claude e do Gemini ([Suas chaves de API](api-keys.md#providers)).
+- **Desenhada**: descreva o personagem em **Descreva o personagem** e escolha **Desenhar**. O modelo de texto escreve um prompt de imagem a partir da sua descrição com o [modelo de prompt de aparência](templates.md), só para personagens originais e adultos: ele recusa uma pessoa real e identificável, uma criança ou um personagem protegido por direitos autorais e diz por quê, mesmo que o modelo tenha sido editado. Depois o modelo de imagem (o Nano Banana, por padrão) desenha em formato vertical 2:3. As duas chamadas são estimadas antes de começar e registradas em [Custos](costs.md). O desenho espera revisão em **Novo desenho para revisar**: **Ficar com esta aparência** faz dele a aparência, **Descartar** joga fora, e **Desenhar de novo** troca por um novo. Você precisa de uma chave do modelo de texto e de uma do modelo de imagem ([Suas chaves de API](api-keys.md#providers)).
 - **Foto sua**: **Importar uma foto minha…** aceita um PNG ou JPEG em que só você aparece, da cintura para cima, de frente para a câmera, com fundo liso, de 300 a 6.000 px de lado e até 10 MB. Marque antes **Só eu apareço nesta foto**. Ela vira a aparência na hora e nunca vai num pacote.
 
 **Aparência realista** fica sempre marcada para uma foto sua, e marcada para um desenho fotorrealista: vídeos em que uma aparência realista atua precisam do rótulo de conteúdo alterado ou sintético das redes. **Remover aparência** apaga depois de perguntar; uma aparência desenhada só volta com um novo desenho. As mudanças nesta seção são salvas na hora, sem **Salvar alterações**. Um narrador importado de um pacote com aparência desenhada a traz como um desenho para revisar.

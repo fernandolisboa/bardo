@@ -715,6 +715,9 @@ impl SheetSection {
         let bardo = self.bardo.read(cx);
         let theme = cx.theme();
         let (job, _) = view.job.as_ref()?;
+        // Who declined or went silent is who was asked, whoever was picked
+        // since: a research and its sheet may be two (#1055).
+        let _named = job.failure().and_then(bardo_app::naming_who_failed);
         if view.stopping {
             // The run reads stopped, and the request it sent is being
             // given up: the sheet stays as it is until that ends.

@@ -36,9 +36,9 @@ Com **Fatos reais** marcado num vídeo cujo visual parece fotografia (um estilo 
 <a id="research"></a>
 ## Pesquisar o assunto
 
-**Pesquisar**, na aba Pesquisa, faz o Claude pesquisar o assunto na web, em **passadas**. Cada passada tem um foco e faz no máximo 8 buscas e lê no máximo 5 páginas: primeiro a **instrução** que você digitou para esta execução, se houver (até 300 caracteres, como *o que mudou depois de 2020*), depois uma **visão geral** do assunto, depois as **lendas** dele quando o vídeo usa Mitos e lendas, e então cada [pergunta em aberto](#questions), em ordem. Uma execução faz quantas passadas a [profundidade](#research-depth) permite e termina antes quando não resta foco. Depois da primeira passada, o Claude planeja até cinco perguntas para as passadas seguintes e até doze termos de busca de imagens e vídeos, que a [busca de mídia](#media) e a [revisão de mídia](#media-review) usam; endereços da web são tirados dos dois.
+**Pesquisar**, na aba Pesquisa, faz o modelo de pesquisa pesquisar o assunto na web, em **passadas**. Cada passada tem um foco e faz no máximo 8 buscas e lê no máximo 5 páginas: primeiro a **instrução** que você digitou para esta execução, se houver (até 300 caracteres, como *o que mudou depois de 2020*), depois uma **visão geral** do assunto, depois as **lendas** dele quando o vídeo usa Mitos e lendas, e então cada [pergunta em aberto](#questions), em ordem. Uma execução faz quantas passadas a [profundidade](#research-depth) permite e termina antes quando não resta foco. Depois da primeira passada, o modelo de texto planeja até cinco perguntas para as passadas seguintes e até doze termos de busca de imagens e vídeos, que a [busca de mídia](#media) e a [revisão de mídia](#media-review) usam; endereços da web são tirados dos dois.
 
-Depois, o Claude escreve as entradas a partir das notas de todas as passadas, e o Bardo as recebe:
+Depois, o modelo de texto escreve as entradas a partir das notas de todas as passadas, e o Bardo as recebe:
 
 - Um fato ou um mito mantém só as páginas que uma passada realmente leu; um sem nenhuma página assim fica de fora. Uma página que um resultado de busca citou recebe a data da execução.
 - Uma entrada com uma marca que o vídeo não usa, ou com um campo acima do limite, fica de fora.
@@ -73,7 +73,7 @@ As perguntas que as passadas seguintes procuram, no máximo 30, cada uma com at�
 <a id="story-bible"></a>
 ## Bíblia da história
 
-Com **Ficção** marcada, **Escrever a bíblia da história** na aba Pesquisa faz o Claude inventar a ficção do vídeo em uma chamada, sem busca na web: os personagens (como pessoas), os lugares, os acontecimentos da trama na ordem em que acontecem (cada um com um *quando* que o ordena, como *Dia 3, ao amanhecer*) e as regras do mundo da história (como pontos). Ela escreve no máximo 60 entradas, todas marcadas Ficção, sem fonte e esperando por você como qualquer entrada que um modelo escreve.
+Com **Ficção** marcada, **Escrever a bíblia da história** na aba Pesquisa faz o modelo de texto inventar a ficção do vídeo em uma chamada, sem busca na web: os personagens (como pessoas), os lugares, os acontecimentos da trama na ordem em que acontecem (cada um com um *quando* que o ordena, como *Dia 3, ao amanhecer*) e as regras do mundo da história (como pontos). Ela escreve no máximo 60 entradas, todas marcadas Ficção, sem fonte e esperando por você como qualquer entrada que um modelo escreve.
 
 O que a chamada lê é o título, o ângulo, o nicho, o idioma e as notas do canal, e as marcas; o seu **desejo** para a história quando você digita um (até 300 caracteres, como *o último inverno de um faroleiro*); os fatos e mitos que você confirmou, que a história mantém exatamente como estão; e a ficção que você já confirmou, da qual ela parte e que não escreve de novo. Nunca o roteiro ou os seus arquivos. Um vídeo **dramatizado**, com Fatos reais e Ficção juntos, mantém os fatos e inventa ao redor deles; toda publicação dele vai dizer que contém cenas dramatizadas.
 

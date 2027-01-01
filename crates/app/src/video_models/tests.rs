@@ -414,3 +414,101 @@ fn a_job_names_its_video_by_its_payload() {
         assert_eq!(video_of_payload(none), None);
     }
 }
+
+/// A reply already in a chat keeps the name of who wrote it (#1055).
+#[test]
+fn a_reply_of_the_scenes_chat_is_signed_by_who_wrote_it() {
+    let (h, _, writer) = harness();
+    let mut app = h.start();
+    app.save_provider_key(Provider::OpenAi, OPENAI_KEY).unwrap();
+    let (video, _) = h.drawn_project(&app);
+    let answer = || {
+        serde_json::json!({
+            "reply": "Which cup?",
+            "kind": "question",
+            "options": [],
+            "recommended": 0,
+        })
+        .to_string()
+    };
+    let ask = || {
+        let job = app.send_scene_chat(
+            video.id,
+            2,
+            bardo_domain::ChatTarget::Image,
+            "Make the cup white",
+            BudgetConsent::Ask,
+        );
+        done(&app, job.unwrap());
+    };
+    h.answer(answer());
+    ask();
+    app.set_video_text_model(video.id, Some(astra())).unwrap();
+    writer.answers.lock().unwrap().push(answer());
+    ask();
+    let by: Vec<_> = app
+        .scene_chat(video.id, 2)
+        .unwrap()
+        .lines
+        .iter()
+        .map(|line| line.by)
+        .collect();
+    assert_eq!(
+        by,
+        [
+            None,
+            Some(TextProvider::Claude),
+            None,
+            Some(TextProvider::OpenAi)
+        ]
+    );
+}
+
+#[test]
+fn an_answer_that_cannot_be_used_is_led_by_who_gave_it() {
+    let (h, _, writer) = harness();
+    let mut app = h.start();
+    app.save_provider_key(Provider::OpenAi, OPENAI_KEY).unwrap();
+    let (video, _) = h.drawn_project(&app);
+    app.set_video_text_model(video.id, Some(astra())).unwrap();
+    writer.answers.lock().unwrap().push("not JSON".to_owned());
+    let job = app
+        .send_scene_chat(
+            video.id,
+            2,
+            bardo_domain::ChatTarget::Image,
+            "Make the cup white",
+            BudgetConsent::Ask,
+        )
+        .unwrap();
+    wait_done(&app, job);
+    let view = app.scene_chat(video.id, 2).unwrap();
+    let failure = view.failure().unwrap();
+    assert!(
+        failure
+            .detail
+            .starts_with("OpenAI: the reply is not usable"),
+        "{}",
+        failure.detail
+    );
+    // Told by who failed, even with another writing now.
+    app.set_video_text_model(video.id, None).unwrap();
+    let _writing = app.writing_for(video.id);
+    let busy = || app.text(crate::Text::ThumbnailWrite).into_owned();
+    assert_eq!(busy(), "Write with Claude");
+    let named = crate::naming_who_failed(failure);
+    assert_eq!(busy(), "Write with OpenAI");
+    drop(named);
+    assert_eq!(busy(), "Write with Claude");
+}
+
+#[test]
+fn a_video_names_who_draws_its_pictures_and_who_bills_them() {
+    let (h, ..) = harness();
+    let mut app = h.start();
+    app.save_provider_key(Provider::OpenAi, OPENAI_KEY).unwrap();
+    let video = project(&app);
+    let (pictures, biller) = app.picture_maker(Some(video.id));
+    assert!(pictures.starts_with("Nano Banana"), "{pictures}");
+    assert_eq!(biller, "Gemini");
+}

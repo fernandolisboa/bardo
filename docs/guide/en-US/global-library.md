@@ -19,7 +19,7 @@ The library has five tabs:
 - **Styles**: the catalog of visual styles and the learned styles any project can use ([Styles](styles.md)).
 - **Narrators**: the voices and faces that speak your videos ([Narrators](personas.md)).
 - **Products**: the products your ads show, with their briefs and pictures ([Products](products.md)).
-- **Templates**: the instructions Claude writes from ([Templates](templates.md)).
+- **Templates**: the instructions the text model writes from ([Templates](templates.md)).
 
 <a id="libraries"></a>
 ## What each holds

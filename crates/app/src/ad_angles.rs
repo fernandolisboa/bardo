@@ -443,14 +443,12 @@ struct Proposal {
 /// states only what a claim states.
 fn usable_angles(
     text: &str,
+    by: Provider,
     numbered: &[ClaimId],
     existing: &[AdAngle],
 ) -> Result<Vec<AdAngleIdea>, JobFailure> {
     let proposals: Proposals = serde_json::from_str(text).map_err(|e| {
-        JobFailure::new(
-            JobFailureKind::UnexpectedAnswer,
-            format!("unreadable ad angles: {e}"),
-        )
+        crate::text_choice::unusable(Some(by), format!("unreadable ad angles: {e}"))
     })?;
     let mut ideas: Vec<AdAngleIdea> = Vec::new();
     for proposal in proposals.angles {
@@ -486,8 +484,8 @@ fn usable_angles(
     }
     ideas.truncate(AD_ANGLES_PER_RUN);
     if ideas.is_empty() {
-        return Err(JobFailure::new(
-            JobFailureKind::UnexpectedAnswer,
+        return Err(crate::text_choice::unusable(
+            Some(by),
             "no usable ad angle in the answer",
         ));
     }
@@ -711,8 +709,7 @@ impl AdAngleHandler {
             channel,
             None,
         );
-        let ideas = usable_angles(&generated.text, &numbered, &existing)
-            .map_err(crate::text_choice::written_by(generated.provider))?;
+        let ideas = usable_angles(&generated.text, generated.provider, &numbered, &existing)?;
 
         let now = crate::publications::whole_millis(SystemTime::now());
         let angles: Vec<AdAngle> = ideas

@@ -18,7 +18,7 @@ dossier_channels_none = "No channel has a depth of its own: every channel follow
 dossier_channel_line = "{channel}: {depth}"
 dossier_channels_open = "Open Channels"
 dossier_sent_title = "What a research sends"
-dossier_sent_body = "Each pass sends Claude, with the Claude key (the project's own, when it has one), the video's title and angle, the channel's niche, language and notes, the marks and one focus; Claude searches the web and reads pages. Planning and writing send the passes' notes. No script, file, typed entry or key is sent."
+dossier_sent_body = "Each pass sends {research_provider}, with the {research_provider} key (the project's own, when it has one), the video's title and angle, the channel's niche, language and notes, the marks and one focus; {research_provider} searches the web and reads pages. Planning and writing send the passes' notes. No script, file, typed entry or key is sent."
 dossier_sent_read = "Read the privacy policy"
 share_alike_not_saved = "The setting could not be saved. Try again."
 share_alike_hint = "A changed CC BY-SA picture is shared under the same license, and the whole video may have to be."
@@ -245,7 +245,7 @@ stretch_limit_choice = "{percent}% · a 10 s clip covers up to {seconds}"
 clip_drafts = "Scene clips"
 clip_drafts_hint = "With \"A 480p draft first\", a scene's clip is made as a cheap 480p draft where its video model has one (Seedance 2.0 and 2.5 on the Higgsfield plan, 2.5 on BytePlus ModelArk). You review it, and only then pay for its final, which keeps the draft you approved: Seedance 2.5 finishes its own draft at 1080p, and Seedance 2.0's draft is upscaled to 1080p. The final is never a new generation unless you ask for one. Models without a draft tier make their clips as before. Clips already made stay as they are."
 style = "Visual style"
-style_hint = "How this channel's videos are drawn: a photograph, a cartoon, manga, clay and so on. Bardo adds the style to every scene image, every cast portrait and the thumbnail's background, so every image is asked for the same look. \"From the channel's notes\" takes the look from the aesthetic notes instead, as Claude reads them. Each project can pick another; the ones that do not follow this choice when it changes."
+style_hint = "How this channel's videos are drawn: a photograph, a cartoon, manga, clay and so on. Bardo adds the style to every scene image, every cast portrait and the thumbnail's background, so every image is asked for the same look. \"From the channel's notes\" takes the look from the aesthetic notes instead, as {text_provider} reads them. Each project can pick another; the ones that do not follow this choice when it changes."
 transition = "Default transition"
 transition_hint = "What the editor puts on a cut when you press T or pick a transition. Any cut can use another."
 transition_length = "Length"
@@ -904,7 +904,7 @@ no_niche = "Give the channel a niche, or research niches for it first."
 no_niche_title = "This channel has no niche yet"
 no_niche_why = "Ideas are written for a niche. Research finds and compares some for this channel."
 open_research = "Open Research"
-suggest_hint = "Claude proposes {n} ideas for videos of the picked format, each with the first line of its video. The decision engine then ranks them by whether that line would hold a viewer, fit, trend and competition."
+suggest_hint = "{text_provider} proposes {n} ideas for videos of the picked format, each with the first line of its video. The decision engine then ranks them by whether that line would hold a viewer, fit, trend and competition."
 format = "Format"
 not_researched = "Not researched for {format} yet: ideas are suggested and ranked without its numbers."
 research_format = "Research for {format}"
@@ -940,7 +940,7 @@ typesafe = "Save a TypeSafe key to have ideas ranked."
 [themes.in_line]
 button = "Suggest in the line of a style"
 button_short = "In a style's line"
-hint = "Claude proposes {n} new ideas in the territory of a learned style's Themes section, never retelling a reference video's subject; the decision engine ranks them as it ranks any."
+hint = "{text_provider} proposes {n} new ideas in the territory of a learned style's Themes section, never retelling a reference video's subject; the decision engine ranks them as it ranks any."
 style = "Learned style"
 start = "Suggest"
 cancel = "Cancel"
@@ -1055,14 +1055,14 @@ not_found = "This video project is gone."
 [script]
 title = "Script"
 empty = "No script yet"
-empty_why = "Claude writes it from the video's idea, or you type or paste one of your own. You edit it before anything is recorded."
+empty_why = "{text_provider} writes it from the video's idea, or you type or paste one of your own. You edit it before anything is recorded."
 write_own = "Write it myself"
 write_own_back = "Back"
 write_own_placeholder = "Type or paste your script here."
 own = "You wrote this script. No model was used and nothing was charged for it."
 empty_running = "It is being written. It shows here when it is ready."
 generate = "Generate script"
-generate_hint = "Claude writes it from the script template (version {n}) with the channel, niche, idea and narrator."
+generate_hint = "{text_provider} writes it from the script template (version {n}) with the channel, niche, idea and narrator."
 regenerate = "Regenerate"
 regenerate_hint = "The new script waits here for your review; the current one stays until you accept it. Say what should change and it is written again from the script as saved; leave that empty for a whole new one."
 running = "Writing the script…"
@@ -1079,7 +1079,7 @@ states_unread_open = "Open the Dossier stage"
 current = "Current script"
 brief_changed = "The brief changed after this script was written. Read the script against it, then keep it or write it again."
 keep_after_brief = "The script still holds"
-generate_hint_ad = "Claude writes it from the ad script template (version {n}) with the product, the angle and the claims of the brief. The model of your AI checks then compares what it states with those claims."
+generate_hint_ad = "{text_provider} writes it from the ad script template (version {n}) with the product, the angle and the claims of the brief. The model of your AI checks then compares what it states with those claims."
 
 [script.note]
 label = "What should change (optional)"
@@ -1316,7 +1316,7 @@ stop_build = "Stop"
 approve = "Approve"
 play = "Play"
 stop_playing = "Stop"
-set_frame = "When its prompt is written, one frame of it goes to Claude to describe your room."
+set_frame = "When its prompt is written, one frame of it goes to {text_provider} to describe your room."
 not_ready = "The control video is not built from the take as it is now. Build it, watch it, then approve it."
 length_blocked = "No take model accepts a take of this length. Move a cut first."
 cannot_play = "Could not play the control video."
@@ -1357,17 +1357,17 @@ draft_finish_note = "A cheap 480p draft comes first. The final finishes the appr
 model_gone = "That take model is no longer offered. Pick another one."
 clip_name = "Performed clip {n}"
 prompt_label = "Prompt"
-prompt_hint = "Claude writes it from the take prompt template. Edit it as you like, up to 2,500 characters."
+prompt_hint = "{text_provider} writes it from the take prompt template. Edit it as you like, up to 2,500 characters."
 write_prompt = "Write prompt"
 write_prompt_again = "Write again"
-prompt_writing = "Claude is writing the prompt…"
+prompt_writing = "{text_provider} is writing the prompt…"
 prompt_failed = "The prompt was not written."
 edit_prompt = "Edit"
 save_prompt = "Save"
 cancel_prompt = "Cancel"
 prompt_edited = "Edited"
-prompt_frame_note = "One frame of the control video goes to Claude with this request, to describe the set."
-prompt_frame_note_recording = "One frame of your recording, with you in it, goes to Claude with this request, to describe the set."
+prompt_frame_note = "One frame of the control video goes to {text_provider} with this request, to describe the set."
+prompt_frame_note_recording = "One frame of your recording, with you in it, goes to {text_provider} with this request, to describe the set."
 prompt_empty = "Write a prompt first."
 prompt_too_long = "Use at most 2,500 characters."
 make_draft = "Make draft"
@@ -1538,14 +1538,14 @@ too_small = "Record at 720p or more."
 [scenes]
 title = "Scenes, images and clips"
 empty = "No scenes yet"
-empty_why = "Claude splits the narration into scenes and writes what each one shows."
+empty_why = "{text_provider} splits the narration into scenes and writes what each one shows."
 empty_narration = "They are cut from the narration, and this video has none yet."
 empty_running = "They are being planned. They show here when the plan is ready."
 empty_clips = "Clips animate the pictures of the scenes, which are planned on Scenes."
 open_narration = "Open Narration"
 open_scenes = "Open Scenes"
 plan = "Plan scenes"
-plan_hint = "Claude splits the narration into scenes on its sentences and writes one image prompt per scene, with image prompt template version {n}."
+plan_hint = "{text_provider} splits the narration into scenes on its sentences and writes one image prompt per scene, with image prompt template version {n}."
 replan = "Plan again"
 heading = "Scene {n}"
 next_clips = "{n} clips"
@@ -1577,7 +1577,7 @@ paid_held_replan = "Out of date. Plan the scenes again first, on the Scenes stag
 paid_held_version = "Out of date. Place the scenes on this narration first."
 generate_images = "Generate {n} images"
 generate_images_one = "Generate 1 image"
-images_hint = "Nano Banana draws each scene as a 16:9 image at 2K; Gemini bills each one. A scene the provider declines does not stop the others."
+images_hint = "{pictures} draws each scene as a 16:9 image at 2K; {provider} bills each one. A scene the provider declines does not stop the others."
 scene = "Scene {n} · {start}–{end}"
 edited = "Edited"
 edit_prompt = "Edit prompt"
@@ -1594,12 +1594,13 @@ replan_three_d_many = "That includes {n} 3D scenes, whose maps or 3D models and 
 open = "Adjust with AI"
 close = "Back to the scene"
 title = "Adjust the image"
-hint = "Write what should change, in your own words. Claude answers with what it understood and what applying it costs; nothing is drawn or animated until you apply it. Replies use scene chat template version {n}."
+hint = "Write what should change, in your own words. {text_provider} answers with what it understood and what applying it costs; nothing is drawn or animated until you apply it. Replies use scene chat template version {n}."
 placeholder = "e.g. make the cup on the table white"
 send = "Send"
-answering = "Claude is looking at the scene…"
+answering = "{text_provider} is looking at the scene…"
 you = "You"
-claude = "Claude"
+claude = "{text_provider}"
+reply = "Reply"
 empty = "No messages yet. Ask for a change to this image."
 apply = "Apply"
 recommended = "Recommended"
@@ -1614,7 +1615,7 @@ clip_failed = "Not made:"
 clip_stopped = "The clip was cancelled."
 clip_ended = "This clip ended without a new clip waiting for review."
 stale_option = "Proposed for an earlier image or clip. Send your request again to adjust this one."
-reply_failed = "Claude did not answer:"
+reply_failed = "{text_provider} did not answer:"
 reply_cancelled = "The reply was cancelled. Send your request again, or retry it in Jobs."
 target_image = "Image"
 target_clip = "Clip"
@@ -1651,7 +1652,7 @@ edit_image_then_clip = "Edit the image, then a new clip"
 [scenes.chat.error]
 empty = "Write what should change."
 too_long = "Keep the request to at most 1,000 characters."
-busy = "Claude is still answering about this scene, or a cancelled reply is still stopping."
+busy = "{text_provider} is still answering about this scene, or a cancelled reply is still stopping."
 no_image = "Draw this scene's image first; the chat adjusts it."
 pending = "A new image waits for review. Use it or keep the current one first."
 composed = "This scene's picture is composed by Bardo and never goes to a model."
@@ -1908,7 +1909,7 @@ fixed_places = "The places picked under Who appears, each with its description, 
 fixed_objects = "The objects picked under Who appears, numbered, each with its description, notes, the character it belongs to and this video's instruction, or a line saying none was picked."
 scene = "The scene the chat is about: its number and time, the narration over it, its image prompt, its place and its people."
 scene_request = "What the user asks to change, in their own words."
-scene_chat = "The scene chat's recent messages, oldest first, each marked as the user's or Claude's; \"none yet\" before the first."
+scene_chat = "The scene chat's recent messages, oldest first, each marked as the user's or {text_provider}'s; \"none yet\" before the first."
 chat_options = "The options a reply may propose now, each with when it fits and its price."
 reply_language = "The language you read Bardo in, which the reply is written in."
 style_script = "The Script section of the video's style in use, or a line saying none is in use. Bardo adds it after the prompt under a heading when the template does not place it."
@@ -2052,8 +2053,8 @@ description = "Describe the character"
 description_placeholder = "e.g. a lighthouse keeper in her sixties, gray braid, oilskin coat, watercolor illustration"
 draw = "Draw"
 draw_again = "Draw again"
-draw_hint = "Claude writes the image prompt with look prompt template version {n}, for an original character only, then Nano Banana draws it in a tall 2:3 frame. Both calls are recorded in Costs."
-drawing = "Drawing the look: Claude writes the prompt, then Nano Banana draws it."
+draw_hint = "{text_provider} writes the image prompt with look prompt template version {n}, for an original character only, then {pictures} draws it in a tall 2:3 frame. Both calls are recorded in Costs."
+drawing = "Drawing the look: {text_provider} writes the prompt, then {pictures} draws it."
 declined = "Not drawn: {reason}"
 failed = "The drawing did not finish. The Jobs panel has the details."
 stopped = "The drawing was stopped."
@@ -2745,7 +2746,7 @@ title = "Music prompt"
 go_to = "Go to the music"
 empty = "No music prompt yet."
 generate = "Generate music prompt"
-generate_hint = "Claude writes a prompt for the video's music from the music prompt template (version {n}), with the channel, the idea and the script. Once the video is narrated it also gets when each sentence is spoken, so it can say where the music lifts and where it holds back. Generate the music from it below, or copy it into a tool you have the rights to use and import the track in the editor's Media tab."
+generate_hint = "{text_provider} writes a prompt for the video's music from the music prompt template (version {n}), with the channel, the idea and the script. Once the video is narrated it also gets when each sentence is spoken, so it can say where the music lifts and where it holds back. Generate the music from it below, or copy it into a tool you have the rights to use and import the track in the editor's Media tab."
 regenerate = "Generate again"
 regenerate_hint = "Generating again replaces this prompt, your edits included."
 save_first = "Save or discard your edits first: writing the prompt again would replace them."
@@ -3378,7 +3379,7 @@ notice = "The narrator's voice is flagged as a clone or a realistic synthetic vo
 
 [export]
 file_only = "This channel has no account on this network: export the file and post it yourself, or add an account to upload it from Bardo."
-info = "Publishing prepares each network's post. Claude writes the title, description and tags from what the video says and the account's defaults; you edit them within each network's limits. Export writes one folder per network with the rendered file and a metadata.txt to post by hand; a connected YouTube, Instagram or TikTok account uploads from here after you review it."
+info = "Publishing prepares each network's post. {text_provider} writes the title, description and tags from what the video says and the account's defaults; you edit them within each network's limits. Export writes one folder per network with the rendered file and a metadata.txt to post by hand; a connected YouTube, Instagram or TikTok account uploads from here after you review it."
 chosen = "{n} of {total} chosen"
 waits_render = "waiting for the render"
 waits_save = "save or revert your edits first"
@@ -3435,16 +3436,16 @@ regenerate = "Write again"
 regenerate_all = "Write all again"
 regenerate_one = "Write this one again"
 regenerate_one_hint = "Writes this network's title, description and tags again. The other networks stay as they are."
-generate_hint = "Claude writes every network's title, description and tags from what the video says and each account's defaults (language, default tags, footer), using version {n} of the metadata template. For YouTube it writes three titles, and the decision engine, when its key is saved, picks the one that goes in the field; ads and highlights get one."
+generate_hint = "{text_provider} writes every network's title, description and tags from what the video says and each account's defaults (language, default tags, footer), using version {n} of the metadata template. For YouTube it writes three titles, and the decision engine, when its key is saved, picks the one that goes in the field; ads and highlights get one."
 regenerate_hint = "Writing again replaces every network's metadata, edits included."
-running = "Claude is writing the metadata…"
+running = "{text_provider} is writing the metadata…"
 stopped = "Writing the metadata stopped."
 confirm_title = "Write the metadata again?"
-confirm_body = "Networks with your edits: {n}. What Claude writes replaces the edits you saved. Edits not saved stay in their fields."
+confirm_body = "Networks with your edits: {n}. What {text_provider} writes replaces the edits you saved. Edits not saved stay in their fields."
 confirm_one_title = "Write this network's texts again?"
-confirm_one_body = "What Claude writes replaces this network's title, description and tags, the edits you saved included. Edits not saved stay in their fields. The other networks stay as they are."
+confirm_one_body = "What {text_provider} writes replaces this network's title, description and tags, the edits you saved included. Edits not saved stay in their fields. The other networks stay as they are."
 none = "Write the metadata to edit this network's post."
-empty = "No metadata yet. Claude writes it for every network at once."
+empty = "No metadata yet. {text_provider} writes it for every network at once."
 state_none = "texts not written"
 state_generated = "texts written"
 state_edited = "texts edited"
@@ -4432,7 +4433,7 @@ body = "Niches are ranked by opportunity, which weighs trend against competition
 
 [tour.research.next]
 title = "Next: ideas"
-body = "Found a promising niche? Suggest ideas, on its card and highlighted on the best one once every niche is measured, opens Ideas with it picked. There, Claude suggests video ideas for it and the decision engine ranks them for your channel."
+body = "Found a promising niche? Suggest ideas, on its card and highlighted on the best one once every niche is measured, opens Ideas with it picked. There, {text_provider} suggests video ideas for it and the decision engine ranks them for your channel."
 
 [tour.themes]
 name = "Ideas tour"
@@ -4443,7 +4444,7 @@ body = "Ideas are written for one channel, one of its niches and one format: the
 
 [tour.themes.suggest]
 title = "Suggest ideas"
-body = "Claude proposes ideas for videos of the picked format, each with the first line of its video, then the decision engine ranks them. Once your published videos have metrics, the ideas take into account how they did, and a line here says how many count. Rank again ranks the ideas still waiting, such as ones you edited. When a learned style has a Themes section, Suggest in the line of a style proposes ideas in its territory, never retelling a reference video's subject. The cost shows before anything runs."
+body = "{text_provider} proposes ideas for videos of the picked format, each with the first line of its video, then the decision engine ranks them. Once your published videos have metrics, the ideas take into account how they did, and a line here says how many count. Rank again ranks the ideas still waiting, such as ones you edited. When a learned style has a Themes section, Suggest in the line of a style proposes ideas in its territory, never retelling a reference video's subject. The cost shows before anything runs."
 
 [tour.themes.idea]
 title = "An idea and its priority"
@@ -4555,7 +4556,7 @@ name = "Script tour"
 
 [tour.script.write]
 title = "Generate or write, then edit"
-body = "You can write the script yourself: before there is one, Write it myself opens an empty page to type or paste. Or Claude writes it from the script template, the channel, the idea and the narrator; an ad's from the ad script template and its brief. Once it is here, it is yours: edit it, and Save makes it the script. What you have not saved waits here, even if you close Bardo. Each sentence has a line of its own, and the ones a check points at are marked. Under the text, a line says how long it runs. A narration made from an older script then shows as out of date."
+body = "You can write the script yourself: before there is one, Write it myself opens an empty page to type or paste. Or {text_provider} writes it from the script template, the channel, the idea and the narrator; an ad's from the ad script template and its brief. Once it is here, it is yours: edit it, and Save makes it the script. What you have not saved waits here, even if you close Bardo. Each sentence has a line of its own, and the ones a check points at are marked. Under the text, a line says how long it runs. A narration made from an older script then shows as out of date."
 
 [tour.script.review]
 title = "A new version to review"
@@ -4571,11 +4572,11 @@ body = "Details tells which model wrote the script, from which template version 
 
 [tour.script.music]
 title = "The music"
-body = "Claude writes a prompt for the video's music from the channel, the idea and the script, and from the narration's times once there is one. Edit it, then Generate music has the provider you pick, ElevenLabs Music or Google's Lyria, compose a track to review, or make the music in a tool of your own."
+body = "{text_provider} writes a prompt for the video's music from the channel, the idea and the script, and from the narration's times once there is one. Edit it, then Generate music has the provider you pick, ElevenLabs Music or Google's Lyria, compose a track to review, or make the music in a tool of your own."
 
 [tour.script.versions]
 title = "Versions in other languages"
-body = "Make the video again for a channel in another language or country. Claude adapts the script sentence by sentence; the version keeps these scenes and cut and gets its own narration."
+body = "Make the video again for a channel in another language or country. {text_provider} adapts the script sentence by sentence; the version keeps these scenes and cut and gets its own narration."
 
 [tour.narration]
 name = "Narration tour"
@@ -4629,7 +4630,7 @@ body = "What the take model receives for this take, built here for free once the
 
 [tour.capture.performed]
 title = "Its performed clip"
-body = "The take model makes the narrator perform the approved take: Claude writes the prompt, free preflight checks say what to fix first, a draft comes where the model makes one (optional when the final is a new take), then the final. Watch each with the take's voice; Use adds the final to the editor's Media tab."
+body = "The take model makes the narrator perform the approved take: {text_provider} writes the prompt, free preflight checks say what to fix first, a draft comes where the model makes one (optional when the final is a new take), then the final. Watch each with the take's voice; Use adds the final to the editor's Media tab."
 
 [tour.capture.remove]
 title = "Remove it"
@@ -4656,7 +4657,7 @@ body = "The scene you picked: its image, the narration it covers, its image prom
 
 [tour.scenes.redraw]
 title = "Draw again or adjust with AI"
-body = "Draw again makes a new image from the prompt, in the video's visual style. It waits beside the current one until you use it or keep the current one. After the style changes, the stage says how many scenes are in another style and offers to draw them again in one run, after showing the cost. Adjust with AI opens the scene's chat: write what should change (make the cup white), Claude answers with what it understood and the price, and applying edits the current image, keeping the rest; the new image waits for review the same way."
+body = "Draw again makes a new image from the prompt, in the video's visual style. It waits beside the current one until you use it or keep the current one. After the style changes, the stage says how many scenes are in another style and offers to draw them again in one run, after showing the cost. Adjust with AI opens the scene's chat: write what should change (make the cup white), {text_provider} answers with what it understood and the price, and applying edits the current image, keeping the rest; the new image waits for review the same way."
 
 [tour.scenes.composed]
 title = "A composed or custom scene"
@@ -4675,7 +4676,7 @@ body = "A clip animates a scene's image into a short video, as long as the scene
 
 [tour.clips.motion]
 title = "Motion"
-body = "How the image moves: one camera move and at most one simple action, and under it the camera: position, lens, move and what the viewer learns. Claude writes them with the scenes; edit them to change the next clip. Where the video model takes reference videos, Make a motion guide draws them as a grey animation that goes with the clip once you approve it."
+body = "How the image moves: one camera move and at most one simple action, and under it the camera: position, lens, move and what the viewer learns. {text_provider} writes them with the scenes; edit them to change the next clip. Where the video model takes reference videos, Make a motion guide draws them as a grey animation that goes with the clip once you approve it."
 
 [tour.clips.model]
 title = "Video model"
@@ -4691,7 +4692,7 @@ body = "A scene's clip can start from the last frame the viewer sees of the scen
 
 [tour.clips.chat]
 title = "Adjust the clip with AI"
-body = "Write what should change in the clip, in your own words. Claude answers with up to three options, each with its price: an edit of the clip itself that keeps its motion; a new clip from the same image, moved differently; or an edit of the image first and a new clip from it once you use it. Nothing is made until you apply one."
+body = "Write what should change in the clip, in your own words. {text_provider} answers with up to three options, each with its price: an edit of the clip itself that keeps its motion; a new clip from the same image, moved differently; or an edit of the image first and a new clip from it once you use it. Nothing is made until you apply one."
 
 [tour.clips.cost]
 title = "What a clip costs"
@@ -4710,7 +4711,7 @@ body = "A narrator speaks with a voice from your ElevenLabs account or one of Go
 
 [tour.personas.style]
 title = "Tone and script style"
-body = "Tone says how the narrator sounds; script style, how scripts are written for them. Claude reads both when it writes a script."
+body = "Tone says how the narrator sounds; script style, how scripts are written for them. {text_provider} reads both when it writes a script."
 
 [tour.personas.presets]
 title = "Generation presets"
@@ -4942,7 +4943,7 @@ body = "Each network the channel posts to has one account, with the handle it po
 
 [tour.accounts.metadata]
 title = "Metadata defaults"
-body = "Edit opens the account's defaults: the language, visibility, tags and footer every post on this network starts from. Claude writes each post's metadata on top of them."
+body = "Edit opens the account's defaults: the language, visibility, tags and footer every post on this network starts from. {text_provider} writes each post's metadata on top of them."
 
 [tour.accounts.preset]
 title = "Render preset"
@@ -4996,11 +4997,11 @@ body = "Each network account of the channel gets its own post from its rendered 
 
 [tour.publish.metadata]
 title = "Metadata and its limits"
-body = "Write metadata has Claude write each network's title, description and tags from what the video says and the account's defaults. YouTube gets three titles: one is in the field, and the others are under it, with Use beside each. Edit the texts here: the counters show each network's limits, and a post over them can't go. Write this one again replaces this network's texts alone. Check the post texts, under the fields, has your AI checks read them all and leave notes, at the price in its button."
+body = "Write metadata has {text_provider} write each network's title, description and tags from what the video says and the account's defaults. YouTube gets three titles: one is in the field, and the others are under it, with Use beside each. Edit the texts here: the counters show each network's limits, and a post over them can't go. Write this one again replaces this network's texts alone. Check the post texts, under the fields, has your AI checks read them all and leave notes, at the price in its button."
 
 [tour.publish.youtube]
 title = "Thumbnail and chapters"
-body = "A long video's YouTube post also takes a thumbnail and chapters. Claude writes the thumbnail's text and a background prompt, from the script when there is one; pick a background, place the text and save the picture. On a video with a narration, Write chapters splits it into named parts of the progress bar. While one is missing, the post's next step says so."
+body = "A long video's YouTube post also takes a thumbnail and chapters. {text_provider} writes the thumbnail's text and a background prompt, from the script when there is one; pick a background, place the text and save the picture. On a video with a narration, Write chapters splits it into named parts of the progress bar. While one is missing, the post's next step says so."
 
 [tour.publish.credits]
 title = "What every post must say"
@@ -5162,7 +5163,7 @@ name = "Language and help tour"
 
 [tour.language-settings.language]
 title = "Interface language"
-body = "Bardo's own words, this guide included, in English or Portuguese. What Claude writes follows each channel's language instead."
+body = "Bardo's own words, this guide included, in English or Portuguese. What {text_provider} writes follows each channel's language instead."
 
 [tour.language-settings.help-model]
 title = "Ask Bardo"
@@ -5830,11 +5831,11 @@ not_now = "Not now"
 title = "Thumbnail"
 hint = "The picture YouTube shows before the video plays. The saved picture goes with the YouTube upload and export."
 short_note = "A Short has no chapters, and YouTube takes its thumbnail from the video."
-write = "Write with Claude"
-write_hint = "Claude reads the script and writes the text and the prompt of the background from the thumbnail template."
-write_hint_no_script = "Claude writes the text and the prompt of the background from the video's title and the thumbnail template."
+write = "Write with {text_provider}"
+write_hint = "{text_provider} reads the script and writes the text and the prompt of the background from the thumbnail template."
+write_hint_no_script = "{text_provider} writes the text and the prompt of the background from the video's title and the thumbnail template."
 rewrite = "Write the thumbnail again"
-writing = "Claude is writing the thumbnail…"
+writing = "{text_provider} is writing the thumbnail…"
 text = "Text"
 text_hint = "Up to 40 characters, drawn in big letters. Leave it empty for the picture alone."
 placement = "Text position"
@@ -5875,9 +5876,9 @@ title = "Chapters"
 hint = "Named parts of the progress bar, from timestamps in the description."
 highlight_note = "Bardo writes chapters from the narration of a script, which a highlight does not have. To have them, write the metadata, then type the times in the description, one per line, such as \"0:00 Opening\". YouTube needs at least three, the first at 0:00, each at least 10 seconds long."
 write = "Write chapters"
-write_hint = "Claude splits the narration into chapters from the chapters template."
+write_hint = "{text_provider} splits the narration into chapters from the chapters template."
 rewrite = "Write the chapters again"
-writing = "Claude is writing the chapters…"
+writing = "{text_provider} is writing the chapters…"
 empty = "No chapters yet."
 include = "Add chapters to the description"
 edited = "Edited"
@@ -5947,11 +5948,11 @@ show_in_editor = "Show in editor"
 
 [versions]
 title = "Versions in other languages"
-hint = "Make this video again for a channel in another language or country. Claude adapts the script sentence by sentence; the new project keeps these scenes, images, clips, media and cut, and gets its own narration, captions and metadata."
+hint = "Make this video again for a channel in another language or country. {text_provider} adapts the script sentence by sentence; the new project keeps these scenes, images, clips, media and cut, and gets its own narration, captions and metadata."
 target = "{language} · {country} · narrated by {narrator}"
 target_no_narrator = "{language} · {country} · no default narrator"
 make = "Make version"
-make_hint = "Claude adapts the narration's sentences with localization template version {n}; then the version starts in that channel with copies of these files. Only the adaptation is billed, on the new project."
+make_hint = "{text_provider} adapts the narration's sentences with localization template version {n}; then the version starts in that channel with copies of these files. Only the adaptation is billed, on the new project."
 making = "Making the version for {channel}…"
 stopped = "The last version stopped:"
 made = "Versions made"
@@ -6151,10 +6152,10 @@ saved = "Sheet saved."
 title = "Fill the sheet"
 research = "Research on the web"
 research_again = "Research again"
-research_hint = "Claude reads the product's page first, then searches: at most {searches} searches and {fetches} pages. What it finds is added to the sheet, and nothing you reviewed changes."
+research_hint = "{research_provider} reads the product's page first, then searches: at most {searches} searches and {fetches} pages. What it finds is added to the sheet, and nothing you reviewed changes."
 no_link = "The brief has no link, so the research searches by the product's name."
 from_brief = "Write from my brief"
-from_brief_hint = "One call and no web: Claude organizes what your brief and images already say."
+from_brief_hint = "One call and no web: {text_provider} organizes what your brief and images already say."
 by_hand = "Fill in by hand"
 by_hand_hint = "No call and no cost: the sheet starts with the facts of your brief."
 fix_first = "The run did not start: the sheet's text is saved first, and it could not be. Fix what is marked in the sheet below."
@@ -6165,8 +6166,8 @@ writing = "Writing the sheet…"
 stopped = "The run was stopped."
 stopping = "Stopped. Finishing what was already sent…"
 failed = "The run did not finish. Jobs shows why; retrying it there keeps a research that was already done."
-lost = "The request was sent and no answer came back, so Claude may have billed it. Costs counts it as an estimate. Bardo does not send it again by itself."
-declined = "Claude declined: {reason}"
+lost = "The request was sent and no answer came back, so {text_provider} may have billed it. Costs counts it as an estimate. Bardo does not send it again by itself."
+declined = "{text_provider} declined: {reason}"
 done = "Done. Claims waiting for your review: {n}."
 left_out = "The sheet is full, so the run left claims out: {n}. A sheet holds at most 80 claims, not counting the rejected ones. Reject the ones you do not want before the next run."
 
@@ -6235,7 +6236,7 @@ add_placeholder = "One statement, in your own words"
 
 [sheet.claims.source]
 typed = "Typed by you"
-brief = "Claude's reading of your brief, with no page behind it"
+brief = "Read from your brief, with no page behind it"
 page = "The product's page"
 web = "Web page"
 
@@ -6322,12 +6323,12 @@ no_call_to_action = "Write the call to action: what the viewer should do next."
 [ad_angles]
 title = "Ad angles"
 info = "An ad angle is one way an ad for this product could speak to a channel's audience: what it says, in which format, to whom, and its first words. Approving one starts an ad project in that channel."
-hint = "Claude proposes angles from the claims you confirmed on the sheet, and the decision engine ranks them. Edit, discard or approve each one."
+hint = "{text_provider} proposes angles from the claims you confirmed on the sheet, and the decision engine ranks them. Edit, discard or approve each one."
 save_first = "Save the product to propose ad angles for it."
 brief_unsaved = "The brief has changes you have not saved. Angles are proposed from the saved one."
 propose_title = "Propose angles"
 suggest = "Propose ad angles"
-suggest_hint = "Claude proposes {n} angles with version {version} of the Ad angles template, from the confirmed claims only. The decision engine then ranks them by hook, audience fit and clarity."
+suggest_hint = "{text_provider} proposes {n} angles with version {version} of the Ad angles template, from the confirmed claims only. The decision engine then ranks them by hook, audience fit and clarity."
 rank = "Rank angles"
 unranked = "{n} waiting for a ranking: an edited angle loses its ranking until it is ranked again."
 running = "Proposing and ranking ad angles…"
@@ -6448,7 +6449,7 @@ name = "Dossier research and story bible tour"
 
 [tour.dossier-research.research]
 title = "Research the topic"
-body = "Claude searches the web in passes: your instruction, an overview, the legends, then the open questions. Pick a depth; the cost shown is the most a run can cost."
+body = "{research_provider} searches the web in passes: your instruction, an overview, the legends, then the open questions. Pick a depth; the cost shown is the most a run can cost."
 
 [tour.dossier-research.questions]
 title = "Open questions"
@@ -6456,7 +6457,7 @@ body = "The first run plans questions; later passes look each one up. Type your 
 
 [tour.dossier-research.bible]
 title = "Story bible"
-body = "With Fiction ticked, one Claude call invents the story's characters, places, events and rules. It keeps your confirmed facts; every entry waits for you, and a fiction person or place can be saved to the World."
+body = "With Fiction ticked, one {text_provider} call invents the story's characters, places, events and rules. It keeps your confirmed facts; every entry waits for you, and a fiction person or place can be saved to the World."
 
 [tour.dossier-research.runs]
 title = "Runs"
@@ -6506,7 +6507,7 @@ name = "Products tour, part 3: ad angles"
 
 [tour.products-angles.angles]
 title = "Propose ad angles"
-body = "Pick who the ad is for: a channel, or, for a global product, an audience you describe for a loose ad. Claude proposes five angles from the claims you confirmed, and the decision engine ranks them. The cost shows before the run starts."
+body = "Pick who the ad is for: a channel, or, for a global product, an audience you describe for a loose ad. {text_provider} proposes five angles from the claims you confirmed, and the decision engine ranks them. The cost shows before the run starts."
 
 [tour.products-angles.review]
 title = "Approve, edit or discard"
@@ -7039,7 +7040,7 @@ not_saved = "The cutout could not be saved. Try again."
 
 [product.concept]
 title = "Concept image"
-hint = "A product of kind Idea does not exist yet. While it has no image of its own, Bardo can draw a concept image of it from its description. Claude writes the prompt and the image generator draws an original product, with no brand, logo or text. The kept one stands where a photo would in this product's ads, marked as drawn. Drawing is paid; keeping it is free. Once the product has an image of its own, that image is used instead."
+hint = "A product of kind Idea does not exist yet. While it has no image of its own, Bardo can draw a concept image of it from its description. {text_provider} writes the prompt and the image generator draws an original product, with no brand, logo or text. The kept one stands where a photo would in this product's ads, marked as drawn. Drawing is paid; keeping it is free. Once the product has an image of its own, that image is used instead."
 draw = "Draw a concept"
 draw_again = "Draw again"
 drawing = "Drawing the concept image…"
@@ -7464,7 +7465,7 @@ body = "World, Styles, Narrators, Products and Templates, each under its tab. Sw
 
 [tour.library.items]
 title = "What each holds"
-body = "The characters, places and objects any project's videos can pick, the visual and learned styles, the narrators that speak your videos, the products your ads show and the instructions Claude writes from. Create and edit them as before."
+body = "The characters, places and objects any project's videos can pick, the visual and learned styles, the narrators that speak your videos, the products your ads show and the instructions {text_provider} writes from. Create and edit them as before."
 
 [tour.library.projects]
 title = "Global and the project's own"
@@ -8234,7 +8235,7 @@ estimates_hint = "Bardo measures nothing of a YouTube video: these numbers are t
 estimated_shots = "About {rate} shots per minute · average shot about {average} s (the model's estimates)"
 failure_reason = "Details: {reason}"
 write_again = "Write again"
-write_again_hint = "Writes the style anew from every analysis it holds, without analysing any video again: one writing by Claude. What it writes waits under each field on the Text tab, with what it changes; no field's text is replaced until you accept it."
+write_again_hint = "Writes the style anew from every analysis it holds, without analysing any video again: one writing by {text_provider}. What it writes waits under each field on the Text tab, with what it changes; no field's text is replaced until you accept it."
 write_again_started = "Bardo writes the style again in Jobs; what it writes then waits on the Text tab for your review."
 
 [styles.reference.block]
@@ -8457,7 +8458,7 @@ quick = "Quick model"
 main = "Main model"
 
 [help_model.description]
-quick = "Claude Haiku 5.5: answers in a few seconds, for a fraction of a cent a question."
+quick = "{model}: answers in a few seconds, for a fraction of a cent a question."
 main = "The model Bardo writes everything else with: slower, and a few cents a question."
 
 [help_answer]
@@ -8635,7 +8636,7 @@ address_invalid = "Use an http or https address."
 [dossier.research]
 job = "Dossier research"
 title = "Research"
-info = "Claude searches the web in passes: your instruction first, then an overview, then legends, then each open question. A run stops early when nothing is left to look up. Then Claude writes the entries; Bardo keeps only sources a pass actually read, and every entry waits for you."
+info = "{research_provider} searches the web in passes: your instruction first, then an overview, then legends, then each open question. A run stops early when nothing is left to look up. Then {text_provider} writes the entries; Bardo keeps only sources a pass actually read, and every entry waits for you."
 hint = "Each pass makes at most {searches} searches and reads at most {fetches} pages. What a run finds is added and waits for you; nothing already in the dossier changes."
 depth = "Depth"
 instruction = "Instruction for this run (optional)"
@@ -8685,7 +8686,7 @@ lookup_nothing = "{index}: none found"
 
 [dossier.bible]
 title = "Story bible"
-info = "One Claude call, with no web search, invents this video's fiction: characters, places, the events of the plot in order, and the rules of its world. It keeps your confirmed facts and myths as they are and builds on the fiction you already confirmed. Every entry it writes waits for you."
+info = "One {text_provider} call, with no web search, invents this video's fiction: characters, places, the events of the plot in order, and the rules of its world. It keeps your confirmed facts and myths as they are and builds on the fiction you already confirmed. Every entry it writes waits for you."
 hint = "Writes the fiction from the topic and your wish: at most 60 entries, all waiting for you. Nothing already in the dossier changes."
 hint_dramatized = "This video is dramatized: the story keeps your confirmed facts as they are and invents around them."
 wish = "What the story should be (optional)"
@@ -8723,7 +8724,7 @@ body = "A channel can research its videos at another depth. They are listed here
 
 [tour.dossier-settings.sent]
 title = "What a research sends"
-body = "Each pass sends Claude the topic and one focus, and Claude searches the web. No script, file or key goes along."
+body = "Each pass sends {research_provider} the topic and one focus, and {research_provider} searches the web. No script, file or key goes along."
 
 [tour.dossier-settings.index-leads]
 title = "Index leads"

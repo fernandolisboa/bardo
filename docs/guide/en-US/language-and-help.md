@@ -13,12 +13,12 @@ tour: language-settings
 <a id="language"></a>
 ## Interface language
 
-The interface language sets Bardo's own words: the screens, the messages and this guide. On a new profile it follows Windows when Windows is in Portuguese, and is English otherwise. It does not change what Claude writes for a channel: that follows the channel's own language, set on [Channels](channels.md#market).
+The interface language sets Bardo's own words: the screens, the messages and this guide. On a new profile it follows Windows when Windows is in Portuguese, and is English otherwise. It does not change what the text model writes for a channel: that follows the channel's own language, set on [Channels](channels.md#market).
 
 <a id="help-model"></a>
 ## Ask Bardo
 
-Which model answers [Ask Bardo](ask-bardo.md): the **quick model** (the default), which answers in a few seconds for a fraction of a cent a question, or the **main model**, the one Bardo writes everything else with, slower and a few cents a question. Either is paid with the app's Claude key, and each question shows its price before you ask. [Show me](bardo:show/settings/language#appearance-help-model).
+Which model answers [Ask Bardo](ask-bardo.md): the **quick model** (the default), which answers in a few seconds for a fraction of a cent a question, or the **main model**, the one Bardo writes everything else with, slower and a few cents a question. Either is paid with the app's key for your text model, and each question shows its price before you ask. [Show me](bardo:show/settings/language#appearance-help-model).
 
 <a id="tours"></a>
 ## Hints

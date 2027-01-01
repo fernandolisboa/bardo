@@ -920,6 +920,9 @@ pub struct Guide {
     stage_tour: Option<ScreenTour>,
     /// The tour the Jobs panel offers, while it is open beside the screen.
     panel_tour: Option<ScreenTour>,
+    /// The video on the screen a tour runs over: its steps name who writes
+    /// it (#1055).
+    video: Option<bardo_app::bardo_domain::VideoProjectId>,
     /// What the screen under the menu says of itself: its first lines.
     lines: Vec<HelpLine>,
     shortcuts: bool,
@@ -950,6 +953,7 @@ impl Guide {
             screen_tour: None,
             stage_tour: None,
             panel_tour: None,
+            video: None,
             lines: Vec::new(),
             shortcuts: false,
             button: None,
@@ -967,6 +971,11 @@ impl Guide {
             self.shortcuts = false;
             cx.notify();
         }
+    }
+
+    /// The video on the screen under the cards, as the shell draws it.
+    pub fn over_video(&mut self, video: Option<bardo_app::bardo_domain::VideoProjectId>) {
+        self.video = video;
     }
 
     pub fn is_menu_open(&self) -> bool {
@@ -1417,6 +1426,7 @@ impl Guide {
     fn tour_card(&self, step: TourStepView, cx: &mut Context<Self>) -> AnyElement {
         let t = look(cx).tokens;
         let bardo = self.bardo.read(cx);
+        let _writing = self.video.map(|video| bardo.writing_for(video));
         let count = bardo.text_with(
             Text::TourStepCount,
             &[

@@ -27,12 +27,12 @@ A call that gave you nothing can still cost money, and it is counted. An answer 
 
 The analysis of a [reference video](styles.md#reference-videos) is paid to Gemini by its tokens, and a video costs about 100 tokens a second of excerpt. It is recorded under the style's project and no video; a global style's has no project. Bardo checks it against Gemini's budget before the learning starts, and the price it shows there is the most the call is ever recorded at.
 
-The **style writing** that follows is paid to Claude by its tokens: one call per learning, recorded the same way. Its price is shown with the analyses' before the run, and the run checks both budgets once.
+The **style writing** that follows is paid to the provider of your text model by its tokens: one call per learning, recorded the same way. Its price is shown with the analyses' before the run, and the run checks both budgets once.
 
 <a id="ask-bardo"></a>
 ## Ask Bardo
 
-A question to [Ask Bardo](ask-bardo.md) is paid to Claude with the app's key, never a project's, and recorded under no project and no channel, so a video's spend cap does not count it. Its row shows the most the question can cost before you ask, the app's Claude budget is checked against that, and the answer shows what was billed.
+A question to [Ask Bardo](ask-bardo.md) is paid to the provider of your text model with the app's key, never a project's, and recorded under no project and no channel, so a video's spend cap does not count it. Its row shows the most the question can cost before you ask, the app's budget for that provider is checked against that, and the answer shows what was billed.
 
 <a id="cost-line"></a>
 ## The price on a paid button
@@ -84,7 +84,7 @@ A paid step that would call a model without a price asks before it starts and na
 <a id="projects"></a>
 ## Spend by project
 
-**By project** shows what each [project](your-projects.md) spent this month, with its color; calls made for no project, like a narrator's voice sample or an answer from Ask Bardo (always paid with the app's Claude key, whatever project is open), count as **Not for a project**. The **Project** filter under it picks whose channels and videos **By channel** and **Most expensive videos** show. It starts on the open project; the figures at the top and the budgets stay the whole profile's, since providers bill the profile. A cost keeps the names of the project, channel and video it was for, as they were when it was paid.
+**By project** shows what each [project](your-projects.md) spent this month, with its color; calls made for no project, like a narrator's voice sample or an answer from Ask Bardo (always paid with the app's key, whatever project is open), count as **Not for a project**. The **Project** filter under it picks whose channels and videos **By channel** and **Most expensive videos** show. It starts on the open project; the figures at the top and the budgets stay the whole profile's, since providers bill the profile. A cost keeps the names of the project, channel and video it was for, as they were when it was paid.
 
 <a id="deleted"></a>
 ## Deleted projects and videos

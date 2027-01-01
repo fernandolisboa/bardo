@@ -6,7 +6,7 @@ group: getting-started
 
 # Usar o seu plano Claude
 
-O Bardo escreve todo o texto com o Claude: ideias de vídeo, roteiros, planos de cena, o chat da cena, pesquisas e as respostas do Pergunte ao Bardo. Por padrão esse texto é pago em dólares pela sua [chave do Claude](api-keys.md#providers). Se você paga um plano Claude (Pro, Max ou Ultra), o uso incluído nele pode pagar esse texto: o Bardo passa a escrever pelo **Claude Code**, o programa de linha de comando da Anthropic, instalado neste computador e com login feito por você. O Bardo nunca faz login por você nem mexe nesse login: ele encontra o programa, confere e o executa como você faria em um terminal.
+Com o Claude como [modelo de texto](ai-providers.md#text), como é até você escolher outro, o Bardo escreve com ele todo o texto: ideias de vídeo, roteiros, planos de cena, o chat da cena, pesquisas e as respostas do Pergunte ao Bardo. Por padrão esse texto é pago em dólares pela sua [chave do Claude](api-keys.md#providers). Se você paga um plano Claude (Pro, Max ou Ultra), o uso incluído nele pode pagar esse texto: o Bardo passa a escrever pelo **Claude Code**, o programa de linha de comando da Anthropic, instalado neste computador e com login feito por você. O Bardo nunca faz login por você nem mexe nesse login: ele encontra o programa, confere e o executa como você faria em um terminal.
 
 Prepare e confira o Claude Code abaixo e depois escolha o plano como a [rota do Claude](#route). Até lá, a sua chave continua pagando.
 

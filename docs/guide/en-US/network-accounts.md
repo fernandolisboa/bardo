@@ -32,7 +32,7 @@ Renders make one file per account, and the [Publish](bardo:go/videos/publish) st
 - **Tags**: tags every post starts with, one per line or separated by commas, without #. Networks that take hashtags get them in the caption.
 - **Description footer**: links, credits or a call to follow, added to the end of every description or caption.
 
-Claude writes each post's title, description and tags on top of these, and you can edit the result at the Publish stage. See [Metadata and its limits](uploading.md#metadata).
+The text model writes each post's title, description and tags on top of these, and you can edit the result at the Publish stage. See [Metadata and its limits](uploading.md#metadata).
 
 <a id="preset"></a>
 ## Render preset

@@ -137,6 +137,11 @@ what = "Journeys: styles, models and help across a video's stages"
 written = false
 
 [[ticket]]
+number = 1072
+what = "Journeys: 3D scenes"
+written = false
+
+[[ticket]]
 number = 1073
 what = "Journeys: what is left of Capture"
 written = false
@@ -18153,7 +18158,7 @@ id = "Q735.01"
 text = "With a Blender that passed, a scene turned to *3D* asks for a place. Part of a name lists places with their country, in Portuguese and in English; a latitude and longitude works too; a place that is not in the list is refused by the field, with what to type. Typing sends nothing."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1072
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18161,7 +18166,7 @@ id = "Q735.02"
 text = "*Fetch the ground* downloads at most 8 MB from one host, and the map shows from above with its mountains and its sea. With the network off from then on, the map shows, is changed and is drawn."
 place = "Scenes, Jobs"
 route = "journey"
-ticket = 535
+ticket = 1072
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18169,7 +18174,7 @@ id = "Q735.03"
 text = "An answer of the ground's host that is no picture, one of another size and one cut short: the scene says that the ground could not be fetched and stays *To set up*, and trying again works."
 place = "Scenes, Jobs"
 route = "journey"
-ticket = 535
+ticket = 1072
 evidence = ["screen"]
 
 [[check]]
@@ -18177,7 +18182,7 @@ id = "Q735.04"
 text = "Three names, a route and rising water on a map, each on a word of the narration, one of them placed with a click: in the clip each comes in on its word, no name covers another or leaves the frame, and the water reaches its level on its word."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1072
 evidence = ["screen", "video"]
 
 [[check]]
@@ -18185,7 +18190,7 @@ id = "Q735.05"
 text = "*Quick version* and then *Draw it*: the time is said before each, the scene says the frame and the time left, the first ends well before the second, and the render review lists the quick one with *See scene* until the full one is there."
 place = "Scenes, Render"
 route = "journey"
-ticket = 535
+ticket = 1072
 evidence = ["screen", "video"]
 
 [[check]]
@@ -18193,7 +18198,7 @@ id = "Q735.06"
 text = "A drawing cancelled at half, and another with Bardo ended and opened again: each goes on from its last frame and not from the first, and nothing was drawn while nobody asked."
 place = "Scenes, Jobs"
 route = "journey"
-ticket = 535
+ticket = 1072
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18201,7 +18206,7 @@ id = "Q735.07"
 text = "With a map drawn: one of its names changed, then its word, then the channel's typeface. Each time the clip is right again in seconds, with no run of Blender in Jobs. The height changed: *To draw*, with the old clip and *Keep this clip*."
 place = "Scenes, Jobs"
 route = "journey"
-ticket = 535
+ticket = 1072
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18209,7 +18214,7 @@ id = "Q735.08"
 text = "The narration made again with the same words: the clip stays. With a word of a name changed in the script: *Words changed*, the name does not move by itself, and *Use these words* settles it."
 place = "Scenes, Narration"
 route = "journey"
-ticket = 535
+ticket = 1072
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18217,7 +18222,7 @@ id = "Q735.09"
 text = "A GLB and a USDZ brought in with their declaration: each is looked at in seconds, a name marked on it follows its place as the camera turns, and the post carries the credit. A `.blend`, an OBJ, an FBX, an STL, a PLY, a GLB cut short and one that points at a file beside it are refused, each with its reason, before Blender opens anything."
 place = "Scenes, Publish"
 route = "journey"
-ticket = 535
+ticket = 1072
 evidence = ["screen", "video", "file"]
 
 [[check]]
@@ -18233,7 +18238,7 @@ id = "Q735.11"
 text = "*Propose relief maps* on in a channel: on recordings, the plan's request asks for maps, and the plan brings at most one scene in five, never two in a row, each *To set up* with nothing fetched; a place that is not in the list is a drawn scene. Off, in an ad, or with no Blender that passed, the request is as it was."
 place = "Channels, Scenes"
 route = "journey"
-ticket = 535
+ticket = 1072
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18241,7 +18246,7 @@ id = "Q735.12"
 text = "A run ahead over a map to draw: with only the processor to draw with, it stops as *Yours to do*; a map to set up stops it too, and it fetches no ground."
 place = "Overview, Scenes"
 route = "journey"
-ticket = 535
+ticket = 1072
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24568,6 +24573,53 @@ text = "The video's settings with the four menus open in turn, in Portuguese and
 place = "Videos"
 route = "journey"
 ticket = 1039
+evidence = ["screen"]
+
+[[line]]
+id = "Q1055"
+work = "models-per-video"
+title = "Texts name the AI in use"
+issues = [1055]
+built = true
+
+[[check]]
+id = "Q1055.01"
+text = "With OpenAI picked for Text and for Research on the web in Settings, go through Ideas, Script, Scenes, Music, Publish with its metadata, thumbnail and chapters, Products and the Dossier, in both languages: every text that says who writes or researches names OpenAI, as **an OpenAI** in English and **a OpenAI**, **da OpenAI**, **ela** in Portuguese, and none names Claude. Back on Claude, each reads as before."
+place = "Ideas, Script, Scenes, Publish, Products, Dossier"
+route = "journey"
+ticket = 534
+evidence = ["screen"]
+
+[[check]]
+id = "Q1055.02"
+text = "Claude writes in Settings and one video has Gemini as its own text model: the texts of its stages, its dossier and the tours opened over it name Gemini; Ideas, and another video, still name Claude. With Research on the web on OpenAI, the dossier's research names OpenAI and the entries it writes name Gemini."
+place = "Videos, Dossier, Ideas"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q1055.03"
+text = "Ask for a change in a scene's chat with Claude, change the video's text model to an OpenAI one and ask again: each reply is signed by who wrote it, and the first keeps Claude's name. An answer that cannot be used says it was OpenAI that did not reply, and its job in Jobs says OpenAI too."
+place = "Scenes, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1055.04"
+text = "With an OpenAI picture model on a video, the line over its scenes says GPT Image draws them and OpenAI bills them, and a character's look names the picture model of Settings."
+place = "Scenes, World"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q1055.05"
+text = "The texts of this line with OpenAI picked, in Portuguese and English, in the three interface styles, at 1260 x 780 and 640 x 600: each reads whole or wraps, and no button is cut."
+place = "Script, Scenes, Publish, Products"
+route = "journey"
+ticket = 533
 evidence = ["screen"]
 
 # ==== models

@@ -25,6 +25,8 @@ A provider whose key is not saved yet can't be picked; the field says which key 
 
 Bardo's templates were tuned on Claude. Another provider writes from the same templates, so read what it writes before you build on it.
 
+The texts on screen name who writes now, the video's own choice included; this guide says *the text model*.
+
 A [channel](channels.md#defaults) can pick its own text model, and so can a [video](projects.md#models), Claude's among them. A task of that video is then written, priced and recorded with it. Video ideas, ad angles, research and Ask Bardo stay with the choice made here.
 
 <a id="model"></a>

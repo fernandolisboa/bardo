@@ -1590,11 +1590,10 @@ impl SceneHandler {
     ) -> Result<(), JobFailure> {
         let project: VideoProjectId = id(&payload.project)?;
         let ad = payload.ad.clone();
-        let writer = crate::text_choice::provider_name(generated.provider);
         let not_usable = |detail: String| {
-            JobFailure::new(
-                JobFailureKind::UnexpectedAnswer,
-                format!("{writer}: the scene plan is not usable ({detail})"),
+            crate::text_choice::unusable(
+                Some(generated.provider),
+                format!("the scene plan is not usable ({detail})"),
             )
         };
         let planned: PlannedScenes =

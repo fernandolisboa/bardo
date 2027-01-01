@@ -124,13 +124,26 @@ impl Bardo {
         if self.catalog.language() == sent.language {
             HelpEstimate::of(&guide, &self.catalog, sent)
         } else {
-            HelpEstimate::of(&guide, &Catalog::load(sent.language), sent)
+            let mut texts = Catalog::load(sent.language);
+            texts.set_who_works(self.profile.text_provider, self.profile.research_provider);
+            HelpEstimate::of(&guide, &texts, sent)
         }
     }
 
     /// The model id the help model asks.
     fn help_model_id(&self) -> &'static str {
         bardo_ai::claude::model_id(self.profile.help_model.text_model())
+    }
+
+    /// The quick model that answers with who writes now, as people call it.
+    pub fn help_quick_model(&self) -> String {
+        let choice = self.ai_choice();
+        crate::text_choice::model_name(crate::text_choice::model_id(
+            choice.text,
+            &choice.text_model,
+            bardo_domain::HelpModel::Quick.text_model(),
+        ))
+        .to_owned()
     }
 
     /// The most `sent` can cost with the help model: what the *Ask Bardo*

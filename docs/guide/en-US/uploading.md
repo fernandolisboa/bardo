@@ -50,7 +50,7 @@ The rendered file plays under the post's texts, beside its details, its credits 
 <a id="metadata"></a>
 ## Metadata and its limits
 
-**Write metadata** has Claude write every network's post at once, from what the video says, the channel and each account's [metadata defaults](network-accounts.md#metadata), with the project's metadata template. It runs as a job and its cost goes to [Costs](bardo:go/costs); **Write all again** replaces every network's text, and **Write this one again**, under a network's fields, replaces that network's alone. Either one asks first when it would replace something you wrote, saved or not. With one network there is only **Write again**.
+**Write metadata** has the text model write every network's post at once, from what the video says, the channel and each account's [metadata defaults](network-accounts.md#metadata), with the project's metadata template. It runs as a job and its cost goes to [Costs](bardo:go/costs); **Write all again** replaces every network's text, and **Write this one again**, under a network's fields, replaces that network's alone. Either one asks first when it would replace something you wrote, saved or not. With one network there is only **Write again**.
 
 Edit each network's post in the inspector. YouTube's brings [three titles](#titles) to choose from. Each field counts against the network's limit, and a post over a limit can't be exported or uploaded until you fix it:
 
@@ -67,7 +67,7 @@ YouTube also takes no < or > in the title or description. The account's footer, 
 <a id="titles"></a>
 ## Three titles for YouTube
 
-For YouTube, Claude writes three titles, each taking a road of its own: what is at stake, the question the video answers, and its strongest fact said plainly. It is told whether the video is a Short or a long one, since a Short's title is read over a video that is already playing and a long video's has to make someone choose it.
+For YouTube, the text model writes three titles, each taking a road of its own: what is at stake, the question the video answers, and its strongest fact said plainly. It is told whether the video is a Short or a long one, since a Short's title is read over a video that is already playing and a long video's has to make someone choose it.
 
 The [decision engine](ai-providers.md#decision-engine) reads the script and picks the one your audience is most likely to choose among those the video pays off. That one goes in the **Title** field, which stays yours to type in. The others are under it, in **Other titles**: **Use** puts one in the field, and **Save** keeps it. Picking a title or typing your own never loses the three; writing the texts again replaces them. A [run ahead](run-ahead.md) uses the title the engine picked.
 
@@ -80,7 +80,7 @@ Without a TypeSafe key, or when the engine does not answer, the first title writ
 
 A long video's YouTube post has a **Thumbnail** ([show me](bardo:show/videos/publish#publish-thumbnail)) card in the inspector: the picture YouTube shows before the video plays, 1280 × 720. A Short has none, because YouTube takes a Short's thumbnail from the video; one line says so, and that it has no [chapters](#chapters) either.
 
-- **Write with Claude** writes the thumbnail's text (a short hook that adds to the title) and a prompt for its background, from the script and the Thumbnail [template](templates.md). It looks for the strongest concrete image or fact in the script and keeps the ending to itself. A [highlight](highlights.md) has no script, so its thumbnail is written from its title. The button shows what the call costs, the script included.
+- **Write with Claude** (the button names who writes the video) writes the thumbnail's text (a short hook that adds to the title) and a prompt for its background, from the script and the Thumbnail [template](templates.md). It looks for the strongest concrete image or fact in the script and keeps the ending to itself. A [highlight](highlights.md) has no script, so its thumbnail is written from its title. The button shows what the call costs, the script included.
 - **Text** is drawn in big letters, up to 40 characters; leave it empty for the picture alone. Pick its **Text position** (top or bottom, left, middle or right) and its **Look**: Bold (white with a black outline), Yellow (yellow with a black outline) or Banner (white on a dark band). Each channel has a default look in its [form](channels.md#defaults).
 - **Background** is a strip of pictures: the project's scene images, free, and every background drawn so far. **Draw a background** has the channel's image model draw one from the **Background prompt**, in the video's [visual style](projects.md#style), after showing its cost. It takes the prompt as you typed it, applied or not. Drawing again adds to the strip and never replaces the picture in use. A background prompt written before the style changed may still name the earlier look: write it again first. A [highlight](highlights.md) has no scene images, so its backgrounds are the ones you draw.
 - **Save thumbnail** makes the picture, off to the side so Bardo stays responsive, and shows it. It waits while the text or the prompt is [not saved](projects.md#unsaved): **Apply** saves both, **Revert** goes back. Changes after that mark it **Changed since it was saved** until you save again.
@@ -94,7 +94,7 @@ A thumbnail made while the video [ran ahead](run-ahead.md#extras) is marked **Un
 <a id="chapters"></a>
 ## Chapters
 
-The YouTube card of a long video also has **Chapters**: named parts of YouTube's progress bar, from timestamps Bardo adds to the description. **Write chapters** has Claude split the narration into chapters from the Chapters template, each starting at a sentence, with a short title.
+The YouTube card of a long video also has **Chapters**: named parts of YouTube's progress bar, from timestamps Bardo adds to the description. **Write chapters** has the text model split the narration into chapters from the Chapters template, each starting at a sentence, with a short title.
 
 Each chapter shows its time in the cut as it is now (`m:ss`, or `h:mm:ss` from an hour). Rename one, remove it, or start it a sentence earlier or later; the first always starts at 0:00. A name you leave without saving [stays with its chapter](projects.md#unsaved). Chapters follow the narration, so trimming the cut in the editor moves their times with it.
 

@@ -353,12 +353,9 @@ impl PersonaLookHandler {
             None,
         );
         let answer: Answer = serde_json::from_str(&generated.text).map_err(|e| {
-            JobFailure::new(
-                JobFailureKind::UnexpectedAnswer,
-                format!(
-                    "{}: the look prompt is not usable ({e})",
-                    crate::text_choice::provider_name(generated.provider)
-                ),
+            crate::text_choice::unusable(
+                Some(generated.provider),
+                format!("the look prompt is not usable ({e})"),
             )
         })?;
         let declined = answer.declined.trim();
@@ -372,12 +369,9 @@ impl PersonaLookHandler {
             .collect::<Vec<_>>()
             .join(" ");
         if prompt.is_empty() {
-            return Err(JobFailure::new(
-                JobFailureKind::UnexpectedAnswer,
-                format!(
-                    "{}: the look prompt is empty",
-                    crate::text_choice::provider_name(generated.provider)
-                ),
+            return Err(crate::text_choice::unusable(
+                Some(generated.provider),
+                "the look prompt is empty",
             ));
         }
         Ok(Written {

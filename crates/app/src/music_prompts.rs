@@ -212,8 +212,8 @@ impl MusicPromptHandler {
             },
             project,
         );
-        let writer = crate::text_choice::provider_name(generated.provider);
         let now = SystemTime::now();
+        let by = generated.provider;
         let generation = Generation {
             id: GenerationId::new(),
             owner: self.owner,
@@ -229,9 +229,9 @@ impl MusicPromptHandler {
             job: Some(job),
         };
         let prompt = MusicPrompt::generated(generation, now).map_err(|error| {
-            JobFailure::new(
-                JobFailureKind::UnexpectedAnswer,
-                format!("{writer}: the music prompt is not usable ({error:?})"),
+            crate::text_choice::unusable(
+                Some(by),
+                format!("the music prompt is not usable ({error:?})"),
             )
         })?;
         self.prompts.save_music_prompt(&prompt).map_err(unexpected)

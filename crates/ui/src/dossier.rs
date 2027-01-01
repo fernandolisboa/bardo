@@ -216,6 +216,9 @@ pub struct DossierPanel {
     question_edit: Entity<InputState>,
     /// Who does the video's AI checks.
     checker: Option<String>,
+    /// Who writes the video's text: a panel is drawn after the screen it is
+    /// in, so the texts that name who writes are told here again (#1055).
+    writer: Option<bardo_app::bardo_domain::TextModelRef>,
     /// The review of the entries shows, under the bar whose button opens it.
     review_open: bool,
     /// The page *Add an entry* opened its form in, or *Show* an editor: the
@@ -317,6 +320,7 @@ impl DossierPanel {
             editing_question: None,
             question_edit,
             checker: None,
+            writer: None,
             review_open: false,
             name_shown: None,
             review_ask: None,
@@ -411,13 +415,14 @@ impl DossierPanel {
                 self.unavailable = None;
             }
         }
-        self.checker = self
+        let models = self
             .video
-            .and_then(|video| self.bardo.read(cx).video_models(video).ok())
-            .map(|models| {
-                let model = models.checker.model().unwrap_or(&models.text);
-                bardo_app::model_name(model.model()).to_owned()
-            });
+            .and_then(|video| self.bardo.read(cx).video_models(video).ok());
+        self.checker = models.as_ref().map(|models| {
+            let model = models.checker.model().unwrap_or(&models.text);
+            bardo_app::model_name(model.model()).to_owned()
+        });
+        self.writer = models.map(|models| models.text);
         // With no note left, its filter would hide everything.
         if self.review().is_none_or(|review| review.flagged == 0) {
             self.filter.with_notes = false;
@@ -3188,6 +3193,7 @@ fn muted(cx: &App, text: SharedString) -> gpui_kit::Div {
 
 impl Render for DossierPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let _writing = bardo_app::writing_with(self.writer.clone());
         self.follow_the_guide(cx);
         self.name_focused = kit::holds_focus(&self.name, window, cx);
         let bardo = self.bardo.read(cx);

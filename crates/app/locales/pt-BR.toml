@@ -18,7 +18,7 @@ dossier_channels_none = "Nenhum canal tem profundidade própria: todos seguem es
 dossier_channel_line = "{channel}: {depth}"
 dossier_channels_open = "Abrir Canais"
 dossier_sent_title = "O que uma pesquisa envia"
-dossier_sent_body = "Cada passada envia ao Claude, com a chave do Claude (a do próprio projeto, quando ele tem uma), o título e o ângulo do vídeo, o nicho, o idioma e as notas do canal, as marcas e um foco; o Claude busca na web e lê páginas. O planejamento e a escrita enviam as notas das passadas. Nenhum roteiro, arquivo, entrada digitada ou chave é enviado."
+dossier_sent_body = "Cada passada envia ao {research_provider}, com a chave do {research_provider} (a do próprio projeto, quando ele tem uma), o título e o ângulo do vídeo, o nicho, o idioma e as notas do canal, as marcas e um foco; o {research_provider} busca na web e lê páginas. O planejamento e a escrita enviam as notas das passadas. Nenhum roteiro, arquivo, entrada digitada ou chave é enviado."
 dossier_sent_read = "Ler a política de privacidade"
 share_alike_not_saved = "Não foi possível salvar a configuração. Tente de novo."
 share_alike_hint = "Uma imagem CC BY-SA alterada passa a ser compartilhada sob a mesma licença, e o vídeo inteiro pode ter de ser também."
@@ -245,7 +245,7 @@ stretch_limit_choice = "{percent}% · um clipe de 10 s cobre até {seconds}"
 clip_drafts = "Clipes das cenas"
 clip_drafts_hint = "Com \"Primeiro um rascunho em 480p\", o clipe de uma cena é feito como um rascunho barato em 480p quando o modelo de vídeo tem esse nível (Seedance 2.0 e 2.5 no plano da Higgsfield, 2.5 no BytePlus ModelArk). Você revisa e só então paga pelo final, que mantém o rascunho aprovado: o Seedance 2.5 finaliza o próprio rascunho em 1080p, e o rascunho do Seedance 2.0 passa por upscale para 1080p. O final nunca é uma nova geração, a não ser que você peça. Modelos sem rascunho fazem os clipes como antes. Clipes já feitos ficam como estão."
 style = "Estilo visual"
-style_hint = "Como os vídeos deste canal são desenhados: fotografia, desenho animado, mangá, massinha e assim por diante. O Bardo acrescenta o estilo a cada imagem de cena, a cada retrato do elenco e ao fundo da miniatura, para toda imagem ser pedida com o mesmo visual. \"Pelas notas do canal\" tira o visual das notas de estética, como o Claude as lê. Cada projeto pode escolher outro; os que não escolhem seguem esta opção quando ela muda."
+style_hint = "Como os vídeos deste canal são desenhados: fotografia, desenho animado, mangá, massinha e assim por diante. O Bardo acrescenta o estilo a cada imagem de cena, a cada retrato do elenco e ao fundo da miniatura, para toda imagem ser pedida com o mesmo visual. \"Pelas notas do canal\" tira o visual das notas de estética, como o {text_provider} as lê. Cada projeto pode escolher outro; os que não escolhem seguem esta opção quando ela muda."
 transition = "Transição padrão"
 transition_hint = "O que o editor põe num corte quando você aperta T ou escolhe uma transição. Qualquer corte pode usar outra."
 transition_length = "Duração"
@@ -904,7 +904,7 @@ no_niche = "Dê um nicho ao canal, ou pesquise nichos para ele primeiro."
 no_niche_title = "Este canal ainda não tem nicho"
 no_niche_why = "As ideias são escritas para um nicho. A pesquisa encontra e compara alguns para este canal."
 open_research = "Abrir Pesquisa"
-suggest_hint = "O Claude propõe {n} ideias para vídeos do formato escolhido, cada uma com a primeira frase do vídeo. Depois o motor de decisão as ranqueia pelo quanto essa frase prenderia o espectador, encaixe, tendência e concorrência."
+suggest_hint = "O {text_provider} propõe {n} ideias para vídeos do formato escolhido, cada uma com a primeira frase do vídeo. Depois o motor de decisão as ranqueia pelo quanto essa frase prenderia o espectador, encaixe, tendência e concorrência."
 format = "Formato"
 not_researched = "Ainda não pesquisado para {format}: as ideias são sugeridas e ranqueadas sem esses números."
 research_format = "Pesquisar para {format}"
@@ -940,7 +940,7 @@ typesafe = "Salve uma chave da TypeSafe para ranquear as ideias."
 [themes.in_line]
 button = "Sugerir na linha de um estilo"
 button_short = "Na linha de um estilo"
-hint = "O Claude propõe {n} ideias novas no território da seção Temas de um estilo aprendido, sem recontar o assunto de um vídeo de referência; o motor de decisão as ranqueia como ranqueia qualquer uma."
+hint = "O {text_provider} propõe {n} ideias novas no território da seção Temas de um estilo aprendido, sem recontar o assunto de um vídeo de referência; o motor de decisão as ranqueia como ranqueia qualquer uma."
 style = "Estilo aprendido"
 start = "Sugerir"
 cancel = "Cancelar"
@@ -1055,14 +1055,14 @@ not_found = "Este projeto de vídeo não existe mais."
 [script]
 title = "Roteiro"
 empty = "Nenhum roteiro ainda"
-empty_why = "O Claude escreve a partir da ideia do vídeo, ou você digita ou cola o seu. Você edita antes de qualquer gravação."
+empty_why = "O {text_provider} escreve a partir da ideia do vídeo, ou você digita ou cola o seu. Você edita antes de qualquer gravação."
 write_own = "Escrever o meu"
 write_own_back = "Voltar"
 write_own_placeholder = "Digite ou cole o seu roteiro aqui."
 own = "Este roteiro é seu. Nenhum modelo de IA foi usado e nada foi cobrado por ele."
 empty_running = "Ele está sendo escrito. Aparece aqui quando ficar pronto."
 generate = "Gerar roteiro"
-generate_hint = "O Claude escreve a partir do modelo de roteiro (versão {n}) com o canal, o nicho, a ideia e o narrador."
+generate_hint = "O {text_provider} escreve a partir do modelo de roteiro (versão {n}) com o canal, o nicho, a ideia e o narrador."
 regenerate = "Gerar de novo"
 regenerate_hint = "O novo roteiro fica aqui para você revisar; o atual continua até você aceitar o novo. Diga o que deve mudar e ele é reescrito a partir do roteiro salvo; deixe em branco para um roteiro inteiramente novo."
 running = "Escrevendo o roteiro…"
@@ -1079,7 +1079,7 @@ states_unread_open = "Abrir a etapa Dossiê"
 current = "Roteiro atual"
 brief_changed = "O briefing mudou depois que este roteiro foi escrito. Leia o roteiro com o briefing ao lado e mantenha ou escreva de novo."
 keep_after_brief = "O roteiro continua valendo"
-generate_hint_ad = "O Claude escreve a partir do modelo de roteiro de anúncio (versão {n}), com o produto, o ângulo e as afirmações do briefing. Depois, o modelo da revisão por IA compara o que o roteiro diz com essas afirmações."
+generate_hint_ad = "O {text_provider} escreve a partir do modelo de roteiro de anúncio (versão {n}), com o produto, o ângulo e as afirmações do briefing. Depois, o modelo da revisão por IA compara o que o roteiro diz com essas afirmações."
 
 [script.note]
 label = "O que deve mudar (opcional)"
@@ -1316,7 +1316,7 @@ stop_build = "Parar"
 approve = "Aprovar"
 play = "Reproduzir"
 stop_playing = "Parar"
-set_frame = "Quando o prompt dela for escrito, um quadro dela vai para o Claude descrever o seu ambiente."
+set_frame = "Quando o prompt dela for escrito, um quadro dela vai para o {text_provider} descrever o seu ambiente."
 not_ready = "O vídeo de controle não está montado a partir da tomada como ela está agora. Monte, assista e depois aprove."
 length_blocked = "Nenhum modelo de tomada aceita uma tomada com esta duração. Mova um corte antes."
 cannot_play = "Não foi possível reproduzir o vídeo de controle."
@@ -1357,17 +1357,17 @@ draft_finish_note = "Um rascunho barato em 480p vem antes. A versão final compl
 model_gone = "Esse modelo de tomada não é mais oferecido. Escolha outro."
 clip_name = "Clipe interpretado {n}"
 prompt_label = "Prompt"
-prompt_hint = "O Claude escreve a partir do modelo de prompt da tomada. Edite como quiser, até 2.500 caracteres."
+prompt_hint = "O {text_provider} escreve a partir do modelo de prompt da tomada. Edite como quiser, até 2.500 caracteres."
 write_prompt = "Escrever prompt"
 write_prompt_again = "Escrever de novo"
-prompt_writing = "O Claude está escrevendo o prompt…"
+prompt_writing = "O {text_provider} está escrevendo o prompt…"
 prompt_failed = "O prompt não foi escrito."
 edit_prompt = "Editar"
 save_prompt = "Salvar"
 cancel_prompt = "Cancelar"
 prompt_edited = "Editado"
-prompt_frame_note = "Um quadro do vídeo de controle vai para o Claude com este pedido, para descrever o cenário."
-prompt_frame_note_recording = "Um quadro da sua gravação, com você nele, vai para o Claude com este pedido, para descrever o cenário."
+prompt_frame_note = "Um quadro do vídeo de controle vai para o {text_provider} com este pedido, para descrever o cenário."
+prompt_frame_note_recording = "Um quadro da sua gravação, com você nele, vai para o {text_provider} com este pedido, para descrever o cenário."
 prompt_empty = "Escreva um prompt antes."
 prompt_too_long = "Use no máximo 2.500 caracteres."
 make_draft = "Fazer rascunho"
@@ -1538,14 +1538,14 @@ too_small = "Grave em 720p ou mais."
 [scenes]
 title = "Cenas, imagens e clipes"
 empty = "Nenhuma cena ainda"
-empty_why = "O Claude divide a narração em cenas e escreve o que cada uma mostra."
+empty_why = "O {text_provider} divide a narração em cenas e escreve o que cada uma mostra."
 empty_narration = "Elas são cortadas da narração, e este vídeo ainda não tem nenhuma."
 empty_running = "Elas estão sendo planejadas. Aparecem aqui quando o plano ficar pronto."
 empty_clips = "Os clipes animam as imagens das cenas, que são planejadas em Cenas."
 open_narration = "Abrir Narração"
 open_scenes = "Abrir Cenas"
 plan = "Planejar cenas"
-plan_hint = "O Claude divide a narração em cenas pelas frases e escreve um prompt de imagem por cena, com a versão {n} do modelo de prompts de imagem."
+plan_hint = "O {text_provider} divide a narração em cenas pelas frases e escreve um prompt de imagem por cena, com a versão {n} do modelo de prompts de imagem."
 replan = "Planejar de novo"
 heading = "Cena {n}"
 next_clips = "{n} clipes"
@@ -1577,7 +1577,7 @@ paid_held_replan = "Desatualizadas. Planeje as cenas de novo antes, na etapa Cen
 paid_held_version = "Desatualizadas. Posicione as cenas nesta narração antes."
 generate_images = "Gerar {n} imagens"
 generate_images_one = "Gerar 1 imagem"
-images_hint = "O Nano Banana desenha cada cena como imagem 16:9 em 2K; o Gemini cobra cada uma. Uma cena recusada pelo provedor não interrompe as outras."
+images_hint = "O {pictures} desenha cada cena como imagem 16:9 em 2K; o {provider} cobra cada uma. Uma cena recusada pelo provedor não interrompe as outras."
 scene = "Cena {n} · {start}–{end}"
 edited = "Editado"
 edit_prompt = "Editar prompt"
@@ -1594,12 +1594,13 @@ replan_three_d_many = "Isso inclui {n} cenas 3D, que perdem os mapas ou modelos 
 open = "Ajustar com IA"
 close = "Voltar para a cena"
 title = "Ajustar a imagem"
-hint = "Escreva o que deve mudar, com suas palavras. O Claude responde com o que entendeu e quanto custa aplicar; nada é desenhado nem animado até você aplicar. As respostas usam a versão {n} do modelo de prompt do chat da cena."
+hint = "Escreva o que deve mudar, com suas palavras. O {text_provider} responde com o que entendeu e quanto custa aplicar; nada é desenhado nem animado até você aplicar. As respostas usam a versão {n} do modelo de prompt do chat da cena."
 placeholder = "ex.: deixe a xícara da mesa branca"
 send = "Enviar"
-answering = "O Claude está olhando a cena…"
+answering = "O {text_provider} está olhando a cena…"
 you = "Você"
-claude = "Claude"
+claude = "{text_provider}"
+reply = "Resposta"
 empty = "Nenhuma mensagem ainda. Peça uma mudança nesta imagem."
 apply = "Aplicar"
 recommended = "Recomendado"
@@ -1614,7 +1615,7 @@ clip_failed = "Não feito:"
 clip_stopped = "O clipe foi cancelado."
 clip_ended = "Este clipe terminou sem um novo clipe esperando revisão."
 stale_option = "Propostas para uma imagem ou um clipe anterior. Envie seu pedido de novo para ajustar este."
-reply_failed = "O Claude não respondeu:"
+reply_failed = "O {text_provider} não respondeu:"
 reply_cancelled = "A resposta foi cancelada. Envie seu pedido de novo ou tente de novo em Tarefas."
 target_image = "Imagem"
 target_clip = "Clipe"
@@ -1651,7 +1652,7 @@ edit_image_then_clip = "Editar a imagem, depois um novo clipe"
 [scenes.chat.error]
 empty = "Escreva o que deve mudar."
 too_long = "Use no máximo 1.000 caracteres no pedido."
-busy = "O Claude ainda está respondendo sobre esta cena, ou uma resposta cancelada ainda está parando."
+busy = "O {text_provider} ainda está respondendo sobre esta cena, ou uma resposta cancelada ainda está parando."
 no_image = "Desenhe a imagem desta cena primeiro; o chat ajusta essa imagem."
 pending = "Uma nova imagem espera revisão. Use-a ou mantenha a atual antes."
 composed = "A imagem desta cena é composta pelo Bardo e nunca vai para um modelo."
@@ -1908,7 +1909,7 @@ fixed_places = "Os lugares escolhidos em Quem aparece, cada um com descrição, 
 fixed_objects = "Os objetos escolhidos em Quem aparece, numerados, cada um com descrição, notas, o personagem a quem pertence e a instrução deste vídeo, ou uma linha dizendo que nenhum foi escolhido."
 scene = "A cena de que o chat trata: número e tempo, a narração sobre ela, o prompt da imagem, o lugar e as pessoas."
 scene_request = "O que o usuário pede para mudar, com as palavras dele."
-scene_chat = "As mensagens recentes do chat da cena, da mais antiga para a mais nova, cada uma marcada como do usuário ou do Claude; \"none yet\" antes da primeira."
+scene_chat = "As mensagens recentes do chat da cena, da mais antiga para a mais nova, cada uma marcada como do usuário ou do {text_provider}; \"none yet\" antes da primeira."
 chat_options = "As opções que uma resposta pode propor agora, cada uma com quando serve e o preço."
 reply_language = "O idioma em que você usa o Bardo, no qual a resposta é escrita."
 style_script = "A seção Roteiro do estilo em uso no vídeo, ou uma linha dizendo que nenhuma está em uso. O Bardo a acrescenta depois do prompt, sob um título, quando o modelo não a posiciona."
@@ -2052,8 +2053,8 @@ description = "Descreva o personagem"
 description_placeholder = "ex.: uma faroleira de uns sessenta anos, trança grisalha, capa de chuva amarela, ilustração em aquarela"
 draw = "Desenhar"
 draw_again = "Desenhar de novo"
-draw_hint = "O Claude escreve o prompt da imagem com a versão {n} do modelo de prompt de aparência, só para personagens originais, e o Nano Banana desenha em formato vertical 2:3. As duas chamadas ficam registradas em Custos."
-drawing = "Desenhando a aparência: o {text_provider} escreve o prompt e o Nano Banana desenha."
+draw_hint = "O {text_provider} escreve o prompt da imagem com a versão {n} do modelo de prompt de aparência, só para personagens originais, e o {pictures} desenha em formato vertical 2:3. As duas chamadas ficam registradas em Custos."
+drawing = "Desenhando a aparência: o {text_provider} escreve o prompt e o {pictures} desenha."
 declined = "Não desenhada: {reason}"
 failed = "O desenho não terminou. O painel de Tarefas tem os detalhes."
 stopped = "O desenho foi interrompido."
@@ -2745,7 +2746,7 @@ title = "Prompt de música"
 go_to = "Ir para a música"
 empty = "Ainda não há prompt de música."
 generate = "Gerar prompt de música"
-generate_hint = "O Claude escreve um prompt para a música do vídeo a partir do modelo de prompt de música (versão {n}), com o canal, a ideia e o roteiro. Com o vídeo narrado, ele recebe também o momento em que cada frase é falada, e assim pode dizer onde a música sobe e onde se contém. Gere a música a partir dele logo abaixo, ou copie o prompt para uma ferramenta que você tenha direito de usar e importe a faixa na aba Mídia do editor."
+generate_hint = "O {text_provider} escreve um prompt para a música do vídeo a partir do modelo de prompt de música (versão {n}), com o canal, a ideia e o roteiro. Com o vídeo narrado, {text_provider_ele} recebe também o momento em que cada frase é falada, e assim pode dizer onde a música sobe e onde se contém. Gere a música a partir dele logo abaixo, ou copie o prompt para uma ferramenta que você tenha direito de usar e importe a faixa na aba Mídia do editor."
 regenerate = "Gerar de novo"
 regenerate_hint = "Gerar de novo substitui este prompt, inclusive as suas edições."
 save_first = "Salve ou descarte as suas edições antes: escrever o prompt de novo as substituiria."
@@ -3377,7 +3378,7 @@ notice = "A voz do narrador está marcada como clone ou voz sintética realista.
 
 [export]
 file_only = "Este canal não tem conta nesta rede: exporte o arquivo e publique você mesmo, ou adicione uma conta para enviar pelo Bardo."
-info = "A publicação prepara o post de cada rede. O Claude escreve título, descrição e tags a partir do que o vídeo diz e dos padrões da conta; você edita dentro dos limites de cada rede. Exportar grava uma pasta por rede com o arquivo renderizado e um metadata.txt para postar à mão; uma conta conectada do YouTube, do Instagram ou do TikTok envia daqui depois que você revisa."
+info = "A publicação prepara o post de cada rede. O {text_provider} escreve título, descrição e tags a partir do que o vídeo diz e dos padrões da conta; você edita dentro dos limites de cada rede. Exportar grava uma pasta por rede com o arquivo renderizado e um metadata.txt para postar à mão; uma conta conectada do YouTube, do Instagram ou do TikTok envia daqui depois que você revisa."
 chosen = "Escolhidas:\u00A0{n} de {total}"
 waits_render = "esperando a renderização"
 waits_save = "salve ou reverta suas edições antes"
@@ -3434,16 +3435,16 @@ regenerate = "Escrever de novo"
 regenerate_all = "Escrever todos de novo"
 regenerate_one = "Escrever este de novo"
 regenerate_one_hint = "Escreve de novo o título, a descrição e as tags desta rede. As outras redes ficam como estão."
-generate_hint = "O Claude escreve título, descrição e tags de todas as redes a partir do que o vídeo diz e dos padrões de cada conta (idioma, tags padrão, rodapé), usando a versão {n} do modelo de metadados. Para o YouTube ele escreve três títulos, e o motor de decisão, quando a chave dele está salva, escolhe o que vai no campo; anúncios e cortes recebem um."
+generate_hint = "O {text_provider} escreve título, descrição e tags de todas as redes a partir do que o vídeo diz e dos padrões de cada conta (idioma, tags padrão, rodapé), usando a versão {n} do modelo de metadados. Para o YouTube {text_provider_ele} escreve três títulos, e o motor de decisão, quando a chave dele está salva, escolhe o que vai no campo; anúncios e cortes recebem um."
 regenerate_hint = "Escrever de novo substitui os metadados de todas as redes, inclusive as edições."
-running = "O Claude está escrevendo os metadados…"
+running = "O {text_provider} está escrevendo os metadados…"
 stopped = "A escrita dos metadados parou."
 confirm_title = "Escrever os metadados de novo?"
-confirm_body = "Redes com edições suas: {n}. O que o Claude escrever substitui as edições que você salvou. As não salvas continuam nos campos."
+confirm_body = "Redes com edições suas: {n}. O que o {text_provider} escrever substitui as edições que você salvou. As não salvas continuam nos campos."
 confirm_one_title = "Escrever os textos desta rede de novo?"
-confirm_one_body = "O que o Claude escrever substitui o título, a descrição e as tags desta rede, inclusive as edições que você salvou. As não salvas continuam nos campos. As outras redes ficam como estão."
+confirm_one_body = "O que o {text_provider} escrever substitui o título, a descrição e as tags desta rede, inclusive as edições que você salvou. As não salvas continuam nos campos. As outras redes ficam como estão."
 none = "Escreva os metadados para editar o post desta rede."
-empty = "Ainda sem metadados. O Claude escreve para todas as redes de uma vez."
+empty = "Ainda sem metadados. O {text_provider} escreve para todas as redes de uma vez."
 state_none = "textos não escritos"
 state_generated = "textos escritos"
 state_edited = "textos editados"
@@ -4431,7 +4432,7 @@ body = "Os nichos são ranqueados pela oportunidade, que pesa a tendência contr
 
 [tour.research.next]
 title = "Próximo passo: ideias"
-body = "Achou um nicho promissor? Sugerir ideias, no cartão dele e em destaque no melhor quando todos foram medidos, abre Ideias com o nicho escolhido. Lá, o Claude sugere ideias de vídeo para ele e o motor de decisão as ranqueia para o seu canal."
+body = "Achou um nicho promissor? Sugerir ideias, no cartão dele e em destaque no melhor quando todos foram medidos, abre Ideias com o nicho escolhido. Lá, o {text_provider} sugere ideias de vídeo para ele e o motor de decisão as ranqueia para o seu canal."
 
 [tour.themes]
 name = "Tour das Ideias"
@@ -4442,7 +4443,7 @@ body = "As ideias são escritas para um canal, um dos nichos dele e um formato: 
 
 [tour.themes.suggest]
 title = "Sugerir ideias"
-body = "O Claude propõe ideias para vídeos do formato escolhido, cada uma com a primeira frase do vídeo, e depois o motor de decisão as ranqueia. Quando seus vídeos publicados têm métricas, as ideias levam em conta como eles foram, e uma linha aqui diz quantos contam. O botão Ranquear de novo só ranqueia as ideias que estão esperando, como as que você editou. Quando um estilo aprendido tem seção Temas, Sugerir na linha de um estilo propõe ideias no território dele, sem recontar o assunto de um vídeo de referência. O custo aparece antes de qualquer execução."
+body = "O {text_provider} propõe ideias para vídeos do formato escolhido, cada uma com a primeira frase do vídeo, e depois o motor de decisão as ranqueia. Quando seus vídeos publicados têm métricas, as ideias levam em conta como eles foram, e uma linha aqui diz quantos contam. O botão Ranquear de novo só ranqueia as ideias que estão esperando, como as que você editou. Quando um estilo aprendido tem seção Temas, Sugerir na linha de um estilo propõe ideias no território dele, sem recontar o assunto de um vídeo de referência. O custo aparece antes de qualquer execução."
 
 [tour.themes.idea]
 title = "Uma ideia e sua prioridade"
@@ -4554,7 +4555,7 @@ name = "Tour do Roteiro"
 
 [tour.script.write]
 title = "Gere ou escreva, e depois edite"
-body = "Você pode escrever o roteiro: antes de haver um, Escrever o meu abre uma página vazia para digitar ou colar. Ou o Claude escreve a partir do modelo de roteiro, do canal, da ideia e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar faz do texto o roteiro. O que você não salvou espera aqui, mesmo que você feche o Bardo. Cada frase fica numa linha, e as que uma checagem aponta ficam marcadas. Embaixo do texto, uma linha diz quanto ele dura. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
+body = "Você pode escrever o roteiro: antes de haver um, Escrever o meu abre uma página vazia para digitar ou colar. Ou o {text_provider} escreve a partir do modelo de roteiro, do canal, da ideia e do narrador; o de um anúncio, a partir do modelo de roteiro de anúncio e do briefing. Depois que ele chega aqui, o roteiro é seu: edite, e Salvar faz do texto o roteiro. O que você não salvou espera aqui, mesmo que você feche o Bardo. Cada frase fica numa linha, e as que uma checagem aponta ficam marcadas. Embaixo do texto, uma linha diz quanto ele dura. Uma narração feita a partir de um roteiro anterior passa a aparecer como desatualizada."
 
 [tour.script.review]
 title = "Uma nova versão para revisar"
@@ -4570,11 +4571,11 @@ body = "Detalhes diz qual modelo de IA escreveu o roteiro, a partir de qual vers
 
 [tour.script.music]
 title = "A música"
-body = "O Claude escreve um prompt para a música do vídeo a partir do canal, da ideia e do roteiro, e dos tempos da narração quando ela já existe. Edite-o; depois Gerar música faz o provedor que você escolher, o ElevenLabs Music ou o Lyria do Google, compor uma faixa para revisar, ou faça a música numa ferramenta sua."
+body = "O {text_provider} escreve um prompt para a música do vídeo a partir do canal, da ideia e do roteiro, e dos tempos da narração quando ela já existe. Edite-o; depois Gerar música faz o provedor que você escolher, o ElevenLabs Music ou o Lyria do Google, compor uma faixa para revisar, ou faça a música numa ferramenta sua."
 
 [tour.script.versions]
 title = "Versões em outros idiomas"
-body = "Faça o vídeo de novo para um canal em outro idioma ou país. O Claude adapta o roteiro frase por frase; a versão mantém estas cenas e o corte e ganha narração própria."
+body = "Faça o vídeo de novo para um canal em outro idioma ou país. O {text_provider} adapta o roteiro frase por frase; a versão mantém estas cenas e o corte e ganha narração própria."
 
 [tour.narration]
 name = "Tour da Narração"
@@ -4655,7 +4656,7 @@ body = "A cena escolhida: a imagem, o trecho da narração que ela cobre, o prom
 
 [tour.scenes.redraw]
 title = "Desenhe de novo ou ajuste com IA"
-body = "Desenhar de novo faz uma nova imagem a partir do prompt, no estilo visual do vídeo. Ela espera ao lado da atual até você usá-la ou manter a atual. Depois de trocar o estilo, a etapa diz quantas cenas estão em outro estilo e oferece desenhá-las de novo de uma vez, depois de mostrar o custo. Ajustar com IA abre o chat da cena: escreva o que deve mudar (deixe a xícara branca), o Claude responde com o que entendeu e o preço, e aplicar edita a imagem atual, mantendo o resto; a nova imagem espera revisão do mesmo jeito."
+body = "Desenhar de novo faz uma nova imagem a partir do prompt, no estilo visual do vídeo. Ela espera ao lado da atual até você usá-la ou manter a atual. Depois de trocar o estilo, a etapa diz quantas cenas estão em outro estilo e oferece desenhá-las de novo de uma vez, depois de mostrar o custo. Ajustar com IA abre o chat da cena: escreva o que deve mudar (deixe a xícara branca), o {text_provider} responde com o que entendeu e o preço, e aplicar edita a imagem atual, mantendo o resto; a nova imagem espera revisão do mesmo jeito."
 
 [tour.scenes.composed]
 title = "Uma cena composta ou livre"
@@ -4674,7 +4675,7 @@ body = "Um clipe anima a imagem de uma cena num vídeo curto, com a duração da
 
 [tour.clips.motion]
 title = "Movimento"
-body = "Como a imagem se move: um movimento de câmera e no máximo uma ação simples, e embaixo a câmera: posição, lente, movimento e o que o espectador entende. O Claude escreve tudo com as cenas; edite para mudar o próximo clipe. Onde o modelo de vídeo recebe vídeos de referência, Criar guia de movimento os desenha como uma animação cinza que vai com o clipe depois que você aprova."
+body = "Como a imagem se move: um movimento de câmera e no máximo uma ação simples, e embaixo a câmera: posição, lente, movimento e o que o espectador entende. O {text_provider} escreve tudo com as cenas; edite para mudar o próximo clipe. Onde o modelo de vídeo recebe vídeos de referência, Criar guia de movimento os desenha como uma animação cinza que vai com o clipe depois que você aprova."
 
 [tour.clips.model]
 title = "Modelo de vídeo"
@@ -4690,7 +4691,7 @@ body = "O clipe de uma cena pode começar do último quadro que o espectador vê
 
 [tour.clips.chat]
 title = "Ajuste o clipe com IA"
-body = "Escreva o que deve mudar no clipe, com suas palavras. O Claude responde com até três opções, cada uma com seu preço: editar o próprio clipe, mantendo o movimento; um novo clipe da mesma imagem, com outro movimento; ou editar a imagem primeiro e fazer um novo clipe dela quando você a usar. Nada é feito até você aplicar uma."
+body = "Escreva o que deve mudar no clipe, com suas palavras. O {text_provider} responde com até três opções, cada uma com seu preço: editar o próprio clipe, mantendo o movimento; um novo clipe da mesma imagem, com outro movimento; ou editar a imagem primeiro e fazer um novo clipe dela quando você a usar. Nada é feito até você aplicar uma."
 
 [tour.clips.cost]
 title = "Quanto custa um clipe"
@@ -4709,7 +4710,7 @@ body = "Um narrador fala com uma voz da sua conta na ElevenLabs ou uma das vozes
 
 [tour.personas.style]
 title = "Tom e estilo de roteiro"
-body = "O tom diz como o narrador soa; o estilo de roteiro, como os roteiros são escritos para ele. O Claude lê os dois quando escreve um roteiro."
+body = "O tom diz como o narrador soa; o estilo de roteiro, como os roteiros são escritos para ele. O {text_provider} lê os dois quando escreve um roteiro."
 
 [tour.personas.presets]
 title = "Presets de geração"
@@ -4941,7 +4942,7 @@ body = "Cada rede em que o canal publica tem uma conta, com o @ com que ele publ
 
 [tour.accounts.metadata]
 title = "Padrões de metadados"
-body = "Editar abre os padrões da conta: o idioma, a visibilidade, as tags e o rodapé de que cada post nessa rede parte. O Claude escreve os metadados de cada post sobre eles."
+body = "Editar abre os padrões da conta: o idioma, a visibilidade, as tags e o rodapé de que cada post nessa rede parte. O {text_provider} escreve os metadados de cada post sobre eles."
 
 [tour.accounts.preset]
 title = "Preset de render"
@@ -4995,11 +4996,11 @@ body = "Cada conta de rede do canal ganha seu próprio post, a partir do arquivo
 
 [tour.publish.metadata]
 title = "Metadados e limites"
-body = "Escrever metadados faz o Claude escrever o título, a descrição e as tags de cada rede a partir do que o vídeo diz e dos padrões da conta. O YouTube recebe três títulos: um está no campo, e os outros ficam embaixo dele, cada um com o botão Usar. Edite os textos aqui: os contadores mostram os limites de cada rede, e um post acima deles não vai. Escrever este de novo substitui só os textos desta rede. Pedir revisão da IA, sob os campos, faz a sua revisão por IA ler todos os textos e deixar notas, pelo preço que está no botão."
+body = "Escrever metadados faz o {text_provider} escrever o título, a descrição e as tags de cada rede a partir do que o vídeo diz e dos padrões da conta. O YouTube recebe três títulos: um está no campo, e os outros ficam embaixo dele, cada um com o botão Usar. Edite os textos aqui: os contadores mostram os limites de cada rede, e um post acima deles não vai. Escrever este de novo substitui só os textos desta rede. Pedir revisão da IA, sob os campos, faz a sua revisão por IA ler todos os textos e deixar notas, pelo preço que está no botão."
 
 [tour.publish.youtube]
 title = "Miniatura e capítulos"
-body = "O post de um vídeo longo no YouTube também leva miniatura e capítulos. O Claude escreve o texto da miniatura e um prompt de fundo, a partir do roteiro quando há um; escolha o fundo, posicione o texto e salve a imagem. Num vídeo com narração, Escrever capítulos a divide em partes nomeadas da barra de progresso. Enquanto falta algum, o próximo passo do post avisa."
+body = "O post de um vídeo longo no YouTube também leva miniatura e capítulos. O {text_provider} escreve o texto da miniatura e um prompt de fundo, a partir do roteiro quando há um; escolha o fundo, posicione o texto e salve a imagem. Num vídeo com narração, Escrever capítulos a divide em partes nomeadas da barra de progresso. Enquanto falta algum, o próximo passo do post avisa."
 
 [tour.publish.credits]
 title = "O que todo post precisa dizer"
@@ -5161,7 +5162,7 @@ name = "Tour de Idioma e ajuda"
 
 [tour.language-settings.language]
 title = "Idioma da interface"
-body = "As palavras do próprio Bardo, este guia incluído, em português ou inglês. O que o Claude escreve segue o idioma de cada canal."
+body = "As palavras do próprio Bardo, este guia incluído, em português ou inglês. O que o {text_provider} escreve segue o idioma de cada canal."
 
 [tour.language-settings.help-model]
 title = "Pergunte ao Bardo"
@@ -5829,11 +5830,11 @@ not_now = "Agora não"
 title = "Miniatura"
 hint = "A imagem que o YouTube mostra antes do vídeo começar. A imagem salva vai junto com o envio e a exportação para o YouTube."
 short_note = "Um Short não tem capítulos, e o YouTube tira a miniatura dele do próprio vídeo."
-write = "Escrever com o Claude"
-write_hint = "O Claude lê o roteiro e escreve o texto e o prompt do fundo a partir do modelo de miniatura."
-write_hint_no_script = "O Claude escreve o texto e o prompt do fundo a partir do título do vídeo e do modelo de miniatura."
+write = "Escrever com o {text_provider}"
+write_hint = "O {text_provider} lê o roteiro e escreve o texto e o prompt do fundo a partir do modelo de miniatura."
+write_hint_no_script = "O {text_provider} escreve o texto e o prompt do fundo a partir do título do vídeo e do modelo de miniatura."
 rewrite = "Escrever a miniatura de novo"
-writing = "O Claude está escrevendo a miniatura…"
+writing = "O {text_provider} está escrevendo a miniatura…"
 text = "Texto"
 text_hint = "Até 40 caracteres, em letras grandes. Deixe vazio para usar só a imagem."
 placement = "Posição do texto"
@@ -5874,9 +5875,9 @@ title = "Capítulos"
 hint = "Partes nomeadas da barra de progresso, a partir dos tempos na descrição."
 highlight_note = "O Bardo escreve capítulos a partir da narração de um roteiro, que um corte não tem. Para ter capítulos, escreva os metadados e depois digite os tempos na descrição, um por linha, como \"0:00 Abertura\". O YouTube exige pelo menos três, o primeiro em 0:00, cada um com pelo menos 10 segundos."
 write = "Escrever capítulos"
-write_hint = "O Claude divide a narração em capítulos a partir do modelo de capítulos."
+write_hint = "O {text_provider} divide a narração em capítulos a partir do modelo de capítulos."
 rewrite = "Escrever os capítulos de novo"
-writing = "O Claude está escrevendo os capítulos…"
+writing = "O {text_provider} está escrevendo os capítulos…"
 empty = "Ainda não há capítulos."
 include = "Incluir capítulos na descrição"
 edited = "Editado"
@@ -5946,11 +5947,11 @@ show_in_editor = "Mostrar no editor"
 
 [versions]
 title = "Versões em outros idiomas"
-hint = "Faça este vídeo de novo para um canal em outro idioma ou país. O Claude adapta o roteiro frase por frase; o novo projeto mantém estas cenas, imagens, clipes, mídias e corte, e ganha narração, legendas e metadados próprios."
+hint = "Faça este vídeo de novo para um canal em outro idioma ou país. O {text_provider} adapta o roteiro frase por frase; o novo projeto mantém estas cenas, imagens, clipes, mídias e corte, e ganha narração, legendas e metadados próprios."
 target = "{language} · {country} · narrado por {narrator}"
 target_no_narrator = "{language} · {country} · sem narrador padrão"
 make = "Fazer versão"
-make_hint = "O Claude adapta as frases da narração com a versão {n} do modelo de localização; depois a versão começa nesse canal com cópias destes arquivos. Só a adaptação é cobrada, no novo projeto."
+make_hint = "O {text_provider} adapta as frases da narração com a versão {n} do modelo de localização; depois a versão começa nesse canal com cópias destes arquivos. Só a adaptação é cobrada, no novo projeto."
 making = "Fazendo a versão para {channel}…"
 stopped = "A última versão parou:"
 made = "Versões feitas"
@@ -6150,10 +6151,10 @@ saved = "Ficha salva."
 title = "Preencher a ficha"
 research = "Pesquisar na web"
 research_again = "Pesquisar de novo"
-research_hint = "O Claude lê primeiro a página do produto e depois pesquisa: no máximo {searches} buscas e {fetches} páginas. O que ele encontra é somado à ficha, e nada do que você revisou muda."
+research_hint = "O {research_provider} lê primeiro a página do produto e depois pesquisa: no máximo {searches} buscas e {fetches} páginas. O que {research_provider_ele} encontra é somado à ficha, e nada do que você revisou muda."
 no_link = "O briefing não tem link, então a pesquisa busca pelo nome do produto."
 from_brief = "Escrever com meu briefing"
-from_brief_hint = "Uma chamada e nada de web: o Claude organiza o que o seu briefing e as imagens já dizem."
+from_brief_hint = "Uma chamada e nada de web: o {text_provider} organiza o que o seu briefing e as imagens já dizem."
 by_hand = "Preencher à mão"
 by_hand_hint = "Sem chamada e sem custo: a ficha começa com os fatos do seu briefing."
 fix_first = "A execução não começou: o texto da ficha é salvo antes, e não foi possível salvar. Corrija o que está marcado na ficha abaixo."
@@ -6164,8 +6165,8 @@ writing = "Escrevendo a ficha…"
 stopped = "A execução foi interrompida."
 stopping = "Interrompida. Terminando o que já tinha sido enviado…"
 failed = "A execução não terminou. Tarefas mostra o motivo; tentar de novo por lá mantém uma pesquisa que já foi feita."
-lost = "O pedido foi enviado e nenhuma resposta voltou, então o Claude pode ter cobrado. Custos conta como estimativa. O Bardo não envia de novo sozinho."
-declined = "O Claude recusou: {reason}"
+lost = "O pedido foi enviado e nenhuma resposta voltou, então o {text_provider} pode ter cobrado. Custos conta como estimativa. O Bardo não envia de novo sozinho."
+declined = "O {text_provider} recusou: {reason}"
 done = "Pronto. Afirmações aguardando sua revisão: {n}."
 left_out = "A ficha está cheia, então a execução deixou afirmações de fora: {n}. Uma ficha tem no máximo 80 afirmações, sem contar as rejeitadas. Rejeite as que você não quer antes da próxima execução."
 
@@ -6234,7 +6235,7 @@ add_placeholder = "Uma afirmação, com as suas palavras"
 
 [sheet.claims.source]
 typed = "Digitada por você"
-brief = "Leitura que o Claude fez do seu briefing, sem página por trás"
+brief = "Lido no seu briefing, sem página por trás"
 page = "Página do produto"
 web = "Página da web"
 
@@ -6321,12 +6322,12 @@ no_call_to_action = "Escreva a chamada para ação: o que quem assiste deve faze
 [ad_angles]
 title = "Ângulos de anúncio"
 info = "Um ângulo de anúncio é um jeito de um anúncio deste produto falar com o público de um canal: o que ele diz, em que formato, para quem e as primeiras palavras. Aprovar um ângulo começa um projeto de anúncio naquele canal."
-hint = "O Claude propõe ângulos a partir das afirmações que você confirmou na ficha, e o motor de decisão ranqueia. Edite, descarte ou aprove cada um."
+hint = "O {text_provider} propõe ângulos a partir das afirmações que você confirmou na ficha, e o motor de decisão ranqueia. Edite, descarte ou aprove cada um."
 save_first = "Salve o produto para propor ângulos de anúncio para ele."
 brief_unsaved = "O briefing tem mudanças que você não salvou. Os ângulos são propostos a partir do que está salvo."
 propose_title = "Propor ângulos"
 suggest = "Propor ângulos de anúncio"
-suggest_hint = "O Claude propõe {n} ângulos com a versão {version} do modelo de prompt Ângulos de anúncio, só a partir das afirmações confirmadas. Depois o motor de decisão ranqueia por gancho, encaixe com o público e clareza."
+suggest_hint = "O {text_provider} propõe {n} ângulos com a versão {version} do modelo de prompt Ângulos de anúncio, só a partir das afirmações confirmadas. Depois o motor de decisão ranqueia por gancho, encaixe com o público e clareza."
 rank = "Ranquear ângulos"
 unranked = "{n} esperando ranqueamento: um ângulo editado perde o ranqueamento até ser ranqueado de novo."
 running = "Propondo e ranqueando ângulos de anúncio…"
@@ -6447,7 +6448,7 @@ name = "Tour da pesquisa e da bíblia da história do dossiê"
 
 [tour.dossier-research.research]
 title = "Pesquisar o assunto"
-body = "O Claude pesquisa na web em passadas: sua instrução, uma visão geral, as lendas e então as perguntas em aberto. Escolha a profundidade; o custo mostrado é o máximo que uma execução pode custar."
+body = "O {research_provider} pesquisa na web em passadas: sua instrução, uma visão geral, as lendas e então as perguntas em aberto. Escolha a profundidade; o custo mostrado é o máximo que uma execução pode custar."
 
 [tour.dossier-research.questions]
 title = "Perguntas em aberto"
@@ -6455,7 +6456,7 @@ body = "A primeira execução planeja perguntas; as passadas seguintes procuram 
 
 [tour.dossier-research.bible]
 title = "Bíblia da história"
-body = "Com Ficção marcada, uma chamada ao Claude inventa os personagens, lugares, acontecimentos e regras da história. Ela mantém seus fatos confirmados; toda entrada espera por você, e uma pessoa ou lugar de ficção pode ser salvo no Mundo."
+body = "Com Ficção marcada, uma chamada ao {text_provider} inventa os personagens, lugares, acontecimentos e regras da história. Ela mantém seus fatos confirmados; toda entrada espera por você, e uma pessoa ou lugar de ficção pode ser salvo no Mundo."
 
 [tour.dossier-research.runs]
 title = "Execuções"
@@ -6505,7 +6506,7 @@ name = "Tour de Produtos, parte 3: ângulos de anúncio"
 
 [tour.products-angles.angles]
 title = "Proponha ângulos de anúncio"
-body = "Escolha para quem é o anúncio: um canal ou, num produto global, um público que você descreve para um anúncio avulso. O Claude propõe cinco ângulos a partir das afirmações que você confirmou, e o motor de decisão ranqueia. O custo aparece antes de a execução começar."
+body = "Escolha para quem é o anúncio: um canal ou, num produto global, um público que você descreve para um anúncio avulso. O {text_provider} propõe cinco ângulos a partir das afirmações que você confirmou, e o motor de decisão ranqueia. O custo aparece antes de a execução começar."
 
 [tour.products-angles.review]
 title = "Aprove, edite ou descarte"
@@ -7038,7 +7039,7 @@ not_saved = "Não foi possível salvar o recorte. Tente de novo."
 
 [product.concept]
 title = "Imagem de conceito"
-hint = "Um produto do tipo Ideia ainda não existe. Enquanto ele não tem imagem própria, o Bardo pode desenhar uma imagem de conceito dele a partir da descrição. O Claude escreve o prompt e o gerador de imagens desenha um produto original, sem marca, logo ou texto. A imagem mantida fica no lugar de uma foto nos anúncios deste produto, marcada como desenhada. Desenhar é pago; manter é de graça. Quando o produto tiver uma imagem própria, ela é usada no lugar."
+hint = "Um produto do tipo Ideia ainda não existe. Enquanto ele não tem imagem própria, o Bardo pode desenhar uma imagem de conceito dele a partir da descrição. O {text_provider} escreve o prompt e o gerador de imagens desenha um produto original, sem marca, logo ou texto. A imagem mantida fica no lugar de uma foto nos anúncios deste produto, marcada como desenhada. Desenhar é pago; manter é de graça. Quando o produto tiver uma imagem própria, ela é usada no lugar."
 draw = "Desenhar um conceito"
 draw_again = "Desenhar de novo"
 drawing = "Desenhando a imagem de conceito…"
@@ -7463,7 +7464,7 @@ body = "Mundo, Estilos, Narradores, Produtos e Modelos de prompt, cada um na sua
 
 [tour.library.items]
 title = "O que cada uma guarda"
-body = "Os personagens, lugares e objetos que os vídeos de qualquer projeto podem escolher, os estilos visuais e aprendidos, os narradores que falam nos seus vídeos, os produtos que seus anúncios mostram e as instruções a partir das quais o Claude escreve. Crie e edite como antes."
+body = "Os personagens, lugares e objetos que os vídeos de qualquer projeto podem escolher, os estilos visuais e aprendidos, os narradores que falam nos seus vídeos, os produtos que seus anúncios mostram e as instruções a partir das quais o {text_provider} escreve. Crie e edite como antes."
 
 [tour.library.projects]
 title = "Globais e do projeto"
@@ -8233,7 +8234,7 @@ estimates_hint = "O Bardo não mede nada de um vídeo do YouTube: estes números
 estimated_shots = "Cerca de {rate} planos por minuto · plano médio de cerca de {average} s (estimativas do modelo)"
 failure_reason = "Detalhes: {reason}"
 write_again = "Escrever de novo"
-write_again_hint = "Escreve o estilo outra vez a partir de todas as análises que ele tem, sem analisar nenhum vídeo de novo: uma escrita do Claude. O que ela escrever espera abaixo de cada campo na aba Texto, com o que muda; o texto de nenhum campo é substituído até você aceitar."
+write_again_hint = "Escreve o estilo outra vez a partir de todas as análises que ele tem, sem analisar nenhum vídeo de novo: uma escrita do {text_provider}. O que ela escrever espera abaixo de cada campo na aba Texto, com o que muda; o texto de nenhum campo é substituído até você aceitar."
 write_again_started = "O Bardo escreve o estilo de novo em Tarefas; o que ele escrever espera depois na aba Texto para você revisar."
 
 [styles.reference.block]
@@ -8456,7 +8457,7 @@ quick = "Modelo rápido"
 main = "Modelo principal"
 
 [help_model.description]
-quick = "Claude Haiku 5.5: responde em poucos segundos, por uma fração de centavo por pergunta."
+quick = "{model}: responde em poucos segundos, por uma fração de centavo por pergunta."
 main = "O modelo com que o Bardo escreve todo o resto: mais lento, e alguns centavos por pergunta."
 
 [help_answer]
@@ -8634,7 +8635,7 @@ address_invalid = "Use um endereço http ou https."
 [dossier.research]
 job = "Pesquisa do dossiê"
 title = "Pesquisa"
-info = "O Claude pesquisa na web em passadas: primeiro a sua instrução, depois uma visão geral, depois as lendas e então cada pergunta em aberto. Uma execução para antes quando não resta nada a procurar. Depois o Claude escreve as entradas; o Bardo só mantém fontes que uma passada realmente leu, e toda entrada espera por você."
+info = "O {research_provider} pesquisa na web em passadas: primeiro a sua instrução, depois uma visão geral, depois as lendas e então cada pergunta em aberto. Uma execução para antes quando não resta nada a procurar. Depois o {text_provider} escreve as entradas; o Bardo só mantém fontes que uma passada realmente leu, e toda entrada espera por você."
 hint = "Cada passada faz no máximo {searches} buscas e lê no máximo {fetches} páginas. O que uma execução encontra é adicionado e espera por você; nada que já está no dossiê muda."
 depth = "Profundidade"
 instruction = "Instrução para esta execução (opcional)"
@@ -8684,7 +8685,7 @@ lookup_nothing = "{index}: nenhuma encontrada"
 
 [dossier.bible]
 title = "Bíblia da história"
-info = "Uma chamada ao Claude, sem busca na web, inventa a ficção deste vídeo: personagens, lugares, os acontecimentos da trama em ordem e as regras do seu mundo. Ela mantém seus fatos e mitos confirmados como estão e parte da ficção que você já confirmou. Toda entrada que ela escreve espera por você."
+info = "Uma chamada ao {text_provider}, sem busca na web, inventa a ficção deste vídeo: personagens, lugares, os acontecimentos da trama em ordem e as regras do seu mundo. Ela mantém seus fatos e mitos confirmados como estão e parte da ficção que você já confirmou. Toda entrada que ela escreve espera por você."
 hint = "Escreve a ficção a partir do assunto e do seu desejo: no máximo 60 entradas, todas esperando por você. Nada que já está no dossiê muda."
 hint_dramatized = "Este vídeo é dramatizado: a história mantém seus fatos confirmados como estão e inventa ao redor deles."
 wish = "Como deve ser a história (opcional)"
@@ -8722,7 +8723,7 @@ body = "Um canal pode pesquisar os vídeos dele em outra profundidade. Eles apar
 
 [tour.dossier-settings.sent]
 title = "O que uma pesquisa envia"
-body = "Cada passada envia ao Claude o assunto e um foco, e o Claude busca na web. Nenhum roteiro, arquivo ou chave vai junto."
+body = "Cada passada envia ao {research_provider} o assunto e um foco, e o {research_provider} busca na web. Nenhum roteiro, arquivo ou chave vai junto."
 
 [tour.dossier-settings.index-leads]
 title = "Pistas de índices"

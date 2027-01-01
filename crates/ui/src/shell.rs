@@ -2417,6 +2417,10 @@ impl Render for Shell {
         let palette_layer = self.palette.update(cx, |palette, cx| palette.layer(cx));
         // Over the editor, the Guide shows the editor's tours alone.
         let guide = self.guide.clone();
+        let video = (self.screen == Destination::Videos)
+            .then(|| self.projects.read(cx).open_video())
+            .flatten();
+        guide.update(cx, |guide, _| guide.over_video(video));
         // A copy built from source says so, as its data is its own.
         let dev = (bardo_storage::data_home() == bardo_storage::DataHome::Development)
             .then(|| tr(self.bardo.read(cx), Text::DevCopyChip));

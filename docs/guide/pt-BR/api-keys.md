@@ -15,7 +15,7 @@ O Bardo não tem IA própria nem conta para criar. Ele trabalha com as suas cont
 
 Cada provedor é uma linha: o nome, para que ele serve, se a chave está salva, e um botão. **Adicionar**, ou **Alterar** quando já existe uma, abre o campo na própria linha, com o **Passo a passo**, o teste e o que a chave precisa ter; **Fechar**, ou Esc, guarda o campo. Só uma linha fica aberta por vez, então dá para adicionar uma chave sem rolar pelas outras.
 
-- **Claude** escreve roteiros, títulos, descrições, ideias de vídeo, planos de cena e os prompts para os modelos de imagem e vídeo. Você precisa dele para o roteiro, as cenas, as ideias e os textos dos posts.
+- **Claude** escreve roteiros, títulos, descrições, ideias de vídeo, planos de cena e os prompts para os modelos de imagem e vídeo. Você precisa dele para o roteiro, as cenas, as ideias e os textos dos posts, a não ser que escolha outro para escrever.
 - **Plano Claude** pode pagar os textos do Claude com o uso do seu plano Claude (Pro, Max ou Ultra), pelo Claude Code que você mesmo instala e em que faz login. Não usa chave ([Usar o seu plano Claude](claude-plan.md)).
 - **OpenAI** pode escrever todo o texto do Bardo no lugar do Claude, e pesquisar na web, com a sua chave da API da OpenAI. Você só precisa dela se escolher a OpenAI em [Quem faz o trabalho](ai-providers.md).
 - **ElevenLabs** narra, lista as suas vozes (clones incluídos) e compõe a música do vídeo. Você precisa dela para a narração e as vozes dos narradores, e para a música só se gerar no Bardo (plano pago da ElevenLabs).

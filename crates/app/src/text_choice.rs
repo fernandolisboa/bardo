@@ -489,6 +489,66 @@ pub(crate) fn failed_detail(failure: &bardo_domain::ProviderFailure) -> String {
     format!("{name}: {}", failure.detail)
 }
 
+/// An answer of `provider` that Bardo cannot use, led by who wrote it as
+/// [`failed_detail`] is. An answer read back from a job's checkpoint was
+/// written by nobody it remembers, and is not led by a guess (#1055).
+pub(crate) fn unusable(
+    provider: Option<Provider>,
+    why: impl std::fmt::Display,
+) -> bardo_domain::JobFailure {
+    let detail = match provider {
+        Some(provider) => format!("{}: {why}", provider_name(provider)),
+        None => why.to_string(),
+    };
+    bardo_domain::JobFailure::new(bardo_domain::JobFailureKind::UnexpectedAnswer, detail)
+}
+
+/// Who the detail of a failed text or research request is led by, as
+/// [`failed_detail`], [`unusable`] and a call cut short by a close write it;
+/// `None` for one that names nobody.
+fn who_failed(failure: &bardo_domain::JobFailure) -> Option<TextProvider> {
+    let (name, _) = failure.detail.split_once(": ")?;
+    [
+        Provider::Claude,
+        Provider::OpenAi,
+        Provider::ClaudePlan,
+        Provider::ChatGptPlan,
+        Provider::Gemini,
+        Provider::GooglePlan,
+    ]
+    .into_iter()
+    .find(|provider| {
+        provider_name(*provider) == name || crate::costs::cut_short_name(*provider) == name
+    })
+    .and_then(text_of)
+}
+
+/// Whose text `provider` is paid for, by its key or by the user's plan;
+/// `None` for one that writes none.
+pub(crate) fn text_of(provider: Provider) -> Option<TextProvider> {
+    Some(match provider {
+        Provider::Claude | Provider::ClaudePlan => TextProvider::Claude,
+        Provider::OpenAi | Provider::ChatGptPlan => TextProvider::OpenAi,
+        Provider::Gemini | Provider::GooglePlan => TextProvider::Google,
+        _ => return None,
+    })
+}
+
+/// Has the texts of this thread that name who writes name `provider` until
+/// the guard is dropped: for a text about an answer already given, or
+/// refused, whoever writes now (#1055).
+#[must_use = "the name stands only while the guard is held"]
+pub fn naming(provider: TextProvider) -> Writing {
+    let model = TextModelRef::new(provider, main_models(provider)[0]).expect("a valid model id");
+    writing_with(Some(model))
+}
+
+/// [`naming`] who `failure` came from; who writes now while it does not say.
+#[must_use = "the name stands only while the guard is held"]
+pub fn naming_who_failed(failure: &bardo_domain::JobFailure) -> Option<Writing> {
+    who_failed(failure).map(naming)
+}
+
 /// Who answered a text request, as a job's failure detail names them.
 pub(crate) fn provider_name(provider: Provider) -> &'static str {
     match provider {
@@ -496,16 +556,6 @@ pub(crate) fn provider_name(provider: Provider) -> &'static str {
         Provider::ChatGptPlan => "ChatGPT plan",
         Provider::Gemini | Provider::GooglePlan => "Google",
         _ => "Claude",
-    }
-}
-
-/// Names who wrote an answer that did not read, before what was wrong.
-pub(crate) fn written_by(
-    provider: Provider,
-) -> impl Fn(bardo_domain::JobFailure) -> bardo_domain::JobFailure {
-    move |failure| bardo_domain::JobFailure {
-        detail: format!("{}: {}", provider_name(provider), failure.detail),
-        ..failure
     }
 }
 
@@ -738,7 +788,8 @@ impl crate::Bardo {
             .save(&updated)
             .map_err(|_| AiChoiceError::NotSaved)?;
         self.claude_route.choice.set(AiChoice::of(&updated));
-        self.catalog.set_text_provider(updated.text_provider);
+        self.catalog
+            .set_who_works(updated.text_provider, updated.research_provider);
         self.profile = updated;
         Ok(())
     }
@@ -928,5 +979,28 @@ mod tests {
             offered(&of(TextProvider::Claude, "claude-older")),
             Some(claude())
         );
+    }
+
+    #[test]
+    fn a_failure_tells_who_it_came_from_or_nobody() {
+        for (provider, writer) in [
+            (Provider::Claude, TextProvider::Claude),
+            (Provider::ClaudePlan, TextProvider::Claude),
+            (Provider::OpenAi, TextProvider::OpenAi),
+            (Provider::ChatGptPlan, TextProvider::OpenAi),
+            (Provider::Gemini, TextProvider::Google),
+            (Provider::GooglePlan, TextProvider::Google),
+        ] {
+            let failure = unusable(Some(provider), "no title");
+            assert_eq!(who_failed(&failure), Some(writer), "{}", failure.detail);
+            let cut_short = bardo_domain::JobFailure::new(
+                bardo_domain::JobFailureKind::AnswerLost,
+                format!("{}: closed", crate::costs::cut_short_name(provider)),
+            );
+            assert_eq!(who_failed(&cut_short), Some(writer), "{}", cut_short.detail);
+        }
+        let nobody = unusable(None, "the answer: is cut");
+        assert_eq!(nobody.detail, "the answer: is cut");
+        assert_eq!(who_failed(&nobody), None);
     }
 }
