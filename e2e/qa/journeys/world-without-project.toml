@@ -1,6 +1,8 @@
 about = "The world, the narrators and the library with no project open"
 seed = "showcase"
 window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["elevenlabs-voices:1"]
 
 [[journey]]
 id = "world-none"
@@ -165,3 +167,83 @@ evidence = [{ check = "S12.726", look = true }]
 do = "Close the menu"
 press = "escape"
 until = [{ hides = { name = "Import from file…", role = "text" } }]
+
+[[journey.step]]
+do = "Name a narrator"
+fill = { field = { name = "Name", pt = "Nome", role = "edit", nth = 1 }, text = "Night Voice" }
+until = [{ field = { name = "Name", pt = "Nome", role = "edit", nth = 1 }, is = "Night Voice" }]
+
+[[journey.step]]
+do = "Open the voices"
+within = 20
+click = { name = "Choose a voice", pt = "Escolher uma voz", role = "button" }
+until = [{ shows = { name = "Florence", role = "listitem" } }]
+
+[[journey.step]]
+do = "Choose one"
+click = { name = "Florence", role = "listitem" }
+until = [{ chosen = { name = "Florence", role = "listitem" } }]
+evidence = [{ check = "S12.577", look = true }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create in the global library", pt = "Criar na biblioteca global", role = "button" }
+until = [{ shows = { starts = "Night Voice", pt = "Night Voice", role = "listitem" } }]
+evidence = [
+    { check = "S12.577", expect = [{ chosen = { name = "Global library", pt = "Biblioteca global", role = "tabitem" } }, { query = "SELECT COUNT(*) FROM persona WHERE name = 'Night Voice'", is = "1" }], look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Products”"
+not_in = ["pt-BR"]
+type = "Products"
+until = [
+    { shows = { name = "Products", pt = "Produtos", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Products" },
+]
+
+[[journey.step]]
+do = "Write “Produtos”"
+only_in = ["pt-BR"]
+type = "Produtos"
+until = [
+    { shows = { name = "Products", pt = "Produtos", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Produtos" },
+]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", pt = "Produtos", role = "text", nth = 1 }
+until = [
+    { shows = { name = "New product", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Name a product"
+fill = { field = { name = "Name", pt = "Nome", role = "edit", nth = 1 }, text = "Night Lamp" }
+until = [{ field = { name = "Name", pt = "Nome", role = "edit", nth = 1 }, is = "Night Lamp" }]
+evidence = [{ check = "S12.577", look = true }]
+
+[[journey.step]]
+do = "Say what it is"
+fill = { field = { name = "What it is", pt = "O que é", role = "edit" }, text = "A lamp for the desk" }
+until = [{ field = { name = "What it is", pt = "O que é", role = "edit" }, is = "A lamp for the desk" }]
+
+[[journey.step]]
+do = "Say who it is for"
+only_the_picture = "the field holds it"
+fill = { field = { name = "Who it is for", pt = "Para quem é", role = "edit" }, text = "People who work at night" }
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create in the global library", pt = "Criar na biblioteca global", role = "button" }
+until = [{ shows = { starts = "Night Lamp", pt = "Night Lamp", role = "listitem" } }]
+evidence = [
+    { check = "S12.577", expect = [{ chosen = { name = "Global library", pt = "Biblioteca global", role = "tabitem" } }, { query = "SELECT COUNT(*) FROM product WHERE name = 'Night Lamp'", is = "1" }], look = true },
+]

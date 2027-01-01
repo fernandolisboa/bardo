@@ -5,16 +5,65 @@ prepare = [["save-keys"]]
 
 [[journey]]
 id = "column"
-about = "Goes down the navigation with Tab and opens a place with Enter"
+about = "Goes down the navigation with the keys and opens a place with Enter"
 only_in = ["caderno"]
 
 [[journey.step]]
 do = "Open Videos"
-click = { name = "Videos", role = "tabitem", nth = 1 }
-until = [{ chosen = { name = "Videos", role = "tabitem", nth = 1 } }]
-evidence = [{ check = "S12.825" }]
+click = { name = "Videos", pt = "Vídeos", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Videos", pt = "Vídeos", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S12.825", look = true }]
 
 [[journey.step]]
-do = "Put the keys on the navigation"
+do = "Open the project switcher"
+click = { name = "Switch project", pt = "Trocar de projeto", role = "button" }
+until = [{ shows = { name = "New project…", pt = "Novo projeto…", role = "button" } }]
+
+[[journey.step]]
+do = "Close it, with the keys on its button"
+press = "escape"
+until = [{ hides = { name = "New project…", pt = "Novo projeto…", role = "button" } }]
+
+[[journey.step]]
+do = "Press Tab"
 only_the_picture = "the ring moved"
 press = "tab"
+
+[[journey.step]]
+do = "Press Tab"
+only_the_picture = "the ring moved"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab"
+only_the_picture = "the ring moved"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab"
+only_the_picture = "the ring moved"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab"
+only_the_picture = "the ring moved"
+press = "tab"
+evidence = [{ check = "S12.825", look = true }]
+
+[[journey.step]]
+do = "Go down a row"
+only_the_picture = "the ring moved"
+press = "down"
+evidence = [{ check = "S12.825", look = true }]
+
+[[journey.step]]
+do = "Go down another"
+only_the_picture = "the ring moved"
+press = "down"
+evidence = [{ check = "S12.825", look = true }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ chosen = { name = "World", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S12.825", look = true }]

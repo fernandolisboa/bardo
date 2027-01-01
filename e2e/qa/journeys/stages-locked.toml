@@ -161,11 +161,6 @@ only_the_picture = "the ring moved"
 press = "shift+tab"
 
 [[journey.step]]
-do = "Press Shift+Tab"
-only_the_picture = "the ring moved"
-press = "shift+tab"
-
-[[journey.step]]
 do = "Go to the strip with Shift+Tab"
 only_the_picture = "the ring moved"
 press = "shift+tab"
