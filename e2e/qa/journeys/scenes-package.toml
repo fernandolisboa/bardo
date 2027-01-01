@@ -185,6 +185,22 @@ evidence = [
     { check = "Q741.08", video = true, expect = [{ shows = { name = "Pause", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
 ]
 
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the notes that came with it"
+only_the_picture = "it comes into view"
+hover = { name = "Dismiss", role = "button", nth = 1 }
+evidence = [{ check = "Q793.06" }]
+
 [[journey]]
 id = "package-move"
 about = "Moves the channel of the video to another project"
@@ -439,3 +455,19 @@ until = [{ shows = { name = "Pause", role = "button" } }]
 evidence = [
     { check = "Q741.08", video = true, expect = [{ shows = { name = "Pause", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
 ]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the notes that came with it"
+only_the_picture = "it comes into view"
+hover = { name = "Dismiss", role = "button", nth = 1 }
+evidence = [{ check = "Q793.06" }]

@@ -29,6 +29,7 @@ CALLS = {
     "motion guide": ("You write motion guides for a video model", None),
     "check of a motion guide": ("You check a motion guide you wrote", "fits"),
     "prompt of a performed take": ("You write the prompt a video model makes one take", "prompt"),
+    "post texts": ("You write the post text for a faceless", "posts"),
 }
 
 
@@ -282,7 +283,6 @@ BRITISH = {"title": "The probe that never rang home", "sentences": [
     "Then the signal grew faint.", "Engineers listened every night for a voice from the dark.",
     "Decades later, one quiet morning, the antennas heard it again."]}
 
-# id, who answers, the call, what it says, and how long it takes when that matters.
 def guide(frames):
     """The motion guide of the probe on its launch pad: wide, pushing in, then a cut to it from below as it rises."""
     def box(name, group, color, at, size, **more):
@@ -306,7 +306,15 @@ def guide(frames):
                    rises("probe", "ball", "#e75a27", [0, 2.9, 0], [0.45, 0.45, 0.45])],
     }
 
+# The posts of one video, written again.
+POSTS_AGAIN = {"posts": [
+    {"network": network, "title": title, "other_titles": others, "description": "One photograph, two prints, and a place where a man used to stand.", "tags": ["space", "archives", "photographs"]}
+    for network, title, others in (
+        ("youtube", "The man who was cut out of the photo", ["A row of men with a gap in it", "Two prints of one photograph"]),
+        ("tiktok", "", []), ("instagram_reels", "", []), ("x", "", []), ("kick", "The man who was cut out of the photo", []))
+]}
 
+# id, who answers, the call, what it says, and how long it takes when that matters.
 ANSWERS = [
     ("scenes-plan", "claude", "scene plan", PROBE, 0),
     ("scenes-plan-again", "claude", "scene plan", PROBE_AGAIN, 0),
@@ -339,6 +347,7 @@ ANSWERS = [
     ("scene-chat-question", "claude", "chat of a scene", CHAT_QUESTION, 0),
     ("scene-chat-answered", "claude", "chat of a scene", CHAT_ANSWERED, 0),
     ("scene-chat-slow", "claude", "chat of a scene", CHAT_EDIT, 15_000),
+    ("posts-again", "claude", "post texts", POSTS_AGAIN, 0),
     ("scenes-version-british", "claude", "version", BRITISH, 0),
     ("custom-written", "claude", "page of a custom scene", written(RIGHT_PAGE), 0),
     ("custom-written-wrong", "claude", "page of a custom scene", written(FIRST_PAGE), 0),

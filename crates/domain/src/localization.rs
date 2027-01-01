@@ -578,15 +578,15 @@ pub fn place_scenes(
             // A composed scene's cues move to the words at the same place
             // of the version's scene (#472): word k of the n it said
             // becomes word round(k·m/n) of the m it says now.
-            // It reads *Check the cues* until its form is saved (#473).
+            // It reads *Check the cues* until its form is saved (#473),
+            // unless every cue fell on the word it already had, as in a
+            // version in the same language that says the scene the same way.
             let moved = scene.composition().and_then(|stored| {
                 let composition = stored.composition()?.clone();
-                let cued = composition.has_cues();
                 let words = crate::SceneWords::of(text, &narration.words, scene.start, scene.end);
-                Some((
-                    crate::StoredComposition::of(composition.with_cues_moved(said, &words)),
-                    cued,
-                ))
+                let placed = composition.clone().with_cues_moved(said, &words);
+                let cued = placed != composition;
+                Some((crate::StoredComposition::of(placed), cued))
             });
             if let Some((moved, cued)) = moved {
                 let clip = scene.composed_clip().cloned();
@@ -1103,6 +1103,35 @@ mod tests {
             .set_scene_composed(2, Some(moved), SystemTime::UNIX_EPOCH)
             .unwrap();
         assert!(!placed.scenes()[2].composed_marks().any());
+    }
+
+    #[test]
+    fn a_placed_composed_scene_said_the_same_way_has_no_cues_to_check() {
+        let mut records = vec![scene(0, 1_000), scene(1_000, 2_000), scene(2_000, 3_500)];
+        records[2].text = "Over there.".into();
+        let mut source = plan(records);
+        let composition = crate::Composition::read(
+            r#"{"format": 1, "design": "title", "title": "Far",
+                "title_cue": {"at": 1, "word": "there"}}"#,
+        )
+        .unwrap();
+        source
+            .set_scene_composed(2, Some(composition.clone()), SystemTime::UNIX_EPOCH)
+            .unwrap();
+        let narration = narrated("Mind the gap. Right. Over there.", 500);
+        let placed = place_scenes(
+            &source,
+            &[0, 1, 2],
+            &[0, 3, 4],
+            &narration,
+            SystemTime::UNIX_EPOCH,
+        );
+        let scene = &placed.scenes()[2];
+        assert_eq!(
+            scene.composition().unwrap().composition(),
+            Some(&composition)
+        );
+        assert!(!scene.composed_marks().any());
     }
 
     #[test]

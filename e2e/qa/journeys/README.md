@@ -56,7 +56,7 @@ At most one action, then what it brings about:
 | `bardo` | `open`, `close` (its close button), `kill` (a power cut) or `again` (the Bardo that started itself again after a step that waited for `{ closed = true }`, as a restore does). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
 | `harness` | A `bardo-e2e` command, with Bardo closed. `machine …` is what happens to the computer around Bardo (a key deleted by hand, a folder moved, a full drive, what a package holds written to a file), so Bardo may be open. |
 
-**`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10); with evidence, it must still hold when the picture is taken. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo` and `harness` steps are not asked.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is, and so is the highlight under the pointer, which any key puts away. When the action has to do nothing (a click outside a dialog, a shortcut that is off), `nothing_happens = "why"` stops the runner if anything in the tree changed within a second.
+**`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10); with evidence, it must still hold when the picture is taken. What is saved (`query`, `asked`, `file`) holds before the screen shows it: the picture waits a second more, and what comes later still (a preview, a clip) needs a `shows` or a step of its own. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo` and `harness` steps are not asked.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is, and so is the highlight under the pointer, which any key puts away. When the action has to do nothing (a click outside a dialog, a shortcut that is off), `nothing_happens = "why"` stops the runner if anything in the tree changed within a second.
 
 | Condition | Holds when |
 | --- | --- |
@@ -66,6 +66,7 @@ At most one action, then what it brings about:
 | `field` with `is` or `holds` | the field has that text |
 | `query` with `is` or `holds` | that SQL's first value is that (Bardo's own database, read only) |
 | `file`, with `holds` if its text matters | the file is there |
+| `no_file` | no such file is there (any more: a step before it, or its own, must have seen or made one) |
 | `asked`, with `times` | that recording was started since the journey began, so many times |
 | `closed = true` | Bardo ended by itself, with no error |
 | `window` | Windows has the window so: `"maximized"`, `"minimized"`, `"half"` of the screen, `"moved"` since the step began, or its inner size at 100% (`"640x600"`); `"file"` is Windows' own file window open over it, which `choose_file` then answers |
@@ -103,6 +104,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 
 - Esc in a search with text empties it; a second one closes it.
 - High contrast draws in Windows' own font, which the local player does not have: how many facts a header puts away, or whether a button keeps its label, may differ there. Name the part that stays, or give the window more room.
+- A video of a few seconds can end before the next step looks at it: put the evidence on the click that plays it, with `only_the_picture`. A step like that with `video = true` goes on three seconds into what plays.
 - A picture shows what is on screen, not all that is in the tree: `hover` what it has to show, which rolls it into view.
 - "Save changes" on a product already used asks again ("Save anyway").
 - The search's button and its field have the same name: tell them apart by `role`.

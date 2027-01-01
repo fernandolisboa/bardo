@@ -130,6 +130,16 @@ until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" 
 do = "Pick scene 5"
 click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
 until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "See it drawn"
+only_the_picture = "it comes into view"
+hover = { name = "Play", pt = "Reproduzir", role = "button" }
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 evidence = [{ check = "Q504.04", expect = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }] }]
 
 [[journey.step]]
@@ -172,6 +182,16 @@ until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "
 do = "Pick scene 5"
 click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
 until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "See it drawn"
+only_the_picture = "it comes into view"
+hover = { name = "Play", pt = "Reproduzir", role = "button" }
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 evidence = [{ check = "Q504.04", expect = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }] }]
 
 [[journey.step]]
@@ -217,6 +237,16 @@ until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "
 do = "Pick scene 5"
 click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
 until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "See it drawn"
+only_the_picture = "it comes into view"
+hover = { name = "Play", pt = "Reproduzir", role = "button" }
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 evidence = [{ check = "Q504.04", expect = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }] }]
 
 [[journey.step]]
@@ -317,6 +347,16 @@ until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "
 do = "Pick scene 5"
 click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
 until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "See it drawn"
+only_the_picture = "it comes into view"
+hover = { name = "Play", pt = "Reproduzir", role = "button" }
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 evidence = [{ check = "Q504.04", expect = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }] }]
 
 [[journey.step]]

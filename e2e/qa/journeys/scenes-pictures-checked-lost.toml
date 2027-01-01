@@ -41,12 +41,17 @@ until = [
     { asked = "scenes-pictures-check-rest-lost", times = 4 },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
-evidence = [{ check = "Q899.02" }]
+
+[[journey.step]]
+do = "Put the card away"
+only_the_picture = "the card goes"
+click = { name = "AI", role = "button" }
 
 [[journey.step]]
 do = "Let the page come to rest"
 only_the_picture = "the line on what stopped moves the rows"
 hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [{ check = "Q899.02" }]
 
 [[journey.step]]
 do = "Go to a scene with a note"

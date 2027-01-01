@@ -88,4 +88,9 @@ until = [
 do = "Pick scene 5"
 click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
 until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let its preview be drawn"
+only_the_picture = "the preview is drawn under the pointer"
+hover = { name = "Play", pt = "Reproduzir", role = "button" }
 evidence = [{ check = "S12.744", expect = [{ chosen = { name = "Composed", role = "button" } }] }]

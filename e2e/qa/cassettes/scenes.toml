@@ -426,6 +426,20 @@ answer = "e2e/qa/cassettes/answers/scenes/scene-chat-slow.http"
 wait_ms = 15000
 
 [[cassette]]
+id = "posts-again"
+call = "Claude post texts"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the post text for a faceless" }, "/output_config/format/schema/properties/posts" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/posts-again.http"
+
+[[cassette]]
 id = "scenes-version-british"
 call = "Claude version"
 origin = "written"

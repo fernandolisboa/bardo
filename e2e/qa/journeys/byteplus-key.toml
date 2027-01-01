@@ -1,0 +1,146 @@
+# The BytePlus key: its five fields saved and tested, a wrong secret access
+# key, a wrong API key, and what a diagnostics file shows of them.
+about = "BytePlus's five fields"
+seed = "empty"
+cassettes = ["byteplus-key-check:1", "byteplus-key-bucket-refused:1", "byteplus-key-refused:1"]
+every_look = false
+window = { width = 1400, height = 960 }
+minutes = 12
+
+[[journey]]
+id = "byteplus-key-save"
+about = "Saves the five fields and tests them, then is told which of two keys is wrong"
+
+[[journey.step]]
+do = "Open Settings, on its first keys"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Add key: BytePlus ModelArk", within = "API keys" } }]
+
+[[journey.step]]
+do = "Open BytePlus's row"
+click = { name = "Add key: BytePlus ModelArk", within = "API keys" }
+until = [{ shows = { name = "Save key", role = "button" } }, { shows = { name = "Region", role = "edit" } }]
+evidence = [
+    { check = "S14.61", expect = [
+        { shows = { name = "ModelArk API key", role = "edit" } },
+        { shows = { name = "Access key ID", role = "edit" } },
+        { shows = { name = "Secret access key", role = "edit" } },
+        { shows = { name = "TOS bucket", role = "edit" } },
+        { field = { name = "Region", role = "edit" }, is = "ap-southeast-1" },
+    ] },
+]
+
+[[journey.step]]
+do = "Write the ModelArk API key"
+fill = { field = { name = "ModelArk API key", role = "edit" }, text = "ark-qa-5390-aaaa" }
+only_the_picture = "a key's field tells nobody what it holds"
+
+[[journey.step]]
+do = "Write the Access key ID"
+fill = { field = { name = "Access key ID", role = "edit" }, text = "AKLTqa5390bbbb" }
+only_the_picture = "a key's field tells nobody what it holds"
+
+[[journey.step]]
+do = "Write the Secret access key"
+fill = { field = { name = "Secret access key", role = "edit" }, text = "sk-qa-5390-cccc" }
+only_the_picture = "a key's field tells nobody what it holds"
+
+[[journey.step]]
+do = "Write the TOS bucket"
+fill = { field = { name = "TOS bucket", role = "edit" }, text = "bardo-qa-5390" }
+until = [{ field = { name = "TOS bucket", role = "edit" }, is = "bardo-qa-5390" }]
+
+[[journey.step]]
+do = "Save them"
+click = { name = "Save key", role = "button" }
+until = [{ shows = { name = "Test key", role = "button" } }]
+evidence = [{ check = "S14.62" }]
+
+[[journey.step]]
+do = "Test them"
+click = { name = "Test key", role = "button" }
+within = 30
+until = [{ asked = "byteplus-key-check", times = 1 }]
+evidence = [{ check = "S14.61", video = true, since = 1, expect = [{ asked = "byteplus-key-check", times = 1 }] }]
+
+[[journey.step]]
+do = "Write the ModelArk API key"
+fill = { field = { name = "ModelArk API key", role = "edit" }, text = "ark-qa-5390-aaaa" }
+only_the_picture = "a key's field tells nobody what it holds"
+
+[[journey.step]]
+do = "Write the Access key ID"
+fill = { field = { name = "Access key ID", role = "edit" }, text = "AKLTqa5390bbbb" }
+only_the_picture = "a key's field tells nobody what it holds"
+
+[[journey.step]]
+do = "Write the Secret access key"
+fill = { field = { name = "Secret access key", role = "edit" }, text = "sk-qa-5390-wrong" }
+only_the_picture = "a key's field tells nobody what it holds"
+
+[[journey.step]]
+do = "Save them"
+click = { name = "Replace key", role = "button" }
+only_the_picture = "the fields empty"
+
+[[journey.step]]
+do = "Test them: the bucket refuses"
+click = { name = "Test key", role = "button" }
+within = 30
+until = [{ asked = "byteplus-key-bucket-refused", times = 1 }]
+evidence = [
+    { check = "S14.61", video = true, since = 1, expect = [{ asked = "byteplus-key-bucket-refused", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Write the ModelArk API key"
+fill = { field = { name = "ModelArk API key", role = "edit" }, text = "ark-qa-5390-wrong" }
+only_the_picture = "a key's field tells nobody what it holds"
+
+[[journey.step]]
+do = "Write the Access key ID"
+fill = { field = { name = "Access key ID", role = "edit" }, text = "AKLTqa5390bbbb" }
+only_the_picture = "a key's field tells nobody what it holds"
+
+[[journey.step]]
+do = "Write the Secret access key"
+fill = { field = { name = "Secret access key", role = "edit" }, text = "sk-qa-5390-cccc" }
+only_the_picture = "a key's field tells nobody what it holds"
+
+[[journey.step]]
+do = "Save them"
+click = { name = "Replace key", role = "button" }
+only_the_picture = "the fields empty"
+
+[[journey.step]]
+do = "Test them: ModelArk refuses"
+click = { name = "Test key", role = "button" }
+within = 30
+until = [{ asked = "byteplus-key-refused", times = 1 }]
+evidence = [{ check = "S14.61", video = true, since = 1, expect = [{ asked = "byteplus-key-refused", times = 1 }] }]
+
+[[journey]]
+id = "byteplus-key-diagnostics"
+about = "Exports the diagnostics: no part of the fields is in them"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ shows = { name = "Export diagnostics", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the file"
+click = { name = "Export diagnostics", role = "button" }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/diagnostics.zip"
+within = 60
+until = [{ shows = { name = "Show in folder", role = "button" } }, { file = "{work}/diagnostics.zip" }]
+evidence = [{ check = "S14.62", files = ["{work}/diagnostics.zip"], expect = [{ file = "{work}/diagnostics.zip" }] }]

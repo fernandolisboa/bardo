@@ -66,6 +66,7 @@ until = [
     { chosen = { name = "2 · Photo", pt = "2 · Foto", role = "button" } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
+evidence = [{ check = "S12.106", look = true }]
 
 [[journey.step]]
 do = "Put the panel away"
@@ -185,4 +186,6 @@ only_the_picture = "it comes into view"
 hover = { name = "Left", pt = "Esquerda", role = "button" }
 evidence = [
     { check = "S12.112", look = true, expect = [{ off = { name = "Left", pt = "Esquerda", role = "button" } }, { off = { name = "Right", pt = "Direita", role = "button" } }] },
+    { check = "S12.106", look = true },
+    { check = "S12.101", look = true },
 ]

@@ -1,0 +1,83 @@
+about = "A product shot with Windows at 150%"
+seed = "showcase"
+window = { width = 1100, height = 680, scale = 150 }
+prepare = [["save-keys"], ["put", "lamp-planned", "lamp-pictures", "no-caps", "scenes-table"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "ad-scaled"
+about = "Reads the controls of a product shot at 150%"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Compose all that waits"
+within = 30
+click = { starts = "Compose now", pt = "Compor agora", role = "button", nth = 1 }
+until = [
+    { hides = { starts = "Compose now", pt = "Compor agora", role = "button" } },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 3", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 4", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open a product shot"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+until = [{ shows = { name = "Left", pt = "Esquerda", role = "button" } }]
+
+[[journey.step]]
+do = "Look at its layout and its position"
+only_the_picture = "it comes into view"
+hover = { name = "Left", pt = "Esquerda", role = "button" }
+evidence = [{ check = "S12.107" }]
+
+[[journey.step]]
+do = "Pick white"
+within = 20
+click = { name = "#fafaf8", role = "radiobutton" }
+until = [
+    { chosen = { name = "#fafaf8", role = "radiobutton", nth = 1 } },
+    { shows = { name = "#fafaf8", role = "radiobutton", nth = 2 } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Pick black under Gradient to"
+within = 20
+click = { name = "#141417", role = "radiobutton", nth = 2 }
+until = [
+    { shows = { name = "Top to bottom", pt = "De cima para baixo", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Look at the directions"
+only_the_picture = "it comes into view"
+hover = { name = "Top to bottom", pt = "De cima para baixo", role = "button" }
+evidence = [{ check = "S12.107" }]
+
+[[journey.step]]
+do = "Look at what draws a backdrop"
+only_the_picture = "it comes into view"
+hover = { starts = "Draw a backdrop", pt = "Draw a backdrop", role = "button" }
+evidence = [{ check = "S12.107" }]
