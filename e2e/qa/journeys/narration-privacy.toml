@@ -1,0 +1,49 @@
+about = "What the privacy policy says of narration by Google, and the question to accept it"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["set", "UPDATE user_profile SET privacy_version = NULL, privacy_accepted_at = NULL"]]
+every_look = false
+
+[[journey]]
+id = "policy"
+about = "Reads the policy from About and accepts it"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+evidence = [{ check = "S12.924", expect = [{ shows = { name = "Accept the privacy policy", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read the policy"
+click = { name = "Read the privacy policy", role = "button" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Open what is sent"
+only_the_picture = "the page is rolled there"
+click = { name = "What is sent, and to whom", role = "button" }
+
+[[journey.step]]
+do = "Roll to what goes to Google"
+only_the_picture = "the page is rolled"
+wheel = { over = { role = "window", at = [0.6, 0.6] }, notches = -14 }
+evidence = [{ check = "S12.924" }]
+
+[[journey.step]]
+do = "Open Settings again"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Accept the privacy policy", role = "button" } }]
+
+[[journey.step]]
+do = "Accept it"
+click = { name = "Accept the privacy policy", role = "button" }
+until = [{ hides = { name = "Accept the privacy policy", role = "button" } }]
+evidence = [
+    { check = "S12.924", expect = [{ query = "SELECT privacy_version IS NOT NULL FROM user_profile", is = "1" }] },
+]

@@ -960,17 +960,26 @@ impl PersonasScreen {
             }
         };
         let bardo = self.bardo.clone();
+        let keys = bardo.read(cx).voice_keys();
         let task = cx.spawn(async move |this, cx| {
             let list = cx
                 .background_executor()
                 .spawn(async move { listing.run() })
                 .await;
-            bardo.update(cx, |bardo, cx| {
-                bardo.record_voice_list(list);
-                cx.notify();
+            let current = bardo.update(cx, |bardo, cx| {
+                let current = bardo.voice_keys() == keys;
+                if current {
+                    bardo.record_voice_list(list);
+                    cx.notify();
+                }
+                current
             });
             let _ = this.update(cx, |this, cx| {
                 this.listing = None;
+                if !current {
+                    // A key was saved or taken out meanwhile.
+                    return this.load_voices(cx);
+                }
                 // The listing may have cleared or set voice flags.
                 this.reload_list(cx);
                 cx.notify();

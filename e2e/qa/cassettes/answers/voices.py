@@ -15,7 +15,7 @@ import tempfile
 import wave
 from pathlib import Path
 
-from texts import MOON
+from texts import MOON, PROBE_PT
 
 HERE = Path(__file__).resolve().parent
 MEDIA = HERE.parent / "media"
@@ -143,10 +143,10 @@ def heard(lines, spans):
     return {"language_code": "eng", "language_probability": 0.99, "text": "".join(lines), "words": out}
 
 
-def transcribed(lines, spans):
+def transcribed(said):
     """The words as Gemini's transcriber answers them."""
-    text, notes, at = "".join(lines), [], 0
-    for word, start, end in words(lines, spans):
+    text, notes, at = " ".join(word for word, _, _ in said), [], 0
+    for word, start, end in said:
         notes.append({"type": "word_info", "text": word, "speaker": "spk:0", "language_code": "en", "start_index": at,
                       "end_index": at + len(word.encode()), "start_offset": f"{start:.3f}s", "end_offset": f"{end:.3f}s"})
         at += len(word.encode()) + 1
@@ -155,6 +155,23 @@ def transcribed(lines, spans):
              "total_tokens": 1790}
     return {"id": "v1_voiceMoonHeard", "status": "completed", "model": "gemini-transcribe-1", "object": "interaction", "steps": [said],
             "usage": usage}
+
+
+def heard_long():
+    """What is heard in fourteen and a half minutes of `seed-recording`'s: the two parts of Neptune and the first again."""
+    said, ends = [], []
+    for n in (1, 2, 1):
+        body = (HERE / "voice" / f"elevenlabs-neptune-{n}.http").read_text().split("\n\n", 1)[1]
+        told = json.loads(body)["alignment"]
+        sound = MEDIA / f"voice-neptune-{n}.mp3"
+        length = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", sound],
+                                check=True, capture_output=True, text=True).stdout
+        text, start = "".join(told["characters"]), ends[-1] if ends else 0
+        for word in re.finditer(r"\S+", text):
+            first, last = word.start(), word.end() - 1
+            said.append((word[0], start + told["character_start_times_seconds"][first], start + told["character_end_times_seconds"][last]))
+        ends.append(start + float(length))
+    return said
 
 
 def aligned(lines, spans):
@@ -175,6 +192,9 @@ def main():
         sound, body = timed(text, "pt-br" if name.endswith("pt") else "en-us+m3")
         save(sound, f"voice-{name}.mp3", *small)
         answer(f"elevenlabs-{name}", body)
+    sound, body = timed(" ".join(PROBE_PT["sentences"]), "pt-br")
+    save(sound, "voice-probe-pt.mp3", *small)
+    answer("elevenlabs-probe-pt", body)
     save(read([(SAMPLES["sample"], PAUSE)])[0], "voice-sample.wav", "-ar", "8000")
     # Where Bardo cuts a text that is too long: at the last break of a part.
     cut = NEPTUNE.rindex("\n\n", 0, PART)
@@ -185,7 +205,8 @@ def main():
     lines = sentences(MOON)
     sound, spans = read([(line, PAUSE) for line in lines])
     save(sound, "voice-moon.wav", "-ar", "8000")
-    answer("gemini-moon-heard", transcribed(lines, spans))
+    answer("gemini-moon-heard", transcribed(words(lines, spans)))
+    answer("gemini-neptune-heard", transcribed(heard_long()))
     answer("elevenlabs-moon-aligned", aligned(lines, spans))
     # Said one way, written another: the seed saves the narration by its text,
     # with the letters of each sentence over the time of what is said.

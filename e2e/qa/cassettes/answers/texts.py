@@ -158,6 +158,32 @@ MOON_SCENES = {
         scene(8, "A child at a window looking at the Moon, seen from behind, cold blues", "The curtain moves"),
     ],
 }
+
+
+def shown(first, prompt, motion, cast=(), place=-1, props=()):
+    return scene(first, prompt, motion) | {"cast": list(cast), "place": place, "props": list(props)}
+
+
+# The probe's video with who was picked, and a character and a place of the plan's own.
+PROBE_SCENES = {
+    "story": "A captain follows a small probe from her bridge until an engineer hears it again, decades later.",
+    "cast": [
+        {"name": "Captain Vega", "description": "A captain"},
+        {"name": "The engineer", "description": "A thin man in his sixties with a white moustache, a brown cardigan and headphones around his neck"},
+    ],
+    "places": [
+        {"name": "The bridge", "description": "A bridge"},
+        {"name": "The listening room", "description": "A small concrete room with one tall green receiver and a metal desk under a round window"},
+    ],
+    "props": [{"name": "Brass compass", "description": "A compass"}],
+    "scenes": [
+        shown(0, "Captain Vega watches the probe leave through the wide window, the compass in her hand, cold blues", "The probe shrinks", [0], 0, [0]),
+        shown(1, "The probe passes the red curve of Mars, cold blues", "Mars turns slowly"),
+        shown(2, "Captain Vega bends over a fading trace on the console, the compass beside it, cold blues", "The trace flattens", [0], 0, [0]),
+        shown(3, "The engineer listens at the tall receiver at night, cold blues", "A dial trembles", [1], 1),
+        shown(4, "The engineer stands up at dawn, one hand on the headphones, cold blues", "Light fills the room", [1], 1),
+    ],
+}
 THUMBNAIL = {
     "text": "THE MOON IS LEAVING",
     "background_prompt": "A panel of small mirrors on grey lunar dust with the Earth far away in a black sky, archival photograph",
@@ -192,9 +218,11 @@ ANSWERS = [
     ("claude-claims-check-backed", "claude", "claims check", LAMP_BACKED, 0),
     ("claude-dossier-check", "claude", "dossier check", PROBE_STATEMENTS, 0),
     ("claude-scene-plan", "claude", "scene plan", MOON_SCENES, 0),
+    ("claude-scene-plan-world", "claude", "scene plan", PROBE_SCENES, 0),
     ("claude-music-prompt", "claude", "music prompt", MUSIC, 0),
     ("claude-music-prompt-again", "claude", "music prompt", MUSIC_AGAIN, 0),
     ("claude-version", "claude", "version", PROBE_PT, 0),
+    ("claude-version-line", "claude", "version", dict(PROBE_PT, opening_text="Ninguém ouviu ela se calar."), 0),
     ("claude-look-prompt", "claude", "look prompt", KEEPER, 0),
     ("claude-thumbnail", "claude", "thumbnail", THUMBNAIL, 0),
     *topics.ANSWERS,
@@ -349,8 +377,6 @@ def request(who, call):
 def main():
     folder = HERE / "text"
     folder.mkdir(exist_ok=True)
-    for old in folder.glob("*.http"):
-        old.unlink()
     out = ["# What the writer and the checker say in the journeys, about the videos of the showcase.\n"
            "# Written by `answers/texts.py`: change it there.\n"]
     for name, who, call, says, wait in ANSWERS:

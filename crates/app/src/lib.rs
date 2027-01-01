@@ -1330,6 +1330,7 @@ pub struct Bardo {
     run_checking: std::sync::Mutex<run_ahead::RunChecking>,
     /// The last voice listing of this session, for the voice picker.
     voice_list: Option<VoiceList>,
+    voice_keys: u32,
     jobs: JobQueue,
     provider_keys: ProviderKeys,
     connection_book: ConnectionBook,
@@ -2480,6 +2481,7 @@ impl Bardo {
             spec_checks: std::sync::Mutex::default(),
             run_checking: std::sync::Mutex::default(),
             voice_list: None,
+            voice_keys: 0,
             jobs,
             provider_keys,
             connection_book,

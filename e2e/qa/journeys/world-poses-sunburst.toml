@@ -1,0 +1,196 @@
+about = "A sheet whose first pose was drawn by two models, kept with the second"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-world"]]
+cassettes = [
+    "sunburst-rest:2",
+    "figure-rest-again:1",
+    "sunburst-explain:1",
+    "sunburst-point:1",
+    "sunburst-think:1",
+    "sunburst-rest-small:1",
+    "sunburst-rest-wide:1",
+    "sunburst-explain-small:1",
+    "sunburst-explain-wide:1",
+    "sunburst-point-small:1",
+    "sunburst-point-wide:1",
+]
+every_look = false
+
+[[journey]]
+id = "poses-two-models"
+about = "Draws the first pose with Sunburst, Nano Banana 3 and Sunburst, and the rest from it"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Sunburst"
+click = { starts = "GPT Image 2.6 Sunburst", pt = "GPT Image 2.6 Sunburst", role = "button" }
+until = [{ chosen = { starts = "GPT Image 2.6 Sunburst", pt = "GPT Image 2.6 Sunburst", role = "button" } }]
+
+[[journey.step]]
+do = "Draw the first pose"
+within = 40
+click = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+until = [{ shows = { name = "At rest: To review", pt = "Em repouso: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "See what waits"
+only_the_picture = "the page is rolled there"
+hover = { name = "Discard", role = "button" }
+evidence = [{ check = "Q828.02" }]
+
+[[journey.step]]
+do = "See its model"
+only_the_picture = "the page is rolled there"
+hover = { starts = "GPT Image 2.6 Sunburst", pt = "GPT Image 2.6 Sunburst", role = "button" }
+evidence = [
+    { check = "Q828.02", expect = [{ chosen = { starts = "GPT Image 2.6 Sunburst", pt = "GPT Image 2.6 Sunburst", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Pick Nano Banana 3 instead"
+click = { name = "Nano Banana 3", role = "button" }
+until = [{ chosen = { name = "Nano Banana 3", role = "button" } }]
+
+[[journey.step]]
+do = "See what keeping the picture settles"
+only_the_picture = "the page is rolled there"
+hover = { name = "Look", role = "combobox", nth = 2 }
+evidence = [{ check = "Q828.02" }]
+
+[[journey.step]]
+do = "Ask to draw it again with Nano Banana 3"
+click = { starts = "Draw again", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "See with what"
+only_the_picture = "the page is rolled there"
+hover = { name = "Cancel", role = "button" }
+evidence = [{ check = "Q828.02" }]
+
+[[journey.step]]
+do = "Draw it"
+within = 40
+click = { starts = "Draw again", role = "button", nth = 2 }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "See what waits now"
+only_the_picture = "the page is rolled there"
+hover = { name = "Discard", role = "button" }
+evidence = [{ check = "Q828.02" }]
+
+[[journey.step]]
+do = "See its model"
+only_the_picture = "the page is rolled there"
+hover = { name = "Nano Banana 3", role = "button" }
+evidence = [{ check = "Q828.02", expect = [{ chosen = { name = "Nano Banana 3", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick Sunburst again"
+click = { starts = "GPT Image 2.6 Sunburst", pt = "GPT Image 2.6 Sunburst", role = "button" }
+until = [{ chosen = { starts = "GPT Image 2.6 Sunburst", pt = "GPT Image 2.6 Sunburst", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to draw it again with Sunburst"
+click = { starts = "Draw again", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "See with what"
+only_the_picture = "the page is rolled there"
+hover = { name = "Cancel", role = "button" }
+evidence = [{ check = "Q828.02" }]
+
+[[journey.step]]
+do = "Draw it"
+within = 40
+click = { starts = "Draw again", role = "button", nth = 2 }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "See what waits now"
+only_the_picture = "the page is rolled there"
+hover = { name = "Discard", role = "button" }
+evidence = [{ check = "Q828.02" }]
+
+[[journey.step]]
+do = "See its model"
+only_the_picture = "the page is rolled there"
+hover = { starts = "GPT Image 2.6 Sunburst", pt = "GPT Image 2.6 Sunburst", role = "button" }
+evidence = [
+    { check = "Q828.02", expect = [{ chosen = { starts = "GPT Image 2.6 Sunburst", pt = "GPT Image 2.6 Sunburst", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ hides = { starts = "GPT Image 2.6 Sunburst", pt = "GPT Image 2.6 Sunburst", role = "button" } }]
+
+[[journey.step]]
+do = "See what the section says now"
+only_the_picture = "the page is rolled there"
+hover = { name = "Look", role = "combobox", nth = 2 }
+evidence = [{ check = "Q828.02" }]
+
+[[journey.step]]
+do = "Draw three poses"
+within = 60
+click = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+until = [{ shows = { name = "Keep all 3 with no mark", role = "button" } }]
+
+[[journey.step]]
+do = "See them wait"
+only_the_picture = "the page is rolled there"
+hover = { starts = "At rest", role = "radiobutton" }
+
+[[journey.step]]
+do = "Keep them"
+click = { name = "Keep all 3 with no mark", role = "button" }
+until = [{ hides = { name = "Keep all 3 with no mark", role = "button" } }]
+
+[[journey.step]]
+do = "See what six mouths cost"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Draw the mouths", pt = "Desenhar as bocas", role = "button" }
+
+[[journey.step]]
+do = "Draw them"
+within = 90
+click = { starts = "Draw the mouths", pt = "Desenhar as bocas", role = "button" }
+until = [{ shows = { name = "Keep all 6 with no mark", role = "button" } }]
+
+[[journey.step]]
+do = "See them wait"
+only_the_picture = "the page is rolled there"
+hover = { starts = "At rest", role = "radiobutton" }
+
+[[journey.step]]
+do = "Keep them"
+click = { name = "Keep all 6 with no mark", role = "button" }
+until = [{ hides = { name = "Keep all 6 with no mark", role = "button" } }]
+
+[[journey.step]]
+do = "See what drew them"
+only_the_picture = "the page is rolled there"
+hover = { name = "Look", role = "combobox", nth = 2 }
+evidence = [
+    { check = "Q828.02", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'pose_sheet' AND provider = 'openai'", is = "11" }] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+only_the_picture = "the panel opens"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+evidence = [{ check = "Q828.02" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "Q828.02" }]

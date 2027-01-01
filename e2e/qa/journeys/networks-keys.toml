@@ -1,0 +1,131 @@
+about = "The boxes of the networks, by the keyboard on their list"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+
+[[journey]]
+id = "boxes"
+about = "Ticks the open network with Space and clears it, on Render and on Publish"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render", pt = "Renderizar", role = "tabitem" }
+until = [{ shows = { starts = "YouTube", role = "listitem" } }]
+
+[[journey.step]]
+do = "Click the open network"
+only_the_picture = "the ring is on the row"
+click = { starts = "YouTube", role = "listitem" }
+
+[[journey.step]]
+do = "Clear it with Space"
+press = "space"
+until = [{ shows = { name = "Render (3)", pt = "Renderizar (3)", role = "button" } }]
+evidence = [{ check = "Q988.08" }]
+
+[[journey.step]]
+do = "Tick it with Space"
+press = "space"
+until = [{ shows = { name = "Render (4)", pt = "Renderizar (4)", role = "button" } }]
+evidence = [{ check = "Q988.08" }]
+
+[[journey.step]]
+do = "Go down to TikTok"
+press = "down"
+until = [{ chosen = { starts = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Clear it"
+press = "space"
+until = [{ shows = { name = "Render (3)", pt = "Renderizar (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Go down to Instagram Reels"
+press = "down"
+until = [{ chosen = { starts = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "Clear it"
+press = "space"
+until = [{ shows = { name = "Render (2)", pt = "Renderizar (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Go down to X"
+press = "down"
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Clear it"
+press = "space"
+until = [{ shows = { name = "Render (1)", pt = "Renderizar (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Render YouTube alone"
+click = { name = "Render (1)", pt = "Renderizar (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+within = 240
+click = { name = "Render now", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", pt = "Publicar", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Click the open network"
+only_the_picture = "the ring is on the row"
+click = { starts = "YouTube", role = "listitem" }
+
+[[journey.step]]
+do = "Tick it or clear it with Space"
+only_the_picture = "the box changes"
+press = "space"
+evidence = [{ check = "Q988.08" }]
+
+[[journey.step]]
+do = "And back"
+only_the_picture = "the box changes"
+press = "space"
+evidence = [{ check = "Q988.08" }]
+
+[[journey.step]]
+do = "Go down to TikTok, which has no file"
+press = "down"
+until = [{ chosen = { starts = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Space on it"
+nothing_happens = "it cannot be chosen"
+press = "space"
+
+[[journey.step]]
+do = "See it as it was"
+only_the_picture = "the row is lit"
+hover = { starts = "Instagram Reels", role = "listitem" }
+evidence = [{ check = "Q988.08" }]

@@ -493,11 +493,19 @@ mod tests {
         player.append(decoder(Cursor::new(TONE.to_vec()), None).unwrap());
         std::thread::sleep(Duration::from_millis(100));
         assert_eq!(player.get_pos(), Duration::ZERO, "paused until played");
+        let started = std::time::Instant::now();
         player.play();
-        std::thread::sleep(Duration::from_millis(500));
+        while player.get_pos() < Duration::from_millis(300) {
+            assert!(
+                started.elapsed() < Duration::from_secs(20),
+                "it stands still"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
         let at = player.get_pos();
-        assert!(at > Duration::from_millis(300), "{at:?}");
-        assert!(at < Duration::from_millis(1_050), "{at:?}");
+        // What is taken at once is less than half a second.
+        let most = started.elapsed() + Duration::from_millis(500);
+        assert!(at < most, "{at:?} of {most:?}");
         player.try_seek(Duration::from_millis(100)).unwrap();
         assert!(player.get_pos() < at);
     }

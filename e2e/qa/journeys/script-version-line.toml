@@ -1,0 +1,137 @@
+about = "A version in another language of a video with a line over its first seconds"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "UPDATE channel SET default_persona_id = (SELECT default_persona_id FROM channel WHERE name = 'Space Archives')"]]
+cassettes = [
+    "claude-version-line:1",
+    "elevenlabs-probe-pt:1",
+    "commons-thumbnail:9",
+    "commons-picture-file:9",
+    "pixabay-thumbnail:9",
+    "nasa-picture-file:9",
+    "pexels-footage-thumbnail:9",
+]
+every_look = false
+
+[[journey]]
+id = "version-line"
+about = "Has a video with a line over its first seconds adapted, narrated and its scenes placed"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+within = 40
+click = { starts = "Edit", pt = "Editar", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Open Text and rhythm"
+click = { name = "Text and rhythm", role = "radiobutton" }
+until = [{ shows = { name = "First 3 seconds", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Show a line over its first seconds"
+click = { name = "First 3 seconds", role = "radiobutton" }
+until = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Write it"
+only_the_picture = "the field holds it"
+fill = { field = { name = "Opening line on screen", role = "edit" }, text = "Nobody heard it die." }
+
+[[journey.step]]
+do = "Leave the field"
+only_the_picture = "the ring is in the next one"
+press = "tab"
+
+[[journey.step]]
+do = "See it over the picture"
+only_the_picture = "the button is lit"
+hover = { name = "The whole time", role = "radiobutton" }
+evidence = [{ check = "Q863.06" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the other languages"
+click = { starts = "Other languages", role = "button" }
+until = [{ shows = { starts = "Make version", role = "button" } }]
+
+[[journey.step]]
+do = "Make the version"
+within = 30
+click = { starts = "Make version", role = "button" }
+until = [{ shows = { name = "Open", role = "button" } }]
+evidence = [{ check = "Q863.06", expect = [{ asked = "claude-version-line" }] }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Script · 53 words", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate narration", pt = "Gerar narração", role = "button" } }]
+
+[[journey.step]]
+do = "Narrate it"
+within = 40
+click = { starts = "Generate narration", pt = "Gerar narração", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Go to Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ shows = { starts = "Place scenes", role = "button" } }]
+
+[[journey.step]]
+do = "Place its scenes"
+within = 30
+click = { starts = "Place scenes", role = "button" }
+until = [{ hides = { starts = "Place scenes", role = "button" } }]
+
+[[journey.step]]
+do = "Open its editor"
+within = 40
+click = { starts = "Edit", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Open Text and rhythm"
+click = { name = "Text and rhythm", role = "radiobutton" }
+until = [{ shows = { name = "First 3 seconds", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "See what is over its first seconds"
+only_the_picture = "the button is lit"
+hover = { name = "The whole time", role = "radiobutton" }
+evidence = [{ check = "Q863.06" }]

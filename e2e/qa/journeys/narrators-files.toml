@@ -23,7 +23,7 @@ until = [{ shows = { name = "Export to file…", role = "menuitem" } }]
 do = "Choose Export to file…"
 click = { name = "Export to file…", role = "menuitem" }
 until = [{ hides = { name = "Export to file…", role = "menuitem" } }]
-evidence = [{ check = "S7.06", screen = true }]
+evidence = [{ check = "S7.06", screen = true }, { check = "S12.725", screen = true }]
 
 [[journey.step]]
 do = "Say where it goes"
@@ -31,6 +31,7 @@ only_the_picture = "the line beside the button says where it went"
 choose_file = "{work}/plain.bardo-persona"
 evidence = [
     { check = "S7.06", expect = [{ file = "{work}/plain.bardo-persona", holds = "\"bardo-persona\"" }], files = ["{work}/plain.bardo-persona"] },
+    { check = "S12.725", expect = [{ file = "{work}/plain.bardo-persona", holds = "\"bardo-persona\"" }], files = ["{work}/plain.bardo-persona"] },
 ]
 
 [[journey.step]]
@@ -51,7 +52,7 @@ until = [
     { shows = { name = "Check my voices", role = "button" } },
     { query = "SELECT COUNT(*) FROM persona WHERE name = 'Archivist'", is = "2" },
 ]
-evidence = [{ check = "S7.07" }]
+evidence = [{ check = "S7.07" }, { check = "S12.725" }]
 
 [[journey.step]]
 do = "Open its menu"

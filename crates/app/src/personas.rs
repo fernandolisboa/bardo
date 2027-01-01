@@ -733,7 +733,14 @@ impl Bardo {
     pub(crate) fn forget_voice_list(&mut self, provider: Provider) {
         if VoiceRef::PROVIDERS.contains(&provider) {
             self.voice_list = None;
+            self.voice_keys += 1;
         }
+    }
+
+    /// How many times a key that lists voices changed in this session: a
+    /// listing begun before the last of them is of other keys.
+    pub fn voice_keys(&self) -> u32 {
+        self.voice_keys
     }
 
     /// The last listing of this session, if any.

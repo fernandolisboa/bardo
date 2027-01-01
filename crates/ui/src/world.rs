@@ -1666,6 +1666,10 @@ impl WorldScreen {
             PictureNotice::Removed => (Tone::Neutral, Text::WorldPictureRemoved),
             PictureNotice::Error(text) => (Tone::Danger, *text),
         };
+        if let Text::ProductImageReason(reason) = text {
+            let words = bardo.product_image_reason(reason);
+            return Some(kit::said_as(tone, text, words, bardo, cx).into_any_element());
+        }
         Some(kit::said(tone, text, bardo, cx).into_any_element())
     }
 

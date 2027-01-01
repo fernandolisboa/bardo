@@ -1,0 +1,106 @@
+about = "A World that keeps no picture, and a place the model will not draw"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"], ["block-world"]]
+cassettes = [
+    "claude-scene-plan-world:2",
+    "gemini-place:1",
+    "gemini-place-refused:9",
+    "gemini-object:1",
+    "gemini-look:1",
+    "gemini-look-again:9",
+    "gemini-pictures-nano-banana-3:30",
+]
+every_look = false
+
+[[journey]]
+id = "blocked-folder"
+about = "Draws with the World folder taking no files, and then with the place refused"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open who appears"
+click = { starts = "Who appears", pt = "Quem aparece", role = "button" }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Pick The bridge"
+click = { name = "+ The bridge", role = "button" }
+until = [{ hides = { name = "+ The bridge", role = "button" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Plan its scenes"
+within = 40
+click = { starts = "Plan scenes", pt = "Planejar cenas", role = "button" }
+until = [{ shows = { starts = "Generate 9 images", pt = "Gerar 9 imagens", role = "button" } }]
+
+[[journey.step]]
+do = "Draw them"
+within = 60
+click = { starts = "Generate 9 images", pt = "Gerar 9 imagens", role = "button" }
+until = [{ shows = { name = "Scenes · 5 of 5 images", pt = "Cenas · 5 de 5 imagens", role = "tabitem" } }]
+evidence = [
+    { check = "S12.199", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'world_picture'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Look at Jobs"
+only_the_picture = "the panel opens"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+evidence = [{ check = "S12.199" }]
+
+[[journey.step]]
+do = "Close it"
+only_the_picture = "the panel closes"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+
+[[journey.step]]
+do = "Ask to plan again"
+click = { starts = "Plan again", pt = "Planejar de novo", role = "button" }
+until = [{ shows = { starts = "Plan again and discard", pt = "Planejar de novo e descartar", role = "button" } }]
+
+[[journey.step]]
+do = "Say the files may go"
+within = 40
+click = { starts = "Plan again and discard", pt = "Planejar de novo e descartar", role = "button" }
+until = [{ shows = { starts = "Generate 9 images", pt = "Gerar 9 imagens", role = "button" } }]
+
+[[journey.step]]
+do = "Draw them, the place refused"
+within = 60
+click = { starts = "Generate 9 images", pt = "Gerar 9 imagens", role = "button" }
+until = [{ shows = { name = "Scenes · 5 of 5 images", pt = "Cenas · 5 de 5 imagens", role = "tabitem" } }]
+evidence = [
+    { check = "S12.199", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'world_picture'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Look at Jobs again"
+only_the_picture = "the panel opens"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+evidence = [{ check = "S12.199" }]

@@ -99,5 +99,19 @@ fn an_open_list_of_voices_follows_the_keys(cx: &mut TestAppContext) {
     screen.read_with(cx, |screen, cx| {
         assert_eq!(screen.picker_error, None);
         assert!(screen.bardo.read(cx).voice_list().is_some());
+        assert!(screen.listing.is_none());
+    });
+
+    // Taken out while a list of its voices is on its way.
+    screen.update_in(cx, |screen, _, cx| {
+        screen.load_voices(cx);
+        screen.bardo.update(cx, |bardo, _| {
+            bardo.remove_provider_key(Provider::Gemini).unwrap();
+        });
+    });
+    cx.run_until_parked();
+    screen.read_with(cx, |screen, cx| {
+        assert!(screen.bardo.read(cx).voice_list().is_none());
+        assert!(screen.picker_error.is_some());
     });
 }

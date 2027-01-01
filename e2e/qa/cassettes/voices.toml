@@ -279,3 +279,65 @@ path = "/v1/text-to-speech/{voice}/with-timestamps"
 body = { "/text" = { contains = "farther from us. It will never" } }
 answer = "e2e/qa/cassettes/answers/voice/elevenlabs-moon-short.http"
 media = { file = "e2e/qa/cassettes/media/voice-moon-short.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "gemini-neptune-heard"
+call = "Gemini Transcribe of the parts of seed-recording's narration: the second and the fourth call take long enough to close Bardo or to cancel the check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as gemini-transcribe-inline"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-transcribe-{version}", "/input/0/data" = { present = true } }
+wait_ms = 4000
+answer = "e2e/qa/cassettes/answers/voice/gemini-neptune-heard.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-transcribe-{version}", "/input/0/data" = { present = true } }
+wait_ms = 25000
+answer = "e2e/qa/cassettes/answers/voice/gemini-neptune-heard.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-transcribe-{version}", "/input/0/data" = { present = true } }
+wait_ms = 4000
+answer = "e2e/qa/cassettes/answers/voice/gemini-neptune-heard.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-transcribe-{version}", "/input/0/data" = { present = true } }
+wait_ms = 25000
+answer = "e2e/qa/cassettes/answers/voice/gemini-neptune-heard.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-transcribe-{version}", "/input/0/data" = { present = true } }
+wait_ms = 4000
+answer = "e2e/qa/cassettes/answers/voice/gemini-neptune-heard.http"
+
+[[cassette]]
+id = "elevenlabs-probe-pt"
+call = "ElevenLabs narration of the version claude-version and claude-version-line answer"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "uma pequena sonda deixou a Terra" } }
+answer = "e2e/qa/cassettes/answers/voice/elevenlabs-probe-pt.http"
+media = { file = "e2e/qa/cassettes/media/voice-probe-pt.mp3", at = "/audio_base64" }

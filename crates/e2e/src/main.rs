@@ -51,7 +51,7 @@ mod states;
 const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
-                     | restore <zip> | window-lock | seed-showcase | seed-texts | stage <name> \
+                     | restore <zip> | window-lock | seed-showcase | seed-texts | seed-recording | seed-world | block-world | stage <name> \
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
@@ -226,7 +226,22 @@ fn main() -> anyhow::Result<()> {
             machine::in_a_run()?;
             seed::seed_library(&mut bardo, &DataPaths::local_default()?)?
         }
-        ("seed-texts", []) => seed_texts::seed_texts(&bardo, &DataPaths::local_default()?)?,
+        ("seed-texts", []) => {
+            machine::in_a_run()?;
+            seed_texts::seed_texts(&bardo, &DataPaths::local_default()?)?
+        }
+        ("seed-recording", []) => {
+            machine::in_a_run()?;
+            seed_texts::seed_recording(&bardo, &DataPaths::local_default()?)?
+        }
+        ("seed-world", []) => {
+            machine::in_a_run()?;
+            seed_texts::seed_world(&bardo)?
+        }
+        ("block-world", []) => {
+            machine::in_a_run()?;
+            seed_texts::block_world(&bardo)?
+        }
         ("stage", [name]) => seed::stage::stage(&mut bardo, &DataPaths::local_default()?, name)?,
         ("look", [theme, style, language, size]) => {
             look_at::look(&mut bardo, [theme, style, language, size])?
