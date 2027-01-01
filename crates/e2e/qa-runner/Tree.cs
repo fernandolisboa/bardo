@@ -112,6 +112,8 @@ sealed class Tree : IDisposable
     /// The nodes `target` names, in the tree's order.
     public static List<Node> Find(List<Node> nodes, Target target)
     {
+        // To UI Automation a dialog is a window too: the role alone is Bardo's.
+        if (target is { Role: "window", Name: null, Starts: null }) return [nodes[0]];
         IEnumerable<Node> among = nodes;
         if (target.Within is { } outer)
         {

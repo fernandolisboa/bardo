@@ -90,6 +90,7 @@ A name, or `{ name, role, within, nth, at }`; it must be the only one, or the ru
 
 - `expect`: conditions that make the harness's verdict; without any, the check is for the reviewers alone. A `hides` there needs a step that acts on the same target or waits for it: what was never there is hidden, too;
 - `video = true`: the seconds around the step, from `since` steps before, as MP4, GIF and a sheet of frames;
+- `screen = true`: the picture is of the whole screen, for where the window is or for a menu of Windows, which no picture of Bardo shows. A move needs one before it too;
 - `files`: files a user could open, copied beside the picture with their length and codec;
 - `look = true`: about how it looks, so also taken in pt-BR, at 90% and 125% and at 640 × 600. Only the journeys with such evidence run there, each whole, so their steps must work in all of them and may not lean on a journey of the file that has none.
 

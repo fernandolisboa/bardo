@@ -110,9 +110,13 @@ static class Win
             height + (outer.Bottom - outer.Top - inner.Height), 0x0002);
     }
 
-    public static Bitmap Photograph(IntPtr hwnd)
+    public static Bitmap Photograph(IntPtr hwnd) => Copy(Client(hwnd));
+
+    /// The whole screen, with the taskbar and what lies around the window.
+    public static Bitmap PhotographScreen() => Copy(new(0, 0, GetSystemMetrics(0), GetSystemMetrics(1)));
+
+    static Bitmap Copy(Rectangle area)
     {
-        var area = Client(hwnd);
         // A minimized window has nothing to show.
         if (area.Width == 0 || area.Height == 0) return new Bitmap(1, 1, PixelFormat.Format32bppRgb);
         var picture = new Bitmap(area.Width, area.Height, PixelFormat.Format32bppRgb);

@@ -166,6 +166,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         if (one.Length != other.Length) return true;
         if (one.AsSpan().SequenceEqual(other)) return false;
         var width = Win.Client(window).Width;
+        if (width == 0) return true;
         var (left, right) = (int.MaxValue, -1);
         for (var at = 0; at < one.Length; at++)
         {
@@ -231,7 +232,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var node = One(target);
         var spot = Spot(node, target);
         // The window itself: its borders are outside what Bardo draws.
-        if (node.Type == "Window") return spot;
+        if (node.Depth == 0) return spot;
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
         var (top, bottom) = ((int)(200 * scale), inside.Height - (int)(90 * scale));
         bool Clear() => spot.Y >= top && spot.Y < bottom;
@@ -410,9 +411,10 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var acts = lives || step.Click is not null || step.DoubleClick is not null || step.RightClick is not null || step.Hover is not null
             || step.Drag is not null || step.Wheel is not null || step.Press is not null || step.Text is not null || step.Fill is not null
             || step.Places is not null || step.ChooseFile is not null || step.Resize is not null;
+        // Before the conditions are read: `moved` counts from here.
+        if (!lives) stoodAt = Win.Outer(window).Location;
         var held = acts && !lives ? step.Until.Count(condition => Read(condition).Holds) : 0;
         if (held > 0 && held == step.Until.Count) throw new Stop("what it waits for held before it: it would prove nothing");
-        if (!lives) stoodAt = Win.Outer(window).Location;
         var before = lives ? null : Pixels();
         var stood = step.NothingHappens is null ? null : Standing();
         var note = Act(step);
@@ -452,7 +454,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     }
 
     /// What is in the tree and how it stands, wherever it is.
-    HashSet<string> Standing() => Seen().All().Select(node => $"{node.Type} “{node.Name}” {node.Value} {node.State}").ToHashSet();
+    HashSet<string> Standing() => Seen().All().Select(node => $"{node.Type} “{node.Name}” {node.Value} {node.State}")
+        .GroupBy(said => said).SelectMany(alike => alike.Select((said, n) => $"{said} ({n + 1})")).ToHashSet();
 
     /// The step's action; what lies over its target, when something does.
     string? Act(Step step)
@@ -550,11 +553,11 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         while (Directory.EnumerateFiles(pack, $"{n:00}*").Any()) n++;
         var name = Path.Combine(pack, $"{n:00}");
         var ours = Path.Combine(harnessTo, $"{evidence.Check}-{n:00}");
-        if (tree is not null)
+        if (tree is not null || evidence.Screen)
         {
-            using var picture = Win.Photograph(window);
+            using var picture = evidence.Screen ? Win.PhotographScreen() : Win.Photograph(window);
             picture.Save(name + ".png", ImageFormat.Png);
-            Json.Write(ours + ".tree.json", tree.All());
+            if (tree is not null) Json.Write(ours + ".tree.json", tree.All());
         }
         File.WriteAllText(ours + ".held.json", stage.Harness(["held"]));
         if (evidence.Video)
@@ -562,7 +565,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             var first = moments[Math.Max(0, moments.Count - 1 - evidence.Since)];
             clips.Add(new(evidence.Check, name, first.Acted.AddSeconds(-0.5), moments[^1].Taken.AddSeconds(0.5)));
         }
-        string? missing = tree is null && evidence.Files.Count == 0 ? "Bardo is closed: there is nothing to see" : null;
+        string? missing = tree is null && !evidence.Screen && evidence.Files.Count == 0 ? "Bardo is closed: there is nothing to see" : null;
         var kept = 0;
         foreach (var pattern in evidence.Files)
         {

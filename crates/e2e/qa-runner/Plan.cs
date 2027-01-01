@@ -26,7 +26,7 @@ record Wheel(Target Over, int Notches);
 record Fill(Target Field, string Text);
 record Condition(Target? Shows, Target? Hides, Target? Chosen, Target? Off, Target? Field, string? Query, string? File, string? Asked,
     bool? Closed, string? Window, string? Is, string? Holds, int? Times);
-record Evidence(string Check, List<Condition> Expect, bool Video, int Since, List<string> Files);
+record Evidence(string Check, List<Condition> Expect, bool Video, int Since, bool Screen, List<string> Files);
 
 [JsonConverter(typeof(TargetReader))]
 record Target(string? Name, string? Starts, string? Role, Target? Within, int? Nth, double[]? At)

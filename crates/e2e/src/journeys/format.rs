@@ -267,6 +267,10 @@ pub struct Evidence {
     /// The video starts this many steps before.
     #[serde(default)]
     pub since: usize,
+    /// A picture of the whole screen: where the window is on it, a menu of
+    /// Windows.
+    #[serde(default)]
+    pub screen: bool,
     /// Files a user could open, copied beside the picture.
     #[serde(default)]
     pub files: Vec<String>,
