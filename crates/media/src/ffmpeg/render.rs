@@ -95,6 +95,11 @@ pub struct VideoClip {
     /// Ignored on stills and black.
     #[serde(default, skip_serializing_if = "Duration::is_zero")]
     pub offset: Duration,
+    /// Where the source's last frame is, in the time `start` counts, when
+    /// it is known: a preview that starts past it shows that frame. Not in
+    /// a stored plan, which is never read from its middle.
+    #[serde(skip)]
+    pub last_frame: Option<Duration>,
     /// How the clip is finished (#445, `super::finish`): conformed and
     /// graded, conformed only (`Neutral`), or as it comes (`None`). Left
     /// out of a plan with none, so plans from before read the same.
@@ -529,7 +534,9 @@ impl RenderPlan {
                     start: match clip.source {
                         // The same frame however far in.
                         ClipSource::Held { .. } => clip.start,
-                        _ => clip.start + skip,
+                        _ => clip.last_frame.map_or(clip.start + skip, |last| {
+                            (clip.start + skip).min(last.max(clip.start))
+                        }),
                     },
                     duration: clip.duration - skip,
                     transition,
@@ -1793,6 +1800,7 @@ mod tests {
             depth: None,
             slowed: None,
             offset: std::time::Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         }
     }
@@ -2741,6 +2749,24 @@ mod tests {
         let later = plan.starting_at(secs(3.0));
         assert_eq!(later.video[0].start, secs(12.0));
         assert_eq!(later.video[0].duration, secs(1.0));
+    }
+
+    #[test]
+    fn a_preview_from_past_a_clips_end_starts_at_its_last_frame() {
+        let mut plan = plan();
+        plan.video = vec![
+            VideoClip {
+                last_frame: Some(secs(4.9)),
+                ..video("stretched.mp4", 1.0, 7.0)
+            },
+            video("next.mp4", 0.0, 2.0),
+        ];
+        let inside = plan.starting_at(secs(2.0));
+        assert_eq!(inside.video[0].start, secs(3.0));
+        // Past it there is nothing to read, and the next clip would show.
+        let past = plan.starting_at(secs(6.0));
+        assert_eq!(past.video[0].start, secs(4.9));
+        assert_eq!(past.video[0].duration, secs(1.0));
     }
 
     #[test]

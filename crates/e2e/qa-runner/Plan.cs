@@ -29,7 +29,7 @@ record Condition(Target? Shows, Target? Hides, Target? Chosen, Target? Off, Targ
 record Evidence(string Check, List<Condition> Expect, bool Video, int Since, bool Screen, List<string> Files);
 
 [JsonConverter(typeof(TargetReader))]
-record Target(string? Name, string? Starts, string? Role, Target? Within, int? Nth, double[]? At)
+record Target(string? Name, string? Starts, string? Role, Target? Within, int? Nth, double[]? At, Target? Above = null)
 {
     public override string ToString()
     {
@@ -41,13 +41,13 @@ record Target(string? Name, string? Starts, string? Role, Target? Within, int? N
 /// A target is a name alone or a table.
 sealed class TargetReader : JsonConverter<Target>
 {
-    record Table(string? Name, string? Starts, string? Role, Target? Within, int? Nth, double[]? At);
+    record Table(string? Name, string? Starts, string? Role, Target? Within, int? Nth, double[]? At, Target? Above);
 
     public override Target Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
     {
         if (reader.TokenType == JsonTokenType.String) return new(reader.GetString(), null, null, null, null, null);
         var table = JsonSerializer.Deserialize<Table>(ref reader, options)!;
-        return new(table.Name, table.Starts, table.Role, table.Within, table.Nth, table.At);
+        return new(table.Name, table.Starts, table.Role, table.Within, table.Nth, table.At, table.Above);
     }
 
     public override void Write(Utf8JsonWriter writer, Target value, JsonSerializerOptions options) => writer.WriteStringValue(value.ToString());

@@ -16,6 +16,7 @@ key <FK13> { [ aacute, Aacute ] }; key <FK14> { [ agrave, Agrave ] }; key <FK15>
 key <FK16> { [ atilde, Atilde ] }; key <FK17> { [ eacute, Eacute ] }; key <FK18> { [ ecircumflex, Ecircumflex ] };
 key <FK19> { [ iacute, Iacute ] }; key <FK20> { [ oacute, Oacute ] }; key <FK21> { [ ocircumflex, Ocircumflex ] };
 key <FK22> { [ otilde, Otilde ] }; key <FK23> { [ uacute, Uacute ] }; key <FK24> { [ ccedilla, Ccedilla ] };
+key <HKTG> { [ emdash, endash ] };
 };
 xkb_geometry { include "pc(pc105)" };
 };
@@ -24,6 +25,7 @@ END
 cat > "/tmp/bardo-qa-openbox-$screen.xml" <<'END'
 <openbox_config xmlns="http://openbox.org/3.4/rc">
 <keyboard><keybind key="A-F4"><action name="Close"/></keybind></keyboard>
+<mouse><context name="Client"><mousebind button="Left" action="Press"><action name="Focus"/></mousebind></context></mouse>
 <applications><application class="*"><decor>no</decor>
 <position force="yes"><x>0</x><y>0</y></position></application></applications></openbox_config>
 END

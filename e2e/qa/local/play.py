@@ -205,7 +205,7 @@ class Player:
         self.program = options.work / "program"
         self.cassettes = self.home / "cassettes"
         self.env = dict(os.environ, HOME=str(self.home), XDG_DATA_HOME=str(self.home / "data"), XDG_CONFIG_HOME=str(self.home / "config"),
-                        BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
+                        BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_MODELS_DIR=str(REPOSITORY / ".models"), BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
         self.bardo = self.tree = self.window = None
         self.put_away = False
         self.shots = options.shots / run["name"]
@@ -255,6 +255,7 @@ class Player:
         self.home.mkdir(parents=True)
         subprocess.run(["tar", "-xf", seed, "-C", self.home], check=True)
         (self.home / "work").mkdir(exist_ok=True)
+        shutil.rmtree(self.cassettes, ignore_errors=True)
         self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
         if run["seed"] != "first-start":
             look = run["look"]
@@ -399,12 +400,26 @@ class Player:
     def reach(self, target):
         at = target.get("at") if isinstance(target, dict) else None
         node = self.one(target)
-        x, y = node.middle(at)
         width, height = self.size
-        top, bottom = 200, height - 90
+        # The window itself: the tree does not say where it is.
+        if node.depth == 0:
+            across, down = at or (0.5, 0.5)
+            return round(across * (width - 1)), round(down * (height - 1))
+        x, y = node.middle(at)
+        # What just opened may still be finding its place.
+        for _ in range(10):
+            self.jog()
+            time.sleep(0.1)
+            was, (x, y) = (x, y), self.one(target).middle(at)
+            if was == (x, y):
+                break
+        top, bottom, middle = 200, height - 90, height // 2
+        if isinstance(target, dict) and target.get("above"):
+            bottom = self.one(target["above"]).y - 12
+            middle = bottom - 60
         if top <= y < bottom or node.type == "MenuItem" or 0 <= y < 32:
             return x, y
-        self.point(min(max(x, 4), width - 4), height // 2)
+        self.point(min(max(x, 4), width - 4), middle)
         time.sleep(0.1)
         up, still = y < top, 0
         for roll in range(60):
@@ -599,6 +614,8 @@ class Player:
                 continue
             self.before = {one.split(":")[0]: self.asked(one.split(":")[0]) for one in self.run["cassettes"]}
             began, at, stopped, steps = time.time(), 0, None, journey["step"]
+            for old in self.shots.glob(f"{journey['id']}-*"):
+                old.unlink()
             try:
                 self.open()
                 for at, step in enumerate(steps):

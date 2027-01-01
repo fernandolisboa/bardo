@@ -35,6 +35,7 @@ fn frame(ffmpeg: &Ffmpeg, card: &Path, finish: Finish, size: FrameSize) -> Vec<u
             depth: None,
             slowed: None,
             offset: Duration::ZERO,
+            last_frame: None,
             finish,
         }],
         audio: Vec::new(),

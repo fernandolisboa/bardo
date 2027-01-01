@@ -233,12 +233,26 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var spot = Spot(node, target);
         // The window itself: its borders are outside what Bardo draws.
         if (node.Depth == 0) return spot;
+        // What just opened may still be finding its place.
+        for (var looks = 0; looks < 10; looks++)
+        {
+            Thread.Sleep(60);
+            var was = spot;
+            spot = Spot(One(target), target);
+            if (spot == was) break;
+        }
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
         var (top, bottom) = ((int)(200 * scale), inside.Height - (int)(90 * scale));
+        var middle = inside.Height / 2;
+        if (target.Above is { } edge)
+        {
+            bottom = One(edge).Y - (int)(12 * scale);
+            middle = bottom - (int)(60 * scale);
+        }
         bool Clear() => spot.Y >= top && spot.Y < bottom;
         // The title bar never rolls, and a menu closes when it is left.
         if (Clear() || node.Type == "MenuItem" || (inside.Contains(spot) && spot.Y < 32 * scale)) return Inside();
-        var over = OnScreen(new(Math.Clamp(spot.X, 4, inside.Width - 4), inside.Height / 2));
+        var over = OnScreen(new(Math.Clamp(spot.X, 4, inside.Width - 4), middle));
         Hand.Move(over);
         Still(atMost: 500);
         var (up, untouched) = (spot.Y < top, Pixels());
@@ -495,7 +509,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         else if (step.Resize is [var width, var height]) Resize(width, height);
         else if (step.Harness is { } command)
         {
-            if (process is not null && command[0] is not ("file" or "disk" or "measure")) throw new Stop($"bardo-e2e {command[0]} needs Bardo closed");
+            if (process is not null && command[0] is not ("file" or "disk" or "measure" or "wait")) throw new Stop($"bardo-e2e {command[0]} needs Bardo closed");
             stage.Harness(command);
         }
         else if (step.Bardo == "open") Open();

@@ -318,6 +318,7 @@ impl CardOrder {
             depth: None,
             slowed: None,
             offset: std::time::Duration::ZERO,
+            last_frame: None,
             finish: bardo_domain::Finish::None,
         });
         for page in &self.pages {

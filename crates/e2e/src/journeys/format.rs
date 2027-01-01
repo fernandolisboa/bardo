@@ -181,6 +181,9 @@ pub struct Element {
     pub role: Option<String>,
     /// The element it is in, by name: a card's group, a dialog.
     pub within: Option<Box<Target>>,
+    /// What stands right under the panel it scrolls in: it is rolled clear
+    /// of it before the action, for the tree also places what is hidden.
+    pub above: Option<Box<Target>>,
     /// Which one, from 1 and in the tree's order, where no name tells.
     pub nth: Option<usize>,
     /// Where on it, from 0 to 1 across and down; its middle otherwise.
@@ -652,6 +655,9 @@ impl Element {
         {
             return Some(format!("{role} is no role"));
         }
-        self.within.as_ref()?.element().problem()
+        [&self.within, &self.above]
+            .into_iter()
+            .flatten()
+            .find_map(|other| other.element().problem())
     }
 }

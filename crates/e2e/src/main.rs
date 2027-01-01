@@ -114,6 +114,15 @@ fn main() -> anyhow::Result<()> {
     let beside = match (command.as_str(), &args[1..]) {
         ("file", words) => Some(files::file(words)?),
         ("disk", words) => Some(files::disk(words)?),
+        ("wait", [seconds]) => {
+            let seconds: f32 = seconds.parse().context("wait takes seconds")?;
+            anyhow::ensure!(
+                (0.0..=120.0).contains(&seconds),
+                "wait takes 0 to 120 seconds"
+            );
+            std::thread::sleep(std::time::Duration::from_secs_f32(seconds));
+            Some(serde_json::json!({ "waited": seconds }))
+        }
         ("measure", [pattern, folder]) => Some(measure::measure(pattern, Path::new(folder), None)?),
         ("measure", [pattern, folder, stretch]) => {
             Some(measure::measure(pattern, Path::new(folder), Some(stretch))?)
