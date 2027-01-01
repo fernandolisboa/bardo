@@ -94,6 +94,12 @@ click = { name = "Jobs", role = "tabitem" }
 until = [{ hides = { name = "Tour this panel", role = "button" } }]
 
 [[journey.step]]
+do = "What came"
+only_the_picture = "the three clips wait"
+hover = { name = "Tour this stage", role = "button" }
+evidence = [{ check = "Q751.03", expect = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "3" }] }]
+
+[[journey.step]]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ shows = { name = "Kling", role = "group" } }]

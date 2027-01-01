@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys", "but", "gemini"], ["put", "scenes-table"]]
 every_look = false
-cassettes = ["claude-clip-chat-motion:1"]
+cassettes = ["claude-clip-chat-look:1"]
 
 [[journey]]
 id = "two-ways"
@@ -60,4 +60,10 @@ until = [{ shows = { starts = "Apply", nth = 2, role = "button" } }]
 do = "The two ways"
 only_the_picture = "the answer is scrolled into view"
 hover = { starts = "Apply", nth = 2, role = "button" }
-evidence = [{ check = "S12.343", expect = [{ asked = "claude-clip-chat-motion", times = 1 }] }]
+evidence = [{ check = "S12.343", expect = [{ asked = "claude-clip-chat-look", times = 1 }, { shows = { starts = "Apply", nth = 2, role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the keys"
+only_the_picture = "the keys open"
+click = { name = "Settings", role = "tabitem" }
+evidence = [{ check = "S12.343" }]

@@ -83,9 +83,26 @@ click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
 until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
+do = "Rest on a scene"
+only_the_picture = "the pointer leaves the stages"
+hover = { starts = "1 ·", role = "listitem" }
+
+[[journey.step]]
 do = "Make the window 1700 wide"
 only_the_picture = "the table takes its new form"
 resize = [1700, 780]
+evidence = [{ check = "S12.646" }]
+
+[[journey.step]]
+do = "Make the window 1500 wide"
+only_the_picture = "the table takes its new form"
+resize = [1500, 780]
+evidence = [{ check = "S12.646" }]
+
+[[journey.step]]
+do = "Make the window 1400 wide"
+only_the_picture = "the table takes its new form"
+resize = [1400, 780]
 evidence = [{ check = "S12.646" }]
 
 [[journey.step]]
@@ -121,6 +138,11 @@ resize = [1700, 780]
 do = "Go to Scenes"
 click = { starts = "Scenes", role = "tabitem" }
 until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Rest on a scene"
+only_the_picture = "the pointer leaves the stages"
+hover = { starts = "1 ·", role = "listitem" }
 evidence = [{ check = "S12.646" }]
 
 [[journey.step]]

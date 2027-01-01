@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["put", "no-caps", "clip-drafts", "scenes-table"]]
 every_look = false
-cassettes = ["byteplus-clip-draft-held:1", "byteplus-clip-final-second:1"]
+cassettes = ["claude-clip-chat-look:1", "byteplus-clip-draft-held:1", "byteplus-clip-final-second:1"]
 
 [[journey]]
 id = "a-draft-and-its-final"
@@ -115,10 +115,16 @@ only_the_picture = "a field's text is not read on every system"
 fill = { field = { name = "e.g. slower camera, she turns to the window", role = "edit" }, text = "Slow the camera down" }
 
 [[journey.step]]
-do = "What the chat says of a draft"
-only_the_picture = "the chat is scrolled into view"
-hover = { starts = "Send", role = "button" }
-evidence = [{ check = "N03.03" }]
+do = "Send it"
+click = { starts = "Send", role = "button" }
+within = 20
+until = [{ shows = { starts = "Apply", nth = 2, role = "button" } }]
+
+[[journey.step]]
+do = "What the chat offers for a draft"
+only_the_picture = "the answer is scrolled into view"
+hover = { starts = "Apply", nth = 2, role = "button" }
+evidence = [{ check = "N03.03", expect = [{ asked = "claude-clip-chat-look", times = 1 }, { shows = { starts = "Apply", nth = 2, role = "button" } }] }]
 
 [[journey.step]]
 do = "Leave the chat"
@@ -156,10 +162,13 @@ until = [{ shows = { starts = "Make the final", role = "button" } }]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ shows = { name = "BytePlus ModelArk", role = "group" } }]
-evidence = [
-    { check = "S12.946", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600" }] },
-    { check = "S7.382", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600" }] },
-]
+evidence = [{ check = "S12.946", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600" }] }]
+
+[[journey.step]]
+do = "What BytePlus was paid for"
+only_the_picture = "its lines open"
+click = { name = "BytePlus ModelArk", role = "group" }
+evidence = [{ check = "S12.946", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600" }] }]
 
 [[journey.step]]
 do = "Go back to the video"
@@ -201,6 +210,15 @@ evidence = [
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ shows = { name = "BytePlus ModelArk", role = "group" } }]
+evidence = [
+    { check = "S12.947", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600,clip_final 3980200" }] },
+    { check = "S7.382", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600,clip_final 3980200" }] },
+]
+
+[[journey.step]]
+do = "What BytePlus was paid for"
+only_the_picture = "its lines open"
+click = { name = "BytePlus ModelArk", role = "group" }
 evidence = [
     { check = "S12.947", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600,clip_final 3980200" }] },
     { check = "S7.382", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600,clip_final 3980200" }] },

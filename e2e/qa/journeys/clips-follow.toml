@@ -33,7 +33,10 @@ until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
 do = "Start from the previous scene"
 click = { name = "Start from the previous scene", role = "checkbox" }
 until = [{ shows = { name = "and end on this scene's image", role = "checkbox" } }]
-evidence = [{ check = "S12.602", expect = [{ shows = { name = "and end on this scene's image", role = "checkbox" } }] }]
+evidence = [
+    { check = "S12.602", expect = [{ shows = { name = "and end on this scene's image", role = "checkbox" } }] },
+    { check = "Q494.01" },
+]
 
 [[journey.step]]
 do = "End on this scene's image"
@@ -250,7 +253,13 @@ until = [{ hides = { name = "Use new clip", role = "button" } }]
 do = "Look at the follow-on"
 click = { starts = "2 ·", role = "listitem" }
 until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
-evidence = [{ check = "S12.604" }, { check = "S12.603" }]
+evidence = [{ check = "S12.603" }]
+
+[[journey.step]]
+do = "It waits for nothing"
+only_the_picture = "the clip's row is scrolled into view"
+hover = { name = "Use the still image", role = "button" }
+evidence = [{ check = "S12.604" }]
 
 [[journey.step]]
 do = "Open the editor"
@@ -275,6 +284,18 @@ only_the_picture = "the preview stops"
 press = "space"
 
 [[journey.step]]
+do = "The last of the scene before"
+only_the_picture = "the line stands just before the cut"
+click = { name = "Scene 1", role = "listitem", at = [0.99, 0.5] }
+evidence = [{ check = "S12.603" }]
+
+[[journey.step]]
+do = "The first of the follow-on"
+only_the_picture = "the line stands just after the cut"
+click = { name = "Scene 2", role = "listitem", at = [0.02, 0.5] }
+evidence = [{ check = "S12.603" }]
+
+[[journey.step]]
 do = "Go back to the video"
 click = { name = "Videos", role = "button" }
 until = [{ shows = { starts = "Clips", role = "tabitem" } }]
@@ -293,6 +314,11 @@ until = [{ hides = { name = "Use the still image", role = "button" } }]
 do = "Look at the follow-on"
 click = { starts = "2 ·", role = "listitem" }
 until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "What it says now"
+only_the_picture = "the clip's row is scrolled into view"
+hover = { name = "Use the still image", role = "button" }
 evidence = [{ check = "S12.604" }]
 
 [[journey.step]]
@@ -310,4 +336,14 @@ until = [{ hides = { starts = "Light copies ", role = "button" } }]
 do = "Find the follow-on on the timeline"
 click = { name = "Scene 2", role = "listitem" }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "The picture comes"
+only_the_picture = "the preview is drawn"
+hover = { name = "Scene 1", role = "listitem" }
+
+[[journey.step]]
+do = "Its still is in the cut"
+only_the_picture = "the preview has the scene's picture"
+hover = { name = "Scene 2", role = "listitem" }
 evidence = [{ check = "S12.604" }]

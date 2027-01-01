@@ -1565,6 +1565,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A refused check is forgotten once you come back from Settings** (#1036):
   "its key is not saved" stayed under the button after you saved the key or
   picked another model.
+- **A new draft clip says that it is a draft** (#1036), as the one in use
+  does, before you choose between them. A highlight's card and the question
+  under it now show the same length left to read.
 
 ### A Short's first ten seconds
 

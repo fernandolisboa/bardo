@@ -59,7 +59,12 @@ until = [{ shows = { starts = "Apply", nth = 2, role = "button" } }]
 do = "Apply the one that changes the picture"
 click = { starts = "Apply", nth = 1, role = "button" }
 until = [{ shows = { name = "Continue anyway", role = "button" } }]
-evidence = [{ check = "S12.329", expect = [{ shows = { name = "Continue anyway", role = "button" } }] }]
+
+[[journey.step]]
+do = "The question"
+only_the_picture = "it is scrolled into view"
+hover = { name = "Continue anyway", role = "button" }
+evidence = [{ check = "S12.329", expect = [{ shows = { name = "Continue anyway", role = "button" } }, { query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND purpose = 'scene_images'", is = "0" }] }]
 
 [[journey.step]]
 do = "Leave it"
@@ -150,7 +155,7 @@ until = [{ chosen = { name = "Video seconds", within = { name = "Meter", role = 
 [[journey.step]]
 do = "Every model of theirs"
 only_the_picture = "a field's text is not read on every system"
-fill = { field = { name = "Model", role = "edit" }, text = "kling-3.0" }
+fill = { field = { name = "Model", role = "edit" }, text = "kling-3.0/1080p" }
 
 [[journey.step]]
 do = "A dearer price"
@@ -204,7 +209,7 @@ evidence = [{ check = "S12.337", expect = [{ query = "SELECT count(*) FROM cost_
 do = "Go back to the clip"
 only_the_picture = "the clip's buttons come into view"
 hover = { starts = "Animate again · ", role = "button" }
-evidence = [{ check = "S12.337", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "0" }] }]
+evidence = [{ check = "S12.337", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "0" }, { shows = { starts = "Animate again · about $5.", role = "button" } }] }]
 
 [[journey.step]]
 do = "Animate it"
@@ -216,4 +221,10 @@ do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
 within = 40
 until = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "1" }]
-evidence = [{ check = "S12.337" }]
+
+[[journey.step]]
+do = "The clip it made"
+hover = { name = "Edit motion", role = "button" }
+within = 40
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+evidence = [{ check = "S12.337", expect = [{ query = "SELECT motion_prompt FROM scene WHERE position = 3 AND plan_id IN (SELECT plan_id FROM scene_clip)", is = "Slow push in, the red cup stays in place" }] }]

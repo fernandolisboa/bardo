@@ -59,7 +59,7 @@ until = [{ hides = { starts = "Light copies ", role = "button" } }]
 
 [[journey.step]]
 do = "Put the line on the scene"
-click = { name = "Scene 2", role = "listitem" }
+click = { name = "Scene 2", role = "listitem", at = [0.06, 0.5] }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 evidence = [{ check = "S12.115" }]
 
@@ -136,7 +136,7 @@ until = [{ hides = { starts = "Light copies ", role = "button" } }]
 
 [[journey.step]]
 do = "Put the line on the scene"
-click = { name = "Scene 2", role = "listitem" }
+click = { name = "Scene 2", role = "listitem", at = [0.06, 0.5] }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 evidence = [{ check = "S12.115" }]
 

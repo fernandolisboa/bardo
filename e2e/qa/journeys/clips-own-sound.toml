@@ -119,3 +119,9 @@ click = { name = "Render now", role = "button" }
 within = 180
 until = [{ query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [{ check = "Q731.02", files = ["{projects}/**/render-youtube.mp4"] }]
+
+[[journey.step]]
+do = "What was rendered"
+only_the_picture = "the files are listed"
+hover = { name = "Tour this stage", role = "button" }
+evidence = [{ check = "Q731.02", expect = [{ query = "SELECT loudness_tenths <= -600 FROM render ORDER BY rowid DESC LIMIT 1", is = "1" }] }]

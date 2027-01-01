@@ -20,6 +20,11 @@ click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
 until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
+do = "See every notice"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
 do = "What the stage says"
 only_the_picture = "the pointer rests on the button"
 hover = { starts = "Animate scenes without a clip", role = "button" }

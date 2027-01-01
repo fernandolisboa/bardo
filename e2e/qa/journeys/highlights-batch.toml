@@ -177,7 +177,10 @@ until = [{ shows = { name = "New source video…", role = "button" } }]
 do = "Open its highlights"
 click = { name = "Highlights", nth = 2, role = "tabitem" }
 until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
-evidence = [{ check = "Q711.06", expect = [{ shows = { name = "Play what is left to watch", role = "button" } }] }]
+evidence = [
+    { check = "Q711.06", expect = [{ shows = { name = "Play what is left to watch", role = "button" } }] },
+    { check = "Q711.08", expect = [{ shows = { name = "Play what is left to watch", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Play what is left"

@@ -87,7 +87,7 @@ evidence = [{ check = "Q706.10", look = true }]
 [[journey.step]]
 do = "Look for a word"
 only_the_picture = "the places found are marked"
-fill = { field = { name = "Search what is said", role = "edit" }, text = "Voyager" }
+fill = { field = { name = "Search what is said", role = "edit" }, text = "the" }
 evidence = [{ check = "Q706.10", look = true }]
 
 [[journey.step]]
@@ -100,6 +100,17 @@ do = "A word heard and the places found"
 only_the_picture = "it comes into view"
 hover = { name = "Transcript", role = "tabitem" }
 evidence = [{ check = "Q706.10", look = true }]
+
+[[journey.step]]
+do = "The large picture"
+only_the_picture = "the picture grows"
+click = { name = "Larger picture", pt = "Imagem maior", role = "button" }
+evidence = [{ check = "Q706.10", look = true }]
+
+[[journey.step]]
+do = "The small one again"
+only_the_picture = "it goes back"
+click = { name = "Smaller picture", pt = "Imagem menor", role = "button" }
 
 [[journey.step]]
 do = "Pick the one not read"
@@ -131,6 +142,12 @@ until = [{ shows = { name = "New source video…", role = "button" } }]
 do = "Show what is inside one"
 only_the_picture = "it opens"
 click = { name = "The day Voyager stopped making sense", role = "button" }
+evidence = [{ check = "Q707.12", look = true }]
+
+[[journey.step]]
+do = "What is inside it"
+only_the_picture = "it comes into view"
+hover = { name = "Opening line", role = "edit" }
 evidence = [{ check = "Q707.12", look = true }]
 
 [[journey.step]]
@@ -169,6 +186,12 @@ evidence = [{ check = "Q707.12", look = true }, { check = "Q716.07", look = true
 do = "Look in what is seen"
 click = { name = "What is seen", role = "button" }
 until = [{ chosen = { name = "What is seen", role = "button" } }]
+evidence = [{ check = "Q716.07", look = true }]
+
+[[journey.step]]
+do = "What it costs"
+only_the_picture = "it comes into view"
+hover = { starts = "Find highlights", pt = "Encontrar cortes", role = "button" }
 evidence = [{ check = "Q716.07", look = true }]
 
 [[journey]]
@@ -240,7 +263,13 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "The credit of its own"
+do = "Whom it credits"
 only_the_picture = "it comes into view"
 hover = { name = "Same credit as the source", role = "checkbox" }
 evidence = [{ check = "Q709.12", look = true }, { check = "Q905.03", look = true }]
+
+[[journey.step]]
+do = "A credit of its own"
+click = { name = "Same credit as the source", role = "checkbox" }
+until = [{ shows = { name = "Author", role = "edit" } }]
+evidence = [{ check = "Q709.12", look = true }]

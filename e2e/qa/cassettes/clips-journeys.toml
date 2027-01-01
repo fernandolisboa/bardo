@@ -976,7 +976,7 @@ why_not_captured = "written for the journeys; the capture run has the same call 
 method = "POST"
 host = "ark.ap-southeast.bytepluses.com"
 path = "/api/v3/contents/generations/tasks"
-answer = "crates/ai/tests/fixtures/byteplus/submit-not-open.http"
+answer = "e2e/qa/cassettes/answers/byteplus-not-open-2-6.http"
 
 [[cassette]]
 id = "kling-clip-portrait"

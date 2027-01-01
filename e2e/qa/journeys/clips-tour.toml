@@ -66,4 +66,8 @@ evidence = [{ check = "S12.336", look = true }, { check = "S12.350", look = true
 do = "Read more in the guide"
 click = { name = "Learn more", role = "button" }
 until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
-evidence = [{ check = "S12.336", look = true }, { check = "S12.350", look = true }]
+evidence = [
+    { check = "S12.336", look = true },
+    { check = "S12.350", look = true },
+    { check = "S12.364", look = true },
+]

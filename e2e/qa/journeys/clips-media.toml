@@ -58,9 +58,9 @@ hover = { name = "Search the banks", role = "button" }
 evidence = [{ check = "S12.520" }]
 
 [[journey.step]]
-do = "The clip's tile"
-only_the_picture = "the last tiles are in view"
-hover = { name = "Show 1 rejected", role = "button" }
+do = "NASA's clip"
+only_the_picture = "its tile comes into view"
+wheel = { over = { name = "Search the banks", role = "button" }, notches = -4 }
 evidence = [{ check = "S12.520" }]
 
 [[journey.step]]

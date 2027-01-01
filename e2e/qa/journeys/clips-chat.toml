@@ -97,6 +97,11 @@ evidence = [{ check = "S12.324", expect = [{ shows = { starts = "Apply", nth = 2
 do = "Apply the new clip"
 click = { starts = "Apply", nth = 1, role = "button" }
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "running" }]
+
+[[journey.step]]
+do = "The chat while it is made"
+only_the_picture = "the chat is scrolled into view"
+hover = { starts = "Send", role = "button" }
 evidence = [{ check = "S12.330", expect = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "running" }] }]
 
 [[journey.step]]
@@ -138,7 +143,10 @@ evidence = [
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ shows = { name = "Kling", role = "group" } }]
-evidence = [{ check = "S7.228", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 560000" }] }]
+evidence = [
+    { check = "S7.228", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 560000" }] },
+    { check = "S12.326", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 560000" }] },
+]
 
 [[journey.step]]
 do = "Go back to the video"
@@ -426,12 +434,6 @@ do = "Animate the scene again, outside the chat"
 click = { starts = "Animate again", role = "button" }
 within = 40
 until = [{ shows = { name = "Use new clip", role = "button" } }]
-
-[[journey.step]]
-do = "Another clip waits"
-only_the_picture = "the chat is scrolled into view"
-hover = { starts = "Send", role = "button" }
-evidence = [{ check = "S12.334", expect = [{ off = { starts = "Apply", nth = 5, role = "button" } }] }]
 
 [[journey.step]]
 do = "Use it"

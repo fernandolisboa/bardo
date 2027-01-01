@@ -54,6 +54,20 @@ click = { name = "Costs", role = "tabitem" }
 until = [{ shows = { name = "Higgsfield", role = "group" } }]
 evidence = [{ check = "S3.31", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'higgsfield' AND amount_micros > 0", is = "2" }] }]
 
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "A scene goes to Hailuo 2.3"
+harness = ["put", "clips-hailuo"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem" } }]
+
 [[journey]]
 id = "no-rate"
 about = "Three models have no rate; the clip of one of them is made, and its reported cost is recorded."
@@ -98,6 +112,12 @@ evidence = [{ check = "S7.21" }]
 do = "Pick scene 3"
 click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
 until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The price of Hailuo 2.3"
+only_the_picture = "the button is scrolled into view"
+hover = { starts = "Animate again", role = "button" }
+evidence = [{ check = "S7.21" }]
 
 [[journey.step]]
 do = "Pick scene 4"

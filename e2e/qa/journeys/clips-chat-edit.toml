@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["put", "scenes-table"]]
 every_look = false
-cassettes = ["claude-clip-chat-look:4", "kling-clip-tall:1", "omni-clip-edited:2", "omni-clip-failed:1"]
+cassettes = ["claude-clip-chat-look:4", "kling-clip-tall:1", "omni-clip-edited:2", "omni-clip-failed:1", "kling-clip-second:1"]
 
 [[journey]]
 id = "another-look"
@@ -330,6 +330,28 @@ hover = { starts = "Apply", nth = 7, role = "button" }
 evidence = [{ check = "S12.349", expect = [{ asked = "omni-clip-failed", times = 1 }] }]
 
 [[journey.step]]
+do = "Apply the way that was not recommended"
+click = { starts = "Apply", nth = 8, role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Past the cap, go on"
+click = { name = "Continue anyway", role = "button" }
+within = 40
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "Read the chat"
+only_the_picture = "the chat is scrolled into view"
+hover = { starts = "Send", role = "button" }
+evidence = [{ check = "S12.328", expect = [{ asked = "kling-clip-second", times = 1 }] }]
+
+[[journey.step]]
+do = "Use it"
+click = { name = "Use new clip", role = "button" }
+until = [{ hides = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
 do = "Close Bardo"
 bardo = "close"
 
@@ -405,4 +427,10 @@ until = [{ shows = { starts = "Apply", nth = 2, role = "button" } }]
 do = "Read the chat"
 only_the_picture = "the chat is scrolled into view"
 hover = { starts = "Apply", nth = 2, role = "button" }
-evidence = [{ check = "S12.344", expect = [{ asked = "claude-clip-chat-look", times = 1 }] }]
+evidence = [{ check = "S12.344", expect = [{ asked = "claude-clip-chat-look", times = 1 }, { shows = { starts = "Apply", nth = 2, role = "button" } }] }]
+
+[[journey.step]]
+do = "How long its clip is"
+only_the_picture = "the clip's row is scrolled into view"
+hover = { name = "Use the still image", role = "button" }
+evidence = [{ check = "S12.344" }]

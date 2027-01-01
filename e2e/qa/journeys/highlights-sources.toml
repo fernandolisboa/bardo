@@ -258,7 +258,10 @@ until = [{ hides = { name = "New project…", role = "button" } }]
 do = "Open Highlights"
 click = { name = "Highlights", role = "tabitem" }
 until = [{ shows = { name = "New source video…", role = "button" } }]
-evidence = [{ check = "Q705.01", expect = [{ shows = { name = "New source video…", role = "button" } }] }]
+evidence = [
+    { check = "Q705.01", expect = [{ shows = { name = "New source video…", role = "button" } }] },
+    { check = "Q705.11", expect = [{ shows = { name = "New source video…", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "The form"

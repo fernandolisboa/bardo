@@ -80,14 +80,20 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Bring the options into view"
+only_the_picture = "they are scrolled into view"
+wheel = { over = { name = "Clip", role = "button" }, notches = -4 }
+evidence = [{ check = "S12.362" }]
+
+[[journey.step]]
 do = "Start the tour"
 press = "shift+f1"
 until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
 
 [[journey.step]]
 do = "Go on to “Motion”"
-only_the_picture = "where the card stands is a picture"
 press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
 
 [[journey.step]]
 do = "Go on to “Video model”"

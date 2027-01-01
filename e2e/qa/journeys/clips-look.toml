@@ -46,6 +46,12 @@ do = "Review it"
 click = { starts = "Review scene", pt = "Revisar a cena", role = "button" }
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 only_in = ["narrow"]
+
+[[journey.step]]
+do = "The new clip in the panel"
+only_the_picture = "it is scrolled into view"
+hover = { name = "Use new clip", role = "button" }
+only_in = ["narrow"]
 evidence = [{ check = "Q879.31", expect = [{ shows = { name = "Use new clip", role = "button" } }], look = true }]
 
 [[journey]]
@@ -90,10 +96,19 @@ hover = { name = "Start from the previous scene", role = "checkbox" }
 evidence = [{ check = "S12.976", look = true }]
 
 [[journey.step]]
+do = "The models over them"
+only_the_picture = "they come into view"
+wheel = { over = { name = "Start from the previous scene", role = "checkbox" }, notches = 3 }
+evidence = [{ check = "S12.976", look = true }]
+
+[[journey.step]]
 do = "Start from the previous scene"
 click = { name = "Start from the previous scene", role = "checkbox" }
 until = [{ shows = { name = "and continue its clip", role = "checkbox" } }]
-evidence = [{ check = "Q494.01", expect = [{ shows = { name = "and continue its clip", role = "checkbox" } }], look = true }]
+evidence = [
+    { check = "Q494.01", expect = [{ shows = { name = "and continue its clip", role = "checkbox" } }], look = true },
+    { check = "S12.606", look = true },
+]
 
 [[journey]]
 id = "a-clip-paid-for"
@@ -201,6 +216,12 @@ click = { name = "1 dismissed", role = "button" }
 evidence = [{ check = "Q792.09", look = true }]
 
 [[journey.step]]
+do = "Close the side panel"
+only_the_picture = "the scenes have the whole width"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+
+[[journey.step]]
 do = "Open the AI panel"
 only_the_picture = "the panel opens"
 click = { name = "AI", role = "button" }
@@ -248,9 +269,15 @@ hover = { starts = "Apply", pt = "Aplicar", role = "button", nth = 1 }
 evidence = [{ check = "S12.351", look = true }]
 
 [[journey.step]]
-do = "The other one"
+do = "The second"
 only_the_picture = "it comes into view"
 hover = { starts = "Apply", pt = "Aplicar", role = "button", nth = 2 }
+evidence = [{ check = "S12.351", look = true }]
+
+[[journey.step]]
+do = "The third"
+only_the_picture = "it comes into view"
+hover = { starts = "Apply", pt = "Aplicar", role = "button", nth = 3 }
 evidence = [{ check = "S12.351", look = true }, { check = "S12.340", look = true }]
 
 [[journey.step]]
@@ -303,6 +330,11 @@ click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
 do = "Who checks the guide, and the prices"
 only_the_picture = "it comes into view"
 hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
+
+[[journey.step]]
+do = "The line under the button"
+only_the_picture = "it comes into view"
+wheel = { over = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }, notches = -4 }
 evidence = [{ check = "Q788.06", look = true }]
 
 [[journey.step]]

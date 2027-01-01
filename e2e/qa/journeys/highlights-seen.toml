@@ -96,7 +96,10 @@ evidence = [{ check = "Q716.02", expect = [{ shows = { name = "Me at the zoo", r
 do = "Open its highlights"
 click = { name = "Highlights", nth = 2, role = "tabitem" }
 until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
-evidence = [{ check = "Q716.02", expect = [{ shows = { starts = "Find highlights · about", role = "button" } }, { asked = "watched-link", times = 0 }] }]
+evidence = [
+    { check = "Q716.02", expect = [{ shows = { starts = "Find highlights · about", role = "button" } }, { asked = "watched-link", times = 0 }] },
+    { check = "Q716.07", expect = [{ shows = { starts = "Find highlights · about", role = "button" } }, { asked = "watched-link", times = 0 }] },
+]
 
 [[journey.step]]
 do = "Find highlights"
@@ -173,7 +176,7 @@ evidence = [{ check = "Q716.03", expect = [{ shows = { name = "Use this file", r
 do = "Move it 5 seconds later"
 only_the_picture = "the picture moves"
 click = { name = "5 seconds later", role = "button" }
-evidence = [{ check = "Q716.03" }]
+evidence = [{ check = "Q716.03" }, { check = "Q716.07" }]
 
 [[journey.step]]
 do = "Move it half a second later"
@@ -193,6 +196,12 @@ until = [{ shows = { name = "Pause", role = "button" } }]
 evidence = [{ check = "Q716.03", video = true }]
 
 [[journey.step]]
+do = "It plays from that moment"
+only_the_picture = "the line has moved"
+hover = { name = "In your file it starts at", role = "edit" }
+evidence = [{ check = "Q716.03" }]
+
+[[journey.step]]
 do = "Use this file"
 click = { name = "Use this file", role = "button" }
 until = [{ hides = { name = "Use this file", role = "button" } }]
@@ -204,12 +213,18 @@ click = { name = "Make without captions", role = "button" }
 within = 60
 until = [
     { shows = { starts = "Highlight ·", role = "tabitem" } },
+    { shows = { name = "Play", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
-evidence = [{ check = "Q716.03" }]
 
 [[journey.step]]
-do = "Its first moment in the file"
-only_the_picture = "the preview shows its first frame"
+do = "Play it"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q716.03", video = true }]
+
+[[journey.step]]
+do = "What it plays"
+only_the_picture = "the pointer leaves the player"
 hover = { starts = "Edit", role = "tabitem" }
 evidence = [{ check = "Q716.03" }]

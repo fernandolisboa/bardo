@@ -92,4 +92,4 @@ until = [{ hides = { name = "Tour this panel", role = "button" } }]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ shows = { name = "Higgsfield", role = "group" } }]
-evidence = [{ check = "S12.299", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'higgsfield'", is = "2" }] }]
+evidence = [{ check = "S12.299", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'higgsfield' AND purpose = 'bridge_clip'", is = "1" }] }]

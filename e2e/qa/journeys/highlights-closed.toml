@@ -80,7 +80,7 @@ until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'highlight_
 do = "Stop it"
 only_the_picture = "it says that it is stopping"
 click = { name = "Stop", role = "button" }
-evidence = [{ check = "Q707.10" }]
+evidence = [{ check = "Q707.10" }, { check = "Q707.12" }]
 
 [[journey.step]]
 do = "It stopped"
@@ -151,6 +151,11 @@ until = [
     { query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "What came"
+only_the_picture = "the list is at rest"
+hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
 evidence = [{ check = "Q707.10", expect = [{ asked = "found-before-closing", times = 1 }] }]
 
 [[journey.step]]
@@ -164,6 +169,12 @@ click = { starts = "Find highlights · about", role = "button" }
 within = 60
 until = [{ query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
 evidence = [{ check = "Q707.10", expect = [{ asked = "finding-refused", times = 1 }] }]
+
+[[journey.step]]
+do = "Why it failed"
+only_the_picture = "the reason opens"
+click = { name = "Details", nth = 1, role = "button" }
+evidence = [{ check = "Q707.10" }]
 
 [[journey]]
 id = "while-watching"

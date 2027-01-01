@@ -4758,6 +4758,13 @@ impl ProjectsScreen {
                     .when(clip.follows.is_some(), |row| {
                         row.child(kit::chip(Tone::Neutral, tr(bardo, Text::FollowOnTag), cx))
                     })
+                    .when(clip.is_draft(), |row| {
+                        row.child(kit::chip(
+                            Tone::Info,
+                            tr(bardo, Text::SceneClipDraftTag),
+                            cx,
+                        ))
+                    })
                     .when(
                         clip.played_over(scene.duration()) > clip.recorded(),
                         |row| {

@@ -107,13 +107,19 @@ click = { name = "Link to the original (optional)", role = "edit" }
 evidence = [{ check = "Q931.02" }]
 
 [[journey.step]]
+do = "Tab to the guide's link"
+only_the_picture = "the keyboard moves to the next field"
+press = "tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
 do = "Tab to Channel"
 only_the_picture = "the keyboard moves to the next field"
 press = "tab"
 evidence = [{ check = "Q931.02" }]
 
 [[journey.step]]
-do = "Tab to the guide's link"
+do = "Tab to the channel's guide link"
 only_the_picture = "the keyboard moves to the next field"
 press = "tab"
 evidence = [{ check = "Q931.02" }]
@@ -138,6 +144,12 @@ evidence = [{ check = "Q931.02" }]
 
 [[journey.step]]
 do = "Tab to Read from"
+only_the_picture = "the keyboard moves to the next field"
+press = "tab"
+evidence = [{ check = "Q931.02" }]
+
+[[journey.step]]
+do = "Tab to the guide's link of the part"
 only_the_picture = "the keyboard moves to the next field"
 press = "tab"
 evidence = [{ check = "Q931.02" }]

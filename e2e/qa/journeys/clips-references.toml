@@ -42,9 +42,26 @@ hover = { name = "Use new clip", role = "button" }
 evidence = [{ check = "S7.404", expect = [{ asked = "kling-clip-second", times = 1 }] }]
 
 [[journey.step]]
+do = "Nothing went with it"
+only_the_picture = "the pointer leaves the button"
+hover = { name = "Tour this stage", role = "button" }
+evidence = [{ check = "S7.404" }]
+
+[[journey.step]]
 do = "Use it"
 click = { name = "Use new clip", role = "button" }
 until = [{ hides = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "The models"
+click = { name = "3.0", role = "button" }
+until = [{ shows = { name = "2.6", role = "menuitem" } }]
+evidence = [{ check = "S7.404" }]
+
+[[journey.step]]
+do = "Leave them"
+press = "escape"
+until = [{ hides = { name = "2.6", role = "menuitem" } }]
 
 [[journey]]
 id = "follows-on"
@@ -89,6 +106,12 @@ until = [{ hides = { name = "Discard", role = "button" } }]
 do = "Start from the previous scene"
 click = { name = "Start from the previous scene", role = "checkbox" }
 until = [{ chosen = { name = "Start from the previous scene", role = "checkbox" } }]
+evidence = [{ check = "Q494.01" }]
+
+[[journey.step]]
+do = "End on this scene's picture"
+click = { name = "and end on this scene's image", role = "checkbox" }
+until = [{ chosen = { name = "and end on this scene's image", role = "checkbox" } }]
 
 [[journey.step]]
 do = "The price before"

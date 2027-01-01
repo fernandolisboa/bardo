@@ -140,6 +140,34 @@ only_the_picture = "its captions show as it plays"
 click = { name = "Play", role = "button" }
 evidence = [{ check = "Q709.09", video = true }]
 
+[[journey.step]]
+do = "Stop it"
+click = { name = "Pause", role = "button" }
+until = [{ hides = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Put a credit of its own"
+click = { name = "Same credit as the source", role = "checkbox" }
+until = [{ shows = { name = "Author", role = "edit" } }]
+evidence = [{ check = "Q709.12" }]
+
+[[journey.step]]
+do = "Name its author"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Author", role = "edit" }, text = "Ines Prado" }
+
+[[journey.step]]
+do = "Over the picture all along"
+click = { name = "Whole video", within = { name = "Over the picture", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Whole video", within = { name = "Over the picture", role = "group" }, role = "button" } }]
+evidence = [{ check = "Q905.03" }]
+
+[[journey.step]]
+do = "The credit in the picture"
+only_the_picture = "it shows as it plays"
+click = { name = "Play", role = "button" }
+evidence = [{ check = "Q905.03", video = true }]
+
 [[journey]]
 id = "stopped-and-failed"
 about = "A video stopped while its sound is heard, which is kept, then refused because the source's file moved; cut again, nothing is heard twice."
@@ -189,6 +217,7 @@ do = "With captions"
 click = { starts = "Make video · ", role = "button" }
 within = 40
 until = [{ asked = "heard-a-longer-highlight" }, { shows = { name = "Stop", role = "button" } }]
+evidence = [{ check = "Q709.12" }]
 
 [[journey.step]]
 do = "Stop it"
@@ -199,7 +228,10 @@ until = [
     { query = "SELECT count(*) > 0 FROM cost_record WHERE provider = 'elevenlabs' AND at > (strftime('%s','now') - 60) * 1000", is = "1" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
-evidence = [{ check = "Q709.10", expect = [{ shows = { name = "Cut it again", role = "button" } }] }]
+evidence = [
+    { check = "Q709.10", expect = [{ shows = { name = "Cut it again", role = "button" } }] },
+    { check = "Q709.12", expect = [{ shows = { name = "Cut it again", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -225,7 +257,10 @@ do = "Cut it again"
 only_the_picture = "it says why it failed"
 click = { name = "Cut it again", role = "button" }
 within = 20
-evidence = [{ check = "Q709.10", expect = [{ shows = { name = "Cut it again", role = "button" } }] }]
+evidence = [
+    { check = "Q709.10", expect = [{ shows = { name = "Cut it again", role = "button" } }] },
+    { check = "Q709.12", expect = [{ shows = { name = "Cut it again", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Go to the source"

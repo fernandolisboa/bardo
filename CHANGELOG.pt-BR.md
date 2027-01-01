@@ -1645,6 +1645,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Uma revisão recusada é esquecida quando você volta das Configurações**
   (#1036): "a chave não está salva" continuava embaixo do botão depois de
   você salvar a chave ou escolher outro modelo.
+- **Um clipe novo que é rascunho diz isso** (#1036), como o clipe em uso já
+  dizia, antes de você escolher entre os dois. O cartão de um corte e a
+  pergunta embaixo dele agora mostram a mesma duração que falta ler.
 
 ### Os dez primeiros segundos de um Short
 
