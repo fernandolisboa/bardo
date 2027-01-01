@@ -79,7 +79,7 @@ evidence = [{ check = "Q291.07" }]
 [[journey.step]]
 do = "Cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 40
+within = 90
 until = [
     { query = "SELECT state || ' ' || (leased_by IS NULL) FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "cancelled 1" },
     { hides = { name = "Cancel the job", role = "button" } },
@@ -167,7 +167,7 @@ evidence = [{ check = "Q291.07" }]
 [[journey.step]]
 do = "Cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 40
+within = 90
 until = [
     { query = "SELECT state || ' ' || (leased_by IS NULL) FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "cancelled 1" },
     { hides = { name = "Cancel the job", role = "button" } },
@@ -182,7 +182,10 @@ evidence = [
 do = "Try it again"
 click = { name = "Retry", role = "button", nth = 1 }
 within = 120
-until = [{ query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { hides = { name = "Cancel", role = "button" } },
+]
 evidence = [
     { check = "Q291.07", expect = [
         { asked = "higgsfield-bridge-kept", times = 1 },

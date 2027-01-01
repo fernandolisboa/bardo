@@ -241,7 +241,7 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - Ten journey files: `capture-player`, `capture-steps`, `capture-narrow`, `capture-removed`, `capture-google`, `capture-stop-waiting`, `capture-stop-bridge`, `video-settings`, `footage-basis` and `tour-offer`.
 - `bardo-e2e recording-away` renames the recording of a capture where Bardo keeps it, and puts its name back; `long-recording` plays one over and over into a file of some minutes, whose light copy takes long enough to be caught being made.
 - The runner has no sound device. What is heard is not proved here: only which video plays and which one stops.
-- A cancel that reaches the provider too late is an answer that waits: the recording of it holds the question before the cancel for 15 s.
+- A cancel that reaches the provider too late is an answer that waits: the recording of it holds the question before the cancel for 40 s.
 
 ### Computer use beside the driver
 

@@ -5631,7 +5631,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.358"
 group = "S7-81"
-text = "Transcription = Google: import a capture on recordings. The capture comes in, so the script check matched the words Gemini Transcribe timed to the script; Costs has a row for Gemini beside ElevenLabs', from one record of Gemini Transcribe by the seconds of its sound."
+text = "Transcription = Google: import a capture on recordings. The capture comes in, so the script check matched the words Gemini Transcribe timed to the script; Costs has a row for Gemini beside ElevenLabs', from one record of Gemini Transcribe by the seconds of its sound, and its **Rates** price Gemini Transcribe by the hour of audio. (That the Narration says it was not compared with its script yet is another comparison, made from there.)"
 place = "Settings, Narration, Costs"
 route = "journey"
 ticket = 1073
@@ -10253,7 +10253,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.285"
 group = "S12-35"
-text = "The pencil after the facts, or a click on a fact, opens *Video settings* over the screen. Change the narrator, length, style, format and mode one at a time: each takes effect at once in the popup, and the facts of the header, under it, are the new ones when it closes. **Close** and Esc close it; Esc on an open dropdown closes the dropdown first."
+text = "The pencil after the facts, or a click on a fact, opens *Video settings* over the screen. Change the narrator, length, style, format and mode one at a time: each takes effect and the facts behind the popup follow right away (it covers them, so a picture shows them once it closes). **Close** and Esc close it; Esc on an open dropdown closes the dropdown first."
 place = "Videos"
 route = "journey"
 ticket = 1073
@@ -12347,7 +12347,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.508"
 group = "S12-54"
-text = "Take that footage off the cut, then declare Commentary or criticism in place of My own: it stays in the editor's Media tab, where **Pick an excerpt…** takes the place of **+ Video**, and the cut stays as it was. **Change the basis** back to My own: **+ Video** is there again and puts it on the cut."
+text = "Take that footage off the cut, then declare Commentary or criticism in place of My own: it stays in the editor's Media tab, where **Pick an excerpt…** takes the place of **+ Video**, Redo (Ctrl+Y) brings nothing back and the cut stays as it was. **Change the basis** back to My own: **+ Video** is there again and puts it on the cut."
 place = "Dossier, Editor"
 route = "journey"
 ticket = 1073
@@ -19490,7 +19490,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q291.07"
-text = "**Stop waiting** on a performed take still in the queue cancels it at the provider: no **Check again** shows and the take can be made anew. One already being made keeps **Check again**, which picks up the same request. A bridge's job behaves as a clip's: cancelled in the queue, Jobs shows it with no cost; cancelled while it is being made, it keeps its cost, and **Retry** picks up the same request."
+text = "**Stop waiting** on a performed take still in the queue cancels it at the provider: no **Check again** shows, nothing was charged and the take can be made anew (Bardo says the test is being made while it waits in the queue too). One already being made keeps **Check again**, which picks up the same request. A bridge's job behaves as a clip's: cancelled in the queue, Jobs shows it with no cost; cancelled while it is being made, it keeps its cost, and **Retry** picks up the same request."
 place = "Capture, Edit, Jobs"
 route = "journey"
 ticket = 1073

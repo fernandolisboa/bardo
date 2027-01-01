@@ -177,10 +177,12 @@ pub fn recording_away(
     Ok(json!({ "now": to.file_name().map(|name| name.to_string_lossy()) }))
 }
 
-/// Plays the recording `from` over and over into `out`, for at least three
+/// Plays the recording `from` over and over into `out`, for almost five
 /// minutes: one whose light copy takes a while to make.
 pub fn long_recording(from: &Path, out: &Path) -> anyhow::Result<Value> {
-    const SECONDS: u32 = 200;
+    // Under the five minutes one call of the voice changer takes: a longer
+    // one is sent in parts.
+    const SECONDS: u32 = 290;
     if let Some(folder) = out.parent() {
         std::fs::create_dir_all(folder)?;
     }
@@ -193,6 +195,17 @@ pub fn long_recording(from: &Path, out: &Path) -> anyhow::Result<Value> {
             "-1",
             "-i",
             from,
+            // The sound from a second reading: looped together, each turn
+            // waits for the sound's end, and the pictures fall under 24 a
+            // second, which no capture may have.
+            "-stream_loop",
+            "-1",
+            "-i",
+            from,
+            "-map",
+            "0:v",
+            "-map",
+            "1:a",
             "-t",
             &seconds,
             "-c",

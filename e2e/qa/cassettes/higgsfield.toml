@@ -267,7 +267,7 @@ method = "GET"
 host = "api.higgsfield.ai"
 path = "/requests/8c4f7a16-7be3-4b6d-8f0e-6a1b5d2c9002/status"
 answer = "e2e/qa/cassettes/answers/higgsfield-bridge-kept-running.json"
-wait_ms = 15000
+wait_ms = 40000
 
 [[cassette.step]]
 method = "POST"

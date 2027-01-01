@@ -7,7 +7,7 @@ prepare = [["save-keys"], ["seed-capture"]]
 cassettes = ["elevenlabs-capture-short:2"]
 every_look = false
 window = { width = 1260, height = 780 }
-minutes = 25
+minutes = 35
 
 [[journey]]
 id = "removed-while-copied"
@@ -76,7 +76,10 @@ evidence = [{ check = "Q972.03" }]
 [[journey.step]]
 do = "Ask to remove the capture"
 click = { name = "Remove capture", role = "button" }
-until = [{ shows = { name = "Keep it", role = "button" } }]
+until = [
+    { shows = { name = "Keep it", role = "button" } },
+    { query = "SELECT state FROM job WHERE kind = 'proxies' AND payload LIKE '%\"capture\":\"%' ORDER BY rowid DESC LIMIT 1", is = "running" },
+]
 
 [[journey.step]]
 do = "Remove it"
@@ -87,7 +90,7 @@ evidence = [{ check = "Q972.03", video = true, since = 2 }]
 
 [[journey.step]]
 do = "Wait for the copy to end"
-within = 300
+within = 600
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'proxies' AND state IN ('queued', 'running')", is = "0" },
     { no_file = "{projects}/**/capture-*" },
@@ -96,6 +99,7 @@ until = [
 ]
 evidence = [
     { check = "Q972.03", expect = [
+        { query = "SELECT count(*) FROM job WHERE kind = 'proxies' AND state IN ('queued', 'running')", is = "0" },
         { no_file = "{projects}/**/capture-*" },
         { no_file = "{projects}/**/proxy-capture-*" },
         { no_file = "{projects}/**/peaks-capture-*" },
@@ -150,7 +154,7 @@ until = [
 [[journey.step]]
 do = "Open Capture and wait for the recording"
 click = { name = "Capture · 1 take", role = "tabitem" }
-within = 300
+within = 600
 until = [
     { shows = { name = "Your recording", role = "slider" } },
     { file = "{projects}/**/proxy-capture-*" },

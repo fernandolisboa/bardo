@@ -85,6 +85,17 @@ evidence = [
     ] },
 ]
 
+[[journey.step]]
+do = "Open its rates"
+click = { name = "Rates", role = "tabitem" }
+until = [{ chosen = { name = "Rates", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to Gemini Transcribe"
+hover = { name = "Edit", role = "button", nth = 69 }
+only_the_picture = "the page rolls to it"
+evidence = [{ check = "S7.358" }]
+
 [[journey]]
 id = "google-key-gone"
 about = "Removes the Gemini key and tries another capture"

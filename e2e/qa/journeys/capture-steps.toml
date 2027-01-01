@@ -77,10 +77,37 @@ hover = { role = "window", at = [0.97, 0.6] }
 until = [{ hides = { role = "tooltip" } }]
 
 [[journey.step]]
+do = "Point at the mark of the first take"
+hover = { contains = " · Take 1 · ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q972.02" }]
+
+[[journey.step]]
+do = "Point at nothing"
+hover = { role = "window", at = [0.97, 0.6] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
 do = "Point at the mark of the second take"
 hover = { contains = " · Take 2 · ", role = "button" }
 until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q972.02" }]
+
+[[journey.step]]
+do = "Point at nothing"
+hover = { role = "window", at = [0.97, 0.6] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at the mark of the third take"
+hover = { contains = " · Take 3 · ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q972.02" }]
+
+[[journey.step]]
+do = "Point at nothing"
+hover = { role = "window", at = [0.97, 0.6] }
+until = [{ hides = { role = "tooltip" } }]
 
 [[journey.step]]
 do = "Go to take 2 by its mark"
@@ -287,7 +314,11 @@ evidence = [{ check = "Q972.06" }]
 do = "Play the recording"
 click = { name = "Play", role = "button", nth = 1 }
 until = [{ shows = { name = "Pause", role = "button" } }]
-evidence = [{ check = "Q972.06", video = true, since = 1 }]
+evidence = [
+    { check = "Q972.06", video = true, since = 1, expect = [
+        { shows = { name = "Pause", role = "button" } },
+    ] },
+]
 
 [[journey.step]]
 do = "Go to its button"
@@ -301,7 +332,12 @@ until = [
     { hides = { name = "Pause", role = "button" } },
     { shows = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } },
 ]
-evidence = [{ check = "Q972.06", video = true, since = 1 }]
+evidence = [
+    { check = "Q972.06", video = true, since = 1, expect = [
+        { hides = { name = "Pause", role = "button" } },
+        { shows = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } },
+    ] },
+]
 
 [[journey.step]]
 do = "Go to its button"
@@ -315,7 +351,12 @@ until = [
     { shows = { name = "Pause", role = "button" } },
     { hides = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } },
 ]
-evidence = [{ check = "Q972.06", video = true, since = 1 }]
+evidence = [
+    { check = "Q972.06", video = true, since = 1, expect = [
+        { shows = { name = "Pause", role = "button" } },
+        { hides = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } },
+    ] },
+]
 
 [[journey.step]]
 do = "Go to its button"
@@ -325,8 +366,15 @@ only_the_picture = "the page rolls to it"
 [[journey.step]]
 do = "Play the final"
 click = { name = "Play final", role = "button", within = { name = "Take 1", role = "group" } }
-until = [{ hides = { name = "Pause", role = "button" } }]
-evidence = [{ check = "Q972.06", video = true, since = 1 }]
+until = [
+    { hides = { name = "Pause", role = "button" } },
+    { shows = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } },
+]
+evidence = [
+    { check = "Q972.06", video = true, since = 1, expect = [
+        { hides = { name = "Pause", role = "button" } },
+    ] },
+]
 
 [[journey.step]]
 do = "Go to the steps done"
@@ -368,14 +416,27 @@ until = [{ shows = { name = "Take 1", role = "group" } }]
 
 [[journey.step]]
 do = "See what the stage says"
-hover = { name = "Use", role = "button", within = { name = "Take 1", role = "group" } }
-only_the_picture = "the page stands still"
+hover = { name = "Open Narration", role = "button" }
+only_the_picture = "the button lights up, at the top of the page"
 evidence = [
     { check = "Q972.04", expect = [
         { shows = { name = "Take 1", role = "group" } },
         { shows = { name = "Take 3", role = "group" } },
+        { hides = { name = "Your recording", role = "slider" } },
     ] },
 ]
+
+[[journey.step]]
+do = "See what the first take keeps"
+hover = { name = "Use", role = "button", within = { name = "Take 1", role = "group" } }
+only_the_picture = "the page rolls to it"
+evidence = [{ check = "Q972.04" }]
+
+[[journey.step]]
+do = "See the other takes"
+wheel = { over = { name = "Take 1", role = "group" }, notches = -30 }
+only_the_picture = "the page rolls to its end"
+evidence = [{ check = "Q972.04" }]
 
 [[journey.step]]
 do = "Close Bardo"

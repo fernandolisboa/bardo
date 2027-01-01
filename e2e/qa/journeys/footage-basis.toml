@@ -1,4 +1,5 @@
-#  
+# Footage of the showcase's video, declared as somebody else's work and as the
+# user's own again: what the editor offers for it follows, the cut does not.
 about = "Footage of the user's own, taken off the cut and declared on another basis"
 seed = "showcase"
 every_look = false
@@ -7,7 +8,7 @@ prepare = [["proxies"], ["wait-jobs"]]
 
 [[journey]]
 id = "basis-off-the-cut"
-about = "x"
+about = "Takes footage off the cut, declares it on another basis and back, and puts it on the cut again"
 
 [[journey.step]]
 do = "Open Videos"
@@ -129,6 +130,16 @@ until = [{ shows = { name = "Import files…", role = "button" } }]
 do = "Go down the media"
 wheel = { over = { name = "+ SFX", role = "button", nth = 1 }, notches = -3 }
 only_the_picture = "the list rolls"
+evidence = [
+    { check = "S12.508", expect = [
+        { query = "SELECT count(*) FROM timeline_item WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video'", is = "5" },
+    ] },
+]
+
+[[journey.step]]
+do = "Try to redo"
+press = "ctrl+y"
+nothing_happens = "what was undone is no longer there to bring back"
 evidence = [
     { check = "S12.508", expect = [
         { query = "SELECT count(*) FROM timeline_item WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video'", is = "5" },

@@ -167,4 +167,13 @@ evidence = [
 do = "Press Esc again"
 press = "escape"
 until = [{ hides = { name = "Narrator", role = "combobox" } }]
-evidence = [{ check = "S12.285" }]
+
+[[journey.step]]
+do = "Point at the facts again"
+hover = { contains = " more: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [
+    { check = "S12.285", expect = [
+        { hides = { name = "Narrator", role = "combobox" } },
+    ] },
+]

@@ -80,7 +80,7 @@ evidence = [{ check = "Q972.01" }]
 do = "Click its wave near the end"
 click = { name = "Your recording", role = "slider", at = [0.8, 0.5] }
 only_the_picture = "the recording goes there"
-evidence = [{ check = "Q972.01" }]
+evidence = [{ check = "Q972.01", video = true }]
 
 [[journey.step]]
 do = "Drag along its wave"
