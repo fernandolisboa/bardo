@@ -48,7 +48,7 @@ do = "Review it"
 click = { name = "Review & render", role = "button" }
 within = 60
 until = [
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
     { hides = { name = "Review & render", role = "button" } },
 ]
 
@@ -77,13 +77,13 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Wait for the files"
 within = 240
-until = [{ shows = { name = "Check again", role = "button" } }]
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Measure the file"
@@ -167,7 +167,7 @@ do = "Review it"
 click = { name = "Review & render", role = "button" }
 within = 60
 until = [
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
     { hides = { name = "Review & render", role = "button" } },
 ]
 
@@ -201,13 +201,13 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Wait for the files"
 within = 240
-until = [{ shows = { name = "Check again", role = "button" } }]
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Measure the file"
@@ -237,7 +237,7 @@ do = "Review it"
 click = { name = "Review & render", role = "button" }
 within = 60
 until = [
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
     { hides = { name = "Review & render", role = "button" } },
 ]
 
@@ -266,13 +266,13 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Wait for the files"
 within = 240
-until = [{ shows = { name = "Check again", role = "button" } }]
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Measure the file"
@@ -302,7 +302,7 @@ do = "Review it"
 click = { name = "Review & render", role = "button" }
 within = 60
 until = [
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
     { hides = { name = "Review & render", role = "button" } },
 ]
 
@@ -331,15 +331,83 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Wait for the files"
 within = 240
-until = [{ shows = { name = "Check again", role = "button" } }]
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Measure the file"
 harness = ["measure", "{projects}/**/The reel in the archive*/render-*.mp4", "{work}/punch", "0-3"]
 evidence = [{ check = "Q863.04", files = ["{work}/punch/*frames.png", "{work}/punch/*picture.png", "{work}/punch/*.txt"] }]
+
+[[journey.step]]
+do = "Open the edit"
+click = { name = "Open the edit", role = "button" }
+within = 30
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Select nothing"
+only_the_picture = "nothing is selected"
+press = "escape"
+
+[[journey.step]]
+do = "Pick “Aged”"
+click = { name = "Aged", role = "radiobutton" }
+until = [
+    { query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The reel in the archive')", is = "aged" },
+]
+evidence = [
+    { check = "S12.597", expect = [{ query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The reel in the archive')", is = "aged" }] },
+]
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review & render", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (5)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ hides = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (2)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/The reel in the archive*/render-*.mp4", "{work}/aged"]
+evidence = [{ check = "S12.597", files = ["{work}/aged/*frames.png", "{work}/aged/*.txt"] }]

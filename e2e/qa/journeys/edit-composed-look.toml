@@ -1,0 +1,65 @@
+about = "A composed scene picked in the editor, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["proxies"], ["wait-jobs"]]
+
+[[journey]]
+id = "composed-look"
+about = "What the inspector says of it, its cut before it settles, and its scene"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the composed scene"
+click = { name = "Scene 5", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 5", role = "listitem" } }]
+evidence = [{ check = "S12.745", look = true }]
+
+[[journey.step]]
+do = "A little ahead"
+only_the_picture = "the playhead goes ahead"
+press = "shift+right"
+
+[[journey.step]]
+do = "End it there"
+only_the_picture = "the clip ends at the playhead"
+press = "]"
+evidence = [{ check = "S12.745", look = true }]
+
+[[journey.step]]
+do = "Open its scene"
+click = { name = "Open in Scenes", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }]
+evidence = [{ check = "S12.745", look = true }]

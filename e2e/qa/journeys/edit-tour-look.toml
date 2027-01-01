@@ -82,10 +82,27 @@ press = "f1"
 until = [{ shows = { name = "Back to the editor", role = "button" } }]
 
 [[journey.step]]
-do = "Open “AI bridge over a cut”"
+do = "Look for the section"
+not_in = ["narrow", "pt-BR"]
+only_the_picture = "what was found is listed"
+type = "AI bridge over a cut"
+
+[[journey.step]]
+do = "Look for the section in Portuguese"
+only_in = ["pt-BR"]
+only_the_picture = "what was found is listed"
+type = "Ponte de IA sobre um corte"
+
+[[journey.step]]
+do = "Let it play for 1 s"
+not_in = ["narrow"]
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Open the first found"
 not_in = ["narrow"]
 only_the_picture = "the page goes to the section"
-click = { name = "AI bridge over a cut", role = "button" }
+press = "enter"
 
 [[journey.step]]
 do = "Let it play for 1 s"

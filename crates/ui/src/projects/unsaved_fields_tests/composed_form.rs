@@ -463,3 +463,18 @@ fn a_prompt_under_a_new_form_is_still_the_scenes(cx: &mut TestAppContext) {
     e.compose(0);
     assert_eq!(e.draft(0).title, "Agua fria");
 }
+
+/// *Composed* on what an ad shows of its product opens the form, in place
+/// of what the product shot has.
+#[gpui_kit::test]
+fn the_form_opens_over_a_product_shot(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), true, cx);
+    let last = e.last();
+    e.video(e.video, Stage::Scenes);
+    e.pick(last);
+    assert!(e.shows(&format!("save-end-card-{last}")));
+    e.compose(last);
+    assert!(e.shows(&format!("composed-save-{last}")));
+    assert!(!e.shows(&format!("save-end-card-{last}")));
+}

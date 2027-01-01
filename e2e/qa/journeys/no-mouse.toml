@@ -1,0 +1,961 @@
+about = "From a new channel to the exported files with the keyboard alone"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["proxies"], ["wait-jobs"]]
+every_look = false
+minutes = 12
+
+[[journey]]
+id = "no-mouse"
+about = "Makes a channel, a video and its script, approves a scene, trims a clip, renders and exports, all by keys"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and acc”"
+type = "Channels and acc"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Channels and acc" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "New channel", role = "button" } },
+]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “New channel”"
+type = "New channel"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "New channel" },
+    { shows = { name = "New channel", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open New channel"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Create channel", role = "button" } },
+]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Write its name"
+type = "Night Shift"
+until = [{ field = { name = "Name", role = "edit" }, is = "Night Shift" }]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab"
+only_the_picture = "the next field has the keyboard"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Write its niche"
+type = "night stories"
+until = [{ field = { name = "Niche", role = "edit" }, is = "night stories" }]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (1 of 10) on the way to Create channel"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (2 of 10) on the way to Create channel"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (3 of 10) on the way to Create channel"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (4 of 10) on the way to Create channel"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (5 of 10) on the way to Create channel"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (6 of 10) on the way to Create channel"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (7 of 10) on the way to Create channel"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (8 of 10) on the way to Create channel"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (9 of 10) on the way to Create channel"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (10 of 10) on the way to Create channel"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01", video = true, since = 9 }]
+
+[[journey.step]]
+do = "Create it"
+press = "enter"
+until = [{ query = "SELECT count(*) FROM channel WHERE name='Night Shift'", is = "1" }]
+evidence = [{ check = "G11.01", expect = [{ query = "SELECT count(*) FROM channel WHERE name='Night Shift'", is = "1" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Videos" },
+    { shows = { name = "Videos", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open Videos"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "New video", role = "button" } },
+]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “New video”"
+type = "New video"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "New video" },
+    { shows = { name = "New video", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open New video"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Approve", role = "button", nth = 1 } },
+]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (1 of 9) on the way to Approve"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (2 of 9) on the way to Approve"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (3 of 9) on the way to Approve"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (4 of 9) on the way to Approve"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (5 of 9) on the way to Approve"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (6 of 9) on the way to Approve"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (7 of 9) on the way to Approve"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (8 of 9) on the way to Approve"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (9 of 9) on the way to Approve"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01", video = true, since = 8 }]
+
+[[journey.step]]
+do = "Approve the first idea"
+press = "enter"
+until = [{ query = "SELECT count(*) FROM video_project WHERE title='The satellite that fell on Canada'", is = "1" }]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Open its video"
+press = "enter"
+until = [{ shows = { name = "Write it myself", role = "button" } }]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (1 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (2 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (3 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (4 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (5 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (6 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (7 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (8 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (9 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (10 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (11 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (12 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (13 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (14 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (15 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (16 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (17 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (18 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (19 of 19) on the way to Write it myself"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01", video = true, since = 18 }]
+
+[[journey.step]]
+do = "Write it myself"
+press = "enter"
+until = [{ hides = { name = "Write it myself", role = "button" } }]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Write the script"
+only_the_picture = "the words are on the page"
+type = "It went quiet in 1977. Then it called home."
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Shift+Tab (1 of 2) on the way to Save"
+only_the_picture = "the ring goes to the next control"
+press = "shift+tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Shift+Tab (2 of 2) on the way to Save"
+only_the_picture = "the ring goes to the next control"
+press = "shift+tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [
+    { hides = { name = "Save", role = "button" } },
+    { query = "SELECT count(*) FROM script WHERE project_id=(SELECT id FROM video_project WHERE title='The satellite that fell on Canada')", is = "1" },
+]
+evidence = [
+    { check = "G11.01", expect = [{ query = "SELECT count(*) FROM script WHERE project_id=(SELECT id FROM video_project WHERE title='The satellite that fell on Canada')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never”"
+type = "The probe that never"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } },
+]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Scenes”"
+type = "Scenes"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Scenes" },
+    { shows = { name = "Videos › Scenes", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open Videos › Scenes"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } },
+    { shows = { name = "Use new image", role = "button" } },
+]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (1 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (2 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (3 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (4 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (5 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (6 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (7 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (8 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (9 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (10 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (11 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (12 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (13 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (14 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (15 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (16 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (17 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (18 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (19 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (20 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (21 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (22 of 22) on the way to Use new image"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01", video = true, since = 21 }]
+
+[[journey.step]]
+do = "Press Tab (1 of 2) on the way to Use new image"
+not_in = ["caderno"]
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (2 of 2) on the way to Use new image"
+not_in = ["caderno"]
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Approve the new picture"
+press = "enter"
+until = [{ hides = { name = "Use new image", role = "button" } }]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Edit”"
+type = "Edit"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Edit" },
+    { shows = { name = "Videos › Edit", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open Videos › Edit"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Review & render", role = "button" } },
+]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Go to the first clip"
+only_the_picture = "a clip is chosen"
+press = "ctrl+right"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Play it"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1.2 s"
+harness = ["wait", "1.2"]
+
+[[journey.step]]
+do = "Stop inside it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "End the clip there"
+press = "]"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND at_ns=0 AND duration_ns<3700000000", is = "1" },
+]
+evidence = [{ check = "G11.01", video = true, since = 4 }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Render”"
+type = "Render"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Render" },
+    { shows = { name = "Videos › Render", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open Videos › Render"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Render (4)", role = "button" } },
+]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (1 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (2 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (3 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (4 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (5 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (6 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (7 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (8 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (9 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (10 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (11 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (12 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (13 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (14 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (15 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (16 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (17 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (18 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (19 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (20 of 20) on the way to Render (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01", video = true, since = 19 }]
+
+[[journey.step]]
+do = "Ask for the files"
+press = "enter"
+until = [{ shows = { name = "Render now", role = "button" } }]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Say yes"
+press = "enter"
+until = [
+    { hides = { name = "Render now", role = "button" } },
+    { hides = { name = "Render (4)", role = "button" } },
+]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Publish”"
+type = "Publish"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Publish" },
+    { shows = { name = "Videos › Publish", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open Videos › Publish"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+    { shows = { name = "Export (4)", role = "button" } },
+]
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (1 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (2 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (3 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (4 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (5 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (6 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (7 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (8 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (9 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (10 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (11 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (12 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (13 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (14 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (15 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (16 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (17 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (18 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (19 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01" }]
+
+[[journey.step]]
+do = "Press Tab (20 of 20) on the way to Export (4)"
+only_the_picture = "the ring goes to the next control"
+press = "tab"
+evidence = [{ check = "G11.01", video = true, since = 19 }]
+
+[[journey.step]]
+do = "Export them"
+press = "enter"
+within = 60
+until = [
+    { hides = { name = "Export (4)", role = "button" } },
+    { file = "{exports}/*/YouTube/*.mp4" },
+    { file = "{exports}/*/X/*.mp4" },
+]
+evidence = [{ check = "G11.01", video = true, since = 6 }]

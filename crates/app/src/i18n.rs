@@ -803,6 +803,7 @@ pub enum Text {
     /// Placeholder: `{n}`.
     AnimateHookClips,
     JobsTitle,
+    JobsClose,
     JobsEmpty,
     JobsEmptyWhy,
     JobsRunning,
@@ -11376,6 +11377,7 @@ impl Text {
                 }
             },
             Text::JobsTitle => "jobs.title",
+            Text::JobsClose => "jobs.close",
             Text::JobsEmpty => "jobs.empty",
             Text::JobsEmptyWhy => "jobs.empty_why",
             Text::JobsRunning => "jobs.running",
@@ -18807,6 +18809,7 @@ pub(crate) mod tests {
             Text::ClipsEconomy,
             Text::AnimateHookClips,
             Text::JobsTitle,
+            Text::JobsClose,
             Text::JobsEmpty,
             Text::JobsEmptyWhy,
             Text::JobsRunning,

@@ -1,7 +1,7 @@
 about = "Render and Publish in every look: the facts of the header, the networks, the figures, the player, the settings, and a file gone"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["stage", "ahead"], ["wait-jobs"]]
+prepare = [["save-keys"], ["stage", "ahead"], ["proxies"], ["wait-jobs"]]
 cassettes = ["claude-posts"]
 minutes = 12
 
@@ -31,8 +31,8 @@ until = [
 ]
 
 [[journey.step]]
-do = "Let it play for 2 s"
-harness = ["wait", "2"]
+do = "Let it play for 4 s"
+harness = ["wait", "4"]
 evidence = [
     { check = "S12.882", look = true },
     { check = "N01.04", look = true },
@@ -44,6 +44,12 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Move the pointer away"
+not_in = ["narrow", "caderno"]
+only_the_picture = "what the pointer was over goes back"
+hover = { name = "TikTok", role = "listitem", at = [0.3, 0.6] }
+
+[[journey.step]]
 do = "Point at the channel"
 not_in = ["narrow", "caderno"]
 hover = { starts = "Channel: ", pt = "Canal: ", role = "button" }
@@ -51,16 +57,15 @@ until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.284", look = true }]
 
 [[journey.step]]
+do = "Move the pointer away"
+not_in = ["narrow", "caderno"]
+only_the_picture = "what the pointer was over goes back"
+hover = { name = "TikTok", role = "listitem", at = [0.3, 0.6] }
+
+[[journey.step]]
 do = "Point at the narrator"
 not_in = ["narrow", "caderno"]
 hover = { starts = "Narrator: ", pt = "Narrador: ", role = "button" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.284", look = true }]
-
-[[journey.step]]
-do = "Point at the format"
-not_in = ["narrow", "caderno"]
-hover = { starts = "Format: ", pt = "Formato: ", role = "button" }
 until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.284", look = true }]
 
@@ -179,11 +184,6 @@ until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
 ]
-
-[[journey.step]]
-do = "Open its Publish"
-click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
-until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Write its texts"

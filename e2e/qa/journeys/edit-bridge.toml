@@ -325,14 +325,14 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Wait for the files"
 within = 240
 until = [
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "1" },
 ]
 
@@ -340,6 +340,21 @@ until = [
 do = "Measure the file"
 harness = ["measure", "{projects}/**/render-tiktok.mp4", "{work}/bridge"]
 evidence = [{ check = "S12.305", files = ["{work}/bridge/*.png", "{work}/bridge/*.txt"] }]
+
+[[journey.step]]
+do = "Show TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play the file"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 14 s"
+harness = ["wait", "14"]
+evidence = [{ check = "S12.305", video = true, since = 1 }]
 
 [[journey]]
 id = "bridge-stale"

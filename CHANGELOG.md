@@ -464,6 +464,24 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   and the guide's **On this page** are reached the same way.
 - **The editor says when a clip is found media** (#535): its card and its
   details called it a scene with no image.
+- **The preview of a clip longer than its film starts where it should**
+  (#536): a clip stretched past the end of its film could start past that
+  end too, and showed nothing.
+- **The ring is never lost in the editor** (#536): when the button you
+  pressed goes away, as on a clip removed, the keyboard goes back to the
+  tracks.
+- **Long videos open and change stage in a moment** (#536): the captions of
+  a 40-minute video were read against the whole narration, one by one:
+  Scenes, Edit and Render took up to ten times as long.
+- **Cut suggestions ask about the budget in words you can read** (#536): on
+  the light themes the question came out pale on the editor's dark panel,
+  and its month's line ran out of it.
+- **The pacing check lights the stretch you picked** (#536): its row in the
+  list stayed as it was.
+- **A file refused on import says why where you look** (#536): the reason
+  came under the fold of the media panel.
+- **Help works over the editor** (#536): with the Guide open there, its menu
+  and the card of shortcuts open, and Ctrl+F1 too.
 
 ### Ads
 
@@ -723,6 +741,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A cancelled job no longer shows a cost that was given back** (#1039):
   when the provider cancelled the clips, Costs took them out but the row
   in Jobs kept the amount.
+- **Jobs closes from its own panel** (#536): in a narrow window the panel
+  lies over the button that opened it, so it has an **×** of its own.
+- ****Retry** finds a model put back in place** (#536): the depth of stills
+  failed again until Bardo was opened again.
 
 ### Settings
 
@@ -1267,6 +1289,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   info mark by what it is about, a choice by whether it is the chosen one,
   and the *Edit* of a card together with the card's name. The window's
   minimize, maximize and close have names too. Nothing looks different.
+- **What opens from the title bar closes a tour** (#536): the menus of the
+  title bar opened under the tour's card.
 
 ### Composed scenes
 
@@ -1289,6 +1313,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   prompt it had as a drawing.
 - **Scenes and Clips no longer draw themselves over and over** (#967) while
   the plan has a custom scene with a clip, which kept the processor busy.
+- **A product shot can become a composed scene again** (#536): **Composed**
+  opened nothing on a scene with a product in it.
+- **Changing a composed design keeps no blank lines** (#536): going to a
+  design with fewer lines said that it had too many, when the extra ones
+  were empty.
 
 ### Custom scenes
 
@@ -1809,6 +1838,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   Enter in it saves the link, and the keyboard goes on to **Open post**.
 - **Saving one network's settings keeps the choices of the others**
   (#535): on Render, it ticked again the networks you had left out.
+- **The question before a render or an export takes the keyboard** (#536):
+  Enter answers it, and **Go back** gives the keyboard back to the button
+  that asked. Before, Tab went round the whole window to get there.
+- **The sound stops when you leave Render or Publish** (#536): going from
+  one to the other left the video playing.
+- **A full disk says so** (#536): a render, a backup or a file for an ad
+  manager that runs out of room says that the disk is full, and no longer
+  that something went wrong inside Bardo.
 
 ## 0.9.0
 

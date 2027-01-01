@@ -237,6 +237,14 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - A file window of Windows cannot be read from the tree: the step before `choose_file` names what its picture shows.
 - **Play** on a scene opens the computer's own player, which no journey sees, so a clip is seen moving in the cut.
 
+**As built (#536).**
+
+- The journeys of the editor and of Render start from stages (`bardo-e2e stage <name>`), which make in Rust what takes days of use: forty minutes in 180 scenes, an ad with its cut, videos ready to be run ahead, films to import.
+- What is proved in a file Bardo made is measured: `bardo-e2e measure` writes frames, a picture, the loudness and the silences of each file, which go to the reviewers in place of a film they would have to hear.
+- A full disk, a file out of reach, a model that is missing and Windows' own light and dark mode are commands a journey runs beside an open Bardo.
+- A check about a file of the version before starts from data that version made (`e2e/qa/profiles/0.9.0`), never from a copy written by hand.
+- Ten checks no journey can answer moved: five are proved by CI's tests, four need a person's hardware and one a paid account.
+
 ### Computer use beside the driver
 
 A computer-use agent (a model that looks at screenshots and answers with mouse and keyboard actions) needs no accessibility tree, which is the driver's main risk. It does not replace the scripted driver for the whole pass:

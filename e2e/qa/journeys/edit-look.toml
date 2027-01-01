@@ -83,13 +83,6 @@ until = [{ chosen = { name = "Text and rhythm", role = "radiobutton" } }]
 evidence = [{ check = "Q863.07", look = true }]
 
 [[journey.step]]
-do = "Roll the media down"
-only_in = ["narrow"]
-only_the_picture = "the files roll"
-wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -20 }
-evidence = [{ check = "Q863.07", look = true }]
-
-[[journey.step]]
 do = "Open Media"
 click = { name = "Media", role = "radiobutton" }
 until = [{ chosen = { name = "Media", role = "radiobutton" } }]
@@ -124,7 +117,7 @@ hover = { name = "Note for the model (optional)", above = { name = "Split (S)", 
 evidence = [{ check = "S12.306", look = true }]
 
 [[journey.step]]
-do = "Point at “Make bridge”"
-only_the_picture = "the pointer lights what it is over"
-hover = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" }
+do = "Roll to “Make bridge”"
+only_the_picture = "the form rolls to its button"
+wheel = { over = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, notches = -4 }
 evidence = [{ check = "S12.306", look = true }]

@@ -4043,8 +4043,13 @@ impl Render for EditorScreen {
         if std::mem::replace(&mut self.inspected, selected) != selected && selected.is_some() {
             self.inspector_scroll.set_offset(Default::default());
         }
-        // Its keys work only while it has the keyboard.
-        kit::falls_back_to(&self.focus);
+        // Its keys work only while it has the keyboard: when what had the
+        // ring goes away, the tracks show it, as after Esc.
+        kit::falls_back_to(if self.has_content() {
+            &self.tracks_focus
+        } else {
+            &self.focus
+        });
         let view = self.editor.as_ref().map(|editor| editor.view().clone());
         let top_bar = self.render_top_bar(view.as_ref(), cx);
         let root =

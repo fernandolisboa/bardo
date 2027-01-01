@@ -1,0 +1,130 @@
+about = "The stretches that stand too long in every look: in the editor, in the render review, and their limits in Settings"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["stage", "pacing"], ["proxies"], ["wait-jobs"]]
+
+[[journey]]
+id = "look-pacing"
+about = "The line, twelve stretches, the review's, and the group in Settings"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Twelve stills that sta”"
+type = "Twelve stills that sta"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Twelve stills that sta" },
+    { shows = { name = "Twelve stills that stand too long", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Twelve stills that stand too long”"
+click = { name = "Twelve stills that stand too long", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Pick a clip"
+click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
+until = [{ shows = { name = "Show them", pt = "Ver quais", role = "button" } }]
+evidence = [{ check = "Q475.08", look = true }]
+
+[[journey.step]]
+do = "Show them"
+click = { name = "Show them", pt = "Ver quais", role = "button" }
+until = [{ shows = { name = "About: Pacing check", role = "button" } }]
+evidence = [{ check = "Q475.08", look = true }]
+
+[[journey.step]]
+do = "Bring the last of eight in sight"
+only_the_picture = "the list rolls"
+hover = { name = "Show all (12)", pt = "Mostrar todos (12)", above = { name = "Split (S)", role = "button" }, role = "button" }
+evidence = [{ check = "Q475.08", look = true }]
+
+[[journey.step]]
+do = "Show all"
+click = { name = "Show all (12)", pt = "Mostrar todos (12)", above = { name = "Split (S)", role = "button" }, role = "button", at = [0.5, 0.15] }
+until = [{ shows = { name = "Show fewer", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+evidence = [{ check = "Q475.08", look = true }]
+
+[[journey.step]]
+do = "Go to its end"
+only_the_picture = "the list rolls to its end"
+hover = { name = "Show fewer", above = { name = "Split (S)", role = "button" }, role = "button" }
+evidence = [{ check = "Q475.08", look = true }]
+
+[[journey.step]]
+do = "Go to Render"
+click = { name = "Review & render", role = "button" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Show all (12)", pt = "Mostrar todos (12)", role = "hyperlink" } }]
+evidence = [{ check = "Q475.08", look = true }]
+
+[[journey.step]]
+do = "Roll the notices to the last links"
+only_in = ["narrow"]
+only_the_picture = "the notices roll"
+wheel = { over = { role = "window", at = [0.5, 0.5] }, notches = -4 }
+
+[[journey.step]]
+do = "Show all"
+click = { name = "Show all (12)", pt = "Mostrar todos (12)", role = "hyperlink" }
+until = [{ shows = { name = "Show fewer", role = "hyperlink" } }]
+evidence = [{ check = "Q475.08", look = true }]
+
+[[journey.step]]
+do = "Go to its end"
+only_the_picture = "the page rolls to the end of the list"
+hover = { name = "Show fewer", role = "hyperlink" }
+evidence = [{ check = "Q475.08", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings Checks”"
+not_in = ["pt-BR"]
+type = "Settings Checks"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings Checks" },
+    { shows = { name = "Settings › Checks", pt = "Configurações › Checagens", role = "text" } },
+]
+
+[[journey.step]]
+do = "Write “Configurações Checagens”"
+only_in = ["pt-BR"]
+type = "Configurações Checagens"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Checagens" },
+    { shows = { name = "Settings › Checks", pt = "Configurações › Checagens", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open Settings › Checks"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Bring the pacing check in sight"
+only_the_picture = "the page rolls to the group"
+hover = { name = "Pacing check", role = "group" }
+evidence = [{ check = "Q475.08", look = true }]

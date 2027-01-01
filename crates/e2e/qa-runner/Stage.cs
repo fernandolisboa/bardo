@@ -24,13 +24,16 @@ sealed class Stage(string program, string repository, string cassettes, string w
 
     public string Bardo { get; } = Path.Combine(program, "bardo.exe");
     readonly string harness = Path.Combine(program, "bardo-e2e.exe");
+    string Models => Path.Combine(Path.GetDirectoryName(Bardo)!, "models");
     public string Tool(string name) => Directory.EnumerateFiles(Path.Combine(program, "ffmpeg"), name, SearchOption.AllDirectories).First();
 
     /// `{exports}/x`, `{data}`, `{local}`, `{projects}`, `{documents}`, `{work}` (the
-    /// journeys' own files) and `{repository}` in a path.
+    /// journeys' own files), `{models}` (the vision models beside Bardo) and
+    /// `{repository}` in a path.
     public string Fill(string text) => text
         .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{local}", Local).Replace("{projects}", Projects)
-        .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{work}", work).Replace("{repository}", repository);
+        .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{work}", work).Replace("{models}", Models)
+        .Replace("{repository}", repository);
 
     /// The files a path stands for: `*` in a piece of it, `**` in place of one
     /// for every folder under it.
@@ -52,6 +55,12 @@ sealed class Stage(string program, string repository, string cassettes, string w
         {
             one.Kill(true);
             one.WaitForExit(15_000);
+        }
+        // Models a journey that stopped left aside go back.
+        if (Directory.Exists(Models + "-aside"))
+        {
+            Harness(["file", "back", Models + "-aside"]);
+            Remove(Models + "-aside");
         }
         Command("schtasks.exe", 60, "/Delete", "/F", "/TN", $"Bardo publishing agent ({Environment.UserName})");
         foreach (var folder in ProjectFolders.Concat([Roaming, Local, Exports, cassettes, work])) Remove(folder);

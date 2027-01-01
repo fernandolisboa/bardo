@@ -18,12 +18,12 @@ do = "Write “Ahead with two left ou”"
 type = "Ahead with two left ou"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with two left ou" },
-    { shows = { name = "Ahead with two left out", role = "text" } },
+    { shows = { name = "Ahead with two left out", pt = "Ahead with two left out", role = "text" } },
 ]
 
 [[journey.step]]
 do = "Open “Ahead with two left out”"
-click = { name = "Ahead with two left out", role = "text" }
+click = { name = "Ahead with two left out", pt = "Ahead with two left out", role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -36,15 +36,20 @@ until = [{ shows = { name = "Start", pt = "Começar", role = "button" } }]
 evidence = [{ check = "Q508.08", look = true }]
 
 [[journey.step]]
-do = "Bring the risks in sight"
-only_the_picture = "the form rolls to the end"
-hover = { name = "I accept these risks", role = "checkbox" }
-evidence = [{ check = "Q508.08", look = true }]
+do = "Roll to the music"
+only_the_picture = "the form rolls to it"
+wheel = { over = { role = "window", at = [0.5, 0.55] }, notches = -4 }
 
 [[journey.step]]
 do = "Leave the music out"
 only_the_picture = "its box is empty"
 click = { name = "Compose the music", role = "checkbox" }
+
+[[journey.step]]
+do = "Go to the end of the form"
+only_the_picture = "the form rolls to the risks"
+wheel = { over = { role = "window", at = [0.5, 0.55] }, notches = -40 }
+evidence = [{ check = "Q508.08", look = true }]
 
 [[journey.step]]
 do = "Accept what may happen"
@@ -85,12 +90,12 @@ do = "Write “Ahead with no account”"
 type = "Ahead with no account"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
-    { shows = { name = "Ahead with no account", role = "text" } },
+    { shows = { name = "Ahead with no account", pt = "Ahead with no account", role = "text" } },
 ]
 
 [[journey.step]]
 do = "Open “Ahead with no account”"
-click = { name = "Ahead with no account", role = "text" }
+click = { name = "Ahead with no account", pt = "Ahead with no account", role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },

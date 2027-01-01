@@ -113,7 +113,7 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
@@ -140,7 +140,7 @@ wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = 6 }
 do = "Wait for the files"
 within = 240
 until = [
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "2" },
 ]
 
@@ -180,6 +180,29 @@ do = "Go to the tenth second of the file"
 only_the_picture = "the picture goes there"
 click = { name = "The rendered file", role = "slider", at = [0.4, 0.5] }
 evidence = [{ check = "Q905.01" }]
+
+[[journey.step]]
+do = "Show TikTok again"
+click = { name = "TikTok", role = "listitem" }
+until = [
+    { chosen = { name = "TikTok", role = "listitem" } },
+    { shows = { name = "The rendered file", role = "slider" } },
+]
+
+[[journey.step]]
+do = "Play its file"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 6 s"
+harness = ["wait", "6"]
+evidence = [{ check = "S9.15", video = true, since = 1, expect = [{ shows = { name = "Pause", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pause it"
+click = { name = "Pause", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
 
 [[journey.step]]
 do = "Measure the file"

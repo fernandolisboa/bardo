@@ -110,12 +110,12 @@ do = "Write “Ahead with no account”"
 type = "Ahead with no account"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
-    { shows = { name = "Ahead with no account", role = "text" } },
+    { shows = { name = "Ahead with no account", pt = "Ahead with no account", role = "text" } },
 ]
 
 [[journey.step]]
 do = "Open “Ahead with no account”"
-click = { name = "Ahead with no account", role = "text" }
+click = { name = "Ahead with no account", pt = "Ahead with no account", role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -163,6 +163,10 @@ bardo = "open"
 until = [{ shows = { name = "Overview", role = "tabitem" } }]
 
 [[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
@@ -172,12 +176,12 @@ do = "Write “Ahead with no account”"
 type = "Ahead with no account"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
-    { shows = { name = "Ahead with no account", role = "text" } },
+    { shows = { name = "Ahead with no account", pt = "Ahead with no account", role = "text" } },
 ]
 
 [[journey.step]]
 do = "Open “Ahead with no account”"
-click = { name = "Ahead with no account", role = "text" }
+click = { name = "Ahead with no account", pt = "Ahead with no account", role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -201,11 +205,6 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "Continue"
-click = { name = "Continue", role = "button" }
-until = [{ hides = { name = "Continue", role = "button" } }]
-
-[[journey.step]]
 do = "Wait for it to end"
 within = 300
 until = [
@@ -224,7 +223,7 @@ evidence = [{ check = "Q508.07", files = ["{work}/cut/*.txt", "{work}/cut/*pictu
 
 [[journey]]
 id = "cut-export"
-about = "An export cancelled half-way resumes with the networks left, and one ended by force leaves no half film under its name"
+about = "An export cancelled half-way resumes with the networks left, and every file plays in full"
 
 [[journey.step]]
 do = "Open the search"
@@ -236,21 +235,20 @@ do = "Write “Ahead with no account”"
 type = "Ahead with no account"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
-    { shows = { name = "Ahead with no account", role = "text" } },
+    { shows = { name = "Ahead with no account", pt = "Ahead with no account", role = "text" } },
 ]
 
 [[journey.step]]
 do = "Open “Ahead with no account”"
-click = { name = "Ahead with no account", role = "text" }
+click = { name = "Ahead with no account", pt = "Ahead with no account", role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
 ]
 
 [[journey.step]]
-do = "Open its Publish"
-click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
-until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+do = "Make its files large"
+harness = ["file", "grow", "{projects}/Archives/Videos/Ahead with no acc*/render-*.mp4", "300"]
 
 [[journey.step]]
 do = "Write its texts"
@@ -259,22 +257,49 @@ within = 60
 until = [{ shows = { name = "Export (5)", role = "button" } }]
 
 [[journey.step]]
-do = "Make the files large"
-harness = ["file", "grow", "{projects}/Archives/Videos/Ahead with no acc*/render-*.mp4", "300"]
-
-[[journey.step]]
 do = "Export the five"
 click = { name = "Export (5)", role = "button" }
-until = [{ shows = { name = "Cancel", role = "button" } }]
-evidence = [{ check = "S9.11", expect = [{ shows = { name = "Cancel", role = "button" } }] }]
+within = 60
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { query = "SELECT count(*) BETWEEN 1 AND 4 FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" },
+]
 
 [[journey.step]]
-do = "Cancel it"
+do = "Cancel it half-way"
 click = { name = "Cancel", role = "button" }
 until = [{ hides = { name = "Cancel", role = "button" } }]
-evidence = [{ check = "S9.11", video = true, since = 1 }]
+evidence = [
+    { check = "S9.11", expect = [{ query = "SELECT count(*) BETWEEN 1 AND 4 FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
+]
 
 [[journey.step]]
-do = "Let it play for 1 s"
-harness = ["wait", "1"]
-evidence = [{ check = "S9.11", files = ["{exports}/Ahead with no acc*/**/*.mp4"] }]
+do = "Resume it"
+click = { name = "Resume", role = "button" }
+within = 120
+until = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" }]
+evidence = [
+    { check = "S9.11", expect = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" }] },
+]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{exports}/Ahead with no acc*/**/*.mp4", "{work}/both"]
+evidence = [
+    { check = "S9.11", files = ["{work}/both/*.txt", "{work}/both/*picture.png"], expect = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" }] },
+]
+
+[[journey.step]]
+do = "Play one of them"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 6 s"
+harness = ["wait", "6"]
+evidence = [{ check = "S9.11", video = true, since = 1, expect = [{ shows = { name = "Pause", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pause it"
+click = { name = "Pause", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]

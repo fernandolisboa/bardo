@@ -727,6 +727,8 @@ impl ProjectsScreen {
     fn ask_export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.chosen_outdated() > 0 {
             self.confirm_export = true;
+            // *Export* goes away: the keyboard goes to the answer.
+            self.export_answer.set(true);
             cx.notify();
         } else {
             self.start_export(window, cx);
@@ -1069,6 +1071,7 @@ impl ProjectsScreen {
                 )
                 .disabled(ad_left > 0)
                 .debug_selector(|| "export-start".into())
+                .taking_focus(&self.export_back)
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.ask_export(window, cx);
                 })),
@@ -1146,9 +1149,11 @@ impl ProjectsScreen {
                                 tr(bardo, Text::RenderConfirmBack),
                                 kit::Rank::Quiet,
                             )
+                            .debug_selector(|| "export-confirm-back".into())
                             .on_click(cx.listener(
                                 |this, _: &ClickEvent, _, cx| {
                                     this.confirm_export = false;
+                                    this.export_back.set(true);
                                     cx.notify();
                                 },
                             )),
@@ -1161,6 +1166,7 @@ impl ProjectsScreen {
                             )
                             .disabled(ad_left)
                             .debug_selector(|| "export-confirm".into())
+                            .taking_focus(&self.export_answer)
                             .on_click(cx.listener(
                                 |this, _: &ClickEvent, window, cx| {
                                     this.start_export(window, cx);
