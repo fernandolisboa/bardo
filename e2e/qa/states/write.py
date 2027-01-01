@@ -6,6 +6,7 @@
 Each `state(...)` is one `.sql` here. Change them here, not in their files.
 """
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -187,6 +188,7 @@ state("plan-ten", "A plan of ten scenes with no picture yet: the third composed,
 def footage(name, clip, ns, look, warnings):
     """Found footage approved on the Media tab of the cosmonaut's dossier, with what its review wrote."""
     file = name.lower().replace(" ", "-")
+    kept = (HERE.parent / "cassettes/media" / clip).read_bytes()
     return f"""INSERT INTO media_asset (id, project_id, profile_id, kind, source, file, name, duration_ns, width, height, imported_at)
 SELECT new_id(), id, profile_id, 'video', 'found', keep(id, 'e2e/qa/cassettes/media/{clip}', 'found-{name}.mp4'), {text(name)},
     {ns}, 720, 1280, created_at FROM video_project WHERE title = {text(COSMONAUT)};
@@ -195,6 +197,11 @@ INSERT INTO media_candidate (id, project_id, bank, result_id, kind, page, file, 
 SELECT new_id(), project_id, 'nasa', {text(name)}, 'footage', 'https://images.nasa.gov/state/{file}', 'https://images-assets.nasa.gov/state/{file}.mp4',
     'https://images-assets.nasa.gov/state/{file}-thumb.jpg', name, 'NASA', 720, 1280, {ns / 1e9}, 'us-gov', 'us-gov', 'us-gov', 'control room',
     'approved', imported_at, id, {look and 'imported_at' or 'NULL'}, {look and "'claude-opus-5-6'" or 'NULL'}, {look and 'name' or 'NULL'}, {look and text(look) or 'NULL'}, 80, 'It shows the room.', '', {text(warnings)}
+FROM media_asset WHERE file = 'found-{name}.mp4';
+INSERT INTO licence_record (id, project_id, asset_id, bank, result_id, page, raw_licence, title, author, licence, stated, credit_line, conditions,
+    found_at, downloaded_at, size, checksum)
+SELECT new_id(), project_id, id, 'nasa', {text(name)}, 'https://images.nasa.gov/state/{file}', 'us-gov', name, 'NASA', 'us-gov', 'us-gov',
+    {text(f'“{name}”, NASA, https://images.nasa.gov/state/{file}')}, 'no-agency-insignia,no-endorsement,no-astronaut-promotion', imported_at, imported_at, {len(kept)}, '{hashlib.sha256(kept).hexdigest()}'
 FROM media_asset WHERE file = 'found-{name}.mp4';"""
 
 
@@ -394,6 +401,8 @@ state("moon-composed", "The loose video planned, with two composed scenes.", nar
 ]))
 state("pictures-seven", "Eight drawn scenes, the first with no picture.", narrated(COSMONAUT, TEN[:8]), planned(COSMONAUT, TEN[:8], [
     {**one, "kind": "drawn", "composition": None, **({"picture": TALL} if at else {})} for at, one in enumerate(TEN_SCENES[:8])]))
+state("pictures-eight-less-one", "Eight drawn scenes, the second with a new picture waiting and the last with no picture, so that a first reading of the plan is still offered.", narrated(COSMONAUT, TEN[:8]), planned(COSMONAUT, TEN[:8], [
+    {**one, "kind": "drawn", "composition": None, **({"picture": TALL} if at < 7 else {}), **({"waits": TALL} if at == 1 else {})} for at, one in enumerate(TEN_SCENES[:8])]))
 state("narrator-silent", "The voice of every narrator is no longer at its provider, so none of them reads a script.", "UPDATE persona SET voice_flag = 'unavailable';")
 state("ten-engineer", "The same woman comes back in the first two of the ten scenes, drawn from the words alone.", f"""INSERT INTO scene_cast (plan_id, position, name, generated_description, description, kind, described_only)
 SELECT p.id, 0, 'the engineer', 'a woman of about fifty with grey hair in a bun', 'a woman of about fifty with grey hair in a bun', 'person', 1 FROM scene_plan p JOIN video_project v ON v.id = p.project_id WHERE v.title = {text(COSMONAUT)};

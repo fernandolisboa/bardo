@@ -44,6 +44,11 @@ until = [
 evidence = [{ check = "Q899.02" }]
 
 [[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "the line on what stopped moves the rows"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+
+[[journey.step]]
 do = "Go to a scene with a note"
 click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
 until = [

@@ -55,8 +55,8 @@ evidence = [{ check = "Q953.01", expect = [{ shows = { name = "Scenes · not sav
 
 [[journey.step]]
 do = "Open Clips"
-click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
-until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Pick scene 1"
@@ -333,7 +333,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Pick scene 2"
 click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
 until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
-evidence = [{ check = "Q953.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }] }]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }] }]
 
 [[journey.step]]
 do = "Open Scenes"
@@ -366,8 +366,8 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
-until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Rename the second chapter"
@@ -379,9 +379,9 @@ do = "Type “The list of names”"
 fill = { field = { name = "Rename chapter", pt = "Renomear capítulo", role = "edit" }, text = "The list of names" }
 until = [
     { field = { name = "Rename chapter", pt = "Renomear capítulo", role = "edit" }, is = "The list of names" },
-    { chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } },
+    { chosen = { name = "Publish · not saved", pt = "Publicação · não salvo", role = "tabitem" } },
 ]
-evidence = [{ check = "Q953.01", expect = [{ chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }] }]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { name = "Publish · not saved", pt = "Publicação · não salvo", role = "tabitem" } }] }]
 
 [[journey.step]]
 do = "Type “A name nobody would give”"
@@ -453,9 +453,9 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" }
-until = [{ chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }]
-evidence = [{ check = "Q953.01", expect = [{ chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }] }]
+click = { name = "Publish · not saved", pt = "Publicação · não salvo", role = "tabitem" }
+until = [{ chosen = { name = "Publish · not saved", pt = "Publicação · não salvo", role = "tabitem" } }]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { name = "Publish · not saved", pt = "Publicação · não salvo", role = "tabitem" } }] }]
 
 [[journey.step]]
 do = "Look at the title and the description"
@@ -522,9 +522,9 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" }
-until = [{ chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }]
-evidence = [{ check = "Q953.01", expect = [{ chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }] }]
+click = { name = "Publish · not saved", pt = "Publicação · não salvo", role = "tabitem" }
+until = [{ chosen = { name = "Publish · not saved", pt = "Publicação · não salvo", role = "tabitem" } }]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { name = "Publish · not saved", pt = "Publicação · não salvo", role = "tabitem" } }] }]
 
 [[journey.step]]
 do = "Look at the title and the description"
@@ -579,9 +579,9 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" }
-until = [{ chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }]
-evidence = [{ check = "Q953.01", expect = [{ chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }] }]
+click = { name = "Publish · not saved", pt = "Publicação · não salvo", role = "tabitem" }
+until = [{ chosen = { name = "Publish · not saved", pt = "Publicação · não salvo", role = "tabitem" } }]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { name = "Publish · not saved", pt = "Publicação · não salvo", role = "tabitem" } }] }]
 
 [[journey.step]]
 do = "Look at the title and the description"
@@ -624,10 +624,10 @@ do = "Save the post"
 click = { name = "Save", role = "button", nth = 1 }
 until = [
     { query = "SELECT m.title FROM video_metadata m JOIN video_project v ON v.id = m.project_id WHERE v.title LIKE 'The cosmonaut%' AND m.network = 'youtube'", is = "A name nobody would give" },
-    { hides = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } },
+    { hides = { name = "Publish · not saved", pt = "Publicação · não salvo", role = "tabitem" } },
 ]
 evidence = [
-    { check = "Q953.01", expect = [{ query = "SELECT m.title FROM video_metadata m JOIN video_project v ON v.id = m.project_id WHERE v.title LIKE 'The cosmonaut%' AND m.network = 'youtube'", is = "A name nobody would give" }, { hides = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }] },
+    { check = "Q953.01", expect = [{ query = "SELECT m.title FROM video_metadata m JOIN video_project v ON v.id = m.project_id WHERE v.title LIKE 'The cosmonaut%' AND m.network = 'youtube'", is = "A name nobody would give" }, { hides = { name = "Publish · not saved", pt = "Publicação · não salvo", role = "tabitem" } }] },
 ]
 
 [[journey.step]]
@@ -659,9 +659,9 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
-until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
-evidence = [{ check = "Q953.01", expect = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }] }]
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }] }]
 
 [[journey.step]]
 do = "Look at the chapters"

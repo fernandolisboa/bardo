@@ -52,12 +52,12 @@ until = [
 [[journey.step]]
 do = "Open it"
 click = { name = "Open", role = "button" }
-until = [{ chosen = { starts = "Dossier · ", pt = "Dossier · ", role = "tabitem" } }]
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Open Narration"
-click = { starts = "Narration · ", pt = "Narration · ", role = "tabitem" }
-until = [{ chosen = { starts = "Narration · ", pt = "Narration · ", role = "tabitem" } }]
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Narrate it"
@@ -71,7 +71,7 @@ until = [
 
 [[journey.step]]
 do = "Open Scenes"
-click = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" }
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
 until = [{ shows = { name = "Place scenes on this narration", role = "button" } }]
 evidence = [
     { check = "S12.744", expect = [{ shows = { name = "Place scenes on this narration", role = "button" } }] },
@@ -125,8 +125,8 @@ evidence = [
 
 [[journey.step]]
 do = "Open Clips"
-click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
-until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Pick scene 3"

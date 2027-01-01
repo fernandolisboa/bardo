@@ -24,6 +24,7 @@ pub fn put(
     let mut connection =
         Connection::open(database).with_context(|| format!("opening {}", database.display()))?;
     functions(&connection, projects, repository)?;
+    make_loose_folders(&connection)?;
     for name in names {
         let file = repository.join(FOLDER).join(format!("{name}.sql"));
         let sql = std::fs::read_to_string(&file)
@@ -57,6 +58,23 @@ pub fn set_aside(database: &Path, projects: &Path) -> anyhow::Result<Value> {
         moved.push(from.display().to_string());
     }
     Ok(json!({ "set_aside": moved }))
+}
+
+/// Makes the folder of each loose video: Bardo only names it until the video
+/// has a first file of its own.
+fn make_loose_folders(connection: &Connection) -> anyhow::Result<()> {
+    let mut named = connection.prepare(
+        "SELECT loose_folder, folder_name FROM video_project
+         WHERE loose_folder IS NOT NULL AND folder_name IS NOT NULL",
+    )?;
+    let folders = named.query_map([], |row| {
+        Ok(PathBuf::from(row.get::<_, String>(0)?).join(row.get::<_, String>(1)?))
+    })?;
+    for folder in folders {
+        let folder = folder?;
+        std::fs::create_dir_all(&folder).with_context(|| format!("making {}", folder.display()))?;
+    }
+    Ok(())
 }
 
 /// What the SQL of a state has beside SQLite's own functions.

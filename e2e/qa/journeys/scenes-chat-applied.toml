@@ -89,7 +89,7 @@ evidence = [
 [[journey.step]]
 do = "See the line under the option"
 only_the_picture = "the answer comes into view"
-hover = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" }
+hover = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
 evidence = [{ check = "S12.312" }]
 
 [[journey.step]]

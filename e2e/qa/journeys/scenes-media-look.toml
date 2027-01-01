@@ -63,6 +63,11 @@ press = "ctrl+enter"
 until = [{ shows = { name = "Show me", pt = "Mostre para mim", role = "button" } }, { asked = "scenes-help-found", times = 1 }]
 
 [[journey.step]]
+do = "Point at it"
+only_the_picture = "the answer has come to rest"
+hover = { name = "Show me", pt = "Mostre para mim", role = "button" }
+
+[[journey.step]]
 do = "See where it is"
 click = { name = "Show me", pt = "Mostre para mim", role = "button" }
 until = [{ shows = { name = "Got it", pt = "Entendi", role = "button" } }]
@@ -79,9 +84,16 @@ click = { name = "Settings", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
 
 [[journey.step]]
-do = "Open Checks|Checagens"
+do = "Open Checks"
 click = { name = "Checks", pt = "Checagens", role = "listitem" }
+not_in = ["narrow"]
 until = [{ chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Checks alone"
+click = { name = "Checks", pt = "Checagens", role = "listitem" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Checks", pt = "Checagens", role = "listitem" } }]
 
 [[journey.step]]
 do = "Type “35”"
@@ -120,28 +132,28 @@ until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabite
 [[journey.step]]
 do = "Look at what it suggests"
 only_the_picture = "it comes into view"
-hover = { name = "Use Documentary", pt = "Usar Documentário", role = "button" }
+hover = { name = "Use Documentary", pt = "Usar Documental", role = "button" }
 evidence = [{ check = "S12.601", look = true }]
 
 [[journey.step]]
 do = "Take it"
-click = { name = "Use Documentary", pt = "Usar Documentário", role = "button" }
-until = [{ hides = { name = "Use Documentary", pt = "Usar Documentário", role = "button" } }]
-evidence = [{ check = "S12.601", look = true, expect = [{ hides = { name = "Use Documentary", pt = "Usar Documentário", role = "button" } }] }]
+click = { name = "Use Documentary", pt = "Usar Documental", role = "button" }
+until = [{ hides = { name = "Use Documentary", pt = "Usar Documental", role = "button" } }]
+evidence = [{ check = "S12.601", look = true, expect = [{ hides = { name = "Use Documentary", pt = "Usar Documental", role = "button" } }] }]
 
 [[journey.step]]
 do = "Open the editor"
 within = 60
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
-until = [{ shows = { name = "Finish: Documentary", pt = "Acabamento: Documentário", role = "button" } }]
+until = [{ shows = { name = "Finish: Documentary", pt = "Acabamento: Documental", role = "button" } }]
 evidence = [
-    { check = "S12.601", look = true, expect = [{ shows = { name = "Finish: Documentary", pt = "Acabamento: Documentário", role = "button" } }] },
+    { check = "S12.601", look = true, expect = [{ shows = { name = "Finish: Documentary", pt = "Acabamento: Documental", role = "button" } }] },
 ]
 
 [[journey.step]]
 do = "Open the finishes"
 only_the_picture = "the list is a picture"
-click = { name = "Finish: Documentary", pt = "Acabamento: Documentário", role = "button" }
+click = { name = "Finish: Documentary", pt = "Acabamento: Documental", role = "button" }
 evidence = [{ check = "S12.601", look = true }]
 
 [[journey.step]]
@@ -169,6 +181,11 @@ until = [
 
 [[journey.step]]
 do = "Open “Finish”"
-only_the_picture = "the page is a text"
+only_the_picture = "the page is a text, and it moves to the section"
 click = { name = "The editor › Finish", pt = "O editor › Acabamento", role = "listitem" }
+
+[[journey.step]]
+do = "Read it once the page has come to rest"
+only_the_picture = "the section is at the top of the page"
+hover = { name = "Search or ask", role = "edit" }
 evidence = [{ check = "S12.601", look = true }]
