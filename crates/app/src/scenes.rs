@@ -1979,7 +1979,7 @@ impl SceneHandler {
             .map_err(|_| unexpected(format!("unknown frame shape {}", payload.aspect)))?;
         let style = &payload.look();
         // Portraits drawn on the way to a scene are counted as they come.
-        // Composed clips are counted as they are tried.
+        // Composed clips are counted once they are seen to wait.
         let mut total = payload.portraits.len()
             + payload.sheets.len()
             + payload.shots.len()

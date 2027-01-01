@@ -673,6 +673,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   configurações dele diziam *Padrão do canal* e *Do canal* ao lado do
   narrador, do formato, do estilo e do modo que ele usaria. Agora dizem
   *Padrão*.
+- **Compor muitas cenas mostra quanto já foi** (#1053): a tarefa contava cada
+  clipe só quando chegava nele, e noventa cenas diziam 92% com oito prontas.
 
 ### Tarefas
 

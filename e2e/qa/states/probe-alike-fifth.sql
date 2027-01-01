@@ -1,5 +1,7 @@
--- On top of those four: the fifth, with no file.
+-- On top of those four: the fifth, and neither it nor the probe has a file.
 -- Written by write.py.
+
+DELETE FROM render WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back');
 
 UPDATE video_project SET created_at = created_at + 1000 WHERE title = 'The probe that never came back';
 

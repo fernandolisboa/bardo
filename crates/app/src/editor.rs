@@ -3862,7 +3862,7 @@ fn proxy_orders(timeline: Option<&Timeline>, assets: &[MediaAsset]) -> Vec<(Stri
 pub(crate) mod testing {
     use std::collections::HashMap;
     use std::path::{Path, PathBuf};
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
@@ -3992,6 +3992,9 @@ pub(crate) mod testing {
         pub(crate) filmed: Arc<Mutex<Vec<FilmedCall>>>,
         /// Holds composed clips (they wait to be cancelled) while set.
         pub(crate) composed_hold: Arc<AtomicBool>,
+        /// How many composed clips are finished before the next one waits;
+        /// zero holds none.
+        pub(crate) composed_stops_after: Arc<AtomicUsize>,
         /// The videos joined (#645): the stretches, the size and the rate.
         pub(crate) joins: Mutex<Vec<Join>>,
         /// The motion guides encoded (#622); held by `composed_hold` too.
@@ -4047,6 +4050,7 @@ pub(crate) mod testing {
     struct FakeComposed {
         call: ComposedCall,
         hold: Arc<AtomicBool>,
+        stops_after: Arc<AtomicUsize>,
         calls: Arc<Mutex<Vec<ComposedCall>>>,
     }
 
@@ -4054,7 +4058,11 @@ pub(crate) mod testing {
         fn write(&mut self, frame: &[u8]) -> Result<(), MediaError> {
             let (width, height) = self.call.size;
             assert_eq!(frame.len(), width as usize * height as usize * 4);
-            while self.hold.load(Ordering::SeqCst) {
+            let held = || match self.stops_after.load(Ordering::SeqCst) {
+                0 => self.hold.load(Ordering::SeqCst),
+                clips => self.calls.lock().unwrap().len() >= clips,
+            };
+            while held() {
                 std::thread::sleep(Duration::from_millis(1));
             }
             self.call.frames += 1;
@@ -4862,6 +4870,7 @@ pub(crate) mod testing {
                     last: Vec::new(),
                 },
                 hold: Arc::clone(&self.composed_hold),
+                stops_after: Arc::clone(&self.composed_stops_after),
                 calls: Arc::clone(&self.composed),
             }))
         }

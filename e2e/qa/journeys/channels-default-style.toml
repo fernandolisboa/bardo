@@ -1,0 +1,101 @@
+about = "The Visual section of a channel's default style, with a render line and with none"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+every_look = false
+
+[[journey]]
+id = "style-visual"
+about = "Picks a style with a render line, switches Visual on, and picks one with none"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Vozes do Mar"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ chosen = { name = "Vozes do Mar", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at its default style"
+only_the_picture = "it comes into view"
+hover = { name = "Learned style", pt = "Estilo aprendido", role = "combobox" }
+
+[[journey.step]]
+do = "Open the list of styles"
+click = { name = "Learned style", pt = "Estilo aprendido", role = "combobox" }
+until = [{ shows = { name = "Pick a learned style", pt = "Escolha um estilo aprendido", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick Deep-space documentary · This project|Deep-space documentary · Este projeto"
+click = { name = "Deep-space documentary · This project", pt = "Deep-space documentary · Este projeto", role = "text" }
+until = [
+    { hides = { name = "Pick a learned style", pt = "Escolha um estilo aprendido", role = "edit" } },
+    { shows = { name = "Visual", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Look at Visual"
+only_the_picture = "it comes into view"
+hover = { name = "Visual", role = "checkbox" }
+evidence = [{ check = "S12.476" }]
+
+[[journey.step]]
+do = "Switch it on"
+click = { name = "Visual", role = "checkbox" }
+until = [{ chosen = { name = "Visual", role = "checkbox" } }]
+evidence = [{ check = "S12.476" }]
+
+[[journey.step]]
+do = "Look at where it ends"
+only_the_picture = "it comes into view"
+hover = { name = "Script", pt = "Roteiro", role = "checkbox" }
+evidence = [{ check = "S12.476" }]
+
+[[journey.step]]
+do = "Save the style"
+click = { name = "Save", pt = "Salvar", role = "button", nth = 1 }
+until = [{ off = { name = "Save", pt = "Salvar", role = "button", nth = 1 } }]
+evidence = [
+    { check = "S12.476", expect = [{ query = "SELECT COUNT(*) FROM channel_style c JOIN learned_style s ON s.id = c.style_id JOIN channel h ON h.id = c.channel_id WHERE h.name = 'Vozes do Mar' AND s.name = 'Deep-space documentary'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the list of styles"
+click = { name = "Learned style", pt = "Estilo aprendido", role = "combobox" }
+until = [{ shows = { name = "Pick a learned style", pt = "Escolha um estilo aprendido", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick Fast explainer · Global library|Fast explainer · Biblioteca global"
+click = { name = "Fast explainer · Global library", pt = "Fast explainer · Biblioteca global", role = "text" }
+until = [
+    { hides = { name = "Pick a learned style", pt = "Escolha um estilo aprendido", role = "edit" } },
+    { hides = { name = "Visual", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Look at what it says of Visual"
+only_the_picture = "it comes into view"
+hover = { name = "Script", pt = "Roteiro", role = "checkbox" }
+evidence = [{ check = "S12.476", expect = [{ hides = { name = "Visual", role = "checkbox" } }] }]

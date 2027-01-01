@@ -145,3 +145,11 @@ until = [{ hides = { name = "Tour this panel", role = "button" } }]
 evidence = [
     { check = "Q793.07", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The station that fell on Australia'", is = "0" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_plan' AND video_title = 'The station that fell on Australia'", is = "1" }] },
 ]
+
+[[journey.step]]
+do = "Open what the checks say"
+only_the_picture = "the card of the checks opens over the scenes"
+click = { name = "AI", role = "button" }
+evidence = [
+    { check = "Q793.07", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The station that fell on Australia'", is = "0" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_plan' AND video_title = 'The station that fell on Australia'", is = "1" }] },
+]

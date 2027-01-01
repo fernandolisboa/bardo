@@ -644,6 +644,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A video outside a channel no longer speaks of one** (#1053): its
   settings said *Channel default* and *Channel's* beside the narrator, the
   format, the style and the mode it would use. They now say *Default*.
+- **Composing many scenes shows how far it is** (#1053): the job counted each
+  clip only as it came to it, so ninety scenes read 92% with eight made.
 
 ### Jobs
 

@@ -62,7 +62,7 @@ until = [{ field = { name = "Cap", pt = "Teto", role = "edit" }, is = "0.20" }]
 
 [[journey.step]]
 do = "Keep the cap"
-press = "enter"
+click = { name = "Save", pt = "Salvar", role = "button", nth = 1 }
 until = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title = 'The station that fell on Australia'", is = "200000" }]
 evidence = [{ check = "Q794.05" }]
 

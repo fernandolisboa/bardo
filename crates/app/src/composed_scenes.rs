@@ -300,13 +300,14 @@ impl SceneHandler {
         run: ComposeRun<'_>,
     ) -> Result<Composed, JobFailure> {
         let unexpected = |error: RepositoryError| JobFailure::unexpected(error.to_string());
+        let (mut made, mut counted) = (0, 0);
         loop {
             let Some(plan) = self.saved_plan(project, plan_id)? else {
                 return Ok(Composed::Stopped);
             };
             let narration = self.narrations.narration(project).map_err(unexpected)?;
             let look = self.look_now(project, look).map_err(unexpected)?;
-            let mut next = None;
+            let mut waiting = Vec::new();
             for index in first.iter().copied().chain(0..plan.scenes().len()) {
                 let Some(scene) = plan.scenes().get(index) else {
                     continue;
@@ -318,17 +319,24 @@ impl SceneHandler {
                     continue;
                 };
                 let wanted = (index, order.fingerprint.clone());
-                if scene.needs_composing(Some(&order.fingerprint)) && !run.tried.contains(&wanted) {
-                    next = Some(wanted);
-                    break;
+                if scene.needs_composing(Some(&order.fingerprint))
+                    && !run.tried.contains(&wanted)
+                    && !waiting.contains(&wanted)
+                {
+                    waiting.push(wanted);
                 }
             }
-            let Some(next) = next else {
+            // Every clip that waits counts from the start: counted one by
+            // one, a job of ninety reads almost done all along.
+            let needed = made + waiting.len();
+            *run.total += needed.saturating_sub(counted);
+            counted = counted.max(needed);
+            let Some(next) = waiting.into_iter().next() else {
                 return Ok(Composed::Done);
             };
             let index = next.0;
             run.tried.push(next);
-            *run.total += 1;
+            made += 1;
             if cx.as_ref().is_some_and(|cx| cx.should_stop()) {
                 return Ok(Composed::Stopped);
             }

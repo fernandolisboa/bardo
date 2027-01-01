@@ -2,7 +2,7 @@ about = "The budget of who checks reached while the clips are being made"
 seed = "showcase"
 window = { width = 1600, height = 1000 }
 prepare = [["save-keys"], ["put", "no-caps", "scenes-table"], ["write", "UPDATE video_project SET own_clip_provider = 'kling', own_clip_model = 'kling-3.0/720p', production_mode = 'animated' WHERE title = 'The probe that never came back'"]]
-cassettes = ["bardo-release-none", "kling-clip-long:2", "higgsfield-clip-estimate:9"]
+cassettes = ["bardo-release-none", "kling-clip-long:2"]
 every_look = false
 minutes = 20
 
@@ -148,6 +148,14 @@ evidence = [
 do = "Close Jobs and look at why no check started"
 click = { name = "Jobs", role = "tabitem", nth = 1 }
 until = [{ hides = { name = "Tour this panel", role = "button" } }]
+evidence = [
+    { check = "Q792.07", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The probe that never came back'", is = "0" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_clips' AND video_title = 'The probe that never came back'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open what the checks say"
+only_the_picture = "the card of the checks opens over the scenes"
+click = { name = "AI", role = "button" }
 evidence = [
     { check = "Q792.07", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The probe that never came back'", is = "0" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_clips' AND video_title = 'The probe that never came back'", is = "1" }] },
 ]

@@ -34,17 +34,13 @@ until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink", nth = 2 } },
 ]
-
-[[journey.step]]
-do = "Look at the first notice"
-only_the_picture = "it comes into view"
-hover = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink", nth = 1 }
 evidence = [{ check = "Q476.07", look = true }]
 
 [[journey.step]]
 do = "Look at the second"
-only_the_picture = "it comes into view"
+only_the_picture = "the place rolls to it"
 hover = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink", nth = 2 }
+only_in = ["narrow"]
 evidence = [{ check = "Q476.07", look = true }]
 
 [[journey.step]]
@@ -305,9 +301,11 @@ until = [
 do = "Open Settings › Checks|Configurações › Verificações"
 click = { name = "Settings › Checks", pt = "Configurações › Verificações", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Notice above", pt = "Avisar acima de", role = "edit" } }]
+evidence = [{ check = "Q476.07", look = true }]
 
 [[journey.step]]
-do = "Look at the notice's group"
-only_the_picture = "it comes into view"
+do = "Look at the whole group"
+only_the_picture = "the place rolls to it"
 hover = { name = "Compared with", pt = "Comparar com", role = "edit" }
+only_in = ["narrow"]
 evidence = [{ check = "Q476.07", look = true }]

@@ -11,11 +11,6 @@ id = "propose-custom"
 about = "Custom scenes on: a plan proposes one; off: none, and no word of composed ones either"
 
 [[journey.step]]
-do = "Wait for the browsers' test"
-within = 60
-until = [{ file = "{local}/browsers.json", holds = "\": \"" }]
-
-[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
@@ -38,6 +33,12 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open Scenes"
 click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
 until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4, and let Bardo try the browser"
+within = 60
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }, { file = "{local}/browsers.json", holds = "\": \"" }]
 
 [[journey.step]]
 do = "Look at the price of a plan"
@@ -82,6 +83,11 @@ until = [
     { off = { name = "Save changes", role = "button" } },
     { query = "SELECT propose_custom FROM channel WHERE name = 'Space Archives'", is = "1" },
 ]
+
+[[journey.step]]
+do = "Look at the two switches"
+only_the_picture = "it comes into view"
+hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
 evidence = [{ check = "Q741.06" }]
 
 [[journey.step]]
@@ -211,6 +217,11 @@ until = [
     { off = { name = "Save changes", role = "button" } },
     { query = "SELECT propose_composed FROM channel WHERE name = 'Space Archives'", is = "0" },
 ]
+
+[[journey.step]]
+do = "Look at the two switches"
+only_the_picture = "it comes into view"
+hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
 evidence = [{ check = "Q474.04" }]
 
 [[journey.step]]
@@ -242,16 +253,16 @@ evidence = [{ check = "Q741.06" }, { check = "Q474.04" }]
 do = "Plan again"
 click = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
 until = [
-    { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+    { shows = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Yes"
 within = 60
-click = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" }
+click = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" }
 until = [
     { asked = "scenes-plan", times = 1 },
-    { hides = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+    { hides = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
     { query = "SELECT group_concat(kind, ' ') FROM (SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' ORDER BY s.position)", is = "drawn drawn drawn drawn drawn" },
 ]
@@ -339,6 +350,11 @@ until = [
     { off = { name = "Save changes", role = "button" } },
     { query = "SELECT propose_composed FROM channel WHERE name = 'Space Archives'", is = "1" },
 ]
+
+[[journey.step]]
+do = "Look at the two switches"
+only_the_picture = "it comes into view"
+hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
 evidence = [{ check = "Q474.04" }]
 
 [[journey.step]]
@@ -359,11 +375,6 @@ until = [
 do = "Open it"
 press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Open Scenes"
-click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
-until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Look at the price of its plan"

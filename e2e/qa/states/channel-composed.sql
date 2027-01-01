@@ -100,3 +100,5 @@ FROM video_project v JOIN scene_plan p ON p.project_id = v.id WHERE v.title = 'T
 INSERT INTO scene (plan_id, position, start_ms, end_ms, text, generated_prompt, prompt, motion_prompt, planned_motion_prompt, kind, composition)
 SELECT p.id, 2, 8595, 11685, 'For years the whisper was all we had.', 'A card with a title', 'A card with a title', 'Slow push in', 'Slow push in', 'composed', '{"format": 1, "design": "title", "title": "Had", "title_cue": {"at": 7, "word": "had"}}'
 FROM video_project v JOIN scene_plan p ON p.project_id = v.id WHERE v.title = 'The station that fell on Australia';
+
+UPDATE video_project SET archived_at = created_at WHERE title = 'The station that fell on Australia';

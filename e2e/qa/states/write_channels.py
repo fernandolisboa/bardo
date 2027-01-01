@@ -6,7 +6,7 @@
 
 import json
 
-from write import COSMONAUT, HERE, LAMP, PROBE, STATION, TEN, narrated, planned, rendered, state, text
+from write import COSMONAUT, HERE, LAMP, MANY, PROBE, STATION, TEN, narrated, planned, rendered, state, text
 
 
 def copies(table, name, *names, more=""):
@@ -15,11 +15,29 @@ def copies(table, name, *names, more=""):
         f"UPDATE copied SET id = new_id(), name = {text(one)}{more};\nINSERT INTO {table} SELECT * FROM copied;" for one in names] + ["DROP TABLE copied;"])
 
 
+def target(video):
+    """The place of YouTube in a loose video's files: the video's id, its last 32 bits crossed with 0xF11E0001."""
+    def digit(at, one):
+        was = f"(instr('0123456789abcdef', substr(v.id, {at}, 1)) - 1)"
+        return f"substr('0123456789abcdef', ({was} | {one}) - ({was} & {one}) + 1, 1)"
+    return " || ".join(["substr(v.id, 1, 28)"] + [digit(29 + index, int(one, 16)) for index, one in enumerate("f11e0001")])
+
+
+def loose(video):
+    """The settings and the folder a loose video has of its own, from the showcase's, and its files where they are."""
+    return f"""CREATE TEMP TABLE its AS SELECT * FROM video_settings WHERE project_id = (SELECT id FROM video_project WHERE title = 'Why the Moon drifts away');
+UPDATE its SET project_id = (SELECT id FROM video_project WHERE title = {text(video)}), name = {text(video)};
+INSERT INTO video_settings SELECT * FROM its;
+DROP TABLE its;
+UPDATE video_project SET loose_folder = (SELECT folder FROM project WHERE id = folder_project_id), folder_project_id = NULL WHERE title = {text(video)};
+UPDATE render SET account_id = (SELECT {target(video)} FROM video_project v WHERE v.id = render.project_id) WHERE project_id = (SELECT id FROM video_project WHERE title = {text(video)});"""
+
+
 state("lamp-loose", "The lamp's ad and the angle it came from, as a loose ad's: a loose audience, no channel.",
       f"""INSERT INTO loose_audience (id, profile_id, product_id, name, who, language, country, created_at)
 SELECT new_id(), profile_id, id, 'Desk filmers', 'Students who film their desk', 'en', 'US', (SELECT MIN(suggested_at) FROM ad_angle) FROM product WHERE name = 'Orbit Desk Lamp';
 UPDATE ad_angle SET channel_id = NULL, theme_id = NULL, audience_id = (SELECT id FROM loose_audience WHERE name = 'Desk filmers') WHERE title = {text(LAMP)};
-UPDATE video_project SET channel_id = NULL, theme_id = NULL WHERE title = {text(LAMP)};""")
+UPDATE video_project SET channel_id = NULL, theme_id = NULL WHERE title = {text(LAMP)};""", loose(LAMP))
 
 
 def script(video, whole):
@@ -86,10 +104,10 @@ SHIPS = ["O navio que voltou sozinho", "O navio que ninguém viu", "O navio que 
 state("probe-alike", "Five videos made before the probe that repeat all nine things Bardo compares.",
       thumbnail(PROBE), alike(*PROBES))
 state("probe-alike-four", "Four of those five, and the probe with a file.", rendered(PROBE, "9:16"), thumbnail(PROBE), alike(*PROBES[:4], posted=PROBES[:1]))
-state("probe-alike-fifth", "On top of those four: the fifth, with no file.", f"UPDATE video_project SET created_at = created_at + 1000 WHERE title = {text(PROBE)};", alike(PROBES[4], made_file=False))
+state("probe-alike-fifth", "On top of those four: the fifth, and neither it nor the probe has a file.", f"DELETE FROM render WHERE project_id = (SELECT id FROM video_project WHERE title = {text(PROBE)});", f"UPDATE video_project SET created_at = created_at + 1000 WHERE title = {text(PROBE)};", alike(PROBES[4], made_file=False))
 state("probe-alike-made", "On top of the fifth: its file.", render(PROBES[4]))
 OTHERS = f"DELETE FROM highlight_video WHERE project_id = (SELECT id FROM video_project WHERE title = {text(PROBE)});"
-state("probe-as-ad", "The probe sells the lamp.",
+state("probe-as-ad", "The probe sells the lamp, and has a file.", rendered(PROBE, "9:16"),
       f"UPDATE video_project SET product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp' LIMIT 1) WHERE title = {text(PROBE)};",
       f"INSERT INTO ad_brief (project_id, product_id, angle_id, offer, call_to_action, link, confirmed_at, changed_at, concept) SELECT (SELECT id FROM video_project WHERE title = {text(PROBE)}), b.product_id, b.angle_id, b.offer, b.call_to_action, b.link, b.changed_at, b.changed_at, b.concept FROM ad_brief b JOIN video_project v ON v.id = b.project_id WHERE v.title = {text(LAMP)};")
 state("probe-as-highlight", "The probe is a highlight of the showcase's source, and no ad.",
@@ -100,7 +118,7 @@ UPDATE one SET project_id = (SELECT id FROM video_project WHERE title = {text(PR
 INSERT INTO highlight_video SELECT * FROM one;
 DROP TABLE one;""")
 state("probe-as-loose", "The probe belongs to no channel, and is no highlight.", OTHERS,
-      f"UPDATE video_project SET channel_id = NULL, theme_id = NULL WHERE title = {text(PROBE)};")
+      f"UPDATE video_project SET channel_id = NULL, theme_id = NULL WHERE title = {text(PROBE)};", loose(PROBE))
 state("ships-alike", "Six videos of the second channel, alike in all nine; the newest of the channel is in progress.",
       "UPDATE video_project SET created_at = created_at - 90 * 86400000 WHERE title = 'O navio que sumiu duas vezes';",
       alike(*SHIPS[1:], channel="Vozes do Mar"), alike(SHIPS[0], channel="Vozes do Mar", made_file=False))
@@ -114,4 +132,6 @@ def titles(sentences):
 
 
 state("channel-composed", "Beside the probe, two videos of its channel with composed scenes and no clip of them yet: ten in the cosmonaut's, in progress, and three in the station's, put away.",
-      narrated(COSMONAUT, TEN), planned(COSMONAUT, TEN, titles(TEN)), narrated(STATION, TEN[:3]), planned(STATION, TEN[:3], titles(TEN[:3])))
+      narrated(COSMONAUT, TEN), planned(COSMONAUT, TEN, titles(TEN)), narrated(STATION, TEN[:3]), planned(STATION, TEN[:3], titles(TEN[:3])), f"UPDATE video_project SET archived_at = created_at WHERE title = {text(STATION)};")
+state("channel-composed-long", "The cosmonaut's video with ninety composed scenes and no clip of them yet: they take a while to compose.",
+      narrated(COSMONAUT, MANY), planned(COSMONAUT, MANY, titles(MANY)))

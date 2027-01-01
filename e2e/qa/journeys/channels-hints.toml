@@ -1,0 +1,103 @@
+about = "What the two switches of a channel's planner say, whole, and the custom one's price"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "hints-channel"
+about = "In the form of a channel"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Look at Propose composed scenes"
+only_the_picture = "it comes into view"
+hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
+evidence = [{ check = "Q827.04", look = true }]
+
+[[journey.step]]
+do = "Look at Propose custom scenes"
+only_the_picture = "it comes into view"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+evidence = [{ check = "Q827.04", look = true }]
+
+[[journey]]
+id = "hints-loose"
+about = "In the settings of a loose video"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “videos”"
+type = "videos"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "videos" }, { shows = { name = "Videos", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “vídeos”"
+type = "vídeos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "vídeos" }, { shows = { name = "Videos", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New loose video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the loose video"
+click = { name = "Why the Moon drifts away", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Look at Propose composed scenes"
+only_the_picture = "it comes into view"
+hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
+evidence = [{ check = "Q827.04", look = true }]
+
+[[journey.step]]
+do = "Look at Propose custom scenes"
+only_the_picture = "it comes into view"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+evidence = [{ check = "Q827.04", look = true }]

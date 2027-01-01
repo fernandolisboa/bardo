@@ -36,7 +36,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = {
 [[journey.step]]
 do = "Look at both models"
 only_the_picture = "it comes into view"
-hover = { starts = "Video model", pt = "Modelo de vídeo", role = "button" }
+hover = { name = "Video model: Kling", pt = "Modelo de vídeo: Kling", role = "button" }
 evidence = [{ check = "S12.904" }]
 
 [[journey.step]]
@@ -92,7 +92,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = {
 [[journey.step]]
 do = "Look at both models again"
 only_the_picture = "it comes into view"
-hover = { starts = "Video model", pt = "Modelo de vídeo", role = "button" }
+hover = { name = "Video model: Kling", pt = "Modelo de vídeo: Kling", role = "button" }
 evidence = [{ check = "S12.904", expect = [{ query = "SELECT picture_provider FROM channel WHERE name = 'Space Archives'", is = "openai" }] }]
 
 [[journey]]
@@ -191,13 +191,26 @@ until = [{ shows = { starts = "Suggest ideas", pt = "Suggest ideas", role = "but
 [[journey.step]]
 do = "Approve an idea"
 click = { name = "Approve", role = "button", nth = 1 }
-until = [{ shows = { name = "Open video", role = "button", nth = 1 } }]
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE title = 'The satellite that fell on Canada' AND 1", is = "1" }]
 
 [[journey.step]]
-do = "Open its video"
-click = { name = "Open video", role = "button", nth = 1 }
-until = [{ shows = { starts = "Generate script", pt = "Generate script", role = "button" } }]
-evidence = [{ check = "Q607.04" }]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the satellite that fell on canada"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the satellite that fell on canada" },
+    { shows = { name = "The satellite that fell on Canada", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open its settings"
