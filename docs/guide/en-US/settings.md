@@ -141,6 +141,8 @@ Whether the sidebar shows its places by name or as a column of icons ([show me](
 - **Always whole**: by name in any window. In a narrow window the screen beside it gets what is left.
 - **Always collapsed**: icons only in any window, so the screen gets the room. Point at an icon for its name.
 
+In Caderno, a collapsed sidebar is a menu at the top in place of the icons.
+
 <a id="scenes-view"></a>
 ## Scenes view
 
