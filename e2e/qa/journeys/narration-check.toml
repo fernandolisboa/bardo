@@ -1,0 +1,82 @@
+about = "What is heard in a narration beside its script: the notes, their marks over the wave, and the script and the narration changed after them"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["elevenlabs-coin-heard:2"]
+every_look = false
+
+[[journey]]
+id = "notes"
+about = "Has a narration with five slips checked, hears each and puts one aside"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "See what the check costs"
+only_the_picture = "the button is lit"
+hover = { starts = "Check the narration", pt = "Conferir a narração", role = "button" }
+evidence = [{ check = "Q795.02" }]
+
+[[journey.step]]
+do = "Check it"
+within = 30
+click = { starts = "Check the narration", pt = "Conferir a narração", role = "button" }
+until = [{ shows = { name = "Play from here", pt = "Tocar daqui", role = "button", nth = 1 } }]
+evidence = [
+    { check = "Q795.02", expect = [{ asked = "elevenlabs-coin-heard" }] },
+    { check = "Q904.03", expect = [{ asked = "elevenlabs-coin-heard" }] },
+]
+
+[[journey.step]]
+do = "Hear note 1"
+only_the_picture = "the line of the wave is there"
+click = { name = "Play from here", pt = "Tocar daqui", role = "button", nth = 1 }
+evidence = [{ check = "Q795.02", video = true }]
+
+[[journey.step]]
+do = "Hear note 2"
+only_the_picture = "the line of the wave is there"
+click = { name = "Play from here", pt = "Tocar daqui", role = "button", nth = 2 }
+evidence = [{ check = "Q795.02", video = true }]
+
+[[journey.step]]
+do = "Hear note 3"
+only_the_picture = "the line of the wave is there"
+click = { name = "Play from here", pt = "Tocar daqui", role = "button", nth = 3 }
+evidence = [{ check = "Q795.02", video = true }]
+
+[[journey.step]]
+do = "Hear note 4"
+only_the_picture = "the line of the wave is there"
+click = { name = "Play from here", pt = "Tocar daqui", role = "button", nth = 4 }
+evidence = [{ check = "Q795.02", video = true }]
+
+[[journey.step]]
+do = "Hear note 5"
+only_the_picture = "the line of the wave is there"
+click = { name = "Play from here", pt = "Tocar daqui", role = "button", nth = 5 }
+evidence = [{ check = "Q795.02", video = true }]

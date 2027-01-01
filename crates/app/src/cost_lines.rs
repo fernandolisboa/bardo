@@ -177,9 +177,8 @@ impl Catalog {
                 return self.asking(line, unknown);
             }
             CostAmount::About(amount) => self.about(amount),
-            CostAmount::AtMost(most) => {
-                self.format(Text::EstimateMost, &[("most", &self.money(most))])
-            }
+            CostAmount::AtMost(most) => self.up_to(most),
+            CostAmount::AboutAtMost { most, .. } if rounds_to_nothing(most) => self.money(most),
             CostAmount::AboutAtMost { usual, most } => self.format(
                 Text::EstimateAboutMost,
                 &[("amount", &self.money(usual)), ("most", &self.money(most))],
@@ -207,11 +206,11 @@ impl Catalog {
                 None
             }
             CostAmount::About(amount) => Some(self.about(amount)),
-            CostAmount::AtMost(most) => {
-                Some(self.format(Text::EstimateMost, &[("most", &self.money(most))]))
-            }
+            CostAmount::AtMost(most) => Some(self.up_to(most)),
             CostAmount::AboutAtMost { usual, most } => {
-                rest.push(self.format(Text::EstimateCeiling, &[("most", &self.money(most))]));
+                if !rounds_to_nothing(most) {
+                    rest.push(self.format(Text::EstimateCeiling, &[("most", &self.money(most))]));
+                }
                 Some(self.about(usual))
             }
         };
@@ -244,6 +243,16 @@ impl Catalog {
             return money;
         }
         self.format(Text::EstimateAbout, &[("amount", &money)])
+    }
+
+    /// "up to $1.40"; one that rounds to nothing reads "under $0.01", which
+    /// says it is the most already.
+    fn up_to(&self, most: Money) -> String {
+        let money = self.money(most);
+        if rounds_to_nothing(most) {
+            return money;
+        }
+        self.format(Text::EstimateMost, &[("most", &money)])
     }
 
     fn asking(&self, line: &CostLine, text: String) -> String {
@@ -311,7 +320,7 @@ impl Bardo {
     /// "about $1.40", or "up to" it for the most a step may cost (#494).
     pub fn amount_text(&self, amount: Money, at_most: bool) -> String {
         match at_most {
-            true => self.text_with(Text::EstimateMost, &[("most", &self.money(amount))]),
+            true => self.catalog.up_to(amount),
             false => self.catalog.about(amount),
         }
     }
@@ -421,6 +430,13 @@ mod tests {
         let english = Catalog::load(UiLanguage::EnUs);
         assert_eq!(english.about(cents(3)), "about $0.03");
         assert_eq!(english.about(Money::from_micros(1_333)), "under $0.01");
+    }
+
+    #[test]
+    fn an_amount_under_a_cent_is_not_up_to_it() {
+        let english = Catalog::load(UiLanguage::EnUs);
+        assert_eq!(english.up_to(cents(3)), "up to $0.03");
+        assert_eq!(english.up_to(Money::from_micros(1_333)), "under $0.01");
     }
 
     fn cents(cents: u64) -> Money {

@@ -38,14 +38,15 @@ COIN = (
     "Nobody asked her about it. Then a dealer in Tucson read her letter twice. He drove all night to see the coin.\n\nIt was copper."
 )
 # What is really said: a word skipped, one twice, one in another's place, a
-# sentence cut, and a silence before the last.
+# sentence cut, and a silence before the last word.
 COIN_SAID = [
     ("In nineteen forty-three the Mint struck a steel cent worth five dollars today.", PAUSE),
     ("Doctor Amelia Foss kept one in a well worn box for years.", PAUSE),
     ("Nobody asked her about about it.", PAUSE),
     ("Then a dealer in Tucson read her ladder twice.", PAUSE),
-    ("He drove all night.", 4.2),
-    ("It was copper.", PAUSE),
+    ("He drove all night.", PAUSE),
+    ("It was", 4.2),
+    ("copper.", PAUSE),
 ]
 
 
@@ -153,6 +154,13 @@ def transcribed(lines, spans):
             "usage": usage}
 
 
+def aligned(lines, spans):
+    """A recording's letters and words as ElevenLabs times them against the script."""
+    def told(found):
+        return [{"text": text, "start": round(start, 3), "end": round(end, 3)} for text, start, end in found]
+    return {"characters": told(letters(lines, spans)), "words": [dict(word, loss=0.02) for word in told(words(lines, spans))], "loss": 0.02}
+
+
 def main():
     (HERE / "voice").mkdir(exist_ok=True)
     small = ("-ar", "44100", "-c:a", "libmp3lame", "-b:a", "32k", "-write_xing", "0", "-id3v2_version", "0")
@@ -175,12 +183,13 @@ def main():
     sound, spans = read([(line, PAUSE) for line in lines])
     save(sound, "voice-moon.wav", "-ar", "8000")
     answer("gemini-moon-heard", transcribed(lines, spans))
+    answer("elevenlabs-moon-aligned", aligned(lines, spans))
     # Said one way, written another: the seed saves the narration by its text,
     # with the letters of each sentence over the time of what is said.
     sound, spans = read(COIN_SAID)
     save(sound, "voice-coin.mp3", *small)
     answer("elevenlabs-coin-heard", heard([f"{line} " for line, _ in COIN_SAID], spans))
-    told = [(letter, round(start, 3), round(end, 3)) for letter, start, end in letters(sentences(COIN), spans)]
+    told = [(letter, round(start, 3), round(end, 3)) for letter, start, end in letters([*sentences(COIN)[:-1], "It was ", "copper."], spans)]
     (HERE / "voice" / "coin.json").write_text(json.dumps({"text": COIN, "letters": told}, separators=(",", ":")) + "\n", newline="\n")
 
 

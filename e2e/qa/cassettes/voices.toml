@@ -175,3 +175,17 @@ method = "GET"
 host = "api.elevenlabs.io"
 path = "/v2/voices"
 answer = "crates/ai/tests/fixtures/key-check/elevenlabs-rejected.http"
+
+[[cassette]]
+id = "elevenlabs-moon-aligned"
+call = "ElevenLabs forced alignment of a recording of the script claude-script answers (voice-moon.mp3 and .wav)"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-alignment"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/forced-alignment"
+body = { "/text" = { contains = "Every year the Moon slips" } }
+answer = "e2e/qa/cassettes/answers/voice/elevenlabs-moon-aligned.http"

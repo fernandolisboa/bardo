@@ -1,0 +1,111 @@
+about = "A narration made from the script, made again after the script changed, and the videos with no music and no narrator"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["claude-script:1", "elevenlabs-moon-edited:1", "elevenlabs-moon:1"]
+every_look = false
+
+[[journey]]
+id = "read"
+about = "Has a script read, hears it by its words, changes the script and has it read again"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Suggest ideas", role = "button" } }]
+
+[[journey.step]]
+do = "Approve the second idea"
+click = { name = "Approve", role = "button", nth = 2 }
+until = [{ shows = { name = "The last message from Mars 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button", nth = 1 }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Write the script"
+within = 30
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate narration", pt = "Gerar narração", role = "button" } }]
+
+[[journey.step]]
+do = "Narrate it"
+within = 30
+click = { starts = "Generate narration", pt = "Gerar narração", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Hear it from a number"
+click = { name = "1969", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "S3.19", video = true }]
+
+[[journey.step]]
+do = "Go to the amount"
+only_the_picture = "another word is lit"
+click = { name = "3.8", role = "button" }
+evidence = [{ check = "S3.19", video = true }]
+
+[[journey.step]]
+do = "See the next words lit"
+only_the_picture = "another word is lit"
+hover = { name = "3.8", role = "button" }
+evidence = [{ check = "S3.19", video = true }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Pause", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Go to Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ chosen = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the end of the script"
+only_the_picture = "the caret is there"
+click = { name = "Script", role = "edit" }
+
+[[journey.step]]
+do = "Go to its last letter"
+only_the_picture = "the caret is there"
+press = "ctrl+end"
+
+[[journey.step]]
+do = "Write one more sentence"
+type = " Say goodnight to it."
+until = [
+    { shows = { name = "Save", role = "button" } },
+    { field = { name = "Script", role = "edit" }, holds = "Say goodnight to it." },
+]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } }]
+evidence = [{ check = "S3.21" }]
+
+[[journey.step]]
+do = "Generate it again"
+within = 30
+click = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM narration WHERE text LIKE '%Say goodnight%'", is = "1" }]
+
+[[journey.step]]
+do = "Hear the new end"
+only_the_picture = "the word is lit"
+click = { name = "goodnight", role = "button" }
+evidence = [{ check = "S3.21" }]

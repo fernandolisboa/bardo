@@ -1,0 +1,347 @@
+about = "A video narrated by a Google voice, and then by the channel's own again"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = [
+    "claude-script:1",
+    "claude-scene-plan:1",
+    "gemini-moon-spoken:2",
+    "gemini-moon-heard:3",
+    "elevenlabs-moon:2",
+    "elevenlabs-voices:9",
+]
+every_look = false
+
+[[journey]]
+id = "google"
+about = "Gives a video another narrator, with a Google voice, and has it write, narrate and check"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New narrator", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Duplicate", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Duplicate the narrator"
+click = { name = "Duplicate", role = "menuitem" }
+until = [{ shows = { name = "Archivist (copy)", pt = "Archivist (cópia)", role = "listitem" } }]
+
+[[journey.step]]
+do = "Name the copy"
+fill = { field = { name = "Name", role = "edit" }, text = "Kore at night" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Kore at night" }]
+
+[[journey.step]]
+do = "Write its tone"
+fill = { field = { name = "Tone", role = "edit" }, text = "Dry, close, no jokes." }
+until = [{ field = { name = "Tone", role = "edit" }, is = "Dry, close, no jokes." }]
+
+[[journey.step]]
+do = "Open the voices"
+within = 20
+click = { name = "Choose a voice", role = "button" }
+until = [{ shows = { name = "Kore", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll the list down to Google's voices"
+only_the_picture = "the list is rolled inside its box"
+wheel = { over = { role = "group", name = "Voice", at = [0.5, 0.65] }, notches = -8 }
+
+[[journey.step]]
+do = "Choose Kore"
+click = { name = "Kore", role = "listitem" }
+until = [{ chosen = { name = "Kore", role = "listitem" } }]
+
+[[journey.step]]
+do = "Close the list"
+click = { name = "Hide voices", role = "button" }
+until = [{ shows = { name = "Choose a voice", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [{ shows = { name = "Kore at night", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Suggest ideas", role = "button" } }]
+
+[[journey.step]]
+do = "Approve the second idea"
+click = { name = "Approve", role = "button", nth = 2 }
+until = [{ shows = { name = "The last message from Mars 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button", nth = 1 }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Narrator", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open who narrates"
+click = { name = "Narrator", role = "combobox" }
+until = [{ shows = { name = "Narrators", role = "edit" } }]
+
+[[journey.step]]
+do = "Choose Kore at night"
+click = { name = "Kore at night", role = "text" }
+until = [{ hides = { name = "Narrators", role = "edit" } }]
+evidence = [{ check = "S7.11" }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Narrator", role = "combobox" } }]
+evidence = [{ check = "S7.11" }]
+
+[[journey.step]]
+do = "Write the script"
+within = 30
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "S7.11" }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate narration", pt = "Gerar narração", role = "button" } }]
+evidence = [{ check = "S12.921" }, { check = "S7.11" }]
+
+[[journey.step]]
+do = "Read whose voice it is"
+only_the_picture = "its text opens"
+click = { name = "About: Generating it", pt = "Sobre: Gerar a narração", role = "button" }
+evidence = [{ check = "S12.921" }, { check = "S7.11" }]
+
+[[journey.step]]
+do = "Close it"
+only_the_picture = "its text closes"
+press = "escape"
+
+[[journey.step]]
+do = "Narrate it"
+within = 40
+click = { starts = "Generate narration", pt = "Gerar narração", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
+evidence = [
+    { check = "S12.921", expect = [{ asked = "gemini-moon-spoken" }, { asked = "gemini-moon-heard" }] },
+    { check = "S7.11", expect = [{ asked = "gemini-moon-spoken" }, { asked = "gemini-moon-heard" }] },
+]
+
+[[journey.step]]
+do = "Hear it"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "S7.360", video = true }]
+
+[[journey.step]]
+do = "See what is being said"
+only_the_picture = "another word is lit"
+hover = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+evidence = [{ check = "S12.921", video = true }, { check = "S7.360", video = true }]
+
+[[journey.step]]
+do = "Roll to its check"
+only_the_picture = "the button is lit"
+hover = { starts = "Check the narration", role = "button" }
+evidence = [{ check = "Q795.01" }]
+
+[[journey.step]]
+do = "Look at Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Gemini", role = "group" } }]
+evidence = [
+    { check = "S12.922", expect = [{ query = "SELECT group_concat(model) FROM (SELECT model FROM cost_record WHERE purpose = 'narration' AND provider = 'gemini' ORDER BY rowid DESC LIMIT 2)", is = "gemini-transcribe-1,gemini-3.8-flash-tts" }] },
+    { check = "S7.360", expect = [{ query = "SELECT group_concat(model) FROM (SELECT model FROM cost_record WHERE purpose = 'narration' AND provider = 'gemini' ORDER BY rowid DESC LIMIT 2)", is = "gemini-transcribe-1,gemini-3.8-flash-tts" }] },
+]
+
+[[journey.step]]
+do = "Look at Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S12.922" }]
+
+[[journey]]
+id = "captions"
+about = "Plans its scenes and sees the captions over what is said"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The last message from Mars 3”"
+type = "The last message from Mars 3"
+until = [
+    { shows = { name = "The last message from Mars 3", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The last message from Mars 3" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The last message from Mars 3", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Plan its scenes"
+within = 40
+click = { starts = "Plan scenes", pt = "Planejar cenas", role = "button" }
+until = [{ shows = { name = "Edit · Opens the editor", pt = "Editar · Abre o editor", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", pt = "Editar", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+evidence = [{ check = "S7.360" }]
+
+[[journey.step]]
+do = "Play it"
+only_the_picture = "the line of the time moves"
+click = { name = "Play", role = "button" }
+evidence = [{ check = "S7.360", video = true }]
+
+[[journey.step]]
+do = "Look at the captions as they pass"
+only_the_picture = "the line of the time moves"
+hover = { name = "Next frame", role = "button" }
+evidence = [{ check = "S7.360", video = true }]
+
+[[journey]]
+id = "no-key"
+about = "Takes the Gemini key out: the check still works and another narration asks for it"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Change: Gemini", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Gemini key"
+click = { name = "Change: Gemini", role = "button" }
+until = [{ shows = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Take the key out"
+click = { name = "Remove", pt = "Remover", role = "button" }
+until = [{ hides = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The last message from Mars 3”"
+type = "The last message from Mars 3"
+until = [
+    { shows = { name = "The last message from Mars 3", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The last message from Mars 3" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The last message from Mars 3", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Check the narration with no key"
+within = 20
+click = { starts = "Check the narration", role = "button" }
+until = [{ hides = { starts = "Check the narration", role = "button" } }]
+evidence = [
+    { check = "Q795.01", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'narration' AND provider = 'gemini'", is = "2" }, { asked = "gemini-moon-heard", times = 0 }] },
+]
+
+[[journey.step]]
+do = "Ask for another narration"
+only_the_picture = "a line says what is missing"
+click = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+evidence = [{ check = "S12.923" }]
+
+[[journey]]
+id = "channel"
+about = "Goes back to the narrator of the channel, who reads the same script"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The last message from Mars 3”"
+type = "The last message from Mars 3"
+until = [
+    { shows = { name = "The last message from Mars 3", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The last message from Mars 3" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The last message from Mars 3", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Narrator", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open who narrates"
+click = { name = "Narrator", role = "combobox" }
+until = [{ shows = { name = "Narrators", role = "edit" } }]
+
+[[journey.step]]
+do = "Choose Channel default: Archivist|Padrão do canal: Archivist"
+click = { name = "Channel default: Archivist", pt = "Padrão do canal: Archivist", role = "text" }
+until = [{ hides = { name = "Narrators", role = "edit" } }]
+evidence = [{ check = "S7.11" }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Narrator", role = "combobox" } }]
+evidence = [{ check = "S7.11" }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Narrate it again"
+within = 30
+click = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+until = [
+    { query = "SELECT narration.voice_provider FROM narration JOIN video_project ON video_project.id = narration.project_id WHERE title = 'The last message from Mars 3'", is = "elevenlabs" },
+]
+
+[[journey.step]]
+do = "See the new one"
+hover = { starts = "Check the narration", role = "button" }
+until = [{ shows = { starts = "Check the narration", role = "button" } }]
+evidence = [{ check = "S7.11" }]
