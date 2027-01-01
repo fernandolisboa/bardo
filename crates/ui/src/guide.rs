@@ -929,6 +929,9 @@ pub struct Guide {
     /// Over the editor only its tours show: no offer, menu or shortcuts
     /// card, and the missed posts, not drawn there, hold nothing back.
     over_editor: bool,
+    /// The Guide is open over the editor: its help button has its menu,
+    /// and the menu its shortcuts card.
+    covers_editor: bool,
 }
 
 impl EventEmitter<GuideEvent> for Guide {}
@@ -954,6 +957,7 @@ impl Guide {
             motion: Rc::default(),
             problem: None,
             over_editor: false,
+            covers_editor: false,
         }
     }
 
@@ -961,6 +965,16 @@ impl Guide {
     pub fn set_over_editor(&mut self, over: bool, cx: &mut Context<Self>) {
         if self.over_editor != over {
             self.over_editor = over;
+            self.menu = None;
+            self.shortcuts = false;
+            cx.notify();
+        }
+    }
+
+    /// The Guide opened over the editor (`true`) or gave it back.
+    pub fn set_covers_editor(&mut self, covers: bool, cx: &mut Context<Self>) {
+        if self.covers_editor != covers {
+            self.covers_editor = covers;
             self.menu = None;
             self.shortcuts = false;
             cx.notify();
@@ -1016,7 +1030,8 @@ impl Guide {
             return bardo
                 .tour_step(false)
                 .map(Layer::Tour)
-                .or_else(|| bardo.pointer().map(Layer::Pointer));
+                .or_else(|| bardo.pointer().map(Layer::Pointer))
+                .or_else(|| self.card().filter(|_| self.covers_editor));
         }
         let missed_open = self.missed.read(cx).is_open();
         if missed_open {
@@ -1031,13 +1046,23 @@ impl Guide {
         if let Some(pointer) = bardo.pointer() {
             return Some(Layer::Pointer(pointer));
         }
-        if self.shortcuts {
-            return Some(Layer::Shortcuts);
-        }
-        if let Some(row) = self.menu {
-            return Some(Layer::Menu(row));
+        if let Some(card) = self.card() {
+            return Some(card);
         }
         (bardo.tour_offer() && !bardo.bar_over_screens()).then_some(Layer::Offer)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn menu_drawn_for_tests(&self, cx: &App) -> bool {
+        matches!(self.layer(cx), Some(Layer::Menu(_)))
+    }
+
+    /// The shortcuts card or the help menu, while one is open.
+    fn card(&self) -> Option<Layer> {
+        match self.shortcuts {
+            true => Some(Layer::Shortcuts),
+            false => self.menu.map(Layer::Menu),
+        }
     }
 
     /// The menu's rows, in the keyboard's order: *More in the guide*

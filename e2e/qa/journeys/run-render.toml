@@ -1,0 +1,585 @@
+about = "A run ahead through Render: the files it makes, those it leaves out, where it halts and how it goes on"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "ahead"], ["wait-jobs"]]
+every_look = false
+minutes = 30
+
+[[journey]]
+id = "ahead-two"
+about = "A YouTube and a Kick account: both files are made, unseen, and seen once opened"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { name = "Ahead to YouTube and Kick", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”"
+click = { name = "Ahead to YouTube and Kick", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+evidence = [{ check = "Q508.01" }]
+
+[[journey.step]]
+do = "Leave the music out"
+only_the_picture = "its box is empty"
+click = { name = "Compose the music", role = "checkbox" }
+
+[[journey.step]]
+do = "Accept what may happen"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+evidence = [{ check = "Q508.01" }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [
+    { hides = { name = "Start", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q508.01", video = true, since = 1, expect = [{ shows = { name = "Stop", role = "button" } }] }]
+
+[[journey.step]]
+do = "Wait for it to render"
+within = 60
+until = [{ query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "running" }]
+evidence = [{ check = "Q508.01" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [
+    { check = "Q508.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind='render'", is = "1" }, { query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Wait for it to end"
+within = 240
+until = [
+    { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "2" },
+    { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Unseen: 2", role = "button" } },
+]
+evidence = [
+    { check = "Q508.01", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "2" }] },
+    { check = "Q508.06", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Put Jobs away"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "Q508.06" }]
+
+[[journey.step]]
+do = "Play YouTube's file"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+evidence = [{ check = "Q508.01", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Pause", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Show Kick's"
+click = { name = "Kick", role = "listitem" }
+until = [{ chosen = { name = "Kick", role = "listitem" } }]
+evidence = [{ check = "Q508.06" }]
+
+[[journey.step]]
+do = "Play Kick's file"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+evidence = [{ check = "Q508.01", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Pause", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Ahead to YouTube and Kick*/render-*.mp4", "{work}/two"]
+evidence = [{ check = "Q508.01", files = ["{work}/two/*.txt", "{work}/two/*picture.png"] }]
+
+[[journey.step]]
+do = "Open the list of what was not seen"
+click = { name = "Unseen: 2", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [
+    { check = "Q508.06", expect = [{ shows = { name = "File for YouTube", role = "button" } }, { shows = { name = "File for Kick", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Mark all seen", role = "button" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the list again"
+click = { name = "Unseen: 2", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q508.06", expect = [{ shows = { name = "File for Kick", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Mark all seen", role = "button" } }]
+
+[[journey.step]]
+do = "Tick YouTube"
+click = { name = "YouTube · twonetworks", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for the file"
+within = 240
+until = [
+    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Unseen: 1", role = "button" } },
+]
+evidence = [{ check = "Q508.06", expect = [{ shows = { name = "Unseen: 1", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Unseen: 1", role = "button" }
+until = [{ shows = { name = "File for Kick", role = "button" } }]
+evidence = [{ check = "Q508.06", expect = [{ shows = { name = "File for Kick", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "File for Kick", role = "button" } }]
+
+[[journey]]
+id = "ahead-short"
+about = "One network whose limit is under the cut is left out; with no other the run halts, and goes on once the limit is raised"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with one too sho”"
+type = "Ahead with one too sho"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with one too sho" },
+    { shows = { name = "Ahead with one too short", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead with one too short”"
+click = { name = "Ahead with one too short", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Leave the music out"
+only_the_picture = "its box is empty"
+click = { name = "Compose the music", role = "checkbox" }
+
+[[journey.step]]
+do = "Accept what may happen"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [
+    { hides = { name = "Start", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for it to end"
+within = 240
+until = [
+    { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with one too short')", is = "1" },
+    { shows = { name = "Unseen: 1", role = "button" } },
+]
+evidence = [
+    { check = "Q508.03", expect = [{ query = "SELECT network FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with one too short')", is = "kick" }] },
+]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q508.03" }]
+
+[[journey.step]]
+do = "Open the list of what was not seen"
+click = { name = "Unseen: 1", role = "button" }
+until = [{ shows = { name = "File for Kick", role = "button" } }]
+evidence = [{ check = "Q508.03", expect = [{ shows = { name = "File for Kick", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "File for Kick", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with none that f”"
+type = "Ahead with none that f"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with none that f" },
+    { shows = { name = "Ahead with none that fits", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead with none that fits”"
+click = { name = "Ahead with none that fits", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+evidence = [{ check = "Q508.03" }]
+
+[[journey.step]]
+do = "Leave the music out"
+only_the_picture = "its box is empty"
+click = { name = "Compose the music", role = "checkbox" }
+
+[[journey.step]]
+do = "Accept what may happen"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+evidence = [{ check = "Q508.03" }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [{ check = "Q508.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind='render'", is = "3" }] }]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [{ check = "Q508.03", expect = [{ shows = { name = "Continue", role = "button" } }] }]
+
+[[journey.step]]
+do = "Write a longer limit"
+fill = { field = { name = "Duration limit", role = "edit" }, text = "1:00" }
+until = [{ field = { name = "Duration limit", role = "edit" }, is = "1:00" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save settings", role = "button" }
+until = [{ off = { name = "Save settings", role = "button" } }]
+evidence = [{ check = "Q508.03" }]
+
+[[journey.step]]
+do = "Continue"
+click = { name = "Continue", role = "button" }
+until = [
+    { hides = { name = "Continue", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for it to end"
+within = 240
+until = [
+    { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with none that fits')", is = "1" },
+    { shows = { name = "Unseen: 1", role = "button" } },
+]
+evidence = [
+    { check = "Q508.03", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with none that fits')", is = "1" }] },
+]
+
+[[journey]]
+id = "ahead-gone"
+about = "With a scene's picture gone the run halts and makes nothing; with no account, a file for each of the five networks"
+
+[[journey.step]]
+do = "Take a picture away"
+harness = ["file", "aside", "{projects}/Archives/Videos/Ahead with no acc*/scene-2.png", "{work}/gone"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with no account”"
+type = "Ahead with no account"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
+    { shows = { name = "Ahead with no account", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead with no account”"
+click = { name = "Ahead with no account", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+evidence = [{ check = "Q508.04" }]
+
+[[journey.step]]
+do = "Leave the music out"
+only_the_picture = "its box is empty"
+click = { name = "Compose the music", role = "checkbox" }
+
+[[journey.step]]
+do = "Accept what may happen"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+evidence = [{ check = "Q508.04" }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 4 s"
+harness = ["wait", "4"]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [
+    { check = "Q508.04", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "0" }, { shows = { name = "Continue", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Put it back"
+harness = ["file", "back", "{work}/gone"]
+
+[[journey.step]]
+do = "Close what is left of it"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Continue", role = "button" } }]
+
+[[journey.step]]
+do = "Put the notices away"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Open Run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Accept what may happen"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [
+    { hides = { name = "Start", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the first file"
+within = 120
+until = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel it in Jobs"
+click = { name = "Cancel", role = "button", nth = 1 }
+until = [
+    { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "cancelled" },
+    { hides = { name = "Stop", role = "button" } },
+]
+evidence = [
+    { check = "Q508.05", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [{ check = "Q508.05", expect = [{ shows = { name = "Continue", role = "button" } }] }]
+
+[[journey.step]]
+do = "Let it play for 6 s"
+harness = ["wait", "6"]
+evidence = [
+    { check = "Q508.05", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with no account”"
+type = "Ahead with no account"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
+    { shows = { name = "Ahead with no account", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead with no account”"
+click = { name = "Ahead with no account", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 5 s"
+harness = ["wait", "5"]
+evidence = [
+    { check = "Q508.05", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }, { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }] },
+]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [{ check = "Q508.05", expect = [{ shows = { name = "Continue", role = "button" } }] }]
+
+[[journey.step]]
+do = "Continue"
+click = { name = "Continue", role = "button" }
+until = [
+    { hides = { name = "Continue", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for it to end"
+within = 300
+until = [
+    { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" },
+    { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+evidence = [
+    { check = "Q508.02", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" }] },
+    { check = "Q508.05", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" }, { query = "SELECT count(*) FROM job WHERE kind='render'", is = "5" }] },
+]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Ahead with no account*/render-*.mp4", "{work}/five"]
+evidence = [
+    { check = "Q508.02", files = ["{work}/five/*.txt", "{work}/five/*picture.png"] },
+    { check = "Q508.05", files = ["{work}/five/*.txt"] },
+]
+
+[[journey.step]]
+do = "Open the list of what was not seen"
+click = { name = "Unseen: 5", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [
+    { check = "Q508.02" },
+    { check = "Q508.06" },
+]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Mark all seen", role = "button" } }]

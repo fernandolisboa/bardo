@@ -161,6 +161,26 @@ fn the_open_video_brings_its_editor_back_from_the_guide(cx: &mut TestAppContext)
     assert!(shown(cx), "back to the editor");
 }
 
+/// The help button of the Guide over the editor did nothing: its menu was
+/// held back as over the editor itself.
+#[gpui_kit::test]
+fn the_guide_over_the_editor_has_its_help_menu(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    show(&shell, GuidePlace::Stage(Stage::Edit), cx);
+    let drawn = |cx: &mut VisualTestContext| {
+        shell.read_with(cx, |shell, cx| shell.help_menu_drawn_for_tests(cx))
+    };
+    cx.simulate_keystrokes("f1");
+    cx.run_until_parked();
+    shell.update(cx, |shell, cx| shell.press_help_for_tests(cx));
+    cx.run_until_parked();
+    assert!(drawn(cx), "the menu opens on the Guide");
+    shell.update(cx, |shell, cx| shell.press_help_for_tests(cx));
+    cx.run_until_parked();
+    assert!(!drawn(cx), "and closes");
+}
+
 /// Beside a name that filled the row, *You are here* was not drawn.
 #[gpui_kit::test]
 fn a_long_name_gives_way_to_you_are_here(cx: &mut TestAppContext) {

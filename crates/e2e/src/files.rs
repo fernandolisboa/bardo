@@ -99,7 +99,8 @@ fn some(pattern: &str) -> anyhow::Result<Vec<PathBuf>> {
 /// <pattern> <folder>` puts files out of reach and `back <folder>`
 /// puts them where they were; `remove <pattern>`; `copy <from> <to>`, over
 /// what is there; `spoil <pattern>` leaves a file that is no picture and no
-/// film under the same name.
+/// film under the same name; `grow <pattern> <MB>` makes a film so much
+/// larger, and it plays the same.
 pub fn file(arguments: &[String]) -> anyhow::Result<Value> {
     let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
     let done = match arguments[..] {
@@ -167,7 +168,22 @@ pub fn file(arguments: &[String]) -> anyhow::Result<Value> {
             }
             files.len()
         }
-        _ => bail!("file <list | aside | back | remove | copy | move | spoil> …"),
+        ["grow", pattern, more] => {
+            let more: u32 = more.parse().context("how many megabytes more")?;
+            let files = some(pattern)?;
+            for file in &files {
+                let mut film = std::fs::OpenOptions::new().append(true).open(file)?;
+                // An MP4's box of nothing, which every player steps over.
+                let mut nothing = vec![0; 1 << 20];
+                nothing[..4].copy_from_slice(&(1_u32 << 20).to_be_bytes());
+                nothing[4..8].copy_from_slice(b"free");
+                for _ in 0..more {
+                    film.write_all(&nothing)?;
+                }
+            }
+            files.len()
+        }
+        _ => bail!("file <list | aside | back | remove | copy | move | spoil | grow> …"),
     };
     Ok(json!({ "files": done }))
 }
@@ -247,6 +263,10 @@ mod tests {
         assert!(run(&["remove", &pattern]).is_err());
         run(&["back", &aside]).unwrap();
         assert_eq!(std::fs::read(deep.join("scene-1.png")).unwrap(), b"one");
+        run(&["grow", &pattern, "1"]).unwrap();
+        for file in find(&pattern).unwrap() {
+            assert!(std::fs::metadata(file).unwrap().len() > 1 << 20);
+        }
         run(&["spoil", &pattern]).unwrap();
         assert_ne!(std::fs::read(deep.join("scene-1.png")).unwrap(), b"one");
     }
