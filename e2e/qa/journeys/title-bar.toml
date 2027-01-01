@@ -1,7 +1,10 @@
+# The bar has room for a pointer on both sides of the search only in a wide
+# window: at 1260 some fonts leave four pixels. 0.285 and 0.73 are empty in
+# every style and font, at 1500 and maximized, and 0.73 at 640 too.
 about = "The window by its title bar and its borders, which are Windows' own"
 seed = "showcase"
 every_look = false
-window = { width = 1260, height = 780 }
+window = { width = 1500, height = 780 }
 
 [[journey]]
 id = "bar-moves"
@@ -29,7 +32,7 @@ evidence = [
 
 [[journey.step]]
 do = "Drag the bar, right of the search"
-drag = { from = { role = "window", at = [0.8, 0.02] }, by = [60, 40] }
+drag = { from = { role = "window", at = [0.73, 0.02] }, by = [60, 40] }
 until = [{ window = "moved" }]
 evidence = [
     { check = "S12.02", screen = true, expect = [{ shows = { name = "Maximize", role = "button" } }] },
@@ -52,10 +55,10 @@ evidence = [
 [[journey.step]]
 do = "Double click it again"
 double_click = { role = "window", at = [0.285, 0.02] }
-until = [{ window = "1260x780" }, { shows = { name = "Maximize", role = "button" } }]
+until = [{ window = "1500x780" }, { shows = { name = "Maximize", role = "button" } }]
 evidence = [
-    { check = "S12.02", screen = true, expect = [{ window = "1260x780" }] },
-    { check = "S12.147", screen = true, expect = [{ window = "1260x780" }] },
+    { check = "S12.02", screen = true, expect = [{ window = "1500x780" }] },
+    { check = "S12.147", screen = true, expect = [{ window = "1500x780" }] },
 ]
 
 [[journey.step]]
@@ -93,10 +96,10 @@ evidence = [
 [[journey.step]]
 do = "Restore it"
 click = { name = "Restore", pt = "Restaurar", role = "button" }
-until = [{ window = "1260x780" }, { shows = { name = "Maximize", role = "button" } }]
+until = [{ window = "1500x780" }, { shows = { name = "Maximize", role = "button" } }]
 evidence = [
-    { check = "S12.03", screen = true, expect = [{ window = "1260x780" }] },
-    { check = "S12.02", screen = true, expect = [{ window = "1260x780" }] },
+    { check = "S12.03", screen = true, expect = [{ window = "1500x780" }] },
+    { check = "S12.02", screen = true, expect = [{ window = "1500x780" }] },
 ]
 
 [[journey.step]]
@@ -123,8 +126,8 @@ evidence = [{ check = "S12.03", screen = true }]
 [[journey.step]]
 do = "Choose Restore in it"
 press = "r"
-until = [{ window = "1260x780" }, { shows = { name = "Maximize", role = "button" } }]
-evidence = [{ check = "S12.03", screen = true, expect = [{ window = "1260x780" }] }]
+until = [{ window = "1500x780" }, { shows = { name = "Maximize", role = "button" } }]
+evidence = [{ check = "S12.03", screen = true, expect = [{ window = "1500x780" }] }]
 
 [[journey.step]]
 do = "Close it by its X"
@@ -178,7 +181,7 @@ evidence = [
 [[journey.step]]
 do = "Drag the right edge in"
 drag = { from = { role = "window", at = [0.998, 0.5] }, by = [-100, 0] }
-until = [{ window = "1160x780" }]
+until = [{ window = "1400x780" }]
 evidence = [
     { check = "S12.04", screen = true, expect = [{ shows = { name = "Maximize", role = "button" } }] },
 ]
@@ -186,7 +189,7 @@ evidence = [
 [[journey.step]]
 do = "Drag the bottom edge up"
 drag = { from = { role = "window", at = [0.5, 0.998] }, by = [0, -80] }
-until = [{ window = "1160x700" }]
+until = [{ window = "1400x700" }]
 evidence = [
     { check = "S12.04", screen = true, expect = [{ shows = { name = "Maximize", role = "button" } }] },
 ]
@@ -194,7 +197,7 @@ evidence = [
 [[journey.step]]
 do = "Drag the left edge in"
 drag = { from = { role = "window", at = [0.001, 0.5] }, by = [60, 0] }
-until = [{ window = "1100x700" }]
+until = [{ window = "1340x700" }]
 evidence = [
     { check = "S12.04", screen = true, expect = [{ shows = { name = "Maximize", role = "button" } }] },
 ]
@@ -202,7 +205,7 @@ evidence = [
 [[journey.step]]
 do = "Drag the top edge down"
 drag = { from = { role = "window", at = [0.5, 0] }, by = [0, 40] }
-until = [{ window = "1100x660" }]
+until = [{ window = "1340x660" }]
 evidence = [
     { check = "S12.04", screen = true, expect = [{ shows = { name = "Maximize", role = "button" } }] },
 ]
@@ -218,7 +221,7 @@ evidence = [
 
 [[journey.step]]
 do = "Drag the bar"
-drag = { from = { role = "window", at = [0.5, 0.02] }, by = [60, 40] }
+drag = { from = { role = "window", at = [0.73, 0.02] }, by = [60, 40] }
 until = [{ window = "moved" }]
 evidence = [{ check = "S12.672", screen = true, expect = [{ window = "640x600" }] }]
 
@@ -231,13 +234,13 @@ evidence = [{ check = "S12.672", screen = true }]
 
 [[journey.step]]
 do = "Double click the bar"
-double_click = { role = "window", at = [0.5, 0.02] }
+double_click = { role = "window", at = [0.73, 0.02] }
 until = [{ window = "maximized" }]
 evidence = [{ check = "S12.672", screen = true, expect = [{ window = "maximized" }] }]
 
 [[journey.step]]
 do = "Double click it again"
-double_click = { role = "window", at = [0.5, 0.02] }
+double_click = { role = "window", at = [0.73, 0.02] }
 until = [{ window = "640x600" }]
 evidence = [{ check = "S12.672", screen = true, expect = [{ window = "640x600" }] }]
 
