@@ -1,0 +1,58 @@
+about = "The scene images offered as the set of a take, in an ad"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "lamp-planned", "lamp-pictures", "no-caps", "lamp-captured"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "ad-capture"
+about = "Composes the product shots, then looks at the images a take in depth mode can stand in front of"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Compose all that waits"
+within = 30
+click = { starts = "Compose now", pt = "Compor agora", role = "button", nth = 1 }
+until = [
+    { hides = { starts = "Compose now", pt = "Compor agora", role = "button" } },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 3", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 4", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open Capture"
+click = { starts = "Capture · ", pt = "Capture · ", role = "tabitem" }
+until = [{ shows = { name = "Scene image", role = "button" } }]
+
+[[journey.step]]
+do = "Take the set from a scene"
+click = { name = "Scene image", role = "button" }
+until = [{ shows = { name = "Scene 1", role = "button" } }, { shows = { name = "Scene 2", role = "button" } }]
+evidence = [{ check = "S12.104" }]
+
+[[journey.step]]
+do = "Rest on the last image it offers"
+only_the_picture = "the pointer rests on it"
+hover = { name = "Scene 2", role = "button" }
+evidence = [{ check = "S12.104" }]

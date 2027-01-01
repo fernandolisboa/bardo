@@ -1,0 +1,156 @@
+about = "A scene composed by hand: its form, its words, its clip"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+every_look = false
+
+[[journey]]
+id = "composed-new"
+about = "Turns a drawn scene into a title, and back"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+evidence = [
+    { check = "S12.736", expect = [{ shows = { name = "Drawn", role = "button" } }, { shows = { name = "Found media", role = "button" } }, { shows = { name = "Composed", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Show what it can be"
+only_the_picture = "the kinds come into view"
+hover = { name = "Composed", role = "button" }
+evidence = [{ check = "S12.736", expect = [{ chosen = { name = "Drawn", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick Composed"
+click = { name = "Composed", role = "button" }
+until = [{ shows = { name = "Title", pt = "Título", role = "edit" } }, { chosen = { name = "Composed", role = "button" } }]
+evidence = [{ check = "S12.736", expect = [{ shows = { name = "Title", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick Drawn again"
+click = { name = "Drawn", role = "button" }
+until = [{ hides = { name = "Title", pt = "Título", role = "edit" } }, { chosen = { name = "Drawn", role = "button" } }]
+evidence = [
+    { check = "S12.736", expect = [{ query = "SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "drawn" }] },
+]
+
+[[journey.step]]
+do = "Pick Composed once more"
+click = { name = "Composed", role = "button" }
+until = [{ shows = { name = "Title", pt = "Título", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “Nobody expected it”"
+fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "Nobody expected it" }
+until = [
+    { field = { name = "Title", pt = "Título", role = "edit" }, is = "Nobody expected it" },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Look at the preview"
+only_the_picture = "it comes into view"
+hover = { name = "Every element in place", role = "group" }
+evidence = [{ check = "S12.737" }]
+
+[[journey.step]]
+do = "Type “A mission to last”"
+fill = { field = { name = "Subtitle", pt = "Subtítulo", role = "edit" }, text = "A mission to last" }
+until = [
+    { field = { name = "Subtitle", pt = "Subtítulo", role = "edit" }, is = "A mission to last" },
+    { shows = { name = "Pick a word", pt = "Escolher palavra", role = "button", nth = 2 } },
+]
+
+[[journey.step]]
+do = "Pick the word of the title"
+click = { name = "Pick a word", pt = "Escolher palavra", role = "button", nth = 1 }
+until = [{ shows = { name = "mission", role = "button" } }]
+
+[[journey.step]]
+do = "Click “mission”"
+click = { name = "mission", role = "button" }
+until = [{ shows = { name = "With the scene", pt = "Com a cena", role = "button", nth = 1 } }, { hides = { name = "mission", role = "button" } }]
+evidence = [{ check = "S12.738" }]
+
+[[journey.step]]
+do = "Pick the word of the subtitle"
+click = { name = "Pick a word", pt = "Escolher palavra", role = "button", nth = 2 }
+until = [{ shows = { name = "mission", role = "button" } }, { off = { name = "1977", role = "button" } }]
+evidence = [{ check = "S12.738", expect = [{ off = { name = "1977", role = "button" } }] }]
+
+[[journey.step]]
+do = "Click “last.”"
+click = { name = "last.", role = "button" }
+until = [{ shows = { name = "With the scene", pt = "Com a cena", role = "button", nth = 2 } }]
+evidence = [{ check = "S12.738" }]
+
+[[journey.step]]
+do = "Let the subtitle enter with the scene"
+click = { name = "With the scene", pt = "Com a cena", role = "button", nth = 2 }
+until = [{ hides = { name = "With the scene", pt = "Com a cena", role = "button", nth = 2 } }]
+evidence = [{ check = "S12.738", expect = [{ shows = { name = "With the scene", pt = "Com a cena", role = "button" } }] }]
+
+[[journey.step]]
+do = "Save it"
+within = 30
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { shows = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } },
+    { query = "SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "composed" },
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "S12.737", expect = [{ query = "SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "composed" }] },
+]
+
+[[journey.step]]
+do = "Look at its clip"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [
+    { check = "S12.737", expect = [{ query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Turn it into a drawn scene"
+click = { name = "Drawn", role = "button" }
+until = [{ chosen = { name = "Drawn", role = "button" } }, { hides = { name = "Title", pt = "Título", role = "edit" } }]
+evidence = [
+    { check = "S12.742", expect = [{ query = "SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "drawn" }] },
+]
+
+[[journey.step]]
+do = "Turn it back"
+click = { name = "Composed", role = "button" }
+until = [{ chosen = { name = "Composed", role = "button" } }, { shows = { name = "Title", pt = "Título", role = "edit" } }]
+evidence = [
+    { check = "S12.742", expect = [{ query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" }] },
+    { check = "S12.737", expect = [{ hides = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }, { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" }] },
+]

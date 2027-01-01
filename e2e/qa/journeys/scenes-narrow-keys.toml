@@ -1,0 +1,692 @@
+about = "Where Tab goes in a window of 640 by 600, with a panel over the place"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["save-keys"], ["put", "no-caps"]]
+cassettes = ["bardo-release-none"]
+
+[[journey]]
+id = "keys-scenes"
+about = "Goes round the details of a scene and what they leave in sight, then round Scenes without them, and with the Jobs panel over it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the details of scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ shows = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+evidence = [{ check = "Q931.01", expect = [{ shows = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Close the panel with Esc"
+press = "escape"
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+evidence = [{ check = "Q931.01", expect = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Open the navigation, a menu in this style"
+click = { name = "Open the navigation", role = "button" }
+only_in = ["caderno"]
+until = [{ shows = { name = "Close the navigation", role = "button" } }]
+
+[[journey.step]]
+do = "Open the jobs panel"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Project", pt = "Projeto", role = "combobox" } }]
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey]]
+id = "keys-clips"
+about = "Goes round the details of a clip and what they leave in sight, then round Clips without them"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the details of scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ shows = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+evidence = [{ check = "Q931.01", expect = [{ shows = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Close the panel with Esc"
+press = "escape"
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+evidence = [{ check = "Q931.01", expect = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey]]
+id = "keys-ideas"
+about = "Goes round the forms over Research and over Ideas"
+
+[[journey.step]]
+do = "Open the navigation, a menu in this style"
+click = { name = "Open the navigation", role = "button" }
+only_in = ["caderno"]
+until = [{ shows = { name = "Close the navigation", role = "button" } }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Suggest ideas…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the other tab"
+click = { name = "Research", role = "tabitem" }
+until = [{ shows = { name = "Research…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form of Research"
+click = { name = "Research…", role = "button" }
+until = [{ shows = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+evidence = [{ check = "Q931.01", expect = [{ shows = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the keyboard in the form"
+only_the_picture = "the ring or the choice moves"
+click = { name = "Long", role = "button" }
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Close the panel with Esc"
+press = "escape"
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+evidence = [{ check = "Q931.01", expect = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Open the other tab"
+click = { name = "Ideas", role = "tabitem", nth = 2 }
+not_in = ["caderno"]
+until = [{ shows = { name = "Suggest ideas…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the other tab"
+click = { name = "Ideas", role = "tabitem" }
+only_in = ["caderno"]
+until = [{ shows = { name = "Suggest ideas…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form of Ideas"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ shows = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+evidence = [{ check = "Q931.01", expect = [{ shows = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the keyboard in the form"
+only_the_picture = "the ring or the choice moves"
+click = { name = "Long", role = "button" }
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Close the panel with Esc"
+press = "escape"
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+evidence = [{ check = "Q931.01", expect = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey]]
+id = "keys-menu"
+about = "Goes round the navigation's menu of Caderno"
+only_in = ["caderno"]
+
+[[journey.step]]
+do = "Open the navigation"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Close the navigation", role = "button" } }]
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Close the panel with Esc"
+press = "escape"
+until = [{ hides = { name = "Close the navigation", role = "button" } }]
+evidence = [{ check = "Q931.01", expect = [{ hides = { name = "Close the navigation", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the navigation"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Close the navigation", role = "button" } }]
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go back"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Close the panel with Esc"
+press = "escape"
+until = [{ hides = { name = "Close the navigation", role = "button" } }]
+evidence = [{ check = "Q931.01", expect = [{ hides = { name = "Close the navigation", role = "button" } }] }]

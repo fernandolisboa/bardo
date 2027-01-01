@@ -354,6 +354,28 @@ as versões anteriores estão só no `CHANGELOG.md`.
   o Edge, Chrome, Brave ou Helium que já está no computador: sem janela,
   sem rede, sem nenhum dado da sua navegação e sem deixar nada para trás
   quando termina.
+- **Os estados de uma cena não aparecem mais cortados na tabela** (#535):
+  um mais longo, como *Palavras mudaram* ou *Livre falhou*, continua numa
+  segunda linha, assim como a contagem de notas graves abaixo dele, e a
+  revisão do render diz que os valores sem apoio no dossiê também podem
+  estar em cenas livres.
+- **O valor de *Planejar de novo* não é mais cortado em janela estreita**
+  (#535): com as cenas desatualizadas e imagens faltando, *Gerar imagens*,
+  ao lado, se recolhe ao ícone e ao valor.
+- **Uma versão só diz *Confira as deixas* onde a deixa foi para outra
+  palavra** (#535): uma versão no mesmo idioma marcava todas as cenas
+  compostas, também as ditas com as mesmas palavras.
+- **Uma imagem recusada não faz mais as próximas parecerem quase de
+  graça** (#535): o provedor cobra de uma imagem que recusa só o texto, e
+  o Bardo tomava isso como o preço de costume, como em *Gerar 5 imagens ·
+  menos de US$ 0,01*. O preço agora segue só as imagens desenhadas.
+- **A pergunta sobre uma etapa paga aparece com os botões** (#535): feita
+  a partir de um aviso aberto de Cenas ou Clipes, como por *Desenhar
+  todas de novo* acima do teto do vídeo, ela não cabia embaixo dos
+  avisos, e *Continuar mesmo assim* e *Cancelar* ficavam atrás da
+  tabela. Agora os avisos se recolhem e, em janela pequena, os detalhes
+  que ficam sobre a lista saem da frente e as linhas cedem à pergunta a
+  altura de que ela precisa.
 
 ### Canais
 
@@ -465,6 +487,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **N**, não Tab. As listas de vídeos, os projetos no seletor, os cortes
   encontrados, as cores e os fundos para escolher e o **Nesta página** do
   guia são alcançados do mesmo jeito.
+- **O editor diz quando um clipe é mídia encontrada** (#535): o cartão
+  mostrava um prompt que não é usado, e os detalhes diziam que a cena não
+  tinha imagem.
 
 ### Anúncios
 
@@ -1908,6 +1933,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   que não é de um post na rede, o teclado vai para o campo e o motivo fica
   logo abaixo dele. **Trocar link** abre com o teclado no campo, Enter nele
   salva o link, e o teclado segue para **Abrir publicação**.
+- **Salvar os ajustes de uma rede mantém a escolha das outras** (#535):
+  no Render, isso marcava de novo as redes que você tinha deixado de
+  fora.
 
 ## 0.9.0
 

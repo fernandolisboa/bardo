@@ -1,0 +1,202 @@
+about = "What waits for the words of a custom scene to be saved"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "custom-every", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "custom-changed:1", "custom-right:1", "scenes-plan-again:1"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "custom-waits"
+about = "Presses what would write over words not saved"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick a scene that stopped"
+click = { starts = "3 · For years", pt = "3 · For years", role = "listitem" }
+until = [
+    { chosen = { starts = "3 · For years", pt = "3 · For years", role = "listitem" } },
+    { shows = { starts = "Go on · about", pt = "Continuar · cerca de", role = "button" } },
+]
+
+[[journey.step]]
+do = "Press Write from scratch"
+click = { name = "Write from scratch", pt = "Escrever do zero", role = "button" }
+until = [{ shows = { name = "What it must show", pt = "O que deve mostrar", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “A dish on each side of the dark, whispering.”"
+fill = { field = { name = "What it must show", pt = "O que deve mostrar", role = "edit" }, text = "A dish on each side of the dark, whispering." }
+until = [
+    { field = { name = "What it must show", pt = "O que deve mostrar", role = "edit" }, is = "A dish on each side of the dark, whispering." },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Look at Go on"
+hover = { starts = "Go on · about", pt = "Continuar · cerca de", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Move away"
+hover = { name = "What it must show", pt = "O que deve mostrar", role = "edit" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Go on"
+hover = { starts = "Go on · about", pt = "Continuar · cerca de", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [
+    { check = "Q958.02", expect = [{ off = { starts = "Go on · about", pt = "Continuar · cerca de", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_writing'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Move away"
+hover = { name = "What it must show", pt = "O que deve mostrar", role = "edit" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Write custom scenes"
+hover = { starts = "Write custom scenes", pt = "Escrever cenas livres", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [
+    { check = "Q958.02", expect = [{ off = { starts = "Write custom scenes", pt = "Escrever cenas livres", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_writing'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { name = "What it must show", pt = "O que deve mostrar", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick a scene that came out wrong"
+click = { starts = "7 · Old film", pt = "7 · Old film", role = "listitem" }
+until = [
+    { chosen = { starts = "7 · Old film", pt = "7 · Old film", role = "listitem" } },
+    { shows = { name = "Use it anyway", pt = "Usar assim mesmo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Press Ask for a change"
+click = { name = "Ask for a change", pt = "Pedir uma mudança", role = "button" }
+until = [{ shows = { name = "What should change", pt = "O que deve mudar", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “Turn the antenna slower.”"
+fill = { field = { name = "What should change", pt = "O que deve mudar", role = "edit" }, text = "Turn the antenna slower." }
+until = [
+    { field = { name = "What should change", pt = "O que deve mudar", role = "edit" }, is = "Turn the antenna slower." },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Discard the attempt"
+click = { name = "Discard", pt = "Descartar", role = "button" }
+until = [{ hides = { name = "Use it anyway", pt = "Usar assim mesmo", role = "button" } }]
+
+[[journey.step]]
+do = "See all notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [
+    { check = "Q958.02", expect = [{ shows = { name = "Copy", pt = "Copiar", role = "button" } }, { shows = { name = "Discard changes", pt = "Descartar alterações", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Discard the words"
+click = { name = "Discard changes", pt = "Descartar alterações", role = "button" }
+until = [{ hides = { name = "Discard changes", pt = "Descartar alterações", role = "button" } }]
+evidence = [{ check = "Q958.02", expect = [{ hides = { name = "Discard changes", pt = "Descartar alterações", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put them away"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the one with a new version"
+within = 90
+click = { starts = "6 · Then came", pt = "6 · Then came", role = "listitem" }
+until = [
+    { chosen = { starts = "6 · Then came", pt = "6 · Then came", role = "listitem" } },
+    { shows = { name = "Use new", pt = "Usar a nova", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Point at its buttons"
+only_the_picture = "its pictures have come to rest"
+hover = { name = "Use new", pt = "Usar a nova", role = "button" }
+
+[[journey.step]]
+do = "Press Ask for a change"
+click = { name = "Ask for a change", pt = "Pedir uma mudança", role = "button" }
+until = [{ shows = { name = "What should change", pt = "O que deve mudar", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “Turn the antenna slower.”"
+fill = { field = { name = "What should change", pt = "O que deve mudar", role = "edit" }, text = "Turn the antenna slower." }
+until = [
+    { field = { name = "What should change", pt = "O que deve mudar", role = "edit" }, is = "Turn the antenna slower." },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Use the new version, which Bardo films by itself"
+within = 90
+click = { name = "Use new", pt = "Usar a nova", role = "button" }
+until = [
+    { hides = { name = "Use new", pt = "Usar a nova", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Look at the change"
+only_the_picture = "it comes into view"
+hover = { name = "What should change", pt = "O que deve mudar", role = "edit" }
+evidence = [
+    { check = "Q958.02", expect = [{ field = { name = "What should change", pt = "O que deve mudar", role = "edit" }, is = "Turn the antenna slower." }, { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [
+    { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+]
+
+[[journey.step]]
+do = "Say yes"
+within = 30
+click = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" }
+until = [
+    { asked = "scenes-plan-again", times = 1 },
+    { hides = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+    { hides = { name = "What should change", pt = "O que deve mudar", role = "edit" } },
+]
+
+[[journey.step]]
+do = "See all notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [
+    { check = "Q958.02", expect = [{ shows = { name = "Copy", pt = "Copiar", role = "button" } }, { shows = { name = "Discard changes", pt = "Descartar alterações", role = "button" } }] },
+]

@@ -1,0 +1,113 @@
+about = "A run ahead over a custom scene, to a file"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "custom-to-write", "nothing-posted", "no-caps", "no-budgets", "scenes-table"]]
+cassettes = ["bardo-release-none", "custom-written:1", "custom-right:1", "kling-clip-tall:2"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "ahead-custom"
+about = "Runs to Render with a cap that is too low, and then with one that is enough"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form of Run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Leave the music out"
+only_the_picture = "the mark goes"
+click = { name = "Compose the music", role = "checkbox" }
+
+[[journey.step]]
+do = "Type “0.30”"
+fill = { field = { name = "The video's cap", role = "edit" }, text = "0.30" }
+until = [{ field = { name = "The video's cap", role = "edit" }, is = "0.30" }]
+evidence = [{ check = "Q741.07" }]
+
+[[journey.step]]
+do = "Roll to the risks"
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Fiction", role = "checkbox" }, notches = -20 }
+
+[[journey.step]]
+do = "Accept them"
+click = { name = "I accept these risks", pt = "Aceito estes riscos", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", pt = "Aceito estes riscos", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start"
+within = 60
+click = { name = "Start", role = "button" }
+until = [
+    { hides = { name = "Start", role = "button" } },
+    { query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "halted {\"why\":\"spend_cap\"" },
+]
+evidence = [
+    { check = "Q741.07", expect = [{ query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "halted {\"why\":\"spend_cap\"" }, { asked = "custom-written", times = 0 }] },
+]
+
+[[journey.step]]
+do = "Open the form again"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Type “3”"
+fill = { field = { name = "The video's cap", role = "edit" }, text = "3" }
+until = [{ field = { name = "The video's cap", role = "edit" }, is = "3" }]
+
+[[journey.step]]
+do = "Roll to the risks"
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Fiction", role = "checkbox" }, notches = -20 }
+
+[[journey.step]]
+do = "Accept them"
+click = { name = "I accept these risks", pt = "Aceito estes riscos", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", pt = "Aceito estes riscos", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start"
+within = 240
+click = { name = "Start", role = "button" }
+until = [
+    { hides = { name = "Start", role = "button" } },
+    { query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "reached " },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q741.07", expect = [{ query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "reached " }, { asked = "custom-written", times = 1 }, { asked = "custom-right", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Open what nobody looked at"
+click = { starts = "Unseen: ", pt = "Unseen: ", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q741.07", expect = [{ shows = { name = "Mark all seen", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q741.07", expect = [{ hides = { name = "Mark all seen", role = "button" } }] }]

@@ -65,6 +65,16 @@ fn the_journeys_in_the_repository_hold_together() {
             let id = cassette.split(':').next().unwrap();
             assert!(library.get(id).is_some(), "{}: no {id}", file.name);
         }
+        let harness = file.journey.iter().flat_map(|journey| &journey.step);
+        let harness = harness.filter_map(|step| step.harness.as_ref());
+        for command in file.prepare.iter().chain(harness) {
+            for state in command.iter().skip(1).filter(|_| command[0] == "put") {
+                let sql = root()
+                    .join(crate::states::FOLDER)
+                    .join(format!("{state}.sql"));
+                assert!(sql.exists(), "{}: no state {state}", file.name);
+            }
+        }
         for step in file.journey.iter().flat_map(|journey| &journey.step) {
             for sql in step.queries() {
                 crate::look_at::query(&database, sql)

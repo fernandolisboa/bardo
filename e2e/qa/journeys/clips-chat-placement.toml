@@ -1,0 +1,219 @@
+about = "The chat of a clip in its three places"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
+cassettes = ["bardo-release-none", "claude-clip-chat"]
+every_look = false
+
+[[journey]]
+id = "clips-chat"
+about = "Asks for a change to a clip beside it, at the bottom and floating, and takes the tour of Clips"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Use its new clip"
+click = { name = "Use new clip", pt = "Usar o novo clipe", role = "button" }
+until = [{ hides = { name = "Use new clip", pt = "Usar o novo clipe", role = "button" } }]
+
+[[journey.step]]
+do = "Open the chat of the clip"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "e.g. slower camera, she turns to the window", pt = "ex.: câmera mais lenta, ela vira para a janela", role = "edit" } }]
+
+[[journey.step]]
+do = "Write what should change"
+fill = { field = { name = "e.g. slower camera, she turns to the window", pt = "ex.: câmera mais lenta, ela vira para a janela", role = "edit" }, text = "A slower camera" }
+until = [
+    { field = { name = "e.g. slower camera, she turns to the window", pt = "ex.: câmera mais lenta, ela vira para a janela", role = "edit" }, is = "A slower camera" },
+]
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
+until = [{ asked = "claude-clip-chat", times = 1 }, { shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "See the options and their prices"
+only_the_picture = "it comes into view"
+hover = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button", nth = 1 }
+evidence = [
+    { check = "S12.362", expect = [{ shows = { name = "Clip", role = "button" } }, { shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button", nth = 1 } }] },
+]
+
+[[journey.step]]
+do = "See the switch over them"
+only_the_picture = "it comes into view"
+hover = { name = "Image", role = "button" }
+evidence = [{ check = "S12.362", expect = [{ shows = { name = "Clip", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the menu of where the chat shows"
+click = { name = "Beside the scene", pt = "Ao lado da cena", role = "button" }
+until = [{ shows = { name = "At the bottom", pt = "Embaixo", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose At the bottom"
+click = { name = "At the bottom", pt = "Embaixo", role = "menuitem" }
+until = [
+    { hides = { name = "At the bottom", pt = "Embaixo", role = "menuitem" } },
+    { shows = { name = "At the bottom", pt = "Embaixo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Drag its top edge up"
+only_the_picture = "where the box stands is a picture"
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.5] }, by = [0, -260] }
+only_in = ["bancada"]
+
+[[journey.step]]
+do = "Drag its top edge up"
+only_the_picture = "where the box stands is a picture"
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.4] }, by = [0, -260] }
+not_in = ["bancada"]
+
+[[journey.step]]
+do = "See the options and their prices"
+only_the_picture = "it comes into view"
+hover = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button", nth = 1 }
+evidence = [
+    { check = "S12.362", expect = [{ shows = { name = "Clip", role = "button" } }, { shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button", nth = 1 } }] },
+]
+
+[[journey.step]]
+do = "See the switch over them"
+only_the_picture = "it comes into view"
+hover = { name = "Image", role = "button" }
+evidence = [{ check = "S12.362", expect = [{ shows = { name = "Clip", role = "button" } }] }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey.step]]
+do = "Go on to “Motion”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Video model”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Review a new clip”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Start from the previous scene”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Adjust the clip with AI”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.364" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of where the chat shows"
+click = { name = "At the bottom", pt = "Embaixo", role = "button" }
+until = [{ shows = { name = "Floating", pt = "Flutuante", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Floating"
+click = { name = "Floating", pt = "Flutuante", role = "menuitem" }
+until = [
+    { hides = { name = "Floating", pt = "Flutuante", role = "menuitem" } },
+    { shows = { name = "Floating", pt = "Flutuante", role = "button" } },
+]
+
+[[journey.step]]
+do = "See the options and their prices"
+only_the_picture = "it comes into view"
+hover = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button", nth = 1 }
+evidence = [
+    { check = "S12.362", expect = [{ shows = { name = "Clip", role = "button" } }, { shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button", nth = 1 } }] },
+]
+
+[[journey.step]]
+do = "See the switch over them"
+only_the_picture = "it comes into view"
+hover = { name = "Image", role = "button" }
+evidence = [{ check = "S12.362", expect = [{ shows = { name = "Clip", role = "button" } }] }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey.step]]
+do = "Go on to “Motion”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Video model”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Review a new clip”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Start from the previous scene”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Adjust the clip with AI”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.364" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey.step]]
+do = "Ask about the image"
+click = { name = "Image", role = "button" }
+until = [{ hides = { name = "e.g. slower camera, she turns to the window", pt = "ex.: câmera mais lenta, ela vira para a janela", role = "edit" } }]
+evidence = [{ check = "S12.362", expect = [{ chosen = { name = "Image", role = "button" } }] }]

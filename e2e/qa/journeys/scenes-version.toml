@@ -1,0 +1,177 @@
+about = "A video made again in another language"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "probe-custom"]]
+cassettes = ["bardo-release-none", "claude-version:1", "voice-sonda:1", "commons-thumbnail", "commons-picture-file", "pixabay-thumbnail", "nasa-picture-file", "pexels-thumbnail-vod"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "version-language"
+about = "Makes the probe in Portuguese and looks at what each scene kept"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the other languages"
+click = { name = "Other languages", role = "button" }
+until = [{ shows = { starts = "Make version · ", pt = "Make version · ", role = "button" } }]
+
+[[journey.step]]
+do = "Make the version"
+within = 30
+click = { starts = "Make version · ", pt = "Make version · ", role = "button" }
+until = [
+    { asked = "claude-version", times = 1 },
+    { shows = { name = "Open", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Narrate it"
+within = 40
+click = { starts = "Generate narration", pt = "Generate narration", role = "button" }
+until = [
+    { asked = "voice-sonda", times = 1 },
+    { hides = { starts = "Generate narration", pt = "Generate narration", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ shows = { name = "Place scenes on this narration", role = "button" } }]
+evidence = [
+    { check = "S12.744", expect = [{ shows = { name = "Place scenes on this narration", role = "button" } }] },
+    { check = "Q741.08", expect = [{ query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'A sonda%' AND s.position = 0", holds = "\"page\":" }, { shows = { name = "Film it with the new words", pt = "Filmar com as novas palavras", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Place the scenes"
+within = 40
+click = { name = "Place scenes on this narration", role = "button" }
+until = [
+    { hides = { name = "Place scenes on this narration", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q741.08", expect = [{ shows = { name = "Film it with the new words", pt = "Filmar com as novas palavras", role = "button" } }, { query = "SELECT instr(s.custom, '\"clip\"') FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'A sonda%' AND s.position = 0", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Décadas", pt = "5 · Décadas", role = "listitem" }
+until = [{ chosen = { starts = "5 · Décadas", pt = "5 · Décadas", role = "listitem" } }]
+evidence = [{ check = "S12.744", expect = [{ chosen = { name = "Composed", role = "button" } }] }]
+
+[[journey.step]]
+do = "Save its form as it is"
+within = 20
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [{ off = { name = "Save", pt = "Salvar", role = "button" } }]
+evidence = [{ check = "S12.744", expect = [{ off = { name = "Save", pt = "Salvar", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · Em 1977", pt = "1 · Em 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · Em 1977", pt = "1 · Em 1977", role = "listitem" } }]
+evidence = [
+    { check = "Q741.08", expect = [{ shows = { name = "Film it with the new words", pt = "Filmar com as novas palavras", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Film it with the new words"
+within = 60
+click = { name = "Film it with the new words", pt = "Filmar com as novas palavras", role = "button" }
+until = [
+    { query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'A sonda%' AND s.position = 0", holds = "\"clip\":{" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q741.08", expect = [{ query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'A sonda%' AND s.position = 0", holds = "\"clip\":{" }, { hides = { name = "Film it with the new words", pt = "Filmar com as novas palavras", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · Então", pt = "3 · Então", role = "listitem" }
+until = [{ chosen = { starts = "3 · Então", pt = "3 · Então", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Em um ano", pt = "2 · Em um ano", role = "listitem" }
+until = [{ chosen = { starts = "2 · Em um ano", pt = "2 · Em um ano", role = "listitem" } }]
+evidence = [
+    { check = "S12.956", expect = [{ query = "SELECT s.camera_position FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'A sonda%' AND s.position = 1", is = "Low, from the ground" }, { query = "SELECT s.camera_lens FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'A sonda%' AND s.position = 1", is = "Long lens" }, { query = "SELECT s.camera_move FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'A sonda%' AND s.position = 1", is = "Slow push in" }, { query = "SELECT s.camera_learns FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'A sonda%' AND s.position = 1", is = "How far the probe has gone" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · ", pt = "4 · ", role = "listitem" }
+until = [{ chosen = { starts = "4 · ", pt = "4 · ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+evidence = [{ check = "S12.956", expect = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }] }]

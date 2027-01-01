@@ -227,6 +227,8 @@ pub struct ClipView {
     /// Whether it shows a picture Bardo composed from a product image
     /// (#278): it only zooms, so a pan asked for plays as a zoom in.
     pub composed: bool,
+    /// Whether it shows found media: no model made it (#444).
+    pub found: bool,
     /// How a motion with depth sits on its still (#480).
     pub depth_fit: DepthFit,
     /// Where the still's depth stands, while its motion has depth.
@@ -356,6 +358,8 @@ pub struct BinScene {
     /// The design of a composed scene, said in place of the prompt it kept
     /// from before.
     pub design: Option<Design>,
+    /// Whether it shows found media, said in place of the prompt too.
+    pub found: bool,
     pub thumbnail: Option<Pictured>,
     /// What it still waits for, with nothing to show on the cut.
     pub waits: Option<SceneWaits>,
@@ -3046,6 +3050,7 @@ impl Bardo {
                         .filter(|scene| !scene.is_undrawn())
                         .and_then(|scene| scene.image().map(|image| image.generation.clone())),
                     composed: scene.is_some_and(Scene::shows_composed_shot),
+                    found: scene.is_some_and(Scene::is_found),
                     depth_fit: match (&item.source, scene) {
                         (_, Some(scene)) => scene.depth_fit(),
                         _ => DepthFit::Never,
@@ -3119,6 +3124,7 @@ impl Bardo {
                             .filter(|_| scene.is_composed_scene())
                             .and_then(StoredComposition::composition)
                             .map(Composition::design),
+                        found: scene.is_found(),
                         thumbnail: thumbnail(scene),
                         waits: SceneWaits::of(scene, &shown[index]),
                     })

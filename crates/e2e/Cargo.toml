@@ -16,7 +16,8 @@ bardo-media.workspace = true
 bardo-replay.workspace = true
 bardo-storage.workspace = true
 # Reads Bardo's database beside an open Bardo (`query`).
-rusqlite.workspace = true
+# `functions`: what the SQL of a state has beside SQLite's own (`put`).
+rusqlite = { workspace = true, features = ["functions"] }
 serde.workspace = true
 serde_json.workspace = true
 # Deals the calibration set in an order with no pattern (`review`), and

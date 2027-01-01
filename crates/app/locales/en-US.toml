@@ -2450,6 +2450,7 @@ source_in = "Source in"
 remove = "Remove from the cut"
 shortcuts = "S split · T transition · [ and ] trim to the playhead · Alt+← and Alt+→ move · Delete remove · Ctrl+← and Ctrl+→ item beside it"
 source_composed = "Composed from the product's own image"
+source_found = "Found media. Footage plays without its sound."
 source_narrated = "What a narrator says, over the picture of the highlight. Its text and its picture are changed on the Highlight stage."
 
 [editor.captions]
@@ -3299,7 +3300,7 @@ captions = "Captions"
 [render.gate]
 depth_left_out = "Stills shown without depth because it could not be read: {n}. They still move. Render again to try once more, or turn depth off for them."
 still_stretches = "Long still stretches: {n}. The longest lasts {longest}, and the limit is {limit}."
-values_flagged = "Values of the composed scenes not backed by the dossier as shown: {n}. Check them on Scenes."
+values_flagged = "Values of the composed and custom scenes not backed by the dossier as shown: {n}. Check them on Scenes."
 too_long = "Longer than this network takes ({limit}). Shorten the cut or raise the length limit in this video's settings."
 no_encoder = "No {codec} encoder works on this computer. Pick another codec in this video's settings."
 reframed = "The cut is {cut}; this file is {output}, each clip through its crop window (centered unless you moved it)."

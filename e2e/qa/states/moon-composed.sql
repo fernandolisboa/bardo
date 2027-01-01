@@ -1,0 +1,44 @@
+-- The loose video planned, with two composed scenes.
+-- Written by write.py.
+
+DELETE FROM scene_plan WHERE project_id IN (SELECT id FROM video_project WHERE title = 'Why the Moon drifts away');
+DELETE FROM narration WHERE project_id IN (SELECT id FROM video_project WHERE title = 'Why the Moon drifts away');
+INSERT INTO script (project_id, profile_id, text, updated_at)
+SELECT id, profile_id, 'A satellite as small as a car left for the edge of the map. Its dish was made to whisper across the dark. For years the whisper was all we had.', created_at FROM video_project WHERE title = 'Why the Moon drifts away'
+ON CONFLICT (project_id) DO UPDATE SET text = excluded.text, source_generation_id = NULL, pending_generation_id = NULL;
+INSERT INTO narration (project_id, id, profile_id, text, source, voice_provider, voice_id, voice_name, stability, similarity,
+    style, speed, billed_characters, model, audio_file, duration_ms, generated_at)
+SELECT id, new_id(), profile_id, 'A satellite as small as a car left for the edge of the map. Its dish was made to whisper across the dark. For years the whisper was all we had.', 'generated', 'elevenlabs', 'voice-archivist', 'Archivist', 50, 75, 0, 100,
+    143, 'eleven_v4', keep(id, 'e2e/qa/cassettes/media/voice-moon.mp3', 'narration-state.mp3'), 11685, created_at
+FROM video_project WHERE title = 'Why the Moon drifts away';
+INSERT INTO narration_word (narration_id, position, text_start, text_end, start_ms, end_ms)
+SELECT n.id, w.key, w.value ->> 0, w.value ->> 1, w.value ->> 2, w.value ->> 3
+FROM narration n JOIN video_project v ON v.id = n.project_id, json_each('[[0,1,120,305],[2,11,345,890],[12,14,930,1160],[15,20,1200,1565],[21,23,1605,1835],[24,25,1875,2060],[26,29,2100,2375],[30,34,2415,2735],[35,38,2775,3050],[39,42,3090,3365],[43,47,3405,3725],[48,50,3765,3995],[51,54,4035,4310],[55,59,4350,4670],[60,63,5010,5285],[64,68,5325,5645],[69,72,5685,5960],[73,77,6000,6320],[78,80,6360,6590],[81,88,6630,7085],[89,95,7125,7535],[96,99,7575,7850],[100,105,7890,8255],[106,109,8595,8870],[110,115,8910,9275],[116,119,9315,9590],[120,127,9630,10085],[128,131,10125,10400],[132,135,10440,10715],[136,138,10755,10985],[139,143,11025,11345]]') w WHERE v.title = 'Why the Moon drifts away';
+
+INSERT INTO generation (id, profile_id, project_id, provider, model, template_version_id, instructions, prompt, output,
+    input_tokens, output_tokens, generated_at)
+SELECT new_id(), v.profile_id, v.id, 'claude', 'claude-opus-5-6', g.template_version_id, '', '', 'state-plan', 0, 0, v.created_at
+FROM video_project v, scene_plan p JOIN generation g ON g.id = p.generation_id JOIN video_project o ON o.id = p.project_id
+WHERE v.title = 'Why the Moon drifts away' AND o.title = 'The probe that never came back';
+INSERT INTO scene_plan (project_id, id, profile_id, narration_id, generation_id, updated_at)
+SELECT v.id, new_id(), v.profile_id, n.id, g.id, v.created_at
+FROM video_project v JOIN narration n ON n.project_id = v.id JOIN generation g ON g.project_id = v.id AND g.output = 'state-plan'
+WHERE v.title = 'Why the Moon drifts away';
+
+INSERT INTO scene (plan_id, position, start_ms, end_ms, text, generated_prompt, prompt, motion_prompt, planned_motion_prompt, kind, composition)
+SELECT p.id, 0, 0, 5010, 'A satellite as small as a car left for the edge of the map.', 'A card with a title', 'A card with a title', 'Slow push in', 'Slow push in', 'composed', '{"format": 1, "design": "title", "title": "To the edge", "title_cue": {"at": 0, "word": "a"}}'
+FROM video_project v JOIN scene_plan p ON p.project_id = v.id WHERE v.title = 'Why the Moon drifts away';
+
+INSERT INTO generation (id, profile_id, project_id, provider, model, template_version_id, instructions, prompt, output,
+    input_tokens, output_tokens, generated_at)
+SELECT new_id(), v.profile_id, v.id, 'gemini', 'gemini-nano-banana-3', g.template_version_id, '', 'A dish antenna at dusk', 'state-scene-2.png', 0, 1290, v.created_at
+FROM video_project v, (SELECT template_version_id FROM generation WHERE model = 'image-fixture' LIMIT 1) g
+WHERE v.title = 'Why the Moon drifts away';
+
+INSERT INTO scene (plan_id, position, start_ms, end_ms, text, generated_prompt, prompt, motion_prompt, planned_motion_prompt, kind, image_file, image_generation_id)
+SELECT p.id, 1, 5010, 8595, 'Its dish was made to whisper across the dark.', 'A dish antenna at dusk', 'A dish antenna at dusk', 'Slow push in', 'Slow push in', 'drawn', keep(v.id, 'e2e/qa/cassettes/media/picture-tall.png', 'scene-2.png'), (SELECT id FROM generation WHERE project_id = v.id AND output = 'state-scene-2.png')
+FROM video_project v JOIN scene_plan p ON p.project_id = v.id WHERE v.title = 'Why the Moon drifts away';
+
+INSERT INTO scene (plan_id, position, start_ms, end_ms, text, generated_prompt, prompt, motion_prompt, planned_motion_prompt, kind, composition)
+SELECT p.id, 2, 8595, 11685, 'For years the whisper was all we had.', 'A card with a title', 'A card with a title', 'Slow push in', 'Slow push in', 'composed', '{"format": 1, "design": "title", "title": "A whisper", "title_cue": {"at": 0, "word": "for"}}'
+FROM video_project v JOIN scene_plan p ON p.project_id = v.id WHERE v.title = 'Why the Moon drifts away';

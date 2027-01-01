@@ -1,0 +1,173 @@
+about = "The interface style switched with a scene picked and words being typed"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "scenes-styles"
+about = "Switches the style from the Appearance panel, back and forth"
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Pick Caderno"
+click = { name = "Caderno", role = "radiobutton" }
+not_in = ["caderno"]
+until = [{ chosen = { name = "Caderno", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Pick Bancada"
+click = { name = "Bancada", role = "radiobutton" }
+until = [{ chosen = { name = "Bancada", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Edit its prompt"
+click = { name = "Edit prompt", role = "button" }
+until = [{ shows = { name = "Image prompt", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “A dark control room, one lamp on”"
+fill = { field = { name = "Image prompt", role = "edit" }, text = "A dark control room, one lamp on" }
+until = [{ field = { name = "Image prompt", role = "edit" }, is = "A dark control room, one lamp on" }]
+evidence = [
+    { check = "S12.834", expect = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }, { field = { name = "Image prompt", role = "edit" }, is = "A dark control room, one lamp on" }, { shows = { name = "Save prompt", role = "button" } }, { chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Pick Palco"
+click = { name = "Palco", role = "radiobutton" }
+until = [{ chosen = { name = "Palco", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Density", role = "group" } }]
+evidence = [
+    { check = "S12.834", expect = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }, { field = { name = "Image prompt", role = "edit" }, is = "A dark control room, one lamp on" }, { shows = { name = "Save prompt", role = "button" } }, { chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Pick Caderno"
+click = { name = "Caderno", role = "radiobutton" }
+until = [{ chosen = { name = "Caderno", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Density", role = "group" } }]
+evidence = [
+    { check = "S12.834", expect = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }, { field = { name = "Image prompt", role = "edit" }, is = "A dark control room, one lamp on" }, { shows = { name = "Save prompt", role = "button" } }, { chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "S12.834" }]
+
+[[journey.step]]
+do = "Roll to the other videos"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Open video", role = "button" }, notches = -6 }
+evidence = [{ check = "S12.834" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Pick Bancada"
+click = { name = "Bancada", role = "radiobutton" }
+until = [{ chosen = { name = "Bancada", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Density", role = "group" } }]
+evidence = [
+    { check = "S12.834", expect = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }, { field = { name = "Image prompt", role = "edit" }, is = "A dark control room, one lamp on" }, { shows = { name = "Save prompt", role = "button" } }, { chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }] },
+]

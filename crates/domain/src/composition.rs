@@ -600,14 +600,6 @@ impl Composition {
         }
     }
 
-    /// Whether anything in it enters on a word: an element, or a pose.
-    pub fn has_cues(&self) -> bool {
-        self.elements().iter().any(|(cue, _)| cue.is_some())
-            || self
-                .character()
-                .is_some_and(|character| character.poses.iter().any(|pose| pose.cue.is_some()))
-    }
-
     /// Cues never go back: each is at or after the cue of the element
     /// before it, in the design's order. A character's poses keep an order
     /// of their own.

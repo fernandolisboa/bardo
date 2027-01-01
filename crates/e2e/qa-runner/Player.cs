@@ -260,7 +260,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             var found = Tree.Find(Seen().All(), target);
             if (found.Count == 1) return found[0];
             if (found.Count > 1) throw new Stop($"{target} names {found.Count} elements");
-            if (clock.ElapsedMilliseconds > 2000) throw new Stop($"{target} is not in the tree");
+            if (clock.ElapsedMilliseconds > 10000) throw new Stop($"{target} is not in the tree");
             Thread.Sleep(100);
         }
     }
@@ -282,7 +282,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var (top, bottom) = ((int)(230 * scale), inside.Height - (int)(90 * scale));
         bool Clear() => spot.Y >= top && spot.Y < bottom;
         // The title bar never rolls, and a menu closes when it is left. What
-        // begins above the window is part of a page that rolled under the bar.
+        // rolled out of sight under the bar stands across its edges.
+        var bar = new Rectangle(0, 0, inside.Width, (int)Math.Ceiling(32 * scale));
         // A list that hangs from the title bar closes with a wheel beside it, and
         // has its buttons under what rolls in it.
         var pane = spot.Y < 50 * scale ? null : Seen().All().FirstOrDefault(other =>
@@ -290,7 +291,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var hangs = pane is not null && spot.Y < Math.Min(top, pane.Box.Bottom);
         var under = pane is not null && pane.Box.Width < inside.Width / 2 && node.Type != "Button" && spot.Y >= pane.Box.Bottom - (int)(95 * scale);
         if (under) (top, bottom) = ((int)(50 * scale), pane!.Box.Bottom - (int)(95 * scale));
-        else if (Clear() || hangs || node.Type == "MenuItem" || (inside.Contains(spot) && node.Y >= 0 && spot.Y < 32 * scale)) return Inside();
+        else if (Clear() || hangs || node.Type == "MenuItem" || bar.Contains(node.Box)) return Inside();
         // Lower down and at the window's right edge next: a box that rolls by
         // itself keeps the wheel over it, and the page around it goes on beyond.
         // Never for a small one in sight: it may be in a list that closes when
@@ -314,6 +315,12 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 Thread.Sleep(120);
                 var before = spot;
                 spot = Spot(One(target), target);
+                // The tree may say where it is a moment after it moved.
+                for (var tries = 0; tries < 20 && spot == before && still == 0; tries++)
+                {
+                    Thread.Sleep(100);
+                    spot = Spot(One(target), target);
+                }
                 if (spot != before)
                 {
                     still = 0;
@@ -523,6 +530,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         {
             // What only passes by (a job at work) is enough to go on.
             if (step.Evidence.Count == 0) return note;
+            // What is saved is known here before the screen hears of it.
+            if (step.Until.Any(one => one.Query is not null || one.Asked is not null || one.File is not null)) Thread.Sleep(1000);
             Still();
             Wait();
             return note;

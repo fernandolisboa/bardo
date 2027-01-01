@@ -1,0 +1,222 @@
+about = "An ad's product shots on Clips, in the editor and in a rendered file"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "lamp-planned", "lamp-pictures", "no-caps", "scenes-table"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+minutes = 25
+
+[[journey]]
+id = "ad-cut"
+about = "Looks at the product shots in the cut, plays them and renders them"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Compose all that waits"
+within = 30
+click = { starts = "Compose now", pt = "Compor agora", role = "button", nth = 1 }
+until = [
+    { hides = { starts = "Compose now", pt = "Compor agora", role = "button" } },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 3", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 4", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+until = [{ chosen = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } }]
+
+[[journey.step]]
+do = "Put the product on the left"
+within = 20
+click = { name = "Left", pt = "Esquerda", role = "button" }
+until = [
+    { chosen = { name = "Left", pt = "Esquerda", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · It runs", pt = "4 · It runs", role = "listitem" }
+until = [{ chosen = { starts = "4 · It runs", pt = "4 · It runs", role = "listitem" } }]
+
+[[journey.step]]
+do = "Put the other on the right"
+within = 20
+click = { name = "Right", pt = "Direita", role = "button" }
+until = [
+    { chosen = { name = "Right", pt = "Direita", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" }
+until = [{ chosen = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw it without the product"
+click = { name = "Drawn", role = "button" }
+until = [{ chosen = { name = "Drawn", role = "button" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick a product shot"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+until = [{ chosen = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } }]
+evidence = [{ check = "S12.104" }]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the first scene"
+click = { name = "Scene 1", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pan over it"
+click = { name = "Pan ←", role = "radiobutton" }
+until = [{ chosen = { name = "Pan ←", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Use it on every still"
+only_the_picture = "the clips take it"
+click = { name = "Use on every still", role = "button" }
+
+[[journey.step]]
+do = "Pick a product shot"
+click = { name = "Scene 3", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 3", role = "radiobutton" } }, { shows = { name = "Zoom in", role = "radiobutton" } }]
+evidence = [{ check = "S12.104", expect = [{ hides = { name = "Pan ←", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Roll to how it moves"
+only_the_picture = "the panel rolls"
+wheel = { over = { name = "Crossfade", role = "radiobutton" }, notches = -12 }
+
+[[journey.step]]
+do = "Zoom in as strong as it goes"
+click = { name = "Strong", role = "radiobutton" }
+until = [{ chosen = { name = "Strong", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Look at how it moves"
+only_the_picture = "the panel scrolls"
+hover = { name = "Zoom in", role = "radiobutton" }
+evidence = [{ check = "S12.104" }]
+
+[[journey.step]]
+do = "Pick the other"
+click = { name = "Scene 4", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 4", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Zoom in as strong as it goes"
+only_the_picture = "the strength is picked"
+click = { name = "Strong", role = "radiobutton" }
+
+[[journey.step]]
+do = "Go back to the first product shot"
+click = { name = "Scene 3", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Play the cut"
+only_the_picture = "the cut plays"
+press = "space"
+
+[[journey.step]]
+do = "Watch the one on the left"
+only_the_picture = "the cut plays"
+hover = { name = "Zoom in", role = "radiobutton" }
+evidence = [{ check = "S12.104", video = true, since = 1 }, { check = "S12.110", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Let it play to its end"
+within = 40
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the one on the right"
+click = { name = "Scene 4", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 4", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Play the cut"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Watch the one on the right"
+only_the_picture = "the cut plays"
+hover = { name = "Zoom in", role = "radiobutton" }
+evidence = [{ check = "S12.110", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Let it play to its end"
+within = 40
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Open Render"
+within = 30
+click = { name = "Review & render", role = "button" }
+until = [{ shows = { starts = "YouTube · ", pt = "YouTube · ", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Leave YouTube out"
+only_the_picture = "the mark goes"
+click = { starts = "YouTube · ", pt = "YouTube · ", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave TikTok out"
+only_the_picture = "the mark goes"
+click = { starts = "TikTok · ", pt = "TikTok · ", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave Instagram Reels out"
+only_the_picture = "the mark goes"
+click = { starts = "Instagram Reels · ", pt = "Instagram Reels · ", role = "checkbox" }
+
+[[journey.step]]
+do = "Ask for the file"
+within = 30
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render it"
+within = 240
+click = { name = "Render now", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" }]
+evidence = [
+    { check = "S12.104", files = ["{projects}/**/render-*.mp4"], expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" }] },
+]

@@ -1468,6 +1468,7 @@ impl CostBook {
         call: &PlannedCall,
         rates: &RateTable,
     ) -> Result<Metered, RepositoryError> {
+        let guess = first_guess(call.purpose, call.provider, &call.model);
         let samples: Vec<Metered> = self
             .costs
             .recent_costs(self.owner, call.purpose, ESTIMATE_SAMPLES)?
@@ -1480,8 +1481,14 @@ impl CostBook {
             })
             .map(|record| record.usage)
             .filter(|usage| rates.price(call.provider, &call.model, usage).is_some())
+            // A picture the provider declined was billed for its words
+            // alone: it says nothing of what one that is drawn costs.
+            .filter(|usage| {
+                usage.image_tokens > 0
+                    || guess.image_tokens == 0
+                    || !crate::pictures::is_picture(call.purpose, call.provider)
+            })
             .collect();
-        let guess = first_guess(call.purpose, call.provider, &call.model);
         let mut usage = Metered::mean(&samples).unwrap_or(guess);
         if call.purpose == CostPurpose::PoseSheet {
             // A first pose drawn from words alone says nothing of what the
@@ -3339,6 +3346,36 @@ pub(crate) mod tests {
                 claude(&after),
                 claude(&before).saturating_add(Money::from_cents(40))
             );
+        }
+
+        #[test]
+        fn a_declined_picture_does_not_make_the_next_ones_look_almost_free() {
+            let h = Harness::new();
+            let app = h.start();
+            let project = crate::scenes::tests::project(&app);
+            let call = PlannedCall::new(Provider::Gemini, CostPurpose::SceneImage, 1)
+                .with_model("gemini-nano-banana-3");
+            let before = app.cost_book.typical(&call).unwrap();
+            assert!(before.image_tokens > 0);
+
+            // Declined pictures: billed for the words sent, with nothing drawn.
+            for _ in 0..ESTIMATE_SAMPLES {
+                app.cost_book.record_for_project(
+                    PaidCall {
+                        provider: Provider::Gemini,
+                        model: "gemini-nano-banana-3",
+                        purpose: CostPurpose::SceneImage,
+                        usage: Metered {
+                            input_tokens: 40,
+                            ..Metered::default()
+                        },
+                        job: None,
+                        reported: None,
+                    },
+                    project.id,
+                );
+            }
+            assert_eq!(app.cost_book.typical(&call).unwrap(), before);
         }
 
         #[test]

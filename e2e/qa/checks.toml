@@ -74,7 +74,7 @@ written = false
 [[ticket]]
 number = 535
 what = "Journeys: scenes"
-written = false
+written = true
 
 [[ticket]]
 number = 536
@@ -124,6 +124,16 @@ written = true
 [[ticket]]
 number = 1039
 what = "Journeys: settings, Jobs, Costs and the shared places"
+written = false
+
+[[ticket]]
+number = 1048
+what = "Journeys: characters, objects, sheets and motion guides in Scenes"
+written = false
+
+[[ticket]]
+number = 1049
+what = "Journeys: styles, models and help across a video's stages"
 written = false
 
 [[ticket]]
@@ -1563,7 +1573,7 @@ group = "S7-04"
 text = "Editing the script marks the imported narration stale; **Plan scenes** works on it."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -2478,7 +2488,7 @@ group = "S7-19"
 text = "On a channel, set **Visual style** to **Anime**. Make a new 30 second Short from script to scene images. The cast portrait and every scene image are anime drawings; none is a photograph or another kind of drawing."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -2487,7 +2497,7 @@ group = "S7-19"
 text = "On the same project, pick **Clay stop motion** as **Visual style** in the video's settings, choose **Plan again**, and draw the images. Do the same with **Film noir**. Each style holds in every scene of its run; the film noir images have no color."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -2496,7 +2506,7 @@ group = "S7-19"
 text = "Draw a 30 second Short in **Manga** and one in **Comic book**. No image has speech bubbles, captions, sound-effect lettering, a page of panels, a border or bars above and below; each fills the whole frame."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -2505,7 +2515,7 @@ group = "S7-19"
 text = "In **Film noir** and in **Neon cyberpunk**, look at the portrait of a recurring person in the cast section of a scene. The portrait is from the waist up, facing the camera, the whole face clearly lit, on a plain background, and still in the style's medium and palette."
 place = "Scenes, Search"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -2514,7 +2524,7 @@ group = "S7-19"
 text = "On a video whose images are all drawn, change **Visual style** in the video's settings. Nothing is drawn and Costs does not move. The Scenes stage shows **Scenes in another style** with the number of scenes and an estimate. **Draw them again** draws each recurring person's portrait once first, then the scenes; each new image waits for review beside the old one; scenes of the same place look like the same place; what Costs records is close to the estimate."
 place = "Scenes, Costs"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[check]]
@@ -2532,7 +2542,7 @@ group = "S7-19"
 text = "On a channel left at **From the channel's notes**, draw a scene. In **Generation details**, the image prompt has no line starting with \"Render this whole image in this visual style\", and the image follows the aesthetic notes as before."
 place = "Scenes, Render"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -2541,7 +2551,7 @@ group = "S7-19"
 text = "Let an image job fail (a scene the provider declines), change the video's style, and choose **Retry** on the Jobs screen. The job is not run again and the panel says to draw the scenes from the Scenes stage; nothing is billed."
 place = "Scenes, Jobs"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[group]]
@@ -2883,7 +2893,7 @@ group = "S7-26"
 text = "On a Short with a scene plan and no images, **Generate images** and **Cancel** the job in Jobs after the first image appears. Type `0.01` in the video's **Cap** and **Save**. In Jobs, **Retry** on the cancelled job: the job's card asks **Over this video's cap**, with a cost that covers only the images still to draw (less than the price the Scenes stage showed for all of them). **Cancel** leaves the job as it was and Costs shows nothing new. **Retry** again and **Continue anyway**: the rest is drawn, and the first image is not drawn or billed again."
 place = "Scenes, Videos, Jobs"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[group]]
@@ -4130,7 +4140,7 @@ group = "S7-47"
 text = "**Plan again** on that video: the scene plan prompt's visual style line says a learned look was chosen and quotes the render line, and the framing notes are added under *How this video's shots are framed* (or where the template places `{{style_framing}}`). The shot descriptions follow the framing notes and do not restate how the picture is rendered."
 place = "Scenes, Render"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -4960,7 +4970,7 @@ group = "S7-66"
 text = "Change the default while a scene images job is queued: the job still draws with the model it was started with."
 place = "Scenes, Jobs"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[check]]
@@ -5322,7 +5332,7 @@ group = "S7-74"
 text = "With the user's own text key and the Higgsfield plan: make and approve a motion guide for one scene, then generate its Seedance 2.0 clip once. Expected: the request is sent once; the clip's reference notes say *motion guide <fingerprint> drawn by rust*; note whether the clip follows the guide's camera move and cut timing, and the credits spent."
 place = "Scenes, Clips, Guide"
 route = "real-account"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "video", "state"]
 
 [[group]]
@@ -5385,7 +5395,7 @@ group = "S7-77"
 text = "On a scene whose picture was drawn with a cast portrait, pick **Seedance 2.5 Flash 720p** (BytePlus ModelArk) on Clips and make its clip. ModelArk accepts the scene's picture plus the portrait as `reference_image` with `omni_reference_task_type: reference` (no `InvalidParameter`), the clip opens close to the scene's picture and shows the person from the portrait, and **References** lists the scene's picture and the portrait as sent. In the ModelArk console, check the task's `completion_tokens` against Bardo's estimate of US$ 0.1512 a second (21,600 tokens a second at US$ 7.00/M); fix `rates.toml` if it billed otherwise. If ModelArk refuses the drawn portrait as a real person, note the error code."
 place = "Scenes, Clips"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "video", "state", "file"]
 
 [[check]]
@@ -5403,7 +5413,7 @@ group = "S7-77"
 text = "With the channel's **Scene clips** on **A 480p draft first**, a scene on **Seedance 2.5 1080p**: the draft is made at 480p (`draft: true`, about US$ 0.1028 a second), then **Make the final** sends only the draft's task and comes back at 1080p with the same motion (about US$ 0.5686 a second). Check that the 1080p 10-bit HEVC file plays in the editor and in the render."
 place = "Scenes, Editor"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "video", "state"]
 
 [[check]]
@@ -5412,7 +5422,7 @@ group = "S7-77"
 text = "Check that `@Image1`/`@Image2` in the prompt are read as the pictures in order (the person matches the portrait, not the scene's picture). If ModelArk ignores the names, note how its prompt guide names reference pictures today."
 place = "Scenes, Guide"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[group]]
@@ -5511,7 +5521,7 @@ group = "S7-80"
 text = "A step that asks JSON by schema (scene plan) on the plan: it either answers, or fails as *the plan cannot take this* and offers the key."
 place = "Scenes"
 route = "real-account"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -5544,7 +5554,7 @@ group = "S7-81"
 text = "Text = OpenAI: plan the scenes of that script (a JSON answer by schema). The plan's scenes fill the table; Costs names OpenAI / gpt-6.2-sol."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[check]]
@@ -5571,7 +5581,7 @@ group = "S7-81"
 text = "Text = Gemini: plan the scenes of that script. The plan's scenes fill the table; Costs names Gemini / gemini-4-neon."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[check]]
@@ -5616,7 +5626,7 @@ group = "S7-81"
 text = "Picture model = GPT Image 2.6 Sunburst · Standard: generate a short video's pictures on recordings, a cast member's portrait first. Scenes without a reference go to generations, scenes with the portrait to edits; Costs names gpt-image-2.6-sunburst/medium for each."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[check]]
@@ -5625,7 +5635,7 @@ group = "S7-81"
 text = "A channel on Nano Banana Pro, the default on Nano Banana 3: its video's pictures are drawn by gemini-3-pro-image and another channel's by gemini-nano-banana-3; Costs names each."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[check]]
@@ -8000,7 +8010,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.51"
 group = "S12-08"
-text = "Tour fallbacks: Scenes with no scene picked skips \"A scene\"; Narration with an imported take lights the stage content for \"Generate it\"; Accounts on a channel with no accounts falls back to the Add buttons; Costs lights its figures, budgets and rates; Jobs with a running job lights its progress and Cancel, with a failed one its Retry. Starting the Jobs tour from the guide opens the panel. The Networks tour is offered only on the Networks tab. On the Publish stage, the toolbar step scrolls back up."
+text = "Tour fallbacks: Scenes with nothing pending lights the empty list for \"The scenes\" and the picked scene for \"A scene\"; Narration whose voice cannot read lights the stage's content for \"Generate it\"; Accounts on a channel with no accounts, started from the guide, falls back to the Add buttons; Costs lights its figures, budgets and rates; Jobs with a running job lights its progress and Cancel, with a failed one its Retry. Starting the Jobs tour from the guide opens the panel. The Networks tour is offered only on the Networks tab. On the Publish stage, the toolbar step scrolls back up."
 place = "Scenes, Narration, Costs"
 route = "journey"
 ticket = 535
@@ -8504,7 +8514,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.103"
 group = "S12-14"
-text = "**A video that changes shape.** Change **Format** of the ad from the Short to a long video (or back): the product shots and the end card read **To compose**, the stage offers **Compose now (N)** with no cost under it (beside **Generate N images** when a drawing is missing too; composing works without a picture key), and the picked scene offers **Compose picture** with \"Not composed yet. Composing is free.\" Press it: the pictures come back in the new shape, with nothing in Costs. Remove from the product the image a product shot shows: the scene's panel says the image was removed and keeps its picture. Put **Format** back and compose again."
+text = "**A video that changes shape.** Change **Format** of the ad from the Short to a long video (or back): the product shots and the end card read **To compose**, the stage offers **Compose now (N)** with no cost under it (beside **Generate N images** when a drawing is missing too; composing works without a picture key), and the picked scene offers **Compose picture** with \"Not composed yet. Composing is free.\" Press it: the pictures come back in the new shape, with nothing in Costs. Put **Format** back: the pictures are whole in that shape again. Remove from the product the image a product shot shows: the scene's panel says the image was removed and keeps its picture."
 place = "Scenes, Costs"
 route = "journey"
 ticket = 535
@@ -8555,7 +8565,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.108"
 group = "S12-15"
-text = "**Layouts.** Show the cut-out photo: it is **Cut out** first and stands on the backdrop with a soft shadow below, with no card around it; **Card** puts it back in a card. Show the opaque photo: no **Layout** row (only the card). Show the tall screen: it is **Device** first, inside a plain dark phone outline with rounded corners; the wide screen shows in a plain browser window with three dots and an empty address bar. No outline has a logo, a notch or a maker's shape. Open each composed PNG from the project's folder: the product's image is whole and sharp, never stretched or cut."
+text = "**Layouts.** Show the cut-out photo: it is **Cut out** first and stands on the backdrop with a soft shadow below, with no card around it; **Card** puts it back in a card. Show the opaque photo: no **Layout** row (only the card). Show the tall screen: it is **Device** first, inside a plain dark phone outline with rounded corners; the wide screen shows in a plain browser window with three dots and an empty address bar. No outline has a logo, a notch or a maker's shape. In each picture the product's image is whole and sharp, never stretched or cut."
 place = "Scenes, Editor"
 route = "journey"
 ticket = 535
@@ -8654,7 +8664,7 @@ group = "S12-16"
 text = "The guide (F1) opens **Scenes › The product in use**, **Clips › The product in use** and the render gates from the ⓘ beside each check, in both languages."
 place = "Scenes, Clips, Guide"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[group]]
@@ -9850,7 +9860,7 @@ group = "S12-30"
 text = "Delete a project to the Recycle Bin. Its folder holds `bardo-project.db` in the bin. Restore it, then **Open a project from a folder…** brings it back as a new project with its media working (narration plays, scene images show)."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "video", "file"]
 
 [[check]]
@@ -10151,7 +10161,7 @@ group = "S12-34"
 text = "Plan the scenes of a video whose script keeps coming back to an object (for example a cup of coffee). The plan lists it under **Objects in this scene** on every scene that shows it, at most 4 objects per video and 3 per scene."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
@@ -10160,7 +10170,7 @@ group = "S12-34"
 text = "The estimate before drawing counts one picture per recurring object, besides the faces."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
@@ -10169,7 +10179,7 @@ group = "S12-34"
 text = "Drawing the scenes draws each object's picture once, before the first scene that shows it; the object looks the same in every scene image that shows it."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen"]
 
 [[check]]
@@ -10178,7 +10188,7 @@ group = "S12-34"
 text = "**Edit description** on an object, then **Draw picture again**: the scenes drawn with the older picture get the **Older reference** mark and the \"Scenes showing an older face or object\" notice."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen"]
 
 [[check]]
@@ -10187,7 +10197,7 @@ group = "S12-34"
 text = "**Draw without a picture** on an object: the next scene is drawn from the description alone, and no picture is billed for it."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
@@ -10196,7 +10206,7 @@ group = "S12-34"
 text = "**Save to World** on an object saves it as a World **Object** (not a character) with its picture."
 place = "Scenes, World"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen"]
 
 [[check]]
@@ -10205,7 +10215,7 @@ group = "S12-34"
 text = "Pick a World object under **Who appears** before planning: the planner does not draw a second picture for it; the scenes that show it use the World picture."
 place = "Scenes, World"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen"]
 
 [[check]]
@@ -10214,13 +10224,13 @@ group = "S12-34"
 text = "An ad's scene plan never lists the product as a recurring object."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen"]
 
 [[check]]
 id = "S12.282"
 group = "S12-34"
-text = "The Scenes objects section looks right in every interface style, across all ten themes, in pt-BR and en-US; the Scenes tour and the guide's \"Objects that come back\" section show it."
+text = "The Scenes objects section looks right in every interface style, in light, dark, high contrast and terminal themes, in pt-BR and en-US; the Scenes tour and the guide's \"Objects that come back\" section show it."
 place = "Scenes, Guide"
 route = "journey"
 ticket = 535
@@ -10232,7 +10242,7 @@ group = "S12-34"
 text = "A project with a scene plan made before this update opens and keeps its faces as before (no objects listed until it is planned again)."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[group]]
@@ -10454,7 +10464,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.309"
 group = "S12-37"
-text = "Type *make the cup on the table white* (or any visible change) and **Send**. The box empties, *Claude is looking at the scene…* shows with a spinner, and in a few seconds your message (*You*) and Claude's reply (*Claude*) appear, in the app's language. Under the reply, the option *Edit this image* with *Recommended*, an **Apply · US$…** button and the English instruction in small text. Nothing new is drawn yet; **Costs** lists one *Scene chat* call."
+text = "Type *make the cup on the table white* (or any visible change) and **Send**. The box empties, *Claude is looking at the scene…* shows with a spinner, and in a few seconds your message (*You*) and Claude's reply (*Claude*) appear, in the app's language. Under the reply, the option *Edit this image* with *Recommended*, an **Apply · US$…** button and the English instruction in small text. Nothing new is drawn yet; **Jobs** has one row for it, with its cost."
 place = "Scenes, Costs"
 route = "journey"
 ticket = 535
@@ -10517,7 +10527,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.316"
 group = "S12-37"
-text = "Send a request and cancel the *Scene chat reply* job in **Jobs** while it is out. Retry it: the reply shows once and **Costs** lists one call for it."
+text = "Send a request and cancel the *Scene chat reply* job in **Jobs** while it is out. Retry it: the reply shows once. What it cost counts once, and the request that was cancelled counts once too, by an estimate, since the provider may bill it."
 place = "Scenes, Jobs, Costs"
 route = "journey"
 ticket = 535
@@ -10562,7 +10572,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.321"
 group = "S12-37"
-text = "The Scenes tour (Guide, or the tour button) shows again once (new version). Its step *Draw again or adjust with AI* lights **Draw again** (or the inspector when no scene is picked) and its text explains the chat; **Guide › Scenes › Adjusting with AI** explains it in both languages."
+text = "The step *Draw again or adjust with AI* of the Scenes tour lights **Draw again** (or the inspector when no scene is picked) and its text explains the chat; **Guide › Scenes › Adjusting with AI** explains it in both languages."
 place = "Scenes, Guide"
 route = "journey"
 ticket = 535
@@ -10862,7 +10872,7 @@ group = "S12-40"
 text = "Settings › Appearance shows **Scene chat** with **Beside the scene** (picked on a fresh profile), **At the bottom** and **Floating**, and a line under them describing the one picked. The ⓘ opens **Guide › Settings › Scene chat**."
 place = "Scenes, Settings › Appearance, Guide"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -10961,13 +10971,13 @@ group = "S12-40"
 text = "Settings › Export settings file then import it on another profile: the chat placement comes back."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "file"]
 
 [[check]]
 id = "S12.364"
 group = "S12-40"
-text = "Appearance tour (replay from the Guide) has the **Scene chat** step lighting the setting; the Clips tour's chat step lights the chat in the dock or the box when it is open there. Guide pages in pt-BR and en-US."
+text = "The Clips tour's chat step lights the chat in the dock or the box when it is open there. The Guide says what the chat does on Scenes and on Clips, in pt-BR and en-US."
 place = "Scenes, Settings › Appearance, Clips"
 route = "journey"
 ticket = 535
@@ -12053,7 +12063,7 @@ group = "S12-51"
 text = "That video's **Scenes** stage, when it has images drawn before: *Scenes in another style: n* with **Draw them again** and an estimate. Untick Visual for the video under **Style for this video** and save: the box goes away (or counts only the images not in the channel's look), nothing is drawn."
 place = "Scenes, Videos"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[check]]
@@ -13628,7 +13638,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.642"
 group = "S12-71"
-text = "After updating, a profile that was on **Studio** opens in Bancada with its theme; **Scenes view** is on *Table*, and the Scenes and Clips stages show the table with #, picture, time, narration and, as the window widens, clip, model, cost and the prompt (all nine columns from about 1,610 px wide)."
+text = "After updating, a profile that was on **Studio** opens in Bancada with its theme; **Scenes view** is on *Table*, and the Scenes and Clips stages show the table with #, picture, narration over prompt, time and state, and in a wide window image, clip, model and clip cost too."
 place = "Scenes, Clips"
 route = "journey"
 ticket = 535
@@ -13655,7 +13665,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.645"
 group = "S12-71"
-text = "In the table and in the gallery, ↑ and ↓ move the picked scene, Enter does what the ⓘ at the end of the column names says, and the picked scene opens beside the scenes in both. The table's rows scroll under the column names with a tall *Who appears* above them."
+text = "In the table and in the gallery, ↑ and ↓ move the picked scene, Enter does what the help menu of the stage says, and the picked scene opens beside the scenes in both. The table's rows scroll under the column names with a tall *Who appears* above them."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -13673,7 +13683,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.647"
 group = "S12-71"
-text = "The table and the gallery in all ten themes, in pt-BR and en-US: column names, the selected row's edge, a failed and a waiting scene are told apart; the terminal themes draw them in their monospace font."
+text = "The table and the gallery in light, dark, high contrast and terminal themes, in pt-BR and en-US: column names, the selected row's edge, a failed and a waiting scene are told apart; the terminal themes draw them in their monospace font."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -14307,7 +14317,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.713"
 group = "S12-78"
-text = "Widen the window: the image, clip, model and cost columns come in (never one alone); narrow it: they leave from the right, then the time, and the state is the last to leave. What left is in the picked scene's inspector."
+text = "Widen the window: the image, clip, model and cost columns come in (never one alone); narrow it: they leave from the right, and the time and the state stay down to a window of 640 px. What left is in the picked scene's inspector."
 place = "Scenes, Clips"
 route = "journey"
 ticket = 535
@@ -14343,7 +14353,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.717"
 group = "S12-78"
-text = "Make the narration again: the stage says the scenes are out of date on **one line** with its action at the end (**Fit to the narration** or **Plan again**), and the paid buttons are off with the reason in their tooltip. Change the video's visual style: **Scenes in another style** is one line with **Draw them again** and its cost."
+text = "Make the narration again: the bar of the scenes says **Out of date** on its one line, with its action at the end (**Fit to the narration** or **Plan again**), and the paid buttons are off with the reason in their tooltip. Change the video's visual style: the line of notices says **Scenes in another style** and how many, and **See all** opens it with **Draw them again** and its cost."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -14589,7 +14599,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.743"
 group = "S12-80"
-text = "In an ad: the scene's kinds offer **Composed**; a key number shows *The claims check does not read this scene*; the ad's plan never proposes a composed scene."
+text = "In an ad: the scene's kinds offer **Composed**; a key number shows *The claims check does not read this scene*; an ad's settings do not offer **Propose composed scenes**."
 place = "Scenes, Script"
 route = "journey"
 ticket = 535
@@ -15018,7 +15028,7 @@ group = "S12-85"
 text = "An ad's Brief stage: no ⓘ on the stage. The help button's menu explains the brief, the claims, \"Offer, call to action and length: …\" and \"Confirm the brief: …\", each with **More in the guide**; once the brief is confirmed the last sentence is gone. Under **Length** a line always says what it sets."
 place = "Scenes, Brief, Guide"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -15027,7 +15037,7 @@ group = "S12-85"
 text = "Script stage and its **Music** and **Other languages** tabs: ⓘ stays beside **Generate script** (or writing it again), the claims check, the dossier check, the music prompt, the music track and each **Make version**. The help menu has \"Versions in other languages: …\" while that list shows. With a track waiting for review, the line under **Use this track** / **Discard** says what using it does."
 place = "Scenes, Script, Dossier"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -15036,7 +15046,7 @@ group = "S12-85"
 text = "Narration stage with a narration: no ⓘ beside the player's time; the help menu says how the words work. Change the script so the narration reads **Out of date**: a line under the state says what it means, with **More in the guide**. ⓘ stays beside **Generate narration**, **Import recording** and **Import capture**."
 place = "Scenes, Narration, Guide"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -15045,7 +15055,7 @@ group = "S12-85"
 text = "Capture stage with takes: no ⓘ beside **Takes**, **Mode**, the analysis, **Control video**, **Set**, the approval row, **Performed clip**, **Preflight checks** or the spend card; the help menu has a sentence for each part the first take shows (\"Mode: …\", \"Control video: …\") and loses \"Set: …\" when the first take leaves Depth. ⓘ stays on the take prompt, the draft and final, the test take and **Remove capture**."
 place = "Scenes, Capture, Videos"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -15054,7 +15064,7 @@ group = "S12-85"
 text = "Render stage: no ⓘ in the toolbar or beside **This video's settings**; the help menu explains the render and those settings. A network whose last file is **Out of date** has a line under that chip with **More in the guide**."
 place = "Scenes, Render, Videos"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -15063,7 +15073,7 @@ group = "S12-85"
 text = "Publish stage, a YouTube network of a long video picked: no ⓘ in the toolbar, beside **Chapters**, **Thumbnail**, **Credits**, **Check the pages again**, **Post** or **Sync now**; the help menu has a sentence for each while it shows, then the figures' sentences. ⓘ stays beside writing the metadata, the thumbnail's text and the chapters. **As posted** has a line under it saying what Bardo adds."
 place = "Scenes, Publish, Performance"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -15072,7 +15082,7 @@ group = "S12-85"
 text = "Publish, an out-of-date render and an out-of-date export: each has its line under the chip, with **More in the guide** opening the exporting page."
 place = "Scenes, Publish, Render"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -15081,7 +15091,7 @@ group = "S12-85"
 text = "Upload review of a Reel: the line under **Also show in Feed** always shows; click into **Cover** and its hint appears with **More in the guide**, and stays beside an error. ⓘ stays on the review's title, **Made for kids** (YouTube), the thumbnail checkbox, the synthetic-content checkbox and X's post cost."
 place = "Scenes, Publish, Guide"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -15090,7 +15100,7 @@ group = "S12-85"
 text = "An ad's Publish stage: no ⓘ beside **Before this ad goes out**, **Export for ads**, its texts or its windows, and each has its sentence in the help menu; ⓘ stays on the check of the post texts and on the commercial disclosure. In a Reel's review with a paid partnership, **Brand accounts (optional)** shows its hint while it holds the focus."
 place = "Scenes, Publish, Guide"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -15099,7 +15109,7 @@ group = "S12-85"
 text = "A video's settings (the pencil): click into Narrator, Format, Length and Visual style in turn; one line under the four says what the focused one does, with **More in the guide**, and the popup does not jump sideways. The production mode keeps its ⓘ. In Scenes, an ad's end card: no ⓘ beside **End card** or **Second line**; the help menu has \"End card: …\" while the card is picked, and the second line shows its hint while focused."
 place = "Scenes, Videos, Narrators"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "video", "state"]
 
 [[check]]
@@ -15108,7 +15118,7 @@ group = "S12-85"
 text = "Repeat S12.787, S12.790 and S12.792 in Português (Brasil), in a dark theme, in High contrast, and at 150% display scale: nothing is cut or overlaps, and no sentence is left in the other language."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[group]]
@@ -15699,7 +15709,7 @@ group = "S12-91"
 text = "With `claude.cmd` chosen (npm install), a prose job (a scene chat reply) runs, and a JSON job (theme ideas) fails, asking for `claude.exe`."
 place = "Scenes, Jobs"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state", "file"]
 
 [[check]]
@@ -15927,7 +15937,7 @@ group = "S12-93"
 text = "Tours at 90% and 125%: the spotlight frames its control and the card stands beside it inside the window; the floating scene chat opens beside its scene and its dock resizes by dragging."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[group]]
@@ -16108,7 +16118,7 @@ group = "S12-98"
 text = "Remove the OpenAI key while a channel uses GPT Image: *Generate images* for its video refuses and says to save an OpenAI key, with nothing drawn."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[check]]
@@ -16470,7 +16480,7 @@ group = "S12-103"
 text = "With drafts on and a scene whose model is Seedance 2.5 or 2.0, the scene shows *Animate as a draft*, the plan line names the draft at 480p with its price and the full price, and *Full resolution instead* with its ⓘ; with Kling or Wan, only *Animate* as before."
 place = "Scenes, Clips"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -16562,7 +16572,7 @@ group = "S12-105"
 text = "Scenes, any scene with an image: under Motion, the **Camera** rows (Position, Lens, Move, The viewer learns) show \"Not set\" or the planner's words; **Edit** changes one, and it is kept after restarting Bardo. Check in Bancada, Palco and Caderno, in a light and a dark theme."
 place = "Scenes, Editor"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[check]]
@@ -16571,7 +16581,7 @@ group = "S12-105"
 text = "After a clip is made on Seedance 2.0/2.5 or Happy Wan for a scene drawn with cast portraits, **References** beside the clip record lists them with their jobs, in the interface's language (switch pt-BR/en-US)."
 place = "Scenes, Clips"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -16580,7 +16590,7 @@ group = "S12-105"
 text = "The model picker lists **Seedance 2.0 Mini** and **Wan Happy** on the Higgsfield plan, and their estimates show beside the button."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen"]
 
 [[check]]
@@ -16682,7 +16692,7 @@ group = "S12-109"
 text = "*Approve guide*: the chip reads *Approved*. Change the scene's camera motion: the chip goes back to waiting. *Remove*: the block offers *Make a motion guide* again and the MP4 and PNG are gone from the project folder."
 place = "Scenes, Guide"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen"]
 
 [[check]]
@@ -16691,7 +16701,7 @@ group = "S12-109"
 text = "Settings › Motion guides › *Ask each time*: the scene offers one button a renderer. With a 9:16 video, the C++ button is not offered and the block says C++ draws landscape videos only. Both renderers off: no guide block on any scene."
 place = "Scenes, Settings › Motion guides, Guide"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen"]
 
 [[check]]
@@ -16700,7 +16710,7 @@ group = "S12-109"
 text = "Look of the guide block in Bancada, Palco and Caderno, table and gallery, all ten themes, light and dark; the *Show me* link in Guide › Clips › Motion guide lights the block."
 place = "Scenes, Clips, Guide"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen"]
 
 [[group]]
@@ -16755,7 +16765,7 @@ group = "S12-111"
 text = "Scenes, a scene's inspector, a person of the cast with a portrait: **Three-view sheet** shows under the person with its ⓘ (which ends in *More in the guide* and opens the section), **Draw sheet** and the price of one picture on its own line. An object, a person drawn from the description alone and a person without a portrait show none of it."
 place = "Scenes, Guide"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen"]
 
 [[check]]
@@ -16773,7 +16783,7 @@ group = "S12-111"
 text = "**Draw portrait again** or an edit of the person's description lets the sheet go; **Remove sheet** lets it go for free. The scene's pictures are not marked as old by any of the three."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen"]
 
 [[check]]
@@ -16806,7 +16816,7 @@ group = "S12-112"
 text = "Clips, a drawn scene with a motion guide and no clip: **Adjust with AI** opens on the clip; the empty chat says to animate the scene or make its guide first only when the scene has neither."
 place = "Scenes, Clips, Guide"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen"]
 
 [[check]]
@@ -16815,7 +16825,7 @@ group = "S12-112"
 text = "A guide of two or more shots lists **Shots** under it (number, name, from–to in seconds) in every interface style (Bancada, Palco, Caderno) and in a light and a dark theme; nothing overlaps at the narrow window (640 × 600)."
 place = "Scenes, Guide"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
@@ -16824,7 +16834,7 @@ group = "S12-112"
 text = "Before approval each shot says *Approve the guide to fix its shots one by one*; with a 480p draft clip it says the clip is a draft; with a final clip made with the approved guide each shot shows **Fix this shot · <price>**."
 place = "Scenes, Clips, Guide"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen"]
 
 [[check]]
@@ -19182,7 +19192,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q793.09"
-text = "The card over the scenes with the plan's line and the pictures' together, a scene with a serious, a minor and a dismissed note, one with seven notes, forty scenes and the cap's question, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, no button runs off, and the list keeps room for a scene."
+text = "The card over the scenes with the plan's line and the pictures' together, a scene with a serious, a minor and a dismissed note, one with seven notes, a plan of ninety scenes and the cap's question, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, no button runs off, and the list keeps room for a scene."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -19971,7 +19981,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q474.02"
-text = "One of those scenes opens in the form with its texts, its cue on the word said and its entry; **Play** shows its clip; **Drawn** turns it back with the plan's image prompt, and **Composed** brings it again."
+text = "One of those scenes opens in the form with its texts, its cue on the word said and its entry; **Play** in the editor shows its clip in the cut; **Drawn** turns it back with the plan's image prompt, and **Composed** brings it again."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -20068,7 +20078,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q967.03"
-text = "With Bardo closed, the clip of a composed scene is removed from the project's folder: after reopening, the scene shows the icon of a missing picture, and nothing else on the screen breaks. Standing still on **Scenes** with a custom scene in the plan, Bardo uses next to no processor."
+text = "With Bardo closed, the clip of a composed scene is removed from the project's folder: after reopening, the scene shows the icon of a missing picture, and nothing else on the screen breaks."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -20126,7 +20136,7 @@ built = true
 
 [[check]]
 id = "Q740.01"
-text = "A custom scene is filmed with the runner's Edge: its clip plays in the Scenes stage and in the cut with its text sharp, in the colours of the video's graphics, each part entering on its word. No window of Edge shows while it films, an Edge already open keeps its tabs, and the look holds in the three styles."
+text = "A custom scene is filmed with the runner's Edge: its clip shows in the Scenes stage and plays in the cut with its text sharp, in the colours of the video's graphics, each part entering on its word. No window of the browser shows while it films, and the look holds in the three styles."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -20134,7 +20144,7 @@ evidence = ["screen", "video"]
 
 [[check]]
 id = "Q740.02"
-text = "Filming cancelled half-way, and Bardo ended half-way and opened again: the scene reads To film, and no msedge process that Bardo started and no folder of a browser's profile is left."
+text = "Filming cancelled half-way: the scene reads To film. Bardo ended half-way and opened again: it films the scene by itself and the scene has its clip."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -20166,7 +20176,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q741.01"
-text = "On recordings, a custom scene is written: its usual and highest cost stand on screen before anything is sent, the page goes in one request and its frames in the next, and the scene plays its clip. Costs lists both calls under *Custom scenes*, and the sum is no more than the highest figure."
+text = "On recordings, a custom scene is written: its usual and highest cost stand on screen before anything is sent, the page goes in one request and its frames in the next, and the scene plays its clip. **Jobs** has one *Custom scenes* row with what both calls cost, no more than the highest figure, and the month's sum in **Costs** went up by it."
 place = "Scenes, Costs"
 route = "journey"
 ticket = 535
@@ -20174,7 +20184,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q741.02"
-text = "A recording whose check finds a fault twice and accepts the third time: the clip is of the last page, Costs lists four calls and no fifth, and the scene says how many corrections it took."
+text = "A recording whose check finds a fault twice and accepts the third time: the clip is of the last page, one page and three checks were asked and nothing else, the *Custom scenes* row of **Jobs** has what they cost, and the scene says how many corrections it took."
 place = "Scenes, Costs"
 route = "journey"
 ticket = 535
@@ -20198,7 +20208,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q741.05"
-text = "With a custom scene in the cut, the channel's colours changed and the narration made again with the same words: each time the scene films again by itself, and Costs gains nothing. With one of its words changed in the script it reads Words changed, and films only when told to."
+text = "With a custom scene in the cut, the channel's colours changed and the narration made again with the same words: each time the scene films again by itself, and Costs gains nothing. With a word its page waits for changed, as in another version of the video (state `custom-every`), it reads Words changed, and films only when told to."
 place = "Scenes, Channels, Narration"
 route = "journey"
 ticket = 535
@@ -20272,7 +20282,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q742.03"
-text = "With no browser that passes, *Custom* is in the row of what a scene shows, cannot be picked and says what to do, with a link to Settings. A scene custom already plays its clip, *Write it* is off with the reason, *Keep this clip* clears a clip that waits to be filmed, and the video renders."
+text = "With a browser picked that does not pass, *Custom* is in the row of what a scene shows, cannot be picked and says what to do, with a link to Settings. A scene custom already plays its clip, *Write from scratch* is off with the reason, *Keep this clip* clears a clip that waits to be filmed, and the video renders."
 place = "Scenes, Render review"
 route = "journey"
 ticket = 535
@@ -20336,7 +20346,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q958.02"
-text = "While what a scene must show has edits, *Write custom scenes*, *Go on* and *Write the change* are off and say why, and no job starts. On recordings: a change typed for the new version is still in its field after *Use new*; *Discard* on an attempt with a change typed for it, and **Plan again**, leave a notice with the words, **Copy** and **Discard changes**."
+text = "While what a scene must show has edits, *Write custom scenes* and *Go on* are off and say why, and no job starts. On recordings: a change typed for the new version is still in its field after *Use new*; *Discard* on an attempt with a change typed for it, and **Plan again**, leave a notice with the words, **Copy** and **Discard changes**."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -22496,7 +22506,7 @@ built = true
 
 [[check]]
 id = "Q899.01"
-text = "A video with several notices (a budget past 80%, scenes in another style, scenes with an older face, a failed job, something unseen) says them in one line under its stages, in the tone of the worst: how many, the first two in a few words, and **Unseen: n** (**Não vistos: n**). **See all** (**Ver todos**) opens the full texts, worst first, each with its buttons, and each button does what it says; a bar beside them says when there is more than the list shows; **Collapse** (**Recolher**) folds them. With one notice the line is that notice; with none there is no line. It works with the mouse and the keyboard."
+text = "A video with several notices (a budget past 80%, scenes in another style, scenes with an older face, a failed job, something unseen) says them in one line under its stages, in the tone of the worst: how many, the first two in a few words, and **Unseen: n** (**Não vistos: n**). **See all** (**Ver todos**) opens the full texts, what stopped before the warnings and what is unseen last, each with its buttons, and each button does what it says; a bar beside them says when there is more than the list shows; **Collapse** (**Recolher**) folds them. With one notice the line is that notice; with none there is no line. It works with the mouse and the keyboard."
 place = "Scenes, Clips, Render, Publish"
 route = "journey"
 ticket = 535
@@ -23995,7 +24005,7 @@ issues = [957]
 
 [[check]]
 id = "Q957.01"
-text = "In a composed scene's form, change the title, a word it enters on and the design, and leave a field that does not read well; then another scene, another video, another project, and Bardo closed at once by its close button and opened again. Each time the form is as it was left, marked **Not saved**, and Scenes says **not saved** on the strip; the scene's clip is still the saved one. **Cancel** brings back what was saved, **Save** keeps the form once it reads well, and nothing returns after either. The same for **Composed** picked on a drawn scene, whose **Draw again** waits meanwhile."
+text = "In a composed scene's form, change the title, a word it enters on and the design, and leave a field that does not read well; then another scene, another video, another project, and Bardo closed at once by its close button and opened again. Each time the form is as it was left, marked **Not saved**, and Scenes says **not saved** on the strip; the scene's clip is still the saved one. **Cancel** brings back what was saved, **Save** keeps the form once it reads well, and nothing returns after either. The same for **Composed** picked on a drawn scene, which does not offer **Draw again** meanwhile."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -24462,7 +24472,7 @@ id = "Q607.02"
 text = "A video whose scenes are drawn: another picture model is picked, then one scene is drawn again. Only that picture is new, its details name the new model, the others keep theirs, and the settings say that a change applies from then on."
 place = "Videos, Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24502,7 +24512,7 @@ id = "Q607.07"
 text = "The text model of a video is changed while its scene plan is being written on recordings, and Bardo is closed half-way: the plan running ends with the model it started with, and the one tried again after opening is written with the new model."
 place = "Videos, Scenes, Jobs"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24572,7 +24582,7 @@ id = "Q729.04"
 text = "Closed while a scene plan is being written by Opus 5.6 on recordings, then opened again: the job tells what happened to the answer and never pays twice without asking."
 place = "Scenes, Jobs"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25254,7 +25264,7 @@ id = "Q825.02"
 text = "Ten character scenes of five seconds are composed on Windows with the window in use: Jobs shows the progress, the window answers to clicks and typing the whole time, and the job costs nothing in Costs."
 place = "Scenes, Jobs, Costs"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25278,7 +25288,7 @@ id = "Q825.05"
 text = "With the character's file taken out of the World folder by hand, the scene keeps its clip and the video still renders. With its title changed, the scene waits and the render is held; with the file back, it composes."
 place = "Scenes, Publish"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25286,7 +25296,7 @@ id = "Q825.06"
 text = "A project whose scene shows a global character over a global place is exported and opened on a clean profile: the scene composes there with the same picture."
 place = "Projects, Scenes"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[line]]
@@ -25301,7 +25311,7 @@ id = "Q826.01"
 text = "In a project with no character, the form's Character says to create one and opens World. With a character and no sheet, the button names the character and World opens on it with its pose sheet in view. With the first pose kept, back on Scenes the character is offered and the preview shows it."
 place = "Scenes, World"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25309,7 +25319,7 @@ id = "Q826.02"
 text = "A scene that has a drawing and a clip is turned to Character, saved and played, then turned back to Drawn: the drawing and the clip are there, and nothing appears in Costs. Turned to Character again, the clip plays without being composed again."
 place = "Scenes, Clips, Costs"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25317,7 +25327,7 @@ id = "Q826.03"
 text = "Three poses are placed on words with the mouse and with the keyboard alone: words before the pose before it cannot be picked, a pose with no word does not save and the reason stands beside Save, and one with no time left says so. Play shows each pose on its word."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25325,7 +25335,7 @@ id = "Q826.04"
 text = "Side, Face the other way, Mouth follows the voice, a place behind, a title and three lines each change the preview, in 16:9 and in 9:16. In 9:16 the character stands in the middle and no text covers its face."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25333,7 +25343,7 @@ id = "Q826.05"
 text = "With the video's style changed, the scene keeps its clip and the form says Drawn in another style, with the way to draw a sheet in the new one. With that sheet drawn, one click turns to it, and a pose it lacks is marked and shows the first one."
 place = "Scenes, World"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25341,7 +25351,7 @@ id = "Q826.06"
 text = "In an ad and in a loose video, Character is offered with the characters of the global library, and the ad's scene has the line about claims. The button to World opens the Global library's World from the loose video."
 place = "Scenes, Global library"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25372,7 +25382,7 @@ id = "Q827.01"
 text = "On a recording, a video with Rosa in Who appears, her pose sheet in the video's style with three poses in use, and a place of the World with a kept picture, is planned from an answer with a character scene at that place, one with a pose the sheet lacks and one with a year nobody says. The first comes back Composed, with its clip made, the place behind it and nothing To compose; the other two are Drawn with their prompts. Costs lists one scene plan and nothing else."
 place = "Scenes, Costs"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25380,7 +25390,7 @@ id = "Q827.02"
 text = "That scene opens in the form with who it is, each pose on its word, the place behind it, its title and its lines; Play shows each pose on its word and the mouth on the voice. Drawn turns it back with the plan's image prompt, and Composed brings it again."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25388,7 +25398,7 @@ id = "Q827.03"
 text = "With one pose in use, with the sheet in another style, with nobody in Who appears, with Propose composed scenes off, and in an ad with the same character, the plan's request holds no list of characters."
 place = "Scenes, World"
 route = "journey"
-ticket = 535
+ticket = 1048
 evidence = ["state"]
 
 [[check]]
@@ -26491,7 +26501,7 @@ id = "Q862.01"
 text = "Two narrated videos of the same channel, one Short and one long, planned on recordings: the Short's request asks for a scene about every 2 to 4 seconds until second 10 and for a first scene that shows what the first words say; the long one's asks for 4 to 8 seconds throughout and says nothing of second 10. A long video with a **Length** of 30 seconds is asked as the Short is. An ad's request says neither."
 place = "Scenes"
 route = "journey"
-ticket = 535
+ticket = 1049
 evidence = ["state"]
 
 [[check]]

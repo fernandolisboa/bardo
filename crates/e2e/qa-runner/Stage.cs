@@ -26,10 +26,10 @@ sealed class Stage(string program, string repository, string cassettes, string w
     readonly string harness = Path.Combine(program, "bardo-e2e.exe");
     public string Tool(string name) => Directory.EnumerateFiles(Path.Combine(program, "ffmpeg"), name, SearchOption.AllDirectories).First();
 
-    /// `{exports}/x`, `{data}`, `{projects}`, `{documents}`, `{work}` (the
+    /// `{exports}/x`, `{data}`, `{local}`, `{projects}`, `{documents}`, `{work}` (the
     /// journeys' own files) and `{repository}` in a path.
     public string Fill(string text) => text
-        .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{projects}", Projects)
+        .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{local}", Local).Replace("{projects}", Projects)
         .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{work}", work).Replace("{repository}", repository);
 
     /// The files a path stands for: `*` in its last piece, `**/` before it.

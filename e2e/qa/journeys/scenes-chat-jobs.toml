@@ -1,0 +1,170 @@
+about = "A reply cancelled, a budget in the way and an ad"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
+cassettes = ["bardo-release-none", "scene-chat-slow:1", "scene-chat-edit"]
+every_look = false
+
+[[journey]]
+id = "scene-chat-cancel"
+about = "Cancels a reply while it is out and retries it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the chat of the scene"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Write what should change"
+fill = { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, text = "Make the mug on the table white" }
+until = [
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "Make the mug on the table white" },
+]
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
+until = [{ shows = { name = "1 job in progress", pt = "1 tarefa em andamento", role = "button" } }, { asked = "scene-chat-slow", times = 1 }]
+evidence = [{ check = "S12.309" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "S12.316" }]
+
+[[journey.step]]
+do = "Cancel the reply"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ shows = { name = "Retry", pt = "Tentar de novo", role = "button" } }]
+evidence = [{ check = "S12.316" }]
+
+[[journey.step]]
+do = "Retry it"
+click = { name = "Retry", pt = "Tentar de novo", role = "button" }
+until = [{ asked = "scene-chat-edit", times = 1 }, { query = "SELECT COUNT(*) FROM scene_chat_message WHERE author = 'reply'", is = "1" }]
+evidence = [{ check = "S12.316", expect = [{ query = "SELECT COUNT(*) FROM scene_chat_message WHERE author = 'reply'", is = "1" }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "S12.316", expect = [{ query = "SELECT COUNT(*) FROM cost_record c JOIN job j ON j.id = c.job_id WHERE j.kind LIKE 'scene_chat%'", is = "2" }] },
+]
+
+[[journey]]
+id = "scene-chat-budget"
+about = "Sends over the budget of Claude"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put a Claude budget below what was spent"
+harness = ["put", "claude-budget-spent"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the chat of the scene"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Write what should change"
+fill = { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, text = "Make the mug on the table white" }
+until = [
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "Make the mug on the table white" },
+]
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
+until = [{ shows = { name = "Cancel", pt = "Cancelar", role = "button" } }]
+
+[[journey.step]]
+do = "See the question inside the chat"
+only_the_picture = "the question comes into view"
+hover = { name = "Cancel", pt = "Cancelar", role = "button" }
+evidence = [{ check = "S12.318", expect = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }] }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+evidence = [
+    { check = "S12.318", expect = [{ field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "Make the mug on the table white" }, { asked = "scene-chat-edit", times = 0 }] },
+]
+
+[[journey.step]]
+do = "Send it again"
+click = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
+until = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+
+[[journey.step]]
+do = "Continue anyway"
+click = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" }
+until = [{ asked = "scene-chat-edit", times = 1 }, { shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }]
+evidence = [{ check = "S12.318", expect = [{ asked = "scene-chat-edit", times = 1 }] }]

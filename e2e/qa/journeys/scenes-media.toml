@@ -1,0 +1,209 @@
+about = "Scenes that show found media, in the editor too"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "pictures-eight", "found-media", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "nasa-picture-file"]
+every_look = false
+minutes = 15
+
+[[journey]]
+id = "media-plays"
+about = "Moves where found footage starts, plays it in the cut, and picks a piece shorter than its scene"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+until = [{ chosen = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } }]
+
+[[journey.step]]
+do = "Drag where it starts"
+drag = { from = { role = "slider", at = [0.01, 0.5] }, by = [120, 0] }
+until = [
+    { query = "SELECT s.found_in_point_ns > 2000000000 FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.position = 4", is = "1" },
+    { hides = { name = "Plays from 0:00.0", pt = "Toca a partir de 0:00.0", role = "group" } },
+]
+evidence = [
+    { check = "S12.590", expect = [{ query = "SELECT s.found_in_point_ns > 2000000000 FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.position = 4", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick that scene"
+click = { name = "Scene 5", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 5", role = "radiobutton" } }]
+evidence = [{ check = "S12.590", expect = [{ chosen = { name = "Scene 5", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Play the cut"
+only_the_picture = "the cut plays"
+press = "space"
+
+[[journey.step]]
+do = "Watch the footage"
+only_the_picture = "the cut plays"
+hover = { name = "Crossfade", role = "radiobutton" }
+evidence = [{ check = "S12.590", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Stop"
+only_the_picture = "the cut stops"
+press = "space"
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }]
+
+[[journey]]
+id = "media-short"
+about = "Picks footage shorter than the scene, and plays how the cut holds it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+until = [{ chosen = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick the short piece"
+click = { starts = "2 · Footage", pt = "2 · Filmagem", role = "button" }
+until = [
+    { chosen = { starts = "2 · Footage", pt = "2 · Filmagem", role = "button" } },
+    { shows = { name = "Plays from 0:00.0", pt = "Toca a partir de 0:00.0", role = "group" } },
+]
+evidence = [{ check = "S12.590", expect = [{ chosen = { starts = "2 · Footage", pt = "2 · Filmagem", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick that scene"
+click = { name = "Scene 5", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 5", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Play the cut"
+only_the_picture = "the cut plays"
+press = "space"
+
+[[journey.step]]
+do = "Watch it hold its last frame"
+only_the_picture = "the cut plays"
+hover = { name = "Crossfade", role = "radiobutton" }
+evidence = [{ check = "S12.590", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Stop"
+only_the_picture = "the cut stops"
+press = "space"
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }]
+
+[[journey]]
+id = "media-drawn"
+about = "Looks at the drawn scene beside it, and turns the scene back to its drawing"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 6"
+click = { starts = "6 · Then came", pt = "6 · Then came", role = "listitem" }
+until = [{ chosen = { starts = "6 · Then came", pt = "6 · Then came", role = "listitem" } }]
+evidence = [
+    { check = "S12.591", expect = [{ chosen = { name = "Match the look of the neighbouring found media", pt = "Combinar com o visual da mídia encontrada vizinha", role = "checkbox" } }] },
+]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+until = [{ chosen = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } }]
+evidence = [{ check = "S12.591" }]
+
+[[journey.step]]
+do = "Turn it back to a drawing"
+click = { name = "Drawn", role = "button" }
+until = [{ chosen = { name = "Drawn", role = "button" } }, { hides = { starts = "Plays from ", pt = "Toca a partir de ", role = "group" } }]
+evidence = [
+    { check = "S12.591", expect = [{ chosen = { name = "Drawn", role = "button" } }, { shows = { name = "Edit prompt", role = "button" } }, { query = "SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.position = 4", is = "drawn" }, { query = "SELECT s.image_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.position = 4", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 8"
+click = { starts = "8 · Nobody", pt = "8 · Nobody", role = "listitem" }
+until = [{ chosen = { starts = "8 · Nobody", pt = "8 · Nobody", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to what it starts from"
+only_the_picture = "the panel rolls"
+wheel = { over = { name = "Lens", role = "group" }, notches = -8 }
+evidence = [{ check = "S12.605" }]

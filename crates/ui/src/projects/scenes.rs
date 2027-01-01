@@ -218,11 +218,7 @@ impl ProjectsScreen {
         self.scenes_ask = None;
         self.scenes_error = None;
         self.clips_paid_ask = paid.map(|paid| (action, paid));
-        // Asked from the inspector where it covers the question: it is put
-        // away.
-        if crate::layout::inspector_lies_over(cx) {
-            crate::layout::close_inspector(cx);
-        }
+        self.make_way_for_question(cx);
         cx.notify();
     }
 
@@ -251,8 +247,28 @@ impl ProjectsScreen {
             return self.run_scene(action, BudgetConsent::Ask, window, cx);
         }
         self.clips_paid_ask = now.map(|now| (action, now));
+        self.make_way_for_question(cx);
         self.load(window, cx);
         cx.notify();
+    }
+
+    /// Leaves a question about the scenes its room: open notices would hide
+    /// its buttons, and so would the details where they lie over the list,
+    /// or a list scrolled past it.
+    fn make_way_for_question(&self, cx: &mut App) {
+        crate::layout::fold_attention(cx);
+        crate::layout::put_inspector_away(bardo_app::Destination::Videos, cx);
+        self.made_review.over.set_offset(Default::default());
+    }
+
+    /// Whether a question stands over the scenes and waits for its answer.
+    fn asks_over_scenes(&self, cx: &App) -> bool {
+        self.confirm_replan || self.clips_paid_ask.is_some() || self.budget_ask(cx).is_some()
+    }
+
+    /// The step that passes a budget, while nothing typed holds it.
+    fn budget_ask(&self, cx: &App) -> Option<&(SceneAction, bardo_app::SpendEstimate)> {
+        (self.scenes_ask.as_ref()).filter(|(action, _)| self.waits_for_text(*action, cx).is_none())
     }
 
     /// Starts a paid scene job. Discarding images and going past a budget
@@ -289,10 +305,12 @@ impl ProjectsScreen {
                 None
             }
             Err(CustomSceneError::Scene(SceneError::WouldDiscardImages(_))) => {
+                self.make_way_for_question(cx);
                 self.confirm_replan = true;
                 None
             }
             Err(CustomSceneError::Scene(SceneError::OverBudget(estimate))) => {
+                self.make_way_for_question(cx);
                 self.scenes_ask = Some((action, estimate));
                 None
             }
@@ -1000,8 +1018,9 @@ impl ProjectsScreen {
             .anchor(TourAnchor::Control(Control::ComposeNow))
         });
         // Paid: off, and saying why, while the scenes are out of date.
+        let draw_leads = !(plans_first || stale);
         let draw_action = draws.then(|| {
-            Action::on(
+            let draw = Action::on(
                 "generate-scene-images",
                 bardo.text_with(
                     Text::counted(
@@ -1011,7 +1030,7 @@ impl ProjectsScreen {
                     ),
                     &[("n", &missing.to_string())],
                 ),
-                kit::lead_if(!(plans_first || stale), kit::Lead::NextStep),
+                kit::lead_if(draw_leads, kit::Lead::NextStep),
                 cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.run_scene(SceneAction::DrawMissing, BudgetConsent::Ask, window, cx);
                 }),
@@ -1021,7 +1040,14 @@ impl ProjectsScreen {
                 view.reviews.follows,
                 Text::PictureReviewIncluded,
             ))
-            .disabled(held)
+            .disabled(held);
+            // Beside what leads it folds to its icon and its amount, so a
+            // short bar never cuts the leading one.
+            if draw_leads {
+                draw
+            } else {
+                draw.icon(Lucide::Image)
+            }
         });
         let hint = match (view.narration, plan) {
             (None, _) => tr(bardo, Text::ScenesNoNarration),
@@ -1681,9 +1707,7 @@ impl ProjectsScreen {
                 )
                 .into_any_element()
         });
-        let ask = (self.scenes_ask.as_ref())
-            .filter(|(action, _)| self.waits_for_text(*action, cx).is_none());
-        let ask = ask.map(|(action, estimate)| {
+        let ask = self.budget_ask(cx).map(|(action, estimate)| {
             let action = *action;
             let paid = |one: Text, many: Text, paid: usize| match paid {
                 1 => tr(bardo, one),
@@ -1928,6 +1952,7 @@ impl ProjectsScreen {
             ScenesForm::Gallery => t.radius_lg,
         };
         collection.upright = upright;
+        collection.asked = self.asks_over_scenes(cx);
         let floating = self.scene_chat.open_index().is_some() && self.chat_floats(cx);
         let scenes = view.plan.as_ref().map_or(&[][..], |plan| plan.scenes());
         // What a scene has, shown by its icon; what it lacks is its chip's
@@ -5556,6 +5581,7 @@ impl ProjectsScreen {
                     ))
                     .children(plan_note.map(|note| {
                         kit::anchor_in(TourAnchor::Control(Control::ClipCost), note, scroll)
+                            .max_w_full()
                     })),
             )
             .children(paid_note)

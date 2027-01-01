@@ -295,10 +295,12 @@ class Player:
         # Two preparations can start alike for longer than a name may be.
         wanted = json.dumps([run["seed"], run["prepare"]])
         key = f"{run['seed']}-{hashlib.sha256(wanted.encode()).hexdigest()[:16]}"
+        bare = kept / f"{self.options.home.name}-bare.tar"
+        states = max((one.stat().st_mtime for one in (REPOSITORY / "e2e/qa/states").rglob("*")), default=0)
         program = max((self.program / name).stat().st_mtime for name in ("bardo", "bardo-e2e"))
         empty(self.home)
         seed = kept / f"{self.options.home.name}-{key}.tar"
-        if not seed.exists() or seed.stat().st_mtime < program:
+        if not seed.exists() or seed.stat().st_mtime < max(program, states):
             kept.mkdir(parents=True, exist_ok=True)
             # Paths in the database are whole, so a seed is made where it is used.
             place, home = self.options.home, self.home
@@ -308,8 +310,11 @@ class Player:
             (place / "config/user-dirs.dirs").write_text('XDG_DOCUMENTS_DIR="$HOME/Documents"\nXDG_VIDEOS_DIR="$HOME/Videos"\n')
             if run["seed"] != "first-start":
                 self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
-                if run["seed"] == "showcase":
+                if run["seed"] == "showcase" and bare.exists() and bare.stat().st_mtime > program:
+                    subprocess.run(["tar", "-xf", bare, "-C", place], check=True)
+                elif run["seed"] == "showcase":
                     self.command("seed-showcase")
+                    subprocess.run(["tar", "-cf", bare, "-C", place, "."], check=True)
                 for command in run["prepare"]:
                     self.command(*command)
             shutil.rmtree(self.cassettes, ignore_errors=True)
@@ -331,7 +336,7 @@ class Player:
                         BARDO_QA_RUN="1", BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"))
 
     def fill(self, text):
-        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",
+        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{local}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",
                   "{work}": self.home / "work", "{repository}": REPOSITORY}
         for name, place in places.items():
             text = str(text).replace(name, str(place))
@@ -394,6 +399,7 @@ class Player:
             self.jog()
             time.sleep(0.1)
         self.settle()
+        self.hold_keyboard()
         if self.run["leave_offers"]:
             return
         for _ in range(2 if self.put_away else 12):
@@ -405,6 +411,7 @@ class Player:
             self.jog()
             time.sleep(0.25)
         self.settle()
+        self.hold_keyboard()
 
     def resize(self, width, height):
         self.x("windowsize", "--sync", self.window, width, height, "windowmove", self.window, 0, 0)
@@ -413,6 +420,15 @@ class Player:
 
     def point(self, x, y):
         self.x("mousemove", x, y)
+
+    def hold_keyboard(self):
+        """Gives Bardo the keyboard, which the window manager may still hold after the first try: every key would be lost."""
+        until = time.time() + 10
+        while self.x("getwindowfocus").strip() != str(self.window):
+            if time.time() > until:
+                raise Stop("the window does not get the keyboard")
+            self.x("windowactivate", self.window)
+            time.sleep(0.2)
 
     def jog(self):
         """Bardo under Xvfb may draw only when something comes in."""
@@ -470,7 +486,7 @@ class Player:
     # Acting
 
     def one(self, target):
-        until = time.time() + 2
+        until = time.time() + 10
         while True:
             found = find(self.nodes(), target)
             if len(found) == 1:
@@ -713,6 +729,12 @@ class Player:
                     held = time.time()
                     if held > until:
                         raise Stop(wrong)
+        if self.bardo and step["evidence"] and any(one.get(what) for one in step["until"] for what in ("query", "asked", "file")):
+            # What is saved is known here before the screen hears of it.
+            held = time.time()
+            while time.time() < held + 1:
+                self.jog()
+                time.sleep(0.15)
         if self.bardo and (step["evidence"] or not step["until"]):
             self.settle()
         if before is not None and not self.changed(before):

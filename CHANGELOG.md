@@ -341,6 +341,27 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   wrote, refuse what it does not know, and film it with the Edge, Chrome,
   Brave or Helium already on the computer: no window, no network, none of
   your browsing data, and nothing left behind when it ends.
+- **States of a scene are no longer cut in the table** (#535): a longer
+  one, such as *Words changed* or *Failed custom*, goes on to a second
+  line, as does the count of serious notes under it, and the review of a
+  render says that the values no entry of the dossier backs may be in
+  custom scenes too.
+- **The amount of *Plan again* is no longer cut in a narrow window**
+  (#535): with the scenes out of date and pictures missing, *Generate
+  images* beside it folds to its icon and its amount.
+- **A version says *Check the cues* only where a cue moved to another
+  word** (#535): a version in the same language marked every composed scene,
+  also those said with the same words.
+- **A declined picture no longer makes the next ones look almost free**
+  (#535): a provider bills a picture it declines for its words alone, and
+  Bardo took that for the usual price, as in *Generate 5 images · under
+  $0.01*. The price now follows only pictures that were drawn.
+- **A question about a paid step shows with its buttons** (#535): asked
+  from an open notice of Scenes or Clips, as by *Draw them again* over
+  the video's cap, it had no room under the notices, and *Continue
+  anyway* and *Cancel* stayed behind the table. The notices now fold, and
+  in a small window the details over the list go away and the rows give
+  the question the height it needs.
 
 ### Channels
 
@@ -448,6 +469,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   is **N** now, not Tab. The lists of videos, the projects in the
   switcher, the highlights found, the colors and backgrounds to choose
   and the guide's **On this page** are reached the same way.
+- **The editor says when a clip is found media** (#535): its card
+  showed a prompt that is not used, and its details said it had no image.
 
 ### Ads
 
@@ -1811,6 +1834,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   that is not a post on the network, the keyboard goes to the field and the
   reason is right under it. **Change link** opens with the keyboard in it,
   Enter in it saves the link, and the keyboard goes on to **Open post**.
+- **Saving one network's settings keeps the choices of the others**
+  (#535): on Render, it ticked again the networks you had left out.
 
 ## 0.9.0
 

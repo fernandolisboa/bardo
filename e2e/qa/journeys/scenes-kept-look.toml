@@ -1,0 +1,127 @@
+about = "How what is not saved shows, in every look"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "wide-drawn", "long-rendered", "no-caps", "nothing-posted"]]
+cassettes = ["bardo-release-none"]
+minutes = 25
+
+[[journey]]
+id = "kept-look"
+about = "A lens being edited, two posts with edits and Run ahead, at three widths"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the camera"
+only_the_picture = "it comes into view"
+hover = { name = "Edit", pt = "Editar", role = "button", nth = 3 }
+
+[[journey.step]]
+do = "Edit its lens"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 3 }
+until = [{ shows = { name = "Lens", pt = "Lente", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “A wide lens, close to the floor”"
+fill = { field = { name = "Lens", pt = "Lente", role = "edit" }, text = "A wide lens, close to the floor" }
+until = [{ field = { name = "Lens", pt = "Lente", role = "edit" }, is = "A wide lens, close to the floor" }]
+evidence = [{ check = "Q957.03", look = true }]
+
+[[journey.step]]
+do = "Make the window 1280 wide"
+only_the_picture = "the page takes the new width"
+resize = [1280, 800]
+evidence = [{ check = "Q957.03", look = true }]
+
+[[journey.step]]
+do = "Make the window 1600 wide"
+only_the_picture = "the page takes the new width"
+resize = [1600, 1000]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Type “A name nobody would give”"
+fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "A name nobody would give" }
+until = [
+    { field = { name = "Title", pt = "Título", role = "edit" }, is = "A name nobody would give" },
+    { chosen = { name = "Publish · not saved", pt = "Publicação · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Look at TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ shows = { name = "Caption", pt = "Legenda", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “He was in the photo until he was not.”"
+fill = { field = { name = "Caption", pt = "Legenda", role = "edit" }, text = "He was in the photo until he was not." }
+until = [{ field = { name = "Caption", pt = "Legenda", role = "edit" }, is = "He was in the photo until he was not." }]
+evidence = [{ check = "Q957.03", look = true }]
+
+[[journey.step]]
+do = "Write all again"
+click = { starts = "Write all again · about", pt = "Escrever todos de novo · cerca de", role = "button" }
+until = [{ shows = { name = "Go back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "Q957.03", look = true }]
+
+[[journey.step]]
+do = "Make the window 1280 wide"
+only_the_picture = "the page takes the new width"
+resize = [1280, 800]
+evidence = [{ check = "Q957.03", look = true }]
+
+[[journey.step]]
+do = "Go back"
+click = { name = "Go back", pt = "Voltar", role = "button" }
+until = [{ hides = { name = "Go back", pt = "Voltar", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form of Run ahead"
+click = { name = "Run ahead…", pt = "Adiantar…", role = "button" }
+until = [{ shows = { name = "Start", pt = "Começar", role = "button" } }]
+evidence = [{ check = "Q957.03", look = true }]
+
+[[journey.step]]
+do = "Choose Publish"
+click = { name = "Publish", pt = "Publicação", role = "button" }
+until = [{ chosen = { name = "Publish", pt = "Publicação", role = "button" } }]
+evidence = [{ check = "Q957.03", look = true }]
+
+[[journey.step]]
+do = "Make the window 1600 wide"
+only_the_picture = "the page takes the new width"
+resize = [1600, 1000]
+evidence = [{ check = "Q957.03", look = true }]

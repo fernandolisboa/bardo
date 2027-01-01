@@ -608,3 +608,102 @@ host = "ark-content-generation-ap-southeast-1.tos-ap-southeast-1.bytepluses.com"
 path = "/dreamina-seedance-2-6-flash/{file}"
 answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
 media = { file = "e2e/qa/cassettes/media/clip-4s-hevc10.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-draft"
+call = "BytePlus Seedance draft at 480p: started, waited for, downloaded"
+origin = "written"
+capture = false
+why_not_captured = "BytePlus is left out of the capture run unless its account already has credit (docs/spec/ai-qa.md)"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/draft" = true, "/resolution" = "480p" }
+answer = "crates/ai/tests/fixtures/byteplus-clips/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c1p0a"
+answer = "crates/ai/tests/fixtures/byteplus-clips/status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c1p0a"
+answer = "crates/ai/tests/fixtures/byteplus-clips/status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-final"
+call = "BytePlus Seedance final of a draft, by the draft's task alone"
+origin = "written"
+capture = false
+why_not_captured = "BytePlus is left out of the capture run unless its account already has credit (docs/spec/ai-qa.md)"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/content/0/type" = "draft_task", "/content/0/draft_task/id" = "cgt-20261218120000-c1p0a", "/content/1" = { present = false } }
+answer = "crates/ai/tests/fixtures/byteplus-clips/submit-final.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218130000-f1n4l"
+answer = "crates/ai/tests/fixtures/byteplus-clips/status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218130000-f1n4l"
+answer = "crates/ai/tests/fixtures/byteplus-clips/status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-references"
+call = "BytePlus Seedance clip with the scene's picture and a portrait as references"
+origin = "written"
+capture = false
+why_not_captured = "BytePlus is left out of the capture run unless its account already has credit (docs/spec/ai-qa.md)"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/omni_reference_task_type" = "reference", "/content/1/role" = "reference_image", "/content/2/role" = "reference_image", "/draft" = { present = false } }
+answer = "crates/ai/tests/fixtures/byteplus-clips/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c1p0a"
+answer = "crates/ai/tests/fixtures/byteplus-clips/status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c1p0a"
+answer = "crates/ai/tests/fixtures/byteplus-clips/status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }

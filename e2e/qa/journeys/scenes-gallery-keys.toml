@@ -1,0 +1,251 @@
+about = "Scenes and clips walked and used by key, in the gallery too"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "gallery-enter"
+about = "Uses a new picture with Enter in the gallery, and a new clip on Clips"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show the gallery"
+click = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the second"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick the one before the one that waits"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go down"
+press = "down"
+until = [
+    { chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } },
+    { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+]
+evidence = [{ check = "S12.645", expect = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }]
+evidence = [
+    { check = "S12.645", expect = [{ hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }] },
+    { check = "S12.26", expect = [{ hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show the table"
+click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
+until = [{ chosen = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" } }]
+
+[[journey.step]]
+do = "Show what waits"
+click = { name = "Pending 3", pt = "Pendentes 3", role = "button" }
+until = [{ chosen = { name = "Pending 3", pt = "Pendentes 3", role = "button" } }]
+evidence = [{ check = "S12.26", expect = [{ chosen = { name = "Pending 3", pt = "Pendentes 3", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick the second"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go down past the one that is hidden"
+press = "down"
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+evidence = [
+    { check = "S12.26", expect = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }, { hides = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Show them all"
+click = { name = "All 5", pt = "Todas 5", role = "button" }
+until = [{ chosen = { name = "All 5", pt = "Todas 5", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the third"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go down to a new clip"
+press = "down"
+until = [
+    { chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } },
+    { shows = { name = "Use new clip", pt = "Usar o novo clipe", role = "button" } },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ hides = { name = "Use new clip", pt = "Usar o novo clipe", role = "button" } }]
+evidence = [{ check = "S12.26", expect = [{ hides = { name = "Use new clip", pt = "Usar o novo clipe", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its clip on Clips"
+click = { name = "Open in Clips", role = "button" }
+until = [
+    { chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } },
+    { chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } },
+]
+evidence = [
+    { check = "S12.719", expect = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }, { chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Go back to its picture"
+click = { name = "Open in Scenes", role = "button" }
+until = [
+    { chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } },
+    { chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } },
+]
+evidence = [
+    { check = "S12.719", expect = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }, { chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "See where the chat opens"
+only_the_picture = "it comes into view"
+hover = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+evidence = [{ check = "S12.308", expect = [{ shows = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the chat"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
+until = [
+    { hides = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } },
+    { shows = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" } },
+]
+evidence = [
+    { check = "S12.308", expect = [{ hides = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }, { shows = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open Jobs beside the scenes"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See the toolbar under the stages"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [{ check = "S12.817" }]
+
+[[journey.step]]
+do = "Make the window 1260 wide"
+only_the_picture = "the page takes the new width"
+resize = [1260, 1000]
+
+[[journey.step]]
+do = "See it in a smaller window"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [{ check = "S12.817" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Make the window 1000 wide"
+only_the_picture = "the page takes the new width"
+resize = [1000, 700]
+
+[[journey.step]]
+do = "Point at a stage with no name"
+hover = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.817" }]
+
+[[journey]]
+id = "keys-hint"
+about = "Reads in the help menu what the keys do over the scenes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this stage", role = "button" }
+until = [{ shows = { name = "Keyboard shortcuts", role = "button" } }]
+evidence = [{ check = "S12.645" }]
