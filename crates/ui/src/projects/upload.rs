@@ -877,8 +877,9 @@ impl ProjectsScreen {
                     .into_any_element(),
             );
         }
-        if let Some(free_at) = (now.drafts_free_at)
-            .filter(|_| step == PostStep::Export(ByHand::Held(UploadBlock::DraftLimit)))
+        // Also under a draft already sent, which loses *Upload again* to it.
+        if let Some(free_at) =
+            (now.drafts_free_at).filter(|_| now.block() == Some(UploadBlock::DraftLimit))
         {
             said.push(
                 kit::notice(Tone::Warning, bardo.draft_limit_text(free_at), cx).into_any_element(),
@@ -939,7 +940,11 @@ impl ProjectsScreen {
                     .child(input.called(tr(bardo, name))),
             )
         };
-        let zone = bardo.text_with(Text::ScheduleZone, &[("zone", &bardo.time_zone_text())]);
+        let zone = bardo.typed_zone_text(
+            &self.schedule_date.read(cx).value(),
+            &self.schedule_time.read(cx).value(),
+        );
+        let zone = bardo.text_with(Text::ScheduleZone, &[("zone", &zone)]);
         v_flex()
             .gap(kit::scaled(6.))
             .child(

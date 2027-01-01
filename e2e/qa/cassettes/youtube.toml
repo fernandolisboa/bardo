@@ -354,7 +354,125 @@ host = "www.googleapis.com"
 path = "/youtube/v3/videos"
 query = { part = "snippet,status" }
 answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
-many = true
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processed-private.http"
 
 [[cassette]]
 id = "youtube-upload-limit"

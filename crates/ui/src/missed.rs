@@ -271,7 +271,8 @@ impl MissedPosts {
                         )
                 };
                 let zone =
-                    bardo.text_with(Text::ScheduleZone, &[("zone", &bardo.time_zone_text())]);
+                    bardo.typed_zone_text(&self.date.read(cx).value(), &self.time.read(cx).value());
+                let zone = bardo.text_with(Text::ScheduleZone, &[("zone", &zone)]);
                 row = row
                     .child(
                         h_flex()

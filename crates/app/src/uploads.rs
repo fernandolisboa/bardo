@@ -847,9 +847,15 @@ fn failure_of(error: &UploadError, network: Network) -> (JobFailure, Option<Uplo
             JobFailureKind::NotAllowed,
             Some(UploadFailure::Job(JobFailureKind::NotAllowed)),
         ),
-        // The network's own reason for refusing the label, as it said it.
-        UploadErrorKind::LabelRefused => (
+        // The network's own reason for refusing the label, or a text it has
+        // already, as it said it.
+        UploadErrorKind::LabelRefused | UploadErrorKind::Duplicate => (
             JobFailureKind::NotAllowed,
+            Some(UploadFailure::Rejected(error.detail.clone())),
+        ),
+        // Refused as sent: only the network's words say what to change.
+        UploadErrorKind::Invalid => (
+            JobFailureKind::UnexpectedAnswer,
             Some(UploadFailure::Rejected(error.detail.clone())),
         ),
         UploadErrorKind::RateLimited
@@ -862,11 +868,7 @@ fn failure_of(error: &UploadError, network: Network) -> (JobFailure, Option<Uplo
         ),
         // Not ready and expired are handled where they come (publishing);
         // anywhere else they are answers Bardo did not expect.
-        UploadErrorKind::Invalid
-        | UploadErrorKind::Duplicate
-        | UploadErrorKind::Unexpected
-        | UploadErrorKind::NotReady
-        | UploadErrorKind::Expired => (
+        UploadErrorKind::Unexpected | UploadErrorKind::NotReady | UploadErrorKind::Expired => (
             JobFailureKind::UnexpectedAnswer,
             Some(UploadFailure::Job(JobFailureKind::UnexpectedAnswer)),
         ),
@@ -5903,10 +5905,11 @@ mod x_tests {
         let s = ready(TEXT);
         s.h.x.publish_answer(Err(UploadErrorKind::Duplicate));
         let job = wait_done(&s.app, start(&s));
-        assert_eq!(
-            job.failure().unwrap().kind,
-            JobFailureKind::UnexpectedAnswer
-        );
+        assert_eq!(job.failure().unwrap().kind, JobFailureKind::NotAllowed);
+        assert!(matches!(
+            upload(&s).upload().unwrap().status,
+            UploadStatus::Failed(UploadFailure::Rejected(_))
+        ));
         assert_eq!((looks(&s), posts_asked(&s)), (0, 1));
         assert!(posts_recorded(&s).is_empty());
     }

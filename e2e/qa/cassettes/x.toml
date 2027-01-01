@@ -405,3 +405,23 @@ method = "POST"
 host = "api.x.com"
 path = "/2/tweets"
 answer = "crates/publish/tests/fixtures/x-upload/post-created.http"
+
+[[cassette]]
+id = "x-retry-posted"
+call = "X still has the video sent before: only the post is made"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { command = "STATUS" }
+answer = "crates/publish/tests/fixtures/x-upload/status-succeeded.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/tweets"
+answer = "crates/publish/tests/fixtures/x-upload/post-created.http"
