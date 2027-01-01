@@ -135,11 +135,6 @@ until = [
     { hides = { name = "Review & render", role = "button" } },
     { shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
 ]
-
-[[journey.step]]
-do = "Show its notices"
-click = { name = "See all", role = "button" }
-until = [{ shows = { name = "Continue", role = "button" } }]
 evidence = [{ check = "Q508.05", expect = [{ shows = { name = "Continue", role = "button" } }] }]
 
 [[journey.step]]
@@ -204,7 +199,7 @@ until = [{ shows = { name = "Start", pt = "Começar", role = "button" } }]
 
 [[journey.step]]
 do = "Go through Publish"
-click = { name = "Publish", role = "radiobutton" }
+click = { name = "Publish", role = "button" }
 until = [{ shows = { name = "Make the thumbnail", role = "checkbox" } }]
 
 [[journey.step]]

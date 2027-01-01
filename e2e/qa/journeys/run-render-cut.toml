@@ -145,7 +145,10 @@ until = [{ shows = { name = "Export (2)", role = "button" } }]
 do = "Export the two"
 click = { name = "Export (2)", role = "button" }
 within = 60
-until = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "1" }]
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "1" },
+]
 
 [[journey.step]]
 do = "Cancel it half-way"

@@ -137,6 +137,11 @@ harness = ["wait", "1"]
 evidence = [{ check = "S12.20", expect = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }] }]
 
 [[journey.step]]
+do = "Move the pointer away"
+only_the_picture = "what the pointer was over goes back"
+hover = { role = "window", at = [0.5, 0.8] }
+
+[[journey.step]]
 do = "Point at Publish"
 hover = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { role = "tooltip" } }]

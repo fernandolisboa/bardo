@@ -205,7 +205,7 @@ evidence = [
 
 [[journey.step]]
 do = "Press Tab"
-only_the_picture = "the ring is at the start of the screen"
+only_the_picture = "the ring is on the timeline's edge"
 press = "tab"
 evidence = [{ check = "Q1016.03" }]
 
@@ -225,8 +225,28 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "Tab goes to Videos"
-only_the_picture = "the ring is at the start of the screen"
+do = "Tab goes to the edge"
+only_the_picture = "the ring is on the timeline's edge"
+press = "tab"
+
+[[journey.step]]
+do = "Tab through the title bar (the search)"
+only_the_picture = "the ring goes on"
+press = "tab"
+
+[[journey.step]]
+do = "Tab through the title bar (Appearance)"
+only_the_picture = "the ring goes on"
+press = "tab"
+
+[[journey.step]]
+do = "Tab through the title bar (the jobs)"
+only_the_picture = "the ring goes on"
+press = "tab"
+
+[[journey.step]]
+do = "And round to Videos"
+only_the_picture = "the ring is at the start of the editor"
 press = "tab"
 
 [[journey.step]]

@@ -48,7 +48,7 @@ until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
 [[journey.step]]
 do = "Roll to the switch"
 only_the_picture = "what the switch says shows"
-wheel = { over = { name = "With depth", above = { name = "Show them", pt = "Ver quais", role = "button" }, role = "button" }, notches = -3 }
+wheel = { over = { role = "window", at = [0.87, 0.45] }, notches = -5 }
 evidence = [{ check = "Q480.09", look = true }]
 
 [[journey.step]]
@@ -59,7 +59,7 @@ until = [{ chosen = { name = "Scene 3", role = "radiobutton" } }]
 [[journey.step]]
 do = "Roll to what it says"
 only_the_picture = "what the switch says shows"
-wheel = { over = { name = "With depth", above = { name = "Show them", pt = "Ver quais", role = "button" }, role = "button" }, notches = -3 }
+wheel = { over = { role = "window", at = [0.87, 0.45] }, notches = -5 }
 evidence = [{ check = "Q480.09", look = true }]
 
 [[journey.step]]
@@ -107,7 +107,7 @@ until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
 [[journey.step]]
 do = "Roll to the switch"
 only_the_picture = "what the switch says shows"
-wheel = { over = { name = "With depth", above = { name = "Show them", pt = "Ver quais", role = "button" }, role = "button" }, notches = -3 }
+wheel = { over = { role = "window", at = [0.87, 0.45] }, notches = -5 }
 evidence = [{ check = "Q480.09", look = true }]
 
 [[journey.step]]
@@ -179,7 +179,7 @@ until = [{ chosen = { name = "Scene 12", role = "radiobutton" } }]
 [[journey.step]]
 do = "Roll to the switch"
 only_the_picture = "what the switch says shows"
-wheel = { over = { name = "With depth", above = { name = "Show them", pt = "Ver quais", role = "button" }, role = "button" }, notches = -3 }
+wheel = { over = { role = "window", at = [0.87, 0.45] }, notches = -5 }
 evidence = [{ check = "Q480.09", look = true }]
 
 [[journey.step]]

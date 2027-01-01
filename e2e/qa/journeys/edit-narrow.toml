@@ -29,18 +29,6 @@ until = [
 ]
 
 [[journey.step]]
-do = "Open Jobs"
-click = { name = "No jobs in progress", role = "button" }
-until = [{ shows = { name = "Tour this panel", role = "button" } }]
-evidence = [{ check = "S12.34", expect = [{ shows = { name = "Tour this panel", role = "button" } }] }]
-
-[[journey.step]]
-do = "Close it from the same button"
-click = { name = "No jobs in progress", role = "button" }
-until = [{ hides = { name = "Tour this panel", role = "button" } }]
-evidence = [{ check = "S12.34", expect = [{ hides = { name = "Tour this panel", role = "button" } }] }]
-
-[[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
 until = [

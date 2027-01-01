@@ -51,7 +51,7 @@ evidence = [{ check = "Q475.08", look = true }]
 [[journey.step]]
 do = "Bring the last of eight in sight"
 only_the_picture = "the list rolls"
-hover = { name = "Show all (12)", pt = "Mostrar todos (12)", role = "button" }
+wheel = { over = { role = "window", at = [0.87, 0.42] }, notches = -8 }
 evidence = [{ check = "Q475.08", look = true }]
 
 [[journey.step]]
@@ -63,7 +63,7 @@ evidence = [{ check = "Q475.08", look = true }]
 [[journey.step]]
 do = "Go to its end"
 only_the_picture = "the list rolls to its end"
-hover = { name = "Show fewer", role = "button" }
+wheel = { over = { role = "window", at = [0.87, 0.42] }, notches = -12 }
 evidence = [{ check = "Q475.08", look = true }]
 
 [[journey.step]]
