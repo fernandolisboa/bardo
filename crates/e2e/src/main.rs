@@ -42,7 +42,7 @@ mod shots;
 const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
-                     | restore <zip> | window-lock | seed-showcase | stage <name> \
+                     | restore <zip> [now] | window-lock | seed-showcase | stage <name> \
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
@@ -52,7 +52,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
                      | look <theme> <style> <language> <size> | query <sql> | held \
                      | file <aside | back | remove | copy | move | spoil | grow> … | disk <fill | free> … \
-                     | measure <files> <folder> [<from>-<to>]>";
+                     | windows-mode <light | dark> | wait <seconds> | measure <files> <folder> [<from>-<to>]>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -114,6 +114,7 @@ fn main() -> anyhow::Result<()> {
     let beside = match (command.as_str(), &args[1..]) {
         ("file", words) => Some(files::file(words)?),
         ("disk", words) => Some(files::disk(words)?),
+        ("windows-mode", [mode]) => Some(files::windows_mode(mode)?),
         ("wait", [seconds]) => {
             let seconds: f32 = seconds.parse().context("wait takes seconds")?;
             anyhow::ensure!(
@@ -152,6 +153,18 @@ fn main() -> anyhow::Result<()> {
         ("backup", [zip]) => backup(&bardo, zip, false)?,
         ("backup", [zip, media]) if media == "media" => backup(&bardo, zip, true)?,
         ("restore", [zip]) => restore(&bardo, zip)?,
+        // In place at once, as the next start of Bardo would put it: for a
+        // journey that starts from the data of an older Bardo.
+        ("restore", [zip, now]) if now == "now" => {
+            let staged = restore(&bardo, zip)?;
+            drop(bardo);
+            let paths = DataPaths::local_default()?;
+            let outcome = bardo_storage::apply_pending_restore(&paths)
+                .with_context(|| format!("no restore was staged: {staged}"))?;
+            anyhow::ensure!(outcome.succeeded(), "the backup did not go in place");
+            println!("{}", serde_json::to_string_pretty(&staged)?);
+            return Ok(());
+        }
         ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
         ("stage", [name]) => seed::stage::stage(&mut bardo, &DataPaths::local_default()?, name)?,
         ("look", [theme, style, language, size]) => {

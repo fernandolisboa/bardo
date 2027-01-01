@@ -17,8 +17,19 @@ pub fn find(pattern: &str) -> anyhow::Result<Vec<PathBuf>> {
         .file_name()
         .and_then(|name| name.to_str())
         .with_context(|| format!("{pattern} names no file"))?;
+    let mut found: Vec<PathBuf> = folders(path.parent())
+        .iter()
+        .flat_map(|folder| inside(folder))
+        .filter(|path| !path.is_dir() && named(name, path))
+        .collect();
+    found.sort();
+    Ok(found)
+}
+
+/// The folders `path` stands for, the same way.
+fn folders(path: Option<&Path>) -> Vec<PathBuf> {
     let mut folders = vec![PathBuf::new()];
-    for piece in path.parent().into_iter().flat_map(Path::components) {
+    for piece in path.into_iter().flat_map(Path::components) {
         let says = piece.as_os_str().to_string_lossy();
         folders = match &*says {
             "**" => folders.iter().flat_map(|one| under(one)).collect(),
@@ -30,13 +41,7 @@ pub fn find(pattern: &str) -> anyhow::Result<Vec<PathBuf>> {
             _ => folders.into_iter().map(|one| one.join(piece)).collect(),
         };
     }
-    let mut found: Vec<PathBuf> = folders
-        .iter()
-        .flat_map(|folder| inside(folder))
-        .filter(|path| !path.is_dir() && named(name, path))
-        .collect();
-    found.sort();
-    Ok(found)
+    folders
 }
 
 /// What is in `folder`, nothing when it is not there.
@@ -86,6 +91,18 @@ fn matches(pattern: &str, name: &str) -> bool {
         }
     }
     rest.ends_with(last)
+}
+
+/// Where a file that is not there yet goes: its folder may have stars.
+fn new_file(to: &str) -> anyhow::Result<PathBuf> {
+    let path = Path::new(to);
+    let (Some(folder), Some(name)) = (path.parent(), path.file_name()) else {
+        return Ok(path.to_path_buf());
+    };
+    match &folders(Some(folder))[..] {
+        [one] => Ok(one.join(name)),
+        found => bail!("{} folders are {}", found.len(), folder.display()),
+    }
 }
 
 fn some(pattern: &str) -> anyhow::Result<Vec<PathBuf>> {
@@ -139,7 +156,7 @@ pub fn file(arguments: &[String]) -> anyhow::Result<Value> {
             };
             let over = find(to)?;
             let over = match &over[..] {
-                [] => vec![PathBuf::from(to)],
+                [] => vec![new_file(to)?],
                 files => files.to_vec(),
             };
             for to in &over {
@@ -246,6 +263,43 @@ fn take(file: &mut std::fs::File) -> anyhow::Result<u64> {
     Ok(size)
 }
 
+/// Puts Windows in its light or dark mode, as its Settings do: the two values
+/// of the user's profile, then the word to every window that they changed.
+pub fn windows_mode(mode: &str) -> anyhow::Result<Value> {
+    let light = match mode {
+        "light" => 1,
+        "dark" => 0,
+        _ => bail!("windows-mode takes light or dark"),
+    };
+    if !cfg!(windows) {
+        bail!("windows-mode changes Windows alone");
+    }
+    let script = format!(
+        r#"$ErrorActionPreference = 'Stop'
+$key = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+if (-not (Test-Path $key)) {{ New-Item $key -Force | Out-Null }}
+foreach ($name in 'AppsUseLightTheme', 'SystemUsesLightTheme') {{
+    Set-ItemProperty $key $name {light} -Type DWord
+}}
+$user32 = Add-Type -PassThru -Namespace Bardo -Name User32 -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+public static extern IntPtr SendMessageTimeoutW(IntPtr to, uint message, UIntPtr with, string what, uint flags, uint wait, out UIntPtr answer);
+'@
+$answer = [UIntPtr]::Zero
+[void]$user32::SendMessageTimeoutW([IntPtr]0xffff, 0x1A, [UIntPtr]::Zero, 'ImmersiveColorSet', 2, 2000, [ref]$answer)
+"#
+    );
+    let output = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+        .output()?;
+    anyhow::ensure!(
+        output.status.success(),
+        "Windows did not change its mode: {}",
+        String::from_utf8_lossy(&output.stderr).trim()
+    );
+    Ok(json!({ "windows": mode }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -284,6 +338,18 @@ mod tests {
         }
         run(&["spoil", &pattern]).unwrap();
         assert_ne!(std::fs::read(deep.join("scene-1.png")).unwrap(), b"one");
+    }
+
+    #[test]
+    fn a_new_file_goes_in_the_folder_its_stars_find() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().display().to_string();
+        std::fs::create_dir(dir.path().join("The probe-1f")).unwrap();
+        let to = new_file(&format!("{root}/The probe*/new.mp4")).unwrap();
+        assert_eq!(to, dir.path().join("The probe-1f").join("new.mp4"));
+        assert!(new_file(&format!("{root}/Another*/new.mp4")).is_err());
+        std::fs::create_dir(dir.path().join("The probe-2f")).unwrap();
+        assert!(new_file(&format!("{root}/The probe*/new.mp4")).is_err());
     }
 
     #[test]

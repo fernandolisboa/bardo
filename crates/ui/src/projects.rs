@@ -635,8 +635,16 @@ pub struct ProjectsScreen {
     render_settings_saved: bool,
     /// "Render" was clicked: the page asks before the job starts.
     confirm_render: bool,
+    /// Its answer takes the keyboard as it opens: the button that asked
+    /// goes away.
+    render_answer: Rc<Cell<bool>>,
+    /// That button takes it back once the user goes back.
+    render_back: Rc<Cell<bool>>,
     /// Asks before files that show an earlier cut are exported (#962).
     confirm_export: bool,
+    /// As [`Self::render_answer`] and [`Self::render_back`], for *Export*.
+    export_answer: Rc<Cell<bool>>,
+    export_back: Rc<Cell<bool>>,
     render_error: Option<Text>,
     /// The Publish stage: every network's metadata and export.
     export_view: Option<ExportView>,
@@ -1305,7 +1313,11 @@ impl ProjectsScreen {
             render_settings_saved: false,
             selected_target: None,
             confirm_render: false,
+            render_answer: Rc::default(),
+            render_back: Rc::default(),
             confirm_export: false,
+            export_answer: Rc::default(),
+            export_back: Rc::default(),
             render_error: None,
             export_view: None,
             post_retention: None,

@@ -64,12 +64,12 @@ until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" 
 [[journey.step]]
 do = "Show its notices"
 click = { name = "See all", role = "button" }
-until = [{ shows = { starts = "Draw them again", pt = "Desenhá-las de novo", role = "button" } }]
-evidence = [{ check = "S7.241", expect = [{ shows = { starts = "Draw them again", pt = "Desenhá-las de novo", role = "button" } }] }]
+until = [{ shows = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" } }]
+evidence = [{ check = "S7.241", expect = [{ shows = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" } }] }]
 
 [[journey.step]]
 do = "Draw them again"
-click = { starts = "Draw them again", pt = "Desenhá-las de novo", role = "button" }
+click = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" }
 within = 60
 until = [
     { query = "SELECT count(*) FROM scene s JOIN scene_plan p ON p.id=s.plan_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND s.pending_file IS NOT NULL", is = "3" },
@@ -290,11 +290,11 @@ until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" 
 [[journey.step]]
 do = "Show its notices"
 click = { name = "See all", role = "button" }
-until = [{ shows = { starts = "Draw them again", pt = "Desenhá-las de novo", role = "button" } }]
+until = [{ shows = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Draw them again"
-click = { starts = "Draw them again", pt = "Desenhá-las de novo", role = "button" }
+click = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" }
 within = 60
 until = [
     { query = "SELECT count(*) FROM scene s JOIN scene_plan p ON p.id=s.plan_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND s.pending_file IS NOT NULL", is = "3" },

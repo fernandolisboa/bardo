@@ -70,11 +70,11 @@ until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" 
 [[journey.step]]
 do = "Show its notices"
 click = { name = "See all", role = "button" }
-until = [{ shows = { starts = "Draw them again", pt = "Desenhá-las de novo", role = "button" } }]
+until = [{ shows = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Draw them again"
-click = { starts = "Draw them again", pt = "Desenhá-las de novo", role = "button" }
+click = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" }
 within = 60
 until = [
     { query = "SELECT count(*) FROM scene s JOIN scene_plan p ON p.id=s.plan_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND s.pending_file IS NOT NULL", is = "3" },
@@ -99,8 +99,19 @@ evidence = [{ check = "S12.485", look = true }]
 
 [[journey.step]]
 do = "Bring its buttons in sight"
+not_in = ["palco"]
 only_the_picture = "the page rolls to the card's buttons"
 hover = { name = "Save the new line", role = "button" }
+
+[[journey.step]]
+do = "Bring its buttons in sight"
+only_in = ["narrow"]
+only_the_picture = "the page rolls to the card's buttons"
+hover = { name = "Save the new line", role = "button" }
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
 evidence = [{ check = "S12.485", look = true }]
 
 [[journey.step]]

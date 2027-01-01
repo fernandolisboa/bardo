@@ -131,6 +131,10 @@ until = [
 ]
 
 [[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+
+[[journey.step]]
 do = "Untick YouTube"
 click = { name = "YouTube · spacearchives", role = "checkbox" }
 until = [{ hides = { name = "Render (4)", role = "button" } }]
@@ -220,6 +224,20 @@ until = [
 ]
 
 [[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
 do = "Press Render"
 click = { name = "Render (2)", role = "button" }
 until = [{ shows = { name = "Render now", role = "button" } }]
@@ -277,6 +295,20 @@ until = [
     { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
     { hides = { name = "Review & render", role = "button" } },
 ]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
 
 [[journey.step]]
 do = "Press Render"
@@ -350,6 +382,20 @@ until = [
     { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
     { hides = { name = "Review & render", role = "button" } },
 ]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
 
 [[journey.step]]
 do = "Press Render"
@@ -465,7 +511,13 @@ until = [{ chosen = { name = "Progress bar", role = "button" } }]
 
 [[journey.step]]
 do = "Turn on the mark"
+only_the_picture = "the file window opens"
 click = { name = "Channel mark in the corner", role = "button" }
+
+[[journey.step]]
+do = "Choose the mark"
+choose_file = "{repository}/e2e/qa/cassettes/media/picture-wide.png"
+within = 30
 until = [{ chosen = { name = "Channel mark in the corner", role = "button" } }]
 
 [[journey.step]]

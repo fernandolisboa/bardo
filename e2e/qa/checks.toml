@@ -4113,7 +4113,7 @@ setup = "Each costs a few cents."
 [[check]]
 id = "S7.241"
 group = "S7-47"
-text = "A video whose style in use has **Visual** on: **Draw** the scenes. Every image comes back in the learned look; Generation details › prompt shows *Render this whole image in this visual style:* then the render line on its own line. The cast portraits and the thumbnail background carry the same two lines."
+text = "A video whose style in use has **Visual** on: **Draw** the scenes. What is saved of each request (the image, the cast portrait and the thumbnail background) carries *Render this whole image in this visual style:* then the render line on its own line."
 place = "Render"
 route = "journey"
 ticket = 536
@@ -7856,7 +7856,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.34"
 group = "S12-05"
-text = "At a window 640 px wide, Jobs lies over the screen's right side and closes from the same button, also in the editor. The editor's bin and inspector narrow and the timeline's tools wrap; Back, the tour button, undo/redo and the review button of the editor stay whole and in reach."
+text = "At a window 640 px wide, Jobs lies over the screen's right side and closes from the same button; in the editor, where it lies over that button, it closes from the **×** at its top. The editor's bin and inspector narrow and the timeline's tools wrap; Back, the tour button, undo/redo and the review button of the editor stay whole and in reach."
 place = "Editor, Jobs"
 route = "journey"
 ticket = 536
@@ -8611,7 +8611,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.114"
 group = "S12-16"
-text = "**Draw again** is greyed while a new image waits for review, while the prompt editor is open, and while any job of the stage runs. **Use the real image instead** turns the scene into a product shot composed with no cost. **It matches** shows **Product checked** with a shield icon, and the clip, once checked, **Clip checked**."
+text = "While a new image waits for review, **Use new image** and **Keep current** stand where **Draw again** was; while the prompt editor is open there is no **Draw again**; while any job of the stage runs nothing can be drawn. **Use the real image instead** turns the scene into a product shot composed with no cost. **It matches** shows **Product checked** with a shield icon, and the clip, once checked, **Clip checked**."
 place = "Editor, Scenes, Jobs"
 route = "journey"
 ticket = 536
@@ -8629,7 +8629,7 @@ evidence = ["screen", "video", "state"]
 [[check]]
 id = "S12.116"
 group = "S12-16"
-text = "On **Render**, with one product in use scene unchecked, a red notice names the scene, no target can be ticked and **Render** does nothing. Check it on Scenes: the notice goes away."
+text = "On **Render**, with one product in use scene unchecked, a red line names the scene, the count of networks says it waits for it, and there is no **Render** button. Check it on Scenes: the line goes away and the button is there."
 place = "Render, Scenes"
 route = "journey"
 ticket = 536
@@ -13200,7 +13200,7 @@ evidence = ["screen", "video"]
 [[check]]
 id = "S12.597"
 group = "S12-64"
-text = "Render (YouTube, 16:9 and a 9:16 network) with *Aged*: the file is graded like the preview, the trailing black and the credits card are not, and an ad's end card is not blurred."
+text = "Render (a 9:16 network and a 16:9 one) with *Aged*: the file is graded like the preview, the trailing black and the credits card are not, and an ad's end card is not blurred."
 place = "Render"
 route = "journey"
 ticket = 536
@@ -14567,7 +14567,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.739"
 group = "S12-80"
-text = "**Key number**: in English type `1,500` (refused: a thousands separator) then `1500.5`; in a Portuguese video `1.500` is refused and `24,9` accepted; the preview shows the number written the language's way. Bars, list and timeline: **Add** and **Remove** stop at the design's limits."
+text = "**Key number**: in English type `1,500` (refused: a thousands separator), then `1500.5` and `25000.5`; in a Portuguese video `1.500` is refused and `24,9` accepted; the preview shows the number written the language's way, its thousands grouped from five digits on (25,000.5 and 25.000,5). Bars (2 to 6), list (1 to 7) and timeline (2 to 8): **Add** and **Remove** go at the design's limits."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -18356,7 +18356,7 @@ evidence = ["video", "state"]
 
 [[check]]
 id = "G06.02"
-text = "A 40-minute video of 180 scenes: Scenes, Clips and the editor scroll, search, select and undo without a stall, and it renders."
+text = "A 40-minute video of 180 scenes: Scenes, Clips and the editor open, scroll, select, edit and undo without a stall, the search finds it, and it renders."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -18452,7 +18452,7 @@ evidence = ["file"]
 
 [[check]]
 id = "G11.01"
-text = "Without the mouse: make a channel, a video and its script, approve the scenes, trim a clip in the editor, render and export. The focus is always visible and never trapped."
+text = "Without the mouse: make a channel, a video and its script, approve the scenes, trim a clip in the editor, render and export. After every Tab the ring shows on what has the keyboard, and Tab never stops going on; a question takes the keyboard as it opens."
 place = "Every place"
 route = "journey"
 ticket = 536
@@ -24240,7 +24240,7 @@ built = true
 
 [[check]]
 id = "Q1019.01"
-text = "On a computer without the depth model (rename its file beside Bardo), open the editor of a video whose stills move with depth: the job **Depth of stills** says in Jobs that the models are missing and to reinstall Bardo, in both languages, and names no file to check. With the model back, **Try again** reads them."
+text = "On a computer without the depth model (rename its file beside Bardo), open the editor of a video whose stills move with depth: the job **Depth of stills** says in Jobs that the models are missing and to reinstall Bardo, in both languages, and names no file to check. With the model back, **Retry** reads them, without opening Bardo again."
 place = "Editor, Jobs"
 route = "journey"
 ticket = 536

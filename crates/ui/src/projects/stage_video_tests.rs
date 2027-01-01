@@ -465,6 +465,61 @@ fn a_file_of_an_earlier_cut_asks_before_it_is_exported(cx: &mut TestAppContext) 
     assert!(!shows("export-question", cx));
 }
 
+/// The question before a render or an export takes the place of the button
+/// that asked: the keyboard goes to its answer, and back with *Go back*
+/// (issue #536).
+#[gpui_kit::test]
+fn the_question_takes_the_keyboard_and_gives_it_back(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Render, cx);
+    let enter = |cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        cx.simulate_keystrokes("enter");
+        cx.simulate_event(gpui_kit::KeyUpEvent {
+            keystroke: gpui_kit::Keystroke::parse("enter").unwrap(),
+        });
+        cx.run_until_parked();
+    };
+    screen.update_in(cx, |screen, window, cx| {
+        let review = screen.render_review.as_ref().unwrap();
+        let found = screen.bardo.read(cx).render_checks(review).run().unwrap();
+        screen.render_found = Some(found);
+        screen.load(window, cx);
+        let account = screen.render_review.as_ref().unwrap().targets[0].account;
+        screen.toggle_target(account, true, cx);
+    });
+    let held = |screen: &Entity<ProjectsScreen>, cx: &mut VisualTestContext| {
+        screen.update_in(cx, |_, window, cx| window.focused(cx))
+    };
+    press("render-start", cx);
+    assert!(shows("render-confirm", cx));
+    let answer = held(&screen, cx);
+    assert!(answer.is_some());
+    press("render-confirm-back", cx);
+    assert!(!shows("render-confirm", cx) && shows("render-start", cx));
+    // Enter asks again, on the button that took the keyboard back.
+    let asks = held(&screen, cx);
+    assert!(asks.is_some() && asks != answer);
+    enter(cx);
+    assert!(shows("render-confirm", cx));
+    assert!(held(&screen, cx).is_some_and(|now| Some(now) != asks));
+
+    // The same on Publish, for a file of an earlier cut.
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Publish, cx);
+    rendered(folder.path(), &screen, cx);
+    press("export-start", cx);
+    assert!(shows("export-confirm", cx));
+    press("export-confirm-back", cx);
+    assert!(!shows("export-confirm", cx) && shows("export-start", cx));
+    enter(cx);
+    assert!(shows("export-confirm", cx));
+    enter(cx);
+    screen.update(cx, |screen, _| {
+        assert!(screen.export_view.as_ref().unwrap().export_job.is_some());
+    });
+}
+
 fn press(id: &'static str, cx: &mut VisualTestContext) {
     assert!(shows(id, cx), "no {id}");
     let at = cx.debug_bounds(id).unwrap().center();

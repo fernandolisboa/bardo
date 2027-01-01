@@ -42,7 +42,8 @@ NICKS = {int(getattr(Atspi.Role, n)): n.lower().replace("_", "-") for n in dir(A
 STATES = {n.lower(): int(getattr(Atspi.StateType, n)) for n in dir(Atspi.StateType) if n.isupper()}
 KEYS = {"enter": "Return", "escape": "Escape", "tab": "Tab", "space": "space", "backspace": "BackSpace", "delete": "Delete",
         "pageup": "Prior", "pagedown": "Next", "end": "End", "home": "Home", "left": "Left", "up": "Up", "right": "Right", "down": "Down",
-        "+": "plus", "-": "minus", "/": "slash", ",": "comma", ".": "period", "?": "question"}
+        "+": "plus", "-": "minus", "/": "slash", ",": "comma", ".": "period", "?": "question",
+        "[": "bracketleft", "]": "bracketright"}
 
 
 class Stop(Exception):
