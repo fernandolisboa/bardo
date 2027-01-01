@@ -789,6 +789,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   off until the file is found or another is chosen.
 - **Who does the work says which key is missing** (#538): a provider that
   cannot be picked yet names, on hover, the key it needs.
+- **A failed job's long buttons wrap** (#538): **Try again after the
+  reset**, with its date, ran past the edge of the Jobs panel. It now takes
+  the lines it needs.
+- **BytePlus ModelArk's steps are numbered right** (#538): a line that went
+  on with step 5 showed as another step 5.
 - **The privacy policy names X and GitHub** (#538): X was missing among
   the networks that get what you post, and GitHub as where Bardo looks
   for its new versions. What is sent did not change.

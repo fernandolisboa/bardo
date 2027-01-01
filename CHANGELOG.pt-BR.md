@@ -828,6 +828,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Quem faz o trabalho diz qual chave falta** (#538): um provedor que
   ainda não pode ser escolhido diz, ao passar o mouse, a chave de que
   precisa.
+- **Os botões longos de uma tarefa que falhou quebram a linha** (#538):
+  o de tentar de novo depois que o limite volta, com a data, passava da
+  borda do painel de Tarefas. Agora ocupa as linhas de que precisa.
+- **Os passos da BytePlus ModelArk têm a numeração certa** (#538): uma
+  linha que continuava o passo 5 aparecia como outro passo 5.
 - **A política de privacidade cita o X e o GitHub** (#538): faltava o X
   entre as redes que recebem o que você posta, e o GitHub como o lugar em
   que o Bardo procura as versões novas. O que é enviado não mudou.
