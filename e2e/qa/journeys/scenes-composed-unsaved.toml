@@ -1,0 +1,201 @@
+about = "A composed scene's form, left without saving"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-plan-again:1"]
+every_look = false
+
+[[journey]]
+id = "composed-form-kept"
+about = "Leaves a composed scene's form with edits for another scene, video, project and run of Bardo"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
+until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at its form"
+only_the_picture = "it comes into view"
+hover = { name = "Title", pt = "Título", role = "edit" }
+
+[[journey.step]]
+do = "Type “Seven years of silence”"
+fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "Seven years of silence" }
+until = [
+    { field = { name = "Title", pt = "Título", role = "edit" }, is = "Seven years of silence" },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Type “Every night”"
+fill = { field = { name = "Subtitle", pt = "Subtítulo", role = "edit" }, text = "Every night" }
+until = [{ field = { name = "Subtitle", pt = "Subtítulo", role = "edit" }, is = "Every night" }]
+
+[[journey.step]]
+do = "Pick a word it enters on"
+click = { name = "Pick a word", pt = "Escolher palavra", role = "button", nth = 1 }
+until = [{ shows = { name = "quiet", role = "button" } }]
+
+[[journey.step]]
+do = "Click “quiet”"
+click = { name = "quiet", role = "button" }
+until = [{ hides = { name = "quiet", role = "button" } }, { shows = { name = "With the scene", pt = "Com a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Look at what it shows still"
+only_the_picture = "the clip at the top comes into view"
+hover = { name = "Play", pt = "Reproduzir", role = "button" }
+evidence = [{ check = "Q957.01", expect = [{ shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Pick another scene"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go back to it"
+click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
+until = [
+    { chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } },
+    { shows = { name = "Title", pt = "Título", role = "edit" } },
+]
+
+[[journey.step]]
+do = "See the form as it was left"
+only_the_picture = "it comes into view"
+hover = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [
+    { check = "Q957.01", expect = [{ shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }, { field = { name = "Title", pt = "Título", role = "edit" }, is = "Seven years of silence" }, { field = { name = "Subtitle", pt = "Subtítulo", role = "edit" }, is = "Every night" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See the form after another video"
+only_the_picture = "it comes into view"
+hover = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [
+    { check = "Q957.01", expect = [{ shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }, { field = { name = "Title", pt = "Título", role = "edit" }, is = "Seven years of silence" }, { field = { name = "Subtitle", pt = "Subtítulo", role = "edit" }, is = "Every night" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo at once"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See the form after opening Bardo again"
+only_the_picture = "it comes into view"
+hover = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [
+    { check = "Q957.01", expect = [{ shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }, { field = { name = "Title", pt = "Título", role = "edit" }, is = "Seven years of silence" }, { field = { name = "Subtitle", pt = "Subtítulo", role = "edit" }, is = "Every night" }] },
+]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
+until = [
+    { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+]
+
+[[journey.step]]
+do = "Say yes"
+within = 30
+click = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" }
+until = [
+    { asked = "scenes-plan-again", times = 1 },
+    { hides = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+]

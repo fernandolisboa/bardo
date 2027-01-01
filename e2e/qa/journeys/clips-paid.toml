@@ -1,7 +1,7 @@
 about = "A clip paid for that never reached its scene (#297): offered, fetched, paid again or lost. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["change", "UPDATE video_project SET spend_cap_kind = 'off' WHERE title = 'The probe that never came back'"]]
+prepare = [["save-keys"], ["put", "no-caps"]]
 every_look = false
 cassettes = ["kling-clip-held:1", "kling-clip-held-second:1", "kling-clip-third:1", "kling-clip-fourth:1", "kling-clip-ends-empty:1", "kling-clip-forgotten:1", "kling-clip-not-downloaded:1", "kling-clip-slow-to-start:1"]
 

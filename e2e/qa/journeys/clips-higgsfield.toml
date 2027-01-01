@@ -1,7 +1,7 @@
 about = "Clips by Higgsfield: Bardo closed while two are being made, and a model whose rate it does not know. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["change", "UPDATE video_project SET production_mode = 'premium', spend_cap_kind = 'off' WHERE title = 'The probe that never came back'; UPDATE scene_clip SET slot = 'current'; UPDATE scene SET pending_file = NULL, pending_generation_id = NULL; UPDATE scene SET clip_provider = 'higgsfield', clip_model = 'kling-video/v3.0/std/image-to-video' WHERE position IN (0, 2); UPDATE scene SET clip_provider = 'higgsfield', clip_model = 'bytedance/seedance-2.0/image-to-video' WHERE position = 1; UPDATE scene SET clip_provider = 'higgsfield', clip_model = 'wan/v2.6/image-to-video' WHERE position = 3"]]
+prepare = [["save-keys"], ["put", "clips-higgsfield"]]
 every_look = false
 cassettes = ["higgsfield-picture-upload", "higgsfield-clip-estimate", "higgsfield-clip-held:1", "higgsfield-clip-held-second:1", "higgsfield-clip-wan:1", "higgsfield-estimate-wan"]
 
@@ -52,7 +52,7 @@ evidence = [{ check = "S3.31", expect = [{ asked = "higgsfield-clip-held", times
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ shows = { name = "Higgsfield", role = "group" } }]
-evidence = [{ check = "S3.31", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'higgsfield' AND purpose = 'scene_clip'", is = "2" }] }]
+evidence = [{ check = "S3.31", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'higgsfield' AND amount_micros > 0", is = "2" }] }]
 
 [[journey]]
 id = "no-rate"
@@ -113,6 +113,12 @@ evidence = [{ check = "S7.21" }]
 [[journey.step]]
 do = "Make it"
 click = { starts = "Animate again", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "S7.21" }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue anyway", role = "button" }
 within = 40
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
@@ -121,3 +127,55 @@ do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ shows = { name = "Higgsfield", role = "group" } }]
 evidence = [{ check = "S7.21", expect = [{ asked = "higgsfield-clip-wan", times = 1 }] }]
+
+[[journey.step]]
+do = "Open the rates"
+click = { name = "Rates", role = "tabitem" }
+until = [{ shows = { name = "Add rate", role = "button" } }]
+
+[[journey.step]]
+do = "For Higgsfield"
+click = { name = "Higgsfield", within = { name = "Provider", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Higgsfield", within = { name = "Provider", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "By the second of video"
+click = { name = "Video seconds", within = { name = "Meter", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Video seconds", within = { name = "Meter", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "The model's id"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Model", role = "edit" }, text = "bytedance/seedance-2.0/image-to-video" }
+
+[[journey.step]]
+do = "Its price"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Price (US$) (per second of video)", role = "edit" }, text = "0.05" }
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add rate", role = "button" }
+until = [{ query = "SELECT count(*) FROM rate WHERE model LIKE 'bytedance/seedance-2.0%' AND provider = 'higgsfield'", is = "1" }]
+evidence = [{ check = "S7.21" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Seedance 2.0 has a price now"
+only_the_picture = "the button is scrolled into view"
+hover = { starts = "Animate again", role = "button" }
+evidence = [{ check = "S7.21", expect = [{ shows = { name = "Animate again · about $0.25", role = "button" } }] }]

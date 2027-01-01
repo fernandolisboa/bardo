@@ -1,32 +1,14 @@
-//! States a journey starts from that no screen can make in a test's time:
-//! what the database holds (`change`), and source videos by the hour
-//! (`source-video`), added without Windows' own file window.
+//! Source videos by the hour, which no journey could record: made as files
+//! (`source-file`), or added as well, as the form does (`add-source`).
 
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context as _, anyhow, bail};
+use anyhow::anyhow;
 use bardo_app::Bardo;
 use bardo_domain::CreditFound;
-use rusqlite::Connection;
 use serde_json::{Value, json};
 
 use crate::seed::make;
-
-/// Runs `sql` on Bardo's database, with Bardo closed: a draft from ten days
-/// ago, a video over no cap. Changing nothing is an error, as the journey
-/// would then start from another state than the one it names.
-pub fn change(database: &Path, sql: &str) -> anyhow::Result<Value> {
-    let connection =
-        Connection::open(database).with_context(|| format!("opening {}", database.display()))?;
-    connection.pragma_update(None, "foreign_keys", true)?;
-    let before = connection.total_changes();
-    connection.execute_batch(sql)?;
-    let changed = connection.total_changes() - before;
-    if changed == 0 {
-        bail!("nothing was changed by: {sql}");
-    }
-    Ok(json!({ "changed": changed }))
-}
 
 /// A source video a journey needs, by the name of its file.
 struct Kind {
@@ -168,20 +150,6 @@ mod tests {
     use bardo_storage::Database;
 
     use super::*;
-
-    #[test]
-    fn a_change_that_changes_nothing_is_an_error() {
-        let folder = tempfile::tempdir().unwrap();
-        let file = folder.path().join("bardo.db");
-        drop(Database::open(&file).unwrap());
-        assert!(change(&file, "DELETE FROM job").is_err());
-        assert!(change(&file, "DELETE FROM no_such_table").is_err());
-        let made = change(
-            &file,
-            "CREATE TABLE seen (at TEXT); INSERT INTO seen VALUES ('now')",
-        );
-        assert_eq!(made.unwrap(), json!({ "changed": 1 }));
-    }
 
     #[test]
     fn a_video_is_stretched_by_one_box() {

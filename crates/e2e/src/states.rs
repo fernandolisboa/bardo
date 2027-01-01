@@ -1,0 +1,129 @@
+//! Puts a closed Bardo in a state that a journey starts from and that would
+//! take many steps, or a provider, to reach (`put`): a scene of every kind, a
+//! plan of ninety scenes, a clip whose file is gone. One state is one file of
+//! SQL in `e2e/qa/states`, on the showcase; `README.md` there says how.
+
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context as _, anyhow};
+use rusqlite::Connection;
+use rusqlite::functions::FunctionFlags;
+use serde_json::{Value, json};
+
+/// Where the states are, from the repository's root.
+pub const FOLDER: &str = "e2e/qa/states";
+
+/// Puts each of `names` in `database`, in order; the videos' folders are
+/// under `projects`.
+pub fn put(
+    database: &Path,
+    projects: &Path,
+    repository: &Path,
+    names: &[String],
+) -> anyhow::Result<Value> {
+    let mut connection = Connection::open(database)
+        .with_context(|| format!("opening {}", database.display()))?;
+    functions(&connection, projects, repository)?;
+    for name in names {
+        let file = repository.join(FOLDER).join(format!("{name}.sql"));
+        let sql =
+            std::fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
+        let change = connection.transaction()?;
+        change
+            .execute_batch(&sql)
+            .with_context(|| format!("putting {name}"))?;
+        change.commit()?;
+    }
+    Ok(json!({ "put": names }))
+}
+
+/// What the SQL of a state has beside SQLite's own functions.
+fn functions(connection: &Connection, projects: &Path, repository: &Path) -> anyhow::Result<()> {
+    connection.execute_batch("PRAGMA foreign_keys = ON")?;
+    connection.create_scalar_function("new_id", 0, FunctionFlags::SQLITE_UTF8, |_| {
+        Ok(bardo_domain::GenerationId::new().to_string())
+    })?;
+    let from = repository.to_owned();
+    connection.create_scalar_function("text_of", 1, FunctionFlags::SQLITE_UTF8, move |given| {
+        let file: String = given.get(0)?;
+        std::fs::read_to_string(from.join(&file)).map_err(|error| failed(&file, &error))
+    })?;
+    let from = repository.to_owned();
+    connection.create_scalar_function("bytes_of", 1, FunctionFlags::SQLITE_UTF8, move |given| {
+        let file: String = given.get(0)?;
+        std::fs::read(from.join(&file)).map_err(|error| failed(&file, &error))
+    })?;
+    // keep(video, file, name): a file of the repository, or one that the
+    // video's folder already has (a bare name), copied there as `name`.
+    let (from, under) = (repository.to_owned(), projects.to_owned());
+    connection.create_scalar_function("keep", 3, FunctionFlags::SQLITE_UTF8, move |given| {
+        let (video, file, name): (String, String, String) =
+            (given.get(0)?, given.get(1)?, given.get(2)?);
+        let folder = folder_of(&under, &video).map_err(|error| failed(&video, &error))?;
+        let source = match file.contains('/') {
+            true => from.join(&file),
+            false => folder.join(&file),
+        };
+        std::fs::copy(&source, folder.join(&name)).map_err(|error| failed(&file, &error))?;
+        Ok(name)
+    })?;
+    let under = projects.to_owned();
+    connection.create_scalar_function("lose", 2, FunctionFlags::SQLITE_UTF8, move |given| {
+        let (video, name): (String, String) = (given.get(0)?, given.get(1)?);
+        let folder = folder_of(&under, &video).map_err(|error| failed(&video, &error))?;
+        std::fs::remove_file(folder.join(&name)).map_err(|error| failed(&name, &error))?;
+        Ok(name)
+    })?;
+    Ok(())
+}
+
+fn failed(what: &str, error: &dyn std::fmt::Display) -> rusqlite::Error {
+    rusqlite::Error::UserFunctionError(anyhow!("{what}: {error}").into())
+}
+
+/// The folder of a video: its name ends with the first part of its id.
+fn folder_of(projects: &Path, video: &str) -> anyhow::Result<PathBuf> {
+    let end = format!("-{}", video.split('-').next().unwrap_or(video));
+    let mut left = vec![projects.to_owned()];
+    while let Some(folder) = left.pop() {
+        for entry in std::fs::read_dir(&folder)? {
+            let path = entry?.path();
+            if !path.is_dir() {
+                continue;
+            }
+            if path.to_string_lossy().ends_with(&end) {
+                return Ok(path);
+            }
+            left.push(path);
+        }
+    }
+    Err(anyhow!("no folder of its own"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every state still fits the tables: it runs on an empty database, where
+    /// it finds nothing to change.
+    #[test]
+    fn every_state_fits_the_tables() {
+        let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let folder = tempfile::tempdir().unwrap();
+        let database = folder.path().join("bardo.db");
+        drop(bardo_storage::Database::open(&database).unwrap());
+        let mut names: Vec<String> = std::fs::read_dir(repository.join(FOLDER))
+            .unwrap()
+            .filter_map(|entry| {
+                let path = entry.unwrap().path();
+                (path.extension()? == "sql").then(|| path.file_stem()?.to_str().map(str::to_owned))?
+            })
+            .collect();
+        names.sort();
+        assert!(!names.is_empty());
+        for name in names {
+            put(&database, folder.path(), &repository, std::slice::from_ref(&name))
+                .unwrap_or_else(|error| panic!("{name}: {error:#}"));
+        }
+    }
+}

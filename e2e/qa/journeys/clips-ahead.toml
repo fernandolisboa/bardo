@@ -1,7 +1,7 @@
 about = "Running ahead to the clips with drafts first (#507): stopping at drafts, and going on to their finals. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["change", "UPDATE video_project SET spend_cap_kind = 'off' WHERE title = 'The probe that never came back'"], ["change", "UPDATE channel SET clip_drafts = 1 WHERE name = 'Space Archives'; UPDATE scene SET clip_provider = 'byteplus', clip_model = 'seedance-2-5/1080p', pending_file = NULL, pending_generation_id = NULL WHERE position < 4; DELETE FROM scene_clip; DELETE FROM capture; UPDATE dossier_entry SET state = 'confirmed'"]]
+prepare = [["save-keys"], ["put", "no-caps", "clips-ahead"]]
 every_look = false
 cassettes = ["byteplus-clip-draft:1", "byteplus-clip-draft-second:1", "byteplus-clip-draft-third:1", "byteplus-clip-draft-fourth:1", "byteplus-clip-draft-fifth:1", "byteplus-clip-final-fourth:1", "byteplus-clip-final-fifth:1"]
 

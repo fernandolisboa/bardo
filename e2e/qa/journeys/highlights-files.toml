@@ -1,7 +1,7 @@
 about = "The files of source videos, chosen in the system's own window (#705): large, refused, longer than 4 hours, moved and changed for another."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["source-file", "several-gigabytes"], ["source-file", "half-a-minute"], ["source-file", "no-sound"], ["source-file", "not-a-video"], ["source-file", "five-hours"], ["source-file", "two-hours"], ["change", "UPDATE source_video SET path = replace(path, 'club-meeting-2026-11.mp4', 'before/club-meeting-2026-11.mp4') WHERE path LIKE '%club-meeting-2026-11.mp4'"]]
+prepare = [["source-file", "several-gigabytes"], ["source-file", "half-a-minute"], ["source-file", "no-sound"], ["source-file", "not-a-video"], ["source-file", "five-hours"], ["source-file", "two-hours"], ["put", "club-file-away"]]
 every_look = false
 cassettes = []
 

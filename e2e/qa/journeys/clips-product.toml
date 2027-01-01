@@ -1,7 +1,7 @@
 about = "The clips of an ad's scenes that show the product in use. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["change", "UPDATE video_project SET spend_cap_kind = 'off' WHERE title = 'The probe that never came back'"], ["change", "UPDATE video_project SET product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp') WHERE title = 'The probe that never came back'; UPDATE scene SET kind = 'product_in_use', product_checks = '1,0,' || image_generation_id || ',-' WHERE position = 1; UPDATE scene SET kind = 'product_in_use', product_checks = '1,0,-,-' WHERE position = 0"]]
+prepare = [["save-keys"], ["put", "no-caps", "clips-product"]]
 every_look = false
 cassettes = ["claude-clip-chat-product:1", "kling-clip-held:1"]
 

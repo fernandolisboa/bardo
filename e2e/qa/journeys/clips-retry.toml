@@ -1,7 +1,7 @@
 about = "Jobs that stopped before they sent a scene, retried while another one holds the scene's clip (#751), and a job cancelled with one of its two clips being made (#291). Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["change", "UPDATE video_project SET production_mode = 'premium', spend_cap_kind = 'off' WHERE title = 'The probe that never came back'; DELETE FROM scene_clip; UPDATE scene SET pending_file = NULL, pending_generation_id = NULL"]]
+prepare = [["save-keys"], ["put", "clips-none"]]
 every_look = false
 cassettes = ["kling-key-rejected:1", "kling-clip-held:1", "kling-key-rejected-second:1", "kling-clip-held-second:1", "kling-clip-third:1", "kling-clip-fourth-held:1", "kling-key-rejected-third:1", "kling-clip-fifth:1", "kling-clip-sixth-held:1", "byteplus-clip-queued:1", "byteplus-clip-again:1"]
 
@@ -80,7 +80,7 @@ evidence = [{ check = "Q751.01", expect = [{ query = "SELECT group_concat(state,
 do = "Retry the first"
 click = { name = "Retry", nth = 1, role = "button" }
 within = 60
-until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "1" }]
+until = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "cancelled done" }]
 evidence = [{ check = "Q751.01", expect = [{ asked = "kling-clip-held", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
 
 [[journey.step]]
@@ -201,7 +201,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 do = "Retry the first"
 click = { name = "Retry", nth = 1, role = "button" }
 within = 60
-until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "2" }]
+until = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "cancelled done" }]
 evidence = [{ check = "Q751.02", expect = [{ asked = "kling-clip-third", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "3 of 1904000" }, { query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "cancelled done" }] }]
 
 [[journey.step]]
@@ -296,7 +296,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 do = "Retry it"
 click = { name = "Retry", nth = 1, role = "button" }
 within = 60
-until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "3" }]
+until = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "done cancelled" }]
 evidence = [{ check = "Q751.04", expect = [{ asked = "kling-clip-fifth", times = 1 }, { query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "done cancelled" }] }]
 
 [[journey.step]]

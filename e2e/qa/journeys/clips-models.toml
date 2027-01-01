@@ -1,7 +1,7 @@
 about = "Clips by Seedance 2.6 and Kling 4.0 (#730, #731): a portrait that goes with them, a follow-on without it, and what each provider refuses. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["change", "UPDATE video_project SET spend_cap_kind = 'off' WHERE title = 'The probe that never came back'"], ["change", "UPDATE scene SET clip_provider = 'byteplus', clip_model = 'seedance-2-6-flash/1080p', image_references = 'person' || char(9) || 'scene-3.png' || char(9) || 'Captain Vega' WHERE position IN (0, 1); UPDATE scene SET clip_provider = 'kling', clip_model = 'kling-4.0/720p', image_references = 'person' || char(9) || 'scene-3.png' || char(9) || 'Captain Vega' WHERE position = 3"]]
+prepare = [["save-keys"], ["put", "no-caps", "clips-new-models"]]
 every_look = false
 cassettes = ["byteplus-clip-portrait:1", "byteplus-clip-follows:1", "byteplus-clip-not-open:1", "kling-clip-portrait:1", "kling-clip-not-allowed:1"]
 

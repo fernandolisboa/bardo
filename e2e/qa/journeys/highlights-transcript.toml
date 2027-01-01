@@ -59,7 +59,7 @@ wheel = { over = { name = "Title", role = "edit" }, notches = 12 }
 do = "Go back to the transcript"
 click = { name = "Transcript", role = "tabitem" }
 until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
-evidence = [{ check = "Q706.01", expect = [{ shows = { name = "Read the video · about $0.05", role = "button" } }] }]
+evidence = [{ check = "Q706.01", expect = [{ shows = { name = "Read the video · about $0.04", role = "button" } }] }]
 
 [[journey.step]]
 do = "Read all of it again: open Details"

@@ -1,0 +1,43 @@
+about = "Ask Bardo points at where a draft is finished. The answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "no-caps"]]
+every_look = false
+cassettes = ["claude-help-clip-drafts:1"]
+
+[[journey]]
+id = "drafts-pointer"
+about = "Asks how to finish a draft and follows the step."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Write the question"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "How do I finish a draft clip?" }
+until = [{ shows = { name = "Ask Bardo", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+within = 40
+until = [{ shows = { name = "Show me", role = "button" } }]
+evidence = [{ check = "S12.945" }]
+
+[[journey.step]]
+do = "Follow the step"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S12.945", expect = [{ shows = { name = "Show the answer", role = "button" } }] }]

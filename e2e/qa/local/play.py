@@ -207,7 +207,7 @@ class Player:
         self.cassettes = self.home / "cassettes"
         self.env = dict(os.environ, HOME=str(self.home), XDG_DATA_HOME=str(self.home / "data"), XDG_CONFIG_HOME=str(self.home / "config"),
                         BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
-        self.bardo = self.tree = self.window = self.portal = None
+        self.bardo = self.tree = self.window = None
         self.put_away = False
         self.shots = options.shots / run["name"]
         self.cannot = []
@@ -224,10 +224,12 @@ class Player:
         """As `Stage.Set`, with the seed kept between tries."""
         run, kept = self.run, self.options.work / "seeds"
         key = hashlib.sha256(json.dumps([run["seed"], run["prepare"]]).encode()).hexdigest()[:16]
+        bare = kept / f"{self.options.home.name}-bare.tar"
+        states = max((one.stat().st_mtime for one in (REPOSITORY / "e2e/qa/states").rglob("*")), default=0)
         program = max((self.program / name).stat().st_mtime for name in ("bardo", "bardo-e2e"))
         empty(self.home)
         seed = kept / f"{self.options.home.name}-{key}.tar"
-        if not seed.exists() or seed.stat().st_mtime < program:
+        if not seed.exists() or seed.stat().st_mtime < max(program, states):
             kept.mkdir(parents=True, exist_ok=True)
             # Paths in the database are whole, so a seed is made where it is used.
             place, home = self.options.home, self.home
@@ -237,8 +239,11 @@ class Player:
             (place / "config/user-dirs.dirs").write_text('XDG_DOCUMENTS_DIR="$HOME/Documents"\nXDG_VIDEOS_DIR="$HOME/Videos"\n')
             if run["seed"] != "first-start":
                 self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
-                if run["seed"] == "showcase":
+                if run["seed"] == "showcase" and bare.exists() and bare.stat().st_mtime > program:
+                    subprocess.run(["tar", "-xf", bare, "-C", place], check=True)
+                elif run["seed"] == "showcase":
                     self.command("seed-showcase")
+                    subprocess.run(["tar", "-cf", bare, "-C", place, "."], check=True)
                 for command in run["prepare"]:
                     self.command(*command)
             shutil.rmtree(self.cassettes, ignore_errors=True)
@@ -260,7 +265,7 @@ class Player:
                         BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"))
 
     def fill(self, text):
-        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev",
+        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{local}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev",
                   "{work}": self.home / "work", "{repository}": REPOSITORY}
         for name, place in places.items():
             text = str(text).replace(name, str(place))
@@ -287,7 +292,6 @@ class Player:
     def open(self):
         if self.bardo:
             raise Stop("Bardo is open already")
-        self.portal = subprocess.Popen([sys.executable, Path(__file__).with_name("portal.py"), self.answer], env=self.env)
         self.bardo = subprocess.Popen([self.program / "bardo"], env=self.env, cwd=self.home, stdout=open(self.home / "bardo.log", "a"), stderr=subprocess.STDOUT)
         self.tree = Tree(self.bardo.pid)
         until = time.time() + 40
@@ -349,24 +353,7 @@ class Player:
         if self.bardo and self.bardo.poll() is None:
             self.bardo.kill()
             self.bardo.wait()
-        if self.portal:
-            self.portal.kill()
-            self.portal.wait()
-        self.bardo = self.tree = self.portal = None
-
-    @property
-    def answer(self):
-        return self.home / "chosen"
-
-    def choose(self, path):
-        """Answers Bardo's file window as soon as it asks. See portal.py."""
-        self.answer.write_text(path)
-        until = time.time() + 10
-        while self.answer.exists():
-            if time.time() > until:
-                self.answer.unlink(missing_ok=True)
-                raise Stop("no file window opened")
-            time.sleep(0.1)
+        self.bardo = self.tree = None
 
     def picture(self, name):
         self.shots.mkdir(parents=True, exist_ok=True)
@@ -414,7 +401,7 @@ class Player:
         x, y = node.middle(at)
         width, height = self.size
         top, bottom = 200, height - 90
-        if top <= y < bottom or node.type == "MenuItem" or 0 <= y < 32:
+        if top <= y < bottom or node.type == "MenuItem" or (0 <= node.y and node.y + node.h <= 32):
             return x, y
         self.point(min(max(x, 4), width - 4), height // 2)
         time.sleep(0.1)
@@ -522,6 +509,19 @@ class Player:
             self.choose(self.fill(step["choose_file"]))
         elif step.get("places"):
             raise Cannot("scan codes are for the Windows runner")
+
+    def choose(self, path):
+        """Answers the file window, which `portal.py` stands in for."""
+        answer = Path(os.environ["BARDO_QA_CHOSEN"])
+        window, until = answer.with_suffix(".open"), time.time() + 10
+        while not window.exists():
+            if time.time() > until:
+                raise Stop("no file window is open")
+            self.jog()
+            time.sleep(0.1)
+        answer.write_text(path)
+        while window.exists() and time.time() < until:
+            time.sleep(0.05)
 
     # Reading
 

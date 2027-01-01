@@ -175,9 +175,9 @@ click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
 until = [{ shows = { starts = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
-do = "Pick scene 1"
-click = { starts = "1 ·", role = "listitem" }
-until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 2"
@@ -274,9 +274,9 @@ click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
 until = [{ shows = { starts = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
-do = "Pick scene 1"
-click = { starts = "1 ·", role = "listitem" }
-until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 2"
@@ -327,7 +327,7 @@ bardo = "close"
 
 [[journey.step]]
 do = "The clip is as long as 16 seconds"
-harness = ["change", "UPDATE scene_clip SET seconds = 16 WHERE position = 1 AND slot = 'current'"]
+harness = ["put", "clip-sixteen-seconds"]
 
 [[journey.step]]
 do = "Open Bardo"
@@ -358,14 +358,19 @@ click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
 until = [{ shows = { starts = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
-do = "Pick scene 1"
-click = { starts = "1 ·", role = "listitem" }
-until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
-do = "Pick scene 2"
-click = { starts = "2 ·", role = "listitem" }
-until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+do = "Pick scene 4"
+click = { starts = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Use the clip that waits"
+click = { name = "Use new clip", role = "button" }
+until = [{ hides = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
 do = "Open the chat"
@@ -386,10 +391,10 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
 within = 20
-until = [{ shows = { starts = "Apply", nth = 11, role = "button" } }]
+until = [{ shows = { starts = "Apply", nth = 2, role = "button" } }]
 
 [[journey.step]]
 do = "Read the chat"
 only_the_picture = "the chat is scrolled into view"
-hover = { starts = "Apply", nth = 11, role = "button" }
+hover = { starts = "Apply", nth = 2, role = "button" }
 evidence = [{ check = "S12.344", expect = [{ asked = "claude-clip-chat-look", times = 1 }] }]

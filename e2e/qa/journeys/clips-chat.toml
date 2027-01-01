@@ -1,7 +1,7 @@
 about = "The chat of a clip on Clips (#318): a new clip, or its picture edited first and a clip of it after. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["change", "UPDATE video_project SET spend_cap_kind = 'off' WHERE title = 'The probe that never came back'"]]
+prepare = [["save-keys"], ["put", "no-caps"]]
 every_look = false
 cassettes = ["claude-clip-chat-motion:1", "claude-clip-chat-picture:2", "claude-clip-chat:2", "kling-clip-tall:1", "kling-clip-second:1", "kling-clip-third:1", "kling-clip-declined:1", "kling-clip-held:1", "gemini-pictures-nano-banana-3:2"]
 

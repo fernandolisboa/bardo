@@ -1,0 +1,133 @@
+about = "Custom scenes when the browser picked cannot film"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "custom-in-cut", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "custom-no-browser"
+about = "Picks a browser that does not pass, and looks at Scenes"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Custom scenes"
+click = { name = "Custom scenes", role = "listitem" }
+until = [{ chosen = { name = "Custom scenes", role = "listitem" } }]
+
+[[journey.step]]
+do = "Use another browser"
+only_the_picture = "Windows' own window opens"
+click = { name = "Use another…", role = "button" }
+
+[[journey.step]]
+do = "Pick a program that is no browser"
+only_the_picture = "its test ends"
+choose_file = "{repository}/e2e/qa/states/media/not-a-browser.exe"
+
+[[journey.step]]
+do = "Look for the next scenes"
+only_the_picture = "the result of the test shows"
+hover = { name = "Use another…", role = "button" }
+evidence = [{ check = "Q742.03", expect = [{ shows = { name = "Test again", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at what stands by the clip"
+only_the_picture = "it comes into view"
+hover = { name = "Keep this clip", pt = "Manter este clipe", role = "button" }
+evidence = [
+    { check = "Q742.03", expect = [{ shows = { name = "Keep this clip", pt = "Manter este clipe", role = "button" } }, { shows = { name = "See the browsers", pt = "Ver os navegadores", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Press Write from scratch"
+click = { name = "Write from scratch", pt = "Escrever do zero", role = "button" }
+until = [{ shows = { name = "What it must show", pt = "O que deve mostrar", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the button that writes it"
+only_the_picture = "it comes into view"
+hover = { starts = "Write from scratch · about", pt = "Escrever do zero · cerca de", role = "button" }
+evidence = [{ check = "Q742.03", expect = [{ off = { starts = "Write from scratch · about", pt = "Escrever do zero · cerca de", role = "button" } }] }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { name = "What it must show", pt = "O que deve mostrar", role = "edit" } }]
+
+[[journey.step]]
+do = "Play the clip it has"
+only_the_picture = "the clip plays"
+click = { name = "Play", role = "button" }
+evidence = [{ check = "Q742.03", video = true, expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep the clip"
+click = { name = "Keep this clip", pt = "Manter este clipe", role = "button" }
+until = [{ hides = { name = "Keep this clip", pt = "Manter este clipe", role = "button" } }]
+evidence = [{ check = "Q742.03", expect = [{ hides = { name = "Keep this clip", pt = "Manter este clipe", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick a drawn scene"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }, { chosen = { name = "Drawn", role = "button" } }]
+evidence = [{ check = "Q742.03", expect = [{ off = { name = "Custom", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Render"
+within = 30
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ shows = { name = "Render (4)", role = "button" } }]
+evidence = [{ check = "Q742.03", expect = [{ shows = { name = "Render (4)", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave out TikTok"
+only_the_picture = "the count of files falls"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave out Instagram Reels"
+only_the_picture = "the count of files falls"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave out X"
+only_the_picture = "the count of files falls"
+click = { name = "X · space_archives", role = "checkbox" }
+
+[[journey.step]]
+do = "Ask for the file"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render it"
+within = 240
+click = { name = "Render now", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" }]
+evidence = [
+    { check = "Q742.03", files = ["{projects}/**/render-*.mp4"], expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" }] },
+]

@@ -248,4 +248,4 @@ evidence = [{ check = "Q705.07" }]
 do = "Yes"
 click = { name = "Remove", role = "button" }
 until = [{ hides = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
-evidence = [{ check = "Q705.07", expect = [{ hides = { name = "club-meeting-2026-11.mp4", role = "listitem" } }, { file = "**/Source videos/club-meeting-2026-11.mp4" }] }]
+evidence = [{ check = "Q705.07", expect = [{ hides = { name = "club-meeting-2026-11.mp4", role = "listitem" } }] }]

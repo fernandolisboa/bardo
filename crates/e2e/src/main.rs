@@ -39,6 +39,7 @@ mod motion_guide;
 mod sheets;
 mod shots;
 mod stage;
+mod states;
 
 const USAGE: &str = "usage: bardo-e2e <state | save-keys [but <provider>...] | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
@@ -51,8 +52,8 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys [but <provider>...] | s
                      | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
-                     | look <theme> <style> <language> <size> | query <sql> | held \
-                     | change <sql> | source-file <name> \
+                     | look <theme> <style> <language> <size> | put <state>... \
+                     | query <sql> | held | source-file <name> \
                      | add-source <name> <channel> <link> <author>>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
@@ -111,12 +112,6 @@ fn main() -> anyhow::Result<()> {
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
-    // Puts a closed Bardo's database in a state no screen makes.
-    if let ("change", [sql]) = (command.as_str(), &args[1..]) {
-        let out = stage::change(&bardo_storage::default_database_path()?, sql)?;
-        println!("{}", serde_json::to_string_pretty(&out)?);
-        return Ok(());
-    }
     // Makes a file to choose in Bardo: no Bardo opens.
     if let ("source-file", [name]) = (command.as_str(), &args[1..]) {
         let file = stage::source_file(name)?;
@@ -124,6 +119,23 @@ fn main() -> anyhow::Result<()> {
             "{}",
             serde_json::to_string_pretty(&json!({ "file": file }))?
         );
+        return Ok(());
+    }
+    // Writes the database of a closed Bardo: no Bardo opens.
+    if let ("put", names) = (command.as_str(), &args[1..])
+        && !names.is_empty()
+    {
+        let home = bardo_storage::data_home();
+        let places =
+            bardo_storage::folder_places(home, bardo_storage::default_projects_dir()?);
+        let videos = places.documents.map(|folder| folder.join(home.folder()));
+        let out = states::put(
+            &bardo_storage::default_database_path()?,
+            &videos.unwrap_or(places.old_media),
+            Path::new("."),
+            names,
+        )?;
+        println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
     // Runs the installed C++ motion-guide engine only: no Bardo opens.

@@ -1,7 +1,7 @@
 about = "Bardo is closed while clips are being made, and opened again (#730, #731): one request and one cost each. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["change", "UPDATE video_project SET production_mode = 'premium', spend_cap_kind = 'off' WHERE title = 'The probe that never came back'; UPDATE scene_clip SET slot = 'current'; UPDATE scene SET pending_file = NULL, pending_generation_id = NULL; UPDATE scene SET clip_provider = 'kling', clip_model = 'kling-4.0/720p' WHERE position = 0; UPDATE scene SET clip_provider = 'byteplus', clip_model = 'seedance-2-6-flash/1080p' WHERE position IN (1, 3)"]]
+prepare = [["save-keys"], ["put", "clips-in-use"]]
 every_look = false
 cassettes = ["kling-clip-40-held:1", "kling-clip-held-second:1", "byteplus-clip-held:1", "byteplus-clip-queued:1"]
 
