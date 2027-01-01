@@ -444,6 +444,14 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         Point At(Target target)
         {
             var spot = Reach(target);
+            // A list that is still being read grows over its rows: the
+            // pointer goes where the target stays.
+            for (var tries = 0; tries < 10; tries++)
+            {
+                Thread.Sleep(200);
+                if (Spot(One(target), target) == spot) break;
+                spot = Reach(target);
+            }
             var under = Seen().Under(spot);
             var node = One(target);
             // What it holds, and what holds it, is not over it.

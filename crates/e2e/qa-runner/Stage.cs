@@ -116,14 +116,27 @@ sealed class Stage(string program, string repository, string cassettes, string w
     IEnumerable<JsonElement> Requests()
     {
         if (!File.Exists(Log)) yield break;
-        using var reader = new StreamReader(new FileStream(Log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
-        while (reader.ReadLine() is { } line)
+        foreach (var line in LogRead().Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
             JsonElement entry;
             // Bardo may be half-way through its last line.
             try { entry = JsonSerializer.Deserialize<JsonElement>(line); }
             catch (JsonException) { continue; }
             yield return entry;
+        }
+    }
+
+    /// The requests so far. Whoever writes one locks the file meanwhile.
+    string LogRead()
+    {
+        for (var tries = 0; ; tries++)
+        {
+            try
+            {
+                using var reader = new StreamReader(new FileStream(Log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+                return reader.ReadToEnd();
+            }
+            catch (IOException) when (tries < 50) { Thread.Sleep(50); }
         }
     }
 
