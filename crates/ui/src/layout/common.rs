@@ -2204,15 +2204,17 @@ const CARD_PAD: f32 = 8.;
 /// video.
 pub(super) fn video_cards(table: VideoTable, least: f32, cx: &App) -> AnyElement {
     let cards = card_grid(
-        table.tiles.into_iter().map(|tile| video_card(tile, cx)),
+        (table.tiles.into_iter()).map(|tile| video_card(tile, table.steady, cx)),
         least,
     )
     .id(table.id);
     kit::grouped(kit::Ways::Both, cards)
 }
 
-fn video_card(tile: VideoTile, cx: &App) -> kit::Press {
+/// `steady` as in [`VideoTable::steady`].
+fn video_card(tile: VideoTile, steady: bool, cx: &App) -> kit::Press {
     let t = &look(cx).tokens;
+    let keeps = tile.keeps_room(steady);
     let on_click = tile.on_click.clone();
     let facts = video_facts(&tile, || div().text_caption().text_color(t.text2));
     let stands = video_stands_of(&tile.state, &tile.since);
@@ -2260,20 +2262,24 @@ fn video_card(tile: VideoTile, cx: &App) -> kit::Press {
                             ),
                     )
                 })
+                .when(keeps, |card| {
+                    card.child(kit::stages_kept(tile.stages.as_ref(), cx))
+                        .children(kept_standing(stands.clone(), tile.waiting.clone(), 2, cx))
+                })
                 .children(
-                    tile.stages
-                        .as_ref()
+                    (tile.stages.as_ref())
+                        .filter(|_| !keeps)
                         .map(|stages| kit::stage_segments(stages, false, cx)),
                 )
                 // A posted video's day goes under *Posted* where the line
                 // does not hold both: never a stump of a date.
-                .children(stands.map(|stands| {
+                .children(stands.filter(|_| !keeps).map(|stands| {
                     div()
                         .text_caption()
                         .text_color(t.text2)
                         .child(kit::dotted(stands))
                 }))
-                .children(tile.waiting.map(|waiting| {
+                .children(tile.waiting.filter(|_| !keeps).map(|waiting| {
                     div()
                         .text_caption()
                         .text_color(t.text2)
@@ -2284,12 +2290,61 @@ fn video_card(tile: VideoTile, cx: &App) -> kit::Press {
                 // At the card's foot: the actions of a row of cards stand
                 // on one line, however much each card says above.
                 .children(tile.next.map(|action| {
-                    h_flex()
-                        .mt_auto()
-                        .pt_1()
-                        .child(kit::action_at_start(&action, cx))
+                    h_flex().mt_auto().pt_1().w_full().child(if keeps {
+                        kit::action_kept(&action, cx)
+                    } else {
+                        kit::action_at_start(&action, cx)
+                    })
                 })),
         )
+}
+
+/// What is said of a video on `lines` lines of caption, whose room stays
+/// whatever they hold, or while nothing is read yet (#1058).
+pub(in crate::layout) fn kept_line(text: Option<SharedString>, lines: usize, cx: &App) -> Div {
+    div()
+        .w_full()
+        .min_w_0()
+        .flex_none()
+        .h(kit::caption_lines(lines))
+        .overflow_hidden()
+        .relative()
+        .text_caption()
+        .text_color(look(cx).tokens.text2)
+        .children(
+            text.clone()
+                .map(|text| div().line_clamp(lines).text_ellipsis().child(text)),
+        )
+        .children(text.map(|text| kit::whole_when_cut(text.clone(), text)))
+}
+
+/// Where a video stands, on one line, and its next step under it, on
+/// `step_lines`. One with no state to say (it waits for its post) has its
+/// step on all those lines, from the first: the room is the same.
+pub(in crate::layout) fn kept_standing(
+    state: Option<SharedString>,
+    step: Option<SharedString>,
+    step_lines: usize,
+    cx: &App,
+) -> [Div; 2] {
+    let state = state.filter(|state| !state.is_empty());
+    if state.is_none() && step.is_some() {
+        // Over the same two rooms, so that they round to the same pixels.
+        let over = kept_line(step, step_lines + 1, cx)
+            .absolute()
+            .top_0()
+            .left_0()
+            .debug_selector(|| "kept-step".into());
+        let state = div().w_full().flex_none().relative();
+        return [
+            state.child(kept_line(None, 1, cx)).child(over),
+            kept_line(None, step_lines, cx),
+        ];
+    }
+    [
+        kept_line(state, 1, cx).debug_selector(|| "kept-state".into()),
+        kept_line(step, step_lines, cx).debug_selector(|| "kept-step".into()),
+    ]
 }
 
 /// The narrowest a published video's card is, in px at 100%: it is looked
@@ -2298,7 +2353,7 @@ const PUBLISHED_LEAST: f32 = 200.;
 
 pub(super) fn published_videos(id: ElementId, videos: Vec<VideoTile>, cx: &App) -> AnyElement {
     let cards = card_grid(
-        videos.into_iter().map(|tile| video_card(tile, cx)),
+        videos.into_iter().map(|tile| video_card(tile, false, cx)),
         PUBLISHED_LEAST,
     )
     .id(id);
@@ -2382,7 +2437,8 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
     };
     // Where an item has a picture, every row keeps the picture's slot,
     // so the names line up.
-    let pictured = collection.tiles.iter().any(|tile| tile.picture.is_some());
+    let pictured =
+        collection.pictured || collection.tiles.iter().any(|tile| tile.picture.is_some());
     // Beside the page's edge, a row's card starts at it (#867); inside a
     // floating card, the card does.
     let floating = fit.frame == Frame::Floating;
@@ -2839,6 +2895,7 @@ pub(super) fn row(tile: Tile, ring: Option<AnyElement>, pictured: bool, cx: &App
         div()
             .flex_none()
             .size(kit::fixed(ROW_PICTURE))
+            .debug_selector(|| "row-picture".into())
             .rounded(t.radius)
             .overflow_hidden()
             .bg(t.sunken)
@@ -2876,6 +2933,7 @@ pub(super) fn row(tile: Tile, ring: Option<AnyElement>, pictured: bool, cx: &App
                         .gap_2()
                         .min_w_0()
                         .max_w_full()
+                        .when(tile.status_under, |title| title.w_full())
                         .children(
                             tile.number
                                 .map(|number| div().text_body().text_color(t.text2).child(number)),

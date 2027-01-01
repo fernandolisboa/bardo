@@ -23,6 +23,8 @@ const STAGE_MOST: f32 = 200.;
 /// The next step's column: a step in a few lines of caption over its
 /// button, with its estimate beside it.
 const NEXT_COLUMN: f32 = 196.;
+/// Between the step and its button (`gap_1`).
+const NEXT_GAP: f32 = 4.;
 
 /// A small caption over a part, as the navigation's: semibold, quiet, in
 /// capitals.
@@ -138,7 +140,13 @@ pub(in crate::layout) fn video_table(
     }
     let narrow = layout::window_class(cx) == WindowClass::Narrow;
     let slot = t.miniatures.in_row(t.row_miniature_px);
-    let stage_column = stage_column(&table.tiles, window, cx);
+    // What the rows will say is not known while they are read: the column
+    // is as wide as it gets, and the titles beside it keep their lines.
+    let stage_column = if table.steady {
+        kit::scaled_px(STAGE_MOST)
+    } else {
+        stage_column(&table.tiles, window, cx)
+    };
     let [video, stage, next] = table.headings;
     let captions = h_flex()
         .px(t.panel)
@@ -164,7 +172,7 @@ pub(in crate::layout) fn video_table(
                 table
                     .tiles
                     .into_iter()
-                    .map(|tile| video_row(tile, slot, stage_column, narrow, cx)),
+                    .map(|tile| video_row(tile, slot, stage_column, narrow, table.steady, cx)),
             ),
         ))
         .into_any_element()
@@ -253,13 +261,51 @@ fn video_row(
     slot: f32,
     stage_column: Pixels,
     narrow: bool,
+    steady: bool,
     cx: &App,
 ) -> AnyElement {
     let t = &look(cx).tokens;
     let on_click = tile.on_click.clone();
+    let keeps = tile.keeps_room(steady);
+    let name = tile.id.to_string();
     let facts = common::video_facts(&tile, || div().text_body().text_color(t.text2));
     let stands = stands(&tile, cx);
+    let next = v_flex()
+        .flex_none()
+        .w(kit::scaled(NEXT_COLUMN))
+        .gap_1()
+        .items_start();
+    let next = if keeps {
+        // Two lines of a step over its button, in the middle of the row
+        // where the step takes one.
+        next.h(kit::caption_lines(2) + kit::scaled(NEXT_GAP) + kit::price_lines())
+            .justify_center()
+            .children(tile.step.map(|step| {
+                div()
+                    .w_full()
+                    .text_caption()
+                    .text_color(t.text2)
+                    .line_clamp(2)
+                    .text_ellipsis()
+                    .child(step)
+            }))
+            .children(tile.next.map(|action| kit::action_kept(&action, cx)))
+    } else {
+        // The step alone: the column's heading says what it is.
+        next.children(tile.step.map(|step| {
+            div()
+                .w_full()
+                .text_caption()
+                .text_color(t.text2)
+                .line_clamp(3)
+                .text_ellipsis()
+                .child(step)
+        }))
+        .children(tile.next.map(|action| kit::action_at_start(&action, cx)))
+    };
+    let stood = common::video_stands_of(&tile.state, &tile.since);
     kit::press_on(h_flex(), tile.id, tile.title.clone())
+        .debug_selector(move || name)
         .min_h(t.row_miniature)
         .px(t.panel)
         .py_1()
@@ -296,39 +342,23 @@ fn video_row(
                 // The facts on one line: a row keeps its height.
                 .child(facts)
                 // In a narrow window the stage has no column: said here.
-                .when(narrow, |video| {
+                .when(narrow && keeps, |video| {
+                    video.child(common::kept_line(stood.clone(), 1, cx))
+                })
+                .when(narrow && !keeps, |video| {
                     // A posted video's day goes under *Posted* where the
                     // line does not hold both: never a stump of a date.
-                    video.children(common::video_stands_of(&tile.state, &tile.since).map(
-                        |stands| {
-                            div()
-                                .text_caption()
-                                .text_color(t.text2)
-                                .child(kit::dotted(stands))
-                        },
-                    ))
+                    video.children(stood.map(|stands| {
+                        div()
+                            .text_caption()
+                            .text_color(t.text2)
+                            .child(kit::dotted(stands))
+                    }))
                 }),
         )
         .when(!narrow, |row| {
             row.child(div().flex_none().w(stage_column).child(stands))
         })
-        .child(
-            v_flex()
-                .flex_none()
-                .w(kit::scaled(NEXT_COLUMN))
-                .gap_1()
-                .items_start()
-                // The step alone: the column's heading says what it is.
-                .children(tile.step.map(|step| {
-                    div()
-                        .w_full()
-                        .text_caption()
-                        .text_color(t.text2)
-                        .line_clamp(3)
-                        .text_ellipsis()
-                        .child(step)
-                }))
-                .children(tile.next.map(|action| kit::action_at_start(&action, cx))),
-        )
+        .child(next)
         .into_any_element()
 }

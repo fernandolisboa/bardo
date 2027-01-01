@@ -1370,6 +1370,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   um ícone de informação pelo assunto, uma escolha por estar ou não
   marcada, e o *Editar* de um cartão junto com o nome do cartão. Minimizar,
   maximizar e fechar a janela também têm nome. Nada muda de aparência.
+- **Um clique em Vídeos abre o vídeo que está sob o ponteiro** (#1058): as
+  linhas cresciam conforme as etapas de cada vídeo eram lidas, uma por vez,
+  e empurravam as de baixo, então um clique nesse momento podia abrir o
+  vídeo de cima. Agora cada linha tem a sua altura desde o começo, nos três
+  estilos da interface e em qualquer janela. Para isso, o preço de um passo
+  fica sempre ao lado do botão, e os clipes que são rascunhos antes mostram
+  dois valores curtos (~US$ 1,40 + ~US$ 3,00), com as palavras na dica do
+  botão. A lista de **Cortes** andava do mesmo jeito quando a primeira
+  imagem chegava ou um arquivo não era encontrado, e não anda mais: o
+  estado de cada vídeo tem ali uma linha própria.
 
 ### Cenas compostas
 

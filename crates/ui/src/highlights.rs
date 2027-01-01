@@ -982,10 +982,28 @@ impl HighlightsScreen {
         cx.notify();
     }
 
+    /// The list of videos that are files here, before any miniature of it
+    /// is made.
+    #[cfg(test)]
+    pub(crate) fn forget_pictures_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.rows.retain(|row| !row.awaits_file);
+        self.missing.clear();
+        self.miniatures = MiniatureLoader::default();
+        cx.notify();
+    }
+
+    /// The files of the listed videos turn out to be gone.
+    #[cfg(test)]
+    pub(crate) fn lose_files_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.missing = self.rows.iter().map(|row| row.id).collect();
+        cx.notify();
+    }
+
     // Drawing.
 
     fn collection(&self, cx: &mut Context<Self>) -> Collection {
         let mut collection = Collection::new(CollectionKind::List, "source-list");
+        collection.pictured = true;
         let bardo = self.bardo.read(cx);
         collection.tiles = self
             .rows
@@ -1003,6 +1021,7 @@ impl HighlightsScreen {
                 );
                 tile.selected = self.form.id() == Some(id);
                 tile.title_lines = Some(1);
+                tile.status_under = true;
                 tile.title = Some(row.title.clone().into());
                 tile.time = (!row.awaits_file).then(|| bardo.clock(row.length.as_secs()).into());
                 tile.text = Some(if !row.author.is_empty() {

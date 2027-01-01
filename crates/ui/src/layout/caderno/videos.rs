@@ -150,14 +150,27 @@ pub(in crate::layout) fn video_table(table: VideoTable, cx: &App) -> AnyElement 
                 table
                     .tiles
                     .into_iter()
-                    .map(|tile| video_row(tile, slot, cx)),
+                    .map(|tile| video_row(tile, slot, table.steady, cx)),
             ),
         ))
         .into_any_element()
 }
 
-fn video_row(tile: VideoTile, slot: f32, cx: &App) -> AnyElement {
+/// The column of a steady row's next step, in px at 100% interface size:
+/// its button with the price beside it, or the icon alone with it.
+const NEXT_COLUMN: f32 = 236.;
+const NEXT_COLUMN_NARROW: f32 = 164.;
+
+fn video_row(tile: VideoTile, slot: f32, steady: bool, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
+    let keeps = tile.keeps_room(steady);
+    let name = tile.id.to_string();
+    // The step in words takes one line where the page fills its window.
+    let step_lines = if super::fit(cx).class.pages_fill() {
+        1
+    } else {
+        2
+    };
     let on_click = tile.on_click.clone();
     let narrow = layout::window_class(cx) == WindowClass::Narrow;
     let facts = common::video_facts(&tile, || div().text_caption().text_color(t.text2));
@@ -165,12 +178,13 @@ fn video_row(tile: VideoTile, slot: f32, cx: &App) -> AnyElement {
     // since when), and what it waits on.
     let stands = common::video_stands_of(&tile.state, &tile.since)
         .into_iter()
-        .chain(tile.waiting)
+        .chain(tile.waiting.clone().filter(|_| !keeps))
         .collect::<Vec<_>>()
         .join(kit::SEPARATOR);
     // Its picture is at its edge: the ring stands clear of it (#1021).
     kit::press_on(h_flex(), tile.id, tile.title.clone())
         .clear_ring()
+        .debug_selector(move || name)
         .min_h(t.row_miniature)
         .py_3()
         .gap(t.panel)
@@ -205,12 +219,22 @@ fn video_row(tile: VideoTile, slot: f32, cx: &App) -> AnyElement {
                         .children(tile.chips),
                 )
                 .child(facts)
+                .when(keeps, |video| {
+                    video
+                        .child(kit::stages_kept(tile.stages.as_ref(), cx))
+                        .children(common::kept_standing(
+                            Some(stands.clone().into()),
+                            tile.waiting,
+                            step_lines,
+                            cx,
+                        ))
+                })
                 .children(
-                    tile.stages
-                        .as_ref()
+                    (tile.stages.as_ref())
+                        .filter(|_| !keeps)
                         .map(|stages| kit::stage_segments(stages, false, cx)),
                 )
-                .when(!stands.is_empty(), |video| {
+                .when(!stands.is_empty() && !keeps, |video| {
                     video.child(
                         div()
                             .text_caption()
@@ -223,14 +247,28 @@ fn video_row(tile: VideoTile, slot: f32, cx: &App) -> AnyElement {
                 }),
         )
         .children(tile.next.map(|mut action| {
-            div().flex_none().child(if narrow {
+            let place = div().flex_none().when(keeps, |place| {
+                // The title beside it keeps its lines, whatever it costs.
+                place.w(kit::scaled(if narrow {
+                    NEXT_COLUMN_NARROW
+                } else {
+                    NEXT_COLUMN
+                }))
+            });
+            place.child(if narrow {
                 // Its icon alone says "go to it", never the kit's plus,
                 // which reads as "add" (#652). One with a price has the
                 // amount beside the same arrow (#1021).
                 action
                     .icon
                     .get_or_insert_with(|| IconName::ArrowRight.into());
-                kit::action_icon_priced(&action, cx)
+                if keeps {
+                    kit::action_icon_kept(&action, cx).into_any_element()
+                } else {
+                    kit::action_icon_priced(&action, cx)
+                }
+            } else if keeps {
+                kit::action_kept(&action, cx).into_any_element()
             } else {
                 kit::action(&action, cx).into_any_element()
             })

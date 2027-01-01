@@ -1026,6 +1026,9 @@ pub struct Collection {
     /// Whether the pictures of a `Grid` are upright (9:16): its slots
     /// take the video's shape.
     pub upright: bool,
+    /// The items of a `List` have pictures, made or not yet: each keeps its
+    /// picture's slot from the start, so none moves as they arrive (#1058).
+    pub pictured: bool,
     /// The room a `List` takes.
     pub room: ListRoom,
     /// A question stands over the items and waits for its answer: they give
@@ -1062,6 +1065,7 @@ impl Collection {
             headings: Headings::default(),
             keys: None,
             upright: false,
+            pictured: false,
             room: ListRoom::default(),
             asked: false,
         }
@@ -1168,6 +1172,10 @@ pub struct Tile {
     pub measure: Option<Measure>,
     /// Its state, as a chip.
     pub status: Option<AnyElement>,
+    /// The state changes under the user's eyes: it has a line of its own
+    /// under the title, so a longer one never adds a line to the row
+    /// (#1058).
+    pub status_under: bool,
     /// Its state in a word (#401): a table's state column, and what a
     /// gallery says in place of the time while the item waits on the user.
     pub state: Option<State>,
@@ -1235,6 +1243,7 @@ impl Tile {
             text_tip: None,
             measure: None,
             status: None,
+            status_under: false,
             state: None,
             marks: Vec::new(),
             unseen: None,
@@ -1356,6 +1365,16 @@ pub struct VideoTile {
     pub next: Option<Action>,
     /// Picking the row: opens the video.
     pub on_click: OnClick,
+    /// Posted: nothing of it is read after its row shows.
+    pub posted: bool,
+}
+
+impl VideoTile {
+    /// Whether the row keeps the room of where the video stands, in a list
+    /// that is `steady`.
+    pub fn keeps_room(&self, steady: bool) -> bool {
+        steady && !self.posted
+    }
 }
 
 /// A list of videos as a table: a caption row, then a row per video.
@@ -1364,6 +1383,10 @@ pub struct VideoTable {
     /// What the columns are called: the video, its stage, its next step.
     pub headings: [SharedString; 3],
     pub tiles: Vec<VideoTile>,
+    /// Where each video stands is read after its row shows (#1058): a row
+    /// is as tall, and its columns as wide, before as after, whatever is
+    /// read.
+    pub steady: bool,
 }
 
 /// A property of a tile, under its column's name.
