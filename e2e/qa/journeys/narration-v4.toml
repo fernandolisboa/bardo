@@ -1,0 +1,224 @@
+about = "Eleven v4 as the one that reads: a voice it refuses, and Bardo closed between two parts"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = [
+    "elevenlabs-neptune-1:1",
+    "elevenlabs-neptune-2-slow:1",
+    "elevenlabs-neptune-2:1",
+    "elevenlabs-v4-voice-refused:1",
+]
+every_look = false
+
+[[journey]]
+id = "v4-closed"
+about = "Closes Bardo after the first of two parts, and goes on with the other model picked"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Who does the work", pt = "Quem faz o trabalho", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at who does the work"
+click = { name = "Who does the work", pt = "Quem faz o trabalho", role = "listitem" }
+until = [{ shows = { name = "Eleven v4", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Eleven v4"
+click = { name = "Eleven v4", role = "button" }
+until = [{ chosen = { name = "Eleven v4", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “One night over Neptune”"
+type = "One night over Neptune"
+until = [
+    { shows = { name = "One night over Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "One night over Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Generate it again"
+click = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+until = [{ hides = { starts = "Generate again", pt = "Gerar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Look at Jobs as the second part is read"
+within = 20
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'narration' AND model = 'eleven_v4'", is = "1" },
+]
+evidence = [
+    { check = "Q732.03", expect = [{ asked = "elevenlabs-neptune-1" }, { asked = "elevenlabs-neptune-2-slow" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+within = 40
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Who does the work", pt = "Quem faz o trabalho", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at who does the work"
+click = { name = "Who does the work", pt = "Quem faz o trabalho", role = "listitem" }
+until = [{ shows = { name = "Eleven v4", role = "button" } }]
+
+[[journey.step]]
+do = "Put Multilingual v2 back"
+click = { name = "Multilingual v2", role = "button" }
+until = [{ chosen = { name = "Multilingual v2", role = "button" } }]
+
+[[journey.step]]
+do = "See it picked"
+only_the_picture = "the button is lit"
+hover = { name = "Eleven v4", role = "button" }
+evidence = [{ check = "Q732.03" }]
+
+[[journey.step]]
+do = "Look at Jobs, where the second part is lost"
+within = 60
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Retry", role = "button" } }]
+evidence = [{ check = "Q732.03" }]
+
+[[journey.step]]
+do = "Go on with it"
+within = 40
+click = { name = "Retry", role = "button" }
+until = [
+    { hides = { name = "Retry", role = "button" } },
+    { query = "SELECT narration.model FROM narration JOIN video_project ON video_project.id = narration.project_id WHERE title = 'One night over Neptune'", is = "eleven_v4" },
+]
+evidence = [
+    { check = "Q732.03", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'narration' AND model = 'eleven_v4'", is = "3" }, { asked = "elevenlabs-neptune-1" }, { asked = "elevenlabs-neptune-2-slow" }, { asked = "elevenlabs-neptune-2" }] },
+]
+
+[[journey.step]]
+do = "Look at the job"
+only_the_picture = "the button is lit"
+hover = { name = "Tour this panel", role = "button" }
+evidence = [{ check = "Q732.03" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Look at Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "ElevenLabs", role = "group" } }]
+evidence = [{ check = "Q732.03" }]
+
+[[journey]]
+id = "v4-refused"
+about = "Has a narration refused by Eleven v4"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Who does the work", pt = "Quem faz o trabalho", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at who does the work"
+click = { name = "Who does the work", pt = "Quem faz o trabalho", role = "listitem" }
+until = [{ shows = { name = "Eleven v4", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Eleven v4"
+click = { name = "Eleven v4", role = "button" }
+until = [{ chosen = { name = "Eleven v4", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Generate it again"
+within = 20
+click = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+until = [
+    { shows = { name = "Details", role = "button", nth = 2 } },
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'narration' AND state = 'failed'", is = "1" },
+]
+
+[[journey.step]]
+do = "See what the stage says"
+only_the_picture = "the button is lit"
+hover = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+evidence = [{ check = "Q732.02" }]
+
+[[journey.step]]
+do = "Open the details of the failure"
+only_the_picture = "the words of ElevenLabs are there"
+click = { name = "Details", role = "button", nth = 2 }
+evidence = [{ check = "Q732.02" }]
+
+[[journey.step]]
+do = "Look at Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Retry", role = "button" } }]
+evidence = [{ check = "Q732.02" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Look at Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "ElevenLabs", role = "group" } }]
+evidence = [{ check = "Q732.02" }]

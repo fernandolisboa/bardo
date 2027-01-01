@@ -1,0 +1,93 @@
+about = "The wave of a narration a few minutes long, with the keyboard alone"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["seed-texts"]]
+every_look = false
+
+[[journey]]
+id = "keys"
+about = "Plays and moves with the keyboard alone"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “One night over Neptune”"
+type = "One night over Neptune"
+until = [
+    { shows = { name = "One night over Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "One night over Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { name = "Play", pt = "Tocar", role = "button" } }]
+
+[[journey.step]]
+do = "Put the keyboard on the wave"
+only_the_picture = "the line of the wave moves"
+click = { role = "slider", nth = 1, at = [0.3, 0.5] }
+
+[[journey.step]]
+do = "Go to the button before it"
+only_the_picture = "the ring is there"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Tab to the wave"
+only_the_picture = "the ring is there"
+press = "tab"
+evidence = [{ check = "Q904.04" }]
+
+[[journey.step]]
+do = "Five seconds on"
+only_the_picture = "the line of the wave moves"
+press = "right"
+evidence = [{ check = "Q904.04" }]
+
+[[journey.step]]
+do = "Five seconds back"
+only_the_picture = "the line of the wave moves"
+press = "left"
+evidence = [{ check = "Q904.04" }]
+
+[[journey.step]]
+do = "Go to the end"
+only_the_picture = "the line of the wave moves"
+press = "end"
+evidence = [{ check = "Q904.04" }]
+
+[[journey.step]]
+do = "Go to the start"
+only_the_picture = "the line of the wave moves"
+press = "home"
+evidence = [{ check = "Q904.04" }]
+
+[[journey.step]]
+do = "Play with Space"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q904.04", video = true }]
+
+[[journey.step]]
+do = "Move as it plays"
+only_the_picture = "the line of the wave moves"
+press = "right"
+evidence = [{ check = "Q904.04", video = true }]
+
+[[journey.step]]
+do = "Pause with Space"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+evidence = [{ check = "Q904.04", video = true }]

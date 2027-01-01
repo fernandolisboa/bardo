@@ -1,0 +1,142 @@
+about = "A version in another language: its script checked against the one it came from, and adapted again"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = [
+    "claude-version:3",
+    "claude-dossier-check:9",
+    "openai-version-check:1",
+    "commons-thumbnail:9",
+    "commons-picture-file:9",
+    "pixabay-thumbnail:9",
+    "nasa-picture-file:9",
+    "pexels-footage-thumbnail:9",
+]
+every_look = false
+
+[[journey]]
+id = "version"
+about = "Makes a version in Portuguese and has its script checked"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the other languages"
+click = { starts = "Other languages", role = "button" }
+until = [{ shows = { starts = "Make version", role = "button" } }]
+
+[[journey.step]]
+do = "Make the version"
+within = 30
+click = { starts = "Make version", role = "button" }
+until = [{ shows = { name = "Open", role = "button" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Script · 53 words", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "Q790.08" }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "AI checks", role = "button" } }]
+
+[[journey.step]]
+do = "Open who does its AI checks"
+click = { starts = "AI checks", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol · OpenAI", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose GPT-6.2 Sol"
+click = { starts = "GPT-6.2 Sol · OpenAI", role = "menuitem" }
+until = [{ shows = { starts = "AI checks: GPT-6.2 Sol", role = "button" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Check the script"
+within = 30
+click = { starts = "Check the script", role = "button" }
+until = [{ shows = { starts = "Write again with these notes", role = "button" } }]
+evidence = [{ check = "Q790.08", expect = [{ asked = "openai-version-check" }] }]
+
+[[journey.step]]
+do = "See the rest of the notes"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Write again with these notes", role = "button" }
+evidence = [{ check = "Q790.08" }]
+
+[[journey.step]]
+do = "Adapt it again with the notes"
+within = 40
+click = { starts = "Write again with these notes", role = "button" }
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+evidence = [{ check = "Q790.08", expect = [{ asked = "claude-version", times = 2 }] }]
+
+[[journey.step]]
+do = "Keep the one in use"
+click = { name = "Keep current", role = "button" }
+until = [{ hides = { name = "Keep current", role = "button" } }]
+
+[[journey.step]]
+do = "Say what should change"
+only_the_picture = "the field holds it"
+fill = { field = { name = "What should change (optional)", role = "edit" }, text = "Mais curto no fim" }
+
+[[journey.step]]
+do = "Adapt it again with the note"
+within = 40
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+evidence = [{ check = "Q854.03" }]
+
+[[journey.step]]
+do = "Show its prompt"
+click = { name = "Show prompt", role = "button", nth = 1 }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to what it asks for"
+only_the_picture = "the page and the two boxes are rolled"
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -40 }
+evidence = [
+    { check = "Q854.03", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'A sonda que nunca voltou' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Mais curto no fim" }] },
+]
+
+[[journey.step]]
+do = "Hide it"
+click = { name = "Hide prompt", role = "button" }
+until = [{ hides = { name = "Hide prompt", role = "button" } }]

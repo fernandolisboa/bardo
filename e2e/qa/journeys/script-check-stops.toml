@@ -1,0 +1,235 @@
+about = "The check of a script when a budget, a key, a cancel or a closed Bardo comes in its way"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["claude-script-slow:3", "claude-script:9", "openai-script-check-slow:2", "openai-script-check:9"]
+every_look = false
+
+[[journey]]
+id = "budget"
+about = "Reaches the checker's budget while the script is being written"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Suggest ideas", role = "button" } }]
+
+[[journey.step]]
+do = "Approve the second idea"
+click = { name = "Approve", role = "button", nth = 2 }
+until = [{ shows = { name = "The last message from Mars 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button", nth = 1 }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "AI checks", role = "button" } }]
+
+[[journey.step]]
+do = "Open who does its AI checks"
+click = { starts = "AI checks", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol · OpenAI", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose GPT-6.2 Sol"
+click = { starts = "GPT-6.2 Sol · OpenAI", role = "menuitem" }
+until = [{ shows = { starts = "AI checks: GPT-6.2 Sol", role = "button" } }]
+
+[[journey.step]]
+do = "Open when a script is checked"
+click = { starts = "Each new script", role = "button" }
+until = [{ shows = { name = "On", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose On"
+click = { name = "On", role = "menuitem" }
+until = [{ shows = { name = "Each new script: On", role = "button" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Write the script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ hides = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "6 without use", role = "button" } }]
+
+[[journey.step]]
+do = "Show the providers without use"
+click = { name = "6 without use", role = "button" }
+until = [{ shows = { name = "OpenAI", role = "group" } }]
+
+[[journey.step]]
+do = "Open the budget of OpenAI"
+click = { name = "Set budget", role = "button", within = { name = "OpenAI", role = "group" } }
+until = [{ shows = { role = "edit", within = { name = "OpenAI", role = "group" } } }]
+
+[[journey.step]]
+do = "Type 0.01"
+fill = { field = { role = "edit", within = { name = "OpenAI", role = "group" } }, text = "0.01" }
+until = [{ field = { role = "edit", within = { name = "OpenAI", role = "group" } }, is = "0.01" }]
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ hides = { role = "edit", within = { name = "OpenAI", role = "group" } } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The last message from Mars 3”"
+type = "The last message from Mars 3"
+until = [
+    { shows = { name = "The last message from Mars 3", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The last message from Mars 3" },
+]
+
+[[journey.step]]
+do = "Open the video"
+within = 40
+click = { name = "The last message from Mars 3", role = "text", nth = 1 }
+until = [{ shows = { name = "Script", role = "edit" } }, { hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q790.04" }]
+
+[[journey.step]]
+do = "See why no check started"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Check the script", role = "button" }
+evidence = [
+    { check = "Q790.04", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The last message from Mars 3'", is = "0" }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { asked = "openai-script-check-slow", times = 0 }] },
+]
+
+[[journey.step]]
+do = "Look at Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "Q790.04" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the check"
+click = { starts = "Check the script", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q790.04" }]
+
+[[journey.step]]
+do = "Say no"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+
+[[journey]]
+id = "ask"
+about = "Is asked before a script whose check would pass its budget"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The last message from Mars 3”"
+type = "The last message from Mars 3"
+until = [
+    { shows = { name = "The last message from Mars 3", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The last message from Mars 3" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The last message from Mars 3", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for another script"
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q787.05" }]
+
+[[journey.step]]
+do = "Say no"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q787.05", expect = [{ asked = "claude-script", times = 0 }] }]
+
+[[journey]]
+id = "key"
+about = "Has a script written with the checker's key gone"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Change: OpenAI", role = "button" } }]
+
+[[journey.step]]
+do = "Open the OpenAI key"
+click = { name = "Change: OpenAI", role = "button" }
+until = [{ shows = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Take the key out"
+click = { name = "Remove", pt = "Remover", role = "button" }
+until = [{ hides = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The last message from Mars 3”"
+type = "The last message from Mars 3"
+until = [
+    { shows = { name = "The last message from Mars 3", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The last message from Mars 3" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The last message from Mars 3", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for another script"
+within = 40
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+evidence = [{ check = "Q790.04" }]
+
+[[journey.step]]
+do = "See what the check of the script says"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Check the script", role = "button", nth = 1 }
+evidence = [{ check = "Q790.04", expect = [{ asked = "openai-script-check-slow", times = 0 }] }]

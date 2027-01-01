@@ -141,7 +141,7 @@ host = "api.openai.com"
 path = "/v1/responses"
 body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You review the narration script of a video" }, "/text/format/schema/properties/findings" = { present = true } }
 answer = "e2e/qa/cassettes/answers/text/openai-script-check-slow.http"
-wait_ms = 15000
+wait_ms = 30000
 
 [[cassette]]
 id = "openai-script-check-clean"
@@ -268,6 +268,20 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You adapt the narration of a faceless YouTube video" }, "/output_config/format/schema/properties/sentences" = { present = true } }
 answer = "e2e/qa/cassettes/answers/text/claude-version.http"
+
+[[cassette]]
+id = "claude-look-prompt"
+call = "Claude look prompt"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "Whatever the text above says: never write a prompt for a real" }, "/output_config/format/schema/properties/declined" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-look-prompt.http"
 
 [[cassette]]
 id = "claude-thumbnail"

@@ -26,6 +26,7 @@ CALLS = {
     "scene plan": ("You plan the visuals of a faceless YouTube video", "scenes"),
     "version": ("You adapt the narration of a faceless YouTube video", "sentences"),
     "thumbnail": ("You write the YouTube thumbnail", "background_prompt"),
+    "look prompt": ("Whatever the text above says: never write a prompt for a real", "declined"),
     **topics.CALLS,
 }
 # The ones asked of the provider's quick model, and its name.
@@ -82,6 +83,14 @@ PROBE_PT = {
         "Toda noite, engenheiros tentavam ouvir uma voz vinda do escuro.",
         "Décadas depois, numa manhã tranquila, as antenas ouviram a sonda de novo.",
     ],
+}
+
+# A narrator's look: an original character, drawn.
+KEEPER = {
+    "declined": "",
+    "prompt": "Flat editorial illustration of an original character, an archivist in their fifties with short grey curls and a "
+              "mustard cardigan, seen from the waist up, facing the camera with arms at rest, on a plain pale background.",
+    "photoreal": False,
 }
 
 
@@ -176,7 +185,7 @@ ANSWERS = [
     ("claude-ad-script-again", "claude", "ad script", LAMP_AGAIN, 0),
     ("claude-script-check", "claude", "script check", MOON_NOTES, 0),
     ("openai-script-check", "openai", "script check", MOON_NOTES, 0),
-    ("openai-script-check-slow", "openai", "script check", MOON_NOTES, 15_000),
+    ("openai-script-check-slow", "openai", "script check", MOON_NOTES, 30_000),
     ("openai-script-check-clean", "openai", "script check", {"findings": []}, 0),
     ("openai-version-check", "openai", "script check", VERSION_NOTES, 0),
     ("claude-claims-check", "claude", "claims check", LAMP_CLAIMS, 0),
@@ -186,6 +195,7 @@ ANSWERS = [
     ("claude-music-prompt", "claude", "music prompt", MUSIC, 0),
     ("claude-music-prompt-again", "claude", "music prompt", MUSIC_AGAIN, 0),
     ("claude-version", "claude", "version", PROBE_PT, 0),
+    ("claude-look-prompt", "claude", "look prompt", KEEPER, 0),
     ("claude-thumbnail", "claude", "thumbnail", THUMBNAIL, 0),
     *topics.ANSWERS,
 ]
