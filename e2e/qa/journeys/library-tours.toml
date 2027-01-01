@@ -1,6 +1,6 @@
 about = "The tours of World, Narrators, Products, Templates and Channels, and what the help says of an item's menu"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1600, height = 1000 }
 
 [[journey]]
 id = "tour-world"
