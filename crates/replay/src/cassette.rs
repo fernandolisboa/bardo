@@ -111,6 +111,10 @@ pub struct Step {
     pub stand_in: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub media: Option<Media>,
+    /// A text of an earlier request of this play, put in the answer: a
+    /// reference Bardo made up and later looks for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub echo: Option<Echo>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub query: BTreeMap<String, Expected>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -129,15 +133,27 @@ pub enum Failure {
 }
 
 /// A real picture, clip or sound in place of the recording's stand-in
-/// bytes.
+/// bytes, or what a model said (`.json`, `.txt`) in place of its words.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Media {
     pub file: String,
-    /// Where its base64 goes in a JSON body, by JSON pointer; without it
-    /// the file is the whole body.
+    /// Where its base64 goes in a JSON body, by JSON pointer, or its text
+    /// as it is; without it the file is the whole body.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at: Option<String>,
+}
+
+/// A text a play was sent and sends back.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Echo {
+    /// The step that was sent it, from 1.
+    pub step: usize,
+    /// Where it was in that request's body, by JSON pointer.
+    pub field: String,
+    /// The text of this answer it takes the place of, by JSON pointer.
+    pub at: String,
 }
 
 /// What a field of a request must be.
@@ -218,6 +234,13 @@ impl Cassette {
             };
             for what in found {
                 wrong(format!("step {}: {what}", at + 1));
+            }
+            if step
+                .echo
+                .as_ref()
+                .is_some_and(|echo| echo.step == 0 || echo.step > at)
+            {
+                wrong(format!("step {}: it echoes a step before it", at + 1));
             }
         }
     }

@@ -207,7 +207,7 @@ class Player:
         self.program = options.work / "program"
         self.cassettes = self.home / "cassettes"
         self.env = dict(os.environ, HOME=str(self.home), XDG_DATA_HOME=str(self.home / "data"), XDG_CONFIG_HOME=str(self.home / "config"),
-                        BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_MODELS_DIR=str(REPOSITORY / ".models"), BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
+                        BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_MODELS_DIR=str(self.home / "models"), BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
         self.bardo = self.tree = self.window = None
         self.put_away = False
         self.shots = options.shots / run["name"]
@@ -235,6 +235,7 @@ class Player:
             shutil.rmtree(place, ignore_errors=True)
             self._at(place)
             (place / "config").mkdir(parents=True)
+            self._models()
             (place / "config/user-dirs.dirs").write_text('XDG_DOCUMENTS_DIR="$HOME/Documents"\nXDG_VIDEOS_DIR="$HOME/Videos"\n')
             if run["seed"] != "first-start":
                 self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
@@ -246,22 +247,18 @@ class Player:
                     else:
                         self.command("seed-showcase")
                         if plain != seed:
-                            subprocess.run(["tar", "-cf", plain, "-C", place, "."], check=True)
+                            subprocess.run(["tar", "-cf", plain, "--exclude=./models", "-C", place, "."], check=True)
                 for command in run["prepare"]:
                     self.command(*command)
             shutil.rmtree(self.cassettes, ignore_errors=True)
-            subprocess.run(["tar", "-cf", seed, "-C", place, "."], check=True)
+            subprocess.run(["tar", "-cf", seed, "--exclude=./models", "-C", place, "."], check=True)
             self._at(home)
         self._at(self.options.home)
         empty(self.home)
         self.home.mkdir(parents=True)
         subprocess.run(["tar", "-xf", seed, "-C", self.home], check=True)
         (self.home / "work").mkdir(exist_ok=True)
-        # Links, so a journey that takes a model away takes it from itself alone.
-        (self.home / "models").mkdir(exist_ok=True)
-        for model in (REPOSITORY / ".models").iterdir():
-            (self.home / "models" / model.name).symlink_to(model)
-        self.env["BARDO_MODELS_DIR"] = str(self.home / "models")
+        self._models()
         shutil.rmtree(self.cassettes, ignore_errors=True)
         self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
         if run["seed"] != "first-start":
@@ -271,7 +268,15 @@ class Player:
     def _at(self, home):
         self.home, self.cassettes = home, home / "cassettes"
         self.env.update(HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CONFIG_HOME=str(home / "config"),
-                        BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"))
+                        BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"), BARDO_MODELS_DIR=str(home / "models"))
+
+    def _models(self):
+        """Links, so a journey that takes a model away takes it from itself alone."""
+        (self.home / "models").mkdir(exist_ok=True)
+        for model in (REPOSITORY / ".models").iterdir():
+            link = self.home / "models" / model.name
+            link.unlink(missing_ok=True)
+            link.symlink_to(model)
 
     def fill(self, text):
         places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev",
@@ -404,6 +409,17 @@ class Player:
             self.jog()
             time.sleep(0.1)
 
+    def at_rest(self, target, at):
+        """Where the target is once it stops moving."""
+        spot = self.one(target).middle(at)
+        for _ in range(10):
+            self.jog()
+            time.sleep(0.1)
+            was, spot = spot, self.one(target).middle(at)
+            if was == spot:
+                break
+        return spot
+
     def reach(self, target):
         at = target.get("at") if isinstance(target, dict) else None
         if at and target.get("role") == "window":
@@ -415,14 +431,8 @@ class Player:
         if node.depth == 0:
             across, down = at or (0.5, 0.5)
             return round(across * (width - 1)), round(down * (height - 1))
-        x, y = node.middle(at)
         # What just opened may still be finding its place.
-        for _ in range(10):
-            self.jog()
-            time.sleep(0.1)
-            was, (x, y) = (x, y), self.one(target).middle(at)
-            if was == (x, y):
-                break
+        x, y = self.at_rest(target, at)
         top, bottom, middle = 200, height - 90, height // 2
         if isinstance(target, dict) and target.get("above"):
             bottom = self.one(target["above"]).y - 12
@@ -443,7 +453,7 @@ class Player:
             if still == 4 or top <= y < bottom or (y < top) != up:
                 break
         self.settle(1)
-        x, y = self.one(target).middle(at)
+        x, y = self.at_rest(target, at)
         if not (0 <= x < width and 0 <= y < height):
             raise Stop(f"{words(target)} is at {x}, {y}, out of the window, and the wheel does not bring it")
         return x, y

@@ -1,0 +1,378 @@
+about = "A highlight's cut split, trimmed, removed and put in another order, by its picture and by its voice; the two lanes move together"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "sync"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "cut-lanes"
+about = "Split, trimmed, removed and reordered by the picture and by the voice, undone, done again, and left as it was"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Counted in H.264”"
+type = "Counted in H.264"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Counted in H.264" },
+    { shows = { name = "Counted in H.264", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Counted in H.264”, the first of the list"
+click = { name = "Counted in H.264", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Look at the cut"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.01" }]
+
+[[journey.step]]
+do = "Select the clip"
+click = { name = "Highlight", role = "listitem", at = [0.325, 0.5] }
+until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Split it there"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video'", is = "2" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.01" }]
+
+[[journey.step]]
+do = "Select the second stretch by its voice"
+click = { name = "Narration", role = "listitem", nth = 2, at = [0.525, 0.5] }
+until = [
+    { hides = { name = "Who speaks", role = "radiobutton" } },
+    { shows = { name = "Remove from the cut", role = "button" } },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.01" }]
+
+[[journey.step]]
+do = "Split it there, by its voice"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video'", is = "3" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.01" }]
+
+[[journey.step]]
+do = "Drag the voice alone to the right"
+nothing_happens = "the voice goes with its picture"
+drag = { from = { name = "Narration", role = "listitem", nth = 1, at = [0.5, 0.5] }, by = [120, 0] }
+evidence = [{ check = "Q708.01", video = true }]
+
+[[journey.step]]
+do = "Trim the end of the first by its picture"
+drag = { from = { name = "Highlight", role = "listitem", nth = 1, at = [0.994, 0.5] }, by = [-70, 0] }
+until = [
+    { query = "SELECT duration_ns<5600000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video' AND position=0", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.01" }]
+
+[[journey.step]]
+do = "Trim the start of the last by its voice"
+drag = { from = { name = "Narration", role = "listitem", nth = 3, at = [0.006, 0.5] }, by = [60, 0] }
+until = [
+    { query = "SELECT duration_ns<6000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video' AND position=2", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.01" }]
+
+[[journey.step]]
+do = "Select the last stretch"
+only_the_picture = "it is outlined"
+click = { name = "Highlight", role = "listitem", nth = 3, at = [0.5, 0.5] }
+
+[[journey.step]]
+do = "Move it one place to the left"
+press = "alt+left"
+until = [
+    { query = "SELECT a.start_ns>b.start_ns FROM timeline_item a JOIN timeline_item b ON a.project_id=b.project_id AND a.track=b.track AND b.position=2 WHERE a.project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND a.track='video' AND a.position=1", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.01" }]
+
+[[journey.step]]
+do = "Say why two stretches get no bridge"
+only_the_picture = "the reason shows"
+click = { name = "Smooth with AI", role = "button" }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.01" }]
+
+[[journey.step]]
+do = "Select the first stretch by its voice"
+click = { name = "Narration", role = "listitem", nth = 1, at = [0.5, 0.5] }
+until = [{ hides = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Remove it"
+press = "delete"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video'", is = "2" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.01" }]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Play what is left"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 5 s"
+harness = ["wait", "5"]
+evidence = [{ check = "Q708.01", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Undo (1)"
+only_the_picture = "the cut goes one step back"
+press = "ctrl+z"
+
+[[journey.step]]
+do = "Undo (2)"
+only_the_picture = "the cut goes one step back"
+press = "ctrl+z"
+
+[[journey.step]]
+do = "Undo (3)"
+only_the_picture = "the cut goes one step back"
+press = "ctrl+z"
+
+[[journey.step]]
+do = "Undo (4)"
+only_the_picture = "the cut goes one step back"
+press = "ctrl+z"
+
+[[journey.step]]
+do = "Undo (5)"
+only_the_picture = "the cut goes one step back"
+press = "ctrl+z"
+
+[[journey.step]]
+do = "Undo the first split"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video'", is = "1" },
+    { off = { name = "Undo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.01" }]
+
+[[journey.step]]
+do = "Do it again (1)"
+only_the_picture = "the cut goes one step on"
+press = "ctrl+y"
+
+[[journey.step]]
+do = "Do it again (2)"
+only_the_picture = "the cut goes one step on"
+press = "ctrl+y"
+
+[[journey.step]]
+do = "Do it again (3)"
+only_the_picture = "the cut goes one step on"
+press = "ctrl+y"
+
+[[journey.step]]
+do = "Do it again (4)"
+only_the_picture = "the cut goes one step on"
+press = "ctrl+y"
+
+[[journey.step]]
+do = "Do it again (5)"
+only_the_picture = "the cut goes one step on"
+press = "ctrl+y"
+
+[[journey.step]]
+do = "Do the last again"
+press = "ctrl+y"
+until = [
+    { off = { name = "Redo", role = "button" } },
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video'", is = "2" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.01" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Counted in H.264”"
+type = "Counted in H.264"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Counted in H.264" },
+    { shows = { name = "Counted in H.264", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Counted in H.264”, the first of the list"
+click = { name = "Counted in H.264", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Look at the cut"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q708.01", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/render-youtube.mp4", "{work}/cut"]
+evidence = [{ check = "Q708.01", files = ["{work}/cut/*.png", "{work}/cut/*.txt"] }]

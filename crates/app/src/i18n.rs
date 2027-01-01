@@ -3472,6 +3472,7 @@ pub enum Text {
     EditorMoreTools,
     EditorTimelineResize,
     EditorFootagePushed,
+    EditorFootagePushedVoice,
     /// Placeholders: `{provider}`, `{model}`.
     EditorSourceImage,
     /// Placeholders: `{provider}`, `{model}`.
@@ -12748,6 +12749,7 @@ impl Text {
             Text::EditorMoreTools => "editor.tool.more",
             Text::EditorTimelineResize => "editor.tool.resize",
             Text::EditorFootagePushed => "editor.footage_pushed",
+            Text::EditorFootagePushedVoice => "editor.footage_pushed_voice",
             Text::EditorSourceImage => "editor.inspector.source_image",
             Text::EditorSourceClip => "editor.inspector.source_clip",
             Text::EditorSourceStill => "editor.inspector.source_still",
@@ -19330,6 +19332,7 @@ pub(crate) mod tests {
             Text::EditorMoreTools,
             Text::EditorTimelineResize,
             Text::EditorFootagePushed,
+            Text::EditorFootagePushedVoice,
             Text::EditorSourceImage,
             Text::EditorSourceClip,
             Text::EditorSourceStill,

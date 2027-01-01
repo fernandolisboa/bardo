@@ -220,6 +220,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   finding highlights by what is seen failed with a media error on a
   stretch whose picture never cuts, such as one person talking to a fixed
   camera, and so did learning a style from such a video.
+- **The first clip of a cut can be pulled out at its start** (#1056):
+  dragging it to before 0:00 did nothing, so the spare seconds a highlight
+  keeps before its start were out of reach. What you drag now comes back,
+  with its picture, its voice and its captions, as far as the file goes.
+- **Going back to two windows brings back the whole shot** (#1056): with
+  *Two windows where they fit* on, *One window* changed a shot where two
+  people take turns as a whole, but *Two people* then changed only the turn
+  under the playhead. Each now changes the whole shot.
+- **The note about footage put in a highlight says what happened** (#1056):
+  it said that the narration and the captions had stayed where they were,
+  while a highlight's clips take theirs with them and only the music stays.
 
 ### Captions
 

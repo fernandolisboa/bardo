@@ -1,0 +1,60 @@
+about = "Two highlights rendered by a batch for a channel of two networks: one too long for X, one too long for both"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "long"], ["write", "DELETE FROM network_account WHERE network IN ('tiktok','instagram_reels') AND channel_id=(SELECT id FROM channel WHERE name='Space Archives')"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "batch-blocked"
+about = "Goes as far as Rendered: the first has YouTube's file and says why X is left out, the second stays ready to edit"
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open what was found in it"
+click = { name = "Highlights", role = "tabitem", nth = 2 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 2 } }]
+
+[[journey.step]]
+do = "Open the form"
+click = { name = "Make 2 highlights…", pt = "Criar 2 cortes…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open how far to go"
+click = { name = "How far to go", role = "combobox" }
+until = [{ shows = { name = "Rendered", role = "text" } }]
+
+[[journey.step]]
+do = "Pick “Rendered”"
+click = { name = "Rendered", role = "text" }
+until = [{ hides = { name = "Rendered", role = "text" } }]
+
+[[journey.step]]
+do = "Make the two"
+click = { name = "Make 2 videos", pt = "Criar 2 vídeos", role = "button" }
+within = 400
+until = [
+    { query = "SELECT count(*) FROM render", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q711.05" }]
+
+[[journey.step]]
+do = "Look at what became of the first"
+only_the_picture = "the cards are in sight"
+hover = { name = "Play Two and a half minutes", role = "button" }
+evidence = [{ check = "Q711.05" }]
+
+[[journey.step]]
+do = "Look at what became of the second"
+only_the_picture = "the cards are in sight"
+hover = { name = "Play Three and a half minutes", role = "button" }
+evidence = [{ check = "Q711.05" }]

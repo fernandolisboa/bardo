@@ -1,0 +1,283 @@
+about = "Translated captions through an edit: each stays on its sentence, and only what is new is asked for"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "talk"], ["proxies"], ["wait-jobs"]]
+cassettes = [
+    "night-captions",
+    "night-captions-more",
+]
+every_look = false
+
+[[journey]]
+id = "captions-cut"
+about = "Trimmed, split, moved, removed, a pause shortened, all undone; longer; a sentence out and in again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show both"
+click = { name = "Both", role = "button" }
+until = [
+    { chosen = { name = "Both", role = "button" } },
+    { shows = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Translate the captions"
+click = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" }
+within = 30
+until = [
+    { hides = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q718.02" }]
+
+[[journey.step]]
+do = "Trim the end by a few seconds"
+drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by = [-170, 0] }
+until = [
+    { query = "SELECT duration_ns<40000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' AND position=0", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q718.02", expect = [{ query = "SELECT count(*) FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND ((text LIKE 'Two of us%' AND translation LIKE 'Dois de n%') OR (text LIKE 'A year of silence%' AND translation LIKE 'Um ano%') OR (text LIKE 'We wrote%' AND translation LIKE 'Escrevemos%'))", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Put the playhead near its start"
+only_the_picture = "the playhead is there"
+click = { name = "Highlight", role = "listitem", at = [0.35, 0.5] }
+
+[[journey.step]]
+do = "Split it there"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "2" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q718.02", expect = [{ query = "SELECT count(*) FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND ((text LIKE 'Two of us%' AND translation LIKE 'Dois de n%') OR (text LIKE 'A year of silence%' AND translation LIKE 'Um ano%') OR (text LIKE 'We wrote%' AND translation LIKE 'Escrevemos%'))", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Move the second before the first"
+press = "alt+left"
+until = [
+    { query = "SELECT a.start_ns>b.start_ns FROM timeline_item a JOIN timeline_item b ON a.project_id=b.project_id AND a.track=b.track AND b.position=1 WHERE a.project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND a.track='video' AND a.position=0", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q718.02", expect = [{ query = "SELECT count(*) FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND ((text LIKE 'Two of us%' AND translation LIKE 'Dois de n%') OR (text LIKE 'A year of silence%' AND translation LIKE 'Um ano%') OR (text LIKE 'We wrote%' AND translation LIKE 'Escrevemos%'))", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Select what plays last now"
+only_the_picture = "it is outlined"
+click = { name = "Highlight", role = "listitem", nth = 2 }
+
+[[journey.step]]
+do = "Remove it"
+press = "delete"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q718.02", expect = [{ query = "SELECT count(*) FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND ((text LIKE 'Two of us%' AND translation LIKE 'Dois de n%') OR (text LIKE 'A year of silence%' AND translation LIKE 'Um ano%') OR (text LIKE 'We wrote%' AND translation LIKE 'Escrevemos%'))", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -5 }
+
+[[journey.step]]
+do = "Turn on “Shorten long pauses”"
+click = { name = "Shorten long pauses", role = "button" }
+until = [{ chosen = { name = "Shorten long pauses", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q718.02", expect = [{ query = "SELECT count(*) FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND ((text LIKE 'Two of us%' AND translation LIKE 'Dois de n%') OR (text LIKE 'A year of silence%' AND translation LIKE 'Um ano%') OR (text LIKE 'We wrote%' AND translation LIKE 'Escrevemos%'))", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Undo (1)"
+only_the_picture = "the cut goes one step back"
+press = "ctrl+z"
+
+[[journey.step]]
+do = "Undo (2)"
+only_the_picture = "the cut goes one step back"
+press = "ctrl+z"
+
+[[journey.step]]
+do = "Undo (3)"
+only_the_picture = "the cut goes one step back"
+press = "ctrl+z"
+
+[[journey.step]]
+do = "Undo (4)"
+only_the_picture = "the cut goes one step back"
+press = "ctrl+z"
+
+[[journey.step]]
+do = "Undo the trim"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "1" },
+    { off = { name = "Undo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q718.02", expect = [{ query = "SELECT count(*) FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND ((text LIKE 'Two of us%' AND translation LIKE 'Dois de n%') OR (text LIKE 'A year of silence%' AND translation LIKE 'Um ano%') OR (text LIKE 'We wrote%' AND translation LIKE 'Escrevemos%'))", is = "3" }] },
+]
+
+[[journey.step]]
+do = "See the whole track from further away"
+only_the_picture = "the clips get narrower"
+click = { name = "Zoom out", role = "button" }
+
+[[journey.step]]
+do = "Make the cut longer"
+drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by = [520, 0] }
+until = [
+    { query = "SELECT duration_ns>63000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' ORDER BY position DESC LIMIT 1", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q718.02" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See what is asked for now"
+only_the_picture = "the pointer lights what it is over"
+hover = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" }
+evidence = [
+    { check = "Q718.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='caption_translation'", is = "1" }, { shows = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Translate the captions"
+click = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" }
+within = 30
+until = [
+    { hides = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q718.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='caption_translation'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q718.02" }]
+
+[[journey.step]]
+do = "Take the last sentences out"
+drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by = [-200, 0] }
+until = [
+    { query = "SELECT duration_ns<57000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' ORDER BY position DESC LIMIT 1", is = "1" },
+]
+
+[[journey.step]]
+do = "See the track from further away again"
+only_the_picture = "the clips get narrower"
+click = { name = "Zoom out", role = "button" }
+
+[[journey.step]]
+do = "Put them back"
+drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by = [520, 0] }
+until = [
+    { query = "SELECT duration_ns>63000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' ORDER BY position DESC LIMIT 1", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q718.02" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See that nothing is asked for"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Both", role = "button" }
+evidence = [
+    { check = "Q718.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='caption_translation'", is = "2" }] },
+]

@@ -1,0 +1,146 @@
+about = "The stage Highlight and the editor of a highlight with a shot in hand, in every look"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "talk"], ["proxies"], ["wait-jobs"]]
+
+[[journey]]
+id = "look-highlight"
+about = "The stage from top to bottom"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q710.08", look = true }]
+
+[[journey.step]]
+do = "Roll down"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.6, 0.6] }, notches = -8 }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q710.08", look = true }]
+
+[[journey.step]]
+do = "Roll to the end"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.6, 0.6] }, notches = -40 }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q710.08", look = true }]
+
+[[journey]]
+id = "look-framing"
+about = "The editor with a shot of the highlight in hand, and its controls one by one"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Select the highlight's clip"
+click = { name = "Highlight", role = "listitem", at = [0.3, 0.5] }
+until = [{ shows = { name = "One window", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q710.08", look = true },
+    { check = "Q708.06", look = true },
+]
+
+[[journey.step]]
+do = "Show the shots"
+only_the_picture = "it rolls into sight"
+hover = { name = "Next shot", role = "button" }
+evidence = [{ check = "Q710.08", look = true }]
+
+[[journey.step]]
+do = "Show the end of the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.9, 0.5] }, notches = -40 }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q710.08", look = true },
+    { check = "Q708.06", look = true },
+]
+
+[[journey.step]]
+do = "Roll back a little"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.9, 0.5] }, notches = 4 }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q710.08", look = true }]

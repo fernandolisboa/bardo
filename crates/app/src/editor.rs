@@ -660,6 +660,13 @@ pub enum EditAction {
         to: Duration,
         reach: Duration,
     },
+    /// Brings back `by` of what `item` leaves out before its start: the
+    /// way to lengthen the first clip, which has no time before it to
+    /// move its edge to.
+    Lengthen {
+        item: ItemRef,
+        by: Duration,
+    },
     /// Moves an audio item to start at `to`.
     Move {
         item: ItemRef,
@@ -1198,6 +1205,22 @@ impl Editor {
         })
     }
 
+    /// How much of `by` there is to bring back before `item`'s start, in
+    /// whole frames.
+    fn room_before(&self, item: ItemRef, by: Duration) -> Option<Duration> {
+        let timeline = self.view.timeline.as_ref()?;
+        let (earliest, _) = timeline.trim_limits(item, Edge::Start).ok()?;
+        let by = Shift::earlier(frame_time(nearest_frame(by)));
+        (-by.clamp(earliest, Shift::ZERO)).move_time(Duration::ZERO)
+    }
+
+    /// Where `item` would sit once `by` is brought back before its start.
+    pub fn lengthen_preview(&self, item: ItemRef, by: Duration) -> Option<(Duration, Duration)> {
+        let (at, duration) = self.view.span(item)?;
+        let by = self.room_before(item, by)?;
+        Some((at.saturating_sub(by), duration + by))
+    }
+
     /// Where an audio item dragged to start at `to` would go: on a
     /// frame, short of the items beside it.
     pub fn move_preview(&self, item: ItemRef, to: Duration) -> Option<Duration> {
@@ -1294,6 +1317,18 @@ impl Editor {
                         index: item.index,
                         edge,
                         by,
+                    },
+                    Some(Some(item)),
+                )
+            }
+            EditAction::Lengthen { item, by } => {
+                let by = self.room_before(item, by).ok_or(EditError::NoSuchItem)?;
+                (
+                    Edit::Trim {
+                        track: item.track,
+                        index: item.index,
+                        edge: Edge::Start,
+                        by: Shift::earlier(by),
                     },
                     Some(Some(item)),
                 )
@@ -1613,7 +1648,11 @@ impl Editor {
         let was_two = turns
             .clone()
             .any(|turn| timeline.two_in(faces, turn).is_some());
-        let layout = two(window) || was_two;
+        // With nothing picked, Bardo's proposal comes back, for each of them.
+        let back = window.is_none()
+            && timeline.touches().two_windows
+            && turns.clone().any(|turn| faces.proposal(turn).is_some());
+        let layout = two(window) || was_two || back;
         if turns.len() < 2 || !layout {
             return one;
         }

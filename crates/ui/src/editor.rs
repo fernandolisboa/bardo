@@ -3736,7 +3736,14 @@ impl EditorScreen {
             .then_some(Text::EditorStale)
             .into_iter()
             .chain(cut_reset.then_some(Text::EditorCutReset))
-            .chain(self.footage_pushed.then_some(Text::EditorFootagePushed))
+            .chain(self.footage_pushed.then(|| {
+                // A highlight's voice and captions go with its clips.
+                if (view.timeline.as_ref()).is_some_and(|cut| cut.is_tied()) {
+                    Text::EditorFootagePushedVoice
+                } else {
+                    Text::EditorFootagePushed
+                }
+            }))
             .chain(error.filter(|error| !bardo.is_over(*error)))
             .map(|text| {
                 h_flex()

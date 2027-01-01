@@ -520,7 +520,7 @@ In order; each is one pull request unless it says otherwise.
 6. **Journeys: shell, look, tours, guide and Ask Bardo** (session 12, the biggest).
 7. **Journeys: ideas, research, themes, performance and metrics** (sessions 3 and 11, app side).
 8. **Journeys: creation** (sessions 3 and 7: narrators, world, styles, dossier, script, narration, scenes, clips, music, ads; Highlights from the source to the batch; every provider failing, every job interrupted).
-9. **Journeys: editing, render and export** (sessions 4, 8 and 9; the cut of a highlight; sound measured in files; long videos and a full disk).
+9. **Journeys: editing, render and export** (sessions 4, 8 and 9; sound measured in files; long videos and a full disk). The cut of a highlight went to item 22.
 10. **Journeys: publishing, app side** (sessions 5, 6 and 10 on recorded network answers; a batch of highlights; a clock the QA build can move).
 11. **Journeys: setup, update, backup and close-out** (sessions 1 and 13, joining the installer and app jobs; profiles of each release since 0.6.0; the first day; addresses against the privacy policy; an account with accents).
 12. **Journeys: performance capture without a graphics card** (session 14's processor parts).
@@ -529,6 +529,6 @@ In order; each is one pull request unless it says otherwise.
 15. **The pass:** run, review, file bugs, write the verdict table, close the regression issues.
 16. **The manual regression's kit:** `bardo-hardware-kit.zip` and its workflow (`e2e/kit/`), and #226 printed again from `manual.toml` just before the pass.
 17. *(Optional, after the pass)* **Exploratory agent** on the runner.
-18. **Journeys: clips and Highlights** (#1036), **19. styles, products and the brief** (#1037), **20. world, narrators, script and narration** (#1038), **21. settings, Jobs, Costs and the shared places** (#1039).
+18. **Journeys: clips and Highlights** (#1036), **19. styles, products and the brief** (#1037), **20. world, narrators, script and narration** (#1038), **21. settings, Jobs, Costs and the shared places** (#1039), **22. a highlight's cut, framing, text, voice and languages** (#1056).
 
-Items 6 and 8 had two thirds of the checks between them, over every screen. Item 6 keeps what its line names; the rest went by place to the journey items above and to items 18 to 21, so that two groups never write journeys for the same screen. The dossier went to item 7, item 8 keeps the scenes. The `ticket` of each check in the catalog is what counts.
+Items 6 and 8 had two thirds of the checks between them, over every screen. Item 6 keeps what its line names; the rest went by place to the journey items above and to items 18 to 21, and item 9 gave its checks of highlights to item 22, so that two groups never write journeys for the same screen. The dossier went to item 7, item 8 keeps the scenes. The `ticket` of each check in the catalog is what counts.

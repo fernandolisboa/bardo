@@ -1,0 +1,171 @@
+about = "A highlight with nobody in it and then a drawing; and one on a computer that lost the face models"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "hush"], ["stage", "fillers"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "no-face"
+about = "Nobody to follow: the window stays in the middle, in the sky and in the drawing"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The dish turns”"
+type = "The dish turns"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The dish turns" },
+    { shows = { name = "The dish turns", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The dish turns”, the first of the list"
+click = { name = "The dish turns", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q710.03" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q710.03" }]
+
+[[journey.step]]
+do = "Select the sky"
+click = { name = "Highlight", role = "listitem", at = [0.2, 0.5] }
+until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q710.03" }]
+
+[[journey.step]]
+do = "Go to the drawing"
+only_the_picture = "the playhead is on the drawing"
+click = { name = "Highlight", role = "listitem", at = [0.8, 0.5] }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q710.03" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey]]
+id = "no-models"
+about = "Bardo opened without its face models: the stage says so, looking again says why it cannot, and a shot still takes a window by hand"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Lose the models"
+harness = ["file", "aside", "{models}/*.onnx", "{work}/aside"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open said-with-pauses.mp4"
+click = { name = "said-with-pauses.mp4", role = "listitem" }
+until = [{ chosen = { name = "said-with-pauses.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open what was found in it"
+click = { name = "Highlights", role = "tabitem", nth = 2 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 2 } }]
+
+[[journey.step]]
+do = "Make a video of one"
+click = { name = "Make video", role = "button", nth = 1 }
+within = 90
+until = [{ shows = { name = "Edit · Opens the editor", pt = "Edição · Abre o editor", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q710.03" }]
+
+[[journey.step]]
+do = "Look for who speaks"
+only_the_picture = "it looks again"
+click = { name = "Look for who speaks", role = "button" }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q710.03" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select its clip"
+click = { name = "Highlight", role = "listitem", at = [0.3, 0.5] }
+until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q710.03" }]
+
+[[journey.step]]
+do = "Put the window further right"
+drag = { from = { role = "window", at = [0.48, 0.3] }, by = [120, 0] }
+until = [{ chosen = { name = "Custom", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q710.03" }]
+
+[[journey.step]]
+do = "Put the models back"
+harness = ["file", "back", "{work}/aside"]

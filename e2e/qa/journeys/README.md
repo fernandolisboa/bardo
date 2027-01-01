@@ -110,6 +110,8 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - A run fails too when nothing asked for one of its recordings, unless a condition says `asked` with `times = 0`: a step that asks for one belongs in every look its file runs in.
 
 - Typing is not instant: the list under a field follows letter by letter, and what a step waits for may hold before the last one. Wait for the field too (`{ field = …, is = "the whole text" }`), or the next step acts on a list that still moves.
+- To open a video from the search, wait for its title in the first row (`within = { within = { role = "list" }, role = "listitem", nth = 1 }`) and click it there: the page behind may show the same title, and the guide's rows come before the video's. Not Enter, which runs the row under the pointer once the pointer moves over the list, and the player moves it.
+- A list that grows, or a notice that goes when a job ends, moves the buttons below it: wait a second (`harness = ["wait", "1"]`) before the click.
 - Windows plays a release build: what only a development copy offers (*3D scenes* in Settings and in the Guide, until the installed Bardo offers them) is not there, although the local player, a debug build, shows it.
 - A theme of high contrast or of the terminal brings its own accent, so *Accent* is not in the Appearance panel; Caderno folds the channel of a video's header into “+11”, its narrow window has a menu in place of the rail, and it opens a scene in the list, not beside it. Say `not_in` or `only_in` where a step meets one.
 - A file's recordings have to be asked for in every look its journeys run in: paid journeys go in a file with no `look` evidence, and `every_look = false` where no look changes their result.
@@ -143,6 +145,32 @@ These `harness` commands work with Bardo open:
 - On a full disk Bardo cannot record how a job ended: wait for *No jobs in progress* and read the picture, not a `query`.
 - After an edit Render ticks every network again; after a render only those with no current file.
 - The ring of the keyboard is not in the tree: a `press = "tab"` says `only_the_picture`, and its picture proves it.
+
+## Where a journey of a highlight starts
+
+`prepare` runs `["stage", <name>]` on the showcase, then `["proxies"]` and `["wait-jobs"]`. Each makes its own film, with faces that Bardo's models find and voices that are tones, one pitch a person, so that a file's sound can be told apart:
+
+| Stage | What is there |
+|---|---|
+| `talk` | *The night the dish heard it again*: two people taking turns, alone and together, with seconds to spare at both ends |
+| `walker` | someone who walks across the picture |
+| `camera` | three lessons with a small camera over the screen: in two corners, one with a border, one that is not found |
+| `fillers` | the same things said with pauses and filler words, in English and in Portuguese, over a clapper; the first also has six highlights kept and not made; with a mark for the channel in `Films` |
+| `hush` | nobody speaks |
+| `long` | six and a half minutes of one voice, and two highlights kept: over 2:20 and over 3 minutes |
+| `sync` | a flash and a clap at every second, in H.264, HEVC and VP9, one with a variable frame rate and one whose sound starts late |
+| `films` | films and sounds to import |
+
+They leave the channel with every option off, as its last batch; `["write", "DELETE FROM highlight_last_options"]` after them is a channel with no batch yet. `connect <network>` signs an account in. `file list <pattern> <file>` writes what a folder holds, and `measure voices <files> <folder>` compares voices of one length, sample by sample. What the providers answer about these films is `e2e/qa/cassettes/answers/night_shift.py`.
+
+- Going back from the editor lands on *Render* of a video opened straight into it, and on *Highlight* once that stage was open.
+- Over the editor the search lists no other video: go back first.
+- A cut is saved a moment after it changes; a `query` waits for it. New translations reach the cut when the editor opens it.
+- With a text field in use, Ctrl+Z undoes what was typed: click *Undo*.
+- The preview draws a moment after the click that changed it. Take its picture on a step of its own, `harness = ["wait", "1"]`, or it shows the cut as it was.
+- A video's folder holds only the start of a long title, so a pattern of its files does too: `{projects}/**/The night the dish h*/render-youtube.mp4`.
+- After a render, *Render* has the network that is done unticked: tick it to make its file again.
+- Videos that Bardo 0.9.0 made and rendered: [`profiles`](../profiles/README.md).
 
 ## How much fits
 

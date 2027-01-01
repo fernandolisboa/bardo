@@ -109,7 +109,7 @@ A leitura é uma tarefa que você acompanha em [Tarefas](jobs.md). Ela anda em p
 - Arraste sobre as palavras, para pegar só elas. Clicar em uma palavra reproduz a partir dela.
 - Reproduza o arquivo e clique em **O trecho começa aqui** e **O trecho termina aqui**, ao lado do tempo, ou aperte **I** e **O**. Funciona sem nada lido.
 
-**Pôr no corte** coloca o trecho na faixa de vídeo, com o começo e o fim já aparados, na emenda mais perto do cursor de reprodução, e o próximo que você puser entra depois dele. Lá a imagem toca sem o som dela, como qualquer gravação no corte. **Ctrl+Z** o tira de novo. Como com qualquer clipe que você adiciona, os clipes depois dele tocam mais tarde e a duração do corte segue a faixa de vídeo, enquanto a narração, as legendas e a música ficam onde estavam; um aviso acima da linha do tempo diz isso.
+**Pôr no corte** coloca o trecho na faixa de vídeo, com o começo e o fim já aparados, na emenda mais perto do cursor de reprodução, e o próximo que você puser entra depois dele. Lá a imagem toca sem o som dela, como qualquer gravação no corte. **Ctrl+Z** o tira de novo. Como com qualquer clipe que você adiciona, os clipes depois dele tocam mais tarde e a duração do corte segue a faixa de vídeo, enquanto a narração, as legendas e a música ficam onde estavam; num corte, cada clipe leva a voz e as legendas dele, e só a música fica. Um aviso acima da linha do tempo diz isso.
 
 O mapa não muda nada no que pode entrar num vídeo: ele lê os seus arquivos e as importações que você declarou. Mídia [encontrada](scenes.md#found) num acervo e clipes feitos por um modelo não têm mapa.
 

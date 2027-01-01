@@ -1,0 +1,553 @@
+about = "A lesson with a small camera over its screen: found in two corners and with a border, and placed by hand where it is not"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "camera"], ["proxies"], ["wait-jobs"], ["write", "DELETE FROM piece_faces"]]
+every_look = false
+
+[[journey]]
+id = "camera-right"
+about = "Found in the corner at the bottom right"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “A lesson with its came”"
+type = "A lesson with its came"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "A lesson with its came" },
+    { shows = { name = "A lesson with its camera", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “A lesson with its camera”, the first of the list"
+click = { name = "A lesson with its camera", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for who speaks"
+click = { name = "Look for who speaks", role = "button" }
+within = 60
+until = [
+    { hides = { name = "Look for who speaks", role = "button" } },
+    { query = "SELECT count(*) FROM piece_faces f JOIN highlight_piece p ON p.id=f.piece_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='A lesson with its camera')", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q717.02" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “A lesson with its came”"
+type = "A lesson with its came"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "A lesson with its came" },
+    { shows = { name = "A lesson with its camera", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “A lesson with its camera”, the first of the list"
+click = { name = "A lesson with its camera", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select the clip"
+click = { name = "Highlight", role = "listitem", at = [0.03, 0.5] }
+until = [{ shows = { name = "Screen and camera", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Show the screen and the camera"
+click = { name = "Screen and camera", role = "radiobutton" }
+until = [
+    { chosen = { name = "Screen and camera", role = "radiobutton" } },
+    { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='A lesson with its camera')) LIKE '%\"camera\"%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q717.02" }]
+
+[[journey.step]]
+do = "Leave the clip"
+press = "escape"
+until = [{ hides = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q717.02" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/A lesson with its ca*/render-youtube.mp4", "{work}/right"]
+evidence = [{ check = "Q717.02", files = ["{work}/right/*.png", "{work}/right/*.txt"] }]
+
+[[journey]]
+id = "camera-border"
+about = "Found in the corner at the top left, with a white border around it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “A lesson framed in whi”"
+type = "A lesson framed in whi"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "A lesson framed in whi" },
+    { shows = { name = "A lesson framed in white", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “A lesson framed in white”, the first of the list"
+click = { name = "A lesson framed in white", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for who speaks"
+click = { name = "Look for who speaks", role = "button" }
+within = 60
+until = [
+    { hides = { name = "Look for who speaks", role = "button" } },
+    { query = "SELECT count(*) FROM piece_faces f JOIN highlight_piece p ON p.id=f.piece_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='A lesson framed in white')", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q717.02" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “A lesson framed in whi”"
+type = "A lesson framed in whi"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "A lesson framed in whi" },
+    { shows = { name = "A lesson framed in white", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “A lesson framed in white”, the first of the list"
+click = { name = "A lesson framed in white", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select the clip"
+click = { name = "Highlight", role = "listitem", at = [0.03, 0.5] }
+until = [{ shows = { name = "Screen and camera", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Show the screen and the camera"
+click = { name = "Screen and camera", role = "radiobutton" }
+until = [
+    { chosen = { name = "Screen and camera", role = "radiobutton" } },
+    { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='A lesson framed in white')) LIKE '%\"camera\"%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q717.02" }]
+
+[[journey.step]]
+do = "Leave the clip"
+press = "escape"
+until = [{ hides = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q717.02" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/A lesson framed in w*/render-youtube.mp4", "{work}/white"]
+evidence = [{ check = "Q717.02", files = ["{work}/white/*.png", "{work}/white/*.txt"] }]
+
+[[journey]]
+id = "camera-by-hand"
+about = "Not found: the inspector says so, and its window is dragged and sized over it, for the whole shot and in the file"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “A lesson whose camera ”"
+type = "A lesson whose camera "
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "A lesson whose camera " },
+    { shows = { name = "A lesson whose camera hides", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “A lesson whose camera hides”, the first of the list"
+click = { name = "A lesson whose camera hides", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for who speaks"
+click = { name = "Look for who speaks", role = "button" }
+within = 60
+until = [
+    { hides = { name = "Look for who speaks", role = "button" } },
+    { query = "SELECT count(*) FROM piece_faces f JOIN highlight_piece p ON p.id=f.piece_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='A lesson whose camera hides')", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q717.03" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “A lesson whose camera ”"
+type = "A lesson whose camera "
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "A lesson whose camera " },
+    { shows = { name = "A lesson whose camera hides", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “A lesson whose camera hides”, the first of the list"
+click = { name = "A lesson whose camera hides", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select the clip"
+click = { name = "Highlight", role = "listitem", at = [0.03, 0.5] }
+until = [{ shows = { name = "Screen and camera", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Show the screen and the camera"
+click = { name = "Screen and camera", role = "radiobutton" }
+until = [
+    { chosen = { name = "Screen and camera", role = "radiobutton" } },
+    { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='A lesson whose camera hides')) LIKE '%\"camera\"%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q717.03" }]
+
+[[journey.step]]
+do = "Read what the inspector says"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.9, 0.5] }, notches = -12 }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q717.03" }]
+
+[[journey.step]]
+do = "Roll it back"
+only_the_picture = "the panel rolls back"
+wheel = { over = { role = "window", at = [0.9, 0.5] }, notches = 12 }
+
+[[journey.step]]
+do = "Drag the camera's window up and to the left"
+drag = { from = { role = "window", at = [0.545, 0.52] }, by = [-24, -12] }
+until = [
+    { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='A lesson whose camera hides')) LIKE '%\"camera\",[40,4%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q717.03" }]
+
+[[journey.step]]
+do = "Make it larger"
+only_the_picture = "the window grows"
+click = { name = "Zoom: less", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q717.03" }]
+
+[[journey.step]]
+do = "Leave the clip to play it"
+press = "escape"
+until = [{ hides = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Go to the start"
+only_the_picture = "the playhead is at the start"
+press = "home"
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Play the whole shot"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 14 s"
+harness = ["wait", "14"]
+evidence = [{ check = "Q717.03", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Select the clip again"
+click = { name = "Highlight", role = "listitem", at = [0.9, 0.5] }
+until = [{ shows = { name = "Screen and camera", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q717.03", expect = [{ query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='A lesson whose camera hides')) LIKE '%\"camera\",[40,4%'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Leave the clip"
+press = "escape"
+until = [{ hides = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q717.03" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/A lesson whose camer*/render-youtube.mp4", "{work}/hidden"]
+evidence = [{ check = "Q717.03", files = ["{work}/hidden/*.png", "{work}/hidden/*.txt"] }]

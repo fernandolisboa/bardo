@@ -431,3 +431,71 @@ fn a_process_told_of_no_folder_refuses_every_request() {
     let why = unmatched(answer.map(|_| String::new()));
     assert!(why.contains("BARDO_QA_CASSETTES is not set"), "{why}");
 }
+
+/// A reference Bardo made up, looked for after a restart.
+#[test]
+fn an_answer_gives_back_what_an_earlier_step_was_sent() {
+    let text = cassette(
+        "dub",
+        "",
+        &[
+            ("POST", "/dubs", "", "a"),
+            (
+                "GET",
+                "/dubs",
+                "echo = { step = 1, field = \"/reference\", at = \"/dubs/0/reference\" }",
+                "b",
+            ),
+        ],
+    );
+    let folder = folder(&text);
+    let at = folder.path();
+    std::fs::write(
+        at.join("b.http"),
+        "HTTP/1.1 200 OK\n\n{\"dubs\":[{\"reference\":\"theirs\"}]}",
+    )
+    .unwrap();
+    let order = |reference: &str| {
+        send(
+            at,
+            "POST",
+            "/dubs",
+            &[("content-type", "application/json")],
+            format!("{{\"reference\":\"{reference}\"}}").as_bytes(),
+        )
+    };
+    for reference in ["first", "second"] {
+        order(reference).unwrap();
+        let listed = ask(at, "GET", "/dubs").unwrap();
+        assert!(listed.contains(reference), "{listed}");
+    }
+
+    let early = text.replace("step = 1", "step = 2");
+    let early: Cassettes = toml::from_str(&early).unwrap();
+    let problems = early.problems(at).join("; ");
+    assert!(problems.contains("echoes a step before it"), "{problems}");
+}
+
+#[test]
+fn what_a_model_said_goes_in_an_answer_as_it_is() {
+    let folder = folder(&cassette(
+        "said",
+        "",
+        &[(
+            "GET",
+            "/said",
+            r#"media = { file = "s.json", at = "/content/0/text" }"#,
+            "j",
+        )],
+    ));
+    let at = folder.path();
+    std::fs::write(
+        at.join("j.http"),
+        "HTTP/1.1 200 OK\r\n\r\n{\"content\":[{\"text\":\"\"}]}",
+    )
+    .unwrap();
+    std::fs::write(at.join("s.json"), "{\"findings\": []}").unwrap();
+    let answer: serde_json::Value =
+        serde_json::from_str(&ask(at, "GET", "/said").unwrap()).unwrap();
+    assert_eq!(answer["content"][0]["text"], "{\"findings\": []}");
+}
