@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 1000 }
 every_look = false
 prepare = [["save-keys"], ["save-app-credentials"]]
-cassettes = ["youtube-connect-scope-left-out:1", "youtube-connect:1", "tiktok-connect-scope-left-out:1", "tiktok-connect:1", "x-connect-scope-left-out:1", "x-connect:2", "x-disconnect:1", "bardo-release-none"]
+cassettes = ["youtube-connect-scope-left-out:1", "youtube-connect:1", "tiktok-connect-scope-left-out:1", "tiktok-connect:1", "x-connect-scope-left-out:1", "x-connect:2", "bardo-release-none"]
 
 [[journey]]
 id = "accounts-youtube-refused"

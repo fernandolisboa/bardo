@@ -120,7 +120,7 @@ until = [
 evidence = [
     { check = "S12.140" },
     { check = "S12.142", files = ["{exports}/**/ad.txt"] },
-    { check = "S12.141", files = ["{exports}/**/The probe that never came back.mp4"] },
+    { check = "S12.141", video = true, files = ["{exports}/**/The probe that never came back.mp4"] },
 ]
 
 [[journey.step]]
@@ -254,4 +254,19 @@ evidence = [{ check = "S12.144", files = ["{exports}/**/*.mp4"] }]
 do = "Show the 4:5 in its folder"
 click = { name = "Show in folder", role = "button", nth = 1 }
 only_the_picture = "the folder opens in another window"
-evidence = [{ check = "S12.141", screen = true, video = true }]
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+evidence = [{ check = "S12.141", screen = true }]

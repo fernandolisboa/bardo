@@ -67,7 +67,7 @@ until = [{ hides = { name = "Save", role = "button" } }]
 [[journey.step]]
 do = "See the review with the new title"
 only_the_picture = "the picture tells"
-hover = { name = "Upload", role = "button" }
+hover = { name = "About: The upload review", role = "button" }
 evidence = [{ check = "S10.02" }]
 
 [[journey]]
