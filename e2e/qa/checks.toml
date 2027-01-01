@@ -25285,6 +25285,56 @@ account = "google"
 what = "Q827.06: one one-minute scene plan that may stand a character"
 estimate_usd = [0.1, 0.3]
 
+# The choice of the picture model (#828). The models that answer with a
+# see-through ground are offered before anyone compared them, and say so;
+# the capture run compares them.
+
+[[line]]
+id = "Q828"
+work = "posed-characters"
+title = "The picture model of a pose sheet"
+issues = [828]
+built = true
+calls = ["Poses on a see-through ground: OpenAI (GPT Image 2.6 Sunburst and Flare, standard quality)"]
+
+[[check]]
+id = "Q828.01"
+text = "On recordings, the section of a character with no sheet lists Nano Banana 3, chosen, and GPT Image 2.6 Sunburst and Flare at standard quality, each marked as not compared yet. Choosing one of those changes the price of the first pose, says that it was not compared and what to look at, and with no OpenAI key offers Add the key. Another look, or another character, starts on Nano Banana 3 again. It reads well in the three styles and at 640 px."
+place = "World"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q828.02"
+text = "On recordings, a first pose is drawn with Sunburst, then again with Nano Banana 3, then with Sunburst, and kept: until then the models stay listed, on the one that drew the picture waiting, which is named beside it; with another picked, a line says that keeping the picture settles the sheet on the model that drew it. After Keep the section says only what the sheet is drawn with, still marked as not compared yet, and its poses and mouths are asked of Sunburst, each drawn from its picture. Costs lists them as Pose sheet under OpenAI, and Jobs names the three steps."
+place = "World, Costs, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q828.03"
+text = "With GPT Image 2.6 Flare at fine quality as the picture model in Settings, the section says that Bardo does not offer it for poses and names the one it uses; with Flare at standard quality it says nothing of it, and still starts on Nano Banana 3."
+place = "World, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q828.04"
+text = "The comparison the two OpenAI models were offered without. For each: the same face, clothes, size and place in the four poses of each of the five characters, with no fringe or ground left; each mouth changes the mouth alone, and sits on the pose with no edge; what was refused or marked. Beside them, docs/spikes/pose-sheets.md says what Nano Banana 3 did with the same descriptions, and Q823.07 has its sheet. Each model gets one verdict. One that holds its characters in all but one, at most, of the 15 poses drawn from a first one, with mouths as good, becomes Compared in the catalog (crates/ai/src/openai_images.rs); one that does not loses its `figures` there, and docs/spec/posed-characters.md and docs/adr/0072 say which. The tokens OpenAI counts for a picture sent to it replace the guess of the first estimate."
+place = "World"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+[[capture]]
+row = "posed-characters"
+account = "openai"
+what = "Q828.04: 68 pictures of five characters on two models"
+estimate_usd = [2.5, 3.7]
+
 # ==== product-cutout
 #
 # A product cut out of its photo on the computer (ADR-0070): the checks of
@@ -26674,8 +26724,8 @@ estimate_usd = [0.5, 0.75]
 [[capture]]
 row = "openai"
 account = "openai"
-cassettes = ["openai-pictures", "openai-pictures-references"]
-what = "Two pictures on GPT Image 2.6 Sunburst · Standard, one with a reference"
+cassettes = ["openai-pictures", "openai-pictures-references", "openai-figure", "openai-figure-from"]
+what = "Two pictures on GPT Image 2.6 Sunburst · Standard, one with a reference, and two figures on a clear background"
 estimate_usd = [0.5, 0.75]
 
 [[capture]]
@@ -26760,7 +26810,7 @@ what = "Pictures by GPT Image 2.6 (Sunburst, Flare; Standard and Fine)"
 slices = [568, 570, 573]
 checks = ["S7.356", "S7.366", "S12.941"]
 covered_by = ["S7.320", "S7.322", "S7.323", "S7.324", "S12.902", "S12.903", "S12.904", "S12.905", "S12.906"]
-cassettes = ["openai-pictures", "openai-pictures-references"]
+cassettes = ["openai-pictures", "openai-pictures-references", "openai-figure", "openai-figure-from"]
 
 [[choice]]
 id = "picture:gemini"

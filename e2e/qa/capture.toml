@@ -188,12 +188,17 @@ paid = [
 id = "openai-pictures"
 account = "openai"
 run = "openai-pictures"
-what = "A picture, and one that follows it as a reference: the look of the takes"
+what = "A picture, and one that follows it as a reference: the look of the takes; a figure on a clear background, and another pose of it"
 covers = ["openai: Two pictures"]
-records = ["openai-pictures", "openai-pictures-references"]
-most_usd = 0.35
+records = [
+    "openai-pictures",
+    "openai-pictures-references",
+    "openai-figure",
+    "openai-figure-from",
+]
+most_usd = 0.50
 paid = [
-    { at = "POST api.openai.com/v1/images/{kind}", most = 2 },
+    { at = "POST api.openai.com/v1/images/{kind}", most = 4 },
 ]
 
 [[step]]
@@ -584,6 +589,24 @@ rehearse = [
     "gemini-pictures-nano-banana-3",
     "gemini-figure",
 ]
+
+# What OpenAI counts for a picture sent to it is not on its pages: the most
+# takes the 8,192 tokens it reads of one at most, about US$ 0.10 an edit.
+# About US$ 2.90 is expected.
+[[step]]
+id = "pose-models"
+account = "openai"
+run = "pose-models"
+what = "The five characters of the pose sheets' spike on each of OpenAI's models offered for poses: four poses and two mouths each, and the mouths of every pose of one"
+checks = ["Q828.04"]
+covers = ["posed-characters: Q828.04"]
+minutes = 120
+most_usd = 6.20
+paid = [
+    { at = "POST api.openai.com/v1/images/generations", most = 10 },
+    { at = "POST api.openai.com/v1/images/edits", most = 58 },
+]
+rehearse = ["elevenlabs-voices", "openai-figure", "openai-figure-from"]
 
 [[step]]
 id = "google-voice"

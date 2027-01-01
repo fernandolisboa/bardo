@@ -132,7 +132,7 @@ Everything still open that changes the app is built before the pass, so the plan
 
 The guard fails when an id repeats, a line has no check, a new call has no capture row, or a check left to a person is on no list.
 
-What each line of work brought (all built on 2026-12-31 but #735 and #736, which wait for M38, and #828, which waits for a paid comparison):
+What each line of work brought (all built but #735 and #736, which wait for M38):
 
 | Line of work | Issues | What it adds to the pass |
 | --- | --- | --- |
@@ -174,7 +174,7 @@ What each line of work brought (all built on 2026-12-31 but #735 and #736, which
 | Ideas that learn from the channel's results | #860 | `ideas`: journeys on recordings, on channels with and without numbers; nothing paid |
 | Performance chart and list | #872 | `performance`: journeys on synced channels with 1, 2, 5 and 60 readings, by pointer and by keyboard; nothing paid |
 | Footage map and excerpts | #477, #479, #752 | Journeys in the editor on the readings of Highlights; no new call |
-| Posed characters | #482 and its slices | `posed-characters`: journeys on World and Scenes on recordings; one real sheet judged for the same face and two real plans (up to US$ 1); the comparison of the other picture models is a row of its own, off unless approved by name |
+| Posed characters | #482 and its slices | `posed-characters`: journeys on World and Scenes on recordings; one real sheet judged for the same face and two real plans (up to US$ 1); the comparison of OpenAI's two models (#828), on the five characters of the spike, in a step of the capture run (about US$ 3), judged by the pass and by a person (M39) |
 | Captions of a vertical video | #783 | `captions`: where each style sits in every shape, in the preview and in the file; nothing paid |
 | Run ahead | #506 to #512 | A whole video run ahead on recordings, stopped at each gate, over its budget, and closed half-way; the golden video is then made by a run ahead |
 | Composed scenes | #504 | `composed-scenes`: a channel's graphics, what they compose again, what a published video keeps and what a style suggests; nothing paid |
@@ -326,13 +326,13 @@ What came later adds to it:
 | The current models of each provider (#729), Eleven v4 narration (#732), Kling 4.0 clips (#731) | `models` | US$ 2.50–3.70 |
 | Clips: a cancelled request, and a clip that extends another | `clips` | US$ 0.60–1.40 |
 | Scene plans that propose composed scenes (#474) | `composed-scenes` | US$ 1.00–2.50 |
-| A pose sheet of ten pictures and one more first pose (#823), four scene plans that may stand a character (#827) | `posed-characters` | US$ 1.00–2.30 |
+| A pose sheet of ten pictures and one more first pose (#823), four scene plans that may stand a character (#827), five characters on each of OpenAI's two models (#828) | `posed-characters` | US$ 3.50–6.00 |
 | AI checks by another model (#787, #788), the script check (#790), the picture check (#791), the clip check (#792), the scene plan check (#793), the check of a dossier's entries (#794), the narration check (#795) and the post texts check (#796), rows off unless approved by name and not in the total below | `ai-checks` | US$ 4.25–9.45 |
 | Twenty custom scenes on each of three models (#741), a row off unless approved by name and not in the total below | `custom-scenes` | US$ 9.00–24.00 |
 | The music prompt and the thumbnail of a long video, written from its script (#855) | `script` | US$ 0.04–0.10 |
 | The post texts of a Short and of a long video, with three titles each, and the title picked (#861) | `titles` | US$ 0.04–0.10 |
 | The golden video's hook made once more with Kling 2.6, to judge it beside Kling 3.0 (#862) | `short-opening` | US$ 0.60–0.85 |
-| **One capture run, with nothing optional** | | **About US$ 39–67** |
+| **One capture run, with nothing optional** | | **About US$ 41–70** |
 
 Clips and takes, not text, make most of it. Every amount is the rate table's of 2026-12-22. The text, picture, speech, music and Kling prices were read again on their providers' pages on 2026-12-31 and had not changed, nor had BytePlus's. Higgsfield's page names its models' lowest prices only: Seedance 2.5's edit starts at US$ 0.139 a second there, where the rate table estimates 0.123 at 480p. G08.01 reads them all once more before the run, inside Higgsfield's console too. Kling 4.0 is paid from a package of its own (**Flagship**): the packages for every other Kling model (**Advanced**) do not cover it, so the run needs one trial package of each. The optional comparison of research with and without index leads (S7.394, US$ 8–15) is a row of its own, off unless it is approved by name.
 
@@ -342,7 +342,7 @@ A recapture runs only when a provider changes or a cassette is missing. A **rele
 
 **As built (#540).** The workflow is `.github/workflows/qa-capture.yml`; how to start it and what to do after it is in `docs/qa/capture-run.md`. It has not run for real yet.
 
-- **What it does is data.** `e2e/qa/capture.toml` lists the steps. Each names the requests it may pay for, by address and number, the most it may cost, the recordings it makes, the checks it gives evidence for, and what no step does with the reason. All steps together may cost up to about US$ 52, under a ceiling of US$ 67. Tests hold the file against the cassettes, the capture rows and the *live-judgment* checks.
+- **What it does is data.** `e2e/qa/capture.toml` lists the steps. Each names the requests it may pay for, by address and number, the most it may cost, the recordings it makes, the checks it gives evidence for, and what no step does with the reason. All steps together may cost up to about US$ 59, under a ceiling of US$ 67, which holds whatever the estimates add up to. Tests hold the file against the cassettes, the capture rows and the *live-judgment* checks.
 - **The stop is in the program, not in the accounts.** `bardo_replay::Capture` sits where the player does, in Bardo's two doors to the network. A request that is not known to be free leaves only when the step at work has it on its list, is written and synced to a ledger before it leaves, and never leaves twice; only one that was one too many (429) or never left is sent again, twelve times at most, or three when the provider's own error says it was unavailable. What Higgsfield makes is priced by Higgsfield first, and not asked for when that price does not fit the step. A step is booked at the most it may cost as soon as its first paid request leaves. `BARDO_QA_CASSETTES=network` alone no longer reaches the network: the program must also have the guard in place.
 - **Two kinds of step.** The short ones call Bardo's adapters, one per kind of call, and each makes a cassette. The others open a Bardo of their own, with its database in the run's folder and its keys in memory, and make videos through the same functions the window calls: the golden video by a run ahead, a ten-minute video, plans by each text provider, characters, ads and the golden highlights. What those ask is kept as evidence and as drafts of cassettes.
 - **The window does not open**, so there is no picture of it to read with Windows' OCR, and the gate searches bytes alone: each key as it is, in a URL, in JSON, in UTF-16 and in base64, and the shapes of the providers' keys. One of the run's own keys stops everything. A file with only the shape of a key, or a zip, a gzip or a PDF, which would hide one, is set aside and the rest is uploaded.
@@ -401,13 +401,13 @@ One coordinator session runs a pass: it starts the QA workflow (a workflow dispa
 
 ### What stays with a person
 
-One guided list replaces the fourteen sessions: `e2e/qa/manual.toml`, printed on **#226**. It holds 38 items in six sittings, about eight and a half hours in all, each with its steps, what is right, and why it is a person's:
+One guided list replaces the fourteen sessions: `e2e/qa/manual.toml`, printed on **#226**. It holds 39 items in six sittings, about eight and a half hours in all, each with its steps, what is right, and why it is a person's:
 
 | Sitting | Items | Why a person |
 | --- | ---: | --- |
 | A. This computer | 9 | A graphics card, Windows display scaling, a second monitor, SmartScreen on a downloaded file |
 | B. Keys, plans and bills | 8 | Consoles, plans and invoices behind the owner's sign-in |
-| C. Watch and listen | 3 | Second looks at what the capture run made |
+| C. Watch and listen | 4 | Second looks at what the capture run made |
 | D. A video of your own | 5 | A person's own face, photos, voice and taste |
 | E. The networks, day one | 9 | Real accounts, real posts, a computer that sleeps |
 | F. The networks, three days later | 4 | Numbers and time |

@@ -7,8 +7,8 @@ use bardo_ai::OpenAiImages;
 use bardo_ai::http::{Method, TransportError};
 use bardo_ai::openai_images::{EDITS_URL, GENERATIONS_URL, MAX_REFERENCES, MODELS, size};
 use bardo_domain::{
-    ApiKey, AspectRatio, ImageFormat, ImageGenerator, ImageRequest, ImageShape, Metered, Provider,
-    ProviderFailureKind, ReferenceImage,
+    ApiKey, AspectRatio, FigureRequest, Figures, ImageFormat, ImageGenerator, ImageRequest,
+    ImageShape, Metered, Provider, ProviderFailureKind, ReferenceImage,
 };
 use base64::Engine as _;
 use common::{Scripted, fixture, recording_sleeper};
@@ -155,6 +155,8 @@ fn with_references_it_asks_for_an_edit_with_the_pictures_in_order() {
             { "image_url": format!("data:image/jpeg;base64,{}", encode(&jpeg)) },
         ])
     );
+    // OpenAI keeps an edit for 30 days unless it is told not to.
+    assert_eq!(sent.body["store"], false);
     // The pictures come as a list: the prompt says which is which.
     assert_eq!(
         sent.body["prompt"],
@@ -330,4 +332,90 @@ fn the_catalog_is_listed_through_the_picture_port_under_openai() {
             .iter()
             .all(|model| model.id.provider() == bardo_domain::Provider::OpenAi)
     );
+}
+
+fn figure(references: Vec<ReferenceImage>) -> FigureRequest {
+    FigureRequest {
+        model: "gpt-image-2.6-sunburst/medium".into(),
+        prompt: "The attached picture shows the character.".into(),
+        references,
+    }
+}
+
+/// The whole request: see-through, a pose's size, the prompt untouched.
+#[test]
+fn a_first_pose_is_asked_with_exactly_this_request() {
+    let adapter = images(&["figure"]);
+    let drawn = adapter.draw_figure(&key(), &figure(Vec::new())).unwrap();
+    assert_eq!(drawn.usage.image_tokens, 1_070);
+    let sent = &adapter.transport().sent()[0];
+    assert_eq!(sent.url, GENERATIONS_URL);
+    assert_eq!(
+        sent.body,
+        serde_json::json!({
+            "model": "gpt-image-2.6-sunburst",
+            "prompt": "The attached picture shows the character.",
+            "size": "864x1152",
+            "quality": "medium",
+            "background": "transparent",
+            "n": 1,
+            "output_format": "png",
+        })
+    );
+}
+
+#[test]
+fn a_pose_drawn_from_another_is_an_edit_openai_does_not_keep() {
+    let adapter = images(&["figure-edited"]);
+    let from = vec![reference(PICTURE, ImageFormat::Png)];
+    adapter.draw_figure(&key(), &figure(from)).unwrap();
+    let sent = &adapter.transport().sent()[0];
+    assert_eq!(sent.url, EDITS_URL);
+    assert_eq!(sent.body["background"], "transparent");
+    assert_eq!(sent.body["store"], false);
+    assert_eq!(sent.body["images"].as_array().unwrap().len(), 1);
+    // A pose's prompt already says what the attached picture is.
+    assert_eq!(
+        sent.body["prompt"],
+        "The attached picture shows the character."
+    );
+}
+
+/// Nobody has compared them yet, and fine quality is not offered (#828).
+#[test]
+fn poses_are_offered_at_standard_quality_and_marked_as_not_compared() {
+    let adapter = images(&[]);
+    let offered: Vec<_> = adapter
+        .models()
+        .into_iter()
+        .filter_map(|model| Some((model.id.model().to_owned(), model.figures?)))
+        .collect();
+    assert_eq!(
+        offered,
+        [
+            (
+                "gpt-image-2.6-sunburst/medium".to_owned(),
+                Figures::NotCompared
+            ),
+            (
+                "gpt-image-2.6-flare/medium".to_owned(),
+                Figures::NotCompared
+            ),
+        ]
+    );
+    let mut fine = figure(Vec::new());
+    fine.model = "gpt-image-2.6-flare/high".to_owned();
+    let failure = adapter.draw_figure(&key(), &fine).unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::NotAllowed);
+    assert!(adapter.transport().sent().is_empty());
+}
+
+#[test]
+fn a_figure_moderation_refuses_is_not_sent_again() {
+    let adapter = images(&["moderation-blocked"]);
+    let failure = adapter
+        .draw_figure(&key(), &figure(Vec::new()))
+        .unwrap_err();
+    assert_eq!(failure.kind, ProviderFailureKind::Declined);
+    assert_eq!(adapter.transport().sent().len(), 1);
 }
