@@ -28,7 +28,7 @@ use super::PromptShown;
 use crate::appearance::look;
 use crate::guide;
 use crate::icons::Lucide;
-use crate::kit::{self, SheetWords, TextRoles as _, Tone};
+use crate::kit::{self, As, SheetWords, Spoken as _, TextRoles as _, Tone};
 use crate::layout;
 use crate::parts::{Action, EmptyState, Fact, Inspector, InspectorHeading, ScreenParts, Toolbar};
 use crate::shell::tr;
@@ -673,11 +673,14 @@ impl ProjectsScreen {
             })
             .id(SharedString::from(format!("note-{check:?}-{index}")))
             .when(place.is_some(), |well| {
-                well.cursor_pointer().on_click(cx.listener(
-                    move |this, _: &ClickEvent, window, cx| {
+                let show = self.bardo.read(cx).text(Text::ScriptNoteShow);
+                well.cursor_pointer().on_press(
+                    As::Button,
+                    format!("{show} {}", index + 1),
+                    cx.listener(move |this, _: &ClickEvent, window, cx| {
                         this.go_to_note(key, window, cx);
-                    },
-                ))
+                    }),
+                )
             })
             .debug_selector(move || format!("note-{check:?}-{index}"))
             .into_any_element()

@@ -39,10 +39,15 @@ pub fn checkbox(
         .text_body()
 }
 
-/// A stock checkbox that stands by itself: its label is drawn elsewhere
-/// (the caller names it for screen readers), or set only sometimes.
-pub fn checkbox_alone(id: impl Into<ElementId>, checked: bool) -> Checkbox {
+/// A stock checkbox that stands by itself, called `name`: its label is drawn
+/// elsewhere.
+pub fn checkbox_alone(
+    id: impl Into<ElementId>,
+    name: impl Into<SharedString>,
+    checked: bool,
+) -> Checkbox {
     Checkbox::new(id)
+        .accessibility_label(name)
         .with_size(control_class())
         .with(|checkbox| checkbox.checked(checked))
         .text_body()
@@ -177,15 +182,17 @@ const MENU_AROUND: f32 = 80.;
 /// A menu row's text: one longer than the widest menu, or the window,
 /// holds wraps rather than run past its edge. It is the theme's body text
 /// whatever the menu opens from (a title's face is not its rows').
-fn menu_label(label: &SharedString, window: &Window, cx: &App) -> gpui_kit::Div {
+fn menu_label(label: &SharedString, window: &Window, cx: &App) -> Stateful<gpui_kit::Div> {
     let room = window.viewport_size().width - super::scaled_px(MENU_AROUND);
-    div()
+    let words = div()
         .max_w(super::scaled_px(MENU_ROW).min(room))
         .whitespace_normal()
         .font_family(cx.theme().font_family.clone())
         .font_weight(gpui_kit::FontWeight::NORMAL)
         .text_body()
-        .child(label.clone())
+        .child(label.clone());
+    // A row the kit draws has no name of its own: it takes this one's.
+    super::spoken::row_name(words, label.clone())
 }
 
 /// [`menu_item`] for a row that cannot run now: disabled, with `reason`

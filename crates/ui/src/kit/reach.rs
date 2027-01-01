@@ -582,7 +582,15 @@ pub struct Reached<T: IntoElement + 'static> {
     named: Option<(SharedString, Side)>,
     /// The ring's color, on a ground that is not the theme's.
     ring: Option<Hsla>,
+    /// Takes the label over it ([`super::with_label`]) as its name.
+    under: Option<Named<T>>,
+    /// The label is all the name it has.
+    #[cfg(test)]
+    only_label: bool,
 }
+
+/// Gives a control the name it is told.
+type Named<T> = Box<dyn FnOnce(Reached<T>, SharedString) -> Reached<T>>;
 
 /// The kit's button: the library's, [`Reached`].
 pub type Button = Reached<LibraryButton>;
@@ -606,6 +614,9 @@ pub fn reached<T: IntoElement + 'static>(
         leads: false,
         named: None,
         ring: None,
+        under: None,
+        #[cfg(test)]
+        only_label: false,
     }
 }
 
@@ -624,6 +635,9 @@ impl<T: IntoElement + 'static> Reached<T> {
             leads: false,
             named: None,
             ring: None,
+            under: None,
+            #[cfg(test)]
+            only_label: false,
         }
     }
 
@@ -639,6 +653,29 @@ impl<T: IntoElement + 'static> Reached<T> {
     pub fn answers(self) -> Self {
         let asked = QUESTION.with(Rc::clone);
         self.taking_focus(&asked)
+    }
+
+    /// Under a label, `name` gives it that label as its name.
+    pub(super) fn under_label(
+        mut self,
+        name: impl FnOnce(Self, SharedString) -> Self + 'static,
+    ) -> Self {
+        self.under = Some(Box::new(name));
+        self
+    }
+
+    /// The same for what has no other name: a test that draws it under no
+    /// label fails.
+    pub(super) fn named_by_label(
+        mut self,
+        name: impl FnOnce(Self, SharedString) -> Self + 'static,
+    ) -> Self {
+        #[cfg(test)]
+        {
+            self.only_label = true;
+        }
+        self.under = Some(Box::new(name));
+        self
     }
 
     /// The *Save* of the form: a question it is answered with gives the
@@ -671,7 +708,15 @@ impl<T: IntoElement + 'static> Reached<T> {
 }
 
 impl<T: IntoElement + 'static> RenderOnce for Reached<T> {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if let Some(under) = self.under.take() {
+            let label = super::spoken::label();
+            #[cfg(test)]
+            super::spoken::must_be_called(!self.only_label || label.is_some());
+            if let Some(label) = label {
+                self = under(self, label);
+            }
+        }
         let focus = match self.held {
             // The one the library finds as it draws the control: a pin of
             // it that keeps the focus elsewhere fails the kit's test.
@@ -853,6 +898,10 @@ impl Checkbox {
 
 /// What the library's select takes by methods of its own.
 impl<D: SearchableListDelegate + 'static> Reached<Select<D>> {
+    pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self {
+        self.with(|select| select.accessibility_label(label))
+    }
+
     pub fn placeholder(self, placeholder: impl Into<SharedString>) -> Self {
         self.with(|select| select.placeholder(placeholder))
     }

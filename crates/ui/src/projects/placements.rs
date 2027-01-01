@@ -365,14 +365,20 @@ impl ProjectsScreen {
                 v_flex()
                     .gap_1()
                     .child(label(tr(bardo, Text::PlacementPrimary)))
-                    .child(kit::text_area(&self.placements.primary))
+                    .child(
+                        kit::text_area(&self.placements.primary)
+                            .called(tr(bardo, Text::PlacementPrimary)),
+                    )
                     .child(counter(typed.primary().chars().count(), AD_PRIMARY_MAX)),
             )
             .child(
                 v_flex()
                     .gap_1()
                     .child(label(tr(bardo, Text::PlacementHeadline)))
-                    .child(kit::input(&self.placements.headline))
+                    .child(
+                        kit::input(&self.placements.headline)
+                            .called(tr(bardo, Text::PlacementHeadline)),
+                    )
                     .child(counter(typed.headline().chars().count(), AD_HEADLINE_MAX)),
             );
         column = column.children(typed.problems().into_iter().map(|problem| {

@@ -650,16 +650,21 @@ impl MediaPoolPanel {
                 .border_1()
                 .border_color(theme.border)
                 .child(
-                    kit::checkbox_alone(("pool-term-tick", at), self.ticked.contains(&at))
-                        .accessibility_label(term.term.clone())
-                        .on_click(cx.listener(move |this, checked: &bool, _, cx| {
+                    kit::checkbox_alone(
+                        ("pool-term-tick", at),
+                        term.term.clone(),
+                        self.ticked.contains(&at),
+                    )
+                    .on_click(cx.listener(
+                        move |this, checked: &bool, _, cx| {
                             if *checked {
                                 this.ticked.insert(at);
                             } else {
                                 this.ticked.remove(&at);
                             }
                             cx.notify();
-                        })),
+                        },
+                    )),
                 )
                 .child(
                     kit::button(("pool-term-edit", at), term.term.clone(), kit::Rank::Quiet)

@@ -70,6 +70,12 @@ fn note_in(
                 .child(SharedString::from(format!("{}: {text}", bardo.text(label))))
         })
     };
+    // One note's *Dismiss* from the next one's.
+    let turn = kit::about(
+        div().max_w_full().child(turn),
+        SharedString::from(format!("acts: {} {} {}", note.what, note.why, note.mend)),
+        note.what.to_owned(),
+    );
     frame
         .gap_1()
         .child(note_head(bardo, note.kind, note.weight, None, turn, cx))

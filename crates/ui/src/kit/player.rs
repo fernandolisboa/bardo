@@ -22,7 +22,8 @@ use gpui_kit::{
 };
 
 use super::{
-    Rank, TextRoles as _, Tone, fixed, focus_ring_while, icon_button, scaled, scaled_px, tip,
+    As, Rank, Spoken as _, TextRoles as _, Tone, fixed, focus_ring_while, icon_button, scaled,
+    scaled_px, tip,
 };
 use crate::appearance::look;
 use crate::shell::tr;
@@ -458,15 +459,13 @@ impl RenderOnce for Player {
                         .items_center()
                         .justify_center()
                         .cursor_pointer()
-                        .role(Role::Button)
-                        .aria_label(mark.says.clone())
                         // Picked, its note says it, wherever the page went
                         // under the pointer.
-                        .when(!mark.picked, |it| it.tooltip(tip(mark.says)))
+                        .when(!mark.picked, |it| it.tooltip(tip(mark.says.clone())))
                         .on_mouse_down(MouseButton::Left, move |_, _, cx| {
                             marked.update(cx, |going, _| going.on_mark = true);
                         })
-                        .on_click(move |_, window, cx| pick(window, cx))
+                        .on_press(As::Button, mark.says, move |_, window, cx| pick(window, cx))
                         .child(
                             div()
                                 .size(scaled(if mark.picked { MARK } else { DOT }))

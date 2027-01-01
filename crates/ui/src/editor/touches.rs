@@ -303,24 +303,31 @@ impl EditorScreen {
                 Ways::Both,
                 h_flex().flex_wrap().gap_1().children(
                     OpeningLine::ALL.into_iter().enumerate().map(|(ix, one)| {
-                        tool_button(("touches-opening", ix), true, choice.opening == one)
-                            .chosen(choice.opening == one)
-                            .child(tr(bardo, Text::TouchesOpeningChoice(one)))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        tool_button(
+                            ("touches-opening", ix),
+                            tr(bardo, Text::TouchesOpeningChoice(one)),
+                            true,
+                            choice.opening == one,
+                        )
+                        .chosen(choice.opening == one)
+                        .child(tr(bardo, Text::TouchesOpeningChoice(one)))
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
                                 this.choose(cx, |choice| choice.opening = one)
-                            }))
+                            },
+                        ))
                     }),
                 ),
             ))
             // Without a line there is nothing to switch on yet but the field.
             .when(narrated && off && blank, |block| {
                 block
-                    .child(field(&self.touches.line))
+                    .child(field(tr(bardo, Text::TouchesOpening), &self.touches.line))
                     .child(hint(Text::TouchesLineOff))
             })
             .when(!off, |block| {
                 block
-                    .child(field(&self.touches.line))
+                    .child(field(tr(bardo, Text::TouchesOpening), &self.touches.line))
                     .when(blank, |block| block.child(hint(Text::TouchesLineEmpty)))
                     .when_some(covered, |block, covered| {
                         block.child(self::hint(covered.into()))
@@ -333,8 +340,8 @@ impl EditorScreen {
                     })
                     .when_some(translated, |block, named| {
                         block
-                            .child(label(SharedString::from(named), TEXT_2))
-                            .child(field(&self.touches.translated))
+                            .child(label(SharedString::from(named.clone()), TEXT_2))
+                            .child(field(named.into(), &self.touches.translated))
                             .child(hint(Text::TouchesLineTranslationHint))
                     })
             });
@@ -367,15 +374,20 @@ impl EditorScreen {
                 let free = self.touches.dialog.is_none();
                 block.child(
                     h_flex().child(
-                        tool_button("touches-mark-change", free, false)
-                            .border_1()
-                            .border_color(color(OUTLINE))
-                            .child(tr(bardo, Text::TouchesMarkChange))
-                            .when(free, |button| {
-                                button.on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.choose_mark(cx)),
-                                )
-                            }),
+                        tool_button(
+                            "touches-mark-change",
+                            tr(bardo, Text::TouchesMarkChange),
+                            free,
+                            false,
+                        )
+                        .border_1()
+                        .border_color(color(OUTLINE))
+                        .child(tr(bardo, Text::TouchesMarkChange))
+                        .when(free, |button| {
+                            button.on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.choose_mark(cx)),
+                            )
+                        }),
                     ),
                 )
             });
@@ -528,7 +540,7 @@ impl EditorScreen {
                 .gap_1()
                 .items_start()
                 .child(
-                    press_on(h_flex(), ("closer-line", ix))
+                    press_on(h_flex(), ("closer-line", ix), timeline.line_text(line))
                         .ringed(color(TEXT), px(4.))
                         .flex_1()
                         .min_w_0()
@@ -558,16 +570,23 @@ impl EditorScreen {
                         })),
                 )
                 .child(
-                    tool_button(("closer-remove", ix), true, false)
-                        .h(px(24.))
-                        .min_w(px(24.))
-                        .px_1()
-                        .named(tr(bardo, Text::TouchesCloserRemove))
-                        .child(icon(IconName::Close, TEXT_2).size_3())
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    tool_button(
+                        ("closer-remove", ix),
+                        tr(bardo, Text::TouchesCloserRemove),
+                        true,
+                        false,
+                    )
+                    .h(px(24.))
+                    .min_w(px(24.))
+                    .px_1()
+                    .tipped()
+                    .child(icon(IconName::Close, TEXT_2).size_3())
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
                             let closer = false;
                             this.edit(EditAction::SetCloser { line, closer }, cx);
-                        })),
+                        },
+                    )),
                 )
         });
         block
@@ -577,15 +596,20 @@ impl EditorScreen {
             })
             .child(
                 h_flex().child(
-                    tool_button("closer-add", here.is_some(), false)
-                        .border_1()
-                        .border_color(color(OUTLINE))
-                        .child(tr(bardo, Text::TouchesCloserAdd))
-                        .when_some(here, |button, line| {
-                            button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.edit(EditAction::SetCloser { line, closer: true }, cx);
-                            }))
-                        }),
+                    tool_button(
+                        "closer-add",
+                        tr(bardo, Text::TouchesCloserAdd),
+                        here.is_some(),
+                        false,
+                    )
+                    .border_1()
+                    .border_color(color(OUTLINE))
+                    .child(tr(bardo, Text::TouchesCloserAdd))
+                    .when_some(here, |button, line| {
+                        button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.edit(EditAction::SetCloser { line, closer: true }, cx);
+                        }))
+                    }),
                 ),
             )
     }
@@ -611,8 +635,8 @@ impl EditorScreen {
         v_flex()
             .gap_1()
             .pt_1()
-            .child(label(name, TEXT_2).whitespace_normal())
-            .child(field(&list.input))
+            .child(label(name.clone(), TEXT_2).whitespace_normal())
+            .child(field(name.clone(), &list.input))
             .when(list.is_empty(), |block| {
                 block.child(hint(tr(
                     bardo,
@@ -626,13 +650,18 @@ impl EditorScreen {
             .when(language.is_some() && list.changed, |block| {
                 block.child(
                     h_flex().child(
-                        tool_button("touches-restore", true, false)
-                            .border_1()
-                            .border_color(color(OUTLINE))
-                            .child(tr(bardo, Text::TouchesListRestore))
-                            .on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| this.restore_fillers(cx)),
-                            ),
+                        tool_button(
+                            "touches-restore",
+                            tr(bardo, Text::TouchesListRestore),
+                            true,
+                            false,
+                        )
+                        .border_1()
+                        .border_color(color(OUTLINE))
+                        .child(tr(bardo, Text::TouchesListRestore))
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, _, cx| this.restore_fillers(cx)),
+                        ),
                     ),
                 )
             })
@@ -640,13 +669,14 @@ impl EditorScreen {
 }
 
 /// A field in the editor's dark look, which keeps the focus a click gives it.
-fn field(input: &Entity<InputState>) -> Div {
+fn field(name: SharedString, input: &Entity<InputState>) -> Div {
     div()
         .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
             cx.stop_propagation()
         })
         .child(kit::reached(
             Input::new(input)
+                .aria_label(name)
                 .small()
                 .bg(color(APP))
                 .text_color(color(TEXT))

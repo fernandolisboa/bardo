@@ -74,7 +74,11 @@ impl SettingsScreen {
         // it, and that none stands in for it.
         let missing = (on && !here)
             .then(|| kit::notice(Tone::Warning, tr(bardo, Text::GuideRendererMissingNote), cx));
-        let control = v_flex().min_w_0().gap_2().child(switch).children(missing);
+        let control = kit::about(v_flex(), bardo.text(name).into_owned(), tr(bardo, name))
+            .min_w_0()
+            .gap_2()
+            .child(switch)
+            .children(missing);
         let anchor = match renderer {
             GuideRendererId::Rust => TourAnchor::Control(Control::SettingsGuideRust),
             GuideRendererId::Cpp => TourAnchor::Control(Control::SettingsGuideCpp),

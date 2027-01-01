@@ -5538,6 +5538,15 @@ pub enum Text {
     TourThisStage,
     /// An ⓘ's link to the guide section that says more.
     GuideMoreInGuide,
+    /// What an ⓘ says it is to a screen reader.
+    InfoAbout,
+    /// The window's own buttons.
+    WindowMinimize,
+    WindowMaximize,
+    WindowRestore,
+    WindowClose,
+    /// The bar that says where in a recording it plays.
+    PlayPosition,
     /// Over the editor, the guide's way back to it.
     GuideBackToEditor,
     /// The Appearance tab's tour settings.
@@ -10575,6 +10584,12 @@ impl Text {
             Text::WhoAppearsNobody => "attention.who_nobody",
             Text::TourThisStage => "tour.this_stage",
             Text::GuideMoreInGuide => "guide.more",
+            Text::InfoAbout => "guide.info_about",
+            Text::WindowMinimize => "window.minimize",
+            Text::WindowMaximize => "window.maximize",
+            Text::WindowRestore => "window.restore",
+            Text::WindowClose => "window.close",
+            Text::PlayPosition => "window.position",
             Text::GuideBackToEditor => "guide.back_to_editor",
             Text::ToursSettingTitle => "tours_setting.title",
             Text::ToursSettingOffer => "tours_setting.offer",
@@ -22998,6 +23013,12 @@ pub(crate) mod tests {
             Text::WhoAppearsNobody,
             Text::TourThisStage,
             Text::GuideMoreInGuide,
+            Text::InfoAbout,
+            Text::WindowMinimize,
+            Text::WindowMaximize,
+            Text::WindowRestore,
+            Text::WindowClose,
+            Text::PlayPosition,
             Text::GuideBackToEditor,
             Text::ToursSettingTitle,
             Text::ToursSettingOffer,

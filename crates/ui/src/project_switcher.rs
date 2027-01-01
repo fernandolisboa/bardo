@@ -44,7 +44,7 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::kit::Scrolls as _;
-use crate::kit::{self, TextRoles as _};
+use crate::kit::{self, Spoken as _, TextRoles as _};
 use crate::leaving::{self, Away};
 use crate::parts::{More, MoreItem};
 use crate::removal::{RemovalEvent, RemovalMode, RemovalPanel};
@@ -396,36 +396,40 @@ impl ProjectSwitcher {
         let t = look(cx).tokens;
         let bardo = self.bardo.read(cx);
         let selected = bardo.loose_open();
-        kit::press_on(h_flex(), "project-row-loose")
-            .chosen(selected)
-            .px_2()
-            .py_1()
-            .gap_2()
-            .items_center()
-            .rounded(t.radius)
-            .cursor_pointer()
-            .text_body()
-            .when(selected, |row| row.bg(t.selected))
-            .when(!selected, |row| row.hover(|row| row.bg(t.hover)))
-            .child(Icon::new(IconName::Inbox).size(kit::scaled(12.)))
-            .child(
-                v_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .child(
-                        div()
-                            .truncate()
-                            .when(selected, |name| name.font_semibold())
-                            .child(tr(bardo, Text::LooseSwitcherRow)),
-                    )
-                    .child(div().text_caption().text_color(t.text2).truncate().child(
-                        SharedString::from(loose_count_text(bardo, bardo.loose_video_count())),
-                    )),
-            )
-            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                this.open_loose(window, cx);
-            }))
-            .into_any_element()
+        kit::press_on(
+            h_flex(),
+            "project-row-loose",
+            tr(bardo, Text::LooseSwitcherRow),
+        )
+        .chosen(selected)
+        .px_2()
+        .py_1()
+        .gap_2()
+        .items_center()
+        .rounded(t.radius)
+        .cursor_pointer()
+        .text_body()
+        .when(selected, |row| row.bg(t.selected))
+        .when(!selected, |row| row.hover(|row| row.bg(t.hover)))
+        .child(Icon::new(IconName::Inbox).size(kit::scaled(12.)))
+        .child(
+            v_flex()
+                .flex_1()
+                .min_w_0()
+                .child(
+                    div()
+                        .truncate()
+                        .when(selected, |name| name.font_semibold())
+                        .child(tr(bardo, Text::LooseSwitcherRow)),
+                )
+                .child(div().text_caption().text_color(t.text2).truncate().child(
+                    SharedString::from(loose_count_text(bardo, bardo.loose_video_count())),
+                )),
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+            this.open_loose(window, cx);
+        }))
+        .into_any_element()
     }
 
     fn star(&mut self, id: ProjectId, starred: bool, cx: &mut Context<Self>) {
@@ -1101,45 +1105,49 @@ impl ProjectSwitcher {
                 .child(Icon::new(IconName::TriangleAlert).size(kit::scaled(12.)))
                 .child(tr(bardo, Text::FolderNotFound))
         });
-        kit::press_on(h_flex(), SharedString::from(format!("project-row-{key}")))
-            .chosen(selected)
-            .px_2()
-            .py_1()
-            .gap_2()
-            .items_center()
-            .rounded(t.radius)
-            .cursor_pointer()
-            .text_body()
-            .when(selected, |row| row.bg(t.selected))
-            .when(!selected, |row| row.hover(|row| row.bg(t.hover)))
-            .child(kit::project_swatch(project.details.color(), 10.))
-            .child(
-                v_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .child(
-                        div()
-                            .truncate()
-                            .when(selected, |name| name.font_semibold())
-                            .child(SharedString::from(project.name().to_owned())),
-                    )
-                    .child(div().text_caption().text_color(t.text2).truncate().child(
-                        SharedString::from(match opened {
-                            Some(never) => {
-                                format!("{} · {never}", channel_count_text(bardo, count))
-                            }
-                            None => channel_count_text(bardo, count),
-                        }),
-                    ))
-                    .children(lost),
-            )
-            .children(up)
-            .children(star)
-            .children(selected.then(|| self.open_project_menu(project, unreachable, cx)))
-            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                this.switch(id, window, cx);
-            }))
-            .into_any_element()
+        kit::press_on(
+            h_flex(),
+            SharedString::from(format!("project-row-{key}")),
+            project.name().to_owned(),
+        )
+        .chosen(selected)
+        .px_2()
+        .py_1()
+        .gap_2()
+        .items_center()
+        .rounded(t.radius)
+        .cursor_pointer()
+        .text_body()
+        .when(selected, |row| row.bg(t.selected))
+        .when(!selected, |row| row.hover(|row| row.bg(t.hover)))
+        .child(kit::project_swatch(project.details.color(), 10.))
+        .child(
+            v_flex()
+                .flex_1()
+                .min_w_0()
+                .child(
+                    div()
+                        .truncate()
+                        .when(selected, |name| name.font_semibold())
+                        .child(SharedString::from(project.name().to_owned())),
+                )
+                .child(div().text_caption().text_color(t.text2).truncate().child(
+                    SharedString::from(match opened {
+                        Some(never) => {
+                            format!("{} · {never}", channel_count_text(bardo, count))
+                        }
+                        None => channel_count_text(bardo, count),
+                    }),
+                ))
+                .children(lost),
+        )
+        .children(up)
+        .children(star)
+        .children(selected.then(|| self.open_project_menu(project, unreachable, cx)))
+        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            this.switch(id, window, cx);
+        }))
+        .into_any_element()
     }
 
     /// Keeps the popover open while a menu of it is.
@@ -1227,7 +1235,7 @@ impl ProjectSwitcher {
             .id("project-more-box")
             .debug_selector(|| "project-more".into())
             .flex_none()
-            .on_click(|_, _, cx| cx.stop_propagation())
+            .keeps_presses()
             .child(menu)
             .into_any_element()
     }
@@ -1658,12 +1666,12 @@ impl ProjectSwitcher {
             .into_iter()
             .map(|color| {
                 let picked = form.color == color;
-                kit::press(SharedString::from(format!(
-                    "project-color-{}",
-                    color.code()
-                )))
+                kit::press(
+                    SharedString::from(format!("project-color-{}", color.code())),
+                    tr(bardo, Text::ProjectColorName(color)),
+                )
                 .chosen(picked)
-                .named(tr(bardo, Text::ProjectColorName(color)))
+                .tipped()
                 .ringed(t.text, kit::fixed(SWATCH_CORNER))
                 .p(kit::scaled(3.))
                 .rounded_full()
@@ -1799,12 +1807,12 @@ impl ProjectSwitcher {
             .into_iter()
             .map(|color| {
                 let picked = form.color == color;
-                kit::press(SharedString::from(format!(
-                    "project-import-color-{}",
-                    color.code()
-                )))
+                kit::press(
+                    SharedString::from(format!("project-import-color-{}", color.code())),
+                    tr(bardo, Text::ProjectColorName(color)),
+                )
                 .chosen(picked)
-                .named(tr(bardo, Text::ProjectColorName(color)))
+                .tipped()
                 .ringed(t.text, kit::fixed(SWATCH_CORNER))
                 .p(kit::scaled(3.))
                 .rounded_full()

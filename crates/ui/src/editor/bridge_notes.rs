@@ -189,7 +189,7 @@ impl EditorScreen {
         let &(field, note) = left.first()?;
         let bardo = self.bardo.read(cx);
         let button = |id: &'static str, text: Text| {
-            tool_button(id, true, false)
+            tool_button(id, tr(bardo, text), true, false)
                 .debug_selector(move || id.into())
                 .border_1()
                 .border_color(color(OUTLINE))

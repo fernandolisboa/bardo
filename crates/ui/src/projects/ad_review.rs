@@ -361,7 +361,7 @@ impl ProjectsScreen {
                     .gap_1()
                     .pt_1()
                     .child(div().text_body().child(tr(bardo, Text::SponsorsLabel)))
-                    .child(kit::input(&self.ad_sponsors))
+                    .child(kit::input(&self.ad_sponsors).called(tr(bardo, Text::SponsorsLabel)))
                     .children(
                         self.sponsor_problem
                             .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),

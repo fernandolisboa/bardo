@@ -1339,7 +1339,11 @@ impl RunAheadPanel {
                 v_flex()
                     .gap_1()
                     .child(kit::field_note(tr(bardo, Text::RunAheadCap), cx))
-                    .child(div().w(kit::scaled(110.)).child(kit::input(&self.cap)))
+                    .child(
+                        div()
+                            .w(kit::scaled(110.))
+                            .child(kit::input(&self.cap).called(tr(bardo, Text::RunAheadCap))),
+                    )
                     .children(wrong.map(|error| kit::field_refusal(error, bardo, cx)))
                     .child(kit::field_note(tr(bardo, Text::RunAheadCapHint), cx)),
             )
@@ -1658,6 +1662,7 @@ impl RunAheadPanel {
                 kit::press_on(
                     h_flex(),
                     SharedString::from(format!("unseen-look-{}", thing_key(thing))),
+                    item.label.clone(),
                 )
                 // Clear of the picture at its edge (#1021).
                 .clear_ring()

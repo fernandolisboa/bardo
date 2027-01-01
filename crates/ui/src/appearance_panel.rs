@@ -211,9 +211,14 @@ impl AppearanceButton {
                     .pt(kit::scaled(5.))
                     .text_caption()
                     .text_color(look(cx).tokens.text2)
-                    .child(label),
+                    .child(label.clone()),
             )
-            .child(div().flex_1().min_w_0().child(control))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(kit::with_label(label, control)),
+            )
     }
 
     fn render_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
