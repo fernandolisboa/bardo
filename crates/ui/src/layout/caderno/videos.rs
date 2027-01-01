@@ -159,7 +159,7 @@ pub(in crate::layout) fn video_table(table: VideoTable, cx: &App) -> AnyElement 
 /// The column of a steady row's next step, in px at 100% interface size:
 /// its button with the price beside it, or the icon alone with it.
 const NEXT_COLUMN: f32 = 236.;
-const NEXT_COLUMN_NARROW: f32 = 144.;
+const NEXT_COLUMN_NARROW: f32 = 164.;
 
 fn video_row(tile: VideoTile, slot: f32, steady: bool, cx: &App) -> AnyElement {
     let t = &look(cx).tokens;
