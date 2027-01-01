@@ -326,9 +326,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   title, an initial or an abbreviation (*Dr. Voss*, *J. Hall*, *5 p.m. on
   Monday*, *Sra. Lima*, *p. ex.*) was taken for the end of a sentence, so
   a scene, a caption or a take could start between *Dr.* and the name, and
-  the checks and the prompts counted one sentence too many. Every part of
-  Bardo now cuts sentences by one rule, in English and in Portuguese, and
-  a sentence that does end on an abbreviation still ends there. Scenes,
+  the checks and the prompts counted one sentence too many. They all cut
+  sentences by one rule now, in English and in Portuguese, and a sentence that does end on an abbreviation still ends there. Scenes,
   captions and takes already made stay as they are, and the notes of
   checks already made stay on their sentences.
 

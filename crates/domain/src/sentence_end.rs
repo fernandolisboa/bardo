@@ -1,5 +1,7 @@
 //! Where a sentence ends: the one rule of everything that cuts a text into
 //! sentences (scenes, checks, captions, takes, highlights, a style's text).
+//! `split_for_speech` has its own: the parts of a narration half read are
+//! kept by their number, so where it cuts cannot change under them.
 //!
 //! A word with a full stop after it may be an abbreviation (`Dr.`), an
 //! initial (`J.`) or the end of a sentence, and some are two of them at once
@@ -8,7 +10,7 @@
 //! word ends its sentence, which is what a full stop mostly does.
 
 /// Closing quotes, brackets and marks that may follow the end of a sentence.
-const CLOSING: [char; 9] = ['"', '\'', '”', '’', '»', ')', ']', '*', '_'];
+const CLOSING: [char; 8] = ['"', '\'', '”', '’', '»', ')', ']', '*'];
 
 /// What comes before a name and never ends a sentence, in any case.
 const TITLES: [&str; 17] = [
@@ -17,8 +19,9 @@ const TITLES: [&str; 17] = [
 ];
 
 /// Titles that are words or units too, so only with a capital (`Gen.`).
-const TITLES_WITH_CAPITAL: [&str; 11] = [
-    "Ms", "Rev", "Capt", "Sgt", "Gov", "Gen", "Sen", "Lt", "Col", "Hon", "Eng",
+const TITLES_WITH_CAPITAL: [&str; 20] = [
+    "Ms", "Rev", "Capt", "Sgt", "Gov", "Gen", "Sen", "Lt", "Col", "Hon", "Eng", "Pres", "Rep",
+    "Adm", "Maj", "Pe", "Sto", "Sta", "Dep", "Cel",
 ];
 
 /// Always in the middle of something.
@@ -35,9 +38,62 @@ const BESIDE_A_NAME_WITH_CAPITAL: [&str; 2] = ["Mt", "Ft"];
 
 /// Before a number (`No. 5`, `séc. XX`), and words of their own or ends of a
 /// sentence before anything else.
-const BEFORE_A_NUMBER: [&str; 23] = [
-    "no", "nos", "nº", "n", "num", "núm", "fig", "figs", "vol", "vols", "p", "pp", "pag", "pág",
-    "págs", "cap", "caps", "art", "arts", "sec", "est", "c", "ed",
+const BEFORE_A_NUMBER: [&str; 14] = [
+    "nº", "n", "num", "núm", "fig", "figs", "vol", "vols", "p", "pp", "pag", "pág", "págs", "c",
+];
+
+/// The same, for words that say something else in lower case (`said no.`):
+/// with a capital, or before `5º`.
+const BEFORE_A_NUMBER_WITH_CAPITAL: [&str; 13] = [
+    "No", "Nos", "Cap", "Caps", "Art", "Arts", "Sec", "Est", "Ed", "Mar", "Sep", "Set", "Out",
+];
+
+/// Names of countries and bodies said by their letters: a noun in the text
+/// of their own as often as the start of a longer name.
+const BY_LETTERS: [&str; 10] = [
+    "u.s", "u.s.a", "u.k", "u.n", "e.u", "e.u.a", "d.c", "f.b.i", "c.i.a", "a.i",
+];
+
+/// What makes a longer name with those (`the U.S. Mint`).
+const AFTER_LETTERS: [&str; 38] = [
+    "mint",
+    "army",
+    "navy",
+    "air",
+    "marine",
+    "marines",
+    "coast",
+    "congress",
+    "senate",
+    "house",
+    "treasury",
+    "supreme",
+    "government",
+    "president",
+    "department",
+    "dollar",
+    "dollars",
+    "constitution",
+    "capitol",
+    "secretary",
+    "attorney",
+    "federal",
+    "census",
+    "patent",
+    "postal",
+    "geological",
+    "military",
+    "economy",
+    "steel",
+    "open",
+    "state",
+    "bank",
+    "district",
+    "court",
+    "ambassador",
+    "security",
+    "embassy",
+    "route",
 ];
 
 /// Ends of a phrase that a sentence may go on after, in lower case.
@@ -53,7 +109,7 @@ const DATES: [&str; 14] = [
 ];
 
 /// Words before a letter that is a name by itself (`Plan B.`).
-const LABELS: [&str; 31] = [
+const LABELS: [&str; 42] = [
     "vitamin",
     "vitamina",
     "plan",
@@ -85,21 +141,242 @@ const LABELS: [&str; 31] = [
     "side",
     "lado",
     "model",
+    "século",
+    "century",
+    "hora",
+    "dia",
+    "exhibit",
+    "appendix",
+    "anexo",
+    "block",
+    "bloco",
+    "zone",
+    "zona",
 ];
 
 /// Words that open sentences and are hardly ever the name after a title or
 /// an initial.
-const OPENERS: [&str; 113] = [
-    "the", "this", "that", "these", "those", "then", "there", "they", "he", "she", "it", "we",
-    "you", "his", "her", "its", "their", "our", "my", "but", "and", "or", "so", "yet", "in", "on",
-    "at", "when", "while", "after", "before", "by", "for", "from", "if", "as", "a", "an", "i",
-    "what", "who", "why", "how", "where", "nobody", "nothing", "not", "now", "today", "later",
-    "one", "some", "many", "most", "even", "still", "with", "without", "to", "every", "all",
-    "both", "each", "once", "because", "although", "however", "instead", "was", "is", "did", "no",
-    "o", "os", "as", "ele", "ela", "eles", "elas", "um", "uma", "mas", "e", "então", "isso",
-    "isto", "esse", "essa", "este", "esta", "na", "nas", "em", "quando", "depois", "antes", "hoje",
-    "agora", "ninguém", "nada", "não", "se", "por", "para", "com", "foi", "era", "já", "ainda",
-    "só", "cada", "porque", "até",
+const OPENERS: [&str; 220] = [
+    "the",
+    "this",
+    "that",
+    "these",
+    "those",
+    "then",
+    "there",
+    "they",
+    "he",
+    "she",
+    "it",
+    "we",
+    "you",
+    "his",
+    "her",
+    "its",
+    "their",
+    "our",
+    "my",
+    "but",
+    "and",
+    "or",
+    "so",
+    "yet",
+    "in",
+    "on",
+    "at",
+    "when",
+    "while",
+    "after",
+    "before",
+    "by",
+    "for",
+    "from",
+    "if",
+    "as",
+    "a",
+    "an",
+    "i",
+    "what",
+    "who",
+    "why",
+    "how",
+    "where",
+    "nobody",
+    "nothing",
+    "not",
+    "now",
+    "today",
+    "later",
+    "one",
+    "some",
+    "many",
+    "most",
+    "even",
+    "still",
+    "with",
+    "without",
+    "to",
+    "every",
+    "all",
+    "both",
+    "each",
+    "once",
+    "because",
+    "although",
+    "however",
+    "instead",
+    "was",
+    "is",
+    "did",
+    "no",
+    "o",
+    "os",
+    "ele",
+    "ela",
+    "eles",
+    "elas",
+    "um",
+    "uma",
+    "mas",
+    "e",
+    "então",
+    "isso",
+    "isto",
+    "esse",
+    "essa",
+    "este",
+    "esta",
+    "na",
+    "nas",
+    "em",
+    "quando",
+    "depois",
+    "antes",
+    "hoje",
+    "agora",
+    "ninguém",
+    "nada",
+    "não",
+    "se",
+    "por",
+    "para",
+    "com",
+    "foi",
+    "era",
+    "já",
+    "ainda",
+    "só",
+    "cada",
+    "porque",
+    "até",
+    "everyone",
+    "everybody",
+    "everything",
+    "people",
+    "during",
+    "since",
+    "until",
+    "someone",
+    "somebody",
+    "something",
+    "anyone",
+    "only",
+    "another",
+    "other",
+    "others",
+    "just",
+    "maybe",
+    "perhaps",
+    "meanwhile",
+    "soon",
+    "suddenly",
+    "years",
+    "had",
+    "were",
+    "are",
+    "will",
+    "would",
+    "could",
+    "can",
+    "do",
+    "does",
+    "have",
+    "has",
+    "let",
+    "think",
+    "imagine",
+    "look",
+    "here",
+    "again",
+    "next",
+    "first",
+    "also",
+    "which",
+    "more",
+    "less",
+    "nor",
+    "than",
+    "thousands",
+    "millions",
+    "hundreds",
+    "lá",
+    "ali",
+    "aqui",
+    "todos",
+    "todas",
+    "todo",
+    "toda",
+    "alguém",
+    "alguns",
+    "algumas",
+    "muitos",
+    "muitas",
+    "pessoas",
+    "durante",
+    "desde",
+    "enquanto",
+    "nunca",
+    "sempre",
+    "talvez",
+    "logo",
+    "outro",
+    "outra",
+    "outros",
+    "outras",
+    "tudo",
+    "quem",
+    "qual",
+    "onde",
+    "como",
+    "mesmo",
+    "milhares",
+    "milhões",
+    "sem",
+    "sob",
+    "sobre",
+    "entre",
+    "seu",
+    "sua",
+    "seus",
+    "suas",
+    "nosso",
+    "nossa",
+    "ao",
+    "aos",
+    "às",
+    "pelo",
+    "pela",
+    "nos",
+    "num",
+    "numa",
+    "dois",
+    "três",
+    "são",
+    "está",
+    "estava",
+    "eram",
+    "foram",
+    "havia",
 ];
 
 /// What the word after a full stop looks like.
@@ -144,6 +421,8 @@ fn goes_on(before: Option<&str>, word: &str, next: &str) -> bool {
     if closed && next_is != Next::Small {
         return false;
     }
+    let capital_before =
+        before.is_some_and(|before| letters(before).starts_with(char::is_uppercase));
     let before = before.map(|before| letters(before).to_lowercase());
     let small = name.to_lowercase();
     let is = |list: &[&str]| list.contains(&small.as_str());
@@ -153,14 +432,18 @@ fn goes_on(before: Option<&str>, word: &str, next: &str) -> bool {
     // `p. ex.`, and `v.` between two names.
     if (small == "ex" && before.as_deref() == Some("p"))
         || (small == "p" && letters(next).eq_ignore_ascii_case("ex"))
-        || name == "v"
     {
         return true;
+    }
+    if name == "v" {
+        return capital_before && next_is == Next::Name;
     }
     if name.chars().count() == 1 && name.chars().all(char::is_uppercase) {
         return match next_is {
             // `So did I.`
             _ if name == "I" => is_initial(next),
+            // `Henry V.`, `Malcolm X.`
+            Next::Name if matches!(name, "V" | "X") && capital_before => is_initial(next),
             Next::Small | Next::Name => {
                 !before.is_some_and(|before| LABELS.contains(&before.as_str()))
             }
@@ -169,6 +452,16 @@ fn goes_on(before: Option<&str>, word: &str, next: &str) -> bool {
     }
     if is(&BEFORE_A_NUMBER) {
         return next_is == Next::Number;
+    }
+    if BEFORE_A_NUMBER_WITH_CAPITAL
+        .iter()
+        .any(|word| word.to_lowercase() == small)
+    {
+        let capital = name.starts_with(char::is_uppercase);
+        return next_is == Next::Number && (capital || letters(next).contains(['º', 'ª', '°']));
+    }
+    if is(&BY_LETTERS) && next_is == Next::Name {
+        return AFTER_LETTERS.contains(&letters(next).to_lowercase().as_str());
     }
     if is(&DATES) {
         return matches!(next_is, Next::Number | Next::Small);
@@ -289,6 +582,8 @@ mod tests {
             "Moedas, selos, etc. | Depois ele saiu.",
             "Foi em 44 a.C. | César caiu.",
             "He said no. | Then he said yes. | The answer is No. | Nobody spoke.",
+            "They said no. | 300 died. | She studied art. | 50 years later she won.",
+            "It spread in the U.S. | Farmers left. | She loved the U.S. | Everyone did.",
             "He took off his cap. | Modern art. | Her ex. | Next gen. | All of it.",
         ]);
     }
@@ -311,6 +606,8 @@ mod tests {
             "It is full of vitamin C. | Scientists agree.",
             "There was no plan B. | The ship sailed.",
             "Havia um plano B. | Ninguém sabia.",
+            "Malcolm X. | Mourners came. | Henry V. | England won.",
+            "Foi no século V. | Roma caiu. | Use the letter v. | Then stop.",
         ]);
     }
 

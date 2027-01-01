@@ -128,13 +128,12 @@ pub fn moved_sentences(text: &str) -> Vec<usize> {
         .collect()
 }
 
-/// `sentence` cut after every word with the mark of an end, as sentences
-/// were until #1050.
-pub fn pieces_at_every_stop(sentence: &str) -> Vec<&str> {
-    let words = spoken_words(sentence);
-    spans_at_every_stop(sentence, &words)
+/// The sentences of `text` as they were cut until #1050.
+pub fn sentences_at_every_stop(text: &str) -> Vec<&str> {
+    let words = spoken_words(text);
+    spans_at_every_stop(text, &words)
         .into_iter()
-        .map(|span| &sentence[words[span.start].start..words[span.end - 1].end])
+        .map(|span| &text[words[span.start].start..words[span.end - 1].end])
         .collect()
 }
 
@@ -4484,8 +4483,9 @@ mod tests {
         // `Dr.` and `She met J.` were sentences of their own.
         assert_eq!(moved_sentences(TITLED), [0, 1, 1, 2, 2]);
         assert_eq!(moved_sentences(STORY), [0, 1, 2, 3]);
+        assert_eq!(moved_sentences("_Stop._ He left. Next."), [0, 1]);
         assert_eq!(
-            pieces_at_every_stop("Dr. Amelia Voss kept one."),
+            sentences_at_every_stop("Dr. Amelia Voss kept one."),
             ["Dr.", "Amelia Voss kept one."]
         );
     }

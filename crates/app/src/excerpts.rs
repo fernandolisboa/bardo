@@ -312,7 +312,7 @@ fn plays(saved: Option<&SavedTimeline>, id: CommentaryExcerptId) -> bool {
 
 /// The source's excerpts for a version of its video in another language:
 /// each on the copy of its file (`copies`), with its ties on what their
-/// sentences became (`adapted`, one for each of the narration's). A tie to
+/// sentences became (`adapted`, one for each of the narration's `spoken`). A tie to
 /// words the narration no longer has is left out: it has none to follow.
 pub(crate) fn copied_excerpts(
     excerpts: &[CommentaryExcerpt],
@@ -322,14 +322,25 @@ pub(crate) fn copied_excerpts(
     spoken: &[Sentence],
     adapted: &[String],
 ) -> Vec<CommentaryExcerpt> {
-    let said: Vec<SpokenSentence> = spoken
-        .iter()
+    let said: Vec<SpokenSentence> = sentences(narration)
+        .into_iter()
         .enumerate()
         .map(|(place, sentence)| SpokenSentence {
             place,
-            text: narration.text.as_str()[sentence.text.clone()].to_owned(),
+            text: narration.text.as_str()[sentence.text].to_owned(),
             at: sentence.start,
             until: sentence.end,
+        })
+        .collect();
+    // What became of each of those: `spoken` may cut one in several.
+    let became: Vec<String> = sentences(narration)
+        .iter()
+        .map(|sentence| {
+            (spoken.iter().zip(adapted))
+                .filter(|(part, _)| sentence.words.contains(&part.words.start))
+                .flat_map(|(_, text)| text.split_whitespace())
+                .collect::<Vec<_>>()
+                .join(" ")
         })
         .collect();
     excerpts
@@ -340,10 +351,10 @@ pub(crate) fn copied_excerpts(
                 .iter()
                 .map(|tie| {
                     let followed = bardo_domain::held(tie, &said)
-                        .and_then(|sentence| Some((sentence.place, adapted.get(sentence.place)?)));
+                        .and_then(|sentence| Some((sentence.place, became.get(sentence.place)?)));
                     match followed {
                         Some((place, text)) => TiedSentence {
-                            text: text.split_whitespace().collect::<Vec<_>>().join(" "),
+                            text: text.clone(),
                             place,
                         },
                         // It stays lost, and says which sentence it was.

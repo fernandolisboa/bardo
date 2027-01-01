@@ -512,6 +512,12 @@ impl ReadText {
     }
 }
 
+/// Whether `word` has the mark of an end, whatever it is.
+pub(crate) fn is_marked(word: &str) -> bool {
+    word.trim_end_matches(['"', '\'', '”', '’', ')', '»'])
+        .ends_with(['.', '!', '?', '…', '。', '！', '？'])
+}
+
 /// Whether the word at `index` ends a sentence.
 pub(crate) fn sentence_ends_at(words: &[ReadWord], index: usize) -> bool {
     let word = |index: usize| words.get(index).map(|word| word.text.trim());

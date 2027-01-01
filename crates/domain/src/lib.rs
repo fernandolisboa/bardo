@@ -754,7 +754,7 @@ pub use scene::{
     PlaceRecord, PlanDraft, PlannedCompositions, PortraitsUsed, ProductCheckError, ProductChecks,
     Scene, SceneCamera, SceneClip, SceneDraft, SceneFieldError, SceneImage, SceneObject, ScenePlan,
     ScenePlanId, ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord, SceneSetting,
-    Sentence, moved_sentences, pieces_at_every_stop, scene_image_prompt, sentences,
+    Sentence, moved_sentences, scene_image_prompt, sentences, sentences_at_every_stop,
     sentences_under,
 };
 pub use scene_chat::{

@@ -2,8 +2,8 @@
 //! and followed through renders, exports, the record and a new narration.
 
 use bardo_domain::{
-    AspectRatio, BasisKind, Decibels, DeclarationDraft, DeclarationError, ExcerptMix, ExcerptSound,
-    ExportFiles, Network,
+    Alignment, AspectRatio, BasisKind, CharTiming, Decibels, DeclarationDraft, DeclarationError,
+    ExcerptMix, ExcerptSound, ExportFiles, Network, ScriptText, WordTimings,
 };
 use bardo_media::ffmpeg::{AudioTrack, ClipSource, MediaInfo, VideoStream};
 
@@ -690,4 +690,74 @@ fn turning_its_sound_off_outdates_the_render_and_the_record_follows_the_render()
     assert!(!current());
     said(Text::ExcerptsRecordNotHeard);
     assert!(current());
+}
+
+#[test]
+fn a_tie_follows_its_sentence_into_a_version_adapted_in_smaller_pieces() {
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    let text = "It is old. Dr. Voss kept one.";
+    let timed = text.chars().enumerate().map(|(at, c)| CharTiming {
+        text: c.to_string(),
+        start: Duration::from_millis(at as u64 * 100),
+        end: Duration::from_millis(at as u64 * 100 + 100),
+    });
+    let alignment = Alignment {
+        chars: timed.collect(),
+    };
+    let narration = Narration {
+        text: ScriptText::new(text).unwrap(),
+        words: WordTimings::from_alignment(text, &alignment),
+        ..app.narrations.narration(project.id).unwrap().unwrap()
+    };
+    let asset = MediaAssetId::new();
+    let mut excerpt = CommentaryExcerpt::picked(
+        project.id,
+        asset,
+        SourceRange {
+            start: Duration::ZERO,
+            end: Duration::from_secs(2),
+        },
+        Placing::OverVoice,
+        SystemTime::UNIX_EPOCH,
+    );
+    excerpt.ties = vec![TiedSentence {
+        text: "Dr. Voss kept one.".into(),
+        place: 1,
+    }];
+    // The plan has a scene after `Dr.`, so the version is adapted by these.
+    let whole = sentences(&narration);
+    let (old, kept) = (whole[0].clone(), whole[1].clone());
+    let (title, rest) = (kept.words.start, kept.words.end);
+    let spoken = [
+        old,
+        Sentence {
+            words: title..title + 1,
+            ..kept.clone()
+        },
+        Sentence {
+            words: title + 1..rest,
+            ..kept
+        },
+    ];
+    let copied = copied_excerpts(
+        &[excerpt],
+        VideoProjectId::new(),
+        &[(asset, MediaAssetId::new())].into(),
+        &narration,
+        &spoken,
+        &[
+            "É velha.".into(),
+            "O Dr.".into(),
+            "Voss guardou uma.".into(),
+        ],
+    );
+    assert_eq!(
+        copied[0].ties,
+        [TiedSentence {
+            text: "O Dr. Voss guardou uma.".into(),
+            place: 1,
+        }]
+    );
 }
