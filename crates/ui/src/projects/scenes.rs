@@ -148,6 +148,7 @@ fn scene_text(plan: &ScenePlan, index: usize, text: SceneText) -> Option<String>
         SceneText::Camera(field) => scene.camera().get(field).to_owned(),
         // Its form has it, not the editor of a scene's texts.
         SceneText::Composed
+        | SceneText::ThreeD
         | SceneText::Subject
         | SceneText::SubjectAside
         | SceneText::Chat(_)
@@ -175,6 +176,7 @@ impl ProjectsScreen {
                 }
                 self.leave_replanned_form(view.plan.as_ref().map(|plan| plan.id), cx);
                 self.leave_replanned_custom(view.plan.as_ref().map(|plan| plan.id), cx);
+                self.leave_replanned_three_d(view.plan.as_ref().map(|plan| plan.id), cx);
                 self.scenes = Some(view);
                 self.want_scene_frames(cx);
                 self.settle_change_sent(cx);
@@ -435,6 +437,7 @@ impl ProjectsScreen {
             SceneText::Camera(field) => bardo.edit_scene_camera(id, index, field, &text),
             // `editing_scene` never holds one: `scene_text` has none.
             SceneText::Composed
+            | SceneText::ThreeD
             | SceneText::Subject
             | SceneText::SubjectAside
             | SceneText::Chat(_)
@@ -840,7 +843,15 @@ impl ProjectsScreen {
             // Custom ones (#742): those to write, and those that wait for
             // their clip, which is free.
             let holds = view.custom.holds();
+            // 3D ones (#735): those that wait for the user, and those to
+            // draw.
+            let in_3d = view.three_d.holds();
             for (n, text) in [
+                (
+                    in_3d.to_set_up + in_3d.words_changed,
+                    Text::ThreeDFactToSetUp,
+                ),
+                (in_3d.to_draw + in_3d.not_drawn, Text::ThreeDFactToDraw),
                 (view.custom.to_write.len(), Text::CustomFactToWrite),
                 (holds.to_film + holds.not_filmed, Text::CustomFactToFilm),
             ] {
@@ -851,7 +862,7 @@ impl ProjectsScreen {
                     ));
                 }
             }
-            let flagged = view.composed.flagged() + view.custom.flagged();
+            let flagged = view.composed.flagged() + view.custom.flagged() + view.three_d.flagged();
             if flagged > 0 {
                 tools.facts.push(Fact::labeled(
                     tr(bardo, Text::ComposedFactFlagged),
@@ -1035,7 +1046,10 @@ impl ProjectsScreen {
         // Custom scenes are written once nothing is left to plan or draw,
         // or beside it.
         let written_first = !plans_first && !draws && !stale;
-        let custom = self.custom_tools(written_first, cx);
+        let mut custom = self.custom_tools(written_first, cx);
+        // A 3D scene takes minutes of this computer: after what is written,
+        // and it leads once that is done.
+        custom.extend(self.three_d_tools(written_first && custom.is_empty(), cx));
         match written_first {
             true => actions.extend(custom),
             false => {
@@ -1167,6 +1181,7 @@ impl ProjectsScreen {
                     .any(|scene| scene.place() == Some(place)),
                 SceneText::Motion
                 | SceneText::Camera(_)
+                | SceneText::ThreeD
                 | SceneText::SubjectAside
                 | SceneText::Chat(_)
                 | SceneText::Change(_)
@@ -1233,6 +1248,7 @@ impl ProjectsScreen {
                         .is_ok_and(|scene| scene.motion_prompt() == scene.prompt()),
                     SceneText::Cast(_)
                     | SceneText::Place(_)
+                    | SceneText::ThreeD
                     | SceneText::SubjectAside
                     | SceneText::Chat(_)
                     | SceneText::Change(_)
@@ -1507,6 +1523,7 @@ impl ProjectsScreen {
             .collect();
         if scenes {
             notices.extend(self.custom_jobs(cx));
+            notices.extend(self.three_d_jobs(cx));
         }
         let bardo = self.bardo.read(cx);
         // A cancelled job reads cancelled at once, and the stage stays busy
@@ -1942,7 +1959,9 @@ impl ProjectsScreen {
         };
         collection.keys = Some(keys);
         let custom_states: Vec<Option<State>> = (0..scenes.len())
-            .map(|index| self.custom_state_said(index, cx))
+            .map(|index| {
+                (self.three_d_state_said(index, cx)).or_else(|| self.custom_state_said(index, cx))
+            })
             .collect();
         collection.tiles = scenes
             .iter()
@@ -2060,6 +2079,9 @@ impl ProjectsScreen {
                     None if scene.is_custom_scene() => scene
                         .custom_scene()
                         .map(|custom| SharedString::from(custom.subject().to_owned())),
+                    None if scene.is_three_d_scene() => {
+                        super::three_d_scenes::three_d_detail(bardo, scene)
+                    }
                     None => (!scene.is_undrawn())
                         .then(|| SharedString::from(scene.prompt().as_str().to_owned())),
                 };
@@ -2313,6 +2335,7 @@ impl ProjectsScreen {
         let unseen = self.run_ahead.update(cx, |panel, cx| {
             let kind = match stage {
                 Stage::Clips => UnseenKind::Clip,
+                _ if scene.is_three_d_scene() => UnseenKind::ThreeDScene,
                 _ => UnseenKind::Picture,
             };
             panel.scene_unseen_mark(kind, index, cx)
@@ -2436,12 +2459,15 @@ impl ProjectsScreen {
         }
         let bardo = self.bardo.read(cx);
         // A custom scene has no image: it is the scene that is to write.
-        let label = match scene.is_custom_scene() {
-            true => Text::CustomTitle,
-            false => label,
+        let label = match scene.kind() {
+            SceneKind::Custom => Text::CustomTitle,
+            SceneKind::ThreeD => Text::ThreeDTitle,
+            _ => label,
         };
         let state = (stage == Stage::Clips)
-            .then(|| self.custom_state_said(index, cx))
+            .then(|| {
+                (self.three_d_state_said(index, cx)).or_else(|| self.custom_state_said(index, cx))
+            })
             .flatten()
             .or_else(|| scene_state(bardo, state, composes(scene)))
             .unwrap_or_else(|| State::quiet(tr(bardo, Text::SceneStateDone)));
@@ -2497,6 +2523,8 @@ impl ProjectsScreen {
             Text::CustomNotWritten
         } else if scene.is_custom_scene() {
             Text::CustomNeverAnimated
+        } else if scene.is_three_d_scene() {
+            Text::ThreeDNeverAnimated
         } else if scene.is_composed_scene() {
             Text::ComposedNeverAnimated
         } else if scene.shows_composed_shot() {
@@ -2561,6 +2589,11 @@ impl ProjectsScreen {
         }
         if scene.is_composed_scene() || self.composed_form_open(index) {
             return self.composed_form_sections(index, scene, found.or(kind), busy, cx);
+        }
+        // A 3D scene (#735) is a clip this computer draws.
+        if scene.is_three_d_scene() {
+            let locked = busy || (self.scenes.as_ref()).is_some_and(|view| view.is_animating());
+            return self.three_d_sections(index, scene, found.or(kind), locked, cx);
         }
         if scene.is_found() {
             let bardo = self.bardo.read(cx);
@@ -2787,7 +2820,12 @@ impl ProjectsScreen {
         let composing = self.composed_form_open(index);
         let mut offers: Vec<super::found_scenes::Offer> = SceneKind::ALL
             .into_iter()
-            .filter(|kind| !matches!(kind, SceneKind::Composed | SceneKind::Custom))
+            .filter(|kind| {
+                !matches!(
+                    kind,
+                    SceneKind::Composed | SceneKind::Custom | SceneKind::ThreeD
+                )
+            })
             .filter(|kind| kinds.offers(*kind, index, scenes) || *kind == current)
             .map(|kind| super::found_scenes::Offer {
                 segment: kit::Segment::from(tr(bardo, Text::SceneKindName(kind))).disabled(locked),
@@ -5632,6 +5670,10 @@ fn shown_picture(
         let picture = path.map(|path| framed(path, fit, frame.upright).into_any_element());
         return framed_picture(picture, tr(bardo, Text::CustomNoClip), frame, cx);
     }
+    if scene.is_three_d_scene() {
+        let picture = path.map(|path| framed(path, fit, frame.upright).into_any_element());
+        return framed_picture(picture, tr(bardo, Text::ThreeDNoClip), frame, cx);
+    }
     picture_frame(bardo, path, fit, frame, cx)
 }
 
@@ -5713,7 +5755,7 @@ pub(crate) fn framed_picture(
 /// Whether a scene's picture or clip is composed by Bardo, not drawn: a
 /// product shot, an end card or a composed scene (#473).
 fn composes(scene: &Scene) -> bool {
-    scene.shows_composed_shot() || scene.is_composed_scene() || scene.is_custom_scene()
+    scene.shows_composed_shot() || scene.is_undrawn()
 }
 
 /// The state of a scene whose picture or clip has notes of its check open
@@ -5742,6 +5784,7 @@ fn scene_state(bardo: &Bardo, state: SceneState, composed: bool) -> Option<State
         SceneState::ToDraw => (None, Text::SceneCardToDraw),
         SceneState::ToAnimate => (None, Text::SceneCardToAnimate),
         SceneState::Animating => (Some(Tone::Info), Text::SceneCardAnimating),
+        SceneState::Drawing => (Some(Tone::Info), Text::ThreeDStateDrawing),
         SceneState::Review => (Some(Tone::Info), Text::SceneCardReview),
         SceneState::Failed => (Some(Tone::Danger), Text::SceneCardFailed),
         SceneState::CheckProduct => (Some(Tone::Warning), Text::ProductToCheckTag),

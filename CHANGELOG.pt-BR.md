@@ -1298,13 +1298,35 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Cenas 3D
 
+- **Mapas em relevo** (#735): **3D** entra no que uma cena pode mostrar,
+  em todo vídeo que não é anúncio, depois que o Blender passa no teste.
+  Digite um lugar da lista que vem no Bardo, ou uma latitude e longitude,
+  e a largura do mapa; **Buscar o terreno** baixa as alturas uma vez, e o
+  mapa aparece visto de cima antes de qualquer Blender. Nomes, uma rota e
+  a água subindo entram em palavras da narração, e a câmera se aproxima
+  voando, gira em volta, segue a rota ou olha ao longe. Cada levantamento
+  de onde veio o terreno recebe crédito no post sozinho.
+- **Modelos 3D** (#735): mostre um objeto de um arquivo GLB ou USDZ seu,
+  com o movimento, a luz e até quatro nomes que o acompanham. O Bardo lê o
+  arquivo antes de o Blender abrir.
+- **O Blender só desenha quando você pede** (#735), ou quando chega a vez
+  em um adiantamento que você começou, e o tempo é dito antes. **Versão
+  rápida** desenha com metade do tamanho para avaliar o movimento,
+  **Desenhar cenas 3D** desenha todas as que esperam, e um desenho
+  interrompido continua do último quadro bom. Mudar um nome leva segundos
+  e não desenha nada de novo.
+- **Propor mapas em relevo** (#735), no grafismo de um canal ou nas
+  configurações de um vídeo avulso, deixa o planejador de cenas propor
+  alguns. Vem desligado até você ligar.
+- **A política de privacidade diz o que buscar o terreno mostra** (#735): a
+  Amazon vê o seu endereço e mais ou menos onde fica o mapa. O Bardo pede
+  que você aceite a nova versão.
 - **Teste do Blender em Configurações › Cenas 3D** (#734), a primeira
   parte das cenas desenhadas em 3D pelo Blender do seu computador. A aba
   o encontra, roda ele isolado dos seus arquivos, das suas senhas, da sua
   tela e da rede, tenta sair desse isolamento e desenha um mapa pequeno em
   cada placa de vídeo. Ela diz qual etapa não passou, e o relatório pode
-  ser copiado sem o seu nome de usuário nele. A aba ainda não está no Bardo
-  instalado: ela vem com as primeiras cenas que ele souber desenhar.
+  ser copiado sem o seu nome de usuário nele.
 - **O teste do Blender não culpa mais o disco cheio por engano** (#975):
   um arquivo que não pôde ser lido por um instante, enquanto o Bardo contava
   o que um desenho gravou, aparecia como disco cheio. O Bardo agora olha de

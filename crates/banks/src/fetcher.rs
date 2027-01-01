@@ -206,29 +206,47 @@ impl Fetcher {
 
     /// Checks `url` before it is fetched for `bank`.
     fn check(&self, bank: BankCode, url: &str) -> Result<(), BankError> {
-        if !is_https(url) {
-            return Err(BankError::Refused(FetchRefusal::NotHttps));
-        }
-        let host = host_of(url).unwrap_or_default();
-        if is_ip_literal(&host) {
-            return Err(BankError::Refused(FetchRefusal::IpLiteral));
-        }
-        if !self.allows(bank, url) {
-            return Err(BankError::Refused(FetchRefusal::Host));
-        }
-        Ok(())
+        check(url, self.allows(bank, url))
     }
 
-    /// GETs `url` for `bank`, following redirects within the bank's hosts,
-    /// with `key` only while the host is the key's. Returns the final
-    /// answer with a success status, or why not.
     fn open(
         &self,
         bank: BankCode,
         url: &str,
         key: Option<&KeyHeader>,
     ) -> Result<WireAnswer, BankError> {
-        self.check(bank, url)?;
+        self.open_where(&|url| self.check(bank, url), url, key)
+    }
+
+    /// An elevation tile (#735), from the one host that has them, with what
+    /// it says of the surveys it was made from. No redirect leads anywhere
+    /// else, and no key is ever sent.
+    pub(crate) fn elevation_tile(
+        &self,
+        host: &str,
+        url: &str,
+        limit: u64,
+        says: &str,
+    ) -> Result<(Vec<u8>, Option<String>), BankError> {
+        let there = |url: &str| check(url, host_of(url).as_deref() == Some(host));
+        let answer = self.open_where(&there, url, None)?;
+        if content_length(&answer).is_some_and(|length| length > limit) {
+            return Err(BankError::Refused(FetchRefusal::TooLarge));
+        }
+        let said = answer.header(says).map(str::to_owned);
+        Ok((read_limited(answer.body, limit)?, said))
+    }
+
+    /// GETs `url`, following redirects while `check` takes each address,
+    /// with `key` only while the host is the key's. Returns the final
+    /// answer with a success status, or why not.
+    fn open_where(
+        &self,
+        check: &dyn Fn(&str) -> Result<(), BankError>,
+        url: &str,
+        key: Option<&KeyHeader>,
+    ) -> Result<WireAnswer, BankError> {
+        check(url)?;
         let mut url = url.to_owned();
         for _ in 0..=MAX_REDIRECTS {
             let host = host_of(&url).unwrap_or_default();
@@ -252,8 +270,7 @@ impl Fetcher {
                         .ok_or(BankError::Refused(FetchRefusal::Redirect))?;
                     let next = absolute(&url, location)
                         .ok_or(BankError::Refused(FetchRefusal::Redirect))?;
-                    self.check(bank, &next)
-                        .map_err(|_| BankError::Refused(FetchRefusal::Redirect))?;
+                    check(&next).map_err(|_| BankError::Refused(FetchRefusal::Redirect))?;
                     url = next;
                 }
                 status => {
@@ -378,6 +395,20 @@ impl Fetcher {
             format,
         })
     }
+}
+
+/// Checks `url` before it is fetched, whose host is `allowed` or not.
+fn check(url: &str, allowed: bool) -> Result<(), BankError> {
+    if !is_https(url) {
+        return Err(BankError::Refused(FetchRefusal::NotHttps));
+    }
+    if is_ip_literal(&host_of(url).unwrap_or_default()) {
+        return Err(BankError::Refused(FetchRefusal::IpLiteral));
+    }
+    if !allowed {
+        return Err(BankError::Refused(FetchRefusal::Host));
+    }
+    Ok(())
 }
 
 fn content_length(answer: &WireAnswer) -> Option<u64> {

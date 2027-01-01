@@ -20,11 +20,12 @@ use std::time::{Duration, SystemTime};
 use crate::{
     AspectRatio, BackdropId, ClipModelRef, ComposedClip, ComposedShot, Composition,
     ContentLanguage, CustomScene, CustomState, DepthFit, DrawnReference, FoundShot, Generation,
-    GenerationId, Graphics, JobFailureKind, KindChange, MediaAssetId, Narration, NarrationId,
-    PageWants, ProductImage, ProductImageId, ProductLayout, ProductPictures, ProfileId,
-    ReferencePictureId, RepositoryError, SceneKind, SceneKindError, SceneSubject, SceneWords,
-    ShotBackdropDrawing, ShotLook, StoredComposition, StoredCustomScene, StretchLimit, StyleChoice,
-    VideoLook, VideoProjectId, VisualStyle, WorldItemId, spoken_words,
+    GenerationId, Graphics, JobFailureKind, KindChange, Make, MapCentre, MediaAssetId, Narration,
+    NarrationId, PageWants, ProductImage, ProductImageId, ProductLayout, ProductPictures,
+    ProfileId, ReferencePictureId, ReliefMap, RepositoryError, SceneKind, SceneKindError,
+    SceneSubject, SceneWords, ShotBackdropDrawing, ShotLook, StoredComposition, StoredCustomScene,
+    StoredThreeDScene, StretchLimit, StyleChoice, ThreeDScene, ThreeDState, ThreeDWants, VideoLook,
+    VideoProjectId, VisualStyle, WorldItemId, spoken_words,
 };
 
 uuid_id!(
@@ -1204,6 +1205,9 @@ pub struct Scene {
     /// What it keeps as a custom scene (#741), kept while the scene is
     /// another kind.
     custom: Option<StoredCustomScene>,
+    /// What it keeps as a 3D scene (#735), kept while the scene is another
+    /// kind.
+    three_d: Option<StoredThreeDScene>,
 }
 
 /// The longest text of one camera field (#605), in characters.
@@ -1443,6 +1447,7 @@ impl Scene {
             pending_references: Vec::new(),
             motion_guide: None,
             custom: None,
+            three_d: None,
         }
     }
 
@@ -1631,6 +1636,7 @@ impl Scene {
             pending_references: Vec::new(),
             motion_guide: None,
             custom: None,
+            three_d: None,
         }
     }
 
@@ -1649,7 +1655,11 @@ impl Scene {
         // for when it turns back. Adapters give the composition after the
         // kind, so the kind alone decides here.
         self.shot = shot.filter(|_| {
-            self.shows_composed_shot() || matches!(kind, SceneKind::Composed | SceneKind::Custom)
+            self.shows_composed_shot()
+                || matches!(
+                    kind,
+                    SceneKind::Composed | SceneKind::Custom | SceneKind::ThreeD
+                )
         });
         self
     }
@@ -1834,11 +1844,62 @@ impl Scene {
         })
     }
 
+    /// The scene with what it keeps as a 3D scene (#735), as an adapter
+    /// rebuilds it. A 3D scene with nothing kept reads as a drawn scene.
+    pub fn with_three_d(mut self, three_d: Option<StoredThreeDScene>) -> Self {
+        if three_d.is_none() && self.kind == SceneKind::ThreeD {
+            self.kind = SceneKind::Drawn;
+            self.shot = None;
+        }
+        self.three_d = three_d;
+        self
+    }
+
+    /// What it keeps as a 3D scene, whatever kind it is now.
+    pub fn three_d(&self) -> Option<&StoredThreeDScene> {
+        self.three_d.as_ref()
+    }
+
+    /// What it keeps as a 3D scene, when this Bardo reads it.
+    pub fn three_d_scene(&self) -> Option<&ThreeDScene> {
+        self.three_d.as_ref()?.scene()
+    }
+
+    /// The same, for the jobs and forms that change it.
+    pub fn three_d_scene_mut(&mut self) -> Option<&mut ThreeDScene> {
+        self.three_d.as_mut()?.scene_mut()
+    }
+
+    /// Whether the user's Blender draws it (#735): a scene of kind *3D*.
+    /// Undrawn, and free.
+    pub fn is_three_d_scene(&self) -> bool {
+        self.kind == SceneKind::ThreeD && self.three_d.is_some()
+    }
+
+    /// Where a 3D scene stands, for what it wants now: `None` for every
+    /// other kind.
+    pub fn three_d_state(&self, wants: &ThreeDWants<'_>) -> Option<ThreeDState> {
+        let three_d = self.three_d.as_ref().filter(|_| self.is_three_d_scene())?;
+        Some(match three_d.scene() {
+            Some(scene) => scene.state(wants),
+            None => ThreeDState::Newer,
+        })
+    }
+
+    /// Whether what it shows is a clip made on this computer that has no
+    /// still of its own: a composed, a custom or a 3D scene.
+    pub fn is_only_a_clip(&self) -> bool {
+        self.is_composed_scene() || self.is_custom_scene() || self.is_three_d_scene()
+    }
+
     /// The clip that plays for a scene that has one of its own making, by
-    /// its file: a composed scene's or a custom scene's.
+    /// its file: a composed, a custom or a 3D scene's.
     pub fn own_clip(&self) -> Option<&str> {
         if self.is_composed_scene() {
             return self.composed_clip.as_ref().map(|clip| clip.file.as_str());
+        }
+        if let Some(three_d) = self.three_d.as_ref().filter(|_| self.is_three_d_scene()) {
+            return three_d.clip().map(|clip| clip.file.as_str());
         }
         let custom = self.custom.as_ref().filter(|_| self.is_custom_scene())?;
         custom.clip().map(|clip| clip.file.as_str())
@@ -1859,8 +1920,8 @@ impl Scene {
     /// The frame that stands for a scene that plays a clip and has no
     /// picture of its own ([`Self::picture`]): the clip's file and the
     /// moment of it, in the file's own time. The last frame of a composed
-    /// scene, where every element is in place, a frame of a custom scene
-    /// where what it draws has arrived, and the first one found footage
+    /// scene, where every element is in place, a frame of a custom or a 3D
+    /// scene where what it draws has arrived, and the first one found footage
     /// plays. `None` while there is no clip, and for every other scene.
     pub fn standing_frame(&self) -> Option<(&str, Duration)> {
         if self.is_found() {
@@ -1874,6 +1935,10 @@ impl Scene {
             let last = crate::nearest_frame(clip.length).saturating_sub(1);
             let at = crate::frame_time(last).saturating_sub(crate::frame_time(1) / 2);
             return Some((&clip.file, at));
+        }
+        if let Some(three_d) = self.three_d.as_ref().filter(|_| self.is_three_d_scene()) {
+            let clip = three_d.clip()?;
+            return Some((&clip.file, clip.settled_at()));
         }
         let custom = self.custom.as_ref().filter(|_| self.is_custom_scene())?;
         let clip = custom.clip()?;
@@ -1943,7 +2008,7 @@ impl Scene {
 
     /// Whether its picture is one no image model drew: a composed picture
     /// (a product shot or an end card), a composed scene (#472), found
-    /// media or a custom scene (#741). Such a scene is never animated,
+    /// media, a custom scene (#741) or a 3D scene (#735). Such a scene is never animated,
     /// never drawn again for a new look and never a reference for another
     /// scene, a thumbnail or a place (ADR-0040 point 9, ADR-0056 point 9,
     /// ADR-0057, ADR-0066). It says nothing of what the scene costs:
@@ -1953,6 +2018,7 @@ impl Scene {
             || self.is_found()
             || self.is_composed_scene()
             || self.is_custom_scene()
+            || self.is_three_d_scene()
     }
 
     /// Whether, drawn next to a found scene, it is drawn with that
@@ -2161,7 +2227,8 @@ impl Scene {
             | SceneKind::ProductInUse
             | SceneKind::Found
             | SceneKind::Composed
-            | SceneKind::Custom => false,
+            | SceneKind::Custom
+            | SceneKind::ThreeD => false,
         }
     }
 
@@ -2249,9 +2316,9 @@ impl Scene {
     /// replaced), for a found scene its picture (none for footage), the
     /// drawn image for every other.
     pub fn picture(&self) -> Option<&str> {
-        // A composed or custom scene is a clip: it shows no still, and
-        // never the drawing it keeps for when it turns back.
-        if self.is_composed_scene() || self.is_custom_scene() {
+        // Such a scene never shows the drawing it keeps for when it turns
+        // back.
+        if self.is_only_a_clip() {
             return None;
         }
         if self.is_found() {
@@ -2535,6 +2602,7 @@ impl Scene {
             .chain(self.shot.iter().map(|shot| shot.file.as_str()))
             .chain(self.composed_clip.iter().map(|clip| clip.file.as_str()))
             .chain(self.custom.iter().flat_map(StoredCustomScene::files))
+            .chain(self.three_d.iter().flat_map(StoredThreeDScene::files))
     }
 }
 
@@ -2577,6 +2645,9 @@ pub struct SceneDraft {
     /// it proposes no composition. One that is empty or too long makes a
     /// drawn scene.
     pub custom: Option<String>,
+    /// The relief map it proposes (#735): read only when the plan takes
+    /// proposals ([`PlanDraft::maps`]) and it proposes nothing else.
+    pub map: Option<PlannedMap>,
 }
 
 /// A whole plan as the planner proposed it.
@@ -2601,6 +2672,24 @@ pub struct PlanDraft {
     /// Whether the plan was asked to propose custom scenes (#741): the
     /// answer of every other plan makes none, whatever it says.
     pub custom: bool,
+    /// Whether the plan was asked to propose relief maps (#735): the answer
+    /// of every other plan makes none, whatever it says.
+    pub maps: bool,
+}
+
+/// A relief map as a plan's answer proposed it (#735): names, never
+/// coordinates.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PlannedMap {
+    pub centre: String,
+    /// The country the centre is in or near, in the model's words.
+    pub country: Option<String>,
+    pub width_km: u32,
+    /// What the map must show.
+    pub subject: String,
+    /// The one place of Bardo's own list the names mean, once it looked;
+    /// a map without it makes a drawn scene.
+    pub found: Option<MapCentre>,
 }
 
 /// What the compositions of a plan's answer are taken in with (#474).
@@ -2637,6 +2726,16 @@ pub enum CustomError {
     /// It never was one, and nothing says what it must show.
     #[error("the scene has nothing to show as a custom scene")]
     NoSubject,
+    /// A newer Bardo made it: nothing of it is edited.
+    #[error("the scene was made by a newer Bardo")]
+    Newer,
+}
+
+/// Why a scene is not made a 3D scene (#735).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum ThreeDError {
+    #[error("the plan has no scene {0}")]
+    NoSuchScene(usize),
     /// A newer Bardo made it: nothing of it is edited.
     #[error("the scene was made by a newer Bardo")]
     Newer,
@@ -2722,6 +2821,7 @@ struct PlannedStart {
     camera: SceneCamera,
     composed: Option<serde_json::Value>,
     custom: Option<String>,
+    map: Option<PlannedMap>,
 }
 
 /// What a scene of an ad's plan is, from what the planner asked for: a
@@ -2752,9 +2852,33 @@ fn planned_kind(
         | SceneKind::ProductInUse
         | SceneKind::Found
         | SceneKind::Composed
-        | SceneKind::Custom => None,
+        | SceneKind::Custom
+        | SceneKind::ThreeD => None,
     };
     (kind, image)
+}
+
+/// The scenes that show the relief map their draft proposes: at most one in
+/// five, and never two in a row. One whose place was not found, or that
+/// `shows_other`, shows none.
+fn mapped_scenes(
+    starts: &[PlannedStart],
+    maps: bool,
+    shows_other: impl Fn(&PlannedStart) -> bool,
+) -> Vec<usize> {
+    let most = match maps {
+        true => (starts.len() / 5).max(1),
+        false => 0,
+    };
+    let mut mapped: Vec<usize> = Vec::new();
+    for (index, start) in starts.iter().enumerate() {
+        let found = start.map.as_ref().is_some_and(|map| map.found.is_some());
+        let follows = index > 0 && mapped.last() == Some(&(index - 1));
+        if mapped.len() < most && found && !follows && !shows_other(start) {
+            mapped.push(index);
+        }
+    }
+    mapped
 }
 
 impl ScenePlan {
@@ -2781,9 +2905,11 @@ impl ScenePlan {
             found,
             composed,
             custom,
+            maps,
         } = draft;
-        // Nor are any of an ad's custom (ADR-0066).
+        // Nor are any of an ad's custom or in 3D (ADR-0066, ADR-0067).
         let custom = custom && product.is_none();
+        let maps = maps && product.is_none();
         // An ad's scenes are never composed by its planner (ADR-0057).
         let composed = composed.filter(|_| product.is_none());
         let sentences = sentences(narration);
@@ -2812,6 +2938,7 @@ impl ScenePlan {
                     camera: draft.camera,
                     composed: draft.composed,
                     custom: draft.custom,
+                    map: draft.map,
                 });
             }
         }
@@ -2910,6 +3037,9 @@ impl ScenePlan {
             Some(start) => start.first = 0,
             None => return Err(NoScenes),
         }
+        let mapped = mapped_scenes(&starts, maps, |start| {
+            (start.composed.is_some() && composed.is_some()) || (start.custom.is_some() && custom)
+        });
         let text = narration.text.as_str();
         let end = narration
             .duration
@@ -3007,6 +3137,18 @@ impl ScenePlan {
                     scene.kind = SceneKind::Custom;
                     scene.custom = Some(StoredCustomScene::of(CustomScene::proposed(&subject)));
                 }
+                // A relief map, *To set up* (#735): nothing is fetched.
+                let map = start.map.as_ref().filter(|_| mapped.contains(&index));
+                if let Some((map, centre)) = map.and_then(|map| Some((map, map.found.clone()?)))
+                    && scene.kind == SceneKind::Drawn
+                {
+                    let relief = ReliefMap::around(centre, map.width_km);
+                    scene.kind = SceneKind::ThreeD;
+                    scene.three_d = Some(StoredThreeDScene::of(ThreeDScene::proposed(
+                        relief,
+                        &map.subject,
+                    )));
+                }
                 scene
             })
             .collect();
@@ -3042,6 +3184,7 @@ impl ScenePlan {
                 found: Vec::new(),
                 composed: None,
                 custom: false,
+                maps: false,
             },
             now,
         )
@@ -3585,7 +3728,8 @@ impl ScenePlan {
             | SceneKind::ProductInUse
             | SceneKind::Found
             | SceneKind::Composed
-            | SceneKind::Custom => None,
+            | SceneKind::Custom
+            | SceneKind::ThreeD => None,
         };
         if scene.kind == kind && scene.product_image == image {
             return Ok(KindChange::Same);
@@ -3665,8 +3809,8 @@ impl ScenePlan {
         Ok(true)
     }
 
-    /// Makes found, composed or custom scene `index` drawn again (#444,
-    /// #472, #741): it goes back to the drawing it had, and keeps its found
+    /// Makes found, composed, custom or 3D scene `index` drawn again (#444,
+    /// #472, #741, #735): it goes back to the drawing it had, and keeps its found
     /// media, its composition or its page, with their clips, for when it
     /// turns back. Returns whether it changed; a scene of another kind
     /// stays as it is.
@@ -3674,7 +3818,7 @@ impl ScenePlan {
         let scene = self.scenes.get_mut(index).ok_or(NoSuchScene(index))?;
         if !matches!(
             scene.kind,
-            SceneKind::Found | SceneKind::Composed | SceneKind::Custom
+            SceneKind::Found | SceneKind::Composed | SceneKind::Custom | SceneKind::ThreeD
         ) {
             return Ok(false);
         }
@@ -3685,12 +3829,18 @@ impl ScenePlan {
     }
 
     /// When the first scene that writes text of its own over the picture
-    /// starts, composed by Bardo or made as a page (#863): an opening line
+    /// starts, composed by Bardo, made as a page or a 3D scene with names
+    /// (#863): an opening line
     /// would fall over that text.
     pub fn first_text_at(&self) -> Option<Duration> {
         self.scenes
             .iter()
-            .find(|scene| scene.is_composed_scene() || scene.is_custom_scene())
+            .find(|scene| {
+                scene.is_composed_scene()
+                    || scene.is_custom_scene()
+                    || (scene.is_three_d_scene()
+                        && scene.three_d_scene().is_some_and(ThreeDScene::writes_names))
+            })
             .map(|scene| scene.start)
     }
 
@@ -3817,6 +3967,77 @@ impl ScenePlan {
         scene.failure = None;
         self.updated_at = now;
         Ok(true)
+    }
+
+    /// Makes scene `index` a 3D scene (#735) with what it kept as one, or a
+    /// new one of `make`; then `change` is made to it. What it was before
+    /// stays on it, unused, and is what it goes back to. Returns whether
+    /// anything changed.
+    pub fn change_three_d(
+        &mut self,
+        index: usize,
+        make: Make,
+        change: impl FnOnce(&mut ThreeDScene),
+        now: SystemTime,
+    ) -> Result<bool, ThreeDError> {
+        let scene = self
+            .scenes
+            .get_mut(index)
+            .ok_or(ThreeDError::NoSuchScene(index))?;
+        let former = scene.kind;
+        let mut three_d = match &scene.three_d {
+            Some(StoredThreeDScene::Newer { .. }) => return Err(ThreeDError::Newer),
+            Some(StoredThreeDScene::Readable(kept)) => (**kept).clone(),
+            None => ThreeDScene::new(make, former),
+        };
+        three_d.came_from(former);
+        change(&mut three_d);
+        let three_d = Some(StoredThreeDScene::of(three_d));
+        if former == SceneKind::ThreeD && scene.three_d == three_d {
+            return Ok(false);
+        }
+        scene.kind = SceneKind::ThreeD;
+        scene.three_d = three_d;
+        // A failure was about the picture it showed before.
+        scene.failure = None;
+        self.updated_at = now;
+        Ok(true)
+    }
+
+    /// Turns 3D scene `index` back into what it was before, as
+    /// [`Self::leave_custom`] does.
+    pub fn leave_three_d(&mut self, index: usize, now: SystemTime) -> Result<bool, NoSuchScene> {
+        let last = index + 1 == self.scenes.len();
+        let scene = self.scenes.get_mut(index).ok_or(NoSuchScene(index))?;
+        if scene.kind != SceneKind::ThreeD {
+            return Ok(false);
+        }
+        let former = scene
+            .three_d_scene()
+            .map_or(SceneKind::Drawn, ThreeDScene::former);
+        scene.kind = match former {
+            SceneKind::Found if scene.found.is_none() => SceneKind::Drawn,
+            SceneKind::Composed if scene.composition.is_none() => SceneKind::Drawn,
+            SceneKind::Custom if scene.custom.is_none() => SceneKind::Drawn,
+            SceneKind::EndCard if !last => SceneKind::Drawn,
+            former => former,
+        };
+        scene.failure = None;
+        self.updated_at = now;
+        Ok(true)
+    }
+
+    /// How many scenes hold a 3D scene someone set up, or minutes of
+    /// drawing: what planning the scenes again would lose with them.
+    pub fn three_d_by_hand(&self) -> usize {
+        self.scenes
+            .iter()
+            .filter(|scene| match scene.three_d() {
+                Some(StoredThreeDScene::Readable(kept)) => !kept.is_only_proposed(),
+                Some(StoredThreeDScene::Newer { .. }) => true,
+                None => false,
+            })
+            .count()
     }
 
     /// How many scenes hold something of a custom scene that was paid for:
@@ -4032,6 +4253,10 @@ impl ScenePlan {
                     .custom
                     .as_ref()
                     .is_some_and(|custom| custom.files().any(|kept| kept == file))
+                || scene
+                    .three_d
+                    .as_ref()
+                    .is_some_and(|three_d| three_d.files().any(|kept| kept == file))
         })
     }
 
@@ -4083,6 +4308,10 @@ pub trait ScenePlanRepository: Send + Sync {
     /// answer of a writing that was paid for meanwhile, nor this over it.
     fn save_custom_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError>;
 
+    /// Saves what scene `index` keeps as a 3D scene (#735), with the kind it
+    /// is, and nothing else of it, as [`Self::save_custom_scene`] does.
+    fn save_three_d_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError>;
+
     /// Saves cast member `index` of the saved plan `plan` (description,
     /// portrait, failure) and its portrait's generation, leaving the rest
     /// as it is. Fails when the plan is no longer saved.
@@ -4124,6 +4353,10 @@ impl<T: ScenePlanRepository + ?Sized> ScenePlanRepository for Arc<T> {
         (**self).save_custom_scene(plan, index)
     }
 
+    fn save_three_d_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError> {
+        (**self).save_three_d_scene(plan, index)
+    }
+
     fn save_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError> {
         (**self).save_scene(plan, index)
     }
@@ -4157,7 +4390,7 @@ impl<T: ScenePlanRepository + ?Sized> ScenePlanRepository for Arc<T> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::{
         Alignment, CharTiming, GenerationId, Provider, ScriptText, TemplateUsed, TemplateVersionId,
@@ -4170,7 +4403,7 @@ mod tests {
 
     /// A narration of `text` with every character 100 ms long, lasting
     /// `tail` ms past its last character.
-    fn narration(text: &str, tail: u64) -> Narration {
+    pub(crate) fn narration(text: &str, tail: u64) -> Narration {
         let alignment = Alignment {
             chars: text
                 .chars()
@@ -5302,6 +5535,7 @@ mod tests {
                 found: Vec::new(),
                 composed: None,
                 custom: false,
+                maps: false,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -5380,6 +5614,7 @@ mod tests {
                     .collect(),
                 composed: None,
                 custom: false,
+                maps: false,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -5417,6 +5652,7 @@ mod tests {
                     .collect(),
                 composed: None,
                 custom: false,
+                maps: false,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -5622,6 +5858,7 @@ mod tests {
                 }],
                 composed: None,
                 custom: false,
+                maps: false,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -5755,6 +5992,7 @@ mod tests {
                 ],
                 composed: None,
                 custom: false,
+                maps: false,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -6037,6 +6275,7 @@ mod tests {
                 ],
                 composed: None,
                 custom: false,
+                maps: false,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -6096,6 +6335,7 @@ mod tests {
                 }],
                 composed: None,
                 custom: false,
+                maps: false,
             },
             SystemTime::UNIX_EPOCH,
         )
@@ -7320,6 +7560,7 @@ mod tests {
                     .collect(),
                 composed: None,
                 custom: false,
+                maps: false,
             },
             SystemTime::UNIX_EPOCH,
         )

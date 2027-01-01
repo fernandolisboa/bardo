@@ -28,8 +28,8 @@ use std::time::Duration;
 use crate::{
     AspectRatio, AssetSource, BankCode, BankResult, ContentLanguage, LicenceCode, LicenceCondition,
     LicenceReading, LicenceRecord, LicenceRecordId, MediaAsset, MediaAssetId, MediaRights,
-    MetadataProblem, Network, VideoCredit, VideoMetadataDraft, clean_credit, problems_with,
-    text_length,
+    MetadataProblem, Network, ScenePlan, Survey, ThreeDCredit, VideoCredit, VideoMetadataDraft,
+    clean_credit, problems_with, text_length,
 };
 
 /// The fixed words of an attribution, in one of the video's languages.
@@ -155,6 +155,55 @@ pub enum Credit {
     Declared { asset: MediaAssetId, line: String },
     /// The source a highlight was taken from (#709).
     Source(VideoCredit),
+    /// A survey whose measurements a relief map shows (#735).
+    Survey(Survey),
+    /// A 3D model other than the user's own (#735): its credit line.
+    Model(String),
+}
+
+/// Whose work the clip of a 3D scene shows (#735), by the clip's file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThreeDShown {
+    pub file: String,
+    pub surveys: Vec<Survey>,
+    /// The credit line and the notice of a 3D model that is not the user's
+    /// own.
+    pub model: Option<(String, String)>,
+}
+
+impl ThreeDShown {
+    /// Those of every 3D scene of `plan` that has a clip.
+    pub fn of_plan(plan: &ScenePlan) -> Vec<ThreeDShown> {
+        plan.scenes()
+            .iter()
+            .filter_map(|scene| {
+                let stored = scene.three_d()?;
+                let file = stored.clip()?.file.clone();
+                let Some(scene) = stored.scene() else {
+                    // Made by a newer Bardo: whose ground it may show is not
+                    // known here, so every survey is credited.
+                    return Some(ThreeDShown {
+                        file,
+                        surveys: Survey::ALL.to_vec(),
+                        model: None,
+                    });
+                };
+                Some(match scene.credits_of(&file)? {
+                    ThreeDCredit::Surveys(surveys) => ThreeDShown {
+                        file,
+                        surveys,
+                        model: None,
+                    },
+                    ThreeDCredit::Model(declared) => ThreeDShown {
+                        file,
+                        surveys: Vec::new(),
+                        model: (!declared.basis().is_my_own())
+                            .then(|| (declared.credit_line.clone(), declared.notice.clone())),
+                    },
+                })
+            })
+            .collect()
+    }
 }
 
 impl Credit {
@@ -162,7 +211,9 @@ impl Credit {
     pub fn record(&self) -> Option<&LicenceRecord> {
         match self {
             Credit::Found(record) | Credit::Adapted(record) => Some(record),
-            Credit::Declared { .. } | Credit::Source(_) => None,
+            Credit::Declared { .. } | Credit::Source(_) | Credit::Survey(_) | Credit::Model(_) => {
+                None
+            }
         }
     }
 }
@@ -201,6 +252,23 @@ impl Gathered {
     fn notice(&mut self, notice: Notice) {
         if !self.notices.contains(&notice) {
             self.notices.push(notice);
+        }
+    }
+
+    fn three_d(&mut self, shown: &ThreeDShown) {
+        for survey in &shown.surveys {
+            if self.seen.insert(format!("survey:{}", survey.code())) {
+                self.credits.push(Credit::Survey(*survey));
+            }
+        }
+        if let Some((line, notice)) = &shown.model {
+            if self.seen.insert(format!("model:{line}")) {
+                self.credits.push(Credit::Model(line.clone()));
+            }
+            let text = clean_post_text(notice);
+            if !text.is_empty() {
+                self.notice(Notice::Declared(text));
+            }
         }
     }
 
@@ -248,8 +316,22 @@ impl RenderAttribution {
         rights: &MediaRights,
         dramatized: bool,
     ) -> RenderAttribution {
+        Self::of_video(files, assets, rights, &[], dramatized)
+    }
+
+    /// The same, of a video with 3D scenes.
+    pub fn of_video(
+        files: &[String],
+        assets: &[MediaAsset],
+        rights: &MediaRights,
+        three_d: &[ThreeDShown],
+        dramatized: bool,
+    ) -> RenderAttribution {
         let mut gathered = Gathered::default();
         for file in files {
+            for shown in three_d.iter().filter(|shown| &shown.file == file) {
+                gathered.three_d(shown);
+            }
             if let Some(asset) = assets.iter().find(|asset| &asset.file == file) {
                 if asset.source == AssetSource::Found
                     && let Some(record) = rights.licences.iter().find(|r| r.asset == asset.id)
@@ -535,7 +617,9 @@ fn source_line(source: &VideoCredit, words: &Words, form: Form) -> String {
 
 fn credit_line(credit: &Credit, words: &Words, form: Form) -> String {
     let record = match credit {
-        Credit::Declared { line, .. } => {
+        // As its owner wrote it, in every language.
+        Credit::Survey(survey) => return survey.credit().to_owned(),
+        Credit::Declared { line, .. } | Credit::Model(line) => {
             // A line made only of what cleaning takes out still credits.
             let line = clean_post_text(line);
             return if line.is_empty() {

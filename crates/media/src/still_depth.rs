@@ -42,6 +42,20 @@ pub fn whole_still(path: &Path) -> Result<RgbFrame, MediaError> {
     })
 }
 
+/// A picture as a PNG file's bytes.
+pub fn frame_png(picture: &RgbFrame) -> Result<Vec<u8>, MediaError> {
+    let mut png = Vec::new();
+    PngEncoder::new(&mut png)
+        .write_image(
+            &picture.rgb,
+            picture.width,
+            picture.height,
+            ExtendedColorType::Rgb8,
+        )
+        .map_err(failed)?;
+    Ok(png)
+}
+
 /// `depth` as a gray PNG.
 pub fn depth_png(depth: &StillDepth) -> Result<Vec<u8>, MediaError> {
     let mut png = Vec::new();

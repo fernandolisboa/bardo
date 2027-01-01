@@ -209,7 +209,7 @@ impl Bardo {
     /// of the list of places.
     pub fn settings_options(&self) -> Vec<SettingsOption> {
         let mut options = Vec::new();
-        for tab in SettingsTab::offered() {
+        for tab in SettingsTab::ALL.into_iter() {
             options.extend(
                 written(tab)
                     .into_iter()
@@ -284,7 +284,7 @@ impl Bardo {
                 self.text(tab.group().label())
             )
         };
-        let places = SettingsTab::offered().filter_map(|tab| {
+        let places = SettingsTab::ALL.into_iter().filter_map(|tab| {
             let name = self.text(tab.label());
             let fit = fit(&words, &name, "")?;
             Some((fit, SettingsHit { tab, option: None }))

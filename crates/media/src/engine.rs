@@ -237,6 +237,16 @@ pub trait MediaEngine: Send + Sync {
         encoder: VideoEncoder,
     ) -> Result<Box<dyn FrameSink>, MediaError>;
 
+    /// Starts the silent MP4 of what Blender drew at `destination` (#735)
+    /// from RGB frames of `size`, encoded by `encoder` finely enough to
+    /// write names over it later; the file is there once the sink finishes.
+    fn plate_writer(
+        &self,
+        destination: &Path,
+        size: (u32, u32),
+        encoder: VideoEncoder,
+    ) -> Result<Box<dyn FrameSink>, MediaError>;
+
     /// Joins stretches of videos, in order, into one silent MP4 at
     /// `destination` of `size` at `fps`, encoded by `encoder` (#645): a
     /// scene's clip with one shot replaced, or one shot of a motion guide.
@@ -606,6 +616,15 @@ impl MediaEngine for BundledFfmpeg {
         encoder: VideoEncoder,
     ) -> Result<Box<dyn FrameSink>, MediaError> {
         self.ffmpeg()?.guide_writer(destination, size, fps, encoder)
+    }
+
+    fn plate_writer(
+        &self,
+        destination: &Path,
+        size: (u32, u32),
+        encoder: VideoEncoder,
+    ) -> Result<Box<dyn FrameSink>, MediaError> {
+        self.ffmpeg()?.plate_writer(destination, size, encoder)
     }
 
     fn join_video(

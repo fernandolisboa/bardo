@@ -120,6 +120,14 @@ The words Bardo uses, in plain terms.
 alone, filmed by a browser on your computer and checked on its frames
 ([Custom scenes](scenes.md#custom)).
 
+**3D scene**: a scene Blender draws on your computer, from a relief map or a 3D model ([3D scenes](scenes.md#3d)).
+
+**Relief map**: a map of a real place drawn with its height, from ground heights fetched once ([Relief maps](scenes.md#3d-map)).
+
+**Ground**: the heights of a relief map's area, kept with the video so the map draws with no internet.
+
+**Quick version**: a 3D scene's clip drawn at half the size, to judge its movement before the full one.
+
 **Clip**: a short video a video model makes from a scene's image. Optional.
 
 **Slowed clip**: a clip made a little shorter than its scene and played slower to end with it, so fewer seconds are paid for. Only with video models of fixed lengths; the channel sets how far a clip may stretch, or turns it off ([Slowed clips](clips.md#stretch)).

@@ -7,8 +7,8 @@ use bardo_domain::{
     PortraitsUsed, ProductChecks, ProductImageId, ProductLayout, ProfileId, Provider,
     RepositoryError, Scene, SceneCamera, SceneClip, SceneGuide, SceneImage, SceneKind, ScenePlan,
     ScenePlanId, ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord,
-    ShotBackdropDrawing, ShotColor, ShotLook, StoredComposition, StoredCustomScene, StretchLimit,
-    VideoProjectId, WorldItemId,
+    ShotBackdropDrawing, ShotColor, ShotLook, StoredComposition, StoredCustomScene,
+    StoredThreeDScene, StretchLimit, VideoProjectId, WorldItemId,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use uuid::Uuid;
@@ -106,6 +106,7 @@ struct SceneRow {
     /// Its motion guide (#625), as JSON; empty for none.
     motion_guide: String,
     custom: Option<String>,
+    three_d: Option<String>,
 }
 
 /// The clip Bardo made for a composed scene, from its four columns; none
@@ -500,7 +501,9 @@ impl SceneRow {
         )
         .with_motion_guide(SceneGuide::from_code(&self.motion_guide))
         // A newer Bardo's is never rewritten here either (#741).
-        .with_custom(self.custom.map(StoredCustomScene::read)))
+        .with_custom(self.custom.map(StoredCustomScene::read))
+        // Nor what it keeps as a 3D scene (#735).
+        .with_three_d(self.three_d.map(StoredThreeDScene::read)))
     }
 }
 
@@ -528,7 +531,7 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                  s.composed_aspect, s.composed_length_ns, s.composed_marks,
                  s.camera_position, s.camera_lens, s.camera_move, s.camera_learns,
                  s.image_references, s.pending_references, s.motion_guide, s.shot_layout,
-                 s.extends_before, s.composition_proposed, s.custom
+                 s.extends_before, s.composition_proposed, s.custom, s.three_d
              FROM scene s
              JOIN scene_plan p ON p.id = s.plan_id
              LEFT JOIN media_asset m
@@ -585,6 +588,7 @@ fn scenes(conn: &Connection, plan: &str) -> Result<Vec<Scene>, RepositoryError> 
                     references: (row.get(53)?, row.get(54)?),
                     motion_guide: row.get(55)?,
                     custom: row.get(59)?,
+                    three_d: row.get(60)?,
                 },
                 row.get::<_, i64>(14)?,
             ))
@@ -947,11 +951,11 @@ fn insert_scene(
              composed_fingerprint, composed_aspect, composed_length_ns, composed_marks,
              camera_position, camera_lens, camera_move, camera_learns, image_references,
              pending_references, motion_guide, shot_layout, extends_before,
-             composition_proposed, custom)
+             composition_proposed, custom, three_d)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
              ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33,
              ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45, ?46, ?47, ?48, ?49,
-             ?50, ?51, ?52, ?53, ?54, ?55, ?56, ?57, ?58)",
+             ?50, ?51, ?52, ?53, ?54, ?55, ?56, ?57, ?58, ?59)",
         params![
             plan,
             position(index)?,
@@ -1014,6 +1018,7 @@ fn insert_scene(
             scene.extends_before(),
             scene.is_composition_proposed(),
             scene.custom().map(StoredCustomScene::text),
+            scene.three_d().map(StoredThreeDScene::text),
         ],
     )
     .map_err(boxed)?;
@@ -1288,6 +1293,37 @@ impl ScenePlanRepository for Database {
                     scene.kind().code(),
                     scene.failure().map(|kind| kind.code()),
                     scene.custom().map(StoredCustomScene::text),
+                ],
+            )
+            .map_err(boxed)?;
+        if updated == 0 {
+            return Err(invalid(format!("plan {id} has no scene {index}")));
+        }
+        tx.commit().map_err(boxed)
+    }
+
+    fn save_three_d_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError> {
+        let scene = plan
+            .scene(index)
+            .map_err(|error| invalid(error.to_string()))?;
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(boxed)?;
+        let id = plan.id.to_string();
+        tx.execute(
+            "UPDATE scene_plan SET updated_at = ?2 WHERE id = ?1",
+            params![id, to_unix_millis(plan.updated_at)],
+        )
+        .map_err(boxed)?;
+        let updated = tx
+            .execute(
+                "UPDATE scene SET kind = ?3, failure = ?4, three_d = ?5
+                 WHERE plan_id = ?1 AND position = ?2",
+                params![
+                    id,
+                    position(index)?,
+                    scene.kind().code(),
+                    scene.failure().map(|kind| kind.code()),
+                    scene.three_d().map(StoredThreeDScene::text),
                 ],
             )
             .map_err(boxed)?;
@@ -1931,6 +1967,7 @@ pub(crate) mod tests {
             generation(&s, Provider::Claude, "{\"scenes\": []}"),
             &s.narration,
             PlanDraft {
+                maps: false,
                 custom: false,
                 found: Vec::new(),
                 product: None,
@@ -2089,6 +2126,7 @@ pub(crate) mod tests {
             generation(&s, Provider::Claude, "{\"scenes\": []}"),
             &s.narration,
             PlanDraft {
+                maps: false,
                 custom: false,
                 found: Vec::new(),
                 product: Some(pictures.clone()),
@@ -2594,6 +2632,58 @@ pub(crate) mod tests {
         s.db.save_custom_scene(&plan, 0).unwrap();
         let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
         assert!(stored.scenes()[0].image().is_some());
+    }
+
+    /// Nor does a 3D scene's drawing write over the page's record (#735).
+    #[test]
+    fn a_3d_scene_keeps_its_record_apart_and_one_of_a_newer_bardo_is_left_alone() {
+        let s = setup();
+        let mut plan = plan(&s);
+        let at = time(1_800_000_012);
+        let mut older = plan.clone();
+        s.db.save_scene_plan(&plan).unwrap();
+        assert!(
+            plan.change_three_d(
+                0,
+                bardo_domain::Make::Map,
+                |scene| {
+                    scene.set_map(bardo_domain::ReliefMap::around(
+                        bardo_domain::MapCentre {
+                            name: Some("Lisbon".to_owned()),
+                            at: bardo_domain::GeoPoint::new(38.72, -9.14).unwrap(),
+                        },
+                        60,
+                    ));
+                },
+                at
+            )
+            .is_ok()
+        );
+        s.db.save_three_d_scene(&plan, 0).unwrap();
+        older
+            .scene_mut(0, at)
+            .unwrap()
+            .add_image(image(&s, "one.png"));
+        s.db.save_scene(&older, 0).unwrap();
+        let stored = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        let map = stored.scenes()[0].three_d().unwrap().scene().unwrap().map();
+        assert_eq!(map.unwrap().width_km, 60);
+        assert!(stored.scenes()[0].image().is_some());
+
+        let newer = r#"{"format":99,"clip":{"file":"later.mp4"},"dream":[1,2]}"#;
+        s.db.conn()
+            .execute("UPDATE scene SET three_d = ?1 WHERE position = 0", [newer])
+            .unwrap();
+        let read = s.db.scene_plan(s.project.id).unwrap().unwrap();
+        assert!(read.scenes()[0].three_d().unwrap().scene().is_none());
+        s.db.save_scene_plan(&read).unwrap();
+        let kept: String =
+            s.db.conn()
+                .query_row("SELECT three_d FROM scene WHERE position = 0", [], |row| {
+                    row.get(0)
+                })
+                .unwrap();
+        assert_eq!(kept, newer);
     }
 
     #[test]

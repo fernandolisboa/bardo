@@ -62,13 +62,17 @@ jobs:
         env:
           # The C++ engine's golden frames must run here, not skip.
           BARDO_REQUIRE_MOTION_GUIDE: "1"
+      - name: Disk left after the tests
+        if: always()
+        run: Get-PSDrive C, D | Format-Table Name, Used, Free
       - name: Tests, the QA build's recorded answers
         run: cargo test -p bardo-ai -p bardo-banks -p bardo-publish --locked --features bardo-ai/qa-replay,bardo-banks/qa-replay,bardo-publish/qa-replay --test qa_replay
       # Recorded answers and no key: the real one is `qa-capture.yml`.
       - name: Tests, the capture run
         run: cargo test -p bardo-e2e --locked --features qa-capture
       - name: Rehearse the capture run
-        run: cargo run -p bardo-e2e --locked --features qa-capture -- capture rehearse --out target/rehearsal
+        # Not in `target`: the cache brings the last run's there back.
+        run: cargo run -p bardo-e2e --locked --features qa-capture -- capture rehearse --out ${{ runner.temp }}/rehearsal
       - name: Build app
         run: cargo build -p bardo-ui --locked
 

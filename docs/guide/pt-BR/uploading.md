@@ -120,7 +120,7 @@ Quando a voz do narrador está marcada como clone ou voz sintética realista, ou
 
 O arquivo de metadados de uma exportação diz onde ativar o rótulo em cada rede.
 
-Num vídeo cujo [dossiê](dossier.md#marks) usa *Fatos reais*, o aviso também vem ligado, com o motivo listado ao lado, quando o corte mostra uma [reconstituição](scenes.md#found) (uma cena desenhada de um acontecimento ou pessoa real), cenas desenhadas num visual que parece fotografia (um estilo do catálogo fotográfico, um visual aprendido ou um visual das notas do canal) ou um clipe que um modelo de vídeo fez a partir de mídia encontrada. Você pode desligá-lo; a revisão continua dizendo por que ele estava ligado. As revisões do envio e da exportação também mostram o [material de terceiros](editor.md#reuse) no corte.
+Num vídeo cujo [dossiê](dossier.md#marks) usa *Fatos reais*, o aviso também vem ligado, com o motivo listado ao lado, quando o corte mostra uma [reconstituição](scenes.md#found) (uma cena desenhada de um acontecimento ou pessoa real), cenas desenhadas num visual que parece fotografia (um estilo do catálogo fotográfico, um visual aprendido ou um visual das notas do canal), um clipe que um modelo de vídeo fez a partir de mídia encontrada ou um [modelo 3D](scenes.md#3d-model). Você pode desligá-lo; a revisão continua dizendo por que ele estava ligado. As revisões do envio e da exportação também mostram o [material de terceiros](editor.md#reuse) no corte.
 
 <a id="variety"></a>
 ## Aviso de variedade
@@ -146,7 +146,7 @@ O limite (75% do que foi comparado) e quantos vídeos entram na comparação sã
 <a id="credits"></a>
 ## Créditos
 
-O que um render mostra e não é seu (filmagem encontrada, um clipe adaptado dela, uma importação declarada que não seja Própria) recebe crédito em todo post. **Créditos**, na rede escolhida, mostra o bloco e para onde ele vai:
+O que um render mostra e não é seu (filmagem encontrada, um clipe adaptado dela, uma importação declarada que não seja Própria, o terreno de um [mapa em relevo](scenes.md#3d-map)) recebe crédito em todo post. **Créditos**, na rede escolhida, mostra o bloco e para onde ele vai:
 
 - **No fim do texto do post**, depois do rodapé, quando cabe no limite da rede.
 - **Num cartão de créditos** no fim do vídeo, quando o texto não tem espaço: páginas pretas de texto branco, de pelo menos 3 segundos cada, contadas no limite de duração da rede, e o texto diz onde estão os créditos. Kick e TikTok sempre recebem o cartão; YouTube, Instagram e X recebem quando o bloco ocuparia mais da metade do limite de texto, ou não cabia no texto escrito quando o vídeo foi renderizado.

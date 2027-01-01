@@ -80,6 +80,13 @@ pub enum Op {
         radius: f32,
         colour: Rgba,
     },
+    /// A straight line with round ends.
+    Line {
+        from: (f32, f32),
+        to: (f32, f32),
+        width: f32,
+        colour: Rgba,
+    },
     /// One line of text; `y` is its baseline.
     Text {
         face: Face,

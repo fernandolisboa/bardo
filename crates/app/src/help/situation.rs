@@ -189,6 +189,7 @@ fn halt_words(reason: &HaltReason) -> &'static str {
             RenderHold::EndCard => "the end card waits to be composed",
             RenderHold::ToCompose => "composed scenes wait for their clip",
             RenderHold::CustomScenes => "custom scenes wait for their page or their clip",
+            RenderHold::ThreeDScenes => "3D scenes wait to be set up or drawn",
         },
         HaltReason::ExportHeld { by } => match by {
             ExportHold::AdReview => {

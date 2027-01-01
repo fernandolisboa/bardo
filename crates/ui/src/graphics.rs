@@ -11,7 +11,9 @@ use bardo_app::bardo_domain::{
     Graphics, LineWeight, Rgb, STARTING_GRAPHICS, StartingGraphics, TextModelRef, TypePair,
     VideoProjectId,
 };
-use bardo_app::{Bardo, GraphicsError, OwnGraphics, Text, VideoGraphicsView, graphics_sample};
+use bardo_app::{
+    Bardo, GraphicsError, NotReady, OwnGraphics, Text, VideoGraphicsView, graphics_sample,
+};
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::SearchableVec;
 use gpui_kit::component::select::{SelectEvent, SelectState};
@@ -121,6 +123,7 @@ pub struct GraphicsForm {
     weight: ChoiceSelect<LineWeight>,
     propose_composed: bool,
     propose_custom: bool,
+    propose_maps: bool,
     /// Who writes and who checks a custom scene of it, where it is not
     /// Settings' own (#742).
     works_with: (Option<TextModelRef>, Option<Checker>),
@@ -252,6 +255,7 @@ impl GraphicsForm {
                 graphics: Graphics::default(),
                 propose_composed: true,
                 propose_custom: false,
+                propose_maps: false,
             },
             colours,
             start,
@@ -260,6 +264,7 @@ impl GraphicsForm {
             weight,
             propose_composed: true,
             propose_custom: false,
+            propose_maps: false,
             works_with: (None, None),
             language: ContentLanguage::default(),
             aspect: AspectRatio::Vertical,
@@ -322,11 +327,13 @@ impl GraphicsForm {
                 graphics: details.graphics(),
                 propose_composed: details.propose_composed(),
                 propose_custom: details.propose_custom(),
+                propose_maps: details.propose_maps(),
             },
             None => OwnGraphics {
                 graphics: self.bardo.read(cx).new_channel_graphics(),
                 propose_composed: true,
                 propose_custom: false,
+                propose_maps: false,
             },
         };
         self.show_saved(window, cx);
@@ -377,10 +384,18 @@ impl GraphicsForm {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let propose = (self.propose_composed, self.propose_custom);
+        let propose = (
+            self.propose_composed,
+            self.propose_custom,
+            self.propose_maps,
+        );
         self.saved.graphics = graphics;
         self.show_saved(window, cx);
-        (self.propose_composed, self.propose_custom) = propose;
+        (
+            self.propose_composed,
+            self.propose_custom,
+            self.propose_maps,
+        ) = propose;
     }
 
     /// Who writes and who checks a custom scene of what the form is for:
@@ -415,6 +430,7 @@ impl GraphicsForm {
                 graphics: view.now,
                 propose_composed: false,
                 propose_custom: false,
+                propose_maps: false,
             });
         }
         self.show_saved(window, cx);
@@ -424,6 +440,7 @@ impl GraphicsForm {
         let graphics = self.saved.graphics;
         self.propose_composed = self.saved.propose_composed;
         self.propose_custom = self.saved.propose_custom;
+        self.propose_maps = self.saved.propose_maps;
         self.recomposed = None;
         self.fill(&graphics, window, cx);
         self.mark_start(window, cx);
@@ -514,11 +531,16 @@ impl GraphicsForm {
         self.propose_custom
     }
 
+    pub fn propose_maps(&self) -> bool {
+        self.propose_maps
+    }
+
     fn held(&self, cx: &App) -> Option<OwnGraphics> {
         Some(OwnGraphics {
             graphics: self.graphics(cx)?,
             propose_composed: self.propose_composed,
             propose_custom: self.propose_custom,
+            propose_maps: self.propose_maps,
         })
     }
 
@@ -769,6 +791,10 @@ impl GraphicsForm {
             }
             this.edited(window, cx);
         });
+        let propose_maps = cx.listener(|this, checked: &bool, window, cx| {
+            this.propose_maps = *checked;
+            this.edited(window, cx);
+        });
         let bardo = self.bardo.read(cx);
         let mut group = FormGroup::new(tr(bardo, Text::FormGroupGraphics))
             .note(FieldHint {
@@ -822,6 +848,23 @@ impl GraphicsForm {
                 .hint(FieldHint::always(hint))
                 .wide(),
             );
+            // A computer with no Blender that passed its test never hears of
+            // 3D here; one that had it can still turn it off.
+            let draws = bardo.blender_room().may_draw() != Err(NotReady::Test);
+            if draws || self.propose_maps || self.saved.propose_maps {
+                group = group.field(
+                    FormField::unlabeled(
+                        kit::checkbox(
+                            "graphics-propose-maps",
+                            tr(bardo, Text::GraphicsProposeMaps),
+                            self.propose_maps,
+                        )
+                        .on_click(propose_maps),
+                    )
+                    .hint(FieldHint::always(tr(bardo, Text::GraphicsProposeMapsHint)))
+                    .wide(),
+                );
+            }
         }
         group
     }

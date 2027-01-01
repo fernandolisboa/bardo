@@ -4,6 +4,8 @@
 
 use std::time::Duration;
 
+use serde::{Deserialize, Serialize};
+
 use crate::WordTimings;
 use crate::narration::key;
 
@@ -19,7 +21,8 @@ pub fn fold_word(word: &str) -> String {
 /// The word of the scene's narration an element enters on: its index in
 /// the scene's words, from 0, and the word as it was when the cue was set,
 /// folded, so a cue that lands on another word is noticed.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Cue {
     pub at: usize,
     pub word: String,

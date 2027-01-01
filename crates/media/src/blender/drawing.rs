@@ -34,12 +34,33 @@ pub struct Still {
     pub took: Duration,
 }
 
+/// Frames drawn on their own.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Stills {
+    pub frames: Vec<Still>,
+    /// What the script told while it built the scene ([`told`]).
+    pub told: Vec<String>,
+}
+
 /// A clip drawn whole.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Drawn {
     /// What the middle one of the frames drawn now took; none when all were
     /// kept from before.
     pub frame: Option<Duration>,
+    /// What the script told while it built the scene ([`told`]).
+    pub told: Vec<String>,
+}
+
+/// What a script tells of what it built, one line each: `FACT ...`. It is
+/// read as what a hostile file could have written.
+fn told(ended: &Ended) -> Vec<String> {
+    ended
+        .log
+        .lines()
+        .filter_map(|line| line.trim_end().strip_prefix("FACT "))
+        .map(str::to_owned)
+        .collect()
 }
 
 /// Which step of a scene a run is.
@@ -360,7 +381,7 @@ impl Bench<'_> {
         list: &[u32],
         clock: Clock,
         take: Take<'_>,
-    ) -> Result<(), DrawError> {
+    ) -> Result<Vec<String>, DrawError> {
         let saved = self.build(scene)?;
         let (mut at, mut failed) = (0, None);
         loop {
@@ -379,7 +400,7 @@ impl Bench<'_> {
             );
             at += done;
             match drew {
-                Ok(_) => return Ok(()),
+                Ok(_) => return Ok(told(&saved.ended)),
                 Err(Broken::For(error)) => return Err(error),
                 Err(Broken::At(frame, fault)) if failed == Some(frame) => {
                     return Err(match self.draws_the_map(with) {
@@ -405,11 +426,11 @@ impl Blenders {
         scene: &Scene<'_>,
         frames: &[u32],
         monitor: &dyn Monitor,
-    ) -> Result<Vec<Still>, DrawError> {
+    ) -> Result<Stills, DrawError> {
         let _turn = self.turn(monitor)?;
         let mut stills = Vec::new();
         let clock = Clock::Each(self.patience.still);
-        self.bench(blender, monitor).drawn(
+        let told = self.bench(blender, monitor).drawn(
             with,
             scene,
             frames,
@@ -429,7 +450,10 @@ impl Blenders {
                 Ok(())
             },
         )?;
-        Ok(stills)
+        Ok(Stills {
+            frames: stills,
+            told,
+        })
     }
 
     /// Draws a scene whole into the encoder `sink` makes. Each frame is kept
@@ -484,9 +508,10 @@ impl Blenders {
             match drew {
                 Err(DrawError::Cancelled) if differs => kept.start_over()?,
                 Err(error) => return Err(error),
-                Ok(()) => {}
+                Ok(told) => kept.tell(&told)?,
             }
         }
+        let told = kept.told();
         let mut sink = sink()?;
         for frame in 1..=scene.frames {
             if monitor.should_stop() {
@@ -499,6 +524,7 @@ impl Blenders {
         took.sort_unstable();
         Ok(Drawn {
             frame: took.get(took.len() / 2).copied(),
+            told,
         })
     }
 }
@@ -510,6 +536,7 @@ struct Kept<'a> {
 }
 
 const KEY: &str = "scene.txt";
+const TOLD: &str = "told.txt";
 
 impl<'a> Kept<'a> {
     /// Those kept for another scene, or drawn another way, are removed.
@@ -558,6 +585,17 @@ impl<'a> Kept<'a> {
         }
         std::fs::create_dir_all(self.folder)?;
         std::fs::write(self.folder.join(KEY), self.key())
+    }
+
+    /// What the script told, for a drawing that goes on with every frame
+    /// drawn before.
+    fn tell(&self, told: &[String]) -> std::io::Result<()> {
+        std::fs::write(self.folder.join(TOLD), told.join("\n"))
+    }
+
+    fn told(&self) -> Vec<String> {
+        let told = std::fs::read_to_string(self.folder.join(TOLD)).unwrap_or_default();
+        told.lines().map(str::to_owned).collect()
     }
 
     fn at(&self, frame: u32) -> PathBuf {
