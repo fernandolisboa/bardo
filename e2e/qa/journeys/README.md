@@ -95,6 +95,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 ## Traps
 
 - Esc in a search with text empties it; a second one closes it.
+- A video of a few seconds can end before the next step looks at it: put the evidence on the click that plays it, with `only_the_picture`. A step like that with `video = true` goes on three seconds into what plays.
 - A picture shows what is on screen, not all that is in the tree: `hover` what it has to show, which rolls it into view.
 - "Save changes" on a product already used asks again ("Save anyway").
 - The search's button and its field have the same name: tell them apart by `role`.

@@ -105,15 +105,9 @@ evidence = [
 [[journey.step]]
 do = "Play its control video"
 click = { name = "Play", role = "button", within = { name = "Take 1", role = "group" } }
-within = 20
-until = [{ shows = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } }]
-
-[[journey.step]]
-do = "Watch it"
-hover = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } }
-only_the_picture = "the picture moves"
+only_the_picture = "the control video plays"
 evidence = [
-    { check = "S14.26", video = true, since = 1, files = ["{projects}/**/control-*-001-r1-*.mp4"], expect = [
+    { check = "S14.26", video = true, files = ["{projects}/**/control-*-001-r1-*.mp4"], expect = [
         { query = "SELECT bytes < 100000000 FROM control_video ORDER BY bytes DESC LIMIT 1", is = "1" },
     ] },
 ]
@@ -127,7 +121,7 @@ until = [{ hides = { name = "Take 1", role = "group" } }]
 do = "Come back: it does not play"
 click = { starts = "Capture · ", role = "tabitem" }
 until = [{ shows = { name = "Play", role = "button", within = { name = "Take 1", role = "group" } } }]
-evidence = [{ check = "S14.32", video = true, since = 3 }]
+evidence = [{ check = "S14.32", video = true, since = 2 }]
 
 [[journey.step]]
 do = "Play it again"
@@ -252,14 +246,19 @@ click = { starts = "Script · ", role = "tabitem" }
 until = [{ shows = { role = "edit", name = "Script" } }]
 
 [[journey.step]]
-do = "Put the keyboard at its end"
+do = "Put the keyboard in it"
 click = { role = "edit", name = "Script" }
 only_the_picture = "the caret goes there"
 
 [[journey.step]]
+do = "Select it all"
+press = "ctrl+a"
+only_the_picture = "the text is selected"
+
+[[journey.step]]
 do = "Go to its end"
-press = "ctrl+end"
-only_the_picture = "the caret goes to the end"
+press = "right"
+only_the_picture = "the selection goes, and the caret is at the end"
 
 [[journey.step]]
 do = "Add a sentence"

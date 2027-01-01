@@ -420,6 +420,13 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         var changed = Still(step.OnlyThePicture is null ? null : before);
         if (step.OnlyThePicture is not null && !changed) throw new Stop("nothing changed on screen");
+        // A player holds its first picture a while: its video goes on into
+        // what it plays.
+        if (step.OnlyThePicture is not null && step.Evidence.Any(evidence => evidence.Video))
+        {
+            Thread.Sleep(3000);
+            Still(atMost: 500);
+        }
         // A tooltip comes half a second after the pointer, when the picture
         // may have stood still since the page rolled.
         if (step.Hover is not null)
