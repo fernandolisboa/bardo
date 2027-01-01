@@ -1,7 +1,7 @@
 about = "The AI check of a draft and of its final (#792): the final keeps the draft's notes, and nothing checks it again by itself. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["put", "no-caps", "clip-drafts-checked"]]
+prepare = [["save-keys"], ["put", "no-caps", "clip-drafts-checked", "scenes-table"]]
 every_look = false
 cassettes = ["byteplus-clip-draft-second:1", "byteplus-clip-final-second:1", "claude-clips-draft:1"]
 
@@ -17,17 +17,17 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 1"
-click = { starts = "1 ·", role = "listitem" }
-until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "A model that makes no draft"
@@ -37,8 +37,8 @@ evidence = [{ check = "Q730.03", expect = [{ shows = { starts = "Animate · ", r
 
 [[journey.step]]
 do = "Pick scene 1"
-click = { starts = "1 ·", role = "listitem" }
-until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Animate it as a draft"
@@ -102,17 +102,17 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 1"
-click = { starts = "1 ·", role = "listitem" }
-until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open the AI panel"

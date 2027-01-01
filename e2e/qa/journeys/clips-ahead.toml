@@ -1,7 +1,7 @@
 about = "Running ahead to the clips with drafts first (#507): stopping at drafts, and going on to their finals. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["put", "no-caps", "clips-ahead"]]
+prepare = [["save-keys"], ["put", "no-caps", "clips-ahead", "scenes-table"]]
 every_look = false
 cassettes = ["byteplus-clip-draft:1", "byteplus-clip-draft-second:1", "byteplus-clip-draft-third:1", "byteplus-clip-draft-fourth:1", "byteplus-clip-draft-fifth:1", "byteplus-clip-final-fourth:1", "byteplus-clip-final-fifth:1"]
 
@@ -16,13 +16,13 @@ until = [{ shows = { starts = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 4"
-click = { starts = "4 ·", role = "listitem" }
-until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Animate it as a draft"
@@ -104,17 +104,17 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 1"
-click = { starts = "1 ·", role = "listitem" }
-until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Take the clip away"
@@ -123,13 +123,13 @@ until = [{ hides = { name = "Use the still image", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 2"
-click = { starts = "2 ·", role = "listitem" }
-until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Take the clip away"

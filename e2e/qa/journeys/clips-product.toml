@@ -1,7 +1,7 @@
 about = "The clips of an ad's scenes that show the product in use. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["put", "no-caps", "clips-product"]]
+prepare = [["save-keys"], ["put", "no-caps", "clips-product", "scenes-table"]]
 every_look = false
 cassettes = ["claude-clip-chat-product:1", "kling-clip-held:1", "kling-clip-second:1"]
 

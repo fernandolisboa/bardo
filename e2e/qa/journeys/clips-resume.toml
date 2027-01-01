@@ -1,7 +1,7 @@
 about = "Bardo is closed while clips are being made, and opened again (#730, #731): one request and one cost each. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["put", "clips-in-use"]]
+prepare = [["save-keys"], ["put", "clips-in-use", "scenes-table"]]
 every_look = false
 cassettes = ["kling-clip-40-held:1", "kling-clip-held-second:1", "byteplus-clip-held:1", "byteplus-clip-queued:1"]
 
@@ -17,7 +17,7 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Animate what is missing"
@@ -101,17 +101,17 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 2"
-click = { starts = "2 ·", role = "listitem" }
-until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Animate it again"
@@ -144,13 +144,13 @@ evidence = [{ check = "Q730.06", expect = [{ asked = "byteplus-clip-held", times
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 2"
-click = { starts = "2 ·", role = "listitem" }
-until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "The clip that came"
@@ -186,17 +186,17 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 4"
-click = { starts = "4 ·", role = "listitem" }
-until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Animate it again"

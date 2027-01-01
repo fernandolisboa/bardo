@@ -56,6 +56,16 @@ hover = { name = "Title", role = "edit" }
 evidence = [{ check = "Q709.11", expect = [{ shows = { name = "Title", role = "edit" } }, { shows = { name = "Start: half a second earlier", role = "button" } }] }]
 
 [[journey.step]]
+do = "Give it a name"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Title", role = "edit" }, text = "The club's guest" }
+
+[[journey.step]]
+do = "Leave the field"
+press = "tab"
+until = [{ query = "SELECT count(*) FROM highlight WHERE title = 'The club''s guest'", is = "1" }]
+
+[[journey.step]]
 do = "What making it sends"
 only_the_picture = "the pointer is on its button"
 hover = { starts = "Make video · ", role = "button" }
@@ -99,7 +109,7 @@ click = { name = "Delete…", role = "menuitem" }
 [[journey.step]]
 do = "Type its name"
 only_the_picture = "the button can be pressed now"
-fill = { field = { name = "Type Highlight at 4:58 to confirm", role = "edit" }, text = "Highlight at 4:58" }
+fill = { field = { name = "Type The club's guest to confirm", role = "edit" }, text = "The club's guest" }
 
 [[journey.step]]
 do = "Delete it for good"

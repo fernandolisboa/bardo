@@ -1,7 +1,7 @@
 about = "The chat of a clip without a Gemini key (#318): the clip itself cannot be edited, and the other two ways are offered. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "but", "gemini"]]
+prepare = [["save-keys", "but", "gemini"], ["put", "scenes-table"]]
 every_look = false
 cassettes = ["claude-clip-chat-motion:1"]
 
@@ -17,17 +17,17 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 4"
-click = { starts = "4 ·", role = "listitem" }
-until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Use the clip that waits"

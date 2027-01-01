@@ -1,7 +1,7 @@
 about = "The clips of a video's first ten seconds (#862): what the mode says it uses and costs, and what is sent and paid. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["put", "hook-of-three"]]
+prepare = [["save-keys"], ["put", "hook-of-three", "scenes-table"]]
 every_look = false
 cassettes = ["kling-hook-3s:1", "kling-hook-4s:1", "kling-hook-5s:1"]
 
@@ -16,7 +16,7 @@ until = [{ shows = { starts = "Clips", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Open its settings"
-click = { starts = "8 more", role = "button" }
+click = { contains = " more: ", role = "button" }
 until = [{ shows = { name = "Close", role = "button" } }]
 
 [[journey.step]]

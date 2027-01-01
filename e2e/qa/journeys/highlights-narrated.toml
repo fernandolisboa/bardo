@@ -144,6 +144,11 @@ click = { name = "Keep", within = { name = "Welcome back to the show", role = "b
 until = [{ hides = { name = "Keep", within = { name = "Welcome back to the show", role = "button" }, role = "button" } }]
 
 [[journey.step]]
+do = "Go back up"
+only_the_picture = "the top of the list comes back"
+wheel = { over = { name = "Welcome back to the show", role = "button" }, notches = 12 }
+
+[[journey.step]]
 do = "Open the options"
 click = { name = "Make 2 highlights…", role = "button" }
 until = [{ shows = { name = "How far to go", role = "combobox" } }]

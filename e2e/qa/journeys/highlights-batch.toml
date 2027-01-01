@@ -197,6 +197,11 @@ click = { name = "Close the player", role = "button" }
 until = [{ hides = { name = "Close the player", role = "button" } }]
 
 [[journey.step]]
+do = "Go down the videos"
+only_the_picture = "the other videos come into view"
+wheel = { over = { name = "Find again…", role = "button" }, notches = -4 }
+
+[[journey.step]]
 do = "Mark one as watched"
 only_the_picture = "one is no longer to watch"
 click = { name = "Mark as watched", nth = 1, role = "button" }

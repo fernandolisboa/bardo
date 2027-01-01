@@ -448,7 +448,7 @@ class Player:
         node = self.one(target)
         x, y = node.middle(at)
         width, height = self.size
-        top, bottom = 200, height - 90
+        top, bottom = 200, height - 120
         if top <= y < bottom or node.type == "MenuItem" or (0 <= node.y and node.y + node.h <= 32):
             return x, y
         self.point(min(max(x, 4), width - 4), height // 2)

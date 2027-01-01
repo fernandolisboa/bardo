@@ -1,7 +1,7 @@
 about = "A clip that continues the one before it on Gemini Omni (#494): the choice and its price, what it costs, the cut it makes, a stopped one fetched again and a scene before that ends on a picture. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["put", "clip-before-in-use"]]
+prepare = [["save-keys"], ["put", "clip-before-in-use", "scenes-table"]]
 every_look = false
 cassettes = ["omni-clip-extended-billed:1", "omni-clip-extended-unbilled:1", "omni-clip-extended-held:1", "omni-clip-extended-held-second:1", "omni-clip:2"]
 
@@ -146,8 +146,8 @@ until = [{ hides = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
 do = "The scenes around the cut"
-only_the_picture = "the pointer is on the scene"
-hover = { starts = "3 ·", role = "listitem" }
+only_the_picture = "the pointer leaves the panel"
+hover = { name = "Tour this stage", role = "button" }
 evidence = [{ check = "Q494.03", expect = [{ query = "SELECT seconds FROM scene_clip WHERE position = 2 AND slot = 'current'", is = "3" }], files = ["{projects}/**/clip-*-*-*-*.mp4"] }]
 
 [[journey.step]]

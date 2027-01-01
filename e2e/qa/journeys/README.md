@@ -11,7 +11,7 @@ One file is one seed and the journeys on it, in order: a later journey finds wha
 ```toml
 about = "Palette and search"          # for the report
 seed = "showcase"                     # or "empty", or "first-start"
-prepare = [["save-keys"]]             # bardo-e2e commands after the seed; ["save-keys", "but", "jev"] leaves one without
+prepare = [["save-keys"]]             # bardo-e2e commands after the seed; ["save-keys", "but", "typesafe"] leaves one without
 cassettes = ["claude-text-quick:2"]   # what answers, tried in this order
 
 [[journey]]

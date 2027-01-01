@@ -38,5 +38,5 @@ evidence = [{ check = "Q706.05", expect = [{ asked = "heard-club-google", times 
 [[journey.step]]
 do = "Who speaks"
 only_the_picture = "the text moves"
-wheel = { over = { name = "0:12", role = "hyperlink" }, notches = -4 }
+wheel = { over = { name = "0:03", role = "hyperlink" }, notches = -4 }
 evidence = [{ check = "Q706.05" }]

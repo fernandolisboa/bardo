@@ -1,7 +1,7 @@
 about = "Jobs that stopped before they sent a scene, retried while another one holds the scene's clip (#751), and a job cancelled with one of its two clips being made (#291). Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["put", "clips-none"]]
+prepare = [["save-keys"], ["put", "clips-none", "scenes-table"]]
 every_look = false
 cassettes = ["kling-key-rejected:1", "kling-clip-held:1", "kling-key-rejected-second:1", "kling-clip-held-second:1", "kling-clip-third:1", "kling-clip-fourth-held:1", "kling-key-rejected-third:1", "kling-clip-fifth:1", "kling-clip-sixth-held:1", "byteplus-clip-queued:1", "byteplus-clip-again:1"]
 
@@ -17,17 +17,17 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 2"
-click = { starts = "2 ·", role = "listitem" }
-until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 1"
-click = { starts = "1 ·", role = "listitem" }
-until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Animate the scene"
@@ -84,6 +84,11 @@ until = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job 
 evidence = [{ check = "Q751.01", expect = [{ asked = "kling-clip-held", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
 
 [[journey.step]]
+do = "Go to the second"
+only_the_picture = "it lights under the pointer"
+hover = { name = "Retry", role = "button" }
+
+[[journey.step]]
 do = "Retry the second"
 click = { name = "Retry", role = "button" }
 within = 20
@@ -129,17 +134,17 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 2"
-click = { starts = "2 ·", role = "listitem" }
-until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Animate the scene"
@@ -201,7 +206,11 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 do = "Retry the first"
 click = { name = "Retry", nth = 1, role = "button" }
 within = 60
-until = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "cancelled done" }]
+until = [
+    { query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "cancelled done" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
+    { hides = { name = "Retry", nth = 2, role = "button" } },
+]
 evidence = [{ check = "Q751.02", expect = [{ asked = "kling-clip-third", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "3 of 1904000" }, { query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "cancelled done" }] }]
 
 [[journey.step]]
@@ -233,17 +242,17 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 2"
-click = { starts = "2 ·", role = "listitem" }
-until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Animate the scene"
@@ -304,3 +313,42 @@ do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ shows = { name = "Kling", role = "group" } }]
 evidence = [{ check = "Q751.04" }]
+
+[[journey]]
+id = "one-of-two-was-sent"
+about = "A job of two scenes is cancelled with one of them being made: only that one costs, and retrying asks about it and sends the other."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the state"
+only_the_picture = "x"
+hover = { starts = "Animate scenes", role = "button" }

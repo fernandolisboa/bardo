@@ -1,7 +1,7 @@
 about = "Media that was found or declared (#434, #437): approved into the project, and removed from it. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["put", "candidates-on-record"]]
+prepare = [["save-keys"], ["put", "candidates-on-record", "scenes-table"]]
 every_look = false
 cassettes = ["commons-picture-file", "nasa-footage-file"]
 

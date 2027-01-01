@@ -260,7 +260,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
 
     /// Where `target` is on the window, rolled into view when it may not be:
     /// the tree says that what is scrolled out of sight is on screen, and
-    /// where, under a header as much as past the window's edge.
+    /// where, under a header or a bar at the foot as much as past the window's
+    /// edge.
     Point Reach(Target target)
     {
         var node = One(target);
@@ -268,7 +269,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         // The window itself: its borders are outside what Bardo draws.
         if (node.Depth == 0) return spot;
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
-        var (top, bottom) = ((int)(200 * scale), inside.Height - (int)(90 * scale));
+        var (top, bottom) = ((int)(200 * scale), inside.Height - (int)(120 * scale));
         bool Clear() => spot.Y >= top && spot.Y < bottom;
         // The title bar never rolls, and a menu closes when it is left. What
         // rolled out of sight under the bar stands across its edges.

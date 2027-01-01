@@ -1,7 +1,7 @@
 about = "Which scene Clips opens (#968), and its table as the window narrows (#411). Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["put", "clips-no-cap"]]
+prepare = [["save-keys"], ["put", "clips-no-cap", "scenes-table"]]
 every_look = false
 cassettes = ["kling-clip-second:1"]
 
@@ -44,8 +44,8 @@ evidence = [{ check = "Q968.03", expect = [{ chosen = { starts = "4 ·", role = 
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Go to Scenes"
@@ -80,7 +80,7 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Make the window 1700 wide"

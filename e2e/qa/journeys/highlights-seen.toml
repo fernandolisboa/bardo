@@ -66,9 +66,20 @@ fill = { field = { name = "Link to the original (optional)", role = "edit" }, te
 until = [{ asked = "oembed-youtube" }]
 
 [[journey.step]]
+do = "Its credit is filled in"
+only_the_picture = "the link's answer is in"
+hover = { name = "Title", role = "edit" }
+evidence = [{ check = "Q716.02", expect = [{ field = { name = "Title", role = "edit" }, is = "Me at the zoo" }] }]
+
+[[journey.step]]
 do = "Open the channels"
 click = { name = "Channel", role = "combobox" }
 until = [{ shows = { name = "Space Archives", role = "text" } }]
+
+[[journey.step]]
+do = "Go to Space Archives"
+only_the_picture = "it lights under the pointer"
+hover = { name = "Space Archives", role = "text" }
 
 [[journey.step]]
 do = "Pick Space Archives"

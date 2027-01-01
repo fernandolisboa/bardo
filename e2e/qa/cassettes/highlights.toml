@@ -752,3 +752,17 @@ path = "/v1/messages"
 body = { "/output_config/format/schema/properties/captions" = { present = true } }
 answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/captions-translated.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "posts-instagram-room"
+call = "Instagram's room for today's posts, read as the posts are opened"
+origin = "written"
+capture = false
+why_not_captured = "a network: nobody's account is signed in to"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true

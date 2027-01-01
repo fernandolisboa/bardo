@@ -272,7 +272,7 @@ evidence = [{ check = "Q707.04", expect = [{ query = "SELECT group_concat(state 
 [[journey.step]]
 do = "The kept ones"
 only_the_picture = "the list is scrolled into view"
-hover = { name = "Almost a day for one answer", role = "button" }
+wheel = { over = { name = "Find again…", role = "button" }, notches = -4 }
 evidence = [{ check = "Q707.04", expect = [{ shows = { name = "Almost a day for one answer", role = "button" } }, { shows = { name = "Moving the code, one word at a time", role = "button" } }, { hides = { name = "When Voyager stopped making sense", role = "button" } }] }]
 
 [[journey.step]]

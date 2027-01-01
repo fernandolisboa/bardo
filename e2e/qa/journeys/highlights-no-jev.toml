@@ -1,7 +1,7 @@
 about = "Moments found with no decision engine's key, and with no project open (#707): nobody scores them, and no channel is asked about. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "but", "jev"]]
+prepare = [["save-keys", "but", "typesafe"]]
 every_look = false
 cassettes = ["found-in-talk:1"]
 

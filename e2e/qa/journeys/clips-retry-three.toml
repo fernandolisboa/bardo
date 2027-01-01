@@ -1,7 +1,7 @@
 about = "A job of three clips that stopped before it sent any, retried with one of them paid for and the cap reached (#751). Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["put", "three-missing"]]
+prepare = [["save-keys"], ["put", "three-missing", "scenes-table"]]
 every_look = false
 cassettes = ["kling-key-rejected:1", "kling-clip-held:1", "kling-clip-second:1", "kling-clip-third:1"]
 
@@ -17,7 +17,7 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Animate them"
@@ -54,7 +54,7 @@ until = [{ hides = { name = "Tour this panel", role = "button" } }]
 
 [[journey.step]]
 do = "Open the video's settings"
-click = { starts = "8 more", role = "button" }
+click = { contains = " more: ", role = "button" }
 until = [{ shows = { name = "Close", role = "button" } }]
 
 [[journey.step]]

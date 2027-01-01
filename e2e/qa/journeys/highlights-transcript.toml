@@ -125,6 +125,11 @@ click = { name = "Transcript", role = "tabitem" }
 until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 
 [[journey.step]]
+do = "Go down to the words"
+only_the_picture = "the text moves"
+wheel = { over = { name = "0:03", role = "hyperlink" }, notches = -3 }
+
+[[journey.step]]
 do = "Click on a word"
 click = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.4, 0.5] }
 until = [{ shows = { name = "Pause", role = "button" } }]
@@ -275,6 +280,11 @@ click = { name = "Transcript", role = "tabitem" }
 until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 
 [[journey.step]]
+do = "Go down to the words"
+only_the_picture = "the text moves"
+wheel = { over = { name = "0:03", role = "hyperlink" }, notches = -3 }
+
+[[journey.step]]
 do = "Drag over a few words"
 drag = { from = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.2, 0.5] }, to = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.6, 0.5] } }
 until = [{ shows = { name = "Clear the selection", role = "button" } }]
@@ -288,8 +298,8 @@ evidence = [{ check = "Q707.09", expect = [{ hides = { name = "Clear the selecti
 
 [[journey.step]]
 do = "Read on"
-wheel = { over = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button" }, notches = -8 }
-until = [{ shows = { name = "I stopped counting hours. You take off less glass than a breath leaves on a window, and then you wait for the mirror to cool down before you measure again.", role = "button" } }]
+only_the_picture = "the text moves on to a longer passage"
+wheel = { over = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button" }, notches = -5 }
 
 [[journey.step]]
 do = "Drag over a longer passage's two lines"

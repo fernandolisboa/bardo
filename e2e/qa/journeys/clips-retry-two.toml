@@ -1,7 +1,7 @@
 about = "A job of two clips, cancelled with one of them being made, and retried (#291). Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["put", "two-providers"]]
+prepare = [["save-keys"], ["put", "two-providers", "scenes-table"]]
 every_look = false
 cassettes = ["kling-clip-held:1", "byteplus-clip-queued:1", "byteplus-clip-again:1"]
 
@@ -17,7 +17,7 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Animate them"

@@ -1,7 +1,7 @@
 about = "A serious note open on a scene's picture, said where its clip is paid for (#791). Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["put", "note-on-a-picture"]]
+prepare = [["save-keys"], ["put", "note-on-a-picture", "scenes-table"]]
 every_look = false
 cassettes = ["kling-clip-second:1"]
 
@@ -17,7 +17,7 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "What the stage says"
@@ -27,13 +27,13 @@ evidence = [{ check = "Q791.06", expect = [{ shows = { starts = "Animate scenes 
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 4"
-click = { starts = "4 ·", role = "listitem" }
-until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "What the scene says"
@@ -51,7 +51,7 @@ evidence = [{ check = "Q791.06", expect = [{ asked = "kling-clip-second", times 
 [[journey.step]]
 do = "The stage now"
 only_the_picture = "the pointer leaves the panel"
-hover = { starts = "1 ·", role = "listitem" }
+hover = { name = "Tour this stage", role = "button" }
 evidence = [{ check = "Q791.06" }]
 
 [[journey.step]]

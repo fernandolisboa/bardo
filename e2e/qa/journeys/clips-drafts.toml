@@ -1,7 +1,7 @@
 about = "Drafts first (#604): a cheap draft, its final, a draft too old, one paid for already and one that cannot be edited. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["put", "no-caps", "clip-drafts"]]
+prepare = [["save-keys"], ["put", "no-caps", "clip-drafts", "scenes-table"]]
 every_look = false
 cassettes = ["byteplus-clip-draft-held:1", "byteplus-clip-final-second:1"]
 

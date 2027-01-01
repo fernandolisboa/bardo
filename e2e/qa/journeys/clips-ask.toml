@@ -1,7 +1,7 @@
 about = "Ask Bardo points at where a draft is finished. The answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["put", "no-caps"]]
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
 every_look = false
 cassettes = ["claude-help-clip-drafts:1"]
 
@@ -17,7 +17,7 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open the Ask panel"

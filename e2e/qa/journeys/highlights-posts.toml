@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["put", "highlights-kept"], ["save-app-credentials"], ["connect", "all"]]
 every_look = false
-cassettes = ["highlight-posts", "highlight-texts-checked:1", "posts-youtube-channel"]
+cassettes = ["highlight-posts", "highlight-texts-checked:1", "posts-youtube-channel", "posts-instagram-room"]
 
 [[journey]]
 id = "one-checked"
@@ -63,7 +63,7 @@ until = [
     { shows = { name = "Review the posts", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
-evidence = [{ check = "Q796.07", expect = [{ asked = "highlight-texts-checked", times = 1 }] }]
+evidence = [{ check = "Q796.07", expect = [{ asked = "highlight-texts-checked", times = 1 }, { asked = "posts-instagram-room", times = 0 }] }]
 
 [[journey.step]]
 do = "Put the others back"
