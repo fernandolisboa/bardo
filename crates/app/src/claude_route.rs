@@ -23,7 +23,6 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
-use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, ClaudeCode, ClaudeRoute, ClaudeRouteSwitches, GeneratedText, JobFailure, JobId,
@@ -513,7 +512,7 @@ impl ClaudeRouteHandle {
             claude.plan_limit().is_some_and(|limit| {
                 limit.status == PlanLimitStatus::Refused
                     && limit.resets_at.is_some()
-                    && limit.still_holds(SystemTime::now())
+                    && limit.still_holds(bardo_domain::now())
             })
         };
         let settled = |outcome: Option<ClaudePlanOutcome>| {
@@ -1033,6 +1032,7 @@ impl WebResearcher for KeyOnlyResearch {
 #[cfg(test)]
 mod tests {
     use bardo_domain::{ResearchLimits, ResearchRequest, TextEffort, TextFormat, TextModel};
+    use std::time::SystemTime;
 
     use super::*;
     use crate::claude_plan::testing::{Answers, FakeClaudeCode};

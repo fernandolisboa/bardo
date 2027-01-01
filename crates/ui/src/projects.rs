@@ -317,6 +317,8 @@ struct LedTo {
     ad: Rc<Cell<bool>>,
     /// Why a button did nothing, said away from it (#965).
     refusal: Rc<Cell<bool>>,
+    /// A post just sent: its review, often longer than the page, closed.
+    post: Rc<Cell<bool>>,
 }
 
 impl LedTo {
@@ -335,6 +337,7 @@ impl LedTo {
         self.chapters.set(false);
         self.ad.set(false);
         self.refusal.set(false);
+        self.post.set(false);
     }
 }
 

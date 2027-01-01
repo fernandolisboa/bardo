@@ -7,8 +7,6 @@
 //! angle work is queued or running, and while one of its approved angles
 //! has a video: that video's brief names the angle.
 
-use std::time::SystemTime;
-
 use bardo_domain::{
     AdRepository as _, AngleTarget, LooseAudience, LooseAudienceDraft, LooseAudienceFieldError,
     LooseAudienceId, Persona, PersonaId, Product, ProductId, ProjectId, RepositoryError,
@@ -160,7 +158,7 @@ impl Bardo {
         draft: &LooseAudienceDraft,
     ) -> Result<LooseAudience, LooseAudienceError> {
         let product = self.audience_product(product)?;
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let checked = LooseAudience::new(self.profile.id, product.id, draft, now);
         let audience = self.check_audience(product.id, draft, None, checked)?;
         self.ads.save_audience(&audience)?;

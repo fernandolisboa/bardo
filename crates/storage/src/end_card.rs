@@ -1,7 +1,5 @@
 //! An ad's end card design (#281, ADR-0044).
 
-use std::time::SystemTime;
-
 use bardo_domain::{
     CardDesign, CardLogoPlace, CardTextPlace, EndCard, EndCardRepository, RepositoryError,
     ThumbnailLook, VideoProjectId,
@@ -84,7 +82,7 @@ impl EndCardRepository for Database {
                     design.look.code(),
                     design.text_place.code(),
                     design.logo_place.code(),
-                    to_unix_millis(SystemTime::now()),
+                    to_unix_millis(bardo_domain::now()),
                 ],
             )
             .map_err(boxed)?;
@@ -95,6 +93,7 @@ impl EndCardRepository for Database {
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
+    use std::time::SystemTime;
 
     use bardo_domain::{
         Channel, ChannelDetails, ChannelDraft, ChannelRepository, Niche, ProfileRepository, Theme,

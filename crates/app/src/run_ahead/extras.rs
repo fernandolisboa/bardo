@@ -9,8 +9,6 @@
 //! and the picture is made as *Save thumbnail* makes it, off Bardo's
 //! window's thread ([`super::RunChecks::Thumbnail`]).
 
-use std::time::SystemTime;
-
 use bardo_domain::{
     HaltReason, Job, JobFailureKind, JobKind, JobState, KeyOf, MediaAssetId, MusicFacts, Network,
     ProjectId, Provider, RepositoryError, RunAhead, RunHalt, RunStep, RunStepKind, Stage,
@@ -467,7 +465,7 @@ impl Bardo {
                     project: video.id,
                     thing: UnseenThing::thumbnail(&design),
                     run: Some(run.id),
-                    made_at: whole_millis(SystemTime::now()),
+                    made_at: whole_millis(bardo_domain::now()),
                     seen: None,
                 }])?;
                 match self.keep_thumbnail(video.id, &design) {

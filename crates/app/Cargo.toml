@@ -18,6 +18,8 @@ bardo-media.workspace = true
 bardo-ai.workspace = true
 bardo-banks.workspace = true
 bardo-publish.workspace = true
+# The QA build's recordings (ADR-0059): only under `qa-replay`.
+bardo-replay = { workspace = true, optional = true }
 bardo-storage.workspace = true
 bardo-vision.workspace = true
 dirs.workspace = true
@@ -38,7 +40,7 @@ zip.workspace = true
 
 [features]
 # See `crates/ui/Cargo.toml`.
-qa-replay = ["bardo-ai/qa-replay", "bardo-banks/qa-replay", "bardo-storage/qa-replay"]
+qa-replay = ["dep:bardo-replay", "bardo-ai/qa-replay", "bardo-banks/qa-replay", "bardo-storage/qa-replay"]
 
 [dev-dependencies]
 # Real product images, and reading the pictures composed from them (issue #278).

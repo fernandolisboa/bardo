@@ -263,7 +263,7 @@ impl ReviewHandler {
                 thing: ReviewedThing::script(project, of),
                 subject: payload.subject.clone(),
                 findings,
-                reviewed_at: crate::publications::whole_millis(SystemTime::now()),
+                reviewed_at: crate::publications::whole_millis(bardo_domain::now()),
                 model: generated.model,
                 job: Some(job),
             })

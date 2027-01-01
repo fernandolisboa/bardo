@@ -9,7 +9,7 @@ namespace QaRunner;
 record Plan(int Pass, List<Shard> Shards);
 record Shard(string Name, List<Run> Runs);
 record Run(string Name, string About, Look Look, Window Window, string Seed, bool LeaveOffers, Dictionary<string, string> Environment, List<List<string>> Prepare,
-    List<string> Cassettes, string NotNow, string? MustGoWrong, List<Journey> Journeys);
+    List<string> Cassettes, List<string> Upkeep, string NotNow, string? MustGoWrong, List<Journey> Journeys);
 record Look(string Name, string Theme, string Style, string Language, string Interface);
 record Window(int Width, int Height, int Scale, string? Keyboard);
 record Journey(string Id, string About, string? MustStop, List<Step> Step);
@@ -18,7 +18,7 @@ record Step(
     [property: JsonPropertyName("do")] string What,
     Target? Click, Target? DoubleClick, Target? RightClick, Target? Hover, int[]? Away, Drag? Drag, Wheel? Wheel, string? Press,
     [property: JsonPropertyName("type")] string? Text,
-    Fill? Fill, List<string>? Places, string? ChooseFile, string? Bardo, List<string>? Harness, int[]? Resize,
+    Fill? Fill, List<string>? Places, string? ChooseFile, string? Bardo, List<string>? Harness, List<string>? Beside, int[]? Resize,
     List<Condition> Until, string? OnlyThePicture, string? NothingHappens, int Within, List<Evidence> Evidence);
 
 record Drag(Target From, Target? To, int[]? By);

@@ -736,7 +736,7 @@ impl<T: Transport> BytePlusTakes<T> {
             transport,
             backoff: Backoff::default(),
             sleep: thread_sleeper(),
-            clock: SystemTime::now,
+            clock: bardo_domain::now,
             names: Arc::new(|| uuid::Uuid::new_v4().to_string()),
         }
     }

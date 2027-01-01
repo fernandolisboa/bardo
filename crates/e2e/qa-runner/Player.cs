@@ -438,10 +438,10 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var lives = step.Bardo is not null || step.Harness is not null;
         var acts = lives || step.Click is not null || step.DoubleClick is not null || step.RightClick is not null || step.Hover is not null
             || step.Drag is not null || step.Wheel is not null || step.Press is not null || step.Text is not null || step.Fill is not null
-            || step.Places is not null || step.ChooseFile is not null || step.Resize is not null;
+            || step.Beside is not null || step.Places is not null || step.ChooseFile is not null || step.Resize is not null;
         // Before the conditions are read: `moved` counts from here.
         if (!lives) stoodAt = Win.Outer(window).Location;
-        var held = acts && !lives ? step.Until.Count(condition => Read(condition).Holds) : 0;
+        var held = acts && !lives && step.Beside is null ? step.Until.Count(condition => Read(condition).Holds) : 0;
         if (held > 0 && held == step.Until.Count) throw new Stop("what it waits for held before it: it would prove nothing");
         var before = lives ? null : Pixels();
         var stood = step.NothingHappens is null ? null : Standing();
@@ -534,6 +534,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             if (process is not null && command[0] != "machine") throw new Stop("bardo-e2e needs Bardo closed");
             stage.Harness(command);
         }
+        else if (step.Beside is { } beside) stage.Harness(beside);
         else if (step.Bardo == "open") Open();
         else if (step.Bardo == "again") Again();
         else if (step.Bardo == "kill")

@@ -17,7 +17,6 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, Budget, KeyPayer, Money, ProfileId, ProjectBudget, ProjectId, ProjectKey,
@@ -430,7 +429,7 @@ impl Bardo {
         let noted = keys.rows().save_project_key(&ProjectKey {
             project,
             provider,
-            saved_at: SystemTime::now(),
+            saved_at: bardo_domain::now(),
         });
         if let Err(error) = noted {
             if let Err(undo) = keys.store().delete_project_key(owner, project, provider) {
@@ -619,6 +618,7 @@ impl ProjectSlots {
 mod tests {
     use std::collections::HashMap;
     use std::sync::Mutex;
+    use std::time::SystemTime;
     use std::time::{Duration, Instant};
 
     use bardo_domain::{

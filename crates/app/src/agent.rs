@@ -21,7 +21,7 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use bardo_domain::{
     AgentTask, AgentTaskError, Holder, Job, PublicationRepository, RUNNER_ALIVE, RUNNER_TICK,
@@ -184,7 +184,7 @@ impl Bardo {
             tracing::info!("the background agent is off");
             return Ok(None);
         }
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let others = repositories
             .jobs
             .runners(now.checked_sub(RUNNER_ALIVE).unwrap_or(now))?;
@@ -385,7 +385,7 @@ impl Bardo {
         // one that died stays listed until it counts as gone.
         let deadline = Instant::now() + wait;
         loop {
-            let now = SystemTime::now();
+            let now = bardo_domain::now();
             let others = jobs.runners(now.checked_sub(RUNNER_ALIVE).unwrap_or(now))?;
             if !others.iter().any(|other| other.role == RunnerRole::Agent) {
                 return Ok(());

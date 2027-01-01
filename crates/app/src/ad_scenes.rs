@@ -17,8 +17,6 @@
 //! product's images follow the prompt when a template leaves them out,
 //! and the rules of every ad and of its scenes follow the instructions.
 
-use std::time::SystemTime;
-
 use bardo_domain::{
     AspectRatio, BackdropPaint, ComposedShot, JobFailure, JobFailureKind, JobId, KindChange,
     ProductId, ProductImage, ProductImageId, ProductImageKind, ProductLayout, ProductPictures,
@@ -438,7 +436,7 @@ impl SceneHandler {
             Ok(composed) => composed,
             Err(failure) => {
                 if let Some(mut plan) = self.saved_plan(project, plan_id)? {
-                    plan.scene_mut(index, SystemTime::now())
+                    plan.scene_mut(index, bardo_domain::now())
                         .map_err(unexpected)?
                         .fail(failure.kind);
                     self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -466,7 +464,7 @@ impl SceneHandler {
             return Ok(());
         }
         let unused = plan
-            .scene_mut(index, SystemTime::now())
+            .scene_mut(index, bardo_domain::now())
             .map_err(unexpected)?
             .add_shot(ComposedShot {
                 file,
@@ -818,7 +816,7 @@ impl Bardo {
             kind,
             image,
             &ProductPictures::of(&images),
-            SystemTime::now(),
+            bardo_domain::now(),
         )?;
         match change {
             KindChange::Same => Ok(KindChanged::Same),

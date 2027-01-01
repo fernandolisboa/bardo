@@ -4162,7 +4162,7 @@ impl SettingsScreen {
             return;
         };
         let display = display_info(window, cx);
-        let name = bardo_app::diagnostics_file_name(std::time::SystemTime::now());
+        let name = bardo_app::diagnostics_file_name(bardo_app::now());
         let chosen = cx.prompt_for_new_path(&bardo_app::diagnostics_folder(), Some(&name));
         self.diagnostics_notice = None;
         self.diagnostics = Some(cx.spawn(async move |this, cx| {

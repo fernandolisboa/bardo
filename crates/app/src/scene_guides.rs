@@ -19,7 +19,6 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, ClipGenerator, CostPurpose, FrameShape, GUIDE_CHECK_INSTRUCTIONS, GUIDE_CHECK_SCHEMA,
@@ -788,7 +787,7 @@ impl SceneGuideHandler {
             return Ok(());
         };
         let scene = plan
-            .scene_mut(payload.scene, SystemTime::now())
+            .scene_mut(payload.scene, bardo_domain::now())
             .map_err(unexpected)?;
         let replaced = scene.remove_motion_guide();
         scene.set_motion_guide(guide);
@@ -1143,7 +1142,7 @@ impl Bardo {
     ) -> Result<ScenePlan, SceneGuideError> {
         let mut plan = self.own_plan(project)?;
         if !plan
-            .scene_mut(index, SystemTime::now())
+            .scene_mut(index, bardo_domain::now())
             .map_err(SceneError::from)?
             .approve_motion_guide()
         {
@@ -1161,7 +1160,7 @@ impl Bardo {
     ) -> Result<ScenePlan, SceneGuideError> {
         let mut plan = self.own_plan(project)?;
         let removed = plan
-            .scene_mut(index, SystemTime::now())
+            .scene_mut(index, bardo_domain::now())
             .map_err(SceneError::from)?
             .remove_motion_guide()
             .ok_or(SceneGuideError::NoGuide)?;

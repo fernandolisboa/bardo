@@ -45,6 +45,7 @@ use crate::export::same_file_name;
 use crate::jobs::{JobContext, JobHandler};
 use crate::render::fingerprint;
 use crate::scenes::{SceneHandler, id, parse, to_json};
+use crate::still_depths::DepthMaker;
 use crate::{Bardo, ExportError, Text};
 
 /// The video bitrate of every shape: what a 1080-line H.264 upload takes.
@@ -737,7 +738,7 @@ impl Bardo {
             loudness_tenths: now.loudness.tenths(),
             orders,
             queued_at: u64::try_from(
-                SystemTime::now()
+                bardo_domain::now()
                     .duration_since(SystemTime::UNIX_EPOCH)
                     .unwrap_or_default()
                     .as_millis(),
@@ -849,6 +850,8 @@ impl Bardo {
 
 /// Renders an ad's export for ads, one shape after another.
 pub(crate) struct PlacementHandler {
+    /// Makes the depths the cut moves with that are not there yet.
+    pub(crate) depths: DepthMaker,
     /// Composes the shapes' pictures as the scenes compose the cut's.
     pub(crate) scenes: SceneHandler,
     pub(crate) ad_exports: Arc<dyn AdExportRepository>,
@@ -1096,8 +1099,12 @@ impl PlacementHandler {
 
 impl JobHandler for PlacementHandler {
     fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
-        let payload: PlacementPayload = parse(payload)?;
+        let mut payload: PlacementPayload = parse(payload)?;
         let project: VideoProjectId = id(&payload.project)?;
+        let plans = payload.orders.iter_mut().map(|order| &mut order.plan);
+        if self.depths.ready(project, plans, cx).is_none() {
+            return Ok(());
+        }
         let product: ProductId = id(&payload.product)?;
         let loudness = Loudness::from_tenths(payload.loudness_tenths)
             .map_err(|_| JobFailure::unexpected("invalid loudness"))?;
@@ -1176,7 +1183,7 @@ impl JobHandler for PlacementHandler {
                     made_from: order.made_from.clone(),
                     file: order.video_file.clone(),
                     size_bytes,
-                    exported_at: SystemTime::now(),
+                    exported_at: bardo_domain::now(),
                     disclosure,
                     acknowledged: payload.acknowledged.clone(),
                 })
@@ -1800,6 +1807,62 @@ mod tests {
         )
         .unwrap();
         assert!(!shape(&review(&app, &project), FrameShape::Portrait).clips[0].moved);
+    }
+
+    #[test]
+    fn the_export_reads_the_depths_that_are_missing() {
+        let h = Harness::new();
+        let exports: Arc<NotedExports> = Arc::default();
+        let (app, project) = ad(&h, &exports);
+        h.vision.seen.still_fails.store(u32::MAX, Ordering::SeqCst);
+        let mut editor = app.open_editor(project.id).unwrap();
+        app.edit(
+            &mut editor,
+            crate::EditAction::VaryMotion {
+                strength: bardo_domain::MotionStrength::Medium,
+                depth: true,
+            },
+        )
+        .unwrap();
+        app.refresh_editor(&mut editor).unwrap();
+        wait_done(&app, editor.view().depth_job.as_ref().unwrap().id());
+        app.refresh_editor(&mut editor).unwrap();
+        assert_eq!(editor.view().depths().1, 0);
+        // All but the first can be read now.
+        h.vision.seen.still_fails.store(1, Ordering::SeqCst);
+
+        write_texts(&h, &app, &project);
+        let review = review(&app, &project);
+        let job = app
+            .start_placement_export(
+                &review,
+                &[FrameShape::Portrait, FrameShape::Square],
+                &review.publishing.keys(),
+            )
+            .unwrap();
+        done(&app, job);
+        let calls = h.media.renders();
+        assert_eq!(calls.len(), 2);
+        for call in calls {
+            // The scenes' own stills: a composed picture never has one.
+            let depths: Vec<bool> = call
+                .plan
+                .video
+                .iter()
+                .filter(|clip| {
+                    clip.motion.is_some() && clip.framing != bardo_media::ffmpeg::Framing::Fit
+                })
+                .map(|clip| clip.depth.is_some())
+                .collect();
+            assert_eq!(
+                depths,
+                [false, true],
+                "only the one that failed goes without"
+            );
+            for clip in &call.plan.video {
+                assert!(clip.depth.as_ref().is_none_or(|depth| depth.exists()));
+            }
+        }
     }
 
     #[test]

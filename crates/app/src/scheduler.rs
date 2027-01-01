@@ -83,7 +83,7 @@ pub(crate) fn mark_missed(
     let mut stored = jobs.list(owner)?;
     // A job the other process (the background agent) runs is its own: it
     // publishes the post or marks it missed itself.
-    let held = jobs.held_elsewhere(owner, SystemTime::now())?;
+    let held = jobs.held_elsewhere(owner, bardo_domain::now())?;
     let mut marked = 0;
     for mut publication in publications.all_publications(owner)? {
         let Some(due) = publication.due() else {
@@ -194,7 +194,7 @@ impl Bardo {
         id: PublicationId,
         due: SystemTime,
     ) -> Result<(), MissedPostError> {
-        check_publish_time(due, SystemTime::now()).map_err(MissedPostError::Schedule)?;
+        check_publish_time(due, bardo_domain::now()).map_err(MissedPostError::Schedule)?;
         let due = crate::publications::whole_millis(due);
         let missed = self.missed(id)?;
         let mut publication = missed.clone();
@@ -202,14 +202,14 @@ impl Bardo {
         upload
             .due_again(due)
             .map_err(|_| MissedPostError::NotMissed)?;
-        let starts_at = Some(prepare_at(due)).filter(|at| *at > SystemTime::now());
+        let starts_at = Some(prepare_at(due)).filter(|at| *at > bardo_domain::now());
         self.requeue_missed(&missed, publication, starts_at)
     }
 
     /// Gives a post that waits for its due time another one, which must be
     /// ahead. One Bardo is already sending or posting keeps its time.
     pub fn change_due(&self, id: PublicationId, due: SystemTime) -> Result<(), MissedPostError> {
-        check_publish_time(due, SystemTime::now()).map_err(MissedPostError::Schedule)?;
+        check_publish_time(due, bardo_domain::now()).map_err(MissedPostError::Schedule)?;
         let due = crate::publications::whole_millis(due);
         let waiting = || -> Result<Publication, MissedPostError> {
             self.publications
@@ -245,7 +245,7 @@ impl Bardo {
             Ok(()) => Some(due),
             Err(_) => publication.due(),
         };
-        let starts_at = next.map(prepare_at).filter(|at| *at > SystemTime::now());
+        let starts_at = next.map(prepare_at).filter(|at| *at > bardo_domain::now());
         self.jobs.retry_at(job, starts_at)?;
         moved
     }

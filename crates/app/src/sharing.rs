@@ -19,7 +19,6 @@
 //!   independent copy.
 
 use std::path::Path;
-use std::time::SystemTime;
 
 use bardo_domain::{
     CopyKind, LibraryItem, LibraryKind, PersonaDetails, PersonaDraft, ProductBrief, ProductDraft,
@@ -531,7 +530,7 @@ impl Bardo {
         let copied =
             self.world_book
                 .sharing
-                .copy_item(item, into, &name, copy, SystemTime::now())?;
+                .copy_item(item, into, &name, copy, bardo_domain::now())?;
         if let (LibraryItem::World(from), LibraryItem::World(to)) = (item, copied) {
             self.world_book.copy_pictures(from, to);
         }
@@ -627,7 +626,7 @@ impl Bardo {
         if let Err(error) = self
             .world_book
             .sharing
-            .make_global(item, &name, SystemTime::now())
+            .make_global(item, &name, bardo_domain::now())
         {
             if let Some(style) = &style {
                 // The style stays in the project: its copies go.
@@ -782,6 +781,7 @@ pub(crate) mod tests {
         Look, PictureOrigin, PictureProvenance, ProductKind, ProductOwnership, ProjectColor,
         ProjectDraft, Provider, TemplateSource, VisualStyle, WorldItem, WorldKind,
     };
+    use std::time::SystemTime;
 
     use super::*;
     use crate::scenes::tests::Harness;

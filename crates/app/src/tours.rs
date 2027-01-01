@@ -21,7 +21,6 @@
 //! Settings tab included.
 
 use std::collections::HashMap;
-use std::time::SystemTime;
 
 use bardo_domain::{
     ProfileId, TourId, TourProgress, TourProgressRepository, TourState, UserProfile,
@@ -3005,7 +3004,7 @@ impl TourBook {
             version: tour.version,
             state,
             last_step: u32::try_from(step).unwrap_or(u32::MAX),
-            updated_at: SystemTime::now(),
+            updated_at: bardo_domain::now(),
         };
         if let Err(error) = self.repository.save_tour_progress(&progress) {
             tracing::warn!(%error, tour = tour.id.code(), "could not save tour progress");
@@ -3312,6 +3311,7 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::sync::Arc;
+    use std::time::SystemTime;
 
     use bardo_domain::RepositoryError;
     use bardo_storage::Database;

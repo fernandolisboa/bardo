@@ -732,6 +732,23 @@ fn the_review_opens_under_the_networks_name(cx: &mut TestAppContext) {
         assert!(!bardo.jobs().iter().any(|job| job.kind() == JobKind::Upload));
         assert_eq!(bardo.text(Text::UploadOpenReview), "Review upload");
     });
+    // A review longer than the page was confirmed at its end, and closed:
+    // the post shows itself, with how it goes.
+    videos.update(cx, |screen, cx| {
+        let end = screen.publish_scroll.max_offset().y;
+        screen
+            .publish_scroll
+            .set_offset(gpui_kit::point(px(0.), -end));
+        screen.upload_draft = None;
+        screen.led_to.post.set(true);
+        cx.notify();
+    });
+    settle(cx);
+    let (page, block) = (
+        videos.read_with(cx, |screen, _| screen.publish_scroll.bounds()),
+        cx.debug_bounds("post-now").unwrap(),
+    );
+    assert!(block.top() >= page.top() && block.top() < page.bottom());
 }
 
 /// One Bardo posts at its time takes another, before *Stop*, and the change

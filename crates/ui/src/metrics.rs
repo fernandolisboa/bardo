@@ -830,7 +830,7 @@ fn upload_state(
     if matches!(state, UploadState::Restricted) {
         // A scheduled one was kept private at its publish time; before it,
         // YouTube kept it private while processing it.
-        let now = std::time::SystemTime::now();
+        let now = bardo_app::now();
         let scheduled = publication
             .upload()
             .and_then(|upload| upload.publish_at)

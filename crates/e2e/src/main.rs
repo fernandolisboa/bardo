@@ -27,11 +27,13 @@ use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
 mod accounts;
+mod beside;
 #[cfg(feature = "qa-capture")]
 mod capture;
 mod cassettes;
 #[cfg(test)]
 mod catalog;
+mod connected;
 mod journeys;
 mod look_at;
 mod machine;
@@ -54,7 +56,11 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
                      | seed-library | start-over | seed-release <version> [sql]... | set <sql> \
                      | stay-open <seconds> | machine <forget-key | keys | look-in | search | edge-debugging | recycle-bin | drive | move | remove | copy | write> ... \
-                     | look <theme> <style> <language> <size> | query <sql> | held>";
+                     | connect <network> | clock <+3d2h|time> | consent <allow|deny> \
+                     | timezone <zone> | hold-port <port> | free-port <port> | delete-files <pattern> \
+                     | rename-files <pattern> <suffix> | grow-files <pattern> <megabytes> \
+                     | slow-start <pattern> \
+                     | look <theme> <style> <language> <size> | query <sql> | write <sql> | held>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -63,6 +69,7 @@ const ACCOUNT_HANDLE: &str = "bardo_e2e_handle";
 
 fn main() -> anyhow::Result<()> {
     bardo_storage::use_data_home(bardo_app::this_data_home());
+    bardo_app::start_qa();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some(command) = args.first() else {
         bail!("{USAGE}");
@@ -99,9 +106,18 @@ fn main() -> anyhow::Result<()> {
     if command == "journeys" {
         return journeys::run(&args[1..]);
     }
-    // Reads the database beside an open Bardo.
+    // What happens around an open Bardo in a journey.
+    if let Some(out) = beside::run(&args) {
+        println!("{}", serde_json::to_string_pretty(&out?)?);
+        return Ok(());
+    }
+    // Reads or writes the database beside an open Bardo.
     let read = match (command.as_str(), &args[1..]) {
         ("query", [sql]) => Some(look_at::query(
+            &bardo_storage::default_database_path()?,
+            sql,
+        )?),
+        ("write", [sql]) => Some(look_at::write(
             &bardo_storage::default_database_path()?,
             sql,
         )?),
@@ -139,6 +155,7 @@ fn main() -> anyhow::Result<()> {
         }
         ("save-keys", []) => save_keys(&mut bardo)?,
         ("save-app-credentials", []) => save_app_credentials(&mut bardo)?,
+        ("connect", [network]) => connected::connect(&mut bardo, network)?,
         ("seed-channel", []) => seed_channel(&bardo)?,
         ("export-settings", [file, password]) => export_settings(&bardo, file, password)?,
         ("import-settings", [file, password]) => import_settings(&mut bardo, file, password)?,

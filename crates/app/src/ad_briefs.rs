@@ -272,7 +272,7 @@ pub(crate) fn unset_ad_values() -> Vec<(TemplateVariable, String)> {
 }
 
 fn now() -> SystemTime {
-    crate::publications::whole_millis(SystemTime::now())
+    crate::publications::whole_millis(bardo_domain::now())
 }
 
 impl Bardo {

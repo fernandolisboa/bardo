@@ -76,6 +76,8 @@ impl ProjectsScreen {
             .debug_selector(|| "post-now".into())
             // Tab goes on from here once the button pressed is gone.
             .track_focus(&self.post_focus)
+            .relative()
+            .child(kit::reveal_once(self.led_to.post.clone(), scroll))
             .child(heading);
         let upload_anchor = TourAnchor::Control(Control::PublishUpload);
         if let Some(review) = self.open_upload_card(cx) {

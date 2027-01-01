@@ -176,6 +176,8 @@ impl Runner {
 
 /// How often a closing queue saves again the ends storage refused.
 const CLOSING_RETRY: Duration = Duration::from_millis(50);
+/// How often a wait looks at a clock that can be moved.
+const MOVED_CLOCK_LOOK: Duration = Duration::from_millis(250);
 
 /// Why a cancel or retry did not happen.
 #[derive(Debug, thiserror::Error)]
@@ -326,6 +328,19 @@ impl StopSignal {
 
     /// Waits `duration` unless stopped first. True when the time ran out.
     fn sleep(&self, duration: Duration) -> bool {
+        // A QA build's clock may be moved past the end of the wait.
+        if bardo_domain::clock_moves() {
+            let until = bardo_domain::now() + duration;
+            while let Ok(left) = until.duration_since(bardo_domain::now())
+                && !left.is_zero()
+                && self.wait(left.min(MOVED_CLOCK_LOOK))
+            {}
+            return !self.seen();
+        }
+        self.wait(duration)
+    }
+
+    fn wait(&self, duration: Duration) -> bool {
         let stopped = lock(&self.stopped);
         let (stopped, _) = self
             .changed
@@ -763,7 +778,7 @@ impl Shared {
                 },
                 Err(failure) => {
                     let failure = self.redacted(id, failure);
-                    job.fail_attempt(failure, SystemTime::now(), &retry)
+                    job.fail_attempt(failure, bardo_domain::now(), &retry)
                 }
             };
             if ended.is_ok() {
@@ -954,7 +969,7 @@ impl JobQueue {
         redactor: Redactor,
         gate: Option<Arc<dyn JobGate>>,
     ) -> Result<Self, RepositoryError> {
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         repository.heartbeat(runner.role, now, now)?;
         let others = repository.runners(now.checked_sub(RUNNER_ALIVE).unwrap_or(now))?;
         let elsewhere = repository.held_elsewhere(owner, now)?;
@@ -1087,7 +1102,7 @@ impl JobQueue {
 
     /// Who holds the database now, if anyone.
     pub(crate) fn holder(&self) -> Result<Option<Holder>, RepositoryError> {
-        self.shared.repository.holder(SystemTime::now())
+        self.shared.repository.holder(bardo_domain::now())
     }
 
     /// Starts only a restore job while `held`; the next tick reads the
@@ -1144,14 +1159,14 @@ impl JobQueue {
     pub(crate) fn left_behind(&self) -> HashSet<JobId> {
         self.shared
             .repository
-            .left_behind(self.shared.owner, SystemTime::now())
+            .left_behind(self.shared.owner, bardo_domain::now())
             .unwrap_or_default()
     }
 
     /// Whether another of Bardo's windows runs jobs on the same data now
     /// (its presence is live), whichever opened first.
     pub(crate) fn other_window_up(&self) -> bool {
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         self.shared
             .repository
             .runners(now.checked_sub(bardo_domain::RUNNER_ALIVE).unwrap_or(now))
@@ -1251,7 +1266,7 @@ impl JobQueue {
                 if state.workers.contains_key(&id) || state.unsaved.contains(&id) {
                     return Ok(None);
                 }
-                let now = SystemTime::now();
+                let now = bardo_domain::now();
                 if !repository.lease(id, now, now + self.shared.settings.lease)? {
                     return Ok(None);
                 }
@@ -1453,7 +1468,7 @@ fn schedule(shared: &Arc<Shared>) {
             tick(shared, &mut state);
             state.next_tick = Instant::now() + shared.settings.tick;
         }
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         if !state.paused {
             start_due(shared, &mut state, now);
         }
@@ -1469,7 +1484,11 @@ fn schedule(shared: &Arc<Shared>) {
             .min()
             .map(|at| at.duration_since(now).unwrap_or_default());
         let next_tick = state.next_tick.saturating_duration_since(Instant::now());
-        let wait = next_retry.map_or(next_tick, |retry| retry.min(next_tick));
+        let mut wait = next_retry.map_or(next_tick, |retry| retry.min(next_tick));
+        // A QA build's clock may be moved past it.
+        if bardo_domain::clock_moves() {
+            wait = wait.min(MOVED_CLOCK_LOOK);
+        }
         state = shared
             .wake
             .wait_timeout(state, wait)
@@ -1598,7 +1617,7 @@ fn undo_cancelled(shared: &Arc<Shared>, state: &mut State, id: JobId) {
     if !undoes {
         return;
     }
-    let now = SystemTime::now();
+    let now = bardo_domain::now();
     if !matches!(
         shared
             .repository
@@ -1626,7 +1645,7 @@ fn undo_cancelled(shared: &Arc<Shared>, state: &mut State, id: JobId) {
 /// other runners again.
 fn tick(shared: &Arc<Shared>, state: &mut MutexGuard<'_, State>) {
     let repository = &shared.repository;
-    let now = SystemTime::now();
+    let now = bardo_domain::now();
     if let Err(error) = repository.heartbeat(shared.runner.role, shared.started_at, now) {
         tracing::warn!("could not say the job runner is up: {error}");
     }

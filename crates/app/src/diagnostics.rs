@@ -345,7 +345,7 @@ impl Bardo {
         let mut line = |label: &str, value: &str| {
             let _ = writeln!(out, "{label}: {value}");
         };
-        line("Exported", &timestamp(SystemTime::now()));
+        line("Exported", &timestamp(bardo_domain::now()));
         line("Bardo", about.version);
         line("Running as", self.role.code());
         line(
