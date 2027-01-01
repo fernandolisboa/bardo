@@ -182,6 +182,11 @@ until = [{ shows = { name = "Add the idea", role = "button" } }]
 evidence = [{ check = "S12.233" }]
 
 [[journey.step]]
+do = "Look at its button"
+hover = { name = "Add the idea", role = "button" }
+only_the_picture = "The form rolls to it where it was not on screen"
+
+[[journey.step]]
 do = "Open its channels"
 click = { name = "Channel", role = "combobox", nth = 2 }
 until = [{ shows = { name = "Vozes do Mar", role = "text" } }]

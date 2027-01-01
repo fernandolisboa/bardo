@@ -55,7 +55,7 @@ only_the_picture = "The list rolls to its end"
 
 [[journey.step]]
 do = "Add an entry"
-click = { name = "Add an entry", pt = "Adicionar entrada", role = "button" }
+click = { name = "Add an entry", pt = "Adicionar uma entrada", role = "button" }
 until = [{ shows = { name = "Save and confirm", role = "button" } }]
 evidence = [{ check = "Q969.02", look = true }]
 
@@ -88,7 +88,7 @@ until = [{ shows = { starts = "Check them all again · ", pt = "Pedir outra revi
 
 [[journey.step]]
 do = "Add an entry over it"
-click = { name = "Add an entry", pt = "Adicionar entrada", role = "button" }
+click = { name = "Add an entry", pt = "Adicionar uma entrada", role = "button" }
 until = [{ hides = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
 evidence = [{ check = "Q969.02", look = true }]
 

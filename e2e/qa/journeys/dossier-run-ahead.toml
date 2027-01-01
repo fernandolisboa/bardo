@@ -101,7 +101,7 @@ until = [{ chosen = { starts = "Entries", pt = "Entradas", role = "button" } }]
 
 [[journey.step]]
 do = "Add an entry while it runs"
-click = { name = "Add an entry", pt = "Adicionar entrada", role = "button" }
+click = { name = "Add an entry", pt = "Adicionar uma entrada", role = "button" }
 until = [{ shows = { name = "Save and confirm", role = "button" } }]
 
 [[journey.step]]
@@ -128,7 +128,7 @@ evidence = [{ check = "Q506.02", expect = [{ query = "SELECT count(*) FROM unsee
 
 [[journey.step]]
 do = "Show the marks of the entries"
-wheel = { over = { name = "Add an entry", pt = "Adicionar entrada", role = "button" }, notches = -4 }
+wheel = { over = { name = "Add an entry", pt = "Adicionar uma entrada", role = "button" }, notches = -4 }
 only_the_picture = "The page rolls"
 evidence = [{ check = "Q506.02" }]
 

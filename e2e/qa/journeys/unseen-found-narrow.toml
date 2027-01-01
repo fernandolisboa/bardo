@@ -105,6 +105,11 @@ within = 20
 evidence = [{ check = "Q512.04", look = true }]
 
 [[journey.step]]
+do = "Show the choice of the research"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -4 }
+only_the_picture = "The form rolls"
+
+[[journey.step]]
 do = "Ask for the research"
 click = { name = "Research the topic first", pt = "Pesquisar o assunto antes", role = "checkbox" }
 until = [{ shows = { starts = "Use found media", pt = "Usar mídias encontradas", role = "checkbox" } }]
@@ -173,6 +178,11 @@ click = { name = "Approve and run ahead…", pt = "Aprovar e adiantar…", role 
 until = [{ shows = { name = "I accept these risks", pt = "Aceito estes riscos", role = "checkbox" } }]
 within = 20
 evidence = [{ check = "Q512.04", look = true }]
+
+[[journey.step]]
+do = "Show the choice of the research"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -4 }
+only_the_picture = "The form rolls"
 
 [[journey.step]]
 do = "Ask for the research"

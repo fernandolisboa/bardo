@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace QaRunner;
 
@@ -531,9 +532,12 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         return note;
     }
 
+    /// An age ("2 min ago"), which goes up by itself, in either language.
+    static readonly Regex Age = new(@"just now|agora há pouco|há \d+ (min|h)\b|\d+ (min|h) ago");
+
     /// What is in the tree and how it stands, wherever it is. A tooltip comes
-    /// and goes with the pointer alone.
-    HashSet<string> Standing() => Seen().All().Where(node => node.Type != "ToolTip").Select(node => $"{node.Type} “{node.Name}” {node.Value} {node.State}")
+    /// and goes with the pointer alone, and an age with the clock.
+    HashSet<string> Standing() => Seen().All().Where(node => node.Type != "ToolTip").Select(node => $"{node.Type} “{Age.Replace(node.Name, "…")}” {node.Value} {node.State}")
         .GroupBy(said => said).SelectMany(alike => alike.Select((said, n) => $"{said} ({n + 1})")).ToHashSet();
 
     /// The step's action; what lies over its target, when something does.

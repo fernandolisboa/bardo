@@ -8,6 +8,7 @@ prepare = [
 ]
 every_look = false
 window = { width = 1260, height = 780 }
+first_look = true
 cassettes = [
     "commons-pictures:1",
     "commons-footage:1",

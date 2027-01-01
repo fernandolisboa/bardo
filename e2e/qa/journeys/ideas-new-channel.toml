@@ -78,15 +78,35 @@ resize = [640, 600]
 only_the_picture = "The window is small"
 
 [[journey.step]]
+do = "Open the navigation"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Ideas", role = "tabitem" } }]
+only_in = ["caderno"]
+
+[[journey.step]]
 do = "Open Ideas"
 click = { name = "Ideas", role = "tabitem" }
 until = [{ shows = { name = "Research…", role = "button" } }]
 
 [[journey.step]]
 do = "Open its ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Suggest ideas…", role = "button" } }]
+only_in = ["caderno"]
+evidence = [{ check = "Q869.06" }]
+
+[[journey.step]]
+do = "Open its ideas"
 click = { name = "Ideas", role = "tabitem", nth = 2 }
 until = [{ shows = { name = "Suggest ideas…", role = "button" } }]
+not_in = ["caderno"]
 evidence = [{ check = "Q869.06" }]
+
+[[journey.step]]
+do = "Open the navigation"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Jobs", role = "tabitem" } }]
+only_in = ["caderno"]
 
 [[journey.step]]
 do = "Open Jobs"
@@ -98,17 +118,39 @@ evidence = [{ check = "Q869.06" }]
 do = "Take the pointer off the button of Jobs"
 hover = { role = "window", at = [0.7, 0.9] }
 only_the_picture = "Its tooltip goes"
+not_in = ["caderno"]
 
 [[journey.step]]
 do = "Press the panel where the button is"
 click = { role = "window", at = [0.58, 0.637] }
 nothing_happens = "the panel takes the press"
+not_in = ["caderno"]
+evidence = [{ check = "Q869.06", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'theme_suggestion'", is = "0" }] }]
+
+[[journey.step]]
+do = "Press the panel where the button is"
+click = { role = "window", at = [0.58, 0.668] }
+nothing_happens = "the panel takes the press"
+only_in = ["caderno"]
 evidence = [{ check = "Q869.06", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'theme_suggestion'", is = "0" }] }]
 
 [[journey.step]]
 do = "Close Jobs"
 click = { name = "Jobs", role = "tabitem" }
 only_the_picture = "The panel closes"
+not_in = ["caderno"]
+
+[[journey.step]]
+do = "Open the navigation again"
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Jobs", role = "tabitem" } }]
+only_in = ["caderno"]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+only_the_picture = "The panel closes"
+only_in = ["caderno"]
 
 [[journey.step]]
 do = "Open the project switcher"

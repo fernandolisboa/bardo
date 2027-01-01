@@ -112,7 +112,7 @@ until = [{ chosen = { starts = "Entries", pt = "Entradas", role = "button" } }]
 
 [[journey.step]]
 do = "Add an entry"
-click = { name = "Add an entry", pt = "Adicionar entrada", role = "button" }
+click = { name = "Add an entry", pt = "Adicionar uma entrada", role = "button" }
 until = [{ shows = { name = "Name", role = "edit" } }]
 
 [[journey.step]]
@@ -335,6 +335,11 @@ until = [{ shows = { name = "Show", role = "button", nth = 1 } }]
 evidence = [{ check = "Q1011.01", look = true }]
 
 [[journey.step]]
+do = "Roll to the notice of the entry changed"
+wheel = { over = { name = "Show", role = "button", nth = 1 }, notches = -4 }
+only_the_picture = "The notices roll"
+
+[[journey.step]]
 do = "Show the entry changed"
 click = { name = "Show", role = "button", nth = 3 }
 until = [{ chosen = { name = "Myths and legends", role = "button", within = { name = "Mark", role = "group", pt = "Marca" } } }]
@@ -474,6 +479,11 @@ do = "Show the new term"
 click = { name = "Show", role = "button", nth = 5 }
 until = [{ field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, is = "empty control room" }]
 evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Close the notices"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Show", role = "button", nth = 1 } }]
 
 [[journey.step]]
 do = "Look at the card's look"

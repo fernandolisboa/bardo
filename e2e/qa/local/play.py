@@ -27,6 +27,9 @@ import gi
 gi.require_version("Atspi", "2.0")
 from gi.repository import Atspi, Gio, GLib  # noqa: E402
 
+# An age, which goes up by itself, in either language.
+AGE = re.compile(r"just now|agora há pouco|há \d+ (min|h)\b|\d+ (min|h) ago")
+
 REPOSITORY = Path(__file__).resolve().parents[3]
 # What UI Automation calls each of AT-SPI's roles, for a tree of AccessKit's.
 TYPES = {
@@ -481,7 +484,7 @@ class Player:
             before = now
 
     def standing(self):
-        return {f"{node.type} “{node.name}” {node.state}" for node in self.nodes() if node.type != "ToolTip"}
+        return {f"{node.type} “{AGE.sub('…', node.name or '')}” {node.state}" for node in self.nodes() if node.type != "ToolTip"}
 
     # Acting
 

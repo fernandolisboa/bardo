@@ -310,7 +310,7 @@ evidence = [{ check = "Q479.01", expect = [{ query = "SELECT basis FROM declared
 [[journey.step]]
 do = "Open the entries"
 click = { name = "Entries (2 waiting)", pt = "Entradas (2 aguardando)", role = "button" }
-until = [{ shows = { name = "Add an entry", pt = "Adicionar entrada", role = "button" } }]
+until = [{ shows = { name = "Add an entry", pt = "Adicionar uma entrada", role = "button" } }]
 
 [[journey.step]]
 do = "Open the research"

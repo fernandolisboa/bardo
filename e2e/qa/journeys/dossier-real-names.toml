@@ -204,7 +204,7 @@ until = [{ shows = { name = "Smooth with AI", role = "button" } }]
 
 [[journey.step]]
 do = "Show the rest of the inspector"
-wheel = { over = { name = "Crossfade", role = "radiobutton" }, notches = -5 }
+wheel = { over = { name = "Crossfade", role = "radiobutton" }, notches = -8 }
 only_the_picture = "The panel rolls"
 
 [[journey.step]]
