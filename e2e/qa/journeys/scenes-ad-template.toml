@@ -101,11 +101,6 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Open Scenes"
-click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
-until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
-
-[[journey.step]]
 do = "Pick Composed"
 click = { name = "Composed", role = "button" }
 until = [{ shows = { name = "Title", pt = "Título", role = "edit" } }, { chosen = { name = "Composed", role = "button" } }]

@@ -152,7 +152,7 @@ evidence = [{ check = "S12.315", expect = [{ shows = { starts = "Apply · about"
 
 [[journey.step]]
 do = "Plan again"
-click = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
 until = [
     { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
 ]

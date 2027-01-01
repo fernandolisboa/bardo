@@ -488,8 +488,8 @@ until = [{ hides = { starts = "Send · about", pt = "Enviar · cerca de", role =
 
 [[journey.step]]
 do = "Look at the gallery"
-click = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" }
-until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }]
+click = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }]
 
 [[journey.step]]
 do = "Read the notices"
@@ -514,8 +514,8 @@ until = [{ hides = { starts = "Send · about", pt = "Enviar · cerca de", role =
 
 [[journey.step]]
 do = "Look at the reading view"
-click = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" }
-until = [{ chosen = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" } }]
+click = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" }
+until = [{ chosen = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" } }]
 
 [[journey.step]]
 do = "Read the notices"
@@ -540,8 +540,8 @@ until = [{ hides = { starts = "Send · about", pt = "Enviar · cerca de", role =
 
 [[journey.step]]
 do = "Go back to the table"
-click = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" }
-until = [{ chosen = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" } }]
+click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
+until = [{ chosen = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" } }]
 
 [[journey.step]]
 do = "Make the window as small as it goes"
@@ -683,7 +683,7 @@ until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" 
 
 [[journey.step]]
 do = "Plan again"
-click = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
 until = [
     { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
 ]

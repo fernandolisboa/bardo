@@ -61,9 +61,9 @@ evidence = [
 [[journey.step]]
 do = "Look at Write custom scenes"
 only_the_picture = "it comes into view"
-hover = { starts = "Write custom scenes", pt = "Escrever cenas personalizadas", role = "button" }
+hover = { starts = "Write custom scenes", pt = "Escrever cenas livres", role = "button" }
 evidence = [
-    { check = "Q958.02", expect = [{ off = { starts = "Write custom scenes", pt = "Escrever cenas personalizadas", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_writing'", is = "0" }] },
+    { check = "Q958.02", expect = [{ off = { starts = "Write custom scenes", pt = "Escrever cenas livres", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_writing'", is = "0" }] },
 ]
 
 [[journey.step]]
@@ -118,11 +118,18 @@ until = [{ hides = { name = "Collapse", role = "button" } }]
 
 [[journey.step]]
 do = "Pick the one with a new version"
+within = 90
 click = { starts = "6 · Then came", pt = "6 · Then came", role = "listitem" }
 until = [
     { chosen = { starts = "6 · Then came", pt = "6 · Then came", role = "listitem" } },
     { shows = { name = "Use new", pt = "Usar a nova", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Point at its buttons"
+only_the_picture = "its pictures have come to rest"
+hover = { name = "Use new", pt = "Usar a nova", role = "button" }
 
 [[journey.step]]
 do = "Press Ask for a change"
@@ -138,10 +145,13 @@ until = [
 ]
 
 [[journey.step]]
-do = "Use the new version"
-within = 30
+do = "Use the new version, which Bardo films by itself"
+within = 90
 click = { name = "Use new", pt = "Usar a nova", role = "button" }
-until = [{ hides = { name = "Use new", pt = "Usar a nova", role = "button" } }]
+until = [
+    { hides = { name = "Use new", pt = "Usar a nova", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Look at the change"
@@ -153,7 +163,7 @@ evidence = [
 
 [[journey.step]]
 do = "Plan again"
-click = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
 until = [
     { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
 ]

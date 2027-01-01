@@ -287,10 +287,13 @@ impl ProjectsScreen {
                 None
             }
             Err(CustomSceneError::Scene(SceneError::WouldDiscardImages(_))) => {
+                // Open notices would leave the question's buttons no room.
+                crate::layout::fold_attention(cx);
                 self.confirm_replan = true;
                 None
             }
             Err(CustomSceneError::Scene(SceneError::OverBudget(estimate))) => {
+                crate::layout::fold_attention(cx);
                 self.scenes_ask = Some((action, estimate));
                 None
             }
@@ -989,8 +992,9 @@ impl ProjectsScreen {
             .anchor(TourAnchor::Control(Control::ComposeNow))
         });
         // Paid: off, and saying why, while the scenes are out of date.
+        let draw_leads = !(plans_first || stale);
         let draw_action = draws.then(|| {
-            Action::on(
+            let draw = Action::on(
                 "generate-scene-images",
                 bardo.text_with(
                     Text::counted(
@@ -1000,7 +1004,7 @@ impl ProjectsScreen {
                     ),
                     &[("n", &missing.to_string())],
                 ),
-                kit::lead_if(!(plans_first || stale), kit::Lead::NextStep),
+                kit::lead_if(draw_leads, kit::Lead::NextStep),
                 cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.run_scene(SceneAction::DrawMissing, BudgetConsent::Ask, window, cx);
                 }),
@@ -1010,7 +1014,14 @@ impl ProjectsScreen {
                 view.reviews.follows,
                 Text::PictureReviewIncluded,
             ))
-            .disabled(held)
+            .disabled(held);
+            // Beside what leads it folds to its icon and its amount, so a
+            // short bar never cuts the leading one.
+            if draw_leads {
+                draw
+            } else {
+                draw.icon(Lucide::Image)
+            }
         });
         let hint = match (view.narration, plan) {
             (None, _) => tr(bardo, Text::ScenesNoNarration),

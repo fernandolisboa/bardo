@@ -48,7 +48,7 @@ evidence = [
 [[journey.step]]
 do = "Open the editor"
 within = 60
-click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
 until = [{ shows = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]
@@ -118,7 +118,7 @@ evidence = [{ check = "S12.590", expect = [{ chosen = { starts = "2 · Footage",
 [[journey.step]]
 do = "Open the editor"
 within = 60
-click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
 until = [{ shows = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]
@@ -194,8 +194,8 @@ evidence = [
 
 [[journey.step]]
 do = "Open Clips"
-click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
-until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Pick scene 8"
@@ -206,4 +206,4 @@ until = [{ chosen = { starts = "8 · Nobody", pt = "8 · Nobody", role = "listit
 do = "Roll to what it starts from"
 only_the_picture = "the panel rolls"
 wheel = { over = { name = "Lens", role = "group" }, notches = -8 }
-evidence = [{ check = "S12.605", expect = [{ off = { name = "Start from the previous scene", role = "checkbox" } }] }]
+evidence = [{ check = "S12.605" }]

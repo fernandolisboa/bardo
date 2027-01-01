@@ -48,9 +48,9 @@ evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
 do = "Put the panel away"
-click = { name = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
@@ -74,9 +74,9 @@ evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
 do = "Put the panel away"
-click = { name = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 4"
@@ -94,9 +94,9 @@ evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
 do = "Put the panel away"
-click = { name = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 5"
@@ -120,9 +120,9 @@ evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
 do = "Put the panel away"
-click = { name = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 6"
@@ -142,13 +142,21 @@ evidence = [{ check = "Q742.09", look = true }]
 do = "Look at its buttons"
 only_the_picture = "it comes into view"
 hover = { name = "Use new", pt = "Usar a nova", role = "button" }
+not_in = ["narrow"]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Look at its buttons"
+only_the_picture = "it comes into view"
+hover = { name = "Ask for a change", pt = "Pedir uma mudança", role = "button" }
+only_in = ["narrow"]
 evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
 do = "Put the panel away"
-click = { name = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 7"
@@ -172,9 +180,9 @@ evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
 do = "Put the panel away"
-click = { name = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 8"
@@ -198,9 +206,9 @@ evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
 do = "Put the panel away"
-click = { name = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 9"
@@ -218,9 +226,9 @@ evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
 do = "Put the panel away"
-click = { name = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 10"
@@ -244,6 +252,6 @@ evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
 do = "Put the panel away"
-click = { name = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]

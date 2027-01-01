@@ -54,9 +54,9 @@ evidence = [{ check = "Q958.03", look = true }]
 
 [[journey.step]]
 do = "Put the panel away"
-click = { name = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
 
 [[journey.step]]
 do = "See all notices"
@@ -97,5 +97,5 @@ until = [
 [[journey.step]]
 do = "Look at its mark"
 only_the_picture = "it comes into view"
-hover = { starts = "Write the change · about", pt = "Escrever a mudança · cerca de", role = "button" }
+hover = { starts = "Write the change", pt = "Escrever a mudança", role = "button" }
 evidence = [{ check = "Q958.03", look = true }]
