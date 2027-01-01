@@ -480,6 +480,22 @@ impl Stage<'_> {
                 "Who was in the damn room?",
             ),
         )?;
+        // What the person keeps to put on it: the channel's mark, a ring on a
+        // see-through ground, and a soundtrack.
+        let dir = self.scratch("night")?;
+        self.make(
+            &["color=c=0xf2b33d:s=240x240:d=1,format=rgba,\
+               geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':\
+               a='255*between(hypot(X-120,Y-120),70,112)'"],
+            &["-frames:v", "1"],
+            &dir.join("Archives mark.png"),
+        )?;
+        self.make(
+            &["aevalsrc='0.3*sin(2*PI*220*t)*(0.6+0.4*sin(2*PI*t))':s=48000:d=60"],
+            &[],
+            &dir.join("Night bed.wav"),
+        )?;
+        self.leave(&dir)?;
         Ok(json!({ "video": video.to_string() }))
     }
 

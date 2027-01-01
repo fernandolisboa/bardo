@@ -1,0 +1,548 @@
+about = "What a narrator says before and after a highlight: written, read aloud, edited, moved and removed"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "talk"], ["proxies"], ["wait-jobs"]]
+cassettes = [
+    "night-opening",
+    "night-closing",
+    "night-opening-read",
+    "night-opening-typed",
+    "night-closing-read",
+]
+every_look = false
+
+[[journey]]
+id = "narrated-both"
+about = "An opening and a closing written and read: one plays before the stretch and the other after it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for a text before the highlight"
+click = { name = "Write it…", role = "button", nth = 1 }
+until = [{ shows = { starts = "Write it · ", pt = "Escrever · ", role = "button" } }]
+
+[[journey.step]]
+do = "Have it written"
+click = { starts = "Write it · ", pt = "Escrever · ", role = "button" }
+within = 20
+until = [
+    { shows = { name = "What the narrator says", role = "edit" } },
+    { shows = { starts = "Have it read · ", pt = "Ler em voz alta · ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Have it read"
+click = { starts = "Have it read · ", pt = "Ler em voz alta · ", role = "button" }
+within = 30
+until = [
+    { hides = { starts = "Have it read · ", pt = "Ler em voz alta · ", role = "button" } },
+    { query = "SELECT read IS NOT NULL FROM narrated_part WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND place='opening'", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [{ check = "Q715.03" }]
+
+[[journey.step]]
+do = "Ask for a text after it"
+click = { name = "Write it…", role = "button", nth = 1 }
+until = [{ shows = { starts = "Write it · ", pt = "Escrever · ", role = "button" } }]
+
+[[journey.step]]
+do = "Have it written"
+click = { starts = "Write it · ", pt = "Escrever · ", role = "button" }
+within = 20
+until = [
+    { shows = { name = "What the narrator says", role = "edit" } },
+    { shows = { starts = "Have it read · ", pt = "Ler em voz alta · ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Pick the picture playing behind it"
+click = { name = "Playing, muted", role = "button", nth = 2 }
+until = [{ chosen = { name = "Playing, muted", role = "button", nth = 2 } }]
+
+[[journey.step]]
+do = "Have it read"
+click = { starts = "Have it read · ", pt = "Ler em voz alta · ", role = "button" }
+within = 30
+until = [
+    { hides = { starts = "Have it read · ", pt = "Ler em voz alta · ", role = "button" } },
+    { query = "SELECT read IS NOT NULL FROM narrated_part WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND place='closing'", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [{ check = "Q715.03" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [
+    { check = "Q715.03", expect = [{ shows = { name = "Before the highlight", role = "listitem", nth = 1 } }, { shows = { name = "After the highlight", role = "listitem", nth = 1 } }] },
+]
+
+[[journey.step]]
+do = "Play the opening and the start of the stretch"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 7 s"
+harness = ["wait", "7"]
+evidence = [{ check = "Q715.03", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Wait a second"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Go to where the closing starts"
+click = { name = "What else are we not hearing?", role = "listitem", at = [0.1, 0.5] }
+until = [{ shows = { name = "Text", role = "edit" } }]
+
+[[journey.step]]
+do = "Play the closing"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 4 s"
+harness = ["wait", "4"]
+evidence = [{ check = "Q715.03", video = true, since = 1 }]
+
+[[journey]]
+id = "narrated-behind"
+about = "The opening over a blurred picture, and over the picture playing with no sound"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Blur what is behind the opening"
+click = { name = "Blurred", role = "button", nth = 1 }
+until = [
+    { query = "SELECT backdrop FROM narrated_part WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND place='opening'", is = "blurred" },
+]
+evidence = [{ check = "Q715.03" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Play the opening over the blur"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [{ check = "Q715.03", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Play the picture behind it"
+click = { name = "Playing, muted", role = "button", nth = 1 }
+until = [
+    { query = "SELECT backdrop FROM narrated_part WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND place='opening'", is = "muted" },
+]
+evidence = [{ check = "Q715.03" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Go back to the start"
+only_the_picture = "the playhead is at the start"
+press = "home"
+
+[[journey.step]]
+do = "Play the opening over the picture"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [{ check = "Q715.03", video = true, since = 1 }]
+
+[[journey]]
+id = "narrated-moved"
+about = "In the editor the opening moves whole, and taken out there it is put back without being read again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [
+    { check = "Q715.03", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='narration'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Select the opening"
+click = { name = "Before the highlight", role = "listitem", nth = 1 }
+until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+evidence = [{ check = "Q715.03" }]
+
+[[journey.step]]
+do = "Move it past the stretch"
+press = "alt+right"
+until = [
+    { query = "SELECT part IS NULL FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' AND position=0", is = "1" },
+]
+evidence = [{ check = "Q715.03" }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [{ off = { name = "Undo", role = "button" } }]
+
+[[journey.step]]
+do = "Select the opening again"
+click = { name = "Before the highlight", role = "listitem", nth = 1 }
+until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Take it out"
+press = "delete"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "2" },
+]
+evidence = [{ check = "Q715.03", expect = [{ hides = { name = "Before the highlight", role = "listitem", nth = 1 } }] }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Highlight stage"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Put it back"
+click = { name = "Put it back", role = "button" }
+until = [{ hides = { name = "Put it back", role = "button" } }]
+evidence = [
+    { check = "Q715.03", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='narration'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [{ check = "Q715.03", expect = [{ shows = { name = "Before the highlight", role = "listitem", nth = 1 } }] }]
+
+[[journey]]
+id = "narrated-changed"
+about = "The text changed after it was read: the cut plays the old one until it is read again; then it is removed for good"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Split the stretch in two"
+click = { name = "Highlight", role = "listitem", at = [0.5, 0.5] }
+until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Press S"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "4" },
+]
+evidence = [{ check = "Q715.04" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Highlight stage"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "List what the video's folder holds"
+harness = ["file", "list", "{projects}/**/The night*/*", "{work}/before.txt"]
+evidence = [{ check = "Q715.04", files = ["{work}/before.txt"] }]
+
+[[journey.step]]
+do = "Change what the narrator says"
+fill = { field = { name = "What the narrator says", role = "edit", nth = 1 }, text = "Nobody at the dish was ready for an answer." }
+until = [{ shows = { name = "Save the text", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save the text", role = "button" }
+until = [
+    { shows = { starts = "Have it read again · ", pt = "Ler de novo · ", role = "button" } },
+    { query = "SELECT text FROM narrated_part WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND place='opening'", is = "Nobody at the dish was ready for an answer." },
+]
+evidence = [
+    { check = "Q715.04", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='narration'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Play the opening: the old words"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [{ check = "Q715.04", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the narrators"
+click = { name = "Narrator", role = "combobox", nth = 1 }
+until = [{ shows = { name = "Dramatic Storyteller (en-US)", role = "text" } }]
+
+[[journey.step]]
+do = "Pick another narrator"
+click = { name = "Dramatic Storyteller (en-US)", role = "text" }
+until = [{ hides = { name = "Dramatic Storyteller (en-US)", role = "text" } }]
+evidence = [{ check = "Q715.04", expect = [{ shows = { starts = "Have it read again · ", pt = "Ler de novo · ", role = "button" } }] }]
+
+[[journey.step]]
+do = "See what reading it again costs"
+only_the_picture = "the pointer lights what it is over"
+hover = { starts = "Have it read again · ", pt = "Ler de novo · ", role = "button" }
+evidence = [{ check = "Q715.04", expect = [{ shows = { starts = "Have it read again · ", pt = "Ler de novo · ", role = "button" } }] }]
+
+[[journey.step]]
+do = "Have it read again"
+click = { starts = "Have it read again · ", pt = "Ler de novo · ", role = "button" }
+within = 30
+until = [
+    { hides = { starts = "Have it read again · ", pt = "Ler de novo · ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+    { query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='narration'", is = "3" },
+]
+evidence = [
+    { check = "Q715.04", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='narration'", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Go back to the start"
+only_the_picture = "the playhead is at the start"
+press = "home"
+
+[[journey.step]]
+do = "Play the opening: the new words"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [{ check = "Q715.04", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Remove the opening"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "Q715.04", expect = [{ shows = { name = "Cancel", role = "button" } }] }]
+
+[[journey.step]]
+do = "Yes, remove it"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [
+    { query = "SELECT count(*) FROM narrated_part WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND place='opening'", is = "0" },
+    { hides = { name = "Cancel", role = "button" } },
+]
+
+[[journey.step]]
+do = "Remove the closing"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, remove it too"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [
+    { query = "SELECT count(*) FROM narrated_part WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND place='closing'", is = "0" },
+    { hides = { name = "Cancel", role = "button" } },
+]
+evidence = [{ check = "Q715.04" }]
+
+[[journey.step]]
+do = "List what the video's folder holds"
+harness = ["file", "list", "{projects}/**/The night*/*", "{work}/after.txt"]
+evidence = [{ check = "Q715.04", files = ["{work}/after.txt"] }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [
+    { check = "Q715.04", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "2" }] },
+]

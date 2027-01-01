@@ -31,6 +31,7 @@ mod capture;
 mod cassettes;
 #[cfg(test)]
 mod catalog;
+mod connected;
 mod journeys;
 mod look_at;
 mod manual;
@@ -50,9 +51,10 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
+                     | connect <network> \
                      | look <theme> <style> <language> <size> | query <sql> | held \
-                     | file <aside | back | remove | copy | move | spoil> … | disk <fill | free> … \
-                     | measure <files> <folder> [<from>-<to>]>";
+                     | file <list | aside | back | remove | copy | move | spoil> … | disk <fill | free> … \
+                     | measure <files> <folder> [<from>-<to>] | measure voices <files> <folder>>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -123,6 +125,9 @@ fn main() -> anyhow::Result<()> {
             std::thread::sleep(std::time::Duration::from_secs_f32(seconds));
             Some(serde_json::json!({ "waited": seconds }))
         }
+        ("measure", [what, pattern, folder]) if what == "voices" => {
+            Some(measure::voices(pattern, Path::new(folder))?)
+        }
         ("measure", [pattern, folder]) => Some(measure::measure(pattern, Path::new(folder), None)?),
         ("measure", [pattern, folder, stretch]) => {
             Some(measure::measure(pattern, Path::new(folder), Some(stretch))?)
@@ -144,6 +149,7 @@ fn main() -> anyhow::Result<()> {
         ("state", []) => state(&bardo)?,
         ("save-keys", []) => save_keys(&mut bardo)?,
         ("save-app-credentials", []) => save_app_credentials(&mut bardo)?,
+        ("connect", [network]) => connected::connect(&mut bardo, network)?,
         ("seed-channel", []) => seed_channel(&bardo)?,
         ("export-settings", [file, password]) => export_settings(&bardo, file, password)?,
         ("import-settings", [file, password]) => import_settings(&mut bardo, file, password)?,

@@ -1,0 +1,279 @@
+about = "A highlight's voice cleaned, changed for everyone and for one speaker, and put back; then the cut made longer"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "talk"], ["proxies"], ["wait-jobs"]]
+cassettes = [
+    "night-cleaned",
+    "night-changed:1",
+    "night-changed-one",
+]
+every_look = false
+
+[[journey]]
+id = "voice-made"
+about = "Cleaned, changed and put back: nothing in the cut moves, and going back is free"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select the clip, as filmed"
+click = { name = "Highlight", role = "listitem" }
+until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Split it in two"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "2" },
+]
+evidence = [
+    { check = "Q714.02", expect = [{ query = "SELECT (SELECT count(*)||' clips of '||(sum(duration_ns)/1000000) FROM timeline_item i WHERE i.project_id=t.project_id AND track='video')||', '||(SELECT count(*)||' captions at '||(sum(start_ns)/1000000) FROM timeline_caption c WHERE c.project_id=t.project_id) FROM timeline t WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "2 clips of 43433, 37 captions at 1427920" }] },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Highlight stage"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Choose “Clean it”"
+click = { name = "Clean it", role = "button" }
+until = [{ chosen = { name = "Clean it", role = "button" } }]
+evidence = [{ check = "Q714.02" }]
+
+[[journey.step]]
+do = "Clean it"
+click = { starts = "Clean the voice · ", pt = "Limpar a voz · ", role = "button" }
+within = 40
+until = [
+    { query = "SELECT count(*) FROM piece_voice v JOIN highlight_piece p ON p.id=v.piece_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+    { query = "SELECT NOT EXISTS (SELECT 1 FROM piece_voice v WHERE v.piece_id=p.id AND v.file=p.voice) FROM highlight_piece p WHERE p.project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "0" },
+]
+evidence = [
+    { check = "Q714.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='voice_isolation'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select the clip"
+click = { name = "Highlight", role = "listitem", nth = 1 }
+until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+evidence = [
+    { check = "Q714.02", expect = [{ query = "SELECT (SELECT count(*)||' clips of '||(sum(duration_ns)/1000000) FROM timeline_item i WHERE i.project_id=t.project_id AND track='video')||', '||(SELECT count(*)||' captions at '||(sum(start_ns)/1000000) FROM timeline_caption c WHERE c.project_id=t.project_id) FROM timeline t WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "2 clips of 43433, 37 captions at 1427920" }] },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Choose “Change it”"
+click = { name = "Change it", role = "button" }
+until = [{ chosen = { name = "Change it", role = "button" } }]
+
+[[journey.step]]
+do = "Open the narrators"
+click = { name = "Into the voice of", role = "combobox" }
+until = [{ shows = { name = "Archivist", role = "text" } }]
+
+[[journey.step]]
+do = "Pick the Archivist"
+click = { name = "Archivist", role = "text" }
+until = [
+    { hides = { name = "Archivist", role = "text" } },
+    { shows = { starts = "Change the voice · ", pt = "Trocar a voz · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Change everyone's voice"
+click = { starts = "Change the voice · ", pt = "Trocar a voz · ", role = "button" }
+within = 40
+until = [
+    { query = "SELECT count(*) FROM piece_voice v JOIN highlight_piece p ON p.id=v.piece_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "2" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [
+    { check = "Q714.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='voice_change'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select the clip"
+click = { name = "Highlight", role = "listitem", nth = 1 }
+until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+evidence = [
+    { check = "Q714.02", expect = [{ query = "SELECT (SELECT count(*)||' clips of '||(sum(duration_ns)/1000000) FROM timeline_item i WHERE i.project_id=t.project_id AND track='video')||', '||(SELECT count(*)||' captions at '||(sum(start_ns)/1000000) FROM timeline_caption c WHERE c.project_id=t.project_id) FROM timeline t WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "2 clips of 43433, 37 captions at 1427920" }] },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go back to the voice as filmed"
+click = { name = "Use", role = "button", nth = 1 }
+until = [
+    { query = "SELECT NOT EXISTS (SELECT 1 FROM piece_voice v WHERE v.piece_id=p.id AND v.file=p.voice) FROM highlight_piece p WHERE p.project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "1" },
+    { chosen = { name = "As filmed", role = "button" } },
+]
+evidence = [
+    { check = "Q714.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='voice_isolation'", is = "1" }, { query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='voice_change'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select the clip"
+click = { name = "Highlight", role = "listitem", nth = 1 }
+until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+evidence = [
+    { check = "Q714.02", expect = [{ query = "SELECT (SELECT count(*)||' clips of '||(sum(duration_ns)/1000000) FROM timeline_item i WHERE i.project_id=t.project_id AND track='video')||', '||(SELECT count(*)||' captions at '||(sum(start_ns)/1000000) FROM timeline_caption c WHERE c.project_id=t.project_id) FROM timeline t WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "2 clips of 43433, 37 captions at 1427920" }] },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "Q714.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='voice_change'", is = "1" }] },
+]
+
+[[journey]]
+id = "voice-one"
+about = "One speaker's voice changed: the other's sound is the same, sample by sample"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Choose “Change it”"
+click = { name = "Change it", role = "button" }
+until = [{ chosen = { name = "Change it", role = "button" } }]
+
+[[journey.step]]
+do = "Roll down to the end of the card"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Compose one…", role = "button" }
+
+[[journey.step]]
+do = "Open the people"
+click = { name = "Change the voice of", role = "combobox" }
+until = [{ shows = { name = "Speaker 1", pt = "Pessoa 1", role = "text" } }]
+
+[[journey.step]]
+do = "Pick the first"
+click = { name = "Speaker 1", pt = "Pessoa 1", role = "text" }
+until = [{ hides = { name = "Speaker 2", pt = "Pessoa 2", role = "text" } }]
+
+[[journey.step]]
+do = "Open the narrators"
+click = { name = "Into the voice of", role = "combobox" }
+until = [{ shows = { name = "Archivist", role = "text" } }]
+
+[[journey.step]]
+do = "Pick the Archivist"
+click = { name = "Archivist", role = "text" }
+until = [
+    { hides = { name = "Archivist", role = "text" } },
+    { shows = { starts = "Change the voice · ", pt = "Trocar a voz · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Change that voice alone"
+click = { starts = "Change the voice · ", pt = "Trocar a voz · ", role = "button" }
+within = 40
+until = [
+    { query = "SELECT count(*) FROM piece_voice WHERE asked ->> 'speaker' = 1", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [
+    { check = "Q714.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='voice_change'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Compare each voice with the one filmed"
+harness = ["measure", "voices", "{projects}/**/The night*/*-voice-*.flac", "{work}/voices"]
+evidence = [{ check = "Q714.02", files = ["{work}/voices/*.png", "{work}/voices/*.txt"] }]

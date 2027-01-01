@@ -1,0 +1,135 @@
+about = "What goes over a highlight's picture, switched on and off: in the preview, in the file, and the rest of the cut stays"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "talk"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "text-switches"
+about = "The opening line, the bar, the mark and the end card go on and off, each one undo"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Split the cut in two, so that it is somebody's"
+click = { name = "Highlight", role = "listitem" }
+until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Press S"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "2" },
+]
+
+[[journey.step]]
+do = "Go to the start"
+only_the_picture = "the playhead is at the start"
+press = "home"
+
+[[journey.step]]
+do = "Show the opening line for 3 seconds"
+click = { name = "First 3 seconds", role = "radiobutton" }
+until = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }]
+evidence = [
+    { check = "Q713.01", expect = [{ query = "SELECT touches ->> 'opening' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "start" }] },
+]
+
+[[journey.step]]
+do = "Put the playhead on “Two of us and a damn cold coffee”"
+click = { name = "Two of us and a damn cold coffee", role = "listitem", at = [0.5, 0.5] }
+until = [{ shows = { name = "Text", role = "edit" } }]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Keep it all along"
+click = { name = "The whole time", role = "radiobutton" }
+until = [
+    { chosen = { name = "The whole time", role = "radiobutton" } },
+    { query = "SELECT touches ->> 'opening' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "throughout" },
+]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Undo the line"
+press = "ctrl+z"
+until = [{ chosen = { name = "Off", role = "radiobutton" } }]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Turn on “Progress bar”"
+click = { name = "Progress bar", role = "button" }
+until = [{ chosen = { name = "Progress bar", role = "button" } }]
+evidence = [
+    { check = "Q713.01", expect = [{ query = "SELECT touches ->> 'progress_bar' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Undo the bar"
+press = "ctrl+z"
+until = [
+    { query = "SELECT touches ->> 'progress_bar' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "0" },
+]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Look for a picture of the channel's mark"
+only_the_picture = "the button is pressed"
+click = { name = "Choose a picture…", role = "button" }
+
+[[journey.step]]
+do = "Choose Archives mark.png"
+choose_file = "{projects}/Films/Archives mark.png"
+within = 60
+until = [{ shows = { name = "Change the picture…", role = "button" } }]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Turn on “End card”"
+click = { name = "End card", role = "button" }
+until = [
+    { chosen = { name = "End card", role = "button" } },
+    { shows = { name = "End card", role = "listitem" } },
+]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Undo the card"
+press = "ctrl+z"
+until = [{ hides = { name = "End card", role = "listitem" } }]
+evidence = [
+    { check = "Q713.01", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "2" }] },
+]

@@ -95,13 +95,23 @@ fn some(pattern: &str) -> anyhow::Result<Vec<PathBuf>> {
     Ok(found)
 }
 
-/// `aside <pattern> <folder>` puts files out of reach and `back <folder>`
+/// `list <pattern> <file>` writes the names of what is there; `aside
+/// <pattern> <folder>` puts files out of reach and `back <folder>`
 /// puts them where they were; `remove <pattern>`; `copy <from> <to>`, over
 /// what is there; `spoil <pattern>` leaves a file that is no picture and no
 /// film under the same name.
 pub fn file(arguments: &[String]) -> anyhow::Result<Value> {
     let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
     let done = match arguments[..] {
+        // For a file that is gone: what is there, by name.
+        ["list", pattern, to] => {
+            let names: Vec<_> = find(pattern)?
+                .iter()
+                .filter_map(|path| Some(path.file_name()?.to_string_lossy().into_owned()))
+                .collect();
+            std::fs::write(to, names.join("\n") + "\n")?;
+            names.len()
+        }
         ["aside", pattern, to] => {
             let to = Path::new(to);
             std::fs::create_dir_all(to)?;
@@ -157,7 +167,7 @@ pub fn file(arguments: &[String]) -> anyhow::Result<Value> {
             }
             files.len()
         }
-        _ => bail!("file <aside | back | remove | copy | move | spoil> …"),
+        _ => bail!("file <list | aside | back | remove | copy | move | spoil> …"),
     };
     Ok(json!({ "files": done }))
 }

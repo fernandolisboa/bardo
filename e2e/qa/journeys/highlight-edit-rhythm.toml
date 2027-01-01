@@ -1,0 +1,262 @@
+about = "Long pauses shortened and filler words left out, in English and in Portuguese: the words left are whole, picture and sound together"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "fillers"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "rhythm-english"
+about = "Said with pauses: the pauses, the fillers, the list changed and put back, and the file"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Said with pauses”"
+type = "Said with pauses"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Said with pauses" },
+    { shows = { name = "Said with pauses", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Said with pauses”"
+click = { name = "Said with pauses", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [{ check = "Q713.02" }]
+
+[[journey.step]]
+do = "Turn on “Shorten long pauses”"
+click = { name = "Shorten long pauses", role = "button" }
+until = [{ chosen = { name = "Shorten long pauses", role = "button" } }]
+evidence = [
+    { check = "Q713.02", expect = [{ query = "SELECT touches ->> 'pauses' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='Said with pauses')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -5 }
+
+[[journey.step]]
+do = "Turn on “Leave out filler words”"
+click = { name = "Leave out filler words", role = "button" }
+until = [
+    { chosen = { name = "Leave out filler words", role = "button" } },
+    { shows = { name = "Filler words: English", pt = "Vícios de fala: inglês", role = "edit" } },
+]
+evidence = [{ check = "Q713.02" }]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -4 }
+
+[[journey.step]]
+do = "Take “like” off the list"
+only_the_picture = "the list is typed"
+fill = { field = { name = "Filler words: English", pt = "Vícios de fala: inglês", role = "edit" }, text = "um, uh, er, hmm" }
+
+[[journey.step]]
+do = "Leave the field"
+press = "enter"
+until = [
+    { query = "SELECT touches LIKE '%like%' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='Said with pauses')", is = "0" },
+]
+evidence = [{ check = "Q713.02" }]
+
+[[journey.step]]
+do = "Put the original list back"
+click = { name = "Put the original list back", role = "button", nth = 1 }
+until = [
+    { query = "SELECT touches LIKE '%like%' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='Said with pauses')", is = "1" },
+]
+evidence = [{ check = "Q713.02" }]
+
+[[journey.step]]
+do = "Play it"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 6 s"
+harness = ["wait", "6"]
+evidence = [{ check = "Q713.02", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/render-youtube.mp4", "{work}/english"]
+evidence = [{ check = "Q713.02", files = ["{work}/english/*.png", "{work}/english/*.txt"] }]
+
+[[journey]]
+id = "rhythm-portuguese"
+about = "Dito com pausas: one “tipo” goes and the one that means something stays; dragged over the gap, what was left out comes back"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Dito com pausas”"
+type = "Dito com pausas"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Dito com pausas" },
+    { shows = { name = "Dito com pausas", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Dito com pausas”"
+click = { name = "Dito com pausas", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [{ check = "Q713.02" }]
+
+[[journey.step]]
+do = "Turn on “Shorten long pauses”"
+click = { name = "Shorten long pauses", role = "button" }
+until = [{ chosen = { name = "Shorten long pauses", role = "button" } }]
+evidence = [{ check = "Q713.02" }]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -5 }
+
+[[journey.step]]
+do = "Turn on “Leave out filler words”"
+click = { name = "Leave out filler words", role = "button" }
+until = [
+    { chosen = { name = "Leave out filler words", role = "button" } },
+    { shows = { name = "Filler words: Portuguese", pt = "Vícios de fala: português", role = "edit" } },
+]
+evidence = [{ check = "Q713.02" }]
+
+[[journey.step]]
+do = "Play it"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 6 s"
+harness = ["wait", "6"]
+evidence = [{ check = "Q713.02", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/render-youtube.mp4", "{work}/portuguese"]
+evidence = [{ check = "Q713.02", files = ["{work}/portuguese/*.png", "{work}/portuguese/*.txt"] }]

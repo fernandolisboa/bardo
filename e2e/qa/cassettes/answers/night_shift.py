@@ -97,9 +97,9 @@ OUT = []
 WHY = "its words are those of a journey's own film; {} captures the call"
 
 
-def cassette(name, call, captured, *steps, plays=None):
+def cassette(name, call, captured, *steps, plays=None, why=None):
     out = ["[[cassette]]", f'id = "{name}"', f"call = {json.dumps(call)}", 'origin = "written"', "capture = false",
-           f"why_not_captured = {json.dumps(WHY.format(captured))}"]
+           f"why_not_captured = {json.dumps(why or WHY.format(captured))}"]
     if plays:
         out.append(f"plays = {plays}")
     for step in steps:
@@ -209,16 +209,18 @@ DUBBED = [
 
 
 def dubs():
+    # A dub is sent what the cut plays and nothing around it.
+    start_of = HIGHLIGHT[0][0][1]
     words, segments = [], []
     for nth, (text, line) in enumerate(zip(DUBBED, HIGHLIGHT)):
-        start, end, who = line[0][1] - SENT[0], line[-1][2] - SENT[0], line[0][3]
+        start, end, who = line[0][1] - start_of, line[-1][2] - start_of, line[0][3]
         spoken = text.split()
         each = (end - start) / len(spoken)
         words += [(word, start + n * each, start + (n + 0.75) * each, who) for n, word in enumerate(spoken)]
         segments.append({"id": f"seg_{nth + 1}", "speaker_id": f"speaker_{who - 1}", "start_s": round(start, 2),
                          "end_s": round(end, 2), "source_text": " ".join(word for word, *_ in line),
                          "translation": text, "disabled": False, "disabled_reason": None})
-    dub = encoded(sound(words, LENGTH + 0.8, {1: 210, 2: 400}), "night-dub.flac")
+    dub = encoded(sound(words, HIGHLIGHT[-1][-1][2] - start_of + 0.8, {1: 210, 2: 400}), "night-dub.flac")
     transcript = written("answers", "night-dub-transcript.json",
                          {"source_language": "en", "target_language": "pt-BR", "revision": 0, "segments": segments})
     project, language = "/v1/dubbing/project/dubprj_4k2n8v", "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
@@ -270,7 +272,8 @@ def captions():
 
     for name, call, texts, first in [
         ("night-captions", "the twelve sentences of the night shift, and its opening line when it is on", CAPTIONS, "1 Um, so who was"),
-        ("night-captions-more", "the sentence a longer cut adds", ["Podemos ver a parede?"], "1 Can we see the wall"),
+        ("night-captions-more", "the sentences a longer cut adds", ["Podemos ver a parede?", "Depois do intervalo, se você achar a luz."], "1 Can we see the wall"),
+        ("night-captions-mended", "a sentence the user mended", ["E o que você ouviu naquela noite?"], "1 And what did you hear that night"),
         ("night-captions-opening", "the opening line alone", ["Quem estava naquela sala?"], "1 Who was in the"),
     ]:
         cassette(name, f"Claude translates {call}", "claude-text-json", claude("captions", numbered(name, texts), first))
@@ -332,12 +335,15 @@ def posts():
     cassette("night-posts-pt", "Claude writes the posts of the night shift in Portuguese", "claude-text-json",
              claude("posts", of("night-posts-pt", "A noite em que a antena ouviu de novo",
                                 "Um ano de silêncio por causa de um número num arquivo.", ["espaço", "rádio"]),
-                    "Brazilian Portuguese"))
+                    "written in Portuguese"))
     cassette("night-posts", "Claude writes the posts of the night shift, with a word the user may cover and an address that holds it",
              "claude-text-json",
              claude("posts", of("night-posts", "Damn cold coffee and one tone from space",
                                 "One damned number kept the dish deaf for a year. Damn. The whole talk: https://example.com/damn-dish",
                                 ["space", "radio"])))
+    cassette("night-channel-read", "YouTube reads the channel of an account already connected", None,
+             step("GET", "www.googleapis.com", "/youtube/v3/channels", "crates/publish/tests/fixtures/google-oauth/channels-mine.http"),
+             why="a network: the capture run signs in to nobody's account")
 
 
 if __name__ == "__main__":

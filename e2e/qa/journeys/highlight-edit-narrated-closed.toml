@@ -1,0 +1,165 @@
+about = "Bardo closed while an opening is written and while it is read aloud: each is counted once"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "talk"], ["proxies"], ["wait-jobs"]]
+cassettes = [
+    "night-opening-slow",
+    "night-opening",
+    "night-opening-read-slow",
+    "night-opening-read",
+]
+every_look = false
+
+[[journey]]
+id = "narrated-closed"
+about = "Two power cuts, and the work goes on where it was"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for a text before the highlight"
+click = { name = "Write it…", role = "button", nth = 1 }
+until = [{ shows = { starts = "Write it · ", pt = "Escrever · ", role = "button" } }]
+
+[[journey.step]]
+do = "Have it written"
+click = { starts = "Write it · ", pt = "Escrever · ", role = "button" }
+until = [
+    { asked = "night-opening-slow" },
+    { query = "SELECT count(*) FROM job WHERE state='running'", is = "1" },
+]
+evidence = [{ check = "Q715.05", expect = [{ asked = "night-opening-slow", times = 1 }] }]
+
+[[journey.step]]
+do = "Cut the power while it is written"
+bardo = "kill"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+within = 60
+until = [{ query = "SELECT failure_kind FROM job WHERE kind='narrated_part' ORDER BY rowid DESC LIMIT 1", is = "answer_lost" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+evidence = [
+    { check = "Q715.05", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='narrated_part'", is = "1" }, { shows = { name = "Write it…", role = "button", nth = 1 } }] },
+]
+
+[[journey.step]]
+do = "Write it by hand instead"
+click = { name = "Type it myself", role = "button", nth = 1 }
+until = [{ shows = { name = "What the narrator says", role = "edit" } }]
+
+[[journey.step]]
+do = "Write the text"
+fill = { field = { name = "What the narrator says", role = "edit" }, text = "Nobody at the dish expected an answer. Then one came." }
+until = [{ field = { name = "What the narrator says", role = "edit" }, is = "Nobody at the dish expected an answer. Then one came." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save the text", role = "button" }
+until = [
+    { query = "SELECT text FROM narrated_part WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND place='opening'", is = "Nobody at the dish expected an answer. Then one came." },
+    { shows = { starts = "Have it read · ", pt = "Ler em voz alta · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Have it read"
+click = { starts = "Have it read · ", pt = "Ler em voz alta · ", role = "button" }
+until = [{ asked = "night-opening-read-slow" }]
+evidence = [{ check = "Q715.05" }]
+
+[[journey.step]]
+do = "Cut the power while it is read"
+bardo = "kill"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+within = 60
+until = [{ query = "SELECT count(*) FROM job WHERE kind='narrated_part' AND failure_kind='answer_lost'", is = "2" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+evidence = [
+    { check = "Q715.05", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='narration'", is = "1" }, { query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='narrated_part'", is = "1" }, { shows = { starts = "Have it read · ", pt = "Ler em voz alta · ", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "Q715.05", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='narration'", is = "1" }] },
+]
