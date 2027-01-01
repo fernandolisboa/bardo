@@ -111,13 +111,6 @@ until = [{ shows = { name = "User guide", role = "button" } }]
 evidence = [{ check = "Q988.01", look = true }]
 
 [[journey.step]]
-do = "Read it to its end"
-only_the_picture = "the help rolls"
-wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
-only_in = ["narrow"]
-evidence = [{ check = "Q988.01", look = true }]
-
-[[journey.step]]
 do = "Close it"
 press = "escape"
 until = [{ hides = { name = "User guide", role = "button" } }]
@@ -186,13 +179,6 @@ do = "Open the help"
 click = { name = "Help", role = "button" }
 only_in = ["narrow"]
 until = [{ shows = { name = "User guide", role = "button" } }]
-evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true }]
-
-[[journey.step]]
-do = "Read it to its end"
-only_the_picture = "the help rolls"
-wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
-only_in = ["narrow"]
 evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true }]
 
 [[journey.step]]

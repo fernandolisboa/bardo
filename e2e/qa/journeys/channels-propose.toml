@@ -72,6 +72,11 @@ click = { name = "Channels and accounts", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
 
 [[journey.step]]
+do = "Roll to the two switches"
+only_the_picture = "the form rolls"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
 do = "Tick Propose custom scenes"
 only_the_picture = "the box changes"
 click = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
@@ -173,6 +178,11 @@ click = { name = "Channels and accounts", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
 
 [[journey.step]]
+do = "Roll to the two switches"
+only_the_picture = "the form rolls"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
 do = "Untick Propose custom scenes"
 only_the_picture = "the box changes"
 click = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
@@ -209,6 +219,11 @@ until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais 
 do = "Open Channels and accounts"
 click = { name = "Channels and accounts", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the two switches"
+only_the_picture = "the form rolls"
+hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
 
 [[journey.step]]
 do = "Untick Propose composed scenes"
@@ -304,6 +319,11 @@ click = { name = "Channels and accounts", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
 
 [[journey.step]]
+do = "Roll to the two switches"
+only_the_picture = "the form rolls"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
 do = "Tick Propose custom scenes"
 only_the_picture = "the box changes"
 click = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
@@ -340,6 +360,11 @@ until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais 
 do = "Open Channels and accounts"
 click = { name = "Channels and accounts", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the two switches"
+only_the_picture = "the form rolls"
+hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
 
 [[journey.step]]
 do = "Tick Propose composed scenes"
@@ -459,6 +484,11 @@ click = { name = "Channels and accounts", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
 
 [[journey.step]]
+do = "Roll to the two switches"
+only_the_picture = "the form rolls"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
 do = "Untick Propose custom scenes"
 only_the_picture = "the box changes"
 click = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
@@ -531,6 +561,11 @@ until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais 
 do = "Open Channels and accounts"
 click = { name = "Channels and accounts", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the two switches"
+only_the_picture = "the form rolls"
+hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
 
 [[journey.step]]
 do = "Tick Propose custom scenes"

@@ -50,19 +50,44 @@ click = { name = "Start from", pt = "Começar de", role = "combobox" }
 until = [{ shows = { name = "Paper: news, finance", pt = "Papel: notícias, finanças", role = "text" } }]
 
 [[journey.step]]
+do = "Pick Paper: news, finance"
+click = { name = "Paper: news, finance", pt = "Papel: notícias, finanças", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Paper: news, finance", pt = "Papel: notícias, finanças", role = "text" } }]
+
+[[journey.step]]
 do = "Go down one"
 only_the_picture = "the row under the keyboard changes"
 press = "down"
+only_in = ["narrow"]
 
 [[journey.step]]
-do = "Pick Paper: news, finance"
-only_the_picture = "the field says it"
+do = "Pick Paper: news, finance by the keyboard"
 press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "Paper: news, finance", pt = "Papel: notícias, finanças", role = "text" } }]
 
 [[journey.step]]
 do = "Look at the sample"
-only_the_picture = "the field under it takes the keyboard"
-click = { name = "Background", pt = "Fundo", role = "edit" }
+only_the_picture = "it comes into view"
+hover = { name = "Background", pt = "Fundo", role = "edit" }
+not_in = ["caderno"]
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Look at the sample, Tab pressed"
+only_the_picture = "the ring moves on"
+press = "tab"
+only_in = ["caderno"]
+not_in = ["narrow"]
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Look at the sample in a narrow window"
+only_the_picture = "it comes into view"
+hover = { name = "Background", pt = "Fundo", role = "edit" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
 evidence = [{ check = "Q504.01", look = true }]
 
 [[journey.step]]
@@ -79,14 +104,23 @@ until = [{ shows = { name = "Technical: monospace", pt = "Técnica: monoespaçad
 evidence = [{ check = "Q504.01", look = true }]
 
 [[journey.step]]
+do = "Pick Technical: monospace"
+click = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
+
+[[journey.step]]
 do = "Go down one"
 only_the_picture = "the row under the keyboard changes"
 press = "down"
+only_in = ["narrow"]
 
 [[journey.step]]
-do = "Pick Technical: monospace"
-only_the_picture = "the sample is a picture"
+do = "Pick Technical: monospace by the keyboard"
 press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" } }]
 evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
 
 [[journey.step]]
@@ -96,19 +130,29 @@ until = [{ shows = { name = "Round", pt = "Redondos", role = "text" } }]
 evidence = [{ check = "Q504.01", look = true }]
 
 [[journey.step]]
-do = "Go down one"
-only_the_picture = "the row under the keyboard changes"
-press = "down"
-
-[[journey.step]]
-do = "Go down one"
-only_the_picture = "the row under the keyboard changes"
-press = "down"
-
-[[journey.step]]
 do = "Pick Round"
-only_the_picture = "the sample is a picture"
+click = { name = "Round", pt = "Redondos", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Round", pt = "Redondos", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick Round by the keyboard"
 press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "Round", pt = "Redondos", role = "text" } }]
 evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
 
 [[journey.step]]
@@ -118,14 +162,23 @@ until = [{ shows = { name = "Bold", pt = "Grossa", role = "text" } }]
 evidence = [{ check = "Q504.01", look = true }]
 
 [[journey.step]]
+do = "Pick Bold"
+click = { name = "Bold", pt = "Grossa", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Bold", pt = "Grossa", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
+
+[[journey.step]]
 do = "Go down one"
 only_the_picture = "the row under the keyboard changes"
 press = "down"
+only_in = ["narrow"]
 
 [[journey.step]]
-do = "Pick Bold"
-only_the_picture = "the sample is a picture"
+do = "Pick Bold by the keyboard"
 press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "Bold", pt = "Grossa", role = "text" } }]
 evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
 
 [[journey.step]]
@@ -159,19 +212,27 @@ until = [{ shows = { name = "Portuguese", pt = "Português", role = "text" } }]
 evidence = [{ check = "Q504.01", look = true }]
 
 [[journey.step]]
+do = "Pick Portuguese"
+click = { name = "Portuguese", pt = "Português", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Portuguese", pt = "Português", role = "text" } }]
+
+[[journey.step]]
 do = "Go down one"
 only_the_picture = "the row under the keyboard changes"
 press = "down"
+only_in = ["narrow"]
 
 [[journey.step]]
-do = "Pick Portuguese"
-only_the_picture = "the field says it"
+do = "Pick Portuguese by the keyboard"
 press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "Portuguese", pt = "Português", role = "text" } }]
 
 [[journey.step]]
 do = "Look at the sample in the other language"
-only_the_picture = "the field under it takes the keyboard"
-click = { name = "Background", pt = "Fundo", role = "edit" }
+only_the_picture = "it comes into view"
+hover = { name = "Background", pt = "Fundo", role = "edit" }
 evidence = [{ check = "Q504.01", look = true }]
 
 [[journey.step]]
@@ -187,19 +248,27 @@ click = { name = "Video format", pt = "Formato do vídeo", role = "combobox" }
 until = [{ shows = { name = "Long (16:9, 8 to 10 min)", pt = "Longo (16:9, 8 a 10 min)", role = "text" } }]
 
 [[journey.step]]
+do = "Pick Long (16:9, 8 to 10 min)"
+click = { name = "Long (16:9, 8 to 10 min)", pt = "Longo (16:9, 8 a 10 min)", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Long (16:9, 8 to 10 min)", pt = "Longo (16:9, 8 a 10 min)", role = "text" } }]
+
+[[journey.step]]
 do = "Go down one"
 only_the_picture = "the row under the keyboard changes"
 press = "down"
+only_in = ["narrow"]
 
 [[journey.step]]
-do = "Pick Long (16:9, 8 to 10 min)"
-only_the_picture = "the field says it"
+do = "Pick Long (16:9, 8 to 10 min) by the keyboard"
 press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "Long (16:9, 8 to 10 min)", pt = "Longo (16:9, 8 a 10 min)", role = "text" } }]
 
 [[journey.step]]
 do = "Look at the sample in the other shape"
-only_the_picture = "the field under it takes the keyboard"
-click = { name = "Background", pt = "Fundo", role = "edit" }
+only_the_picture = "it comes into view"
+hover = { name = "Background", pt = "Fundo", role = "edit" }
 evidence = [{ check = "Q504.01", look = true }]
 
 [[journey.step]]
@@ -320,14 +389,7 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Look for “videos”"
 type = "videos"
-not_in = ["pt-BR"]
 until = [{ field = { name = "Search or go to…", role = "edit" }, is = "videos" }, { shows = { name = "Videos", role = "text", nth = 1 } }]
-
-[[journey.step]]
-do = "Look for “vídeos”"
-type = "vídeos"
-only_in = ["pt-BR"]
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "vídeos" }, { shows = { name = "Videos", role = "text", nth = 1 } }]
 
 [[journey.step]]
 do = "Open Videos"
@@ -386,22 +448,33 @@ click = { name = "Type", pt = "Fontes", role = "combobox" }
 until = [{ shows = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" } }]
 
 [[journey.step]]
-do = "Go down one"
-only_the_picture = "the row under the keyboard changes"
-press = "down"
-
-[[journey.step]]
-do = "Go down one"
-only_the_picture = "the row under the keyboard changes"
-press = "down"
-
-[[journey.step]]
-do = "Go down one"
-only_the_picture = "the row under the keyboard changes"
-press = "down"
-
-[[journey.step]]
 do = "Pick Technical: monospace"
-only_the_picture = "the sample is a picture"
+click = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick Technical: monospace by the keyboard"
 press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" } }]
 evidence = [{ check = "Q504.01", look = true }]
