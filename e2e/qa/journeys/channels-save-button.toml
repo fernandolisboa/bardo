@@ -313,12 +313,7 @@ until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais 
 [[journey.step]]
 do = "Open Channels and accounts"
 click = { name = "Channels and accounts", role = "text" }
-until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
-
-[[journey.step]]
-do = "Start a new channel"
-click = { name = "New channel", role = "button" }
-until = [{ shows = { name = "Create channel", role = "button" } }]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { off = { name = "Create channel", role = "button" } }]
 evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Create channel", role = "button" } }] }]
 
 [[journey.step]]

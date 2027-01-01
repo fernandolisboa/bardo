@@ -219,6 +219,12 @@ evidence = [{ check = "Q504.03", look = true }]
 do = "Open Render"
 click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
 until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick X, which has the file"
+within = 40
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }, { shows = { starts = "Render (", pt = "Render (", role = "button" } }]
 evidence = [{ check = "Q504.03", look = true }]
 
 [[journey.step]]

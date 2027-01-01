@@ -42,6 +42,11 @@ evidence = [{ check = "Q827.04", look = true }]
 do = "Look at Propose custom scenes"
 only_the_picture = "it comes into view"
 hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Roll on to the end of what it says"
+only_the_picture = "its last line comes clear of the foot"
+wheel = { over = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }, notches = -2 }
 evidence = [{ check = "Q827.04", look = true }]
 
 [[journey]]
@@ -109,12 +114,6 @@ hover = { name = "Background", pt = "Fundo", role = "edit" }
 evidence = [{ check = "Q504.08", look = true }]
 
 [[journey.step]]
-do = "Look at the secondary text"
-only_the_picture = "it comes into view"
-hover = { name = "Secondary text", pt = "Texto secundário", role = "edit" }
-evidence = [{ check = "Q504.08", look = true }]
-
-[[journey.step]]
 do = "Look at Propose composed scenes"
 only_the_picture = "it comes into view"
 hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
@@ -124,4 +123,9 @@ evidence = [{ check = "Q827.04", look = true }, { check = "Q504.08", look = true
 do = "Look at Propose custom scenes"
 only_the_picture = "it comes into view"
 hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Roll on to the end of what it says"
+only_the_picture = "its last line comes clear of the foot"
+wheel = { over = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }, notches = -2 }
 evidence = [{ check = "Q827.04", look = true }]

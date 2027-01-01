@@ -1,6 +1,7 @@
 about = "The Visual section of a channel's default style, with a render line and with none"
 seed = "showcase"
 window = { width = 1260, height = 900 }
+prepare = [["put", "explainer-no-line"]]
 every_look = false
 
 [[journey]]

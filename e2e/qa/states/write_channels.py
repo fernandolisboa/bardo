@@ -135,3 +135,4 @@ state("channel-composed", "Beside the probe, two videos of its channel with comp
       narrated(COSMONAUT, TEN), planned(COSMONAUT, TEN, titles(TEN)), narrated(STATION, TEN[:3]), planned(STATION, TEN[:3], titles(TEN[:3])), f"UPDATE video_project SET archived_at = created_at WHERE title = {text(STATION)};")
 state("channel-composed-long", "The cosmonaut's video with ninety composed scenes and no clip of them yet: they take a while to compose.",
       narrated(COSMONAUT, MANY), planned(COSMONAUT, MANY, titles(MANY)))
+state("explainer-no-line", "The global library's style has no render line.", "UPDATE learned_style SET render_line = '' WHERE name = 'Fast explainer';")

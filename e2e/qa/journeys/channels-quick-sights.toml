@@ -4,7 +4,7 @@ window = { width = 1260, height = 600 }
 
 [[journey]]
 id = "sights"
-about = "Looks at each, rolls the navigation and makes the window lower"
+about = "Looks at each, and rolls the navigation"
 
 [[journey.step]]
 do = "Open the search"
@@ -30,6 +30,21 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }, { hides = {
 evidence = [{ check = "Q975.04", look = true }]
 
 [[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "All options in Settings › Appearance", role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Follow it"
+click = { name = "All options in Settings › Appearance", role = "hyperlink" }
+until = [{ shows = { name = "Interface size", role = "group" } }]
+
+[[journey.step]]
+do = "Choose 125%, for more places than fit"
+click = { name = "125%", role = "button", within = { name = "Interface size", role = "group" } }
+until = [{ chosen = { name = "125%", role = "button", within = { name = "Interface size", role = "group" } } }]
+
+[[journey.step]]
 do = "Roll the navigation to its end"
 only_the_picture = "the other places come, and a chevron over them"
 wheel = { over = { name = "World", role = "tabitem" }, notches = -10 }
@@ -42,6 +57,33 @@ only_the_picture = "the first places come back"
 wheel = { over = { name = "Styles", role = "tabitem" }, notches = 10 }
 not_in = ["narrow"]
 evidence = [{ check = "Q975.04", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “guide”"
+type = "guide"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "guide" }, { shows = { name = "Guide", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “guia”"
+type = "guia"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "guia" }, { shows = { name = "Guide", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Guide"
+click = { name = "Guide", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q975.04", look = true }]
+
+[[journey]]
+id = "sights-lower"
+about = "The open place stays in sight as the window is made lower"
 
 [[journey.step]]
 do = "Open the search"
@@ -70,38 +112,15 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = {
 evidence = [{ check = "Q975.04", look = true }]
 
 [[journey.step]]
-do = "Make the window lower"
-resize = [1260, 520]
-not_in = ["narrow"]
-until = [{ window = "1260x520" }]
-evidence = [{ check = "Q975.04", look = true }]
-
-[[journey.step]]
-do = "Make it tall"
+do = "Make the window tall"
 resize = [1260, 1000]
 not_in = ["narrow"]
 until = [{ window = "1260x1000" }]
 evidence = [{ check = "Q975.04", look = true }]
 
 [[journey.step]]
-do = "Open the search"
-press = "ctrl+k"
-until = [{ shows = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Look for “guide”"
-type = "guide"
-not_in = ["pt-BR"]
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "guide" }, { shows = { name = "Guide", role = "text", nth = 1 } }]
-
-[[journey.step]]
-do = "Look for “guia”"
-type = "guia"
-only_in = ["pt-BR"]
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "guia" }, { shows = { name = "Guide", role = "text", nth = 1 } }]
-
-[[journey.step]]
-do = "Open Guide"
-click = { name = "Guide", role = "text", nth = 1 }
-until = [{ hides = { name = "Search or go to…", role = "edit" } }, { hides = { name = "Search or go to…", role = "edit" } }]
+do = "Make it low again"
+resize = [1260, 600]
+not_in = ["narrow"]
+until = [{ window = "1260x600" }]
 evidence = [{ check = "Q975.04", look = true }]
