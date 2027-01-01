@@ -40,9 +40,9 @@ click = { name = "All options in Settings › Appearance", role = "hyperlink" }
 until = [{ shows = { name = "Interface size", role = "group" } }]
 
 [[journey.step]]
-do = "Choose 125%, for more places than fit"
-click = { name = "125%", role = "button", within = { name = "Interface size", role = "group" } }
-until = [{ chosen = { name = "125%", role = "button", within = { name = "Interface size", role = "group" } } }]
+do = "Choose roomy rows, for more places than fit"
+click = { name = "Spacious", role = "button", within = { name = "Density", role = "group" } }
+until = [{ chosen = { name = "Spacious", role = "button", within = { name = "Density", role = "group" } } }]
 
 [[journey.step]]
 do = "Roll the navigation to its end"

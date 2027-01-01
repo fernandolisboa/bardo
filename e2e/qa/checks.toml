@@ -12056,7 +12056,7 @@ setup = "In every interface style; a light, a dark and a terminal theme; pt-BR a
 [[check]]
 id = "S12.476"
 group = "S12-51"
-text = "Channels › a channel › **Default style**, with a learned style that has a render line: **Visual** (pt-BR: *Visual*) is the first section, with its hint, a **Render line** well and, when the style has them, **Framing notes**. A style with no render line shows *This style has no render line, so Visual has nothing to draw with…* and no checkbox."
+text = "Channels › a channel › **Default style**, with a learned style that has a render line: **Visual** (pt-BR: *Visual*) is the first section, with its hint, a **Render line** well and, when the style has them, **Framing notes**. A style with no render line shows *This style has no render line, so Visual has nothing to draw with…*, and its checkbox stays off when clicked."
 place = "Channels, Styles"
 route = "journey"
 ticket = 1053

@@ -84,13 +84,11 @@ until = [{ shows = { name = "Pick a learned style", pt = "Escolha um estilo apre
 [[journey.step]]
 do = "Pick Fast explainer · Global library|Fast explainer · Biblioteca global"
 click = { name = "Fast explainer · Global library", pt = "Fast explainer · Biblioteca global", role = "text" }
-until = [
-    { hides = { name = "Pick a learned style", pt = "Escolha um estilo aprendido", role = "edit" } },
-    { hides = { name = "Visual", role = "checkbox" } },
-]
+until = [{ hides = { name = "Pick a learned style", pt = "Escolha um estilo aprendido", role = "edit" } }]
+evidence = [{ check = "S12.476" }]
 
 [[journey.step]]
-do = "Look at what it says of Visual"
-only_the_picture = "it comes into view"
-hover = { name = "Script", pt = "Roteiro", role = "checkbox" }
-evidence = [{ check = "S12.476", expect = [{ hides = { name = "Visual", role = "checkbox" } }] }]
+do = "Try to switch Visual on"
+nothing_happens = "it has nothing to draw with"
+click = { name = "Visual", role = "checkbox" }
+evidence = [{ check = "S12.476" }]
