@@ -130,24 +130,34 @@ click = { name = "Production mode", pt = "Modo de produção", role = "combobox"
 until = [{ shows = { name = "All animated, channel's model", pt = "Tudo animado, modelo do canal", role = "text" } }]
 
 [[journey.step]]
-do = "Go down one"
-only_the_picture = "the row under the keyboard changes"
-press = "down"
-
-[[journey.step]]
-do = "Go down one"
-only_the_picture = "the row under the keyboard changes"
-press = "down"
-
-[[journey.step]]
-do = "Go down one"
-only_the_picture = "the row under the keyboard changes"
-press = "down"
-
-[[journey.step]]
 do = "Pick All animated, channel's model"
-only_the_picture = "the field says it"
+click = { name = "All animated, channel's model", pt = "Tudo animado, modelo do canal", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "All animated, channel's model", pt = "Tudo animado, modelo do canal", role = "text" } }]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Go down one"
+only_the_picture = "the row under the keyboard changes"
+press = "down"
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick All animated, channel's model by the keyboard"
 press = "enter"
+only_in = ["narrow"]
+until = [{ hides = { name = "All animated, channel's model", pt = "Tudo animado, modelo do canal", role = "text" } }]
 
 [[journey.step]]
 do = "Open Text model"
@@ -261,6 +271,11 @@ until = [
 evidence = [{ check = "Q607.04", expect = [{ query = "SELECT COUNT(*) FROM video_project WHERE own_text_provider IS NOT NULL", is = "1" }] }]
 
 [[journey.step]]
+do = "Rest the pointer where nothing is said"
+only_the_picture = "the row lights up"
+hover = { name = "Performance", pt = "Desempenho", role = "tabitem" }
+
+[[journey.step]]
 do = "Read the facts folded beside the name, one of its own"
 hover = { contains = "Visual style: ", pt = "Estilo visual: ", role = "button" }
 until = [{ shows = { role = "tooltip" } }]
@@ -289,6 +304,11 @@ until = [
     { query = "SELECT COUNT(*) FROM video_project WHERE own_text_provider IS NOT NULL", is = "0" },
 ]
 evidence = [{ check = "Q607.04", expect = [{ query = "SELECT COUNT(*) FROM video_project WHERE own_text_provider IS NOT NULL", is = "0" }] }]
+
+[[journey.step]]
+do = "Rest the pointer where nothing is said"
+only_the_picture = "the row lights up"
+hover = { name = "Performance", pt = "Desempenho", role = "tabitem" }
 
 [[journey.step]]
 do = "Read the facts folded beside the name, back to the default"

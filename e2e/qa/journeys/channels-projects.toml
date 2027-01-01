@@ -267,11 +267,26 @@ until = [
 [[journey.step]]
 do = "Open Global library"
 click = { name = "Global library", role = "text", nth = 1 }
-until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Products", role = "tabitem", nth = 2 } }]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Products", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Open the products of every project"
 click = { name = "Products", role = "tabitem", nth = 2 }
+not_in = ["narrow"]
+until = [{ shows = { name = "Orbit Desk Lamp", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the products of every project"
+click = { name = "Products", role = "tabitem", nth = 2 }
+not_in = ["caderno"]
+only_in = ["narrow"]
+until = [{ shows = { name = "Orbit Desk Lamp", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the products of every project"
+click = { name = "Products", role = "tabitem" }
+not_in = ["bancada", "palco"]
+only_in = ["narrow"]
 until = [{ shows = { name = "Orbit Desk Lamp", role = "listitem" } }]
 
 [[journey.step]]
