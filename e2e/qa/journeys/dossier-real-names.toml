@@ -74,8 +74,8 @@ evidence = [{ check = "S12.452" }]
 
 [[journey.step]]
 do = "Show what it says"
-hover = { name = "Drawn", role = "button" }
-only_the_picture = "The page rolls to it"
+hover = { name = "Found media", role = "button" }
+only_the_picture = "The pointer lights the button"
 evidence = [{ check = "S12.452", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_images' AND state = 'failed' AND paid_call = 1", is = "0" }] }]
 
 [[journey.step]]

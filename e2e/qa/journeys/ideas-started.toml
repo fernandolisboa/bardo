@@ -105,7 +105,7 @@ evidence = [{ check = "Q964.01", expect = [{ query = "SELECT count(*) FROM job W
 
 [[journey.step]]
 do = "Open who appears"
-click = { starts = "Who appears: ", pt = "Quem aparece: ", role = "button" }
+click = { name = "Edit", pt = "Editar", role = "button" }
 until = [{ shows = { name = "Instruction for this video", role = "edit" } }]
 evidence = [{ check = "Q964.01", expect = [{ field = { name = "Instruction for this video", role = "edit" }, is = "Shows up only at the end." }] }]
 

@@ -143,8 +143,8 @@ evidence = [{ check = "S12.490" }]
 
 [[journey.step]]
 do = "Open who appears"
-click = { starts = "Who appears: ", pt = "Quem aparece: ", role = "button" }
-only_the_picture = "The picker opens"
+click = { name = "Edit", pt = "Editar", role = "button" }
+until = [{ shows = { name = "Instruction for this video", role = "edit", nth = 1 } }]
 evidence = [{ check = "S12.490" }]
 
 [[journey.step]]

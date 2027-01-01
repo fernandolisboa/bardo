@@ -134,8 +134,8 @@ evidence = [{ check = "Q964.01" }]
 
 [[journey.step]]
 do = "Show the top"
-wheel = { over = { name = "Details", role = "button", nth = 1 }, notches = 40 }
-only_the_picture = "The page rolls"
+hover = { name = "Details", role = "button", nth = 1 }
+only_the_picture = "The pointer lights the button"
 evidence = [{ check = "Q964.01" }]
 
 [[journey.step]]

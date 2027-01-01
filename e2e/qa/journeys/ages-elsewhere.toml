@@ -73,7 +73,7 @@ until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem
 
 [[journey.step]]
 do = "Rest on the age of the dossier check"
-hover = { role = "window", at = [0.76, 0.663] }
+hover = { starts = "Check again · ", role = "button", nth = 1, at = [0.15, -0.45] }
 only_the_picture = "The exact time shows"
 evidence = [{ check = "Q879.22" }]
 
@@ -135,6 +135,6 @@ only_the_picture = "Its post shows"
 
 [[journey.step]]
 do = "Rest on the age of the export"
-hover = { role = "window", at = [0.44, 0.39] }
+hover = { name = "Paste the post's link", role = "edit", at = [0.05, -0.6] }
 only_the_picture = "The exact time shows"
 evidence = [{ check = "Q879.22" }]

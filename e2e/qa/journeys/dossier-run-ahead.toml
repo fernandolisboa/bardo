@@ -68,9 +68,14 @@ click = { name = "Quick · 1 pass", role = "button" }
 until = [{ chosen = { name = "Quick · 1 pass", role = "button" } }]
 
 [[journey.step]]
+do = "Show the end of the form"
+wheel = { over = { role = "window", at = [0.58, 0.5] }, notches = -40 }
+only_the_picture = "The form rolls to what may happen"
+
+[[journey.step]]
 do = "Accept the risks"
 click = { name = "I accept these risks", role = "checkbox" }
-only_the_picture = "The box is ticked"
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 
 [[journey.step]]
 do = "Start"
@@ -298,9 +303,14 @@ only_the_picture = "The box is ticked"
 evidence = [{ check = "Q512.02" }]
 
 [[journey.step]]
+do = "Show the end of the form"
+wheel = { over = { role = "window", at = [0.58, 0.5] }, notches = -40 }
+only_the_picture = "The form rolls to what may happen"
+
+[[journey.step]]
 do = "Accept the risks"
 click = { name = "I accept these risks", role = "checkbox" }
-only_the_picture = "The box is ticked"
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 
 [[journey.step]]
 do = "Start"
@@ -362,9 +372,14 @@ click = { name = "Approve and run ahead…", role = "button", within = { name = 
 until = [{ shows = { name = "Start", role = "button", pt = "Começar" } }]
 
 [[journey.step]]
+do = "Show the end of the form"
+wheel = { over = { role = "window", at = [0.58, 0.5] }, notches = -40 }
+only_the_picture = "The form rolls to what may happen"
+
+[[journey.step]]
 do = "Accept the risks"
 click = { name = "I accept these risks", role = "checkbox" }
-only_the_picture = "The box is ticked"
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 
 [[journey.step]]
 do = "Start"
@@ -399,9 +414,14 @@ click = { name = "Approve and run ahead…", role = "button", within = { name = 
 until = [{ shows = { name = "Start", role = "button", pt = "Começar" } }]
 
 [[journey.step]]
+do = "Show the end of the form"
+wheel = { over = { role = "window", at = [0.58, 0.5] }, notches = -40 }
+only_the_picture = "The form rolls to what may happen"
+
+[[journey.step]]
 do = "Accept the risks"
 click = { name = "I accept these risks", role = "checkbox" }
-only_the_picture = "The box is ticked"
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 
 [[journey.step]]
 do = "Start"

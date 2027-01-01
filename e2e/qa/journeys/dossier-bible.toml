@@ -209,7 +209,7 @@ evidence = [{ check = "S12.571" }, { check = "S12.491" }]
 
 [[journey.step]]
 do = "Open who appears"
-click = { starts = "Who appears: ", pt = "Quem aparece: ", role = "button" }
+click = { name = "Edit", pt = "Editar", role = "button" }
 until = [{ shows = { name = "Remove", role = "button" } }]
 evidence = [{ check = "S12.491" }]
 
