@@ -402,6 +402,11 @@ evidence = [{ check = "S12.632" }]
 [[journey.step]]
 do = "Leave the editor"
 click = { name = "Videos", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
 until = [{ shows = { name = "New video", role = "button" } }]
 
 [[journey.step]]

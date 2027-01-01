@@ -83,11 +83,6 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "Open Reference videos"
-click = { name = "Reference videos", role = "tabitem" }
-until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
-
-[[journey.step]]
 do = "Open the first video"
 click = { name = "Details", nth = 1, role = "button" }
 until = [{ shows = { name = "Hide details", role = "button" } }]

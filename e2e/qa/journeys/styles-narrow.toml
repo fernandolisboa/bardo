@@ -313,7 +313,7 @@ until = [{ shows = { name = "Mode", pt = "Modo", role = "combobox" } }]
 
 [[journey.step]]
 do = "Open the choice"
-click = { name = "Change", pt = "Trocar", role = "button" }
+click = { name = "Change", pt = "Alterar", role = "button" }
 until = [{ shows = { name = "Learned style", role = "combobox" } }]
 evidence = [{ check = "S12.397" }]
 

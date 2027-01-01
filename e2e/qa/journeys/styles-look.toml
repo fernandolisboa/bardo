@@ -134,6 +134,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Open its reference videos"
 click = { name = "Reference videos", role = "tabitem" }
+not_in = ["narrow"]
 until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
 evidence = [
     { check = "S12.610", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }], look = true },
@@ -141,6 +142,26 @@ evidence = [
     { check = "S12.615", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }], look = true },
     { check = "S12.752", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }], look = true },
     { check = "S12.475", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }], look = true },
+]
+
+[[journey.step]]
+do = "Open the menu of the tabs that did not fit"
+click = { name = "More tabs", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "Reference videos", role = "menuitem" } }]
+evidence = [{ check = "S12.610", look = true }]
+
+[[journey.step]]
+do = "Open its reference videos"
+click = { name = "Reference videos", role = "menuitem" }
+only_in = ["narrow"]
+until = [{ shows = { name = "Details", nth = 1, role = "button" } }]
+evidence = [
+    { check = "S12.610", look = true },
+    { check = "S12.612", look = true },
+    { check = "S12.615", look = true },
+    { check = "S12.752", look = true },
+    { check = "S12.475", look = true },
 ]
 
 [[journey.step]]
@@ -345,7 +366,7 @@ until = [{ shows = { name = "Mode", pt = "Modo", role = "combobox" } }]
 
 [[journey.step]]
 do = "Open the choice"
-click = { name = "Change", pt = "Trocar", role = "button" }
+click = { name = "Change", pt = "Alterar", role = "button" }
 until = [{ shows = { name = "Learned style", role = "combobox" } }]
 evidence = [{ check = "S12.397", look = true }]
 
