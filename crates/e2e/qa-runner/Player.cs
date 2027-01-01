@@ -57,11 +57,36 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
 
     // The window
 
+    /// The Bardo that started itself again once the one before had `closed`.
+    void Again()
+    {
+        if (process is not null) throw new Stop("Bardo is open already");
+        var clock = Stopwatch.StartNew();
+        while (Process.GetProcessesByName("bardo").FirstOrDefault() is var found)
+        {
+            if (found is not null)
+            {
+                // Held, or how it ends could not be asked.
+                _ = found.SafeHandle;
+                process = found;
+                break;
+            }
+            if (clock.ElapsedMilliseconds > 30_000) throw new Stop("Bardo did not start again within 30 s");
+            Thread.Sleep(100);
+        }
+        Opened();
+    }
+
     void Open()
     {
         if (process is not null) throw new Stop("Bardo is open already");
         process = Process.Start(new ProcessStartInfo(stage.Bardo) { UseShellExecute = false })!;
-        try { window = Win.Of(process.Id); }
+        Opened();
+    }
+
+    void Opened()
+    {
+        try { window = Win.Of(process!.Id); }
         catch (TimeoutException error) { throw new Stop(error.Message); }
         tree = new Tree(window);
         Win.Front(window);
@@ -491,7 +516,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Hand.Click(At(fill.Field));
             Thread.Sleep(100);
             Keys.Press("ctrl+a");
-            Hand.Type(stage.Fill(fill.Text));
+            if (stage.Fill(fill.Text) is { Length: > 0 } words) Hand.Type(words);
+            else Keys.Press("backspace");
         }
         else if (step.ChooseFile is { } file) Choose(stage.Fill(file).Replace('/', '\\'));
         else if (step.Resize is [var width, var height]) Resize(width, height);
@@ -501,6 +527,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             stage.Harness(command);
         }
         else if (step.Bardo == "open") Open();
+        else if (step.Bardo == "again") Again();
         else if (step.Bardo == "kill")
         {
             Seen();

@@ -65,12 +65,6 @@ until = [{ chosen = { starts = "2 · The first", pt = "2 · The first", role = "
 evidence = [{ check = "Q474.02" }]
 
 [[journey.step]]
-do = "Play its clip"
-only_the_picture = "the clip plays"
-click = { name = "Play", pt = "Reproduzir", role = "button" }
-evidence = [{ check = "Q474.02" }]
-
-[[journey.step]]
 do = "Look at its form"
 only_the_picture = "it comes into view"
 hover = { name = "Unit", pt = "Unidade", role = "edit" }
@@ -81,6 +75,23 @@ do = "Look at the words its parts enter on"
 only_the_picture = "it comes into view"
 hover = { name = "Save", pt = "Salvar", role = "button" }
 evidence = [{ check = "Q474.02", expect = [{ off = { name = "Save", pt = "Salvar", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Go to scene 2"
+click = { name = "Scene 2", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 2", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Play the cut"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q474.02", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] }]
 
 [[journey.step]]
 do = "Turn it into a drawn scene"

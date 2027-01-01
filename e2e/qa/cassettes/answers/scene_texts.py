@@ -259,6 +259,12 @@ def refused(what, corrected):
     return {"faults": [{"what": what, "frame": 5}], "right": False, "page": corrected, "numbers": YEAR}
 
 
+# A version of the probe for a channel in the same language and another country.
+BRITISH = {"title": "The probe that never rang home", "sentences": [
+    "In 1977 a small probe left Earth on a mission nobody reckoned would last.", "It crossed the orbit of Mars within a year.",
+    "Then the signal grew faint.", "Engineers listened every night for a voice from the dark.",
+    "Decades later, one quiet morning, the antennas heard it again."]}
+
 # id, who answers, the call, what it says, and how long it takes when that matters.
 ANSWERS = [
     ("scenes-plan", "claude", "scene plan", PROBE, 0),
@@ -287,6 +293,7 @@ ANSWERS = [
     ("scene-chat-question", "claude", "chat of a scene", CHAT_QUESTION, 0),
     ("scene-chat-answered", "claude", "chat of a scene", CHAT_ANSWERED, 0),
     ("scene-chat-slow", "claude", "chat of a scene", CHAT_EDIT, 15_000),
+    ("scenes-version-british", "claude", "version", BRITISH, 0),
     ("custom-written", "claude", "page of a custom scene", written(RIGHT_PAGE), 0),
     ("custom-written-wrong", "claude", "page of a custom scene", written(FIRST_PAGE), 0),
     ("custom-cannot", "claude", "page of a custom scene",
@@ -323,11 +330,33 @@ PICTURES = [
     ("scenes-picture-unreachable", "out of reach", "a failure: a live call cannot be made to fail this way", 'fails = "not-sent"\n'),
 ]
 
+# What Ask Bardo says of the kinds of a scene, with a button that shows where.
+HELP = {"kind": "answer", "reply": "On a picked scene, under **What it shows**.", "steps": [
+    {"text": "Pick **Found media** and one of the pieces.", "place": "videos/scenes", "anchor": "scene-found"}], "sources": ["scenes#found"], "look": []}
+HELPED = """[[cassette]]
+id = "scenes-help-found"
+call = "Claude text on the quick model, where a scene takes found media"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the step a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}" }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-help-found.http"
+"""
+
 # The narration of the state `custom-in-cut`, read again: with its words, and
 # with one of them changed. The sound is the start of `voice-moon.mp3`.
 SATELLITE = ("A satellite as small as a car left for the edge of the map. Its dish was made to whisper across the dark. "
              "For years the whisper was all we had.")
-VOICES = [("voice-satellite", SATELLITE)]
+SONDA = " ".join(["Em 1977, uma pequena sonda deixou a Terra numa missão que ninguém esperava que durasse.",
+                  "Em um ano, ela já tinha cruzado a órbita de Marte.", "Então o sinal foi sumindo.",
+                  "Toda noite, engenheiros tentavam ouvir uma voz vinda do escuro.",
+                  "Décadas depois, numa manhã tranquila, as antenas ouviram a sonda de novo."])
+VOICES = [("voice-satellite", SATELLITE), ("voice-sonda", SONDA), ("voice-probe-british", " ".join(BRITISH["sentences"]))]
 VOICE = """[[cassette]]
 id = "{name}"
 call = "ElevenLabs narration with its timings, of a state's script"
@@ -378,6 +407,9 @@ def main():
                    f'why_not_captured = "the words of a journey: the call itself is captured once for each provider"\n\n[[cassette.step]]\n'
                    f'{texts.request(who, call)}answer = "e2e/qa/cassettes/answers/scenes/{name}.http"\n' + (f"wait_ms = {wait}\n" if wait else ""))
     out += [PICTURE.format(name=name, how=how, why=why, answer=answer) for name, how, why, answer in PICTURES]
+    text = json.dumps(HELP, ensure_ascii=False)
+    (folder / "scenes-help-found.http").write_text("HTTP/2 200\ncontent-type: text/event-stream; charset=utf-8\n\n" + texts.claude("scenes-help-found", text), newline="\n")
+    out.append(HELPED)
     for name, said in VOICES:
         (folder / f"{name}.http").write_text(spoken(said), newline="\n")
         out.append(VOICE.format(name=name, says=said[:38]))

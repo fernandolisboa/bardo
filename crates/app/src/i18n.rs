@@ -7091,6 +7091,8 @@ pub enum Text {
     GateValuesFlagged,
     /// Where a composed picture comes from (#278).
     EditorSourceComposed,
+    /// Found media on the cut (#444).
+    EditorSourceFound,
     /// A composed scene whose product image was removed (#278).
     SceneImageRemoved,
     /// A drawn backdrop that was removed or never kept.
@@ -16003,6 +16005,7 @@ impl Text {
             },
             Text::GateValuesFlagged => "render.gate.values_flagged",
             Text::EditorSourceComposed => "editor.inspector.source_composed",
+            Text::EditorSourceFound => "editor.inspector.source_found",
             Text::SceneImageRemoved => "scenes.kind.image_removed",
             Text::ShotBackdropGone => "scenes.look.backdrop_gone",
             Text::ShotBackdropInUse => "scenes.look.backdrop_in_use",
@@ -21908,6 +21911,7 @@ pub(crate) mod tests {
         );
         texts.push(Text::GateValuesFlagged);
         texts.push(Text::EditorSourceComposed);
+        texts.push(Text::EditorSourceFound);
         texts.push(Text::SceneImageRemoved);
         texts.push(Text::ShotBackdropGone);
         texts.push(Text::ShotBackdropInUse);

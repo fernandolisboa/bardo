@@ -1,0 +1,51 @@
+about = "Who appears, beside the title of a video"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+every_look = false
+
+[[journey]]
+id = "who-fact"
+about = "Opens the choice by the fact, and types an instruction"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at who it shows"
+only_the_picture = "it comes into view"
+hover = { starts = "Who appears: ", pt = "Quem aparece: ", role = "button" }
+evidence = [{ check = "S12.718" }]
+
+[[journey.step]]
+do = "Open the choice"
+click = { starts = "Who appears: ", pt = "Quem aparece: ", role = "button" }
+until = [{ shows = { name = "Instruction for this video", role = "edit", nth = 1 } }]
+evidence = [{ check = "S12.718" }]
+
+[[journey.step]]
+do = "Type “Only at the end, seen from behind”"
+fill = { field = { name = "Instruction for this video", role = "edit", nth = 1 }, text = "Only at the end, seen from behind" }
+until = [{ field = { name = "Instruction for this video", role = "edit", nth = 1 }, is = "Only at the end, seen from behind" }]
+evidence = [{ check = "S12.718", expect = [{ shows = { name = "Instruction for this video", role = "edit", nth = 1 } }] }]

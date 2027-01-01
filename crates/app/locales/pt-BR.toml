@@ -2439,6 +2439,7 @@ source_in = "Início na fonte"
 remove = "Remover do corte"
 shortcuts = "S divide · T transição · [ e ] aparam até o cursor · Alt+← e Alt+→ movem · Delete remove · Ctrl+← e Ctrl+→ item ao lado"
 source_composed = "Composta a partir da imagem do próprio produto"
+source_found = "Mídia encontrada. Um vídeo toca sem o som dele."
 source_narrated = "O que um narrador diz, sobre a imagem do corte. O texto e a imagem mudam na etapa Corte."
 
 [editor.captions]

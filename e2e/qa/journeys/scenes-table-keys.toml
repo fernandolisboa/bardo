@@ -91,17 +91,28 @@ evidence = [
 do = "Open Clips"
 click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
 until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
-evidence = [{ check = "S12.22", expect = [{ shows = { name = "Pending 2", pt = "Pendentes 2", role = "button" } }] }]
+evidence = [
+    { check = "S12.22", expect = [{ shows = { name = "All 5", pt = "Todas 5", role = "button" } }, { shows = { name = "Pending 3", pt = "Pendentes 3", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Pick a scene with a new clip"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [
+    { chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } },
+    { shows = { name = "Use new clip", pt = "Usar o novo clipe", role = "button" } },
+]
+evidence = [{ check = "S12.22", expect = [{ shows = { name = "Use new clip", pt = "Usar o novo clipe", role = "button" } }] }]
 
 [[journey.step]]
 do = "Use the new clip"
 click = { name = "Use new clip", pt = "Usar o novo clipe", role = "button" }
 until = [
-    { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.pending_clip_file IS NOT NULL", is = "1" },
-    { shows = { name = "Pending 1", pt = "Pendentes 1", role = "button" } },
+    { query = "SELECT COUNT(*) FROM scene_clip c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.slot = 'pending'", is = "1" },
+    { shows = { name = "Pending 2", pt = "Pendentes 2", role = "button" } },
 ]
 evidence = [
-    { check = "S12.22", expect = [{ query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.pending_clip_file IS NOT NULL", is = "1" }, { shows = { name = "Pending 1", pt = "Pendentes 1", role = "button" } }] },
+    { check = "S12.22", expect = [{ query = "SELECT COUNT(*) FROM scene_clip c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.slot = 'pending'", is = "1" }, { shows = { name = "Pending 2", pt = "Pendentes 2", role = "button" } }] },
 ]
 
 [[journey]]
@@ -133,8 +144,13 @@ click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
 until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Pick the first"
-click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+do = "Pick the second"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go up"
+press = "up"
 until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
 
 [[journey.step]]

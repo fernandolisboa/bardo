@@ -64,14 +64,8 @@ until = [
 ]
 evidence = [
     { check = "Q741.02", expect = [{ asked = "custom-written-wrong", times = 1 }, { asked = "custom-wrong", times = 1 }, { asked = "custom-wrong-again", times = 1 }, { asked = "custom-right", times = 1 }, { query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"corrections\":2" }] },
-    { check = "Q742.04", video = true, expect = [{ query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"corrections\":2" }] },
+    { check = "Q742.04", expect = [{ query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"corrections\":2" }, { shows = { name = "Play", role = "button" } }] },
 ]
-
-[[journey.step]]
-do = "Play it"
-only_the_picture = "the clip plays"
-click = { name = "Play", role = "button" }
-evidence = [{ check = "Q741.02", video = true, expect = [{ shows = { name = "Play", role = "button" } }] }]
 
 [[journey.step]]
 do = "Open Jobs"
@@ -88,3 +82,34 @@ until = [{ chosen = { name = "Costs", role = "tabitem" } }]
 evidence = [
     { check = "Q741.02", expect = [{ asked = "custom-written-wrong", times = 1 }, { asked = "custom-wrong", times = 1 }, { asked = "custom-wrong-again", times = 1 }, { asked = "custom-right", times = 1 }] },
 ]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Play the cut"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q741.02", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] }]

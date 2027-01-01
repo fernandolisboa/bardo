@@ -79,12 +79,6 @@ click = { name = "Cancel", pt = "Cancelar", role = "button" }
 until = [{ hides = { name = "What it must show", pt = "O que deve mostrar", role = "edit" } }]
 
 [[journey.step]]
-do = "Play the clip it has"
-only_the_picture = "the clip plays"
-click = { name = "Play", role = "button" }
-evidence = [{ check = "Q742.03", video = true, expect = [{ shows = { name = "Play", role = "button" } }] }]
-
-[[journey.step]]
 do = "Keep the clip"
 click = { name = "Keep this clip", pt = "Manter este clipe", role = "button" }
 until = [{ hides = { name = "Keep this clip", pt = "Manter este clipe", role = "button" } }]
@@ -95,6 +89,18 @@ do = "Pick a drawn scene"
 click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
 until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }, { chosen = { name = "Drawn", role = "button" } }]
 evidence = [{ check = "Q742.03", expect = [{ off = { name = "Custom", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Play the cut"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q742.03", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] }]
 
 [[journey.step]]
 do = "Open Render"

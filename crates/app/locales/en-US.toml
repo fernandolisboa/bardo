@@ -2439,6 +2439,7 @@ source_in = "Source in"
 remove = "Remove from the cut"
 shortcuts = "S split · T transition · [ and ] trim to the playhead · Alt+← and Alt+→ move · Delete remove · Ctrl+← and Ctrl+→ item beside it"
 source_composed = "Composed from the product's own image"
+source_found = "Found media. Footage plays without its sound."
 source_narrated = "What a narrator says, over the picture of the highlight. Its text and its picture are changed on the Highlight stage."
 
 [editor.captions]

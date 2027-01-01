@@ -44,6 +44,11 @@ until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q779.01", look = true }, { check = "Q782.01", look = true }]
 
 [[journey.step]]
+do = "Move away"
+hover = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
 do = "Point at the menu of the video"
 hover = { name = "More actions", role = "button", nth = 1 }
 until = [{ shows = { role = "tooltip" } }]
