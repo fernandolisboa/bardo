@@ -9046,7 +9046,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.159"
 group = "S12-22"
-text = "**Global library** shows the tabs Narrators, Products and Templates under a \"Global library\" heading, with the same lists as the project's Narrators, Products and Templates entries. Opening Narrators from the Project section shows the \"Narrators\" heading without library tabs."
+text = "**Global library** shows the tabs World, Styles, Narrators, Products and Templates under a \"Global library\" heading, with the same lists as the project's own entries. Opening Narrators from the Project section shows the \"Narrators\" heading without library tabs."
 place = "Global library, Narrators"
 route = "journey"
 ticket = 1039
@@ -9200,7 +9200,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.175"
 group = "S12-24"
-text = "Delete a project whose folder is on a USB drive: before confirming, the dialog says the folder will be deleted permanently because it is on a removable drive. With a folder on `C:`, check *Delete permanently* and confirm: the folder is gone and not in the Recycle Bin."
+text = "Delete a project whose folder is on `C:`, check *Delete permanently* and confirm: the folder is gone and not in the Recycle Bin. (A removable drive, which has no Recycle Bin, is told before confirming: the rule is tested in `crates/storage`, since the runner has no such drive.)"
 place = "Project switcher"
 route = "journey"
 ticket = 1039
@@ -9571,7 +9571,7 @@ title = "Sharing library items between projects (#340)"
 [[check]]
 id = "S12.214"
 group = "S12-28"
-text = "In project A, open a narrator: the *Sharing* card shows *Shareable*, *Export to another project*, *Make global* and *Save to file…*. Tick *Shareable*: the list tags it *Shared*."
+text = "In project A, open a narrator: the page ends with *Shareable*, and the **⋯** menu beside its name has *Export to another project*, *Make global* and *Save to file…*. Tick *Shareable*: the list tags it *Shared*."
 place = "Global library"
 route = "journey"
 ticket = 1039
@@ -13058,7 +13058,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.583"
 group = "S12-61"
-text = "Global library › Narrators and Products and Styles (a global item, a project open): *Open item file…* and *Bring into the project* stand on one row at one size; *Bring into the project* opens its form on a line of its own. In every interface style, in a light, a dark and a terminal theme, in pt-BR and en-US."
+text = "Global library › Narrators (a global item, a project open): the **⋯** menu beside the name has *Open item file…* and *Bring into the project*, and the second opens its form on a line of its own. In every interface style, in a light, a dark and a terminal theme, in pt-BR and en-US."
 place = "Global library, Narrators"
 route = "journey"
 ticket = 1039
@@ -18259,7 +18259,7 @@ evidence = ["video", "state"]
 
 [[check]]
 id = "G02.01"
-text = "For each provider: key refused, credit used up, too many requests, overloaded, no answer in time, and an answer cut half-way. The job's message names the provider and says what to do in the interface's language, nothing is charged twice, and trying again works."
+text = "For each provider of text: key refused, credit used up, too many requests, overloaded, no answer in time, and an answer cut half-way. The job says what to do in the interface's language and its *Details* name the provider, nothing is charged twice, and trying again works."
 place = "Jobs"
 route = "journey"
 ticket = 1039
@@ -18275,7 +18275,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "G02.03"
-text = "An answer in a shape Bardo does not know (a field gone, a text where a number was) fails that job with a plain message, never the app, and the diagnostics name the field."
+text = "An answer in a shape Bardo does not know (a field gone, a number where a text was) fails that job with a plain message, never the app, and its *Details* name the field that is gone or what stood in its place."
 place = "Jobs"
 route = "journey"
 ticket = 1039
@@ -18283,7 +18283,7 @@ evidence = ["screen", "file"]
 
 [[check]]
 id = "G03.01"
-text = "For every kind of job in the queue: Bardo is closed while it waits, while its request is out and while its file is saved. After reopening it ends once, with one request sent and one line in Costs."
+text = "For a job of each way of working (a text in one answer, a picture, clips sent and asked about): Bardo is closed while it waits and while its request is out. After reopening it ends once, or says that the answer was lost and waits for **Retry**, with one request sent and one line in Costs. (A close while an answer is being saved is tested in `crates/app`.)"
 place = "Jobs"
 route = "journey"
 ticket = 1039
@@ -25512,7 +25512,7 @@ id = "Q506.07"
 text = "A script with flagged statements halts the run while **Halt when the script has flagged statements** is ticked, and **Continue** goes on with them; unticked, the run reaches Script and the list counts them."
 place = "Videos, Script"
 route = "journey"
-ticket = 1038
+ticket = 1039
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25544,7 +25544,7 @@ id = "Q507.02"
 text = "After Q507.01 the narration, the plan, each portrait, each picture and each clip are **Unseen**: the stages' counts, the mark beside the narration's title and the picked scene's number, the eye in the table and the gallery and the list agree, with small pictures in the list. **Open** picks the first scene with something to look at, **Mark these seen** takes a stage's off, and changing a scene's prompt takes the plan off."
 place = "Narration, Scenes, Clips"
 route = "journey"
-ticket = 1038
+ticket = 1039
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25576,7 +25576,7 @@ id = "Q507.06"
 text = "A video that shows a character or a place picked from the World with no picture yet halts before drawing and says so; the World holds nothing new. With the picture drawn on World, **Continue** goes on."
 place = "Videos, World"
 route = "journey"
-ticket = 1038
+ticket = 1039
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25592,7 +25592,7 @@ id = "Q507.08"
 text = "The form with the drafts part, the list with a script, a narration, a plan, two portraits and forty scenes, the narration's title, the scenes in the table, the gallery and reading, a picked scene and its portraits, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut, and the marks are read by the keyboard's order."
 place = "Videos, Narration, Scenes, Clips"
 route = "journey"
-ticket = 1038
+ticket = 1039
 evidence = ["screen"]
 
 [[line]]
@@ -25912,7 +25912,7 @@ id = "Q865.02"
 text = "The same video run ahead from its script to **Publish** with both on: before the render, Jobs shows one music prompt and one track, and after the post texts one thumbnail text and one background, each marked **Run ahead** and each asked for once at the provider. The rendered file has music under the voice, YouTube's export folder has the thumbnail, and the unseen list has both and no longer says they are missing. A click on each opens its card in view, marked **Unseen**, also at 640 x 600; **Mark seen** takes it off, and so does changing the thumbnail's text."
 place = "Videos, Jobs, Script, Publish, Costs"
 route = "journey"
-ticket = 1038
+ticket = 1039
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25920,7 +25920,7 @@ id = "Q865.03"
 text = "With no ElevenLabs key saved the form has **Compose the music** off, not to be ticked, and says which key is missing; the same for the thumbnail with no image key. With a key the provider refuses for want of the music permission, the run halts at the track; the next form has the choice off and says so, and it can be ticked. The same video with a track in use, with one waiting for a yes, or with its empty music track muted is not offered music, and one with a saved thumbnail is not offered a thumbnail: a run ahead leaves both as they are."
 place = "Videos, Script, Publish, Settings"
 route = "journey"
-ticket = 1038
+ticket = 1039
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25936,7 +25936,7 @@ id = "Q865.05"
 text = "The form with both choices and with each reason a choice is off, the line halted at each (a refused permission says **Music**, and one that could not start names the music or the thumbnail), the line that went on without them, the list with a track and a thumbnail, and their two cards marked **Unseen**, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
 place = "Videos, Script, Publish"
 route = "journey"
-ticket = 1038
+ticket = 1039
 evidence = ["screen"]
 
 # ==== script

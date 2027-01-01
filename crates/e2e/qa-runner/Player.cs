@@ -557,6 +557,16 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     /// Windows' own file window opens with the keyboard in the name's field.
     void Choose(string path)
     {
+        bool Gone(int within)
+        {
+            var clock = Stopwatch.StartNew();
+            while (clock.ElapsedMilliseconds < within)
+            {
+                if (Win.FileWindow(process!.Id) == IntPtr.Zero) return true;
+                Thread.Sleep(100);
+            }
+            return false;
+        }
         IntPtr Window(bool open)
         {
             var clock = Stopwatch.StartNew();
@@ -575,6 +585,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         Hand.Type(path);
         Thread.Sleep(200);
         Keys.Press("enter");
+        // A folder typed whole may only be gone into: the next Enter takes
+        // the folder the window is in.
+        if (Directory.Exists(path) && !Gone(within: 2_000)) Keys.Press("enter");
         Window(open: false);
     }
 

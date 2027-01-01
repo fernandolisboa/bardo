@@ -82,11 +82,16 @@ sealed class Tree : IDisposable
             nodes.Add(Read(element, depth, origin));
             foreach (var child in element.CachedChildren) Walk(child, depth + 1);
         }
-        using (everything.Activate())
+        for (var tries = 1; ; tries++)
         {
-            Walk(automation.FromHandle(hwnd), 0);
+            try
+            {
+                using (everything.Activate()) Walk(automation.FromHandle(hwnd), 0);
+                return nodes;
+            }
+            // A machine busy with something else answers late now and then.
+            catch (TimeoutException) when (tries < 3) { nodes.Clear(); Thread.Sleep(500); }
         }
-        return nodes;
     }
 
     /// The tree once two readings are the same; the first request is what
@@ -129,7 +134,13 @@ sealed class Tree : IDisposable
             (target.Name is null || node.Name == target.Name)
             && (target.Starts is null || node.Name.StartsWith(target.Starts, StringComparison.Ordinal))
             && (target.Role is null || node.Type.Equals(target.Role, StringComparison.OrdinalIgnoreCase))).ToList();
-        if (target.Nth is not { } nth) return found;
+        if (target.Nth is not { } nth)
+        {
+            // Windows' own title bar, which Bardo draws over, has a Close of
+            // no size: a Close on the screen is the one meant.
+            var seen = found.Count > 1 ? found.Where(node => node is { Width: > 0, Height: > 0 }).ToList() : [];
+            return seen.Count > 0 ? seen : found;
+        }
         return nth <= found.Count ? [found[nth - 1]] : [];
     }
 
