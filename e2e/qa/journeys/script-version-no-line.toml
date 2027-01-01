@@ -56,7 +56,7 @@ until = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }]
 
 [[journey.step]]
 do = "Write it"
-only_the_picture = "the field holds it"
+until = [{ field = { name = "Opening line on screen", role = "edit" }, is = "Nobody heard it die." }]
 fill = { field = { name = "Opening line on screen", role = "edit" }, text = "Nobody heard it die." }
 
 [[journey.step]]

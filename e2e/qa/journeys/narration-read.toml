@@ -60,11 +60,6 @@ hover = { name = "3.8", role = "button" }
 evidence = [{ check = "S3.19", video = true }]
 
 [[journey.step]]
-do = "Stop it"
-click = { name = "Pause", role = "button" }
-until = [{ shows = { name = "Play", role = "button" } }]
-
-[[journey.step]]
 do = "Go to Script"
 click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
 until = [{ chosen = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
@@ -73,6 +68,11 @@ until = [{ chosen = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
 do = "Go to the end of the script"
 only_the_picture = "the caret is there"
 click = { name = "Script", role = "edit" }
+
+[[journey.step]]
+do = "Choose the whole text"
+only_the_picture = "the text is lit"
+press = "ctrl+a"
 
 [[journey.step]]
 do = "Go to its last letter"

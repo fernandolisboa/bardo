@@ -71,6 +71,11 @@ click = { name = "Switch project", role = "button" }
 until = [{ shows = { name = "New project…", role = "button" } }]
 
 [[journey.step]]
+do = "Look for Archives"
+type = "Archives"
+until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
 do = "Choose Archives"
 click = { name = "Archives", role = "radiobutton" }
 until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Archives" }]

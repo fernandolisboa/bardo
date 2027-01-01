@@ -98,9 +98,15 @@ click = { starts = "1 ·", role = "listitem" }
 until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
-do = "Show a composed scene"
+do = "Show a composed scene, once the browsers are known: until then a line stands over the designs"
+within = 60
 click = { name = "Composed", role = "button" }
-until = [{ shows = { name = "Title", role = "button" } }]
+until = [{ shows = { name = "Title", role = "button" } }, { file = "{local}/browsers.json", holds = "\": \"" }]
+
+[[journey.step]]
+do = "Point at the designs, where they stand now"
+only_the_picture = "the button is lit"
+hover = { name = "Title", role = "button" }
 
 [[journey.step]]
 do = "Open the designs"

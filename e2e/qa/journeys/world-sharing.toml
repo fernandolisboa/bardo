@@ -1,6 +1,6 @@
 about = "What the menu of an item opens for other projects, the global library and the world with no project"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 900 }
 
 [[journey]]
 id = "world-sharing-boxes"

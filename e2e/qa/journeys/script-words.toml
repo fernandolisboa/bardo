@@ -158,7 +158,7 @@ press = "end"
 
 [[journey.step]]
 do = "Take out the space that ends it"
-nothing_happens = "a space is no change that is seen"
+until = [{ field = { name = "Script", role = "edit" }, holds = "today anyway.\nDr. Amelia" }]
 press = "backspace"
 
 [[journey.step]]

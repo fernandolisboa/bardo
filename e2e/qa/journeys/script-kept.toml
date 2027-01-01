@@ -143,11 +143,6 @@ click = { name = "Discard changes", role = "button" }
 until = [{ hides = { name = "Discard changes", role = "button" } }]
 
 [[journey.step]]
-do = "Put the caret in the first line"
-only_the_picture = "a caret, and the ring of the field"
-click = { role = "edit", name = "Script", at = [0.018, 0.04] }
-
-[[journey.step]]
 do = "Type other words"
 type = "At dawn. "
 until = [{ shows = { name = "Discard changes", role = "button" } }]

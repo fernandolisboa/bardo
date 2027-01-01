@@ -31,6 +31,11 @@ only_the_picture = "the ring of the field"
 click = { name = "Prompt", role = "edit" }
 
 [[journey.step]]
+do = "Choose the whole text"
+only_the_picture = "the text is lit"
+press = "ctrl+a"
+
+[[journey.step]]
 do = "Go to its end"
 only_the_picture = "the field is rolled to its end"
 press = "ctrl+end"
@@ -76,6 +81,11 @@ evidence = [{ check = "S12.209" }]
 do = "Put the caret in the prompt"
 only_the_picture = "the ring of the field"
 click = { name = "Prompt", role = "edit" }
+
+[[journey.step]]
+do = "Choose the whole text"
+only_the_picture = "the text is lit"
+press = "ctrl+a"
 
 [[journey.step]]
 do = "Go to its end"
@@ -211,6 +221,11 @@ until = [{ shows = { name = "Prompt", role = "edit" } }]
 do = "Put the caret in the prompt"
 only_the_picture = "the ring of the field"
 click = { name = "Prompt", role = "edit" }
+
+[[journey.step]]
+do = "Choose the whole text"
+only_the_picture = "the text is lit"
+press = "ctrl+a"
 
 [[journey.step]]
 do = "Go to its end"
