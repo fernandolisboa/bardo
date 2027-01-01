@@ -8145,7 +8145,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.64"
 group = "S12-09"
-text = "**Where your data and keys live** matches this machine: `%APPDATA%\\Bardo\\bardo.db`, `%LOCALAPPDATA%\\Bardo\\projects`, `%LOCALAPPDATA%\\Bardo\\logs\\bardo.log`, `Videos\\Bardo`."
+text = "**Where your data and keys live** matches this machine: `%APPDATA%\\Bardo\\bardo.db`, the project folders in `Documents\\Bardo` and `%LOCALAPPDATA%\\Bardo\\logs\\bardo.log`."
 place = "Videos"
 route = "journey"
 ticket = 1039
@@ -10264,15 +10264,6 @@ ticket = 533
 evidence = ["screen", "state"]
 
 [[check]]
-id = "S12.287"
-group = "S12-35"
-text = "Where the header has the button that collapses the video summary, it hides the facts under the title and the niche and spend with them. Close and reopen Bardo: still collapsed, on every video. The same button brings them back."
-place = "Videos"
-route = "journey"
-ticket = 1039
-evidence = ["screen", "state"]
-
-[[check]]
 id = "S12.288"
 group = "S12-35"
 text = "A video over its cap says *Over the … cap* in its attention line, with the summary collapsed too. A video from before default caps shows the offer of one there; taking it, or **Keep no cap**, says it was saved or kept."
@@ -10307,15 +10298,6 @@ place = "Videos"
 route = "journey"
 ticket = 533
 evidence = ["screen"]
-
-[[check]]
-id = "S12.293"
-group = "S12-35"
-text = "Settings › export a settings file with the summary collapsed, import it into another copy: the summary is collapsed there."
-place = "Videos"
-route = "journey"
-ticket = 1039
-evidence = ["screen", "file"]
 
 [[check]]
 id = "S12.294"
@@ -26875,6 +26857,18 @@ placeholder = "upload_id=qa.placeholder"
 # ==== retired
 #
 # Checks of the audits that hold no more.
+
+[[retired]]
+id = "S12.287"
+issue = 1039
+text = "Where the header has the button that collapses the video summary, it hides the facts under the title and the niche and spend with them. Close and reopen Bardo: still collapsed, on every video. The same button brings them back."
+why = "The header keeps the facts on the title's line and folds those that do not fit, so the button that collapsed them is gone"
+
+[[retired]]
+id = "S12.293"
+issue = 1039
+text = "Settings › export a settings file with the summary collapsed, import it into another copy: the summary is collapsed there."
+why = "No screen collapses a video's summary any more, so there is no choice for a settings file to carry"
 
 [[retired]]
 id = "S3.26"
