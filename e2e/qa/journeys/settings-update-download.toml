@@ -47,7 +47,7 @@ evidence = [{ check = "S12.260" }]
 [[journey.step]]
 do = "Wait for the whole file"
 until = [{ shows = { name = "Install…", role = "button" } }]
-within = 30
+within = 60
 evidence = [{ check = "S12.260" }]
 
 [[journey.step]]

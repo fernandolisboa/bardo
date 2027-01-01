@@ -331,15 +331,18 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 if (rolls == 0 && Differ(untouched, Pixels()))
                 {
                     Hand.Wheel(over, -notches);
-                    var away = spot;
-                    for (var tries = 0; tries < 10 && away == spot; tries++)
+                    var moved = false;
+                    for (var tries = 0; tries < 10 && !moved; tries++)
                     {
                         Thread.Sleep(100);
-                        away = Spot(One(target), target);
+                        // A long list lets go of the rows that left its box.
+                        var now = Tree.Find(Seen().All(), target);
+                        moved = now.Count != 1 || Spot(now[0], target) != spot;
                     }
                     // Nothing had rolled, something else moved (a job's
-                    // circle): that took it out of its place.
-                    if (away != spot) Hand.Wheel(over, notches);
+                    // circle, a bar that came in): that took it out of its
+                    // place.
+                    if (moved) Hand.Wheel(over, notches);
                 }
                 break;
             }
