@@ -86,8 +86,14 @@ until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "list
 
 [[journey.step]]
 do = "Show a composed scene"
+within = 60
 click = { name = "Composed", role = "button" }
-until = [{ chosen = { name = "Composed", role = "button" } }, { shows = { name = "Title", pt = "Título", role = "button" } }]
+until = [
+    { chosen = { name = "Composed", role = "button" } },
+    { shows = { name = "Title", pt = "Título", role = "button" } },
+    { file = "{local}/browsers.json", holds = "\": \"" },
+    { hides = { name = "Looking for a browser that can film custom scenes…", pt = "Procurando um navegador que consiga filmar cenas livres…", role = "text" } },
+]
 
 [[journey.step]]
 do = "Open the designs"

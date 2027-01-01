@@ -40,8 +40,14 @@ until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "list
 
 [[journey.step]]
 do = "Show a composed scene"
+within = 60
 click = { name = "Composed", role = "button" }
-until = [{ chosen = { name = "Composed", role = "button" } }, { shows = { name = "Title", pt = "Título", role = "button" } }]
+until = [
+    { chosen = { name = "Composed", role = "button" } },
+    { shows = { name = "Title", pt = "Título", role = "button" } },
+    { file = "{local}/browsers.json", holds = "\": \"" },
+    { hides = { name = "Looking for a browser that can film custom scenes…", pt = "Procurando um navegador que consiga filmar cenas livres…", role = "text" } },
+]
 
 [[journey.step]]
 do = "Open the designs"
@@ -161,20 +167,11 @@ click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", pt = "Pausar", role = "button" } }]
 
 [[journey.step]]
-do = "Let it play"
-only_the_picture = "the video goes on"
+do = "Let it play to its end"
+within = 90
 hover = { name = "Open the edit", role = "button" }
-
-[[journey.step]]
-do = "Let it play"
-only_the_picture = "the video goes on"
-hover = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider" }
-
-[[journey.step]]
-do = "Pause it"
-click = { name = "Pause", pt = "Pausar", role = "button" }
 until = [{ hides = { name = "Pause", pt = "Pausar", role = "button" } }]
-evidence = [{ check = "Q826.05", video = true, since = 3 }]
+evidence = [{ check = "Q826.05", video = true, since = 2 }]
 
 [[journey.step]]
 do = "Open Scenes"
@@ -294,17 +291,8 @@ click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", pt = "Pausar", role = "button" } }]
 
 [[journey.step]]
-do = "Let it play"
-only_the_picture = "the video goes on"
+do = "Let it play to its end"
+within = 90
 hover = { name = "Open the edit", role = "button" }
-
-[[journey.step]]
-do = "Let it play"
-only_the_picture = "the video goes on"
-hover = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider" }
-
-[[journey.step]]
-do = "Pause it"
-click = { name = "Pause", pt = "Pausar", role = "button" }
 until = [{ hides = { name = "Pause", pt = "Pausar", role = "button" } }]
-evidence = [{ check = "Q826.05", video = true, since = 3 }]
+evidence = [{ check = "Q826.05", video = true, since = 2 }]

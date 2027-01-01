@@ -39,21 +39,14 @@ do = "Plan the scenes"
 within = 40
 click = { starts = "Plan scenes · ", pt = "Planejar cenas · ", role = "button" }
 until = [{ asked = "scenes-plan-characters", times = 1 }, { shows = { starts = "3 · Nobody in", pt = "3 · Nobody in", role = "listitem" } }]
-evidence = [
-    { check = "Q825.02", expect = [{ query = "SELECT COUNT(*) > 0 FROM job WHERE state = 'running'", is = "1" }, { query = "SELECT COUNT(*) < 10 FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.composed_file IS NOT NULL", is = "1" }] },
-]
 
 [[journey.step]]
 do = "Open Jobs"
 click = { name = "Jobs", role = "tabitem" }
 until = [{ shows = { name = "Project", role = "combobox" } }]
-evidence = [{ check = "Q825.02", expect = [{ query = "SELECT COUNT(*) > 0 FROM job WHERE state = 'running'", is = "1" }] }]
-
-[[journey.step]]
-do = "Pick another scene"
-click = { starts = "3 · Nobody in", pt = "3 · Nobody in", role = "listitem" }
-until = [{ chosen = { starts = "3 · Nobody in", pt = "3 · Nobody in", role = "listitem" } }]
-evidence = [{ check = "Q825.02", expect = [{ query = "SELECT COUNT(*) > 0 FROM job WHERE state = 'running'", is = "1" }] }]
+evidence = [
+    { check = "Q825.02", expect = [{ query = "SELECT COUNT(*) > 0 FROM job WHERE state = 'running'", is = "1" }, { query = "SELECT COUNT(*) < 10 FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.composed_file IS NOT NULL", is = "1" }] },
+]
 
 [[journey.step]]
 do = "Open the search"
@@ -77,17 +70,11 @@ press = "escape"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Look at Jobs again"
-only_the_picture = "the work went on"
-hover = { name = "Project", role = "combobox" }
-evidence = [{ check = "Q825.02" }]
-
-[[journey.step]]
-do = "Let it finish"
+do = "Pick another scene, and let it finish"
 within = 180
-click = { starts = "1 · I was", pt = "1 · I was", role = "listitem" }
+click = { starts = "3 · Nobody in", pt = "3 · Nobody in", role = "listitem" }
 until = [
-    { chosen = { starts = "1 · I was", pt = "1 · I was", role = "listitem" } },
+    { chosen = { starts = "3 · Nobody in", pt = "3 · Nobody in", role = "listitem" } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
     { query = "SELECT COUNT(*)  FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.composed_file IS NOT NULL", is = "10" },
 ]

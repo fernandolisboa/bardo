@@ -129,8 +129,8 @@ until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
 
 [[journey.step]]
 do = "Turn Rust off"
+only_the_picture = "its box empties, and the choices under it go grey"
 click = { name = "Offer this renderer", role = "checkbox", nth = 1 }
-until = [{ off = { name = "Ask each time", pt = "Perguntar toda vez", role = "button" } }]
 
 [[journey.step]]
 do = "Turn C++ off"

@@ -46,7 +46,7 @@ until = [
     { asked = "guide-written", times = 1 },
     { asked = "guide-fits", times = 1 },
     { shows = { name = "Approve guide", pt = "Aprovar guia", role = "button" } },
-    { query = "SELECT s.motion_guide ->> 'approved' FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "0" },
+    { query = "SELECT CASE WHEN json_valid(s.motion_guide) THEN s.motion_guide ->> 'approved' END FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "0" },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [{ check = "S12.964", expect = [{ file = "{projects}/**/guide-*.mp4" }, { file = "{projects}/**/guide-*-sheet.png" }] }]
@@ -78,10 +78,10 @@ do = "Approve the guide"
 click = { name = "Approve guide", pt = "Aprovar guia", role = "button" }
 until = [
     { hides = { name = "Approve guide", pt = "Aprovar guia", role = "button" } },
-    { query = "SELECT s.motion_guide ->> 'approved' FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" },
+    { query = "SELECT CASE WHEN json_valid(s.motion_guide) THEN s.motion_guide ->> 'approved' END FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" },
 ]
 evidence = [
-    { check = "S12.964", expect = [{ hides = { name = "Approve guide", pt = "Aprovar guia", role = "button" } }, { query = "SELECT s.motion_guide ->> 'approved' FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" }] },
+    { check = "S12.964", expect = [{ hides = { name = "Approve guide", pt = "Aprovar guia", role = "button" } }, { query = "SELECT CASE WHEN json_valid(s.motion_guide) THEN s.motion_guide ->> 'approved' END FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -100,7 +100,7 @@ click = { name = "Save prompt", role = "button" }
 until = [
     { hides = { name = "Move", pt = "Movimento", role = "edit" } },
     { shows = { name = "Approve guide", pt = "Aprovar guia", role = "button" } },
-    { query = "SELECT s.motion_guide ->> 'approved' FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "0" },
+    { query = "SELECT CASE WHEN json_valid(s.motion_guide) THEN s.motion_guide ->> 'approved' END FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "0" },
 ]
 evidence = [{ check = "S12.964" }]
 
@@ -109,7 +109,7 @@ do = "Look at the guide, waiting again"
 only_the_picture = "it comes into view"
 hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
 evidence = [
-    { check = "S12.964", expect = [{ shows = { name = "Approve guide", pt = "Aprovar guia", role = "button" } }, { query = "SELECT s.motion_guide ->> 'approved' FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "0" }] },
+    { check = "S12.964", expect = [{ shows = { name = "Approve guide", pt = "Aprovar guia", role = "button" } }, { query = "SELECT CASE WHEN json_valid(s.motion_guide) THEN s.motion_guide ->> 'approved' END FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "0" }] },
 ]
 
 [[journey.step]]

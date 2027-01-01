@@ -124,7 +124,8 @@ class Tree:
             one.type, one.name, one.path, one.about = TYPES.get(nick, nick), name, path, ""
             one.does = {"invoke"} if "org.a11y.atspi.Action" in faces else set()
             if nick in ("toggle-button", "check-box", "check-menu-item") or "checkable" in one.states:
-                one.does.add("toggle")
+                # As UI Automation has it: nothing there tells a choice that is off.
+                one.does = {"toggle"}
             one.x = one.y = one.w = one.h = 0
             by[path] = one
             kids.setdefault(parent, []).append((index, path))
