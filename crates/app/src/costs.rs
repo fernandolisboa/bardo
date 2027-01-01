@@ -13,8 +13,7 @@
 //! the user's changes on top.
 
 use std::borrow::Cow;
-use std::sync::{Arc, OnceLock};
-use std::time::SystemTime;
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use bardo_domain::{
     Budget, BudgetLevel, Budgets, ChannelId, Cost, CostPurpose, CostRecord, CostRecordId,
@@ -687,9 +686,20 @@ pub(crate) struct CostBook {
     /// clone: set by the first job the queue runs (`paid_calls_sent_once`),
     /// and never for a handler run without a queue, which notes nothing.
     pub(crate) in_flight: Arc<OnceLock<crate::jobs::PaidCallLog>>,
+    /// The month's spend as last added up, shared by every clone: a list
+    /// of videos asks for it once for each of them.
+    pub(crate) spent: Arc<Mutex<Option<MonthSpent>>>,
     /// Which way Claude text goes (#548): with the plan first, a text
     /// call is the plan's, at no charge, and counts against no budget.
     pub(crate) route: crate::claude_route::ClaudeRouteHandle,
+}
+
+/// A month's spend, and the mark of what was saved when it was added up
+/// ([`CostRepository::unchanged_since`]).
+pub(crate) struct MonthSpent {
+    month: Month,
+    at: (i64, u64),
+    spend: Arc<Spend>,
 }
 
 /// A paid call noted on its job while it waits for its answer, with what
@@ -1115,7 +1125,7 @@ impl CostBook {
                 channel,
                 project,
                 job: call.job,
-                at: SystemTime::now(),
+                at: bardo_domain::now(),
                 origin: bardo_domain::WorkOrigin {
                     project: owner_project,
                     ..Default::default()
@@ -1457,6 +1467,7 @@ impl CostBook {
         call: &PlannedCall,
         rates: &RateTable,
     ) -> Result<Metered, RepositoryError> {
+        let guess = first_guess(call.purpose, call.provider, &call.model);
         let samples: Vec<Metered> = self
             .costs
             .recent_costs(self.owner, call.purpose, ESTIMATE_SAMPLES)?
@@ -1469,8 +1480,14 @@ impl CostBook {
             })
             .map(|record| record.usage)
             .filter(|usage| rates.price(call.provider, &call.model, usage).is_some())
+            // A picture the provider declined was billed for its words
+            // alone: it says nothing of what one that is drawn costs.
+            .filter(|usage| {
+                usage.image_tokens > 0
+                    || guess.image_tokens == 0
+                    || !crate::pictures::is_picture(call.purpose, call.provider)
+            })
             .collect();
-        let guess = first_guess(call.purpose, call.provider, &call.model);
         let mut usage = Metered::mean(&samples).unwrap_or(guess);
         if call.purpose == CostPurpose::PoseSheet {
             // A first pose drawn from words alone says nothing of what the
@@ -1481,8 +1498,23 @@ impl CostBook {
     }
 
     /// Spend with each provider in `month`.
-    fn month_spend(&self, month: Month) -> Result<Spend, RepositoryError> {
-        Ok(Spend::of(&self.month_records(month)?))
+    fn month_spend(&self, month: Month) -> Result<Arc<Spend>, RepositoryError> {
+        // Marked before it is read: a write in between is added up again.
+        let at = self.costs.unchanged_since();
+        let mut spent = self.spent.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(known) = spent.as_ref()
+            && known.month == month
+            && Some(known.at) == at
+        {
+            return Ok(known.spend.clone());
+        }
+        let spend = Arc::new(Spend::of(&self.month_records(month)?));
+        *spent = at.map(|at| MonthSpent {
+            month,
+            at,
+            spend: spend.clone(),
+        });
+        Ok(spend)
     }
 
     /// The month's records, each priced with today's rates.
@@ -1555,7 +1587,7 @@ impl CostBook {
         payer: &dyn Fn(Provider) -> KeyPayer,
     ) -> Result<SpendEstimate, RepositoryError> {
         let rates = self.rates()?;
-        let spend = self.month_spend(Month::of(SystemTime::now()))?;
+        let spend = self.month_spend(Month::of(bardo_domain::now()))?;
         let budgets = self.budgets()?;
         let mut providers: Vec<ProviderEstimate> = Vec::new();
         let mut unpriced: Vec<(Provider, String)> = Vec::new();
@@ -1808,10 +1840,13 @@ pub struct ProjectKeySpend {
 }
 
 /// Spend on one channel or video. `name` is `None` when what it was for
-/// is gone (or, for a channel, when the call was for none).
+/// is gone and left no name, or when there is none to name (`for_none`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SpendRow {
     pub name: Option<String>,
+    /// For a channel's row: what was spent on things of no channel, such as
+    /// a learned style or a narrator.
+    pub for_none: bool,
     /// For a video, its channel's name.
     pub channel: Option<String>,
     pub amount: Money,
@@ -2017,7 +2052,7 @@ impl CostsView {
 impl Bardo {
     /// The month now, in UTC as providers bill.
     pub fn current_month(&self) -> Month {
-        Month::of(SystemTime::now())
+        Month::of(bardo_domain::now())
     }
 
     /// What `calls` would spend for the open project, where work screens
@@ -2245,6 +2280,7 @@ impl Bardo {
             };
             channels.push(SpendRow {
                 name,
+                for_none: channel.is_none(),
                 channel: None,
                 amount: *amount,
                 deleted: None,
@@ -2263,6 +2299,7 @@ impl Bardo {
                         None => None,
                     },
                     name: Some(project.title),
+                    for_none: false,
                     amount: *amount,
                     deleted: None,
                 },
@@ -2278,6 +2315,7 @@ impl Bardo {
                         } else {
                             kept_titles.get(video).cloned()
                         },
+                        for_none: false,
                         channel: record.and_then(|record| record.origin.channel_name.clone()),
                         amount: *amount,
                         deleted,
@@ -2482,6 +2520,7 @@ impl Bardo {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use std::time::SystemTime;
 
     fn price(provider: Provider, model: &str, meter: Meter) -> Option<Money> {
         RateTable::new(default_rates().to_vec())
@@ -3272,6 +3311,71 @@ pub(crate) mod tests {
                 (prompt as u64).div_ceil(CHARS_PER_TOKEN),
                 "the prompt that was sent, not the last one's"
             );
+        }
+
+        #[test]
+        fn the_months_spend_is_added_up_again_only_after_a_write() {
+            let h = Harness::new();
+            let app = h.start();
+            let project = crate::scenes::tests::project(&app);
+            let month = Month::of(SystemTime::now());
+            let claude = |spend: &Spend| spend.paid_by(KeyPayer::App, Provider::Claude);
+
+            // The queue says it is alive now and then, which is a write too.
+            let before = (0..100)
+                .find_map(|_| {
+                    let first = app.cost_book.month_spend(month).unwrap();
+                    let second = app.cost_book.month_spend(month).unwrap();
+                    Arc::ptr_eq(&first, &second).then_some(second)
+                })
+                .expect("nothing was written, and it was added up again");
+
+            app.cost_book.record_for_project(
+                PaidCall {
+                    provider: Provider::Claude,
+                    model: "claude-opus-5-6",
+                    purpose: CostPurpose::Script,
+                    usage: Metered::default(),
+                    job: None,
+                    reported: Some(Money::from_cents(40)),
+                },
+                project.id,
+            );
+            let after = app.cost_book.month_spend(month).unwrap();
+            assert_eq!(
+                claude(&after),
+                claude(&before).saturating_add(Money::from_cents(40))
+            );
+        }
+
+        #[test]
+        fn a_declined_picture_does_not_make_the_next_ones_look_almost_free() {
+            let h = Harness::new();
+            let app = h.start();
+            let project = crate::scenes::tests::project(&app);
+            let call = PlannedCall::new(Provider::Gemini, CostPurpose::SceneImage, 1)
+                .with_model("gemini-nano-banana-3");
+            let before = app.cost_book.typical(&call).unwrap();
+            assert!(before.image_tokens > 0);
+
+            // Declined pictures: billed for the words sent, with nothing drawn.
+            for _ in 0..ESTIMATE_SAMPLES {
+                app.cost_book.record_for_project(
+                    PaidCall {
+                        provider: Provider::Gemini,
+                        model: "gemini-nano-banana-3",
+                        purpose: CostPurpose::SceneImage,
+                        usage: Metered {
+                            input_tokens: 40,
+                            ..Metered::default()
+                        },
+                        job: None,
+                        reported: None,
+                    },
+                    project.id,
+                );
+            }
+            assert_eq!(app.cost_book.typical(&call).unwrap(), before);
         }
 
         #[test]

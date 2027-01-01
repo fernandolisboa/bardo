@@ -1,0 +1,147 @@
+about = "Ideas suggested in a project with its own key, in one without, and on OpenAI: which key paid and what Costs says"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "UPDATE niche_seed SET channel_id = (SELECT id FROM channel WHERE name = 'Vozes do Mar') WHERE rowid = (SELECT MAX(rowid) FROM niche_seed)"], ["set", "UPDATE channel SET owner_project_id = (SELECT id FROM project WHERE name = 'Kitchen Lab') WHERE name = 'Vozes do Mar'"]]
+cassettes = ["claude-text-json:2", "openai-ideas-any:1", "jev-ideas-any:3"]
+every_look = false
+
+[[journey]]
+id = "costs-who-pays-project"
+about = "Suggests ideas on the project's own key, then in a project that has none"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open This project"
+click = { name = "This project", role = "listitem" }
+until = [{ chosen = { name = "This project", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Claude's key"
+click = { name = "Change: Claude", role = "button" }
+until = [{ shows = { name = "Close: Claude", role = "button" } }]
+
+[[journey.step]]
+do = "Write a key for this project"
+fill = { field = { name = "sk-ant-…", role = "edit" }, text = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789" }
+only_the_picture = "a secret is not in the tree"
+
+[[journey.step]]
+do = "Save the key"
+click = { name = "Save key", role = "button" }
+until = [{ shows = { name = "Replace key", role = "button" } }]
+
+[[journey.step]]
+do = "Change its budget"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Monthly budget for this key", role = "edit" } }]
+
+[[journey.step]]
+do = "Write 50"
+fill = { field = { name = "Monthly budget for this key", role = "edit" }, text = "50" }
+until = [{ field = { name = "Monthly budget for this key", role = "edit" }, is = "50" }]
+
+[[journey.step]]
+do = "Save the budget"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Monthly budget for this key", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for ideas"
+click = { starts = "Suggest ideas", role = "button" }
+until = [{ asked = "claude-text-json" }, { query = "SELECT COALESCE(p.name, 'the app') || ' ' || c.provider FROM cost_record c LEFT JOIN project p ON p.id = c.key_project_id WHERE c.purpose = 'theme_ideas' ORDER BY c.rowid DESC LIMIT 1", is = "Archives claude" }]
+within = 30
+evidence = [
+    { check = "S12.252", expect = [{ query = "SELECT COALESCE(p.name, 'the app') || ' ' || c.provider FROM cost_record c LEFT JOIN project p ON p.id = c.key_project_id WHERE c.purpose = 'theme_ideas' ORDER BY c.rowid DESC LIMIT 1", is = "Archives claude" }] },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S12.252" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.252" }]
+
+[[journey.step]]
+do = "Ask for ideas there"
+click = { starts = "Suggest ideas", nth = 1, role = "button" }
+until = [{ asked = "claude-text-json", times = 2 }, { query = "SELECT COALESCE(p.name, 'the app') || ' ' || c.provider FROM cost_record c LEFT JOIN project p ON p.id = c.key_project_id WHERE c.purpose = 'theme_ideas' ORDER BY c.rowid DESC LIMIT 1", is = "the app claude" }]
+within = 30
+evidence = [
+    { check = "S12.252", expect = [{ query = "SELECT COALESCE(p.name, 'the app') || ' ' || c.provider FROM cost_record c LEFT JOIN project p ON p.id = c.key_project_id WHERE c.purpose = 'theme_ideas' ORDER BY c.rowid DESC LIMIT 1", is = "the app claude" }] },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S12.252" }]
+
+[[journey]]
+id = "costs-who-pays-openai"
+about = "Writes with OpenAI"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick OpenAI"
+click = { name = "OpenAI", nth = 1, role = "button" }
+until = [{ chosen = { name = "OpenAI", nth = 1, role = "button" } }]
+evidence = [{ check = "S12.899" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for ideas on OpenAI"
+click = { starts = "Suggest ideas", role = "button" }
+until = [{ asked = "openai-ideas-any" }, { query = "SELECT COALESCE(p.name, 'the app') || ' ' || c.provider FROM cost_record c LEFT JOIN project p ON p.id = c.key_project_id WHERE c.purpose = 'theme_ideas' ORDER BY c.rowid DESC LIMIT 1", is = "the app openai" }]
+within = 30
+evidence = [
+    { check = "S12.899", expect = [{ query = "SELECT COALESCE(p.name, 'the app') || ' ' || c.provider FROM cost_record c LEFT JOIN project p ON p.id = c.key_project_id WHERE c.purpose = 'theme_ideas' ORDER BY c.rowid DESC LIMIT 1", is = "the app openai" }] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "S12.899" }, { check = "Q880.01" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S12.899" }]

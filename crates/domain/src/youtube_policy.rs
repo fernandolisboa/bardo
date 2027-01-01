@@ -158,7 +158,9 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// video's title (#861).
 /// Version 53: the policy says that a pose sheet may be drawn by OpenAI,
 /// and what it is asked not to keep (#828).
-pub const PRIVACY_POLICY_VERSION: u32 = 53;
+/// Version 54: the policy says that fetching the ground of a relief map
+/// shows Amazon this computer's address and about where the map is (#735).
+pub const PRIVACY_POLICY_VERSION: u32 = 54;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

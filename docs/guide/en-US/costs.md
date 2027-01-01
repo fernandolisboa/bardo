@@ -43,6 +43,8 @@ A budget is not repeated under every button. The month's budgets from 80% on are
 
 Writing a [custom scene](scenes.md#custom) counts what it usually takes, then the most: three checks of its frames and two corrections. It shows here as **Custom scenes**, with a line for each provider when another model checks. A correction that is not needed is not paid, and filming is free.
 
+A [3D scene](scenes.md#3d) costs nothing: it takes time on your computer, which it says before it draws. Fetching the ground of a relief map is free too.
+
 <a id="budgets"></a>
 ## Budgets
 
@@ -72,7 +74,7 @@ A paid step that would call a model without a price asks before it starts and na
 <a id="channels"></a>
 ## Spend by channel
 
-**By channel** shows what each channel's videos cost this month, with a bar against the channel that spent the most. Calls made for no channel, like a narrator's voice sample or look, count as **Unknown channel**.
+**By channel** shows what each channel's videos cost this month, with a bar against the channel that spent the most. Calls made for no channel, like a narrator's voice sample or look, count as **Not for a channel**. **Unknown channel** is one that was deleted and left no name.
 
 <a id="videos"></a>
 ## The most expensive videos

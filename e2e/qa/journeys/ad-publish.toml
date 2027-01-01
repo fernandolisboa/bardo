@@ -1,0 +1,301 @@
+about = "What an ad's review asks before it goes out: its claims, its commercial disclosure on each network, and a partnership Instagram refuses"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "UPDATE timeline SET aspect = '9:16' WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET product_id = (SELECT product_id FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')), video_format = 'short', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "INSERT INTO ad_brief (project_id, product_id, angle_id, offer, call_to_action, link, confirmed_at, changed_at, concept) SELECT (SELECT id FROM video_project WHERE title = 'The probe that never came back'), product_id, angle_id, offer, call_to_action, link, changed_at, changed_at, concept FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')"], ["write", "INSERT INTO ad_brief_claim (project_id, position, claim_id, text, kind, sensitive, kept_text, kept_confirmed) SELECT (SELECT id FROM video_project WHERE title = 'The probe that never came back'), position, claim_id, text, kind, sensitive, kept_text, kept_confirmed FROM ad_brief_claim WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')"], ["render", "all"]]
+cassettes = ["claude-ad-texts:1", "claude-ad-claims:1", "instagram-branded-refused:1", "instagram-branded:1", "tiktok-upload:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "ad-review"
+about = "Writes an ad's texts, checks them against its claims, and reviews the ad on three networks"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Write the texts of the ad"
+click = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
+within = 20
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "1" },
+    { shows = { name = "Headline", role = "edit" } },
+    { shows = { starts = "The post texts state \"It makes you study", pt = "Os textos das postagens afirmam \"It makes you study", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "See the sentence no claim backs"
+only_the_picture = "the check ran by itself with the texts"
+hover = { name = "Acknowledge all", role = "button" }
+evidence = [
+    { check = "S12.132", expect = [{ off = { name = "Export for ads", role = "button" } }, { query = "SELECT count(*) FROM job WHERE kind = 'placement_export'", is = "0" }] },
+    { check = "S7.220", expect = [{ off = { name = "Export for ads", role = "button" } }, { query = "SELECT count(*) FROM job WHERE kind = 'placement_export'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "See why nothing exports yet"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "About: Metadata and its limits", role = "button", nth = 1 }
+evidence = [
+    { check = "S12.132", expect = [{ off = { starts = "Export (", pt = "Exportar (", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [
+    { shows = { name = "Upload", role = "button" } },
+    { chosen = { name = "Paid partnership", role = "button" } },
+]
+evidence = [
+    { check = "S12.133", expect = [{ chosen = { name = "Paid partnership", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "See what waits for a tick"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Back", role = "button" }
+evidence = [{ check = "S12.133", expect = [{ off = { name = "Upload", role = "button" } }] }]
+
+[[journey.step]]
+do = "Tick one item in the review"
+click = { name = "The script was not checked against the claims as it reads now.", role = "checkbox", nth = 1 }
+until = [
+    { chosen = { name = "The script was not checked against the claims as it reads now.", role = "checkbox", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Look at the same item in the card"
+only_the_picture = "the tick is already there"
+hover = { name = "Acknowledge all", role = "button", nth = 2 }
+evidence = [
+    { check = "S12.133", expect = [{ chosen = { name = "The script was not checked against the claims as it reads now.", role = "checkbox", nth = 2 } }] },
+]
+
+[[journey.step]]
+do = "Leave YouTube's review"
+click = { name = "Back", role = "button" }
+until = [{ hides = { name = "Upload", role = "button" } }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to TikTok"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Send to TikTok inbox", role = "button" } }]
+
+[[journey.step]]
+do = "See what TikTok asks for a client's product"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Back", role = "button" }
+evidence = [{ check = "S12.133" }, { check = "S12.135" }]
+
+[[journey.step]]
+do = "Say it is your own brand"
+only_the_picture = "the chosen segment moves, and the text with it"
+click = { name = "Your brand", role = "button" }
+evidence = [{ check = "S12.133" }, { check = "S12.135" }]
+
+[[journey.step]]
+do = "Acknowledge the rest"
+click = { name = "Acknowledge all", role = "button", nth = 1 }
+until = [{ hides = { name = "Acknowledge all", role = "button" } }]
+
+[[journey.step]]
+do = "Send it to TikTok"
+click = { name = "Send to TikTok inbox", role = "button" }
+until = [
+    { hides = { name = "Send to TikTok inbox", role = "button" } },
+    { asked = "tiktok-upload" },
+]
+
+[[journey.step]]
+do = "TikTok has the draft"
+beside = ["clock", "+6m"]
+within = 20
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "draft_sent" },
+]
+
+[[journey.step]]
+do = "See what to turn on in the app before posting the draft"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [{ check = "S12.135" }]
+
+[[journey.step]]
+do = "See every item acknowledged"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "About: Before an ad goes out", role = "button" }
+evidence = [{ check = "S12.132" }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to Instagram Reels"
+click = { name = "Review upload", role = "button" }
+until = [
+    { shows = { name = "Upload and publish", role = "button" } },
+    { chosen = { name = "Paid partnership", role = "button" } },
+    { shows = { name = "Brand accounts (optional)", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Type a name for the brand"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Brand accounts (optional)", role = "edit" }, text = "@brand" }
+
+[[journey.step]]
+do = "Ask to send it"
+only_the_picture = "the field says what is wrong"
+click = { name = "Upload and publish", role = "button" }
+evidence = [
+    { check = "S12.134", expect = [{ query = "SELECT count(*) FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Type three ids"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Brand accounts (optional)", role = "edit" }, text = "17841400000000000, 17841400000000001, 17841400000000002" }
+
+[[journey.step]]
+do = "Ask to send it again"
+only_the_picture = "the field says what is wrong"
+click = { name = "Upload and publish", role = "button" }
+evidence = [
+    { check = "S12.134", expect = [{ query = "SELECT count(*) FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Type one id"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Brand accounts (optional)", role = "edit" }, text = "17841400000000000" }
+
+[[journey.step]]
+do = "Send it to Instagram Reels"
+click = { name = "Upload and publish", role = "button" }
+until = [
+    { hides = { name = "Upload and publish", role = "button" } },
+    { asked = "instagram-branded-refused" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "failed" },
+]
+
+[[journey.step]]
+do = "See Meta's own reason"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [
+    { check = "S7.215", expect = [{ query = "SELECT count(*) FROM publication WHERE network = 'instagram_reels' AND upload_status = 'published'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Review the upload to Instagram Reels"
+click = { name = "Review upload", role = "button" }
+until = [
+    { shows = { name = "Upload and publish", role = "button" } },
+    { shows = { name = "Brand accounts (optional)", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Type the id of a brand that said yes"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Brand accounts (optional)", role = "edit" }, text = "17841400000000000" }
+evidence = [{ check = "S7.214" }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Send it to Instagram Reels"
+click = { name = "Upload and publish", role = "button" }
+until = [
+    { hides = { name = "Upload and publish", role = "button" } },
+    { asked = "instagram-branded" },
+]
+
+[[journey.step]]
+do = "Instagram has it ready"
+beside = ["clock", "+6m"]
+within = 20
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "See the Reel up with the label asked for"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [{ check = "S7.214", expect = [{ asked = "instagram-branded", times = 1 }] }]
+
+[[journey]]
+id = "ad-export"
+about = "Exports the ad to every network's folder"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Acknowledge the ad's items again"
+click = { name = "Acknowledge all", role = "button" }
+until = [{ hides = { name = "Acknowledge all", role = "button" } }]
+
+[[journey.step]]
+do = "Export to the five networks"
+click = { starts = "Export (", pt = "Exportar (", role = "button" }
+within = 30
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'export' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+evidence = [{ check = "S12.136", files = ["{exports}/**/metadata.txt"] }]

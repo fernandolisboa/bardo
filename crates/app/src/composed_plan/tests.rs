@@ -581,6 +581,7 @@ fn a_composition_edited_by_hand_is_asked_about_and_its_job_is_not_run_again_unas
         files: 0,
         by_hand: 1,
         custom: 0,
+        three_d: 0,
     };
     assert_eq!(ReplanLoss::of(&plan), lost);
     let question = lost.question(&app);
@@ -595,6 +596,7 @@ fn a_composition_edited_by_hand_is_asked_about_and_its_job_is_not_run_again_unas
         files: 3,
         by_hand: 2,
         custom: 0,
+        three_d: 0,
     };
     let question = more.question(&app);
     assert!(

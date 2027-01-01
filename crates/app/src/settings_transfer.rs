@@ -200,7 +200,7 @@ pub struct SettingsExport {
 
 impl SettingsExport {
     pub fn run(self) -> Result<PathBuf, SettingsTransferError> {
-        let bytes = settings_file::seal(&self.contents, &self.password, SystemTime::now())?;
+        let bytes = settings_file::seal(&self.contents, &self.password, bardo_domain::now())?;
         write_file(&self.to, &bytes).map_err(SettingsTransferError::Write)?;
         tracing::info!("exported a settings file");
         Ok(self.to)
@@ -1048,6 +1048,9 @@ struct ChannelEntry {
     /// already here keeps its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     propose_custom: Option<bool>,
+    /// Whether it may propose relief maps (#735), likewise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    propose_maps: Option<bool>,
     #[serde(default)]
     accounts: Vec<AccountEntry>,
     /// The default learned style (#383), by name: the style of that name
@@ -1314,6 +1317,7 @@ impl ChannelEntry {
                 .and_then(bardo_domain::Graphics::from_json),
             propose_composed: self.propose_composed,
             propose_custom: self.propose_custom,
+            propose_maps: self.propose_maps,
         })
     }
 
@@ -1849,6 +1853,7 @@ impl Bardo {
                 graphics: Some(details.graphics().to_json()),
                 propose_composed: Some(details.propose_composed()),
                 propose_custom: Some(details.propose_custom()),
+                propose_maps: Some(details.propose_maps()),
                 accounts,
                 default_style: self.default_style_entry(channel.id),
                 highlight_options: self
@@ -2717,7 +2722,7 @@ impl Bardo {
         }
         // The sheet here is read and the file's taken in before anything
         // is written, so a sheet that cannot be read here changes nothing.
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let id = existing.as_ref().map(|product| product.id);
         let held = match (&sheet, id) {
             (Some(_), Some(id)) => self.products.sheet(id).map_err(|_| failed)?,
@@ -3032,6 +3037,7 @@ pub(crate) mod tests {
             name: "Canal".into(),
             graphics: Some(chosen),
             propose_custom: Some(true),
+            propose_maps: Some(true),
             ..ChannelDraft::default()
         })
         .unwrap();
@@ -3050,6 +3056,7 @@ pub(crate) mod tests {
         assert_eq!(channel.details.graphics(), chosen);
         assert!(channel.details.propose_composed(), "on, as in the source");
         assert!(channel.details.propose_custom(), "on, as in the source");
+        assert!(channel.details.propose_maps(), "and this one");
     }
 
     #[test]
@@ -3113,6 +3120,7 @@ pub(crate) mod tests {
             serde_json::from_str(r#"{"name": "Old", "language": "en", "country": "US"}"#).unwrap();
         let old = old.draft(None).unwrap();
         assert_eq!((old.propose_composed, old.propose_custom), (None, None));
+        assert_eq!(old.propose_maps, None);
     }
 
     #[test]

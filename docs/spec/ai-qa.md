@@ -132,7 +132,7 @@ Everything still open that changes the app is built before the pass, so the plan
 
 The guard fails when an id repeats, a line has no check, a new call has no capture row, or a check left to a person is on no list.
 
-What each line of work brought (all built but #735 and #736, which wait for M38):
+What each line of work brought (all built on 2027-01-01 but #736):
 
 | Line of work | Issues | What it adds to the pass |
 | --- | --- | --- |
@@ -219,6 +219,24 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - `bardo.exe` and `bardo-e2e.exe` are behind a firewall rule, proved in each job by a blocked copy of `curl`.
 - The bounds the QA build was to report for controls outside the tree were not needed: since #529 every control has a name, and `at` reaches a part of one.
 
+**As built (#533).**
+
+- `e2e/qa/local/` plays the same plan on Linux, for writing journeys: it reads Bardo's tree over AT-SPI and acts with `xdotool`. It gives no evidence. For it, and only on systems other than Windows, the QA build keeps its stand-in keys in a file of the run.
+- A journey may be kept to some looks (`only_in`, `not_in`), and the four looks that exist for pictures alone (pt-BR, 90%, 125%, 640 px) play only the journeys with such a picture.
+- An action that has to do nothing (a shortcut that is off, a click the tour keeps) says `nothing_happens`, and the runner compares the whole tree before and after it.
+- The title bar and the borders are Windows' own, so a journey reaches them by their place on the window and reads the window itself: maximized, minimized, half of the screen, moved, or its size.
+- Where what matters is outside the window (its place on the screen, Explorer, Bardo closed), the evidence says `screen = true` and is a picture of the whole screen.
+- Every option of an open select has its name in the tree, so a journey picks one as a user does.
+
+**As built (#537).**
+
+- The QA build has a clock of its own, which a journey moves ahead (`["clock", "+3d2h"]`): every place that asks for the time asks `bardo_domain::now`, and the background agent reads the same one. Scheduled and missed posts, a renewal of a token and a month that turns take seconds.
+- A sign-in to a network opens no browser there. A journey answers the page (`["consent", "allow"]`), by the address Bardo would have opened.
+- `bardo-e2e connect` leaves the accounts connected, and `render` leaves files for each network, so that a journey starts where a post is ready.
+- What only the request tells (the post checks read no credits, the thumbnail got the script) is proved by what the recording asks for: a recording that holds the text must be used, and one that holds what should not be sent must not.
+- The agent writes in its log when a post is up and when the connections are renewed, which is how a journey tells that it was the agent, and not the window, that did it.
+- What the networks themselves do with a post stays with `real-account` checks.
+
 **As built (#539), the capture journeys.**
 
 - `e2e/qa/recordings` holds what a journey puts in front of the analysis: real people, cut from films NASA publishes. Its README says where each comes from, and `make.py` makes them again with the ElevenLabs answers that fit them.
@@ -226,6 +244,23 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - The runner has no graphics card, so every analysis runs on the processor, with the real models. The journeys wait for it; its speed on a graphics card is for the manual checks.
 - A condition `no_file` tells that a file is gone.
 - The answers of BytePlus and of the Higgsfield plan are written from their documentation: the journeys prove what Bardo sends, shows, counts and deletes, not what the real provider accepts, draws or charges.
+
+**As built (#535).**
+
+- A **state** (`e2e/qa/states/`) is where a journey starts when getting there by hand would take many steps or a provider: one file of SQL, put on the showcase with Bardo closed (`bardo-e2e put`). What the journey is there to prove is never put.
+- What a model says in a journey is written by a script, one recording for each thing it says (`e2e/qa/cassettes/answers/`), so that the plan, the notes and the chat of a video read as one story.
+- A custom scene is filmed for real, by the browser of the computer that plays the journey; a journey waits until Bardo has tried it.
+- After a restore Bardo starts itself again, and `bardo = "again"` takes up that one.
+- A file window of Windows cannot be read from the tree: the step before `choose_file` names what its picture shows.
+- **Play** on a scene opens the computer's own player, which no journey sees, so a clip is seen moving in the cut.
+
+**As built (#536).**
+
+- The journeys of the editor and of Render start from stages (`bardo-e2e stage <name>`), which make in Rust what takes days of use: forty minutes in 180 scenes, an ad with its cut, videos ready to be run ahead, films to import.
+- What is proved in a file Bardo made is measured: `bardo-e2e measure` writes frames, a picture, the loudness and the silences of each file, which go to the reviewers in place of a film they would have to hear.
+- A full disk, a file out of reach, a model that is missing and Windows' own light and dark mode are commands a journey runs beside an open Bardo.
+- A check about a file of the version before starts from data that version made (`e2e/qa/profiles/0.9.0`), never from a copy written by hand.
+- Ten checks no journey can answer moved: five are proved by CI's tests, four need a person's hardware and one a paid account.
 
 ### Computer use beside the driver
 
@@ -419,19 +454,19 @@ One coordinator session runs a pass: it starts the QA workflow (a workflow dispa
 
 ### What stays with a person
 
-One guided list replaces the fourteen sessions: `e2e/qa/manual.toml`, printed on **#226**. It holds 39 items in six sittings, about eight and a half hours in all, each with its steps, what is right, and why it is a person's:
+One guided list replaces the fourteen sessions: `e2e/qa/manual.toml`, printed on **#226**. It holds 40 items in six sittings, about eight and a half hours in all, each with its steps, what is right, and why it is a person's:
 
 | Sitting | Items | Why a person |
 | --- | ---: | --- |
-| A. This computer | 9 | A graphics card, Windows display scaling, a second monitor, SmartScreen on a downloaded file |
+| A. This computer | 10 | A graphics card, Windows display scaling, a second monitor, SmartScreen on a downloaded file |
 | B. Keys, plans and bills | 8 | Consoles, plans and invoices behind the owner's sign-in |
 | C. Watch and listen | 4 | Second looks at what the capture run made |
 | D. A video of your own | 5 | A person's own face, photos, voice and taste |
 | E. The networks, day one | 9 | Real accounts, real posts, a computer that sleeps |
 | F. The networks, three days later | 4 | Numbers and time |
 
-- **Only what the pass cannot do**: 32 items. The audits left 324 checks to a person; 114 of those turned out to be the pass's after all (an ABNT2 keyboard can be loaded, the runner has no sound device, a replay counts requests and sees which key each carries, an analysis runs on the processor) and are listed in `docs/qa/regression-audit-2026-12.md` with the reason. The rest are named by the item that covers them.
-- **Double checks**: 6 items the pass covers too, marked as such, where a second human look is worth its time: the golden video, the golden highlights, narration and music by ear, one real video end to end, one batch of highlights, and one paid clip closed half-way.
+- **Only what the pass cannot do**: 33 items. The audits left 324 checks to a person; 114 of those turned out to be the pass's after all (an ABNT2 keyboard can be loaded, the runner has no sound device, a replay counts requests and sees which key each carries, an analysis runs on the processor) and are listed in `docs/qa/regression-audit-2026-12.md` with the reason. The rest are named by the item that covers them.
+- **Double checks**: 7 items the pass covers too, marked as such, where a second human look is worth its time: the golden video, the golden highlights, narration and music by ear, one real video end to end, one batch of highlights, one paid clip closed half-way, and the picture models of the characters.
 - **The hardware kit** (ticket 16, `e2e/kit/`) turns about twenty measurements into one double-click: `.github/workflows/hardware-kit.yml` builds a zip with the probes, their models and test files, tries it on a runner and publishes it as the release `hardware-kit-<n>`, so its link does not expire. `run.cmd` (M03) measures on the graphics card and leaves a `report.zip` on the desktop; `take.cmd` (M22) and `portrait.cmd` (M23) do it with the person's own recording and look, and leave `report-take.zip` and `report-portrait.zip`, with numbers and none of their pictures. It runs by the person's hand; nothing drives their computer, and it sends nothing. A step that fails is written down and the next one runs. The cutout is measured at 768 × 768 alone, the size the app came to use, so the 512 × 512 half of `S2.18` is dropped.
 - Nothing leaves the list unseen: the catalog's guard fails when a check whose route is a person's is on no item.
 
@@ -520,3 +555,7 @@ In order; each is one pull request unless it says otherwise.
 15. **The pass:** run, review, file bugs, write the verdict table, close the regression issues.
 16. **The manual regression's kit:** `bardo-hardware-kit.zip` and its workflow (`e2e/kit/`), and #226 printed again from `manual.toml` just before the pass.
 17. *(Optional, after the pass)* **Exploratory agent** on the runner.
+18. **Journeys: clips and Highlights** (#1036), **19. styles, products and the brief** (#1037), **20. world, narrators, script and narration** (#1038), **21. settings, Jobs, Costs and the shared places** (#1039), **22. characters, objects, sheets and motion guides in Scenes** (#1048), **23. styles, models and help across a video's stages** (#1049).
+24. **Journeys: channels** (#1053), **25. run ahead to the post, a batch of highlights and the loose ad** (#1054), **26. what is left of Capture** (#1073).
+
+Items 6 and 8 had two thirds of the checks between them, over every screen. Item 6 keeps what its line names; the rest went by place to the journey items above and to items 18 to 23 and 26, so that two groups never write journeys for the same screen. The dossier went to item 7, item 8 keeps the scenes. Items 24 and 25 came out of item 10 the same way. The `ticket` of each check in the catalog is what counts.

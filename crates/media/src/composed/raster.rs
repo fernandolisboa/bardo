@@ -8,11 +8,11 @@ use std::sync::Arc;
 
 use harfrust::font::glyph::outline::{DrawMemory, DrawOptions, PathSink};
 use tiny_skia::{
-    Color, FillRule, GradientStop, LinearGradient, Mask, Paint, Path, PathBuilder, Pixmap,
-    PixmapPaint, Point, Rect, Shader, SpreadMode, Transform,
+    Color, FillRule, GradientStop, LineCap, LinearGradient, Mask, Paint, Path, PathBuilder, Pixmap,
+    PixmapPaint, Point, Rect, Shader, SpreadMode, Stroke, Transform,
 };
 
-use bardo_domain::TypePair;
+use bardo_domain::{RgbFrame, TypePair};
 
 use super::design::Layout;
 use super::display::{Anchor, Area, Op, Rgba};
@@ -102,6 +102,36 @@ impl Renderer {
     /// top to bottom. Every frame starts from a ground, so it is opaque.
     pub fn draw(&mut self, ops: &[Op]) -> &[u8] {
         self.pixmap.fill(Color::BLACK);
+        self.put(ops);
+        self.pixmap.data()
+    }
+
+    /// Draws `ops` over `under`, a frame of the renderer's own size, and
+    /// gives the frame as [`Self::draw`] does.
+    pub fn draw_over(&mut self, under: &RgbFrame, ops: &[Op]) -> Result<&[u8], RenderError> {
+        let (width, height) = (self.pixmap.width(), self.pixmap.height());
+        let whole = width as usize * height as usize * 3;
+        if (under.width, under.height) != (width, height) || under.rgb.len() != whole {
+            return Err(RenderError::Size);
+        }
+        let pixels = self.pixmap.data_mut();
+        for (pixel, under) in pixels
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip(under.rgb.as_chunks::<3>().0)
+        {
+            pixel[..3].copy_from_slice(under);
+            pixel[3] = 255;
+        }
+        self.put(ops);
+        match self.shaper.missing_glyph() {
+            true => Err(RenderError::MissingGlyph),
+            false => Ok(self.pixmap.data()),
+        }
+    }
+
+    fn put(&mut self, ops: &[Op]) {
         let (width, height) = (self.pixmap.width() as f32, self.pixmap.height() as f32);
         for op in ops {
             match op {
@@ -172,6 +202,30 @@ impl Renderer {
                         );
                     }
                 }
+                Op::Line {
+                    from,
+                    to,
+                    width,
+                    colour,
+                } => {
+                    let mut path = PathBuilder::new();
+                    path.move_to(from.0, from.1);
+                    path.line_to(to.0, to.1);
+                    if let Some(path) = path.finish() {
+                        let stroke = Stroke {
+                            width: *width,
+                            line_cap: LineCap::Round,
+                            ..Stroke::default()
+                        };
+                        self.pixmap.stroke_path(
+                            &path,
+                            &paint(*colour),
+                            &stroke,
+                            Transform::identity(),
+                            Some(&self.room),
+                        );
+                    }
+                }
                 Op::Text {
                     face,
                     size,
@@ -214,7 +268,6 @@ impl Renderer {
                 }
             }
         }
-        self.pixmap.data()
     }
 }
 

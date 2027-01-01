@@ -1,0 +1,151 @@
+about = "A run ahead through Render in every look: its form, two networks left out, five files not seen"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["stage", "ahead"], ["wait-jobs"]]
+minutes = 15
+
+[[journey]]
+id = "look-ahead"
+about = "The form with its drafts part, the line with two networks left out and the list of five files"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with two left ou”"
+type = "Ahead with two left ou"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with two left ou" },
+    { shows = { name = "Ahead with two left out", pt = "Ahead with two left out", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead with two left out”"
+click = { name = "Ahead with two left out", pt = "Ahead with two left out", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", pt = "Começar", role = "button" } }]
+evidence = [{ check = "Q508.08", look = true }]
+
+[[journey.step]]
+do = "Roll to the music"
+only_the_picture = "the form rolls to it"
+wheel = { over = { role = "window", at = [0.5, 0.55] }, notches = -4 }
+
+[[journey.step]]
+do = "Leave the music out"
+only_the_picture = "its box is empty"
+click = { name = "Compose the music", role = "checkbox" }
+
+[[journey.step]]
+do = "Go to the end of the form"
+only_the_picture = "the form rolls to the risks"
+wheel = { over = { role = "window", at = [0.5, 0.55] }, notches = -40 }
+evidence = [{ check = "Q508.08", look = true }]
+
+[[journey.step]]
+do = "Accept what may happen"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", pt = "Começar", role = "button" }
+until = [{ hides = { name = "Start", pt = "Começar", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for its file"
+within = 240
+until = [
+    { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with two left out')", is = "1" },
+    { shows = { name = "Unseen: 1", role = "button" } },
+]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q508.08", look = true }]
+
+[[journey.step]]
+do = "Put them away"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with no account”"
+type = "Ahead with no account"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
+    { shows = { name = "Ahead with no account", pt = "Ahead with no account", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead with no account”"
+click = { name = "Ahead with no account", pt = "Ahead with no account", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", pt = "Começar", role = "button" } }]
+
+[[journey.step]]
+do = "Leave the music out"
+only_the_picture = "its box is empty"
+click = { name = "Compose the music", role = "checkbox" }
+
+[[journey.step]]
+do = "Accept what may happen"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", pt = "Começar", role = "button" }
+until = [
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for its files"
+within = 300
+until = [
+    { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" },
+    { shows = { name = "Unseen: 5", role = "button" } },
+]
+evidence = [{ check = "Q508.08", look = true }]
+
+[[journey.step]]
+do = "Open the list of what was not seen"
+click = { name = "Unseen: 5", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q508.08", look = true }]
+
+[[journey.step]]
+do = "Go down the list"
+only_the_picture = "the list rolls to the last file"
+hover = { name = "File for Kick", role = "button" }
+evidence = [{ check = "Q508.08", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Mark all seen", role = "button" } }]

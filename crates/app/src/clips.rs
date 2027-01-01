@@ -104,7 +104,7 @@ fn lookup_grace_secs() -> u64 {
 }
 
 fn now_secs() -> u64 {
-    SystemTime::now()
+    bardo_domain::now()
         .duration_since(SystemTime::UNIX_EPOCH)
         .map_or(0, |since| since.as_secs())
 }
@@ -2017,7 +2017,7 @@ impl ClipRequests for ClipJob<'_> {
     /// Shows on the scene that its clip failed.
     fn show_failed(&self, order: &ClipOrder, failure: &JobFailure) -> Result<(), JobFailure> {
         if let Some(mut plan) = self.saved_plan()? {
-            plan.scene_mut(order.scene, SystemTime::now())
+            plan.scene_mut(order.scene, bardo_domain::now())
                 .map_err(unexpected)?
                 .fail_clip(failure.kind);
             self.handler
@@ -2130,7 +2130,7 @@ impl ClipRequests for ClipJob<'_> {
                 prompt: run.request_prompt(),
                 output: file.clone(),
                 usage: TokenUsage::default(),
-                generated_at: SystemTime::now(),
+                generated_at: bardo_domain::now(),
                 job: Some(self.job),
             },
         };
@@ -2154,7 +2154,7 @@ impl ClipRequests for ClipJob<'_> {
             }
         }
         let pushed = plan
-            .scene_mut(order.scene, SystemTime::now())
+            .scene_mut(order.scene, bardo_domain::now())
             .map_err(unexpected)?
             .add_clip(clip);
         self.handler
@@ -2223,12 +2223,12 @@ impl ClipJob<'_> {
                 prompt: run.request_prompt(),
                 output: file.clone(),
                 usage: TokenUsage::default(),
-                generated_at: SystemTime::now(),
+                generated_at: bardo_domain::now(),
                 job: Some(self.job),
             },
         };
         let pushed = plan
-            .scene_mut(order.scene, SystemTime::now())
+            .scene_mut(order.scene, bardo_domain::now())
             .map_err(unexpected)?
             .add_clip(clip);
         self.handler
@@ -2415,7 +2415,7 @@ impl ClipJob<'_> {
                 // A follow-on waits for another job's clip without
                 // holding a place in the queue.
                 if elsewhere > 0 {
-                    cx.defer(SystemTime::now() + follow_on_wait());
+                    cx.defer(bardo_domain::now() + follow_on_wait());
                     return Ok(());
                 }
                 break;
@@ -4382,7 +4382,7 @@ impl Bardo {
         let rates = self.cost_book.rates()?;
         let stretch = self.channel_clip_stretch(project)?;
         let drafts = self.channel_clip_drafts(project)?;
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let jobs = self.clip_jobs(plan.project);
         let (assets, rights, candidates) = self.frame_rights(plan.project)?;
         let frames = bardo_domain::FrameRights {
@@ -5263,7 +5263,7 @@ impl Bardo {
         }
         let mut plan = self.own_plan(project)?;
         if plan
-            .scene_mut(index, SystemTime::now())?
+            .scene_mut(index, bardo_domain::now())?
             .set_clip_model(model)
         {
             self.scene_plans.save_scene(&plan, index)?;
@@ -5292,7 +5292,7 @@ impl Bardo {
                 return Err(SceneError::FoundFrame(why));
             }
         }
-        if plan.set_follow_on(index, on, SystemTime::now())? {
+        if plan.set_follow_on(index, on, bardo_domain::now())? {
             self.scene_plans.save_scene(&plan, index)?;
             self.saw_plan(&plan)?;
         }
@@ -5308,7 +5308,7 @@ impl Bardo {
         on: bool,
     ) -> Result<ScenePlan, SceneError> {
         let mut plan = self.own_plan(project)?;
-        if plan.set_ends_on_image(index, on, SystemTime::now())? {
+        if plan.set_ends_on_image(index, on, bardo_domain::now())? {
             self.scene_plans.save_scene(&plan, index)?;
             self.saw_plan(&plan)?;
         }
@@ -5324,7 +5324,7 @@ impl Bardo {
         on: bool,
     ) -> Result<ScenePlan, SceneError> {
         let mut plan = self.own_plan(project)?;
-        if plan.set_extends_before(index, on, SystemTime::now())? {
+        if plan.set_extends_before(index, on, bardo_domain::now())? {
             self.scene_plans.save_scene(&plan, index)?;
             self.saw_plan(&plan)?;
         }
@@ -5345,7 +5345,7 @@ impl Bardo {
             text => Some(ScenePrompt::new(text).map_err(SceneError::Invalid)?),
         };
         if plan
-            .scene_mut(index, SystemTime::now())?
+            .scene_mut(index, bardo_domain::now())?
             .set_motion_prompt(prompt)
         {
             self.scene_plans.save_scene(&plan, index)?;
@@ -5365,7 +5365,7 @@ impl Bardo {
     ) -> Result<ScenePlan, SceneError> {
         let mut plan = self.own_plan(project)?;
         if plan
-            .scene_mut(index, SystemTime::now())?
+            .scene_mut(index, bardo_domain::now())?
             .set_camera(field, text)
         {
             self.scene_plans.save_scene(&plan, index)?;
@@ -5402,7 +5402,7 @@ impl Bardo {
             .scene(index)?
             .pending_clip()
             .and_then(|clip| clip.generation.job);
-        let replaced = plan.scene_mut(index, SystemTime::now())?.accept_clip()?;
+        let replaced = plan.scene_mut(index, bardo_domain::now())?.accept_clip()?;
         self.scene_plans.save_scene(&plan, index)?;
         if let Some(replaced) = replaced {
             crate::proxies::remove_media(self.files.as_ref(), plan.project, &replaced.file);
@@ -5422,7 +5422,7 @@ impl Bardo {
         index: usize,
     ) -> Result<ScenePlan, SceneError> {
         let mut plan = self.own_plan(project)?;
-        let dropped = plan.scene_mut(index, SystemTime::now())?.reject_clip()?;
+        let dropped = plan.scene_mut(index, bardo_domain::now())?.reject_clip()?;
         self.scene_plans.save_scene(&plan, index)?;
         crate::proxies::remove_media(self.files.as_ref(), plan.project, &dropped.file);
         self.settle_clips_checked(plan.project);
@@ -5442,7 +5442,7 @@ impl Bardo {
         index: usize,
     ) -> Result<ScenePlan, SceneError> {
         let mut plan = self.own_plan(project)?;
-        if let Some(removed) = plan.scene_mut(index, SystemTime::now())?.remove_clip() {
+        if let Some(removed) = plan.scene_mut(index, bardo_domain::now())?.remove_clip() {
             self.scene_plans.save_scene(&plan, index)?;
             crate::proxies::remove_media(self.files.as_ref(), plan.project, &removed.file);
             self.settle_clips_checked(plan.project);

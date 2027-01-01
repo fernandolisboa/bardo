@@ -1,0 +1,76 @@
+about = "Why a video cannot run ahead, in small windows and every look"
+seed = "showcase"
+window = { width = 800, height = 700 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none"]
+
+[[journey]]
+id = "run-ahead-off"
+about = "Points at Run ahead at three widths"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Point at Run ahead"
+hover = { starts = "Run ahead", pt = "Adiantar", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q970.01", look = true }]
+
+[[journey.step]]
+do = "Move away"
+hover = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Make the window 700 wide"
+only_the_picture = "the page takes the new width"
+resize = [700, 700]
+
+[[journey.step]]
+do = "Point at Run ahead"
+hover = { starts = "Run ahead", pt = "Adiantar", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q970.01", look = true }]
+
+[[journey.step]]
+do = "Move away"
+hover = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Make the window 640 wide"
+only_the_picture = "the page takes the new width"
+resize = [640, 600]
+
+[[journey.step]]
+do = "Point at Run ahead"
+hover = { starts = "Run ahead", pt = "Adiantar", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q970.01", look = true }, { check = "Q899.04", look = true }]
+
+[[journey.step]]
+do = "Move away"
+hover = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ hides = { role = "tooltip" } }]

@@ -1,0 +1,323 @@
+about = "When Save is off and when it is lit, in the five places with a record in a form"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+minutes = 30
+
+[[journey]]
+id = "save-world"
+about = "In World"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “world”"
+type = "world"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "world" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “mundo”"
+type = "mundo"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "mundo" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "text", nth = 1 }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "New character", role = "button" } },
+    { off = { name = "Save changes", role = "button" } },
+]
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Save changes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Change its name"
+only_the_picture = "the field says it and the button is lit"
+fill = { field = { name = "Name", role = "edit", nth = 1 }, text = "Captain Vega 2" }
+evidence = [{ check = "Q871.02", look = true }]
+
+[[journey.step]]
+do = "Empty it"
+fill = { field = { name = "Name", role = "edit", nth = 1 }, text = "" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Save changes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the name back"
+only_the_picture = "the field says it"
+fill = { field = { name = "Name", role = "edit", nth = 1 }, text = "Captain Vega" }
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Save changes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "New character", role = "button" }
+until = [{ hides = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "Q871.02", look = true }]
+
+[[journey]]
+id = "save-narrators"
+about = "In Narrators"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “narrators”"
+type = "narrators"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "narrators" }, { shows = { name = "Narrators", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “narradores”"
+type = "narradores"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "narradores" }, { shows = { name = "Narrators", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "text", nth = 1 }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "New narrator", role = "button" } },
+    { off = { name = "Save changes", role = "button" } },
+]
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Save changes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Change its name"
+only_the_picture = "the field says it and the button is lit"
+fill = { field = { name = "Name", role = "edit", nth = 1 }, text = "Archivist 2" }
+evidence = [{ check = "Q871.02", look = true }]
+
+[[journey.step]]
+do = "Empty it"
+fill = { field = { name = "Name", role = "edit", nth = 1 }, text = "" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Save changes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the name back"
+only_the_picture = "the field says it"
+fill = { field = { name = "Name", role = "edit", nth = 1 }, text = "Archivist" }
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Save changes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "New narrator", role = "button" }
+until = [{ hides = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "Q871.02", look = true }]
+
+[[journey]]
+id = "save-products"
+about = "In Products"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “products”"
+type = "products"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "products" }, { shows = { name = "Products", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “produtos”"
+type = "produtos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "produtos" }, { shows = { name = "Products", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "text", nth = 1 }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "New product", role = "button" } },
+    { off = { name = "Save changes", role = "button" } },
+]
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Save changes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Change its name"
+only_the_picture = "the field says it and the button is lit"
+fill = { field = { name = "Name", role = "edit", nth = 1 }, text = "Orbit Desk Lamp 2" }
+evidence = [{ check = "Q871.02", look = true }]
+
+[[journey.step]]
+do = "Empty it"
+fill = { field = { name = "Name", role = "edit", nth = 1 }, text = "" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Save changes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the name back"
+only_the_picture = "the field says it"
+fill = { field = { name = "Name", role = "edit", nth = 1 }, text = "Orbit Desk Lamp" }
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Save changes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "New product", role = "button" }
+until = [{ hides = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "Q871.02", look = true }]
+
+[[journey]]
+id = "save-styles"
+about = "In Styles"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “styles”"
+type = "styles"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "styles" }, { shows = { name = "Styles", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “estilos”"
+type = "estilos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "estilos" }, { shows = { name = "Styles", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "text", nth = 1 }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "New learned style", role = "button" } },
+    { off = { name = "Save style", role = "button" } },
+]
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Save style", role = "button" } }] }]
+
+[[journey.step]]
+do = "Change its name"
+only_the_picture = "the field says it and the button is lit"
+fill = { field = { name = "Name", role = "edit", nth = 1 }, text = "Deep-space documentary 2" }
+evidence = [{ check = "Q871.02", look = true }]
+
+[[journey.step]]
+do = "Empty it"
+fill = { field = { name = "Name", role = "edit", nth = 1 }, text = "" }
+until = [{ off = { name = "Save style", role = "button" } }]
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Save style", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the name back"
+only_the_picture = "the field says it"
+fill = { field = { name = "Name", role = "edit", nth = 1 }, text = "Deep-space documentary" }
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Save style", role = "button" } }] }]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "New learned style", role = "button" }
+until = [{ hides = { name = "Save style", role = "button" } }]
+evidence = [{ check = "Q871.02", look = true }]
+
+[[journey]]
+id = "save-channels"
+about = "In Channels, with a project and with none"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Vozes do Mar"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ chosen = { name = "Vozes do Mar", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Space Archives"
+click = { name = "Space Archives", role = "listitem" }
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Save changes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Change its name"
+only_the_picture = "the field says it and the button is lit"
+fill = { field = { name = "Name", pt = "Nome", role = "edit" }, text = "Space Archives 2" }
+evidence = [{ check = "Q871.02", look = true }]
+
+[[journey.step]]
+do = "Empty it"
+fill = { field = { name = "Name", pt = "Nome", role = "edit" }, text = "" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Save changes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the name back"
+only_the_picture = "the field says it"
+fill = { field = { name = "Name", pt = "Nome", role = "edit" }, text = "Space Archives" }
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { off = { name = "Create channel", role = "button" } }]
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Create channel", role = "button" } }] }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", pt = "Nome", role = "edit" }, text = "Deep Time" }
+until = [{ field = { name = "Name", pt = "Nome", role = "edit" }, is = "Deep Time" }, { off = { name = "Create channel", role = "button" } }]
+evidence = [{ check = "Q871.02", look = true, expect = [{ off = { name = "Create channel", role = "button" } }] }]

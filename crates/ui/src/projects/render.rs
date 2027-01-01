@@ -524,8 +524,11 @@ impl ProjectsScreen {
                     kit::Lead::NextStep,
                 )
                 .debug_selector(|| "render-start".into())
+                .taking_focus(&self.render_back)
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.confirm_render = true;
+                    // This button goes away: the keyboard goes to the answer.
+                    this.render_answer.set(true);
                     cx.notify();
                 })),
             );
@@ -590,6 +593,11 @@ impl ProjectsScreen {
                 "render-custom",
                 &review.custom_scenes,
                 Text::RenderCustomScenes,
+            ),
+            (
+                "render-three-d",
+                &review.three_d_scenes,
+                Text::RenderThreeDScenes,
             ),
         ];
         for (id, scenes, says) in holds {
@@ -664,6 +672,17 @@ impl ProjectsScreen {
             notices.push(match (gate, &review.pacing) {
                 (Gate::StillStretches { .. }, Some(pacing)) => {
                     notice.body(self.render_stretches(review.project, pacing, cx))
+                }
+                (Gate::QuickVersions(_), _) if let Some(&first) = review.quick_versions.first() => {
+                    let n = (first + 1).to_string();
+                    notice.action(Action::on(
+                        "render-quick",
+                        bardo.text_with(Text::RenderSeeScene, &[("n", &n)]),
+                        kit::Rank::Quiet,
+                        cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.show_scene(first, window, cx);
+                        }),
+                    ))
                 }
                 (Gate::NoMusic, _) => notice.action(self.music_action("render-music", cx)),
                 _ => notice,
@@ -819,9 +838,11 @@ impl ProjectsScreen {
                             tr(bardo, Text::RenderConfirmBack),
                             kit::Rank::Quiet,
                         )
+                        .debug_selector(|| "render-confirm-back".into())
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, _, cx| {
                                 this.confirm_render = false;
+                                this.render_back.set(true);
                                 cx.notify();
                             },
                         )),
@@ -832,6 +853,8 @@ impl ProjectsScreen {
                             tr(bardo, Text::RenderConfirm),
                             kit::Lead::Decision,
                         )
+                        .debug_selector(|| "render-confirm".into())
+                        .taking_focus(&self.render_answer)
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, window, cx| {
                                 this.start_render(window, cx);
@@ -1363,7 +1386,12 @@ impl ProjectsScreen {
 
     /// Saves this video's settings for the shown network (or clears them,
     /// with `restore`), then reads the review again.
-    fn save_render_settings(&mut self, restore: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn save_render_settings(
+        &mut self,
+        restore: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let (Some(project), Some((network, draft))) =
             (self.project, self.render_settings_draft(cx))
         else {
@@ -1385,8 +1413,15 @@ impl ProjectsScreen {
             .bardo
             .read(cx)
             .set_render_settings(project, network, &settings);
-        // The review chooses again from what is out of date now.
-        self.render_choices.clear();
+        // This network's files are out of date now, so the review chooses
+        // them again; what was ticked or left out of the others stays.
+        let changed: Vec<_> = (self.render_review.iter())
+            .flat_map(|review| &review.targets)
+            .filter(|target| target.network == network)
+            .map(|target| target.account)
+            .collect();
+        self.render_choices
+            .retain(|(account, _)| !changed.contains(account));
         self.confirm_render = false;
         match saved {
             Ok(()) => self.render_error = None,

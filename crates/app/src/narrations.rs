@@ -15,7 +15,7 @@
 //! mapped onto the script's words.
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     Alignment, ApiKey, BilledUse, Capture, CaptureRepository, CharTiming, CostPurpose,
@@ -564,7 +564,7 @@ impl NarrationHandler {
             audio_file: file,
             duration: read.duration,
             words: read.words,
-            generated_at: SystemTime::now(),
+            generated_at: bardo_domain::now(),
             job: Some(job),
         };
         // Its review compares these with the script, and pays for nothing.
@@ -1373,6 +1373,7 @@ pub(crate) mod testing {
 #[cfg(test)]
 pub(crate) mod tests {
     use std::time::Instant;
+    use std::time::SystemTime;
 
     use bardo_domain::{
         ChannelDraft, ContentLanguage, Country, JobState, ProviderFailure, ProviderFailureKind,
@@ -1489,6 +1490,7 @@ pub(crate) mod tests {
                 consent: Arc::new(crate::connections::testing::NoConsent),
                 filming: crate::custom_scenes::testing::room(&Arc::default()),
                 blender: crate::BlenderRoom::none(),
+                elevation: crate::three_d::testing::no_tiles(),
                 uploaders: Vec::new(),
                 analytics: Vec::new(),
                 post_insights: Vec::new(),
@@ -1791,6 +1793,7 @@ pub(crate) mod tests {
                 costs: Arc::clone(&h.db) as _,
                 themes: Arc::clone(&h.db) as _,
                 in_flight: std::sync::Arc::default(),
+                spent: std::sync::Arc::default(),
                 route: Default::default(),
             },
         };
@@ -2038,6 +2041,7 @@ pub(crate) mod tests {
                 costs: Arc::clone(&h.db) as _,
                 themes: Arc::clone(&h.db) as _,
                 in_flight: std::sync::Arc::default(),
+                spent: std::sync::Arc::default(),
                 route: Default::default(),
             },
         };

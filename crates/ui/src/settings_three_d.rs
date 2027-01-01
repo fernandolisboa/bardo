@@ -246,15 +246,16 @@ impl SettingsScreen {
                         .then(|| kit::field_note(tr(bardo, Text::BlenderReportCopied), cx)),
                 )
         };
-        // What to know before it starts, and until it ends.
-        let hint = matches!(
-            standing,
+        // What to know before it starts and until it ends, then what it is for.
+        let hint = match standing {
             BlenderStanding::NotTested
-                | BlenderStanding::Changed
-                | BlenderStanding::Failed(..)
-                | BlenderStanding::Testing(_)
-        )
-        .then(|| kit::field_note(tr(bardo, Text::BlenderTestHint), cx));
+            | BlenderStanding::Changed
+            | BlenderStanding::Failed(..)
+            | BlenderStanding::Testing(_) => Some(Text::BlenderTestHint),
+            BlenderStanding::Passed => Some(Text::BlenderReady),
+            _ => None,
+        }
+        .map(|said| kit::field_note(tr(bardo, said), cx));
         let test = v_flex().min_w_0().gap_2().child(row).children(hint);
         kit::anchor(TourAnchor::Control(Control::SettingsBlenderTest), test).into_any_element()
     }

@@ -1,0 +1,709 @@
+about = "Words about who appears and a request to the chat, typed and not saved"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-plan-again:1"]
+every_look = false
+
+[[journey]]
+id = "who-kept"
+about = "Types what two characters do in a video and finds it after another video, another project and a restart"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open who appears"
+click = { starts = "Who appears", pt = "Who appears", role = "button" }
+until = [{ shows = { name = "Instruction for this video", role = "edit", nth = 1 } }]
+
+[[journey.step]]
+do = "Pick Orbit the cat"
+click = { name = "+ Orbit the cat", role = "button" }
+until = [{ shows = { name = "Instruction for this video", role = "edit", nth = 3 } }]
+
+[[journey.step]]
+do = "Type “Only at the window, looking out”"
+fill = { field = { name = "Instruction for this video", role = "edit", nth = 1 }, text = "Only at the window, looking out" }
+until = [{ field = { name = "Instruction for this video", role = "edit", nth = 1 }, is = "Only at the window, looking out" }]
+
+[[journey.step]]
+do = "Type “Asleep on the control desk”"
+fill = { field = { name = "Instruction for this video", role = "edit", nth = 2 }, text = "Asleep on the control desk" }
+until = [{ field = { name = "Instruction for this video", role = "edit", nth = 2 }, is = "Asleep on the control desk" }]
+evidence = [{ check = "Q1011.03" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Instruction for this video", role = "edit" } }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q1011.03" }]
+
+[[journey.step]]
+do = "Show what was typed for Captain Vega, as it was"
+click = { name = "Show", role = "button", nth = 1 }
+until = [
+    { shows = { name = "Instruction for this video", role = "edit", nth = 1 } },
+    { field = { name = "Instruction for this video", role = "edit", nth = 1 }, is = "Only at the window, looking out" },
+]
+evidence = [
+    { check = "Q1011.03", expect = [{ field = { name = "Instruction for this video", role = "edit", nth = 1 }, is = "Only at the window, looking out" }] },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Instruction for this video", role = "edit" } }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Show what was typed for Orbit the cat, as it was"
+click = { name = "Show", role = "button", nth = 2 }
+until = [
+    { shows = { name = "Instruction for this video", role = "edit", nth = 1 } },
+    { field = { name = "Instruction for this video", role = "edit", nth = 2 }, is = "Asleep on the control desk" },
+]
+evidence = [
+    { check = "Q1011.03", expect = [{ field = { name = "Instruction for this video", role = "edit", nth = 2 }, is = "Asleep on the control desk" }] },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Instruction for this video", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q1011.03" }]
+
+[[journey.step]]
+do = "Show what was typed for Captain Vega, after another video"
+click = { name = "Show", role = "button", nth = 1 }
+until = [
+    { shows = { name = "Instruction for this video", role = "edit", nth = 1 } },
+    { field = { name = "Instruction for this video", role = "edit", nth = 1 }, is = "Only at the window, looking out" },
+]
+evidence = [
+    { check = "Q1011.03", expect = [{ field = { name = "Instruction for this video", role = "edit", nth = 1 }, is = "Only at the window, looking out" }] },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Instruction for this video", role = "edit" } }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Show what was typed for Orbit the cat, after another video"
+click = { name = "Show", role = "button", nth = 2 }
+until = [
+    { shows = { name = "Instruction for this video", role = "edit", nth = 1 } },
+    { field = { name = "Instruction for this video", role = "edit", nth = 2 }, is = "Asleep on the control desk" },
+]
+evidence = [
+    { check = "Q1011.03", expect = [{ field = { name = "Instruction for this video", role = "edit", nth = 2 }, is = "Asleep on the control desk" }] },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Instruction for this video", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q1011.03" }]
+
+[[journey.step]]
+do = "Show what was typed for Captain Vega, after another project"
+click = { name = "Show", role = "button", nth = 1 }
+until = [
+    { shows = { name = "Instruction for this video", role = "edit", nth = 1 } },
+    { field = { name = "Instruction for this video", role = "edit", nth = 1 }, is = "Only at the window, looking out" },
+]
+evidence = [
+    { check = "Q1011.03", expect = [{ field = { name = "Instruction for this video", role = "edit", nth = 1 }, is = "Only at the window, looking out" }] },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Instruction for this video", role = "edit" } }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Show what was typed for Orbit the cat, after another project"
+click = { name = "Show", role = "button", nth = 2 }
+until = [
+    { shows = { name = "Instruction for this video", role = "edit", nth = 1 } },
+    { field = { name = "Instruction for this video", role = "edit", nth = 2 }, is = "Asleep on the control desk" },
+]
+evidence = [
+    { check = "Q1011.03", expect = [{ field = { name = "Instruction for this video", role = "edit", nth = 2 }, is = "Asleep on the control desk" }] },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Instruction for this video", role = "edit" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q1011.03" }]
+
+[[journey.step]]
+do = "Show what was typed for Captain Vega, after a restart"
+click = { name = "Show", role = "button", nth = 1 }
+until = [
+    { shows = { name = "Instruction for this video", role = "edit", nth = 1 } },
+    { field = { name = "Instruction for this video", role = "edit", nth = 1 }, is = "Only at the window, looking out" },
+]
+evidence = [
+    { check = "Q1011.03", expect = [{ field = { name = "Instruction for this video", role = "edit", nth = 1 }, is = "Only at the window, looking out" }] },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Instruction for this video", role = "edit" } }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Show what was typed for Orbit the cat, after a restart"
+click = { name = "Show", role = "button", nth = 2 }
+until = [
+    { shows = { name = "Instruction for this video", role = "edit", nth = 1 } },
+    { field = { name = "Instruction for this video", role = "edit", nth = 2 }, is = "Asleep on the control desk" },
+]
+evidence = [
+    { check = "Q1011.03", expect = [{ field = { name = "Instruction for this video", role = "edit", nth = 2 }, is = "Asleep on the control desk" }] },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Instruction for this video", role = "edit" } }]
+
+[[journey]]
+id = "request-kept"
+about = "Types a request in the chat of a scene and finds it, unsent, from the notice in every view and in a narrow window"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the chat of the scene"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Type “A brighter trace on the screen”"
+fill = { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, text = "A brighter trace on the screen" }
+until = [
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "A brighter trace on the screen" },
+]
+evidence = [{ check = "Q1011.03" }]
+
+[[journey.step]]
+do = "Close the chat"
+click = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
+until = [{ hides = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Show the request in the table"
+click = { name = "Show", role = "button", nth = 3 }
+until = [
+    { shows = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } },
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "A brighter trace on the screen" },
+]
+evidence = [
+    { check = "Q1011.03", expect = [{ shows = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } }, { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "A brighter trace on the screen" }, { query = "SELECT COUNT(*) FROM scene_chat_message", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Close the chat"
+click = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
+until = [{ hides = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Show the request after another video"
+click = { name = "Show", role = "button", nth = 3 }
+until = [
+    { shows = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } },
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "A brighter trace on the screen" },
+]
+evidence = [
+    { check = "Q1011.03", expect = [{ shows = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } }, { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "A brighter trace on the screen" }, { query = "SELECT COUNT(*) FROM scene_chat_message", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Close the chat"
+click = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
+until = [{ hides = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the gallery"
+click = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Show the request in the gallery"
+click = { name = "Show", role = "button", nth = 3 }
+until = [
+    { shows = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } },
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "A brighter trace on the screen" },
+]
+evidence = [
+    { check = "Q1011.03", expect = [{ shows = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } }, { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "A brighter trace on the screen" }, { query = "SELECT COUNT(*) FROM scene_chat_message", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Close the chat"
+click = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
+until = [{ hides = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the reading view"
+click = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" }
+until = [{ chosen = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" } }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Show the request in the reading view"
+click = { name = "Show", role = "button", nth = 3 }
+until = [
+    { shows = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } },
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "A brighter trace on the screen" },
+]
+evidence = [
+    { check = "Q1011.03", expect = [{ shows = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } }, { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "A brighter trace on the screen" }, { query = "SELECT COUNT(*) FROM scene_chat_message", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Close the chat"
+click = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
+until = [{ hides = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the table"
+click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
+until = [{ chosen = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" } }]
+
+[[journey.step]]
+do = "Make the window as narrow as it goes"
+only_the_picture = "the place gets narrow"
+resize = [640, 900]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the request"
+only_the_picture = "the notices roll"
+wheel = { over = { name = "Show", role = "button", nth = 1 }, notches = -12 }
+only_in = ["palco"]
+
+[[journey.step]]
+do = "Show the request in a narrow window"
+click = { name = "Show", role = "button", nth = 3 }
+until = [
+    { shows = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } },
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "A brighter trace on the screen" },
+]
+evidence = [
+    { check = "Q1011.03", expect = [{ shows = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } }, { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "A brighter trace on the screen" }, { query = "SELECT COUNT(*) FROM scene_chat_message", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Make it wide again"
+only_the_picture = "the place gets wide"
+resize = [1600, 1000]
+
+[[journey]]
+id = "request-moves"
+about = "Turns the chat to the clip and goes to another scene with a request typed, then plans again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Use its new clip"
+click = { name = "Use new clip", pt = "Usar o novo clipe", role = "button" }
+until = [{ hides = { name = "Use new clip", pt = "Usar o novo clipe", role = "button" } }]
+
+[[journey.step]]
+do = "Open the chat of the clip"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "e.g. slower camera, she turns to the window", pt = "ex.: câmera mais lenta, ela vira para a janela", role = "edit" } }]
+
+[[journey.step]]
+do = "Turn it to the image"
+click = { name = "Image", role = "button" }
+until = [{ chosen = { name = "Image", role = "button" } }]
+
+[[journey.step]]
+do = "Type “Warmer lamps in the room”"
+fill = { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, text = "Warmer lamps in the room" }
+until = [
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "Warmer lamps in the room" },
+]
+evidence = [{ check = "Q1011.03" }]
+
+[[journey.step]]
+do = "Turn it to the clip"
+click = { name = "Clip", role = "button" }
+until = [
+    { chosen = { name = "Clip", role = "button" } },
+    { field = { name = "e.g. slower camera, she turns to the window", pt = "ex.: câmera mais lenta, ela vira para a janela", role = "edit" }, is = "Warmer lamps in the room" },
+]
+evidence = [
+    { check = "Q1011.03", expect = [{ field = { name = "e.g. slower camera, she turns to the window", pt = "ex.: câmera mais lenta, ela vira para a janela", role = "edit" }, is = "Warmer lamps in the room" }] },
+]
+
+[[journey.step]]
+do = "Open the menu of where the chat shows"
+click = { name = "Beside the scene", pt = "Ao lado da cena", role = "button" }
+until = [{ shows = { name = "At the bottom", pt = "Embaixo", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose At the bottom"
+click = { name = "At the bottom", pt = "Embaixo", role = "menuitem" }
+until = [
+    { hides = { name = "At the bottom", pt = "Embaixo", role = "menuitem" } },
+    { shows = { name = "At the bottom", pt = "Embaixo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+evidence = [{ check = "Q1011.03", expect = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Pick scene 2, where another request waits"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+evidence = [{ check = "Q1011.03", expect = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Turn it to the image"
+click = { name = "Image", role = "button" }
+until = [
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "A brighter trace on the screen" },
+]
+evidence = [
+    { check = "Q1011.03", expect = [{ field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "A brighter trace on the screen" }, { query = "SELECT COUNT(*) FROM scene_chat_message", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Close the chat"
+click = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
+until = [{ hides = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [
+    { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+]
+
+[[journey.step]]
+do = "Say yes to discarding the images"
+within = 30
+click = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" }
+until = [{ asked = "scenes-plan-again", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [
+    { check = "Q1011.03", expect = [{ shows = { name = "Copy", role = "button" } }, { shows = { name = "Discard changes", role = "button" } }] },
+]

@@ -5,6 +5,7 @@
 
 use std::cell::Cell;
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::rc::Rc;
 
 use std::time::Duration;
@@ -18,8 +19,8 @@ use gpui_kit::component::select::SelectEvent;
 use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Task, Window,
-    div,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString, Subscription,
+    Task, Window, div,
 };
 
 use crate::appearance::look;
@@ -45,9 +46,10 @@ pub struct JobsPanel {
     active: usize,
     /// When each job that ended did, and what it cost.
     ends: HashMap<JobId, JobEnd>,
-    /// The listed jobs `ends` was read for, each with its attempts: one
-    /// tried again ends again.
-    ended: Vec<(JobId, u32)>,
+    /// The listed jobs `ends` was read for, each with its attempts (one
+    /// tried again ends again) and what it keeps at its provider (a request
+    /// cancelled there takes its cost back after the job ended).
+    ended: Vec<(JobId, u32, u64)>,
     filter: ProjectFilter,
     filter_select: FilterSelect,
     revision: u64,
@@ -209,11 +211,15 @@ impl JobsPanel {
     }
 
     /// Reads when the listed jobs ended and what they cost, when one ended
-    /// since: a job's progress moves the queue many times a second.
+    /// or changed since: a job's progress moves the queue many times a second.
     fn read_ends(&mut self, cx: &App) {
-        let ended: Vec<(JobId, u32)> = (self.groups.failed.iter())
+        let ended: Vec<(JobId, u32, u64)> = (self.groups.failed.iter())
             .chain(&self.groups.finished)
-            .map(|job| (job.id(), job.attempts()))
+            .map(|job| {
+                let mut kept = DefaultHasher::new();
+                job.external_handle().hash(&mut kept);
+                (job.id(), job.attempts(), kept.finish())
+            })
             .collect();
         if ended != self.ended {
             self.ends = self.bardo.read(cx).job_ends();
@@ -374,13 +380,18 @@ impl JobsPanel {
         let progress = shows_progress(state, percent).then(|| {
             let bar = h_flex()
                 .gap_2()
-                .child(div().flex_1().child(kit::progress(
-                    SharedString::from(format!("job-progress-{id}")),
-                    f32::from(percent),
-                    // How far it got before it failed.
-                    (state == JobState::Failed).then_some(Tone::Danger),
-                    cx,
-                )))
+                .child(
+                    div().flex_1().child(
+                        kit::progress(
+                            SharedString::from(format!("job-progress-{id}")),
+                            f32::from(percent),
+                            // How far it got before it failed.
+                            (state == JobState::Failed).then_some(Tone::Danger),
+                            cx,
+                        )
+                        .accessibility_label(tr(bardo, bardo.job_name(job))),
+                    ),
+                )
                 .child(
                     // A figure, in the column every row's percent ends at.
                     div()
@@ -810,6 +821,11 @@ impl JobsPanel {
     }
 }
 
+/// The panel's own close button was pressed.
+pub struct CloseJobs;
+
+impl EventEmitter<CloseJobs> for JobsPanel {}
+
 impl Render for JobsPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let groups = std::mem::take(&mut self.groups);
@@ -871,20 +887,39 @@ impl Render for JobsPanel {
             .border_color(theme.border)
             // Where the title and the tour do not fit on one line, the
             // tour goes under the title, inside the panel's padding (#636).
+            // In a narrow window the panel lies over what opened it, so it
+            // closes from here too.
             .child(
                 h_flex()
                     .p_3()
                     .gap_2()
-                    .flex_wrap()
-                    .justify_between()
+                    .items_start()
                     .child(
-                        div()
+                        h_flex()
+                            .flex_1()
                             .min_w_0()
-                            .text_heading()
-                            .font_semibold()
-                            .child(tr(bardo, Text::JobsTitle)),
+                            .gap_2()
+                            .flex_wrap()
+                            .justify_between()
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .text_heading()
+                                    .font_semibold()
+                                    .child(tr(bardo, Text::JobsTitle)),
+                            )
+                            .children(guide::panel_tour(bardo, has_jobs, cx)),
                     )
-                    .children(guide::panel_tour(bardo, has_jobs, cx)),
+                    .child(
+                        kit::icon_button(
+                            "jobs-close",
+                            IconName::Close,
+                            tr(bardo, Text::JobsClose),
+                            kit::Rank::Quiet,
+                        )
+                        .with_button(|button| button.debug_selector(|| "jobs-close".into()))
+                        .on_click(cx.listener(|_, _, _, cx| cx.emit(CloseJobs))),
+                    ),
             )
             .child(
                 v_flex()

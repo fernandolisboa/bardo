@@ -45,7 +45,7 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, AspectRatio, CastDraft, CastKind, CastMember, ClipReferenceJob, CostPurpose,
@@ -403,6 +403,8 @@ pub struct ScenesView {
     /// Its custom scenes (#741): where each stands and what writing them
     /// costs.
     pub custom: crate::CustomScenesView,
+    /// Its 3D scenes (#735): where each stands and how long drawing takes.
+    pub three_d: crate::ThreeDScenesView,
     /// What drawing one person's three-view sheet would cost (#680): one
     /// picture. `None` without a plan.
     pub sheet_estimate: Option<SpendEstimate>,
@@ -419,13 +421,15 @@ pub struct ScenesView {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ReplanLoss {
     /// Its images and clips, without the clips of composed scenes, which
-    /// are drawn again for free, and those of custom scenes.
+    /// are drawn again for free, and those of custom and 3D scenes.
     pub files: usize,
     /// Its composed scenes made or edited by hand (#474).
     pub by_hand: usize,
     /// Its scenes with something of a custom scene that was paid for
     /// (#741).
     pub custom: usize,
+    /// Its 3D scenes someone set up or drew (#735).
+    pub three_d: usize,
 }
 
 impl ReplanLoss {
@@ -439,16 +443,21 @@ impl ReplanLoss {
             .filter_map(|scene| scene.custom())
             .map(|custom| custom.files().count())
             .sum::<usize>();
+        let three_d = (plan.scenes().iter())
+            .filter_map(|scene| scene.three_d())
+            .map(|scene| scene.files().count())
+            .sum::<usize>();
         Self {
-            files: plan.files().count() - composed - custom,
+            files: plan.files().count() - composed - custom - three_d,
             by_hand: plan.composed_by_hand(),
             custom: plan.paid_custom_scenes(),
+            three_d: plan.three_d_by_hand(),
         }
     }
 
     /// Whether there is anything to ask about.
     pub fn asks(self) -> bool {
-        self.files > 0 || self.by_hand > 0 || self.custom > 0
+        self.files > 0 || self.by_hand > 0 || self.custom > 0 || self.three_d > 0
     }
 
     /// The question, saying what goes.
@@ -479,6 +488,11 @@ impl ReplanLoss {
             Text::ReplanScenesCustomOne,
             Text::ReplanScenesCustomMany,
         );
+        add(
+            self.three_d,
+            Text::ReplanScenesThreeDOne,
+            Text::ReplanScenesThreeDMany,
+        );
         question
     }
 
@@ -503,6 +517,8 @@ struct PlanExtras {
     proposals: Option<crate::composed_plan::Proposals>,
     /// Whether it may propose custom scenes (#741).
     custom: bool,
+    /// Whether it may propose relief maps (#735).
+    maps: bool,
 }
 
 impl PlanExtras {
@@ -510,6 +526,7 @@ impl PlanExtras {
         Proposes {
             composed: self.proposals.is_some(),
             custom: self.custom,
+            maps: self.maps,
         }
     }
 }
@@ -519,6 +536,7 @@ impl PlanExtras {
 struct Proposes {
     composed: bool,
     custom: bool,
+    maps: bool,
 }
 
 /// Claude's call that plans the scenes of a narration of `size`. What the
@@ -540,14 +558,16 @@ enum Pace {
 }
 
 /// The size of the plan of `narration` at `pace`; one that `proposes`
-/// composed (#474) or custom scenes (#741) leaves room for them.
+/// composed (#474) or custom scenes (#741) or relief maps (#735) leaves
+/// room for them.
 fn plan_size(narration: &Narration, pace: Pace, proposes: Proposes) -> ScenePlanSize {
     match pace {
         Pace::Ad => ScenePlanSize::of_ad(narration),
         Pace::Video(format) => ScenePlanSize::of(narration)
             .built_as(format)
             .proposing(proposes.composed)
-            .proposing_custom(proposes.custom),
+            .proposing_custom(proposes.custom)
+            .proposing_maps(proposes.maps),
     }
 }
 
@@ -810,6 +830,9 @@ struct PlannedScene {
     /// Read as any JSON value: one of another shape draws the scene.
     #[serde(default)]
     custom: Option<serde_json::Value>,
+    /// The relief map it proposes (#735); null for every other scene.
+    #[serde(default)]
+    map: Option<serde_json::Value>,
 }
 
 /// How a planned scene is shot (#605).
@@ -881,6 +904,9 @@ struct PlanPayload {
     /// Whether the plan may propose custom scenes (#741).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     custom: bool,
+    /// Whether the plan may propose relief maps (#735).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    maps: bool,
 }
 
 impl PlanPayload {
@@ -896,6 +922,7 @@ impl PlanPayload {
         Proposes {
             composed: self.composed.is_some(),
             custom: self.custom,
+            maps: self.maps,
         }
     }
 }
@@ -1089,7 +1116,7 @@ pub(crate) fn to_json(payload: &impl Serialize) -> String {
 pub(crate) fn wait_for_folder(cx: &mut Option<&mut JobContext>) -> Result<(), JobFailure> {
     match cx.as_mut() {
         Some(cx) => {
-            cx.defer(SystemTime::now());
+            cx.defer(bardo_domain::now());
             Ok(())
         }
         None => Err(JobFailure::new(
@@ -1563,10 +1590,11 @@ impl SceneHandler {
     ) -> Result<(), JobFailure> {
         let project: VideoProjectId = id(&payload.project)?;
         let ad = payload.ad.clone();
+        let writer = crate::text_choice::provider_name(generated.provider);
         let not_usable = |detail: String| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the scene plan is not usable ({detail})"),
+                format!("{writer}: the scene plan is not usable ({detail})"),
             )
         };
         let planned: PlannedScenes =
@@ -1674,6 +1702,11 @@ impl SceneHandler {
             .filter_map(|id| uuid::Uuid::parse_str(id).ok())
             .map(bardo_domain::WorldItemId::from)
             .collect();
+        let map_names = match payload.maps {
+            true => crate::three_d::plan::names_language(&*self.themes, &*self.channels, project)
+                .map_err(unexpected)?,
+            false => bardo_domain::UiLanguage::default(),
+        };
         let scenes: Vec<SceneDraft> = planned
             .scenes
             .into_iter()
@@ -1711,6 +1744,8 @@ impl SceneHandler {
                         .custom
                         .as_ref()
                         .and_then(crate::custom_scenes::plan::subject),
+                    map: (scene.map.as_ref())
+                        .and_then(|map| crate::three_d::plan::planned(map, map_names)),
                     camera: scene
                         .camera
                         .map(|camera| {
@@ -1758,7 +1793,7 @@ impl SceneHandler {
             .filter_map(|place| uuid::Uuid::parse_str(&place.character).ok())
             .map(bardo_domain::WorldItemId::from)
             .collect();
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let generation = Generation {
             id: GenerationId::new(),
             owner: self.owner,
@@ -1786,6 +1821,7 @@ impl SceneHandler {
             // The found media by the request's numbers (#444).
             // The compositions, read against the request's entries (#474).
             custom: payload.custom,
+            maps: payload.maps,
             composed: self
                 .planned_compositions(project, &picked_places, payload.composed.as_ref())
                 .map_err(unexpected)?,
@@ -1876,16 +1912,19 @@ impl SceneHandler {
             prompt: payload.prompt.clone(),
             images: Vec::new(),
             format: TextFormat::Json {
-                schema: crate::custom_scenes::plan::plan_schema(
-                    crate::composed_plan::plan_schema(
-                        crate::found_scenes::plan_schema(
-                            crate::ad_scenes::plan_schema(PLAN_SCHEMA, payload.ad.as_ref()),
-                            !payload.found.is_empty(),
-                            payload.reconstructions,
+                schema: crate::three_d::plan::plan_schema(
+                    crate::custom_scenes::plan::plan_schema(
+                        crate::composed_plan::plan_schema(
+                            crate::found_scenes::plan_schema(
+                                crate::ad_scenes::plan_schema(PLAN_SCHEMA, payload.ad.as_ref()),
+                                !payload.found.is_empty(),
+                                payload.reconstructions,
+                            ),
+                            payload.composed.as_ref(),
                         ),
-                        payload.composed.as_ref(),
+                        payload.custom,
                     ),
-                    payload.custom,
+                    payload.maps,
                 ),
             },
         };
@@ -1979,7 +2018,7 @@ impl SceneHandler {
             .map_err(|_| unexpected(format!("unknown frame shape {}", payload.aspect)))?;
         let style = &payload.look();
         // Portraits drawn on the way to a scene are counted as they come.
-        // Composed clips are counted as they are tried.
+        // Composed clips are counted once they are seen to wait.
         let mut total = payload.portraits.len()
             + payload.sheets.len()
             + payload.shots.len()
@@ -2264,7 +2303,7 @@ impl SceneHandler {
                     None => waiting.push((people, vec![index + 1])),
                 }
                 if let Some(mut plan) = self.saved_plan(project, plan_id)? {
-                    plan.scene_mut(index, SystemTime::now())
+                    plan.scene_mut(index, bardo_domain::now())
                         .map_err(unexpected)?
                         .fail(JobFailureKind::PortraitMissing);
                     self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -2276,7 +2315,7 @@ impl SceneHandler {
                         if !tried.contains(&member) {
                             tried.push(member);
                         }
-                        let now = SystemTime::now();
+                        let now = bardo_domain::now();
                         let gone = plan
                             .cast_mut(member, now)
                             .ok()
@@ -2337,7 +2376,7 @@ impl SceneHandler {
                         }
                         Err(why) => {
                             if let Some(mut plan) = self.saved_plan(project, plan_id)? {
-                                plan.scene_mut(index, SystemTime::now())
+                                plan.scene_mut(index, bardo_domain::now())
                                     .map_err(unexpected)?
                                     .fail(JobFailureKind::Files);
                                 self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -2523,7 +2562,7 @@ impl SceneHandler {
                     return Err(failure);
                 }
                 if let Some(mut plan) = self.saved_plan(project, plan_id)? {
-                    plan.scene_mut(index, SystemTime::now())
+                    plan.scene_mut(index, bardo_domain::now())
                         .map_err(unexpected)?
                         .fail(JobFailureKind::RealPerson);
                     self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -2575,7 +2614,7 @@ impl SceneHandler {
                             prompt,
                             output: file.clone(),
                             usage: image.usage.tokens(),
-                            generated_at: SystemTime::now(),
+                            generated_at: bardo_domain::now(),
                             job: Some(job),
                         },
                     };
@@ -2586,7 +2625,7 @@ impl SceneHandler {
                         return Ok(());
                     };
                     let pushed = plan
-                        .scene_mut(index, SystemTime::now())
+                        .scene_mut(index, bardo_domain::now())
                         .map_err(unexpected)?
                         .add_drawing_with(image, Some(used), with_product, drawn);
                     self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -2609,7 +2648,7 @@ impl SceneHandler {
                         format!("{}, scene {}: {}", key.name(), index + 1, failure.detail),
                     );
                     if let Some(mut plan) = self.saved_plan(project, plan_id)? {
-                        plan.scene_mut(index, SystemTime::now())
+                        plan.scene_mut(index, bardo_domain::now())
                             .map_err(unexpected)?
                             .fail(kind);
                         self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -2792,7 +2831,7 @@ impl SceneHandler {
                     provider: Some(key.provider()),
                     model: image.model.clone(),
                     prompt,
-                    generated_at: SystemTime::now(),
+                    generated_at: bardo_domain::now(),
                     job: Some(job),
                     origin: bardo_domain::PictureOrigin::Video,
                     confirmed_at: None,
@@ -2935,7 +2974,7 @@ impl SceneHandler {
                         prompt,
                         output: file.clone(),
                         usage: image.usage.tokens(),
-                        generated_at: SystemTime::now(),
+                        generated_at: bardo_domain::now(),
                         job: Some(job),
                     },
                 };
@@ -2956,7 +2995,7 @@ impl SceneHandler {
                     return Ok(());
                 }
                 let replaced = plan
-                    .cast_mut(member, SystemTime::now())
+                    .cast_mut(member, bardo_domain::now())
                     .map_err(unexpected)?
                     .set_sheet(sheet, portrait.generation.id);
                 self.plans
@@ -3072,7 +3111,7 @@ impl SceneHandler {
                 return Err(failure);
             }
             if let Some(mut plan) = self.saved_plan(project, plan_id)?
-                && let Ok(cast) = plan.cast_mut(member, SystemTime::now())
+                && let Ok(cast) = plan.cast_mut(member, bardo_domain::now())
             {
                 cast.fail(JobFailureKind::RealPerson);
                 self.plans
@@ -3125,7 +3164,7 @@ impl SceneHandler {
                         prompt,
                         output: file.clone(),
                         usage: image.usage.tokens(),
-                        generated_at: SystemTime::now(),
+                        generated_at: bardo_domain::now(),
                         job: Some(job),
                     },
                 };
@@ -3143,7 +3182,7 @@ impl SceneHandler {
                     return Ok(());
                 }
                 let cast = plan
-                    .cast_mut(member, SystemTime::now())
+                    .cast_mut(member, bardo_domain::now())
                     .map_err(unexpected)?;
                 let replaced = cast.set_portrait(portrait.clone());
                 // A three-view sheet shows the portrait it was drawn from
@@ -3195,7 +3234,7 @@ impl SceneHandler {
                 );
                 // A failure is about the description it was drawn from.
                 if let Some(mut plan) = self.saved_plan(project, plan_id)?
-                    && let Ok(cast) = plan.cast_mut(member, SystemTime::now())
+                    && let Ok(cast) = plan.cast_mut(member, bardo_domain::now())
                     && *cast.description() == description
                 {
                     cast.fail(kind);
@@ -3336,7 +3375,9 @@ impl Bardo {
                     .ok()
                     .flatten()
                     .is_some_and(|plan| {
-                        !plan.paid_pictures().is_empty() || plan.composed_by_hand() > 0
+                        !plan.paid_pictures().is_empty()
+                            || plan.composed_by_hand() > 0
+                            || plan.three_d_by_hand() > 0
                     }) =>
             {
                 Some(JobActionError::AsksFirst)
@@ -3430,6 +3471,7 @@ impl Bardo {
             None => Vec::new(),
         };
         let custom = self.custom_scenes_view(&project, plan.as_ref())?;
+        let three_d = self.three_d_scenes_view(&project, plan.as_ref())?;
         let kinds = self.scene_kinds(project.id)?;
         let style = &self.video_look(&project)?;
         let learned_style = match style.learned() {
@@ -3559,6 +3601,7 @@ impl Bardo {
             characters,
             missing_pictures,
             custom,
+            three_d,
             sheet_estimate,
         })
     }
@@ -3609,10 +3652,12 @@ impl Bardo {
         let mut found = self.found_media_of(project)?;
         found.truncate(crate::found_scenes::PLAN_POOL_MAX);
         let proposals = self.proposals(project, narration)?;
+        let custom = self.proposes_custom(project, narration, proposals.is_some())?;
         Ok(PlanExtras {
             found,
             reconstructions: self.plans_reconstructions(project.id)?,
-            custom: self.proposes_custom(project, narration, proposals.is_some())?,
+            custom,
+            maps: self.proposes_maps(project, narration, (proposals.is_some(), custom))?,
             proposals,
         })
     }
@@ -3730,10 +3775,11 @@ impl Bardo {
             &extras.found,
             extras.reconstructions,
         );
-        // And the rules for composed scenes (#474) and custom ones (#741),
-        // last.
+        // And the rules for composed scenes (#474), custom ones (#741) and
+        // relief maps (#735), last.
         crate::composed_plan::add_to_request(&mut rendered.prompt, extras.proposals.as_ref());
         crate::custom_scenes::plan::add_to_request(&mut rendered.prompt, extras.custom);
+        crate::three_d::plan::add_to_request(&mut rendered.prompt, extras.maps);
         Ok((rendered, ad))
     }
 
@@ -3797,6 +3843,7 @@ impl Bardo {
             reconstructions,
             proposals,
             custom,
+            maps,
         } = extras;
         let found_stretch = match found.is_empty() {
             true => None,
@@ -3853,6 +3900,7 @@ impl Bardo {
                 .as_ref()
                 .map(crate::composed_plan::PlanComposed::of),
             custom,
+            maps,
         });
         // The same plan was asked for and answered, and is not the
         // project's plan (its job was cancelled as the answer arrived, or
@@ -3913,7 +3961,7 @@ impl Bardo {
         if self.narration_busy(plan.project) {
             return Err(SceneError::NarrationBusy);
         }
-        let fitted = plan.fitted_to(&narration, SystemTime::now())?;
+        let fitted = plan.fitted_to(&narration, bardo_domain::now())?;
         // A cut saved since the narration changed was laid out on the old
         // times under this same plan and narration: it goes, and the
         // editor builds the rough cut on the new ones.
@@ -3935,7 +3983,7 @@ impl Bardo {
         let mut plan = self.own_plan(project)?;
         let prompt = ScenePrompt::new(prompt).map_err(SceneError::Invalid)?;
         if plan
-            .scene_mut(index, SystemTime::now())?
+            .scene_mut(index, bardo_domain::now())?
             .edit_prompt(prompt)
         {
             self.scene_plans.save_scene(&plan, index)?;
@@ -4421,7 +4469,7 @@ impl Bardo {
         let mut plan = self.own_plan(project)?;
         // A job drawing the sheet would put it back.
         self.scenes_idle(plan.project)?;
-        let removed = plan.cast_mut(member, SystemTime::now())?.remove_sheet();
+        let removed = plan.cast_mut(member, bardo_domain::now())?.remove_sheet();
         if let Some(removed) = removed {
             self.scene_plans.save_cast_member(&plan, member)?;
             crate::proxies::remove_media(self.files.as_ref(), plan.project, &removed.file);
@@ -4442,7 +4490,7 @@ impl Bardo {
         // A job drawing the scenes would draw some with the old look.
         self.scenes_idle(plan.project)?;
         let description = ScenePrompt::new(description).map_err(SceneError::Invalid)?;
-        let cast = plan.cast_mut(member, SystemTime::now())?;
+        let cast = plan.cast_mut(member, bardo_domain::now())?;
         let (changed, dropped) = cast.edit_description(description);
         // A world character's look is edited on the World screen: edited
         // here, the member becomes this video's own (#337).
@@ -4475,7 +4523,7 @@ impl Bardo {
         // A job drawing the scenes would draw some each way.
         self.scenes_idle(plan.project)?;
         if plan
-            .cast_mut(member, SystemTime::now())?
+            .cast_mut(member, bardo_domain::now())?
             .set_described_only(described_only)
         {
             self.scene_plans.save_cast_member(&plan, member)?;
@@ -4508,7 +4556,7 @@ impl Bardo {
         // A job drawing the scenes would draw some in the old place.
         self.scenes_idle(plan.project)?;
         let description = ScenePrompt::new(description).map_err(SceneError::Invalid)?;
-        let edited = plan.place_mut(place, SystemTime::now())?;
+        let edited = plan.place_mut(place, bardo_domain::now())?;
         if edited.edit_description(description) {
             // The user's description is no longer the world place's (#338):
             // the place becomes the video's own, as an edited cast member.
@@ -4530,7 +4578,7 @@ impl Bardo {
             .scene(index)?
             .pending()
             .and_then(|image| image.generation.job);
-        let replaced = plan.scene_mut(index, SystemTime::now())?.accept_image()?;
+        let replaced = plan.scene_mut(index, bardo_domain::now())?.accept_image()?;
         self.scene_plans.save_scene(&plan, index)?;
         if let Some(replaced) = replaced {
             crate::proxies::remove_media(self.files.as_ref(), plan.project, &replaced.file);
@@ -4556,7 +4604,7 @@ impl Bardo {
         index: usize,
     ) -> Result<ScenePlan, SceneError> {
         let mut plan = self.own_plan(project)?;
-        let dropped = plan.scene_mut(index, SystemTime::now())?.reject_image()?;
+        let dropped = plan.scene_mut(index, bardo_domain::now())?.reject_image()?;
         self.scene_plans.save_scene(&plan, index)?;
         crate::proxies::remove_media(self.files.as_ref(), plan.project, &dropped.file);
         self.settle_pictures_checked(&plan);
@@ -4603,6 +4651,7 @@ impl Bardo {
 #[cfg(test)]
 pub(crate) mod tests {
     use std::time::Instant;
+    use std::time::SystemTime;
 
     use bardo_domain::{
         Alignment, ChannelDraft, CharTiming, ContentLanguage, Country, JobState, ProviderFailure,
@@ -4719,6 +4768,11 @@ pub(crate) mod tests {
         pub(crate) cutter: Arc<crate::product_cutouts::testing::FakeCutter>,
         /// The browser custom scenes are filmed with (#741).
         pub(crate) filmer: Arc<crate::custom_scenes::testing::FakeFilmer>,
+        /// The Blender 3D scenes are drawn with (#735); none until a test
+        /// installs it.
+        pub(crate) blender: Arc<crate::three_d::testing::FakeBlender>,
+        /// Where the ground of a relief map comes from.
+        pub(crate) tiles: Arc<crate::three_d::testing::FakeTiles>,
         pub(crate) installer_runner: Arc<dyn bardo_domain::InstallerRunner>,
         /// Who says who made a pasted link's video (#705).
         pub(crate) credit_lookup: Arc<crate::source_videos::testing::FakeLookup>,
@@ -4760,6 +4814,8 @@ pub(crate) mod tests {
                 vision: Arc::default(),
                 cutter: Arc::default(),
                 filmer: Arc::default(),
+                blender: Arc::default(),
+                tiles: Arc::default(),
                 more_clips: Vec::new(),
                 closing_wait: None,
                 retry_delay: None,
@@ -4972,7 +5028,8 @@ pub(crate) mod tests {
                 antigravity: Arc::new(crate::google_plan::testing::FakeAntigravity::default()),
                 consent: Arc::new(crate::connections::testing::NoConsent),
                 filming: crate::custom_scenes::testing::room(&self.filmer),
-                blender: crate::BlenderRoom::none(),
+                blender: crate::three_d::testing::room(&self.blender),
+                elevation: Arc::clone(&self.tiles) as _,
                 uploaders: vec![
                     Arc::clone(&self.uploader) as _,
                     Arc::clone(&self.reels) as _,
@@ -5110,6 +5167,7 @@ pub(crate) mod tests {
                 // `composed_plan`'s tests turn on.
                 propose_composed: Some(false),
                 propose_custom: None,
+                propose_maps: None,
                 ..ChannelDraft::default()
             })
             .unwrap();
@@ -5441,6 +5499,7 @@ pub(crate) mod tests {
             reconstructions: false,
             composed: None,
             custom: false,
+            maps: false,
         };
         let job = Job::new(app.profile.id, JobKind::ScenePlan, to_json(&payload));
         let job = wait_done(&app, app.jobs.enqueue(job).unwrap());
@@ -8342,6 +8401,14 @@ pub(crate) mod tests {
                 index: usize,
             ) -> Result<(), RepositoryError> {
                 self.inner.save_custom_scene(plan, index)
+            }
+
+            fn save_three_d_scene(
+                &self,
+                plan: &ScenePlan,
+                index: usize,
+            ) -> Result<(), RepositoryError> {
+                self.inner.save_three_d_scene(plan, index)
             }
 
             fn save_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError> {

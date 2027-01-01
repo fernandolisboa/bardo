@@ -264,11 +264,11 @@ pub fn saved<S: RecordForm>(screen: &mut S, window: &mut Window, cx: &mut Contex
 pub fn question<S: RecordForm>(screen: &S, cx: &mut Context<S>) -> Option<AnyElement> {
     let next = screen.asked().to.as_ref()?;
     let held = screen.save_held(cx);
-    // What cannot be saved is put right next: the keyboard goes there. Else
-    // it goes back to where it was.
+    // What cannot be saved, or was refused, is put right next: the keyboard
+    // goes there. Else it goes back to where it was.
     let stay = |this: &mut S, window: &mut Window, cx: &mut Context<S>| {
         this.leaving().to = None;
-        if this.save_held(cx).is_some() {
+        if this.save_held(cx).is_some() || this.to_fix(cx).is_some() {
             this.show_words(cx);
             if let Some(field) = this.to_fix(cx) {
                 kit::lead_to(field, window, cx);

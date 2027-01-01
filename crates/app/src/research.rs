@@ -262,7 +262,7 @@ impl JobHandler for NicheResearchHandler {
             if cx.should_stop() {
                 return Ok(());
             }
-            let now = SystemTime::now();
+            let now = bardo_domain::now();
             let cached = self
                 .research
                 .cached(self.owner, niche, market, format)
@@ -327,7 +327,7 @@ impl Bardo {
             seeds.push(niche);
         }
 
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let mut researched = Vec::new();
         let mut pending = Vec::new();
         for niche in &seeds {
@@ -402,7 +402,7 @@ impl Bardo {
             channel.details.market(),
             format.unwrap_or(channel.details.format()),
             refresh,
-            SystemTime::now(),
+            bardo_domain::now(),
         )?;
         Ok(fetches as u32 * self.market_data.searches_per_niche())
     }
@@ -451,7 +451,7 @@ impl Bardo {
             channel.details.market(),
             format.unwrap_or(channel.details.format()),
             refresh,
-            SystemTime::now(),
+            bardo_domain::now(),
         )?;
         if fetches > 0 && !self.profile.accepted_privacy() {
             return Err(ResearchError::PrivacyNotAccepted);

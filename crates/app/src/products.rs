@@ -421,7 +421,7 @@ impl Bardo {
             match self.products.sheet(original.id)? {
                 Some(sheet) => self.products.save_sheet(&sheet.for_product(
                     copy.id,
-                    crate::publications::whole_millis(SystemTime::now()),
+                    crate::publications::whole_millis(bardo_domain::now()),
                 )),
                 None => Ok(()),
             }
@@ -502,7 +502,7 @@ impl Bardo {
             id,
             picture,
             ProductImageKind::Photo,
-            crate::publications::whole_millis(SystemTime::now()),
+            crate::publications::whole_millis(bardo_domain::now()),
         );
         if !self.products.add_image(&image)? {
             return Err(ProductError::TooManyImages);
@@ -600,7 +600,7 @@ impl Bardo {
         let logo = ProductLogo {
             product: id,
             picture,
-            confirmed_at: crate::publications::whole_millis(SystemTime::now()),
+            confirmed_at: crate::publications::whole_millis(bardo_domain::now()),
         };
         self.products.save_logo(&logo)?;
         tracing::info!("imported a product logo");

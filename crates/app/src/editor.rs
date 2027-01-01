@@ -47,7 +47,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use bardo_domain::{
     AspectRatio, AudioLane, CROP_STEPS, CaptionHighlight, CaptionLanguage, CaptionSources,
@@ -227,6 +227,8 @@ pub struct ClipView {
     /// Whether it shows a picture Bardo composed from a product image
     /// (#278): it only zooms, so a pan asked for plays as a zoom in.
     pub composed: bool,
+    /// Whether it shows found media: no model made it (#444).
+    pub found: bool,
     /// How a motion with depth sits on its still (#480).
     pub depth_fit: DepthFit,
     /// Where the still's depth stands, while its motion has depth.
@@ -270,6 +272,8 @@ pub struct ComposedInCut {
     pub scene: usize,
     /// It is a custom scene's: a page a model wrote, filmed (#741).
     pub custom: bool,
+    /// It is a 3D scene's: drawn by the user's Blender (#735).
+    pub three_d: bool,
     /// A trim or an outgoing transition ends it before every element has
     /// settled: *An element is still moving at the cut*.
     pub moving_at_cut: bool,
@@ -354,6 +358,8 @@ pub struct BinScene {
     /// The design of a composed scene, said in place of the prompt it kept
     /// from before.
     pub design: Option<Design>,
+    /// Whether it shows found media, said in place of the prompt too.
+    pub found: bool,
     pub thumbnail: Option<Pictured>,
     /// What it still waits for, with nothing to show on the cut.
     pub waits: Option<SceneWaits>,
@@ -373,8 +379,10 @@ impl SceneWaits {
         if *source != VideoSource::Missing {
             return None;
         }
-        let composed =
-            scene.shows_composed_shot() || scene.is_composed_scene() || scene.is_custom_scene();
+        let composed = scene.shows_composed_shot()
+            || scene.is_composed_scene()
+            || scene.is_custom_scene()
+            || scene.is_three_d_scene();
         Some(if composed {
             Self::Composing
         } else {
@@ -604,7 +612,8 @@ impl EditorView {
                 shows: clip.shows.clone(),
                 file: clip.file.clone(),
                 media: clip.media.clone(),
-                custom: (clip.composed_scene.as_ref()).is_some_and(|scene| scene.custom),
+                custom: (clip.composed_scene.as_ref())
+                    .is_some_and(|scene| scene.custom || scene.three_d),
             })
             .collect()
     }
@@ -2267,6 +2276,7 @@ pub(crate) fn timeline_plan(
                 depth,
                 slowed,
                 offset: item.source.from(),
+                last_frame: item.source.last_frame(),
                 finish: timeline.clip_finish(index),
             };
             let faces = view.faces.as_ref().filter(|_| item.shows_piece());
@@ -2302,6 +2312,7 @@ pub(crate) fn timeline_plan(
             depth: None,
             slowed: None,
             offset: Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         });
     }
@@ -2987,10 +2998,15 @@ impl Bardo {
                 let composed_scene = item
                     .scene()
                     .zip(scene)
-                    .filter(|(_, scene)| scene.is_composed_scene() || scene.is_custom_scene())
+                    .filter(|(_, scene)| {
+                        scene.is_composed_scene()
+                            || scene.is_custom_scene()
+                            || scene.is_three_d_scene()
+                    })
                     .map(|(at, scene)| ComposedInCut {
                         scene: at,
                         custom: scene.is_custom_scene(),
+                        three_d: scene.is_three_d_scene(),
                         character: crate::shown_pictures::character_of(scene).is_some(),
                         // When the entrances of a written page end is not
                         // known.
@@ -3036,6 +3052,7 @@ impl Bardo {
                         .filter(|scene| !scene.is_undrawn())
                         .and_then(|scene| scene.image().map(|image| image.generation.clone())),
                     composed: scene.is_some_and(Scene::shows_composed_shot),
+                    found: scene.is_some_and(Scene::is_found),
                     depth_fit: match (&item.source, scene) {
                         (_, Some(scene)) => scene.depth_fit(),
                         _ => DepthFit::Never,
@@ -3098,14 +3115,18 @@ impl Bardo {
                         end: scene.end,
                         duration: scene.duration(),
                         source: shown[index].clone(),
-                        prompt: (scene.custom_scene())
-                            .filter(|_| scene.is_custom_scene())
-                            .map_or(scene.prompt().as_str(), |custom| custom.subject())
-                            .to_owned(),
+                        prompt: (self.three_d_said(scene)).unwrap_or_else(|| {
+                            (scene.custom_scene())
+                                .filter(|_| scene.is_custom_scene())
+                                .map(bardo_domain::CustomScene::subject)
+                                .unwrap_or(scene.prompt().as_str())
+                                .to_owned()
+                        }),
                         design: (scene.composition())
                             .filter(|_| scene.is_composed_scene())
                             .and_then(StoredComposition::composition)
                             .map(Composition::design),
+                        found: scene.is_found(),
                         thumbnail: thumbnail(scene),
                         waits: SceneWaits::of(scene, &shown[index]),
                     })
@@ -3308,7 +3329,7 @@ impl Bardo {
         if view.timeline.as_ref().is_some_and(|cut| !cut.is_empty())
             && let Err(error) = self
                 .themes
-                .cut_opened(project, whole_millis(SystemTime::now()))
+                .cut_opened(project, whole_millis(bardo_domain::now()))
         {
             tracing::warn!(%error, "could not note that a cut was opened");
         }
@@ -3441,7 +3462,7 @@ impl Bardo {
             project,
             self.profile.id,
             basis,
-            SystemTime::now(),
+            bardo_domain::now(),
         ))
     }
 
@@ -3856,7 +3877,7 @@ fn proxy_orders(timeline: Option<&Timeline>, assets: &[MediaAsset]) -> Vec<(Stri
 pub(crate) mod testing {
     use std::collections::HashMap;
     use std::path::{Path, PathBuf};
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
@@ -3986,6 +4007,9 @@ pub(crate) mod testing {
         pub(crate) filmed: Arc<Mutex<Vec<FilmedCall>>>,
         /// Holds composed clips (they wait to be cancelled) while set.
         pub(crate) composed_hold: Arc<AtomicBool>,
+        /// How many composed clips are finished before the next one waits;
+        /// zero holds none.
+        pub(crate) composed_stops_after: Arc<AtomicUsize>,
         /// The videos joined (#645): the stretches, the size and the rate.
         pub(crate) joins: Mutex<Vec<Join>>,
         /// The motion guides encoded (#622); held by `composed_hold` too.
@@ -4041,6 +4065,7 @@ pub(crate) mod testing {
     struct FakeComposed {
         call: ComposedCall,
         hold: Arc<AtomicBool>,
+        stops_after: Arc<AtomicUsize>,
         calls: Arc<Mutex<Vec<ComposedCall>>>,
     }
 
@@ -4048,7 +4073,11 @@ pub(crate) mod testing {
         fn write(&mut self, frame: &[u8]) -> Result<(), MediaError> {
             let (width, height) = self.call.size;
             assert_eq!(frame.len(), width as usize * height as usize * 4);
-            while self.hold.load(Ordering::SeqCst) {
+            let held = || match self.stops_after.load(Ordering::SeqCst) {
+                0 => self.hold.load(Ordering::SeqCst),
+                clips => self.calls.lock().unwrap().len() >= clips,
+            };
+            while held() {
                 std::thread::sleep(Duration::from_millis(1));
             }
             self.call.frames += 1;
@@ -4059,6 +4088,19 @@ pub(crate) mod testing {
 
         fn finish(self: Box<Self>) -> Result<(), MediaError> {
             self.calls.lock().unwrap().push(self.call);
+            Ok(())
+        }
+    }
+
+    /// The frames Blender drew (#735), written nowhere.
+    struct FakePlate;
+
+    impl FrameSink for FakePlate {
+        fn write(&mut self, _: &[u8]) -> Result<(), MediaError> {
+            Ok(())
+        }
+
+        fn finish(self: Box<Self>) -> Result<(), MediaError> {
             Ok(())
         }
     }
@@ -4782,6 +4824,15 @@ pub(crate) mod testing {
 
         /// Counts a motion guide's RGB frames; writes its file once
         /// finished.
+        fn plate_writer(
+            &self,
+            _: &Path,
+            _: (u32, u32),
+            _: bardo_media::ffmpeg::VideoEncoder,
+        ) -> Result<Box<dyn bardo_media::ffmpeg::FrameSink>, MediaError> {
+            Ok(Box::new(FakePlate))
+        }
+
         fn guide_writer(
             &self,
             destination: &Path,
@@ -4856,6 +4907,7 @@ pub(crate) mod testing {
                     last: Vec::new(),
                 },
                 hold: Arc::clone(&self.composed_hold),
+                stops_after: Arc::clone(&self.composed_stops_after),
                 calls: Arc::clone(&self.composed),
             }))
         }
@@ -5085,6 +5137,7 @@ pub(crate) mod testing {
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::Ordering;
+    use std::time::SystemTime;
 
     use bardo_domain::JobState;
     use bardo_media::ffmpeg::ClipSource;

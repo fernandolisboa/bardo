@@ -1,0 +1,155 @@
+about = "The budget of who checks reached while the pictures are being drawn"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "plan-ten", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-picture-slow:2", "gemini-pictures-nano-banana-3:12"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "auto-pictures-budget"
+about = "Draws them, and says why no check started"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Open who does the AI checks"
+click = { starts = "AI checks: ", pt = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol · OpenAI", pt = "GPT-6.2 Sol · OpenAI", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose GPT-6.2 Sol"
+click = { starts = "GPT-6.2 Sol · OpenAI", pt = "GPT-6.2 Sol · OpenAI", role = "menuitem" }
+until = [{ shows = { starts = "AI checks: GPT-6.2 Sol", pt = "AI checks: GPT-6.2 Sol", role = "button" } }]
+
+[[journey.step]]
+do = "Tick the check"
+only_the_picture = "the box is ticked"
+click = { name = "Check each new picture", pt = "Pedir revisão da IA para cada imagem nova", role = "checkbox" }
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [
+    { off = { name = "Save changes", role = "button" } },
+    { query = "SELECT reviews FROM channel WHERE name = 'Space Archives'", is = "pictures" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Draw them"
+click = { starts = "Generate 8 images", pt = "Generate 8 images", role = "button" }
+until = [{ hides = { starts = "Generate 8 images", pt = "Generate 8 images", role = "button" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Show the providers without use"
+click = { contains = " without use", pt = " sem uso", role = "button" }
+until = [{ shows = { name = "OpenAI", role = "group" } }]
+
+[[journey.step]]
+do = "Open the budget of OpenAI"
+click = { name = "Set budget", role = "button", within = { name = "OpenAI", role = "group" } }
+until = [{ shows = { role = "edit", within = { name = "OpenAI", role = "group" } } }]
+
+[[journey.step]]
+do = "Type 0.01"
+fill = { field = { role = "edit", within = { name = "OpenAI", role = "group" } }, text = "0.01" }
+until = [{ field = { role = "edit", within = { name = "OpenAI", role = "group" } }, is = "0.01" }]
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ hides = { role = "edit", within = { name = "OpenAI", role = "group" } } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Wait for it in Jobs"
+within = 90
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "Tour this panel", role = "button" } },
+]
+evidence = [
+    { check = "Q791.05", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "0" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND video_title = 'The cosmonaut who was erased'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Close Jobs and look at why no check started"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+evidence = [
+    { check = "Q791.05", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "0" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND video_title = 'The cosmonaut who was erased'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open what the checks say"
+only_the_picture = "the card of the checks opens over the scenes"
+click = { name = "AI", role = "button" }
+evidence = [
+    { check = "Q791.05", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "0" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND video_title = 'The cosmonaut who was erased'", is = "1" }] },
+]

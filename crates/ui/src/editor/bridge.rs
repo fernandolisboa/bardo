@@ -530,23 +530,24 @@ impl EditorScreen {
             .gap_1()
             .children(options.models.iter().enumerate().map(|(n, model)| {
                 let active = n == self.bridge.model;
-                tool_button(
-                    ("bridge-model", n),
-                    SharedString::from(model.model.name.to_string()),
-                    true,
-                    active,
-                )
-                .chosen(active)
-                .h(px(24.))
-                .border_1()
-                .border_color(color(OUTLINE))
-                .child(SharedString::from(model.model.name.to_string()))
-                .when(!active, |button| {
-                    button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.pick_bridge_model(n);
-                        cx.notify();
-                    }))
-                })
+                let mut name = model.model.name.to_string();
+                if options.shares_its_name(n) {
+                    let provider = Text::ProviderName(model.model.id.provider());
+                    name = format!("{name} · {}", bardo.text(provider));
+                }
+                let name = SharedString::from(name);
+                tool_button(("bridge-model", n), name.clone(), true, active)
+                    .chosen(active)
+                    .h(px(24.))
+                    .border_1()
+                    .border_color(color(OUTLINE))
+                    .child(name)
+                    .when(!active, |button| {
+                        button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.pick_bridge_model(n);
+                            cx.notify();
+                        }))
+                    })
             }));
         let lengths = picked.map(|model| model.lengths.as_slice()).unwrap_or(&[]);
         let at = lengths

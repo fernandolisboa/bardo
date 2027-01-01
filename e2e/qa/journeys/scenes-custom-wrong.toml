@@ -1,0 +1,104 @@
+about = "A custom scene still wrong after two corrections"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "custom-written-wrong:1", "custom-wrong:1", "custom-wrong-again:1", "custom-wrong-still:1"]
+every_look = false
+
+[[journey]]
+id = "custom-wrong"
+about = "Writes a custom scene that never comes out right, and uses it anyway"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1, and let Bardo try the browser"
+within = 60
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }, { file = "{local}/browsers.json", holds = "\": \"" }]
+
+[[journey.step]]
+do = "Pick Custom"
+within = 20
+click = { name = "Custom", role = "button" }
+until = [{ chosen = { name = "Custom", role = "button" } }, { shows = { name = "What it must show", pt = "O que deve mostrar", role = "edit" } }]
+
+[[journey.step]]
+do = "Say what it must show"
+fill = { field = { name = "What it must show", pt = "O que deve mostrar", role = "edit" }, text = "The probe leaving the Earth, and the line of its way out drawing itself." }
+until = [
+    { field = { name = "What it must show", pt = "O que deve mostrar", role = "edit" }, is = "The probe leaving the Earth, and the line of its way out drawing itself." },
+]
+
+[[journey.step]]
+do = "Write it"
+within = 120
+click = { starts = "Write it · about", pt = "Escrever · cerca de", role = "button" }
+until = [
+    { asked = "custom-wrong-still", times = 1 },
+    { shows = { name = "Use it anyway", pt = "Usar assim mesmo", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q741.03", expect = [{ shows = { name = "Use it anyway", pt = "Usar assim mesmo", role = "button" } }, { asked = "custom-wrong-still", times = 1 }, { query = "SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "drawn" }] },
+]
+
+[[journey.step]]
+do = "Look at the scene it still is"
+only_the_picture = "it comes into view"
+hover = { name = "Drawn", role = "button" }
+evidence = [{ check = "Q741.03", expect = [{ chosen = { name = "Drawn", role = "button" } }] }]
+
+[[journey.step]]
+do = "Use it anyway"
+within = 60
+click = { name = "Use it anyway", pt = "Usar assim mesmo", role = "button" }
+until = [
+    { hides = { name = "Use it anyway", pt = "Usar assim mesmo", role = "button" } },
+    { shows = { name = "Ask for a change", pt = "Pedir uma mudança", role = "button" } },
+    { query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"clip\":{" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q741.03", expect = [{ query = "SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "custom" }, { query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"clip\":{" }, { asked = "custom-wrong-still", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Put the pointer on Play while Bardo makes its light copies"
+within = 150
+hover = { name = "Play", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { shows = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Play the cut"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q741.03", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] }]

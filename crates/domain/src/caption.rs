@@ -389,9 +389,15 @@ impl Captions {
         let touching = |&&(start, end): &&(Duration, Duration)| {
             start < caption.end && caption.start < end.max(start + Duration::from_nanos(1))
         };
+        // The words come one after the other: only those near the caption
+        // are looked at, or a long video would read its whole narration
+        // once for each of its captions.
+        let first = (self.spoken).partition_point(|(_, end)| *end < caption.start);
+        let near = &self.spoken[first..];
+        let near = &near[..near.partition_point(|(start, _)| *start < caption.end)];
         let heard: [Vec<&(Duration, Duration)>; 2] = [
-            self.spoken.iter().filter(middle_inside).collect(),
-            self.spoken.iter().filter(touching).collect(),
+            near.iter().filter(middle_inside).collect(),
+            near.iter().filter(touching).collect(),
         ];
         if let Some(heard) = heard.iter().find(|heard| heard.len() == words.len()) {
             return heard

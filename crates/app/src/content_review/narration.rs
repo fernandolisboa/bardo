@@ -248,7 +248,7 @@ impl ReviewHandler {
                     narration.duration,
                     payload.language(),
                 ),
-                reviewed_at: crate::publications::whole_millis(SystemTime::now()),
+                reviewed_at: crate::publications::whole_millis(bardo_domain::now()),
                 model: heard.models().join(" + "),
                 job: Some(cx.id()),
             })

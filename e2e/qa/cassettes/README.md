@@ -52,7 +52,7 @@ answer = "crates/ai/tests/fixtures/kling/submit-submitted.http"
 | `query`, `headers`, `body` | The fields that decide the answer, and no others. A body field is a JSON pointer (`"/model"`); the fields of a form are read as one flat object. |
 | a field's value | `"gpt-6.{version}"` the whole text, `true` or a number, `{ contains = "input_image" }` a text anywhere inside, `{ present = false }`. |
 | `answer` | A recorded response from the repository's root: a `.http` file, or a `.json` file for a plain 200. |
-| `media` | A real picture, clip or sound in place of the recording's few bytes: `file`, and `at` for the JSON pointer of its base64. |
+| `media` | A real picture, clip or sound in place of the recording's few bytes: `file`, and `at` for the JSON pointer of its base64. A `.json` or `.txt` file is what a model said, and goes in `at` as it is. |
 | `fails` | Instead of an answer: `not-sent`, or `unanswered`. |
 | `wait_ms` | How long the answer takes. |
 | `many` | The request may come any number of times, or none, before the next step's. |
@@ -89,9 +89,26 @@ closed half-way, or its background agent, goes on where the run was.
   for that one sign-in, which no recording can hold, and a QA build cannot be
   pointed at the stand-in server yet. A journey starts signed in, with an
   access token that does not expire during it.
-- Bardo's installer and the models it downloads have no cassette. A journey
-  puts the models in place before it starts, and never installs an update.
+- The models Bardo downloads have no cassette: a journey puts them in place
+  before it starts. The installer's (`bardo-update-download`) is a line of
+  text: a journey downloads an update and never installs it.
 
 `media/` holds small files made with ffmpeg (test patterns and tones, and
 the sound of the recordings in `../recordings`);
 `answers/` the few answers no adapter has a fixture of.
+
+## The words of the journeys
+
+`texts.toml` and `voices.toml` hold what the writer, the checker and the voices
+say about the showcase's videos, so that a journey reads as one story. Both
+come from a script, and a new line there is a new recording:
+
+- `answers/texts.py`: scripts (`claude-script`, then `claude-script-again` for
+  a second version; `openai-script`, `gemini-script`), an ad's script, the
+  checks' notes (`claude-script-check`, `openai-script-check`, the claims and
+  the dossier), a scene plan, music prompts, a version in Portuguese and a thumbnail. Each answers one
+  call, told by its instructions, whatever the prompt: name it `id:1` where a
+  second one has to answer after it.
+- `answers/voices.py`: that script read aloud, with pauses a wave can show and
+  the time of each letter, by ElevenLabs and by Gemini, and a narration whose
+  reading goes wrong, for the narration's check.

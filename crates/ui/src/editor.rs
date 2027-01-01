@@ -1418,6 +1418,9 @@ impl EditorScreen {
                     };
                     let shows = match scene.design {
                         Some(design) => design_line(bardo, design),
+                        None if scene.found => {
+                            SharedString::from(bardo.text(Text::SceneCardFound).into_owned())
+                        }
                         None => SharedString::from(scene.prompt.clone()),
                     };
                     let name =
@@ -3855,6 +3858,7 @@ fn provenance_lines(bardo: &Bardo, clip: &ClipView) -> Vec<String> {
     // when an element still moves where the cut leaves it.
     if let Some(composed) = clip.composed_scene {
         let says = match (composed.custom, composed.character) {
+            _ if composed.three_d => Text::EditorThreeDScene,
             (true, _) => Text::EditorCustomScene,
             (_, true) => Text::SceneCharacterInCut,
             _ => Text::EditorComposedScene,
@@ -3890,6 +3894,10 @@ fn provenance_lines(bardo: &Bardo, clip: &ClipView) -> Vec<String> {
         // so nothing follows.
         None if clip.composed && clip.file.is_some() => {
             lines.push(bardo.text(Text::EditorSourceComposed).into_owned());
+            return lines;
+        }
+        None if clip.found => {
+            lines.push(bardo.text(Text::EditorSourceFound).into_owned());
             return lines;
         }
         None => lines.push(bardo.text(Text::EditorSourceNone).into_owned()),
@@ -4035,8 +4043,13 @@ impl Render for EditorScreen {
         if std::mem::replace(&mut self.inspected, selected) != selected && selected.is_some() {
             self.inspector_scroll.set_offset(Default::default());
         }
-        // Its keys work only while it has the keyboard.
-        kit::falls_back_to(&self.focus);
+        // Its keys work only while it has the keyboard: when what had the
+        // ring goes away, the tracks show it, as after Esc.
+        kit::falls_back_to(if self.has_content() {
+            &self.tracks_focus
+        } else {
+            &self.focus
+        });
         let view = self.editor.as_ref().map(|editor| editor.view().clone());
         let top_bar = self.render_top_bar(view.as_ref(), cx);
         let root =

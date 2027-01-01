@@ -13,7 +13,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, AssetSource, ComposedFrom, CostPurpose, Job, JobFailure, JobFailureKind, JobId,
@@ -143,7 +143,7 @@ impl SoundtrackImport {
             duration: info.duration,
             composed: None,
             heard_at: None,
-            added_at: crate::publications::whole_millis(SystemTime::now()),
+            added_at: crate::publications::whole_millis(bardo_domain::now()),
         };
         self.soundtracks.add_soundtrack(&soundtrack, &audio)?;
         Ok(soundtrack)
@@ -251,7 +251,7 @@ impl JobHandler for SoundtrackHandler {
                         structure: composed.structure.clone(),
                     }),
                     heard_at: None,
-                    added_at: crate::publications::whole_millis(SystemTime::now()),
+                    added_at: crate::publications::whole_millis(bardo_domain::now()),
                 };
                 self.soundtracks
                     .add_soundtrack(&soundtrack, &composed.audio)
@@ -311,7 +311,7 @@ impl SoundtrackCopier {
         let Some(audio) = self.soundtracks.soundtrack_audio(id)? else {
             return Ok(None);
         };
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let asset = MediaAssetId::new();
         let name = format!("{}.{}", soundtrack.name, soundtrack.extension);
         let asset = MediaAsset {
@@ -593,7 +593,7 @@ impl Bardo {
         )));
         std::fs::write(&file.0, audio).map_err(|error| RepositoryError(Box::new(error)))?;
         let playback = self.audio.open(&file.0)?;
-        self.soundtracks.hear_soundtrack(id, SystemTime::now())?;
+        self.soundtracks.hear_soundtrack(id, bardo_domain::now())?;
         Ok(SoundtrackPlayer {
             id,
             duration: soundtrack.duration,

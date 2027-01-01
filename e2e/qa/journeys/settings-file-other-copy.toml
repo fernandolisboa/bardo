@@ -1,0 +1,212 @@
+about = "A settings file and a backup taken to another copy of Bardo"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "UPDATE channel SET owner_project_id = (SELECT id FROM project WHERE name = 'Kitchen Lab') WHERE name = 'Vozes do Mar'"]]
+every_look = false
+
+[[journey]]
+id = "settings-file-taken-over"
+about = "Exports everything, starts over as another user and brings the file in"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+
+[[journey.step]]
+do = "Allow ShareAlike"
+click = { name = "Allow ShareAlike licenses" }
+until = [{ query = "SELECT allow_share_alike FROM user_profile", is = "1" }]
+evidence = [{ check = "S12.510" }]
+
+[[journey.step]]
+do = "Choose the main model for the media review"
+click = { name = "Main model" }
+until = [{ query = "SELECT media_review_model FROM user_profile", is = "main" }]
+evidence = [{ check = "S12.532" }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick 125%"
+click = { name = "125%" }
+until = [{ query = "SELECT ui_size FROM user_profile", is = "125" }]
+evidence = [{ check = "S12.880" }]
+
+[[journey.step]]
+do = "Open Checks"
+click = { name = "Checks", pt = "Checagens", role = "listitem" }
+until = [{ chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+
+[[journey.step]]
+do = "Write a limit for the length of an excerpt"
+fill = { field = { name = "Say when one is longer than", role = "edit" }, text = "30" }
+only_the_picture = "the number is in the field"
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ query = "SELECT excerpt_length FROM user_profile", is = "30" }]
+evidence = [{ check = "Q479.09" }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup"
+click = { name = "Back up…" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/whole.zip"
+until = [{ shows = { name = "Show in folder" } }, { file = "{work}/whole.zip" }]
+within = 60
+evidence = [{ check = "S12.256" }]
+
+[[journey.step]]
+do = "Ask for a settings file"
+click = { name = "Export settings…" }
+until = [{ shows = { name = "Password again", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "it is hidden by dots"
+
+[[journey.step]]
+do = "Write it again"
+fill = { field = { name = "Password again", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "it is hidden by dots"
+evidence = [{ check = "S12.153" }, { check = "S12.588" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save file…" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/mine.bardo-settings" }]
+evidence = [{ check = "S12.153" }, { check = "S12.588" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+evidence = [{ check = "S12.153" }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ shows = { name = "Password", role = "edit" } }]
+
+[[journey.step]]
+do = "Write its password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "it is hidden by dots"
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.153" }]
+
+[[journey.step]]
+do = "Bring it in"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }, { query = "SELECT ui_size FROM user_profile", is = "125" }]
+within = 30
+evidence = [{ check = "S12.153" }, { check = "S12.880" }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+evidence = [{ check = "S12.880", expect = [{ query = "SELECT ui_size FROM user_profile", is = "125" }] }]
+
+[[journey.step]]
+do = "Show the interface's size"
+hover = { name = "125%", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.880" }]
+
+[[journey.step]]
+do = "Open Checks"
+click = { name = "Checks", pt = "Checagens", role = "listitem" }
+until = [{ chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+evidence = [
+    { check = "Q479.09", expect = [{ query = "SELECT excerpt_length FROM user_profile", is = "30" }] },
+]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show the media review's model"
+hover = { name = "Main model" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.532", expect = [{ query = "SELECT media_review_model FROM user_profile", is = "main" }] },
+]
+
+[[journey.step]]
+do = "Show the table of licenses"
+hover = { name = "Allow ShareAlike licenses" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.510", expect = [{ query = "SELECT allow_share_alike FROM user_profile", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Media banks"
+click = { name = "Media banks", role = "listitem" }
+until = [{ chosen = { name = "Media banks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show the custom bank"
+hover = { name = "Remove bank" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.588" }]
+
+[[journey.step]]
+do = "Open the list of projects"
+click = { name = "Switch project" }
+only_the_picture = "the list of projects opens"
+evidence = [{ check = "S12.153" }]

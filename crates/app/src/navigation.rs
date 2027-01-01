@@ -351,13 +351,6 @@ impl SettingsTab {
         SettingsTab::Project,
     ];
 
-    /// The tabs this copy of Bardo shows: all but one still switched off.
-    pub fn offered() -> impl Iterator<Item = SettingsTab> {
-        Self::ALL
-            .into_iter()
-            .filter(|tab| *tab != SettingsTab::ThreeD || crate::three_d_offered())
-    }
-
     /// The tab's name in links (`bardo:go/settings/keys`).
     pub fn code(self) -> &'static str {
         match self {

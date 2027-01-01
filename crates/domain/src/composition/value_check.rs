@@ -5,7 +5,7 @@
 use crate::narration::{key, spoken_words};
 use crate::{ContentLanguage, Dossier, EntryState, Mark};
 
-use super::{Composition, ValueField, number_tokens};
+use super::{Composition, CompositionValue as Value, ValueField, number_tokens};
 
 /// What the value check says about one value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -36,6 +36,16 @@ pub fn check_values(
     dossier: &Dossier,
     language: ContentLanguage,
 ) -> Vec<ValueFlagged> {
+    check_shown_values(composition.values(), dossier, language)
+}
+
+/// The same check of any list of values shown on screen: those of a 3D
+/// scene too (#735).
+pub(crate) fn check_shown_values(
+    values: Vec<Value<'_>>,
+    dossier: &Dossier,
+    language: ContentLanguage,
+) -> Vec<ValueFlagged> {
     let checked = dossier.marks().fact
         && dossier
             .entries()
@@ -44,8 +54,7 @@ pub fn check_values(
     if !checked {
         return Vec::new();
     }
-    composition
-        .values()
+    values
         .into_iter()
         .enumerate()
         .filter_map(|(index, value)| {

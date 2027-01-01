@@ -35,6 +35,7 @@ As Configurações são uma lista de lugares em cinco grupos, no lado da tela, e
 - **Acervos de mídia**: onde a mídia de um dossiê é buscada. Veja [Acervos de mídia](media-banks.md).
 - **Guias de movimento**: quais renderizadores desenham guias de movimento e qual desenha por padrão. Veja [Guias de movimento](motion-guide-settings.md).
 - **Cenas livres**: qual navegador filma as cenas livres, e o teste dele. Veja [Cenas livres](custom-scene-settings.md).
+- **Cenas 3D**: o Blender que desenha as [cenas 3D](scenes.md#3d), o teste dele e a placa que desenha. Veja [Cenas 3D](3d-scene-settings.md).
 
 **Publicação**
 
@@ -140,6 +141,8 @@ Se a barra lateral mostra os lugares pelo nome ou como uma coluna de ícones ([m
 - **Automática** (o padrão): inteira a partir de 960 px de janela, só ícones numa janela mais estreita.
 - **Sempre inteira**: pelo nome em qualquer janela. Numa janela estreita a tela ao lado fica com o que sobra.
 - **Sempre recolhida**: só ícones em qualquer janela, para a tela ter o espaço. Aponte para um ícone para ver o nome.
+
+No Caderno, a barra recolhida é um menu no alto, no lugar dos ícones.
 
 <a id="scenes-view"></a>
 ## Visualização das cenas

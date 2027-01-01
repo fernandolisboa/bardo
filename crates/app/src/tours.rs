@@ -21,7 +21,6 @@
 //! Settings tab included.
 
 use std::collections::HashMap;
-use std::time::SystemTime;
 
 use bardo_domain::{
     ProfileId, TourId, TourProgress, TourProgressRepository, TourState, UserProfile,
@@ -84,6 +83,12 @@ impl TourAnchor {
                     | Control::SceneCustom
                     | Control::SceneCustomWrite
                     | Control::SceneCustomClip
+                    | Control::SceneThreeD
+                    | Control::SceneThreeDClip
+                    | Control::SceneThreeDDraw
+                    | Control::SceneThreeDMap
+                    | Control::SceneThreeDModel
+                    | Control::SceneThreeDGround
                     | Control::SceneChat
                     | Control::ShotLook
                     | Control::EndCard
@@ -353,6 +358,20 @@ pub enum Control {
     SceneCustomClip,
     /// Scenes: *Write custom scenes (n)*, over the list (#742).
     ScenesWriteCustom,
+    /// Scenes: *3D* among what a scene shows (#735).
+    SceneThreeD,
+    /// Scenes: a 3D scene's clip and where it stands (#735).
+    SceneThreeDClip,
+    /// Scenes: *Draw it* and *Quick version*, with their times (#735).
+    SceneThreeDDraw,
+    /// Scenes: *Relief map* among what a 3D scene is made of (#735).
+    SceneThreeDMap,
+    /// Scenes: *3D model* among what a 3D scene is made of (#735).
+    SceneThreeDModel,
+    /// Scenes: *Fetch the ground* of a relief map (#735).
+    SceneThreeDGround,
+    /// Scenes: *Draw 3D scenes (n)*, over the list (#735).
+    ScenesDrawThreeD,
     /// Scenes and Clips: the picked scene's chat, to adjust its image or
     /// its clip in words (#368, #369).
     SceneChat,
@@ -2834,6 +2853,8 @@ pub struct TourStepView {
     pub count: usize,
     pub title: Text,
     pub body: Text,
+    /// A line under it, where what it says is there to use.
+    pub more: Option<Text>,
     pub side: Side,
     pub anchor: Option<TourAnchor>,
     /// Where "Learn more" leads, when the step names a guide section.
@@ -2940,6 +2961,7 @@ impl TourRun {
             count: self.tour.len(),
             title: Text::TourStepTitle(self.tour.id, step.key),
             body: Text::TourStepBody(self.tour.id, step.key),
+            more: None,
             side: step.side,
             anchor: step.anchor,
             guide: step.guide,
@@ -3005,7 +3027,7 @@ impl TourBook {
             version: tour.version,
             state,
             last_step: u32::try_from(step).unwrap_or(u32::MAX),
-            updated_at: SystemTime::now(),
+            updated_at: bardo_domain::now(),
         };
         if let Err(error) = self.repository.save_tour_progress(&progress) {
             tracing::warn!(%error, tour = tour.id.code(), "could not save tour progress");
@@ -3146,7 +3168,15 @@ impl Bardo {
         self.tours
             .run
             .filter(|run| !missed_posts_open || run.tour.over_missed_posts())
-            .map(|run| run.view())
+            .map(|run| {
+                let mut view = run.view();
+                // 3D is only spoken of where a Blender passed its test (#735).
+                let of_kinds = view.body == Text::TourStepBody(TourId::Scenes, "composed");
+                if of_kinds && self.blender.may_draw().is_ok() {
+                    view.more = Some(Text::TourScenesThreeD);
+                }
+                view
+            })
     }
 
     /// What lights up for the step on screen, given the anchors on screen.
@@ -3312,6 +3342,7 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::sync::Arc;
+    use std::time::SystemTime;
 
     use bardo_domain::RepositoryError;
     use bardo_storage::Database;

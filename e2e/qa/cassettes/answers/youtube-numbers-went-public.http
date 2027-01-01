@@ -1,0 +1,4 @@
+HTTP/2 200 
+content-type: application/json; charset=UTF-8
+
+{ "items": [ { "id": "e2eArchive0", "snippet": { "publishedAt": "2026-12-20T14:00:00Z" }, "statistics": { "viewCount": "2710", "likeCount": "190", "commentCount": "12" } }, { "id": "e2eArchive1", "snippet": { "publishedAt": "2026-12-20T14:00:00Z" }, "statistics": { "viewCount": "13420", "likeCount": "1004", "commentCount": "71" } }, { "id": "e2eArchive2", "snippet": { "publishedAt": "2026-12-20T14:00:00Z" }, "statistics": { "viewCount": "2088", "likeCount": "122", "commentCount": "9" } }, { "id": "e2eArchive3", "snippet": { "publishedAt": "2026-12-20T14:00:00Z" }, "statistics": { "viewCount": "9015", "likeCount": "733", "commentCount": "40" } }, { "id": "Xb7kQ2mN9pA", "snippet": { "publishedAt": "2028-03-10T18:00:02Z" }, "statistics": { "viewCount": "184", "likeCount": "21", "commentCount": "3" } } ] }

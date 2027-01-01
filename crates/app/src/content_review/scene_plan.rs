@@ -12,7 +12,6 @@
 //! no prompt to judge: they go along only beside their neighbours.
 
 use std::collections::BTreeMap;
-use std::time::SystemTime;
 
 use bardo_domain::{
     CastKind, ContentReview, CostPurpose, EntryState, FindingKind, JobFailure, JobFailureKind,
@@ -171,6 +170,7 @@ fn shown_as(kind: SceneKind) -> &'static str {
     match kind {
         SceneKind::Found => "a picture or footage that was found",
         SceneKind::Composed | SceneKind::Custom => "a graphic made on the computer",
+        SceneKind::ThreeD => "a relief map or a 3D model drawn on the computer",
         SceneKind::ProductShot => "the photo of the product",
         SceneKind::EndCard => "the photo of the product, over the call to action",
         SceneKind::Drawn | SceneKind::ProductInUse => "a picture",
@@ -486,7 +486,7 @@ impl ReviewHandler {
                 thing: ReviewedThing::scene(project, plan, 0),
                 subject: String::new(),
                 findings: Vec::new(),
-                reviewed_at: crate::publications::whole_millis(SystemTime::now()),
+                reviewed_at: crate::publications::whole_millis(bardo_domain::now()),
                 model: generated.model,
                 job: Some(cx.id()),
             },

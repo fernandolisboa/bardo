@@ -25,7 +25,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, UNIX_EPOCH};
 
 use bardo_domain::{
     Alignment, AlignmentRequest, ApiKey, ApprovalBlock, BoundaryError, BoundaryMove, Capture,
@@ -1099,7 +1099,7 @@ impl CaptureHandler {
         if let Some(mode) = payload.mode.as_deref().and_then(TakeMode::from_code) {
             takes.start_in(mode);
         }
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let capture = Capture {
             id: work.capture,
             project,
@@ -1214,7 +1214,7 @@ pub(crate) fn forget_capture(
     let results = captures.take_results(project)?;
     captures.delete_capture(project)?;
     // Its files in the user's bucket go at the next cleanup.
-    staging.release_staged_for(capture.id, std::time::SystemTime::now())?;
+    staging.release_staged_for(capture.id, bardo_domain::now())?;
     // One that will not go (open in a player) is left behind.
     crate::proxies::remove_media(files, project, &capture.video_file);
     crate::take_analysis::remove_analysis_files(files, &capture);
@@ -1352,7 +1352,7 @@ impl Bardo {
         let language = self
             .video_details(&project)?
             .map_or("en", |details| details.language().code());
-        let confirmed_at = SystemTime::now()
+        let confirmed_at = bardo_domain::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default();
         let payload = CapturePayload {
@@ -1524,7 +1524,7 @@ impl Bardo {
         // Its files in the user's own storage go too.
         match self
             .staging
-            .release_staged_for(capture.id, std::time::SystemTime::now())
+            .release_staged_for(capture.id, bardo_domain::now())
         {
             Ok(()) => self.queue_staging_cleanup(),
             Err(error) => tracing::warn!(%error, "the capture's staged files were not given up"),

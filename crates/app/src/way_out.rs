@@ -34,6 +34,8 @@ pub enum WayOut {
     Banks,
     /// Settings › Dossier, which says whether ShareAlike is offered.
     Dossier,
+    /// Settings › 3D scenes, which tests Blender.
+    ThreeD,
 }
 
 impl WayOut {
@@ -49,6 +51,7 @@ impl WayOut {
             WayOut::Networks => Text::OpenNetworkSettings,
             WayOut::Banks => Text::PoolOpenBanks,
             WayOut::Dossier => Text::OpenDossierSettings,
+            WayOut::ThreeD => Text::ThreeDOpenSettings,
         }
     }
 
@@ -60,6 +63,7 @@ impl WayOut {
             WayOut::Networks => SettingsTab::Networks,
             WayOut::Banks => SettingsTab::MediaBanks,
             WayOut::Dossier => SettingsTab::Dossier,
+            WayOut::ThreeD => SettingsTab::ThreeD,
             WayOut::Accounts => return GuidePlace::Screen(Destination::Accounts),
             WayOut::Narrators => return GuidePlace::Screen(Destination::Narrators),
             WayOut::Channels => return GuidePlace::Screen(Destination::Channels),
@@ -78,6 +82,7 @@ impl WayOut {
             WayOut::Networks => "networks",
             WayOut::Banks => "banks",
             WayOut::Dossier => "dossier",
+            WayOut::ThreeD => "three-d",
         }
     }
 }
@@ -109,6 +114,8 @@ enum Lack {
     Bank,
     /// ShareAlike licences offered.
     ShareAlike,
+    /// A Blender that passed its test.
+    Blender,
 }
 
 /// The providers that keep the control video Kling reads from a link.
@@ -245,6 +252,9 @@ impl Text {
             | Text::PoolNoBanksOn
             | Text::PoolBankFailed(BankFailure::NoKey | BankFailure::KeyRefused) => Lack::Bank,
             Text::PoolNotOffered | Text::PoolHidden | Text::PoolHiddenOne => Lack::ShareAlike,
+            Text::ThreeDNeedsTest | Text::ThreeDCardFailed | Text::ThreeDNotDrawnBlender => {
+                Lack::Blender
+            }
             _ => return None,
         })
     }
@@ -282,6 +292,7 @@ impl Bardo {
             Some(Lack::App) => vec![WayOut::Networks],
             Some(Lack::Bank) => vec![WayOut::Banks],
             Some(Lack::ShareAlike) => vec![WayOut::Dossier],
+            Some(Lack::Blender) => vec![WayOut::ThreeD],
         }
     }
 
@@ -362,6 +373,10 @@ impl Bardo {
                 self.app_key_saved(self.ai_choice().research.provider()) && writes()
             }
             Some(Lack::Privacy) => self.profile.accepted_privacy(),
+            // A test that passed before a drawing failed solves nothing.
+            Some(Lack::Blender) => {
+                text != Text::ThreeDNotDrawnBlender && self.blender.may_draw().is_ok()
+            }
             Some(
                 Lack::Choice
                 | Lack::Account

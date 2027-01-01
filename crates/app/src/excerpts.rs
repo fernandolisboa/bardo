@@ -8,7 +8,7 @@
 //! never says what a measure means.
 
 use std::collections::BTreeSet;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     CommentaryExcerpt, CommentaryExcerptId, ExcerptFootage, ExcerptLimit, ExcerptLimits,
@@ -549,7 +549,7 @@ impl Bardo {
             .filter(|held| timeline.commentary().contains(&held.file))
             .ok_or(EditorError::Edit(bardo_domain::EditError::NoSuchItem))?;
         let excerpt =
-            CommentaryExcerpt::picked(project, asset.id, stretch, placing, SystemTime::now());
+            CommentaryExcerpt::picked(project, asset.id, stretch, placing, bardo_domain::now());
         let ends: Vec<Duration> = self
             .narrations
             .narration(project)?

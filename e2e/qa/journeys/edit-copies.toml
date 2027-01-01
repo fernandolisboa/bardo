@@ -1,0 +1,143 @@
+about = "The editor while its light copies are made, a picture that cannot be read, and a file a media bank no longer has, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["stage", "depth"], ["stage", "clips"]]
+cassettes = ["nasa-footage-gone"]
+
+[[journey]]
+id = "copies-made"
+about = "The light copies are counted in the jobs button alone"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [{ check = "Q975.02", look = true }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q975.02", look = true }]
+
+[[journey]]
+id = "copies-failed"
+about = "The reason a picture has no light copy, and the words of ffmpeg in Jobs"
+
+[[journey.step]]
+do = "Spoil a picture"
+harness = ["file", "spoil", "{projects}/Archives/Videos/Three photographs with depth*/scene-3.png"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Three photographs with”"
+type = "Three photographs with"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Three photographs with" },
+    { shows = { name = "Three photographs with depth", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Three photographs with depth”"
+click = { name = "Three photographs with depth", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for what failed"
+within = 60
+until = [{ shows = { name = "Make the copy again", role = "button" } }]
+evidence = [{ check = "Q879.25", look = true }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { starts = "1 job failed", pt = "1 tarefa falhou", role = "button" }
+until = [{ shows = { name = "Details", role = "button", nth = 1 } }]
+evidence = [{ check = "Q879.25", look = true }]
+
+[[journey.step]]
+do = "Open its details"
+only_the_picture = "ffmpeg's words show"
+click = { name = "Details", role = "button", nth = 1 }
+evidence = [{ check = "Q879.25", look = true }]
+
+[[journey]]
+id = "copies-gone"
+about = "A file the media bank no longer has"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its media"
+click = { name = "Media", pt = "Mídia", role = "button" }
+until = [{ shows = { name = "Search the banks", role = "button" } }]
+
+[[journey.step]]
+do = "Approve the launch pad"
+click = { name = "Approve", role = "button", nth = 3 }
+within = 30
+until = [{ shows = { name = "Download again", role = "button" } }]
+evidence = [{ check = "Q879.25", look = true }]
+
+[[journey.step]]
+do = "Open Jobs"
+not_in = ["caderno"]
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "Q879.25", look = true }]

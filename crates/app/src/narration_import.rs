@@ -16,7 +16,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     AlignmentRequest, ApiKey, CaptureRepository, CostPurpose, Job, JobFailure, JobFailureKind,
@@ -292,7 +292,7 @@ impl NarrationImportHandler {
             },
             audio_file: file,
             duration: info.duration,
-            generated_at: SystemTime::now(),
+            generated_at: bardo_domain::now(),
             job: Some(job),
         };
         let previous = self.narrations.narration(project).map_err(unexpected)?;
@@ -503,6 +503,7 @@ pub(crate) mod tests {
         CostRepository, JobState, Money, ProviderFailure, ProviderFailureKind, spoken_words,
     };
     use bardo_storage::LocalProjectFiles;
+    use std::time::SystemTime;
 
     use super::*;
     use crate::Text;
@@ -982,6 +983,7 @@ pub(crate) mod tests {
                 costs: Arc::clone(&h.db) as _,
                 themes: Arc::clone(&h.db) as _,
                 in_flight: std::sync::Arc::default(),
+                spent: std::sync::Arc::default(),
                 route: Default::default(),
             },
         }

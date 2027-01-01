@@ -141,6 +141,11 @@ pub struct RunAheadPanel {
 /// line for each check that left any.
 fn open_notes(bardo: &Bardo, stage: Stage, unseen: &UnseenList) -> Vec<SharedString> {
     let checks = match stage {
+        Stage::Dossier => vec![(
+            unseen.entry_findings,
+            Text::DossierReviewUnseenOne,
+            Text::DossierReviewUnseen,
+        )],
         Stage::Script => vec![(
             unseen.findings,
             Text::ScriptReviewUnseenOne,
@@ -166,6 +171,11 @@ fn open_notes(bardo: &Bardo, stage: Stage, unseen: &UnseenList) -> Vec<SharedStr
                 unseen.custom_flags,
                 Text::UnseenCustomFlagsOne,
                 Text::UnseenCustomFlags,
+            ),
+            (
+                unseen.three_d_flags,
+                Text::UnseenThreeDFlagsOne,
+                Text::UnseenThreeDFlags,
             ),
         ],
         Stage::Clips => vec![(
@@ -1790,5 +1800,24 @@ impl RunAheadPanel {
                 .child(kit::button("unseen-all", mark, kit::Rank::Secondary).on_click(start))
                 .into_any_element()
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_unseen_list_counts_the_notes_on_the_entries_of_a_research() {
+        let bardo = crate::headless::bardo();
+        let unseen = UnseenList {
+            entry_findings: 2,
+            ..UnseenList::default()
+        };
+        assert_eq!(
+            open_notes(&bardo, Stage::Dossier, &unseen),
+            ["2 AI notes on the entries are open."]
+        );
+        assert!(open_notes(&bardo, Stage::Script, &unseen).is_empty());
     }
 }

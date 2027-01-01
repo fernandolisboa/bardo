@@ -57,6 +57,7 @@ mod following;
 mod footage;
 mod formats;
 mod found_scenes;
+mod gazetteer;
 mod google_plan;
 mod google_route;
 mod graphics;
@@ -125,6 +126,7 @@ mod projects;
 mod provider_keys;
 mod proxies;
 mod publications;
+mod qa;
 mod readings;
 mod recordings;
 mod removal;
@@ -169,6 +171,7 @@ mod take_stands;
 mod templates;
 mod text_choice;
 mod themes;
+mod three_d;
 mod thumbnails;
 mod title_pick;
 mod touches;
@@ -237,13 +240,14 @@ pub use backup::{
     backup_file_name, backup_folder, beside_another_window,
 };
 pub use bardo_domain;
+pub use bardo_domain::now;
 pub use bardo_media::blender::Device as DrawingDevice;
 /// How each caption style looks, for the editor's style swatches.
 pub use bardo_media::ffmpeg::{CaptionLook, VideoFrame, caption_look, highlight_colour};
 pub use bardo_media::pose::PoseFrame;
 pub use blender_room::{
     BLENDER_URL, BlenderDevice, BlenderDeviceFailed, BlenderRoom, BlenderRunner, BlenderStanding,
-    blender_fault, three_d_offered,
+    NotReady, blender_fault,
 };
 pub use bridges::{
     BridgeAsk, BridgeError, BridgeLength, BridgeModel, BridgeOptions, BridgeState, BridgeView,
@@ -345,6 +349,7 @@ pub use folders::{
 pub use following::FollowingState;
 pub use footage::{FootageError, FootageLook, FootageMap, FootageReading};
 pub use found_scenes::FoundMedia;
+pub use gazetteer::{Place, PlaceKind, search as search_places};
 pub use google_plan::{
     GOOGLE_MODELS, GooglePlanCheck, GooglePlanChecked, GooglePlanNotSaved, GooglePlanOutcome,
     GooglePlanStatus, GoogleRouteError, GoogleRouteView,
@@ -468,6 +473,7 @@ pub use publications::{
     ChannelMetricsView, ChannelPost, MetricsError, MetricsStatus, OwnerAccess, PostOrder,
     PublicationError, PublishedPost,
 };
+pub use qa::{start_qa, takes_consent};
 pub use readings::{
     ReadingError, ReadingPlan, ReadingStatus, SourceReadingState, SourceTranscript, Untold,
     reading_failure, sound_name,
@@ -545,6 +551,12 @@ pub use text_choice::{
     model_name, working_with, writing_with,
 };
 pub use themes::{LineStyle, NicheStanding, SUGGESTIONS_PER_RUN, ThemeError, ThemesView};
+pub use three_d::{
+    LabelDraft, MapDraft, MapDrawn, MapPreview, ModelDraft, ModelFileDraft, ModelImport,
+    ModelImportError, NameDraft, PlaceDraft, RouteDraft, ThreeDCue, ThreeDDraft, ThreeDField,
+    ThreeDHold, ThreeDHolds, ThreeDNotDrawn, ThreeDProblems, ThreeDSceneError, ThreeDSceneView,
+    ThreeDScenesView, ThreeDValue, ThreeDWork, WaterDraft, place_on_map, point_on_map,
+};
 pub use thumbnails::{
     BackgroundChoice, ThumbnailComposer, ThumbnailEdit, ThumbnailError, ThumbnailView,
 };
@@ -1060,6 +1072,8 @@ pub struct Providers {
     pub filming: FilmRoom,
     /// The user's Blender, which draws 3D scenes (#734).
     pub blender: BlenderRoom,
+    /// The elevation tiles the ground of a relief map is made from (#735).
+    pub elevation: Arc<dyn bardo_banks::ElevationTiles>,
     /// Says who made the video at a pasted link (#705): the networks'
     /// oEmbed answers.
     pub credit_lookup: Arc<dyn bardo_domain::CreditLookup>,
@@ -1179,6 +1193,7 @@ impl Providers {
             cutter: Arc::new(bardo_vision::OnnxCutter::new()),
             filming: FilmRoom::live(),
             blender: BlenderRoom::live(),
+            elevation: Arc::new(bardo_banks::TerrainTiles::new(&fetcher)),
             credit_lookup: Arc::new(bardo_banks::OEmbed::https()),
             banks: bardo_banks::built_in(&fetcher, bank_cache.clone()),
             custom_banks: Arc::new(move |id, description| {
@@ -1263,6 +1278,8 @@ pub struct Bardo {
     custom: crate::custom_scenes::CustomStage,
     /// The user's Blender (#734).
     blender: BlenderRoom,
+    /// What the jobs of 3D scenes work with (#735).
+    three_d: crate::three_d::ThreeDStage,
     /// The jobs looked at for what they left to film.
     filming_watch: crate::custom_scenes::FilmingWatch,
     models: Arc<dyn InstallerStore>,
@@ -1588,7 +1605,7 @@ impl Bardo {
         // When this session opened: a due time before it passed while Bardo
         // was closed. The other process (the app or the agent) still up
         // counts as open since it started.
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let others = jobs.runners(now.checked_sub(RUNNER_ALIVE).unwrap_or(now))?;
         let opened_at = running_since(now, &others);
         let mut catalog = Catalog::load(profile.ui_language);
@@ -1613,6 +1630,7 @@ impl Bardo {
             costs,
             themes: Arc::clone(&themes),
             in_flight: Arc::default(),
+            spent: Arc::default(),
             route: claude_route.clone(),
         };
         // What a switch to the key passes first (#549). Its book has a
@@ -2155,6 +2173,7 @@ impl Bardo {
             costs: cost_book.clone(),
         };
         let placement_handler = crate::placements::PlacementHandler {
+            depths: depth_maker.clone(),
             scenes: scene_handler.clone(),
             ad_exports: Arc::clone(&ad_exports),
             export_files: Arc::clone(&export_files),
@@ -2253,6 +2272,18 @@ impl Bardo {
             room: providers.filming.clone(),
         };
         let blender = providers.blender.clone();
+        let three_d = crate::three_d::ThreeDStage {
+            themes: Arc::clone(&themes),
+            channels: Arc::clone(&channels),
+            plans: Arc::clone(&scene_plans),
+            narrations: Arc::clone(&narrations),
+            files: Arc::clone(&files),
+            media: Arc::clone(&providers.media),
+            room: blender.clone(),
+            tiles: Arc::clone(&providers.elevation),
+            saving: Arc::default(),
+            blender: Arc::default(),
+        };
         let runner = match role {
             RunnerRole::App => crate::jobs::Runner::app(),
             RunnerRole::Agent => crate::agent::runner(Arc::clone(&publications), &others),
@@ -2360,6 +2391,15 @@ impl Bardo {
                     filmings: crate::custom_scenes::FilmingHandler {
                         stage: custom.clone(),
                     },
+                    three_d_drawings: crate::three_d::DrawingHandler {
+                        stage: three_d.clone(),
+                    },
+                    three_d_setups: crate::three_d::SetupHandler {
+                        stage: three_d.clone(),
+                    },
+                    three_d_names: crate::three_d::NamesHandler {
+                        stage: three_d.clone(),
+                    },
                     media_review: crate::media_review::MediaReviewHandler {
                         owner: profile.id,
                         themes: Arc::clone(&themes),
@@ -2389,6 +2429,7 @@ impl Bardo {
         let filming_watch = crate::custom_scenes::FilmingWatch::opened_on(&jobs.jobs());
         Ok(Self {
             custom,
+            three_d,
             blender,
             filming_watch,
             profiles,
@@ -2520,7 +2561,7 @@ impl Bardo {
             bardo.prune_installers();
             bardo.prune_models();
             if bardo.role == RunnerRole::App {
-                crate::style_learning::remove_left_copies(std::time::SystemTime::now());
+                crate::style_learning::remove_left_copies(bardo_domain::now());
                 bardo.queue_staging_cleanup();
                 bardo.world_book.sweep_shown();
             }
@@ -2884,7 +2925,7 @@ impl Bardo {
     /// How long ago `at` was, e.g. `3 h ago`, or its day when that is over
     /// a week. Where it is drawn, [`Bardo::exact_time`] is its tooltip.
     pub fn time_ago(&self, at: SystemTime) -> String {
-        self.catalog.age(at, SystemTime::now(), &self.zone)
+        self.catalog.age(at, bardo_domain::now(), &self.zone)
     }
 
     /// When `at` was, on this computer's clock: `Sun, October 4, 2026,
@@ -5847,6 +5888,7 @@ pub(crate) mod testing {
             cutter: Arc::new(crate::product_cutouts::testing::FakeCutter::default()),
             filming: crate::custom_scenes::testing::room(&Arc::default()),
             blender: crate::BlenderRoom::none(),
+            elevation: crate::three_d::testing::no_tiles(),
             images: Arc::new(FakeImages::default()),
             music: FakeMusic::both(),
             clips: vec![Arc::new(FakeClips::default())],

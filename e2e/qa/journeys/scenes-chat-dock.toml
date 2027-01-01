@@ -1,0 +1,156 @@
+about = "The scene chat in a dock under the screen"
+seed = "showcase"
+window = { width = 1600, height = 900 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
+every_look = false
+
+[[journey]]
+id = "chat-dock"
+about = "Puts the chat at the bottom, makes it taller and shorter, and changes scene"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the chat of the scene"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of where the chat shows"
+click = { name = "Beside the scene", pt = "Ao lado da cena", role = "button" }
+until = [{ shows = { name = "At the bottom", pt = "Embaixo", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose At the bottom"
+click = { name = "At the bottom", pt = "Embaixo", role = "menuitem" }
+until = [
+    { hides = { name = "At the bottom", pt = "Embaixo", role = "menuitem" } },
+    { shows = { name = "At the bottom", pt = "Embaixo", role = "button" } },
+]
+evidence = [
+    { check = "S12.354", expect = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }, { hides = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" } }] },
+    { check = "S12.359", expect = [{ query = "SELECT chat_placement FROM user_profile", is = "bottom" }] },
+]
+
+[[journey.step]]
+do = "Drag its top edge up"
+only_the_picture = "how tall the dock is is a picture"
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.5] }, by = [0, -200] }
+only_in = ["bancada"]
+evidence = [{ check = "S12.355" }]
+
+[[journey.step]]
+do = "Drag its top edge up"
+only_the_picture = "how tall the dock is is a picture"
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.4] }, by = [0, -200] }
+not_in = ["bancada"]
+evidence = [{ check = "S12.355" }]
+
+[[journey.step]]
+do = "Drag it up as far as it goes"
+only_the_picture = "how tall the dock is is a picture"
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.5] }, by = [0, -400] }
+only_in = ["bancada"]
+evidence = [{ check = "S12.355" }]
+
+[[journey.step]]
+do = "Drag it up as far as it goes"
+only_the_picture = "how tall the dock is is a picture"
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.4] }, by = [0, -400] }
+not_in = ["bancada"]
+evidence = [{ check = "S12.355" }]
+
+[[journey.step]]
+do = "Make the window shorter"
+only_the_picture = "the dock shrinks with the window"
+resize = [1600, 760]
+evidence = [{ check = "S12.355" }]
+
+[[journey.step]]
+do = "Make it tall again"
+only_the_picture = "as it was"
+resize = [1600, 900]
+
+[[journey.step]]
+do = "Drag it down as far as it goes"
+only_the_picture = "how tall the dock is is a picture"
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.5] }, by = [0, 620] }
+only_in = ["bancada"]
+evidence = [{ check = "S12.355" }]
+
+[[journey.step]]
+do = "Drag it down as far as it goes"
+only_the_picture = "how tall the dock is is a picture"
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.4] }, by = [0, 620] }
+not_in = ["bancada"]
+evidence = [{ check = "S12.355" }]
+
+[[journey.step]]
+do = "Give it room again"
+only_the_picture = "how tall the dock is is a picture"
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.5] }, by = [0, -140] }
+only_in = ["bancada"]
+
+[[journey.step]]
+do = "Give it room again"
+only_the_picture = "how tall the dock is is a picture"
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.4] }, by = [0, -140] }
+not_in = ["bancada"]
+
+[[journey.step]]
+do = "Type a request, and send nothing"
+fill = { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, text = "Warm the light" }
+until = [
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "Warm the light" },
+]
+
+[[journey.step]]
+do = "Pick another scene"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+evidence = [
+    { check = "S12.358", expect = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }, { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "Warm the light" }] },
+]
+
+[[journey.step]]
+do = "Go up a scene"
+press = "up"
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+evidence = [
+    { check = "S12.358", expect = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }, { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "Warm the light" }] },
+]
+
+[[journey.step]]
+do = "Put it away"
+click = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
+until = [{ hides = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+evidence = [
+    { check = "S12.354", expect = [{ hides = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }, { shows = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" } }] },
+]

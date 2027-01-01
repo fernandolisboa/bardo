@@ -20,7 +20,6 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     CostPurpose, FigureRequest, GeneratedImage, ImageFormat, ImageModelRef, Job, JobFailure,
@@ -371,7 +370,7 @@ impl PoseSheetHandler {
                 number: sheet.next_number(),
                 slot,
                 state: PoseState::Waiting(drawing),
-                at: SystemTime::now(),
+                at: bardo_domain::now(),
                 job: Some(job),
             },
         );
@@ -442,7 +441,7 @@ impl PoseSheetHandler {
                 number: sheet.next_number(),
                 slot,
                 state,
-                at: SystemTime::now(),
+                at: bardo_domain::now(),
                 job: Some(job),
             },
         )
@@ -682,7 +681,7 @@ impl Bardo {
         let sheet = match sheets.into_iter().find(|sheet| sheet.look == *look) {
             Some(sheet) => (sheet, false),
             None => {
-                let now = SystemTime::now();
+                let now = bardo_domain::now();
                 (
                     PoseSheet::new(character.id, number, look.clone(), now),
                     true,

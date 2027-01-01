@@ -11,6 +11,7 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, ConnectionState, ExportTarget, GuidePlace, PublishedPost, Stage, Text, UploadReview,
+    UploadState,
 };
 use gpui_kit::{Entity, Focusable as _, Modifiers, TestAppContext, VisualTestContext};
 
@@ -732,6 +733,23 @@ fn the_review_opens_under_the_networks_name(cx: &mut TestAppContext) {
         assert!(!bardo.jobs().iter().any(|job| job.kind() == JobKind::Upload));
         assert_eq!(bardo.text(Text::UploadOpenReview), "Review upload");
     });
+    // A review longer than the page was confirmed at its end, and closed:
+    // the post shows itself, with how it goes.
+    videos.update(cx, |screen, cx| {
+        let end = screen.publish_scroll.max_offset().y;
+        screen
+            .publish_scroll
+            .set_offset(gpui_kit::point(gpui_kit::px(0.), -end));
+        screen.upload_draft = None;
+        screen.led_to.post.set(true);
+        cx.notify();
+    });
+    settle(cx);
+    let (page, block) = (
+        videos.read_with(cx, |screen, _| screen.publish_scroll.bounds()),
+        cx.debug_bounds("post-now").unwrap(),
+    );
+    assert!(block.top() >= page.top() && block.top() < page.bottom());
 }
 
 /// One Bardo posts at its time takes another, before *Stop*, and the change
@@ -759,6 +777,13 @@ fn a_post_that_waits_in_bardo_takes_another_time(cx: &mut TestAppContext) {
         publish_at: Some(due),
         ..Upload::queued(Visibility::Public, job.unwrap())
     });
+    // Sent ahead of its time, it says when it goes while X processes it.
+    for (state, at) in [
+        (UploadState::Processing, Some(due)),
+        (UploadState::Stopped, None),
+    ] {
+        assert_eq!(crate::metrics::goes_at(&post.publication, &state), at);
+    }
     let mut review = ready.review.clone();
     review.network = Network::X;
     review.replaces = Some(post.publication.clone());
@@ -773,8 +798,12 @@ fn a_post_that_waits_in_bardo_takes_another_time(cx: &mut TestAppContext) {
         assert!(change.right() <= stop.left(), "{said}");
     }
     let at = cx.debug_bounds("schedule-change").unwrap();
-    cx.simulate_click(at.center(), Modifiers::none());
-    cx.run_until_parked();
+    // The second press of a double click lands on the form just opened, and
+    // leaves the keyboard on its date.
+    for click_count in [1, 2] {
+        kit::player::tests::tap(at.center(), click_count, cx);
+        cx.run_until_parked();
+    }
     assert!(cx.debug_bounds("schedule-change").is_none());
     let stop = cx.debug_bounds("upload-stop");
     assert!(stop.is_none(), "a second click would stop the post");

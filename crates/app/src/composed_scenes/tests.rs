@@ -339,6 +339,38 @@ fn a_new_clip_replaces_the_old_and_a_fitted_plan_composes_again_by_itself() {
     );
 }
 
+/// With one clip of three made, the job is a third of the way: it once
+/// counted each clip as it came to it, and read almost done all along.
+#[test]
+fn the_clips_that_wait_all_count_in_the_progress() {
+    use std::sync::atomic::Ordering;
+    let h = Harness::new();
+    let app = h.start();
+    let (project, _) = h.drawn_project(&app);
+    for index in 0..3 {
+        compose(&app, &project, index, title());
+    }
+    h.media.composed_stops_after.store(1, Ordering::SeqCst);
+    let id = app.compose_waiting(project.id).unwrap().unwrap();
+    let start = std::time::Instant::now();
+    while h.media.composed.lock().unwrap().is_empty() {
+        assert!(start.elapsed() < std::time::Duration::from_secs(20));
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let says =
+        |job: &bardo_domain::Job| job.id() == id && job.checkpoint() == Some("1 of 3 images");
+    while !app.jobs().iter().any(says) {
+        assert!(start.elapsed() < std::time::Duration::from_secs(20));
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    h.media.composed_stops_after.store(0, Ordering::SeqCst);
+    crate::scenes::tests::wait_done(&app, id);
+    assert_eq!(
+        app.scenes(project.id).unwrap().to_compose,
+        Vec::<usize>::new()
+    );
+}
+
 #[test]
 fn a_cancelled_compose_leaves_the_scene_to_compose() {
     let h = Harness::new();
@@ -604,6 +636,7 @@ fn the_cut_says_when_it_ends_a_composed_scene_before_it_settles() {
         clip.composed_scene,
         Some(crate::ComposedInCut {
             custom: false,
+            three_d: false,
             scene: 0,
             character: false,
             moving_at_cut: false,

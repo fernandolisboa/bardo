@@ -340,6 +340,43 @@ fn a_refused_save_gives_the_keyboard_to_the_field(cx: &mut TestAppContext) {
     on_field(&mut screen, &niche, "from another place");
 }
 
+/// A save that was refused, then left: staying leads to the field with what
+/// is wrong, whether another project or a new channel was to open.
+#[gpui_kit::test]
+fn staying_after_a_refused_save_leads_to_the_field(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let bardo = headless::showcase(folder.path());
+    let (shell, cx) = shell_over(bardo, cx);
+    let mut screen = Screen { shell, cx };
+    let channels = (screen.shell).read_with(screen.cx, |shell, _| shell.channels_for_tests());
+    let (name, niche) = channels.read_with(screen.cx, |channels, _| channels.fields_for_tests());
+    for (style, (width, height)) in looks() {
+        let said = format!("{style:?} {width}x{height}");
+        let place = GuidePlace::Screen(Destination::Channels);
+        screen.open(style, place, width, height);
+        set(&mut screen, &name, |name, window, cx| {
+            name.set_value("Deep Time", window, cx)
+        });
+        set(&mut screen, &niche, |niche, window, cx| {
+            niche.set_value("x".repeat(2_000), window, cx)
+        });
+        press(&mut screen, "save-channel");
+        scroll_down(&mut screen);
+        switch_to(&mut screen, "Product Ads");
+        assert!(asks(&mut screen), "{said}");
+        click(&mut screen, "leaving-stay");
+        on_field(&mut screen, &niche, &format!("{said}, a project"));
+
+        scroll_down(&mut screen);
+        press(&mut screen, "new-channel");
+        assert!(asks(&mut screen), "{said}");
+        click(&mut screen, "leaving-stay");
+        on_field(&mut screen, &niche, &format!("{said}, a new channel"));
+        press(&mut screen, "new-channel");
+        click(&mut screen, "leaving-drop");
+    }
+}
+
 /// The form's own *Save*, refused, by a click and by Enter.
 #[gpui_kit::test]
 fn a_save_that_is_refused_leads_to_the_field(cx: &mut TestAppContext) {

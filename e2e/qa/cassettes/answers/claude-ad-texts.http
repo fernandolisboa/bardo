@@ -1,0 +1,21 @@
+HTTP/2 200 
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type": "message_start", "message": {"id": "msg_01Qa537", "type": "message", "role": "assistant", "model": "claude-opus-5-6", "content": [], "stop_reason": null, "stop_sequence": null, "usage": {"input_tokens": 900, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 1}}}
+
+event: content_block_start
+data: {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}
+
+event: content_block_delta
+data: {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "{\"posts\": [{\"network\": \"youtube\", \"title\": \"The lamp that makes your desk a set\", \"description\": \"Three light colors on a lamp shaped like a small planet. USB-C powered. 15% off this week.\", \"tags\": [\"desk lamp\", \"desk setup\"]}, {\"network\": \"tiktok\", \"title\": \"\", \"description\": \"Your desk at 11 pm, before and after one lamp. Three light colors.\", \"tags\": [\"desksetup\", \"lamp\"]}, {\"network\": \"instagram_reels\", \"title\": \"\", \"description\": \"Before and after one lamp. Ships in 2 days.\", \"tags\": [\"desksetup\", \"lamp\"]}, {\"network\": \"x\", \"title\": \"\", \"description\": \"One lamp, three light colors. 15% off this week.\", \"tags\": [\"desk\"]}, {\"network\": \"kick\", \"title\": \"The lamp that makes your desk a set\", \"description\": \"Three light colors. USB-C powered.\", \"tags\": [\"desk lamp\"]}], \"ad\": {\"primary_text\": \"Your desk at 11 pm, lit like a small planet. Three light colors, USB-C powered, and it makes you study twice as long.\", \"headline\": \"The lamp that makes your desk a set\"}}"}}
+
+event: content_block_stop
+data: {"type": "content_block_stop", "index": 0}
+
+event: message_delta
+data: {"type": "message_delta", "delta": {"stop_reason": "end_turn", "stop_sequence": null}, "usage": {"output_tokens": 420}}
+
+event: message_stop
+data: {"type": "message_stop"}
+

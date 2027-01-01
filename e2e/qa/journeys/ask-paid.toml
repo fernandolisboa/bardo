@@ -1,0 +1,340 @@
+about = "Ask Bardo with a key: the answer, its steps, a follow-up and the questions kept"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["claude-text-quick:6"]
+every_look = false
+
+[[journey]]
+id = "ask-answer"
+about = "Asks a question, follows its step, asks again for free and goes on"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “I want an ad for a product, why can't I create one?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "I want an ad for a product, why can't I create one?" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "I want an ad for a product, why can't I create one?" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+within = 40
+until = [{ shows = { name = "Show me", role = "button" } }]
+evidence = [
+    { check = "S12.435", expect = [{ shows = { name = "Show me", role = "button" } }] },
+    { check = "S12.693", expect = [{ shows = { name = "Show me", role = "button" } }] },
+    { check = "S12.861", expect = [{ shows = { name = "Show me", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Follow the step"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [
+    { check = "S12.436", expect = [{ shows = { name = "Show the answer", role = "button" } }] },
+    { check = "S12.694", expect = [{ shows = { name = "Show the answer", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go back to the answer"
+click = { name = "Show the answer", role = "button" }
+until = [{ hides = { name = "Show the answer", role = "button" } }]
+evidence = [
+    { check = "S12.696", expect = [{ shows = { name = "Show me", role = "button" } }] },
+    { check = "S12.436", expect = [{ shows = { name = "Show me", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Write a follow-up"
+fill = { field = { name = "Ask a follow-up", role = "edit" }, text = "and after that?" }
+until = [{ field = { name = "Ask a follow-up", role = "edit" }, holds = "after" }]
+evidence = [{ check = "S12.439" }, { check = "Q880.06" }]
+
+[[journey.step]]
+do = "Ask it"
+press = "ctrl+enter"
+within = 40
+until = [{ shows = { name = "Show me", nth = 2, role = "button" } }]
+evidence = [{ check = "S12.439" }]
+
+[[journey.step]]
+do = "Open it in the Guide"
+click = { name = "Open in the Guide", role = "button" }
+until = [{ shows = { name = "What Bardo is", role = "listitem" } }]
+evidence = [{ check = "S12.441" }, { check = "S12.693" }]
+
+[[journey.step]]
+do = "Copy the answer"
+only_the_picture = "the button says it copied"
+click = { name = "Copy", nth = 1, role = "button" }
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Ask the same again"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "I want an ad for a product, why can't I create one?" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "I want an ad for a product, why can't I create one?" },
+]
+evidence = [{ check = "S12.437" }]
+
+[[journey.step]]
+do = "Press Enter, which opens the page chosen and asks nothing"
+press = "enter"
+until = [{ hides = { name = "Delete", role = "button" } }]
+
+[[journey.step]]
+do = "Move up"
+only_the_picture = "the chosen row is a picture"
+press = "up"
+
+[[journey.step]]
+do = "Move up to the earlier answer"
+only_the_picture = "the chosen row is a picture"
+press = "up"
+evidence = [{ check = "S12.437" }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ shows = { name = "Delete", role = "button" } }]
+evidence = [
+    { check = "S12.437", expect = [{ shows = { name = "Delete", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'help_question'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete", role = "button" }
+until = [{ hides = { name = "Delete", role = "button" } }]
+evidence = [{ check = "S12.441" }]
+
+[[journey]]
+id = "ask-cards"
+about = "Puts the card of an answer away in each way, and takes a tour in its place"
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “I want an ad for a product, why can't I create one?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "I want an ad for a product, why can't I create one?" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "I want an ad for a product, why can't I create one?" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+within = 40
+until = [{ shows = { name = "Show me", role = "button" } }]
+
+[[journey.step]]
+do = "Follow the step"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [
+    { check = "S12.420", expect = [{ shows = { name = "Show the answer", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Click a place of the navigation"
+click = { name = "Costs", role = "tabitem" }
+until = [{ hides = { name = "Show the answer", role = "button" } }]
+evidence = [
+    { check = "S12.419", expect = [{ hides = { name = "Show the answer", role = "button" } }] },
+    { check = "S12.420", expect = [{ hides = { name = "Show the answer", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Follow the step again"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+
+[[journey.step]]
+do = "Press the switcher itself"
+click = { name = "Switch project", role = "button" }
+until = [
+    { shows = { name = "New project…", role = "button" } },
+    { hides = { name = "Show the answer", role = "button" } },
+]
+evidence = [
+    { check = "S12.416", video = true, since = 1 },
+    { check = "S12.163", video = true, since = 1 },
+]
+
+[[journey.step]]
+do = "Close the menu"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Follow the step again"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+
+[[journey.step]]
+do = "Click the dimmed screen"
+click = { role = "window", at = [0.3, 0.8] }
+until = [{ hides = { name = "Show the answer", role = "button" } }]
+evidence = [
+    { check = "S12.419", expect = [{ hides = { name = "Show the answer", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Follow the step again"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [
+    { check = "S12.419", expect = [{ shows = { name = "Show the answer", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Press Esc"
+press = "escape"
+until = [{ hides = { name = "Show the answer", role = "button" } }]
+evidence = [
+    { check = "S12.419", expect = [{ hides = { name = "Show the answer", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Follow the step again"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [
+    { check = "S12.419", expect = [{ shows = { name = "Show the answer", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Click an empty part of the title bar"
+click = { role = "window", at = [0.31, 0.02] }
+until = [{ hides = { name = "Show the answer", role = "button" } }]
+evidence = [
+    { check = "S12.419", expect = [{ hides = { name = "Show the answer", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Follow the step again"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [
+    { check = "S12.419", expect = [{ shows = { name = "Show the answer", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [
+    { shows = { name = "Next", pt = "Próximo", role = "button" } },
+    { hides = { name = "Show the answer", role = "button" } },
+]
+evidence = [{ check = "S12.421" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey]]
+id = "ask-otherwise"
+about = "Asks from the row, by the arrows and by a click"
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “what is a channel?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "what is a channel?" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "what is a channel?" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Move up to the row that asks"
+only_the_picture = "the chosen row is a picture"
+press = "up"
+evidence = [{ check = "S12.437" }]
+
+[[journey.step]]
+do = "Press Enter on it"
+press = "enter"
+within = 40
+until = [{ shows = { name = "Show me", role = "button" } }]
+evidence = [{ check = "S12.437", expect = [{ shows = { name = "Show me", role = "button" } }] }]
+
+[[journey.step]]
+do = "Ask “what is a project?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "what is a project?" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "what is a project?" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Click the row that asks"
+click = { name = "Ask Bardo", role = "listitem" }
+within = 40
+until = [{ shows = { name = "Show me", role = "button" } }]
+evidence = [{ check = "S12.437", expect = [{ shows = { name = "Show me", role = "button" } }] }]
+
+[[journey]]
+id = "ask-card-maximize"
+about = "Maximizes the window under a card, which puts it away (the button is only on Windows)"
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “I want an ad for a product, why can't I create one?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "I want an ad for a product, why can't I create one?" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "I want an ad for a product, why can't I create one?" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+within = 40
+until = [{ shows = { name = "Show me", role = "button" } }]
+
+[[journey.step]]
+do = "Follow the step"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+
+[[journey.step]]
+do = "Maximize the window"
+click = { name = "Maximize", role = "button" }
+until = [{ hides = { name = "Show the answer", role = "button" } }, { window = "maximized" }]
+evidence = [
+    { check = "S12.419", expect = [{ hides = { name = "Show the answer", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore", pt = "Restaurar", role = "button" }
+until = [{ hides = { name = "Restore", pt = "Restaurar", role = "button" } }]

@@ -216,6 +216,7 @@ fn a_loose_video_saves_its_own_and_a_channels_video_is_refused() {
         graphics: other(),
         propose_composed: true,
         propose_custom: false,
+        propose_maps: true,
     };
     assert!(matches!(
         app.save_video_graphics(video.id, own),

@@ -11,7 +11,7 @@
 //! nothing here asks for a credit or refuses a video for the lack of one.
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     Channel, ChannelDetails, ChannelDraft, ContentLanguage, CreditPlaces, FoundIn, Highlight,
@@ -493,7 +493,7 @@ impl Bardo {
         channel: Option<&Channel>,
         options: &HighlightOptions,
     ) -> Result<NewHighlightVideo, HighlightError> {
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let idea = idea_of(&highlight.title)?;
         let (mut project, loose) = match channel {
             Some(channel) => {

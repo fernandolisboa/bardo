@@ -1020,15 +1020,16 @@ impl MetadataHandler {
             },
             project,
         );
+        let writer = crate::text_choice::provider_name(generated.provider);
         let not_usable = |detail: String| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the metadata is not usable ({detail})"),
+                format!("{writer}: the metadata is not usable ({detail})"),
             )
         };
         let answer: Answer =
             serde_json::from_str(&generated.text).map_err(|e| not_usable(e.to_string()))?;
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let generation = Generation {
             id: GenerationId::new(),
             owner: self.owner,
@@ -1300,7 +1301,7 @@ impl ExportHandler {
             video_file: order.video_file.clone(),
             render,
             post: order.post.clone(),
-            exported_at: SystemTime::now(),
+            exported_at: bardo_domain::now(),
         };
         self.exports.save_export(&export).map_err(unexpected)?;
         if let Some(review) = &order.ad {
@@ -2090,7 +2091,7 @@ impl Bardo {
             .ok_or(ExportError::NoMetadata)?;
         let touches = self.highlight_touches(project.id)?;
         let shown = metadata.clone().masked(&touches);
-        if metadata.edit(metadata.unmasked(&shown, draft), SystemTime::now()) {
+        if metadata.edit(metadata.unmasked(&shown, draft), bardo_domain::now()) {
             self.saw_made(
                 UnseenKind::PostText(network),
                 metadata.generation(),
@@ -2206,7 +2207,7 @@ impl Bardo {
         let payload = ExportPayload {
             project: project.id.to_string(),
             package: now.package.clone(),
-            queued_at: unix_millis(SystemTime::now()),
+            queued_at: unix_millis(bardo_domain::now()),
             orders,
         };
         let out = targets

@@ -223,7 +223,8 @@ impl ProjectsScreen {
         let found = scene.is_found() && !writing && !composing;
         // Composed is offered to every scene (#473), found media while
         // the dossier has some.
-        let drawn = !found && !composing && !writing;
+        let in_3d = scene.is_three_d_scene() && !writing && !composing;
+        let drawn = !found && !composing && !writing && !in_3d;
         let offers_found = !view.found.is_empty() || scene.is_found();
         // Only a neighbour whose media has a look line to send: a declared
         // import or an unreviewed piece has none.
@@ -244,6 +245,7 @@ impl ProjectsScreen {
         let locked = busy || view.is_animating();
         let composed = self.composed_choice(index, scene, locked, cx);
         let (custom, no_custom) = self.custom_choice(index, scene, locked, cx);
+        let in_3d = self.three_d_choice(index, scene, in_3d, locked, cx);
         let view = self.scenes.as_ref()?;
         let bardo = self.bardo.read(cx);
         let kept = scene
@@ -289,6 +291,7 @@ impl ProjectsScreen {
                 });
             }
             offers.extend([composed, custom]);
+            offers.extend(in_3d);
             let choices = offered(format!("scene-shows-{index}"), offers, cx);
             body = body.child(kit::anchor(
                 TourAnchor::Control(Control::SceneFound),

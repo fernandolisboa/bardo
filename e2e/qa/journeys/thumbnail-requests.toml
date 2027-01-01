@@ -1,0 +1,270 @@
+about = "What the text of a thumbnail is written from, for a video, an ad and a highlight"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["render", "youtube"], ["write", "DELETE FROM project_key"], ["write", "UPDATE video_project SET video_format = 'long', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE script SET text = replace(text, 'small probe', 'small <probe>') WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET video_format = 'long', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["write", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, integrated_cents, true_peak_cents, cut, rendered_at) SELECT '53700855-0000-4000-8000-000000000000', (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up'), profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, integrated_cents, true_peak_cents, cut, rendered_at FROM render LIMIT 1"]]
+cassettes = ["claude-thumbnail-no-script:1", "claude-thumbnail-ad:1", "claude-thumbnail-scripted:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "thumbnail-video"
+about = "A video's is asked with its script"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write with Claude · about ", pt = "Escrever com o Claude · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Write with Claude"
+click = { starts = "Write with Claude · about ", pt = "Escrever com o Claude · cerca de ", role = "button" }
+within = 20
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'thumbnail' AND state = 'done'", is = "1" },
+]
+
+[[journey.step]]
+do = "See what came"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" }
+evidence = [
+    { check = "Q855.02", expect = [{ asked = "claude-thumbnail-scripted", times = 1 }, { asked = "claude-thumbnail-ad", times = 0 }] },
+]
+
+[[journey]]
+id = "thumbnail-highlight"
+about = "A highlight's has no script to be written from"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for And everybody in the room stood up"
+type = "everybody in"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "everybody in" },
+    { shows = { name = "And everybody in the room stood up", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open And everybody in the room stood up"
+click = { name = "And everybody in the room stood up", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write with Claude · about ", pt = "Escrever com o Claude · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Write with Claude"
+click = { starts = "Write with Claude · about ", pt = "Escrever com o Claude · cerca de ", role = "button" }
+within = 20
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'thumbnail' AND state = 'done'", is = "2" },
+]
+
+[[journey.step]]
+do = "See what came"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" }
+evidence = [{ check = "Q855.02", expect = [{ asked = "claude-thumbnail-no-script", times = 1 }] }]
+
+[[journey.step]]
+do = "Read the hint beside the button"
+only_the_picture = "it opens"
+click = { name = "About: Thumbnail", role = "button" }
+evidence = [{ check = "Q855.02" }]
+
+[[journey]]
+id = "thumbnail-ad"
+about = "An ad's is asked with its script and the rules of every ad"
+
+[[journey.step]]
+do = "The video becomes an ad"
+harness = ["write", "UPDATE video_project SET product_id = (SELECT product_id FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')), video_format = 'long', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
+
+[[journey.step]]
+do = "Its brief is there"
+harness = ["write", "INSERT INTO ad_brief (project_id, product_id, angle_id, offer, call_to_action, link, confirmed_at, changed_at, concept) SELECT (SELECT id FROM video_project WHERE title = 'The probe that never came back'), product_id, angle_id, offer, call_to_action, link, changed_at, changed_at, concept FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')"]
+
+[[journey.step]]
+do = "And its claims"
+harness = ["write", "INSERT INTO ad_brief_claim (project_id, position, claim_id, text, kind, sensitive, kept_text, kept_confirmed) SELECT (SELECT id FROM video_project WHERE title = 'The probe that never came back'), position, claim_id, text, kind, sensitive, kept_text, kept_confirmed FROM ad_brief_claim WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Write it again"
+click = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" }
+within = 20
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'thumbnail' AND state = 'done'", is = "3" },
+]
+
+[[journey.step]]
+do = "See what came"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" }
+evidence = [{ check = "Q855.02", expect = [{ asked = "claude-thumbnail-ad", times = 1 }] }]
+
+[[journey]]
+id = "script-prices"
+about = "A longer script costs more to send"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "See the price of the thumbnail with 50 words"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" }
+evidence = [{ check = "Q855.02" }]
+
+[[journey.step]]
+do = "Open the Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Music", role = "button" } }]
+
+[[journey.step]]
+do = "Open its Music"
+click = { name = "Music", role = "button" }
+until = [
+    { shows = { starts = "Generate again · about ", pt = "Gerar de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "See the price of the music prompt with 50 words"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Generate again · about ", pt = "Gerar de novo · cerca de ", role = "button" }
+evidence = [{ check = "Q855.02" }]
+
+[[journey]]
+id = "long-script-prices"
+about = "With 1,500 words"
+
+[[journey.step]]
+do = "The script is 1,500 words long"
+harness = ["write", "UPDATE script SET text = replace(hex(zeroblob(31)), '00', text || ' ') WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "See the price of the thumbnail with 1,500 words"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" }
+evidence = [{ check = "Q855.02" }]
+
+[[journey.step]]
+do = "Open the Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Music", role = "button" } }]
+
+[[journey.step]]
+do = "Open its Music"
+click = { name = "Music", role = "button" }
+until = [
+    { shows = { starts = "Generate again · about ", pt = "Gerar de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "See the price of the music prompt with 1,500 words"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Generate again · about ", pt = "Gerar de novo · cerca de ", role = "button" }
+evidence = [{ check = "Q855.02" }]

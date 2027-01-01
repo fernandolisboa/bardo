@@ -2,7 +2,6 @@
 //! of a video's.
 
 use std::path::PathBuf;
-use std::time::SystemTime;
 
 use bardo_domain::{
     ChangeNote, ChangeOf, CustomError, CustomScene, CustomState, Job, JobId, JobKind, NoSuchScene,
@@ -440,7 +439,7 @@ impl Bardo {
         }
         let mut plan = self.plan_to_change(project)?;
         let written = made_on(plan.scene(index)?);
-        if plan.set_scene_custom(index, subject, SystemTime::now())? {
+        if plan.set_scene_custom(index, subject, bardo_domain::now())? {
             self.scene_plans.save_custom_scene(&plan, index)?;
             self.saw_custom(&plan, &written)?;
             self.film_waiting_quietly(project);
@@ -457,7 +456,7 @@ impl Bardo {
     ) -> Result<ScenePlan, CustomSceneError> {
         let mut plan = self.plan_to_change(project)?;
         let written = made_on(plan.scene(index)?);
-        if plan.leave_custom(index, SystemTime::now())? {
+        if plan.leave_custom(index, bardo_domain::now())? {
             self.scene_plans.save_custom_scene(&plan, index)?;
             self.saw_custom(&plan, &written)?;
             self.compose_waiting_quietly(project);
@@ -671,8 +670,9 @@ impl Bardo {
     }
 
     /// The user made scene `index` of `plan` another kind: they looked at
-    /// the plan, and at what a writing left on the scene.
+    /// the plan, and at what a writing or a drawing left on the scene.
     pub(crate) fn saw_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError> {
+        self.saw_drawn(plan, index)?;
         let written = plan.scenes().get(index).map(made_on).unwrap_or_default();
         self.saw_custom(plan, &written)
     }
@@ -713,7 +713,7 @@ impl Bardo {
             let custom = kept(plan, index)?;
             custom.drop_writing().ok_or(CustomSceneError::Nothing)?;
             if !custom.has_page() {
-                plan.leave_custom(index, SystemTime::now())?;
+                plan.leave_custom(index, bardo_domain::now())?;
             }
             Ok(Vec::new())
         })
@@ -729,7 +729,7 @@ impl Bardo {
             let gone = kept(plan, index)?
                 .use_waiting()
                 .ok_or(CustomSceneError::Nothing)?;
-            plan.set_scene_custom(index, None, SystemTime::now())?;
+            plan.set_scene_custom(index, None, bardo_domain::now())?;
             Ok(gone)
         })
     }
@@ -758,7 +758,7 @@ impl Bardo {
             let gone = kept(plan, index)?
                 .use_attempt()
                 .ok_or(CustomSceneError::Nothing)?;
-            plan.set_scene_custom(index, None, SystemTime::now())?;
+            plan.set_scene_custom(index, None, bardo_domain::now())?;
             Ok(gone)
         })
     }
@@ -1029,7 +1029,7 @@ fn made_on(scene: &Scene) -> Vec<WritingMade> {
 
 /// What scene `index` keeps as a custom scene, to change.
 fn kept(plan: &mut ScenePlan, index: usize) -> Result<&mut CustomScene, CustomSceneError> {
-    plan.scene_mut(index, SystemTime::now())?
+    plan.scene_mut(index, bardo_domain::now())?
         .custom_scene_mut()
         .ok_or(CustomSceneError::Nothing)
 }

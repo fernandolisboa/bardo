@@ -1,0 +1,137 @@
+about = "Bardo ended while a custom scene is written"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "custom-written:1", "custom-right-slow:1", "custom-right"]
+every_look = false
+
+[[journey]]
+id = "custom-stopped"
+about = "Ends Bardo during a call, and goes on"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1, and let Bardo try the browser"
+within = 60
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }, { file = "{local}/browsers.json", holds = "\": \"" }]
+
+[[journey.step]]
+do = "Pick Custom"
+within = 20
+click = { name = "Custom", role = "button" }
+until = [{ chosen = { name = "Custom", role = "button" } }, { shows = { name = "What it must show", pt = "O que deve mostrar", role = "edit" } }]
+
+[[journey.step]]
+do = "Say what it must show"
+fill = { field = { name = "What it must show", pt = "O que deve mostrar", role = "edit" }, text = "The probe leaving the Earth, and the line of its way out drawing itself." }
+until = [
+    { field = { name = "What it must show", pt = "O que deve mostrar", role = "edit" }, is = "The probe leaving the Earth, and the line of its way out drawing itself." },
+]
+
+[[journey.step]]
+do = "Write it"
+within = 60
+click = { starts = "Write it · about", pt = "Escrever · cerca de", role = "button" }
+until = [{ asked = "custom-right-slow", times = 1 }]
+evidence = [
+    { check = "Q742.04", expect = [{ asked = "custom-right-slow", times = 1 }, { shows = { name = "1 job in progress", pt = "1 tarefa em andamento", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Cut the power"
+bardo = "kill"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1, where the call was lost"
+within = 60
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [
+    { chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } },
+    { shows = { starts = "Go on · about", pt = "Continuar · cerca de", role = "button" } },
+]
+
+[[journey.step]]
+do = "Look at where it stopped"
+only_the_picture = "it comes into view"
+hover = { starts = "Go on · about", pt = "Continuar · cerca de", role = "button" }
+evidence = [
+    { check = "Q741.04", expect = [{ shows = { starts = "Go on · about", pt = "Continuar · cerca de", role = "button" } }, { asked = "custom-right", times = 0 }, { asked = "custom-written", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Go on"
+within = 90
+click = { starts = "Go on · about", pt = "Continuar · cerca de", role = "button" }
+until = [
+    { asked = "custom-right", times = 1 },
+    { shows = { name = "Ask for a change", pt = "Pedir uma mudança", role = "button" } },
+    { query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"clip\":{" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q741.04", expect = [{ asked = "custom-right", times = 1 }, { asked = "custom-written", times = 1 }, { query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"clip\":{" }] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q741.04", expect = [{ asked = "custom-written", times = 1 }, { asked = "custom-right", times = 1 }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q741.04", expect = [{ asked = "custom-written", times = 1 }, { asked = "custom-right", times = 1 }] }]

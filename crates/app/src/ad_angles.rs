@@ -20,7 +20,6 @@
 //! may not. Only the sheet's confirmed claims reach the prompt.
 
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     AdAngle, AdAngleFieldError, AdAngleId, AdAngleIdea, AdAngleNotSuggested, AdBrief, AdFramework,
@@ -383,10 +382,10 @@ impl AnglesPayload {
     }
 }
 
-fn provider_failure(provider: &str, failure: ProviderFailure) -> JobFailure {
+fn decision_failure(failure: ProviderFailure) -> JobFailure {
     JobFailure::new(
         failure.kind.into(),
-        format!("{provider}: {}", failure.detail),
+        format!("decision engine: {}", failure.detail),
     )
 }
 
@@ -449,7 +448,7 @@ fn usable_angles(
     let proposals: Proposals = serde_json::from_str(text).map_err(|e| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            format!("Claude: unreadable ad angles: {e}"),
+            format!("unreadable ad angles: {e}"),
         )
     })?;
     let mut ideas: Vec<AdAngleIdea> = Vec::new();
@@ -488,7 +487,7 @@ fn usable_angles(
     if ideas.is_empty() {
         return Err(JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            "Claude: no usable ad angle in the answer",
+            "no usable ad angle in the answer",
         ));
     }
     Ok(ideas)
@@ -693,7 +692,10 @@ impl AdAngleHandler {
                     // An answer that was lost or cut may still have been billed.
                     self.costs
                         .record_failed(&failure, &paid_call, Some(job), channel, None);
-                    provider_failure("Claude", failure)
+                    JobFailure::new(
+                        failure.kind.into(),
+                        crate::text_choice::failed_detail(&failure),
+                    )
                 })
         }?;
         self.costs.record(
@@ -708,9 +710,10 @@ impl AdAngleHandler {
             channel,
             None,
         );
-        let ideas = usable_angles(&generated.text, &numbered, &existing)?;
+        let ideas = usable_angles(&generated.text, &numbered, &existing)
+            .map_err(crate::text_choice::written_by(generated.provider))?;
 
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let angles: Vec<AdAngle> = ideas
             .into_iter()
             .enumerate()
@@ -785,7 +788,7 @@ impl AdAngleHandler {
                             channel,
                             None,
                         );
-                        provider_failure("decision engine", failure)
+                        decision_failure(failure)
                     })
             }?;
             self.costs.record(
@@ -800,7 +803,7 @@ impl AdAngleHandler {
                 channel,
                 None,
             );
-            let ranked_at = crate::publications::whole_millis(SystemTime::now());
+            let ranked_at = crate::publications::whole_millis(bardo_domain::now());
 
             let mut ranked = Vec::new();
             for (index, angle) in batch.iter().enumerate() {
@@ -1684,7 +1687,7 @@ impl Bardo {
             .or_else(|_| Niche::new(channel.details.niche()))
             .or_else(|_| Niche::new(product.brief.name()))
             .map_err(|_| AdAngleError::ProductNotFound)?;
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let start = angle.approve(niche, now)?;
         let brief = AdBrief::start(start.project.id, &product, angle.id, &sheet, now);
         self.ads.start_ad_project(&angle, &start, &brief)?;
@@ -1768,7 +1771,7 @@ impl Bardo {
                 crate::LooseError::Repository(error) => AdAngleError::Repository(error),
                 _ => AdAngleError::ChannelNotFound,
             })?;
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let start = angle.approve_loose(&audience, settings, niche, now)?;
         let brief = AdBrief::start(start.video.id, &product, angle.id, &sheet, now);
         self.ads
@@ -1933,6 +1936,7 @@ pub(crate) mod testing {
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
+    use std::time::SystemTime;
     use std::time::{Duration, Instant};
 
     use bardo_domain::{

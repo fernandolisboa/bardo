@@ -35,6 +35,7 @@ Settings is a list of places in five groups at the side of the screen, and the p
 - **Media banks**: where a dossier's media is searched. See [Media banks](media-banks.md).
 - **Motion guides**: which renderers draw motion guides and which one draws by default. See [Motion guides](motion-guide-settings.md).
 - **Custom scenes**: which browser films custom scenes, and its test. See [Custom scenes](custom-scene-settings.md).
+- **3D scenes**: the Blender that draws [3D scenes](scenes.md#3d), its test, and the card that draws. See [3D scenes](3d-scene-settings.md).
 
 **Publishing**
 
@@ -140,6 +141,8 @@ Whether the sidebar shows its places by name or as a column of icons ([show me](
 - **Automatic** (the default): whole from 960 px of window, icons only in a narrower one.
 - **Always whole**: by name in any window. In a narrow window the screen beside it gets what is left.
 - **Always collapsed**: icons only in any window, so the screen gets the room. Point at an icon for its name.
+
+In Caderno, a collapsed sidebar is a menu at the top in place of the icons.
 
 <a id="scenes-view"></a>
 ## Scenes view

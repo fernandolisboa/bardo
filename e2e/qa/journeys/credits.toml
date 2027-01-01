@@ -1,0 +1,322 @@
+about = "What the render shows that is not your own is credited in every post"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "UPDATE video_project SET spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE media_candidate SET bank = 'wikimedia-commons', result_id = '107058792', title = 'Suurupi ylemine tuletorn 2021', author = 'Sillerkiil', page = 'https://commons.wikimedia.org/wiki/File:Suurupi_ylemine_tuletorn_2021.webm', file = 'https://upload.wikimedia.org/wikipedia/commons/7/75/Suurupi_ylemine_tuletorn_2021.webm', licence = 'cc0', stated = 'cc0', raw_licence = 'cc0', restrictions = '', width = 1920, height = 1080, seconds = 14.714 WHERE bank = 'nasa' AND kind = 'footage' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE declared_import SET notice = 'Used with permission of the agency.' WHERE basis = 'press-kit' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE network_account SET description_footer = 'More from the archive every week.' WHERE network = 'youtube'"]]
+cassettes = ["commons-footage-file", "commons-look-up-slow:1", "commons-look-up-footage:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "credits-cut"
+about = "A clip of a press kit and one of a media bank go on the cut"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its Media"
+click = { name = "Media", role = "button" }
+until = [{ shows = { name = "Add a declared import", role = "button" } }]
+
+[[journey.step]]
+do = "Approve the bank's clip"
+click = { name = "Approve", role = "button", nth = 3 }
+within = 40
+until = [
+    { query = "SELECT count(*) FROM media_candidate WHERE result_id = '107058792' AND asset_id IS NOT NULL", is = "1" },
+]
+
+[[journey.step]]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Change the basis", role = "button", nth = 2 } }]
+
+[[journey.step]]
+do = "See the picture that waits, and the footage that does not"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Change the basis", role = "button", nth = 2 }
+evidence = [{ check = "S12.536" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", pt = "Edição", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for its light copies"
+harness = ["wait-jobs"]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "See the footage it lists"
+only_the_picture = "the list rolls"
+wheel = { over = { name = "+ Video", pt = "+ Vídeo", role = "button", nth = 1 }, notches = -20 }
+evidence = [{ check = "S12.536" }]
+
+[[journey.step]]
+do = "Put the bank's clip on the cut"
+click = { name = "+ Video", pt = "+ Vídeo", role = "button", nth = 5 }
+until = [{ shows = { name = "Suurupi ylemine tuletorn 2021", role = "listitem" } }]
+
+[[journey.step]]
+do = "Put the press kit's clip before it"
+click = { name = "+ Video", pt = "+ Vídeo", role = "button", nth = 2 }
+until = [{ shows = { name = "press-kit-antenna.mp4", role = "listitem" } }]
+evidence = [
+    { check = "S12.536", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE track = 'video' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "8" }] },
+]
+
+[[journey.step]]
+do = "Go to the render"
+click = { name = "Review & render", role = "button" }
+within = 40
+until = [{ shows = { name = "Render (4)", pt = "Renderizar (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave Instagram Reels out"
+click = { starts = "Instagram Reels · ", pt = "Instagram Reels · ", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", pt = "Renderizar (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave X out"
+click = { starts = "X · ", pt = "X · ", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", pt = "Renderizar (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to render"
+click = { name = "Render (2)", pt = "Renderizar (2)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+within = 420
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+evidence = [{ check = "S12.538" }]
+
+[[journey]]
+id = "credits-posts"
+about = "Each post carries its credits, where its network has room for them"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "Check the pages again", role = "button" } }]
+
+[[journey.step]]
+do = "See the text as it is posted"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write this one again", pt = "Escrever este de novo", role = "button" }
+evidence = [{ check = "S12.537" }]
+
+[[journey.step]]
+do = "See the credits"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Check the pages again", role = "button" }
+evidence = [{ check = "S12.537" }]
+
+[[journey.step]]
+do = "Check the pages again: it takes a while"
+only_the_picture = "it spins"
+click = { name = "Check the pages again", role = "button" }
+evidence = [{ check = "S12.541" }]
+
+[[journey.step]]
+do = "Leave the video while it runs"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "It ends meanwhile"
+beside = ["clock", "+1m"]
+within = 20
+until = [{ asked = "commons-look-up-slow", times = 1 }]
+
+[[journey.step]]
+do = "Give it a moment"
+beside = ["clock", "+1m"]
+
+[[journey.step]]
+do = "Give it a moment"
+beside = ["clock", "+1m"]
+
+[[journey.step]]
+do = "Give it a moment"
+beside = ["clock", "+1m"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "See that nothing spins"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Check the pages again", role = "button" }
+evidence = [{ check = "S12.541" }]
+
+[[journey.step]]
+do = "Check them once more"
+click = { name = "Check the pages again", role = "button" }
+until = [{ asked = "commons-look-up-footage", times = 1 }]
+evidence = [{ check = "S12.541" }]
+
+[[journey.step]]
+do = "See what it found"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "TikTok", role = "listitem" }
+evidence = [{ check = "S12.541", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "See TikTok's text"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write this one again", pt = "Escrever este de novo", role = "button" }
+evidence = [{ check = "S12.538" }]
+
+[[journey.step]]
+do = "See where its credits are"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Check the pages again", role = "button" }
+evidence = [{ check = "S12.538" }]
+
+[[journey.step]]
+do = "Go to the end of the file"
+only_the_picture = "the picture goes there"
+click = { name = "The rendered file", role = "slider", at = [0.95, 0.5] }
+evidence = [{ check = "S12.538" }]
+
+[[journey.step]]
+do = "Export both"
+click = { starts = "Export (", pt = "Exportar (", role = "button" }
+within = 60
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'export' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+evidence = [{ check = "S12.538" }, { check = "S12.542", files = ["{exports}/**/metadata.txt"] }]
+
+[[journey]]
+id = "credits-room"
+about = "A description with no room for its credits"
+
+[[journey.step]]
+do = "The description is now close to its limit"
+harness = ["write", "UPDATE video_metadata SET description = trim(replace(hex(zeroblob(690)), '00', 'Probe. ')) WHERE network = 'youtube' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "Check the pages again", role = "button" } }]
+evidence = [
+    { check = "S12.539", expect = [{ hides = { name = "Review upload", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Roll down the post"
+only_the_picture = "only the picture tells"
+wheel = { over = { name = "About: The upload review", role = "button" }, notches = -10 }
+
+[[journey.step]]
+do = "See what the credits say"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Check the pages again", role = "button" }
+evidence = [{ check = "S12.539" }]
+
+[[journey.step]]
+do = "Shorten the description"
+fill = { field = { name = "Description", role = "edit" }, text = "A probe left in 1977 and was heard again." }
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Revert", role = "button" } }]
+
+[[journey.step]]
+do = "See it ready again"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [
+    { check = "S12.539", expect = [{ shows = { name = "Review upload", role = "button" } }] },
+]

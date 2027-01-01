@@ -20,7 +20,7 @@ use bardo_domain::{
     MoneyError, Network, PostSettings, Provider, RISK_STATEMENT, RepositoryError, RunAhead,
     RunAheadChoices, RunAheadId, RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove,
     RunNext, RunState, RunStep, RunStepKind, Scene, SceneClip, ScenePlan, SceneToMake,
-    ScheduleProblem, Script, SeenHow, Stage, StepKind, StepOutcome, ThumbnailDesign,
+    ScheduleProblem, Script, SeenHow, Stage, StepKind, StepOutcome, ThreeDScene, ThumbnailDesign,
     ThumbnailFacts, Unseen, UnseenKind, UnseenThing, VideoFormat, VideoProject, VideoProjectId,
     WritingMade, YouTubePost, last_stages_from,
 };
@@ -37,6 +37,7 @@ use crate::project_keys::asking_for;
 use crate::publications::whole_millis;
 use crate::readings::reading_failure;
 use crate::scenes::clock;
+use crate::three_d::ThreeDSceneError;
 use crate::uploads::upload_state_in;
 use crate::video_models::video_of_payload;
 mod extras;
@@ -352,6 +353,8 @@ pub struct UnseenList {
     pub custom_findings: usize,
     /// The numbers of those pages the value check flags.
     pub custom_flags: usize,
+    /// The names and metres of its 3D scenes the value check flags (#735).
+    pub three_d_flags: usize,
     /// Those the review of its dossier's entries left open on the entries
     /// nobody looked at (#794).
     pub entry_findings: usize,
@@ -418,6 +421,7 @@ fn step_of(job: &Job) -> Option<RunStepKind> {
         JobKind::ScenePlan => Some(RunStepKind::PlanScenes),
         JobKind::SceneWriting => Some(RunStepKind::WriteCustomScenes),
         JobKind::Filming => Some(RunStepKind::FilmScenes),
+        JobKind::ThreeDDrawing => Some(RunStepKind::DrawThreeD),
         JobKind::SceneImages => Some(RunStepKind::DrawImages),
         JobKind::SceneClips if finishes_drafts(job) => Some(RunStepKind::MakeFinals),
         JobKind::SceneClips => Some(RunStepKind::AnimateClips),
@@ -617,6 +621,14 @@ fn written_of(plan: &ScenePlan) -> impl Iterator<Item = (usize, &WritingMade)> {
     })
 }
 
+/// What Blender drew of a plan's 3D scenes, each with its scene.
+fn drawn_of(plan: &ScenePlan) -> impl Iterator<Item = (usize, &WritingMade)> {
+    (plan.scenes().iter().enumerate()).filter_map(|(index, scene)| {
+        let made = scene.three_d_scene()?.plate()?.made.as_ref()?;
+        Some((index, made))
+    })
+}
+
 /// Gives a version what nobody looked at yet of the scenes it carries: its
 /// copies are unseen too, each with a state of its own from here on (#507).
 /// A copy keeps its file's name, so it is found again however often this
@@ -652,8 +664,10 @@ pub(crate) fn carry_unseen_scenes(
             carry(kind, from, to);
         }
     }
-    for (_, made) in written_of(version) {
-        if let Some(unseen) = unseen.get(&UnseenThing::custom_scene(made)) {
+    let written = written_of(version).map(|(_, made)| UnseenThing::custom_scene(made));
+    let drawn = drawn_of(version).map(|(_, made)| UnseenThing::three_d_scene(made));
+    for thing in written.chain(drawn) {
+        if let Some(unseen) = unseen.get(&thing) {
             carried.push(Unseen {
                 project: version.project,
                 run: None,
@@ -908,7 +922,7 @@ impl Bardo {
         if choices.research || choices.bible {
             let dossier = match self.dossiers.dossier(video.id)? {
                 Some(dossier) => dossier,
-                None => Dossier::new(video.id, choices.marks, SystemTime::now())
+                None => Dossier::new(video.id, choices.marks, bardo_domain::now())
                     .map_err(|_| RunAheadError::NoMark)?,
             };
             let (research, bible) = self
@@ -1186,7 +1200,7 @@ impl Bardo {
             .runs_ahead
             .last_run_choices(self.profile.id, video.channel)?
             .unwrap_or_default();
-        let now = whole_millis(SystemTime::now());
+        let now = whole_millis(bardo_domain::now());
         let posting = self.posting_ordered(&form, order, now)?;
         if form.only_posting && posting.is_none() {
             return Err(RunAheadError::NoAccountTicked);
@@ -1352,7 +1366,7 @@ impl Bardo {
         if let Some(posting) = &mut run.posting {
             posting.left_out = Vec::new();
         }
-        run.continued_at = Some(whole_millis(SystemTime::now()));
+        run.continued_at = Some(whole_millis(bardo_domain::now()));
         run.ended_at = None;
         run.closed = false;
         self.runs_ahead.save_run(&run)?;
@@ -1408,7 +1422,7 @@ impl Bardo {
         );
         self.runs_ahead.save_run(&RunAhead {
             state,
-            ended_at: Some(whole_millis(SystemTime::now())),
+            ended_at: Some(whole_millis(bardo_domain::now())),
             ..run
         })
     }
@@ -1603,6 +1617,15 @@ impl Bardo {
                 if let Some(plan) = self.scene_plans.scene_plan(video.id)? {
                     let scenes = self.scenes_not_filmed(video, &plan)?;
                     facts.to_film = scenes_of(&plan, scenes);
+                }
+            }
+            StepKind::DrawThreeD(_) => {
+                // On the processor a night may not be enough: the user's.
+                if self.blender.draws_on_a_card()
+                    && let Some(plan) = self.scene_plans.scene_plan(video.id)?
+                {
+                    let scenes = self.three_d_to_draw(&plan)?;
+                    facts.to_draw_in_3d = scenes_of(&plan, scenes);
                 }
             }
             StepKind::WriteScript => {
@@ -1808,7 +1831,7 @@ impl Bardo {
                 kind,
                 things,
                 job,
-                at: whole_millis(SystemTime::now()),
+                at: whole_millis(bardo_domain::now()),
                 settled: false,
             },
         )
@@ -2016,6 +2039,27 @@ impl Bardo {
                     None => return Ok(Taken::Later),
                 }
             }
+            RunStep::DrawThreeD(_) => {
+                match running_ahead(run.id, || self.draw_three_d_scenes(video.id)) {
+                    Ok(job) => Ok(job),
+                    Err(ThreeDSceneError::Scene(SceneError::Repository(error))) => {
+                        return Err(error);
+                    }
+                    Err(
+                        ThreeDSceneError::AtWork
+                        | ThreeDSceneError::Nothing
+                        | ThreeDSceneError::Scene(SceneError::Busy | SceneError::NarrationBusy),
+                    ) => return Ok(Taken::Later),
+                    // Its card, or its Blender, is another since.
+                    Err(ThreeDSceneError::NotReady(_)) => Err(HaltReason::Yours {
+                        step: next.unwrap_or(StepKind::DrawThreeD(1)),
+                    }),
+                    Err(error) => {
+                        tracing::warn!(%error, "a run ahead's 3D scenes did not start");
+                        Err(HaltReason::NotStarted)
+                    }
+                }
+            }
             RunStep::DrawImages(_) => {
                 match self.scene_step(run, next, || {
                     self.generate_scene_images(video.id, BudgetConsent::Ask)
@@ -2210,7 +2254,7 @@ impl Bardo {
         entries: &[DossierEntryId],
         things: String,
     ) -> Result<Taken, RepositoryError> {
-        let now = whole_millis(SystemTime::now());
+        let now = whole_millis(bardo_domain::now());
         let unseen: Vec<Unseen> = entries
             .iter()
             .map(|entry| Unseen {
@@ -2460,6 +2504,28 @@ impl Bardo {
                 },
             });
         }
+        for (index, of) in drawn_of(&plan) {
+            let scene = &plan.scenes()[index];
+            let clip = scene.three_d_scene().and_then(ThreeDScene::clip);
+            made.push(Made {
+                thing: UnseenThing::three_d_scene(of),
+                job: Some(of.job()),
+                at: of.at(),
+                item: MadeItem {
+                    label: MadeLabel::Scene {
+                        index,
+                        text: scene.text.clone(),
+                        draft: false,
+                    },
+                    // Halfway in, where its camera has shown what it is of.
+                    picture: clip.map(|clip| {
+                        let halfway = Some(clip.length() / 2);
+                        (self.files.path(video, &clip.file), halfway)
+                    }),
+                    scene: Some(index),
+                },
+            });
+        }
         Ok(made)
     }
 
@@ -2575,6 +2641,17 @@ impl Bardo {
         self.saw_thing(video, thing, Some(made.job()), made.at(), how)
     }
 
+    /// The user did something themselves with a clip Blender drew (#735).
+    pub(crate) fn saw_three_d(
+        &self,
+        video: VideoProjectId,
+        made: &WritingMade,
+        how: SeenHow,
+    ) -> Result<(), RepositoryError> {
+        let thing = UnseenThing::three_d_scene(made);
+        self.saw_thing(video, thing, Some(made.job()), made.at(), how)
+    }
+
     /// The user chose the video's track `track`, or another in its place.
     pub(crate) fn saw_music(
         &self,
@@ -2599,7 +2676,7 @@ impl Bardo {
         self.runs_ahead.mark_seen(
             video,
             &[UnseenThing::thumbnail(design)],
-            whole_millis(SystemTime::now()),
+            whole_millis(bardo_domain::now()),
             SeenHow::Edited,
         )
     }
@@ -2612,7 +2689,7 @@ impl Bardo {
         made_at: SystemTime,
         how: SeenHow,
     ) -> Result<(), RepositoryError> {
-        let now = whole_millis(SystemTime::now());
+        let now = whole_millis(bardo_domain::now());
         // It may not be noted yet: its job ended a moment ago.
         let run = self.runs_that_made(video, job)?;
         if let Some(run) = job.and_then(|job| run.get(&job)) {
@@ -2638,7 +2715,7 @@ impl Bardo {
         self.runs_ahead.mark_seen(
             video,
             &things,
-            whole_millis(SystemTime::now()),
+            whole_millis(bardo_domain::now()),
             SeenHow::Edited,
         )
     }
@@ -2849,6 +2926,16 @@ impl Bardo {
                 .map(|page| page.findings.len())
                 .sum();
         }
+        let mut three_d_flags = 0;
+        if items
+            .iter()
+            .any(|item| item.thing.kind == UnseenKind::ThreeDScene)
+            && let Some(plan) = self.scene_plans.scene_plan(video)?
+        {
+            three_d_flags = (self.flagged_names(&project, &plan)?.iter())
+                .map(Vec::len)
+                .sum();
+        }
         let post_findings = if items
             .iter()
             .any(|item| matches!(item.thing.kind, UnseenKind::PostText(_)))
@@ -2909,6 +2996,7 @@ impl Bardo {
             clip_findings,
             custom_findings,
             custom_flags,
+            three_d_flags,
             entry_findings,
             narration_findings,
             post_findings,
@@ -2981,7 +3069,7 @@ impl Bardo {
         self.runs_ahead.mark_seen(
             video,
             things,
-            whole_millis(SystemTime::now()),
+            whole_millis(bardo_domain::now()),
             SeenHow::Marked,
         )
     }
@@ -3339,6 +3427,10 @@ mod found_tests;
 #[cfg(test)]
 #[path = "run_ahead_scenes_tests.rs"]
 mod scenes_tests;
+
+#[cfg(test)]
+#[path = "run_ahead_three_d_tests.rs"]
+mod three_d_tests;
 
 #[cfg(test)]
 #[path = "run_ahead_custom_tests.rs"]

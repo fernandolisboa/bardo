@@ -13,7 +13,7 @@
 //! Writing calls Claude, so it runs as a job.
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, Chapter, ChapterFieldError, ChapterProblem, ChapterRepository, Chapters, CostPurpose,
@@ -350,10 +350,11 @@ impl ChaptersHandler {
             },
             project,
         );
+        let writer = crate::text_choice::provider_name(generated.provider);
         let not_usable = |detail: String| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the chapters are not usable ({detail})"),
+                format!("{writer}: the chapters are not usable ({detail})"),
             )
         };
         let answer: Answer =
@@ -373,7 +374,7 @@ impl ChaptersHandler {
                 "no chapter at a sentence of the narration".into(),
             ));
         }
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let generation = Generation {
             id: GenerationId::new(),
             owner: self.owner,
@@ -659,7 +660,7 @@ impl Bardo {
         let mut include = chapters.include;
         change(&mut list, &mut include)?;
         let changed = chapters
-            .edit(list, include, SystemTime::now())
+            .edit(list, include, bardo_domain::now())
             .map_err(|invalid| ChaptersError::Invalid(invalid.error))?;
         if changed {
             self.chapters.save_chapters(&chapters)?;
@@ -1143,6 +1144,7 @@ mod tests {
                 costs: Arc::clone(&h.db) as _,
                 themes: Arc::clone(&h.db) as _,
                 in_flight: std::sync::Arc::default(),
+                spent: std::sync::Arc::default(),
                 route: Default::default(),
             },
         };

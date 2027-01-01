@@ -229,6 +229,11 @@ impl VideoFolders for Database {
             }
         }
     }
+
+    fn lost_folder(&self, video: VideoProjectId) -> Option<PathBuf> {
+        let folder = FolderRepository::video_folder(self, video).ok().flatten()?;
+        folder.project_folder.filter(|folder| !folder.is_dir())
+    }
 }
 
 #[cfg(test)]

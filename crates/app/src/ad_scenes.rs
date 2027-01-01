@@ -17,8 +17,6 @@
 //! product's images follow the prompt when a template leaves them out,
 //! and the rules of every ad and of its scenes follow the instructions.
 
-use std::time::SystemTime;
-
 use bardo_domain::{
     AspectRatio, BackdropPaint, ComposedShot, JobFailure, JobFailureKind, JobId, KindChange,
     ProductId, ProductImage, ProductImageId, ProductImageKind, ProductLayout, ProductPictures,
@@ -216,11 +214,12 @@ pub(crate) fn kind_lines(pictures: &ProductPictures) -> String {
                     "the ad's last picture and only the last scene, over the call to action."
                 }
                 // An ad never shows found media (#444), and its planner is
-                // never offered a composed (#472) or a custom scene (#741):
-                // none is listed.
+                // never offered a composed (#472), a custom (#741) or a 3D
+                // scene (#735): none is listed.
                 SceneKind::Found => "found media, shown as it is.",
                 SceneKind::Composed => "a scene Bardo draws from a composition.",
                 SceneKind::Custom => "a scene written as a page.",
+                SceneKind::ThreeD => "a scene drawn in 3D.",
             };
             format!("- {}: {what}", kind.code())
         })
@@ -438,7 +437,7 @@ impl SceneHandler {
             Ok(composed) => composed,
             Err(failure) => {
                 if let Some(mut plan) = self.saved_plan(project, plan_id)? {
-                    plan.scene_mut(index, SystemTime::now())
+                    plan.scene_mut(index, bardo_domain::now())
                         .map_err(unexpected)?
                         .fail(failure.kind);
                     self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -466,7 +465,7 @@ impl SceneHandler {
             return Ok(());
         }
         let unused = plan
-            .scene_mut(index, SystemTime::now())
+            .scene_mut(index, bardo_domain::now())
             .map_err(unexpected)?
             .add_shot(ComposedShot {
                 file,
@@ -818,7 +817,7 @@ impl Bardo {
             kind,
             image,
             &ProductPictures::of(&images),
-            SystemTime::now(),
+            bardo_domain::now(),
         )?;
         match change {
             KindChange::Same => Ok(KindChanged::Same),

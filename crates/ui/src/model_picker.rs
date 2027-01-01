@@ -298,6 +298,8 @@ impl ModelPicker {
                 div()
                     .text_caption()
                     .text_color(cx.theme().muted_foreground)
+                    // Wider than a short value under it, in a monospaced font.
+                    .whitespace_nowrap()
                     .child(tr(bardo, Text::ModelLevelName(level))),
             )
             .child(control)

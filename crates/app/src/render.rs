@@ -13,11 +13,9 @@
 //! loudness to the preset's target. Each finished file is recorded and
 //! checkpointed; a cancelled or failed render resumes with the targets left.
 
-use std::collections::BTreeSet;
-use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     AspectRatio, Bitrate, CutFacts, FPS, Gate, Job, JobFailure, JobFailureKind, JobId, JobKind,
@@ -40,7 +38,7 @@ use crate::excerpts::files_shown;
 use crate::jobs::{JobContext, JobHandler};
 use crate::proxies::{ProxyKind, proxy_name};
 use crate::scenes::{id, parse, to_json};
-use crate::still_depths::{self, DepthMaker, LoadedDepth};
+use crate::still_depths::DepthMaker;
 use crate::{Bardo, Text};
 
 /// How far under the true-peak ceiling normalization aims: AAC encoding
@@ -80,6 +78,9 @@ pub enum RenderError {
     /// Custom scenes wait for their page, their words or their clip (#741).
     #[error("custom scenes wait for their page or their clip")]
     CustomScenes,
+    /// 3D scenes wait to be set up, looked at or drawn (#735).
+    #[error("3D scenes wait for their clip")]
+    ThreeDScenes,
     /// A render of this project is running or waiting.
     #[error("the project is already rendering")]
     AlreadyRendering,
@@ -111,6 +112,7 @@ impl RenderError {
             RenderError::EndCardOutOfDate => Text::RenderEndCardOutOfDate,
             RenderError::ScenesToCompose => Text::RenderScenesToCompose,
             RenderError::CustomScenes => Text::RenderCustomScenes,
+            RenderError::ThreeDScenes => Text::RenderThreeDScenes,
             RenderError::AlreadyRendering => Text::RenderAlreadyRunning,
             RenderError::Exporting => Text::RenderWhileExporting,
             RenderError::Uploading => Text::RenderWhileUploading,
@@ -232,6 +234,13 @@ pub struct RenderReview {
     pub custom_holds: crate::CustomHolds,
     /// Which those are (from 0).
     pub custom_scenes: Vec<usize>,
+    /// The 3D scenes that wait to be set up, looked at or drawn (#735), and
+    /// which those are (from 0): no render starts until none does.
+    pub three_d_holds: crate::ThreeDHolds,
+    pub three_d_scenes: Vec<usize>,
+    /// The scenes that show a *Quick version* (from 0): a warning gate,
+    /// never a lock.
+    pub quick_versions: Vec<usize>,
     /// How many values of its composed and custom scenes the value check flags
     /// (#473): a warning gate, never a lock.
     pub values_flagged: usize,
@@ -311,6 +320,7 @@ impl RenderReview {
             + self.composable()
             + self.scenes_missing_pictures.len()
             + self.custom_holds.all()
+            + self.three_d_holds.all()
     }
 
     /// How many of [`Self::scenes_waited_for`] *Compose now* makes: free,
@@ -448,6 +458,10 @@ impl RenderReview {
         self.gates = cut_gates(&self.cut);
         if self.values_flagged > 0 {
             self.gates.push(Gate::ValuesFlagged(self.values_flagged));
+        }
+        if !self.quick_versions.is_empty() {
+            self.gates
+                .push(Gate::QuickVersions(self.quick_versions.len()));
         }
         if self.mouths_apart > 0 {
             self.gates.push(Gate::MouthsApart(self.mouths_apart));
@@ -978,6 +992,12 @@ impl Bardo {
         let scenes_to_compose = self.scenes_wait_to_compose(project)?;
         let custom_scenes = self.custom_scenes_holding(project)?;
         let custom_holds = crate::CustomHolds::of(custom_scenes.iter().map(|(_, hold)| *hold));
+        let three_d_scenes = self.three_d_scenes_holding(project)?;
+        let three_d_holds = crate::ThreeDHolds::of(three_d_scenes.iter().map(|(_, hold)| *hold));
+        let quick_versions = match &scene_plan {
+            Some(plan) => self.quick_three_d(plan)?,
+            None => Vec::new(),
+        };
         let values_flagged = self.flagged_values(project)?;
         // Of the scenes that wait, those whose picture is gone wait in vain.
         let waiting = match (&scene_plan, scenes_to_compose) {
@@ -1017,6 +1037,9 @@ impl Bardo {
             scenes_to_compose,
             custom_holds,
             custom_scenes: custom_scenes.into_iter().map(|(index, _)| index).collect(),
+            three_d_holds,
+            three_d_scenes: three_d_scenes.into_iter().map(|(index, _)| index).collect(),
+            quick_versions,
             values_flagged,
             mouths_apart,
             scenes_missing_pictures,
@@ -1084,6 +1107,9 @@ impl Bardo {
         }
         if self.custom_holds(review.project)?.all() > 0 {
             return Err(RenderError::CustomScenes);
+        }
+        if self.three_d_holds(review.project)?.all() > 0 {
+            return Err(RenderError::ThreeDScenes);
         }
         let targets: Vec<&RenderTarget> = review
             .targets
@@ -1321,6 +1347,9 @@ impl Bardo {
             Gate::DepthLeftOut(n) => {
                 self.text_with(Text::GateDepthLeftOut, &[("n", &n.to_string())])
             }
+            Gate::QuickVersions(n) => {
+                self.text_with(Text::GateQuickVersions, &[("n", &n.to_string())])
+            }
             Gate::LongForUnverified => self.text(Text::GateLongForUnverified).into_owned(),
         }
     }
@@ -1332,6 +1361,7 @@ impl Bardo {
         match gate {
             Gate::StillStretches { count, .. } => counted(Text::AttentionStill, *count),
             Gate::DepthLeftOut(n) => counted(Text::AttentionDepth, *n),
+            Gate::QuickVersions(n) => counted(Text::AttentionQuick, *n),
             Gate::MouthsApart(n) => counted(Text::AttentionMouths, *n),
             Gate::ValuesFlagged(n) => counted(Text::AttentionValues, *n),
             Gate::NoMusic => self.text(Text::AttentionNoMusic).into_owned(),
@@ -1469,56 +1499,15 @@ impl RenderHandler {
     }
 }
 
-impl RenderHandler {
-    /// Makes the depths `plans` draw with that are not there yet (#480),
-    /// and leaves out those that cannot be made: how many stills then move
-    /// without theirs. `None` when it stops here, to go on later or not.
-    fn ready_depths(
-        &self,
-        project: VideoProjectId,
-        plans: &mut [CutPlan],
-        cx: &mut JobContext,
-    ) -> Option<usize> {
-        let mut loaded = LoadedDepth::default();
-        let mut left_out = BTreeSet::new();
-        for clip in plans.iter_mut().flat_map(|plan| &mut plan.plan.video) {
-            let ClipSource::Still(still) = &clip.source else {
-                continue;
-            };
-            let Some(still) = still.file_name().and_then(OsStr::to_str) else {
-                continue;
-            };
-            if clip.depth.is_none() || self.depths.exists(project, still) {
-                continue;
-            }
-            if !left_out.contains(still) {
-                if cx.should_stop() {
-                    return None;
-                }
-                let Some(_analyzing) = self.depths.local_models.analyze() else {
-                    cx.defer(SystemTime::now() + still_depths::CUT_WAIT);
-                    return None;
-                };
-                match self.depths.make(project, still, &mut loaded) {
-                    Ok(()) => continue,
-                    Err(failure) => {
-                        let detail = failure.detail;
-                        tracing::warn!(still, detail, "a still is rendered without its depth");
-                        left_out.insert(still.to_owned());
-                    }
-                }
-            }
-            clip.depth = None;
-        }
-        Some(left_out.len())
-    }
-}
-
 impl JobHandler for RenderHandler {
     fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
         let mut payload: RenderPayload = parse(payload)?;
         let project: VideoProjectId = id(&payload.project)?;
-        let Some(left_out) = self.ready_depths(project, &mut payload.plans, cx) else {
+        let Some(left_out) = self.depths.ready(
+            project,
+            payload.plans.iter_mut().map(|cut| &mut cut.plan),
+            cx,
+        ) else {
             return Ok(());
         };
         let mut checkpoint: RenderCheckpoint = match cx.checkpoint() {
@@ -1626,7 +1615,7 @@ impl JobHandler for RenderHandler {
                     .into_iter()
                     .chain((left_out > 0).then_some(Gate::DepthLeftOut(left_out)))
                     .collect(),
-                rendered_at: SystemTime::now(),
+                rendered_at: bardo_domain::now(),
             };
             self.renders
                 .save_render(&render)
@@ -2462,6 +2451,7 @@ pub(crate) mod tests {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: bardo_domain::Finish::None,
             }],
             audio: vec![bardo_media::ffmpeg::AudioTrack {

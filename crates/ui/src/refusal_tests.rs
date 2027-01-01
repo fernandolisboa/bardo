@@ -489,6 +489,7 @@ fn the_labels_tell_the_ways_apart() {
         WayOut::Networks,
         WayOut::Banks,
         WayOut::Dossier,
+        WayOut::ThreeD,
     ];
     let labels: BTreeSet<_> = ways.map(|way| kit::words(way.label(), &bardo)).into();
     assert_eq!(labels.len(), ways.len());

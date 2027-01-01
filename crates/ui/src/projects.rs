@@ -49,7 +49,7 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::dossier::{DossierChanged, DossierPanel};
-use crate::dossier_media::PickExcerpt;
+use crate::dossier_media::{CreditsChanged, PickExcerpt};
 use crate::empties;
 use crate::graphics::{GraphicsForm, VideoGraphicsChanged};
 use crate::icons::{self, Lucide};
@@ -123,6 +123,7 @@ pub(crate) mod publish_tests;
 mod settings_tests;
 mod stage_help;
 mod stage_video;
+mod three_d_scenes;
 #[cfg(test)]
 mod titles_tests;
 mod unsaved;
@@ -155,6 +156,10 @@ impl<T: Clone + PartialEq> SearchableListItem for Choice<T> {
         self.title.clone()
     }
 
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
+    }
+
     fn value(&self) -> &T {
         &self.value
     }
@@ -179,6 +184,10 @@ impl SearchableListItem for ModeOption {
         self.title.clone()
     }
 
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
+    }
+
     fn display_title(&self) -> Option<AnyElement> {
         Some(self.name.clone().into_any_element())
     }
@@ -186,6 +195,18 @@ impl SearchableListItem for ModeOption {
     fn value(&self) -> &Self::Value {
         &self.value
     }
+}
+
+/// What a video uses of one setting until told otherwise, as a choice: its
+/// channel's (`channel`, with its `key`), or the video's own default when it
+/// is `loose` and has none.
+fn followed(bardo: &Bardo, loose: bool, channel: Text, key: &str, value: &str) -> SharedString {
+    let (text, key) = if loose {
+        (Text::ProjectLooseDefault, "value")
+    } else {
+        (channel, key)
+    };
+    SharedString::from(bardo.text_with(text, &[(key, value)]))
 }
 
 /// What keeps `mode` from running now: the key it lacks, or the account
@@ -309,6 +330,8 @@ struct LedTo {
     ad: Rc<Cell<bool>>,
     /// Why a button did nothing, said away from it (#965).
     refusal: Rc<Cell<bool>>,
+    /// A post just sent: its review, often longer than the page, closed.
+    post: Rc<Cell<bool>>,
 }
 
 impl LedTo {
@@ -327,6 +350,7 @@ impl LedTo {
         self.chapters.set(false);
         self.ad.set(false);
         self.refusal.set(false);
+        self.post.set(false);
     }
 }
 
@@ -484,6 +508,8 @@ pub struct ProjectsScreen {
     composed_form: Option<composed_scenes::ComposedForm>,
     /// What the inspector holds open of a custom scene (#742).
     custom_form: Option<custom_scenes::CustomForm>,
+    /// The form of the 3D scene shown (#735).
+    three_d_form: Option<three_d_scenes::ThreeDForm>,
     /// The frames that stand for the scenes that are only a clip.
     scene_frames: crate::miniatures::MiniatureLoader,
     /// The pictures of a capture's takes.
@@ -581,7 +607,6 @@ pub struct ProjectsScreen {
     thumbnail_error: Option<Text>,
     /// Why a press on the thumbnail card did nothing, under its button.
     thumbnail_refused: Option<(youtube::ThumbnailButton, Text)>,
-    thumbnail_notice: Option<Text>,
     /// Writing or drawing waiting on a budget answer.
     thumbnail_ask: Option<(youtube::ThumbnailCall, SpendEstimate)>,
     /// The picture being made off the UI thread; dropping it stops
@@ -627,8 +652,16 @@ pub struct ProjectsScreen {
     render_settings_saved: bool,
     /// "Render" was clicked: the page asks before the job starts.
     confirm_render: bool,
+    /// Its answer takes the keyboard as it opens: the button that asked
+    /// goes away.
+    render_answer: Rc<Cell<bool>>,
+    /// That button takes it back once the user goes back.
+    render_back: Rc<Cell<bool>>,
     /// Asks before files that show an earlier cut are exported (#962).
     confirm_export: bool,
+    /// As [`Self::render_answer`] and [`Self::render_back`], for *Export*.
+    export_answer: Rc<Cell<bool>>,
+    export_back: Rc<Cell<bool>>,
     render_error: Option<Text>,
     /// The Publish stage: every network's metadata and export.
     export_view: Option<ExportView>,
@@ -859,6 +892,15 @@ impl ProjectsScreen {
                     _ => {}
                 },
             ),
+            cx.subscribe_in(
+                &chapter_title,
+                window,
+                |this, _, event: &InputEvent, window, cx| {
+                    if matches!(event, InputEvent::PressEnter { .. }) {
+                        this.save_chapter_title(window, cx);
+                    }
+                },
+            ),
             cx.subscribe(&schedule_date, |this, _, event: &InputEvent, cx| {
                 this.schedule_typed(event, cx)
             }),
@@ -973,6 +1015,14 @@ impl ProjectsScreen {
             },
         ));
         let dossier_media = dossier.read(cx).media().clone();
+        subscriptions.push(cx.subscribe_in(
+            &dossier_media,
+            window,
+            |this, _, _: &CreditsChanged, window, cx| {
+                this.load(window, cx);
+                cx.notify();
+            },
+        ));
         subscriptions.push(
             cx.subscribe(&dossier_media, |this, _, event: &PickExcerpt, cx| {
                 if let Some(project) = this.project {
@@ -1222,6 +1272,7 @@ impl ProjectsScreen {
             found_slider: None,
             composed_form: None,
             custom_form: None,
+            three_d_form: None,
             take_frames: Default::default(),
             scene_frames: Default::default(),
             scene_editor,
@@ -1272,7 +1323,6 @@ impl ProjectsScreen {
             thumbnail_loaded: None,
             thumbnail_error: None,
             thumbnail_refused: None,
-            thumbnail_notice: None,
             thumbnail_ask: None,
             thumbnail_saving: None,
             chapters: None,
@@ -1297,7 +1347,11 @@ impl ProjectsScreen {
             render_settings_saved: false,
             selected_target: None,
             confirm_render: false,
+            render_answer: Rc::default(),
+            render_back: Rc::default(),
             confirm_export: false,
+            export_answer: Rc::default(),
+            export_back: Rc::default(),
             render_error: None,
             export_view: None,
             post_retention: None,
@@ -1612,7 +1666,6 @@ impl ProjectsScreen {
         self.music_provider = Provider::ElevenLabs;
         self.thumbnail_error = None;
         self.thumbnail_refused = None;
-        self.thumbnail_notice = None;
         self.thumbnail_ask = None;
         self.thumbnail_saving = None;
         self.chapters_error = None;
@@ -1723,6 +1776,7 @@ impl ProjectsScreen {
             self.led_to.forget();
             self.stage = stage;
             if opened {
+                self.refresh_export(cx);
                 self.refresh_placements(cx);
             }
             self.ensure_render_checked(cx);
@@ -1959,11 +2013,16 @@ impl ProjectsScreen {
             .settings_of(&project, cx)
             .and_then(|details| details.default_persona())
             .and_then(|id| personas.iter().find(|persona| persona.id == id));
+        let loose = project.channel.is_none();
         let default_title = match channel_default {
-            Some(persona) => SharedString::from(bardo.text_with(
+            Some(persona) => followed(
+                bardo,
+                loose,
                 Text::ProjectNarratorChannel,
-                &[("name", persona.details.name())],
-            )),
+                "name",
+                persona.details.name(),
+            ),
+            None if loose => tr(bardo, Text::ProjectLooseDefaultNone),
             None => tr(bardo, Text::ProjectNarratorChannelNone),
         };
         let choices = SearchableVec::new(
@@ -1998,13 +2057,13 @@ impl ProjectsScreen {
             .settings_of(&project, cx)
             .map(|details| details.format())
             .unwrap_or_default();
-        let channel_title = SharedString::from(bardo.text_with(
+        let channel_title = followed(
+            bardo,
+            project.channel.is_none(),
             Text::ProjectFormatChannel,
-            &[(
-                "format",
-                &bardo.text(Text::VideoFormatBrief(channel_format)),
-            )],
-        ));
+            "format",
+            &bardo.text(Text::VideoFormatBrief(channel_format)),
+        );
         let choices = SearchableVec::new(
             std::iter::once(Choice {
                 value: None,
@@ -2035,14 +2094,19 @@ impl ProjectsScreen {
             .settings_of(&project, cx)
             .map(|details| details.style())
             .unwrap_or_default();
+        let loose = project.channel.is_none();
         // "Channel's: From the channel's notes" would read twice over, and
         // right above the same words as a choice of the video's own.
         let channel_title = match channel_style {
+            StyleChoice::FromNotes if loose => tr(bardo, Text::ProjectLooseDefaultNotes),
             StyleChoice::FromNotes => tr(bardo, Text::ProjectStyleChannelNotes),
-            StyleChoice::Catalog(_) => SharedString::from(bardo.text_with(
+            StyleChoice::Catalog(_) => followed(
+                bardo,
+                loose,
                 Text::ProjectStyleChannel,
-                &[("style", &bardo.text(Text::VisualStyleName(channel_style)))],
-            )),
+                "style",
+                &bardo.text(Text::VisualStyleName(channel_style)),
+            ),
         };
         let choices = SearchableVec::new(
             std::iter::once(Choice {
@@ -2174,6 +2238,7 @@ impl ProjectsScreen {
     /// with them.
     fn load_production(&mut self, id: VideoProjectId, window: &mut Window, cx: &mut Context<Self>) {
         let production = self.bardo.read(cx).production(id).ok();
+        let loose = self.open_project_is(|project| project.channel.is_none());
         let bardo = self.bardo.read(cx);
         let amount = |view: &ProductionView, mode: ProductionMode| {
             bardo.money(view.total(mode).unwrap_or_default())
@@ -2195,15 +2260,15 @@ impl ProjectsScreen {
             }
         };
         let choices = production.as_ref().map(|view| {
-            let channel = bardo.text_with(
+            let channel = followed(
+                bardo,
+                loose,
                 Text::ProjectModeChannel,
-                &[(
-                    "mode",
-                    &bardo.text(Text::ProductionModeName(view.channel_mode)),
-                )],
+                "mode",
+                &bardo.text(Text::ProductionModeName(view.channel_mode)),
             );
             SearchableVec::new(
-                std::iter::once(option(view, None, channel))
+                std::iter::once(option(view, None, channel.to_string()))
                     .chain(ProductionMode::ALL.map(|mode| {
                         let name = bardo.text(Text::ProductionModeName(mode)).into_owned();
                         option(view, Some(mode), name)
@@ -2540,6 +2605,13 @@ impl ProjectsScreen {
         cx.notify();
     }
 
+    /// Why an import did nothing, in view: it is said at the top of the page,
+    /// and the button is under the narration.
+    fn refuse_narration(&mut self, why: Text) {
+        self.led_to.refusal.set(true);
+        self.narration_error = Some(why);
+    }
+
     /// Asks for a recording of the script, then reads it in the
     /// background to show its length and cost before importing.
     fn choose_recording(&mut self, cx: &mut Context<Self>) {
@@ -2564,7 +2636,7 @@ impl ProjectsScreen {
                 let _ = this.update(cx, |this, cx| {
                     this.choosing_recording = None;
                     if failed {
-                        this.narration_error = Some(Text::FileDialogFailed);
+                        this.refuse_narration(Text::FileDialogFailed);
                     }
                     cx.notify();
                 });
@@ -2586,7 +2658,7 @@ impl ProjectsScreen {
                     Ok((recording, estimate))
                 }) {
                     Ok(chosen) => this.recording = Some(chosen),
-                    Err(error) => this.narration_error = Some(error.message()),
+                    Err(error) => this.refuse_narration(error.message()),
                 }
                 cx.notify();
             });
@@ -2624,7 +2696,7 @@ impl ProjectsScreen {
             Err(NarrationError::OverBudget(estimate)) => {
                 self.import_ask = Some(NarrationAsk::Budget(pictures, estimate));
             }
-            Err(error) => self.narration_error = Some(error.message()),
+            Err(error) => self.refuse_narration(error.message()),
         }
         self.load(window, cx);
         cx.notify();
@@ -2642,7 +2714,7 @@ impl ProjectsScreen {
             let id = self.project?;
             match self.bardo.read(cx).play_narration(id) {
                 Ok(player) => self.player = Some(player),
-                Err(error) => self.narration_error = Some(error.message()),
+                Err(error) => self.refuse_narration(error.message()),
             }
         }
         self.player.as_mut()
@@ -5209,6 +5281,7 @@ impl Render for ProjectsScreen {
                 self.prepare_found_slider(current, window, cx);
                 self.prepare_composed_form(current, window, cx);
                 self.prepare_custom_form(current, window, cx);
+                self.prepare_three_d_form(current, window, cx);
                 self.refill_scene_chat(window, cx);
                 self.scene_parts(current, &mut parts, cx)
             }

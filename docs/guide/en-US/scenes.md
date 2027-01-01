@@ -101,7 +101,7 @@ What you did in the form and did not save [stays with its scene](projects.md#uns
 
 The preview shows the scene's last frame, with every element in place, as the form changes; **Play** opens the scene's clip once Bardo has made it. That last frame is also the scene's picture wherever scenes are listed, here, at [Clips](clips.md) and in the [editor](editor.md). Bardo makes that clip by itself, for free, whenever the scene changes; the stage counts the scenes **To compose**, and **Compose now** makes those that wait or were stopped ([show me](bardo:show/videos/scenes#compose-now)).
 
-A [version](#place) in another language copies the composed scenes with their texts as written, marked **Text in the source language** until you write them in the version's language and save the form; a version's narration moves each cue to the word at the same place, marked **Check the cues** until the form is saved. A composition made by a newer Bardo plays as it was made and offers nothing to edit.
+A [version](#place) in another language copies the composed scenes with their texts as written, marked **Text in the source language** until you write them in the version's language and save the form; a version's narration moves each cue to the word at the same place, and where that is another word the scene is marked **Check the cues** until the form is saved. A composition made by a newer Bardo plays as it was made and offers nothing to edit.
 
 <a id="composed-character"></a>
 ## A character in a composed scene
@@ -174,6 +174,64 @@ New timings of the same words, or new colours in the channel's [graphics](channe
 A [version](#place) in another language takes the scene with its texts in the source's language, and says so: ask for a change to have them written in the version's.
 
 With **Propose custom scenes** on in the [channel's graphics](channels.md#graphics) or in a [loose video's settings](projects.md#graphics), **Plan scenes** may ask for some, at most one scene in five and never two in a row. It is off until you turn it on. The plan writes none of them: each arrives **To write**, with what it must show for you to read and change, and turns back to **Drawn** in one click.
+
+<a id="3d"></a>
+## 3D scenes
+
+A **3D scene** is drawn by [Blender](3d-scene-settings.md) on this computer, for free: a **relief map** of a real place, or a **3D model** you bring in. Its clip plays in the cut. It is never drawn by the image model, never [animated](clips.md#animate) ("Drawn on this computer, never animated"), and has no [chat](#chat). No picture of it goes to an AI model.
+
+**3D** ([show me](bardo:show/videos/scenes#scene-three-d)) stands beside **Custom** in **What it shows**, in every video but an ad, once a Blender [passed its test](3d-scene-settings.md#test). Turning a scene to 3D and back keeps everything it had. Fill in the form, **Save**, and draw:
+
+- **Draw it** makes the clip at full size. The time is said before: minutes on a graphics card, often hours on the processor.
+- **Quick version** is half the size and much faster, to judge the movement. It plays in the cut, and the [render review](render.md#gates) lists it until you draw the scene in full.
+- **Draw 3D scenes (n)**, in the bar, draws every one that waits, one after the other.
+
+Nothing that takes minutes starts until you ask, or until a [run ahead](run-ahead.md) you started gets to it. While Blender draws, the scene says the frame and the time left. Cancelled, or cut short by closing Bardo, a drawing goes on from its last good frame.
+
+| State | What it waits for |
+| --- | --- |
+| **To set up** | A place and its ground, or a 3D model Blender looked at |
+| **To draw** | **Draw it** or **Quick version** |
+| **Not drawn** | Blender stopped: the scene says whether the scene or Blender is at fault |
+| **Writing names** | Nothing: Bardo writes them in seconds, without Blender |
+| **Words changed** | The narration changed, and a word the scene waits for is another one. **Use these words**, or pick them again |
+| **Quick** | It plays. Draw it in full before you publish |
+
+A clip is out of date when something it draws changes. **Keep this clip** keeps the one it has all the same. Words that move by up to 0.2 seconds in a new narration change nothing. Names, their words and their typeface are written over the drawing, so changing them never draws it again.
+
+What you type and do not save [stays with its scene](projects.md#unsaved), marked **Not saved**. A [version](#place) in another language takes the scene with its names as they were, marked **Text in the source language**.
+
+<a id="3d-map"></a>
+## Relief maps
+
+**Relief map** draws the real ground of a place, with its mountains and its sea.
+
+1. **Center**: a city, mountain, river, sea or country. The list is inside Bardo, and nothing typed there is sent. A latitude and longitude, such as `36.1, -112.1`, work too.
+2. **Width, in km**, from 5 to 1,500: about 30 shows a city, 60 a mountain, 400 a region.
+3. **Fetch the ground** ([show me](bardo:show/videos/scenes#scene-three-d-ground)) downloads the heights of that area once, 1 to 8 MB, from the public Terrain Tiles on Amazon. [Amazon sees your address and the area](privacy.md#shared). From then on the map draws with no internet, and the ground travels with the video's package.
+
+The map then shows **from above**, drawn by Bardo itself, before any Blender. On it go:
+
+- **Names**, up to 6, and a **route** of 2 to 12 points: type a place, or select **Mark on the map** and click it. Each enters on a word of the narration, or with the scene. The map from above shows more ground than the video does: a place that is out of the picture when it is due says so.
+- **Water**, raised 1 to 1,000 m above today's sea. It fills all ground below that level, connected to the sea or not: it is a picture of height, **not a forecast of flooding**.
+- **Height drawn**, from as it is to 10 times. Above the real height the scene says so: say it in the video too when the height matters.
+- **Camera**: fly in, orbit, follow the route, or look down and then across.
+
+Borders, streets and satellite pictures are not drawn. In a video whose dossier uses *Real facts*, a name or a level with a number that no confirmed entry backs is flagged, as in a [composed scene](#composed). The credit of each survey the ground came from goes into the [post's credits](uploading.md#credits) by itself. Check a map as you would a fact: Bardo knows the heights, not whether this is the place your story means.
+
+With **Propose relief maps** on in the [channel's graphics](channels.md#graphics) or in a [loose video's settings](projects.md#graphics), **Plan scenes** may propose some, at most one scene in five and never two in a row. It names the place and the width; Bardo finds the coordinates in its own list. Each arrives **To set up**, with nothing fetched or drawn.
+
+<a id="3d-model"></a>
+## 3D models
+
+**3D model** shows an object from a file of yours: **GLB** or **USDZ**, up to 200 MB. Bardo reads the file before Blender opens it, and refuses `.blend`, OBJ, FBX, STL and PLY with the reason: export it as GLB, with everything embedded.
+
+1. **Choose a 3D model…**, and declare [on what basis](dossier.md#declared-imports) you may show it. Its credit line and notice go with the post. One that is not your own counts as reused material.
+2. Blender looks at it for some seconds, and the scene shows how it looks, with its triangles and real size. Under 1 cm or over 100 m it was mostly made in another unit; Bardo frames it by its own bounds, so it draws the same.
+3. Pick the **movement** (the camera turns around it, or approaches), where it **starts**, the **light**, and whether it stands on a ground in the channel's colors.
+4. Add up to 4 **names**: **Mark on the picture**, then click what each points at. It follows that place as the camera moves.
+
+The model stands still: its own animation, lights and cameras are left out. In a video whose dossier uses *Real facts*, it turns the [synthetic-content disclosure](uploading.md#disclosure) on; a relief map does not.
 
 <a id="ad"></a>
 ## The scenes of an ad

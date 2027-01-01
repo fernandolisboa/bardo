@@ -173,6 +173,21 @@ answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
 media = { file = "e2e/qa/cassettes/media/picture-wide.png", at = "/candidates/0/content/parts/2/inlineData/data" }
 
 [[cassette]]
+id = "gemini-pictures-nano-banana-3-slow"
+call = "Gemini picture on Nano Banana 3, slow enough to look at the screen while it is drawn"
+origin = "written"
+capture = false
+why_not_captured = "the same call as gemini-pictures-nano-banana-3, only later"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+wait_ms = 15000
+
+[[cassette]]
 id = "gemini-pictures-pro"
 call = "Gemini picture on Nano Banana Pro"
 origin = "written"
@@ -451,3 +466,98 @@ host = "generativelanguage.googleapis.com"
 path = "/v1beta/interactions"
 body = { "/model" = "gemini-omni-{version}" }
 answer = "crates/ai/tests/fixtures/google-clips/omni-submit-no-credits.http"
+
+[[cassette]]
+id = "omni-clip-edited"
+call = "Gemini Omni edit of a small clip, sent inside the request"
+origin = "written"
+capture = false
+why_not_captured = "omni-clip captures the same call; only what it is given differs"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-omni-{version}", "/input/0/type" = "video", "/input/0/data" = { present = true } }
+answer = "crates/ai/tests/fixtures/google-clips/omni-submit.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAx"
+answer = "crates/ai/tests/fixtures/google-clips/omni-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAx"
+answer = "crates/ai/tests/fixtures/google-clips/omni-completed.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4", at = "/steps/2/content/0/data" }
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAx"
+answer = "crates/ai/tests/fixtures/google-clips/omni-completed.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4", at = "/steps/2/content/0/data" }
+
+[[cassette]]
+id = "omni-clip-extended"
+call = "Gemini Omni extension: the clip before uploaded, then continued"
+origin = "written"
+capture = false
+why_not_captured = "omni-clip captures the same call; only what it is given differs"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "start" }
+answer = "crates/ai/tests/fixtures/google-clips/files-upload-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload, finalize" }
+answer = "crates/ai/tests/fixtures/google-clips/files-upload-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q8w2bardoclip"
+answer = "crates/ai/tests/fixtures/google-clips/files-get-active.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-omni-{version}", "/input/0/type" = "video", "/input/0/uri" = { present = true } }
+answer = "crates/ai/tests/fixtures/google-clips/omni-submit.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAx"
+answer = "crates/ai/tests/fixtures/google-clips/omni-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAx"
+answer = "crates/ai/tests/fixtures/google-clips/omni-completed.http"
+media = { file = "e2e/qa/cassettes/media/clip-13s-wide.mp4", at = "/steps/2/content/0/data" }
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAx"
+answer = "crates/ai/tests/fixtures/google-clips/omni-completed.http"
+media = { file = "e2e/qa/cassettes/media/clip-13s-wide.mp4", at = "/steps/2/content/0/data" }
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAx"
+answer = "crates/ai/tests/fixtures/google-clips/omni-completed.http"
+media = { file = "e2e/qa/cassettes/media/clip-13s-wide.mp4", at = "/steps/2/content/0/data" }

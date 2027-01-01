@@ -14,7 +14,6 @@
 //! would in the product's ads (`bardo_domain::ad_images`), marked as drawn.
 
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, ConceptDrawing, CostPurpose, ImageRequest, ImageShape, Job, JobFailure, JobFailureKind,
@@ -285,7 +284,7 @@ impl JobHandler for ProductConceptHandler {
                 image_model,
                 job: Some(cx.id()),
             },
-            drawn_at: crate::publications::whole_millis(SystemTime::now()),
+            drawn_at: crate::publications::whole_millis(bardo_domain::now()),
         };
         self.products
             .save_pending_concept(&concept)
@@ -373,7 +372,10 @@ impl ProductConceptHandler {
         let answer: Answer = serde_json::from_str(&generated.text).map_err(|e| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the concept prompt is not usable ({e})"),
+                format!(
+                    "{}: the concept prompt is not usable ({e})",
+                    crate::text_choice::provider_name(generated.provider)
+                ),
             )
         })?;
         let prompt = answer
@@ -384,7 +386,10 @@ impl ProductConceptHandler {
         if prompt.is_empty() {
             return Err(JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                "Claude: the concept prompt is empty",
+                format!(
+                    "{}: the concept prompt is empty",
+                    crate::text_choice::provider_name(generated.provider)
+                ),
             ));
         }
         Ok(Written {
@@ -689,6 +694,7 @@ mod tests {
         CostRepository, ImageFormat, JobState, ProductDraft, ProductImage, ProductImageKind,
         ProductKind, ProductOwnership, ProviderFailure, ProviderFailureKind,
     };
+    use std::time::SystemTime;
 
     use super::*;
     use crate::scenes::tests::{Harness, done, wait_done};

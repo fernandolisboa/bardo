@@ -111,6 +111,9 @@ pub(crate) struct BuiltInHandlers {
     pub(crate) scene_guides: crate::scene_guides::SceneGuideHandler,
     pub(crate) scene_writings: crate::custom_scenes::WritingHandler,
     pub(crate) filmings: crate::custom_scenes::FilmingHandler,
+    pub(crate) three_d_drawings: crate::three_d::DrawingHandler,
+    pub(crate) three_d_setups: crate::three_d::SetupHandler,
+    pub(crate) three_d_names: crate::three_d::NamesHandler,
     pub(crate) readings: Arc<crate::readings::ReadingHandler>,
     pub(crate) highlights: crate::highlights::FindingHandler,
     pub(crate) makings: crate::highlight_videos::MakingHandler,
@@ -180,6 +183,9 @@ pub(crate) fn built_in_handlers(
         scene_guides,
         scene_writings,
         filmings,
+        three_d_drawings,
+        three_d_setups,
+        three_d_names,
         readings,
         highlights,
         makings,
@@ -258,6 +264,9 @@ pub(crate) fn built_in_handlers(
     handlers.insert(JobKind::SceneGuide, Arc::new(scene_guides));
     handlers.insert(JobKind::SceneWriting, Arc::new(scene_writings));
     handlers.insert(JobKind::Filming, Arc::new(filmings));
+    handlers.insert(JobKind::ThreeDDrawing, Arc::new(three_d_drawings));
+    handlers.insert(JobKind::ThreeDSetup, Arc::new(three_d_setups));
+    handlers.insert(JobKind::ThreeDNames, Arc::new(three_d_names));
     handlers.insert(JobKind::SourceReading, readings);
     handlers.insert(JobKind::HighlightFinding, Arc::new(highlights));
     handlers.insert(JobKind::HighlightMaking, Arc::new(makings));
@@ -542,9 +551,7 @@ impl Bardo {
         Some(ClaudeRouteOffer {
             other: other_can_write.then_some(other),
             price,
-            resets_at: failure
-                .resets_at()
-                .filter(|at| *at > std::time::SystemTime::now()),
+            resets_at: failure.resets_at().filter(|at| *at > bardo_domain::now()),
             waits_for_reset: failure.kind == bardo_domain::JobFailureKind::PlanLimit,
             plan: bardo_domain::Provider::ClaudePlan,
             allow_on_its_own: false,
@@ -641,9 +648,7 @@ impl Bardo {
         Some(ClaudeRouteOffer {
             other: other_can_write.then_some(other),
             price,
-            resets_at: failure
-                .resets_at()
-                .filter(|at| *at > std::time::SystemTime::now()),
+            resets_at: failure.resets_at().filter(|at| *at > bardo_domain::now()),
             waits_for_reset: failure.kind == JobFailureKind::GooglePlanLimit,
             plan: Provider::GooglePlan,
             allow_on_its_own: false,
@@ -760,7 +765,7 @@ impl Bardo {
         let resets_at = failure
             .as_ref()
             .and_then(|failure| failure.resets_at())
-            .filter(|at| *at > std::time::SystemTime::now())
+            .filter(|at| *at > bardo_domain::now())
             // A little after, so the plan has reset when the run starts.
             .map(|at| at + RESET_MARGIN);
         if let Some(failure) = &failure {

@@ -3,8 +3,6 @@
 //! beside YouTube, and deleting stored YouTube data on request. The daily
 //! upkeep that applies the retention rule is `Bardo::youtube_upkeep`.
 
-use std::time::SystemTime;
-
 use bardo_domain::{Forgotten, Network, PrivacyConsent, Provider, UiLanguage, UserProfile};
 
 use crate::{AppError, Bardo, KeyState};
@@ -49,7 +47,7 @@ impl Bardo {
             return Ok(());
         }
         let updated = UserProfile {
-            privacy: Some(PrivacyConsent::current(SystemTime::now())),
+            privacy: Some(PrivacyConsent::current(bardo_domain::now())),
             ..self.profile.clone()
         };
         self.profiles.save(&updated)?;
@@ -93,6 +91,7 @@ impl Bardo {
 mod tests {
     use std::sync::Arc;
     use std::time::Duration;
+    use std::time::SystemTime;
 
     use bardo_domain::{PRIVACY_POLICY_VERSION, ProfileRepository};
     use bardo_storage::{Database, MemorySecretStore};

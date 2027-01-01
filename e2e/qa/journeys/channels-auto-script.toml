@@ -1,0 +1,298 @@
+about = "The check of each new script, by itself on a channel"
+seed = "showcase"
+window = { width = 1400, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps"]]
+cassettes = ["bardo-release-none", "claude-script:3", "claude-script-check:2"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "auto-script"
+about = "Turns it on, has a script written, and edits it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the price with the switch off"
+only_the_picture = "the button is lit"
+hover = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+evidence = [{ check = "Q790.03", expect = [{ query = "SELECT reviews FROM channel WHERE name = 'Space Archives'", is = "" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Tick the check"
+only_the_picture = "the box is ticked"
+click = { name = "Check each new script", pt = "Pedir revisão da IA para cada roteiro novo", role = "checkbox" }
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [
+    { off = { name = "Save changes", role = "button" } },
+    { query = "SELECT reviews FROM channel WHERE name = 'Space Archives'", is = "script" },
+]
+evidence = [{ check = "Q790.03", expect = [{ query = "SELECT reviews FROM channel WHERE name = 'Space Archives'", is = "script" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the price with it on"
+only_the_picture = "the button is lit"
+hover = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+evidence = [{ check = "Q790.03" }]
+
+[[journey.step]]
+do = "Write the script"
+within = 40
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [
+    { asked = "claude-script-check", times = 1 },
+    { shows = { starts = "Write again with these notes", pt = "Write again with these notes", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q790.03", expect = [{ asked = "claude-script-check", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Type a few words"
+type = "Look up. "
+until = [{ shows = { name = "Save", pt = "Salvar", role = "button" } }]
+
+[[journey.step]]
+do = "Save them"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { hides = { name = "Save", pt = "Salvar", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q790.03", expect = [{ asked = "claude-script-check", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Look at Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [
+    { check = "Q790.03", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey]]
+id = "auto-script-off"
+about = "Turns it off for one video of the channel"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "Each new script", pt = "Each new script", role = "button" } }]
+
+[[journey.step]]
+do = "Open when a script is checked"
+click = { starts = "Each new script", pt = "Each new script", role = "button" }
+until = [{ shows = { name = "Off", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Off"
+click = { name = "Off", role = "menuitem" }
+until = [{ shows = { name = "Each new script: Off", role = "button" } }]
+evidence = [{ check = "Q790.03" }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Write the script"
+within = 40
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [
+    { shows = { name = "Script", role = "edit" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { asked = "claude-script", times = 1 },
+]
+evidence = [
+    { check = "Q790.03", expect = [{ asked = "claude-script-check", times = 0 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The station that fell on Australia'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Look at Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [
+    { check = "Q790.03", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The station that fell on Australia'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey]]
+id = "auto-script-loose"
+about = "Turns it on for a loose video"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “videos”"
+type = "videos"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "videos" }, { shows = { name = "Videos", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “vídeos”"
+type = "vídeos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "vídeos" }, { shows = { name = "Videos", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New loose video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the loose video"
+click = { name = "Why the Moon drifts away", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "Each new script", pt = "Each new script", role = "button" } }]
+
+[[journey.step]]
+do = "Open when a script is checked"
+click = { starts = "Each new script", pt = "Each new script", role = "button" }
+until = [{ shows = { name = "On", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose On"
+click = { name = "On", role = "menuitem" }
+until = [{ shows = { name = "Each new script: On", role = "button" } }]
+evidence = [{ check = "Q790.03" }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Look at the price with it on"
+only_the_picture = "the button is lit"
+hover = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+evidence = [{ check = "Q790.03" }]
+
+[[journey.step]]
+do = "Write the script"
+within = 40
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [
+    { asked = "claude-script-check", times = 1 },
+    { shows = { starts = "Write again with these notes", pt = "Write again with these notes", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q790.03", expect = [{ asked = "claude-script-check", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'Why the Moon drifts away'", is = "1" }] },
+]

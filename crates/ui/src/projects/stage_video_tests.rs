@@ -13,6 +13,7 @@ use gpui_kit::{Entity, TestAppContext, VisualTestContext, size};
 
 use super::super::publish_tests::{STYLES, on_stage, render_ready, shows};
 use super::super::{EditorAt, OpenEditor, ProjectsScreen, Stage};
+use crate::dossier_media::CreditsChanged;
 use crate::kit::{self, PlayerAct};
 use crate::layout;
 
@@ -230,6 +231,22 @@ fn publish_plays_the_file_that_goes_out(cx: &mut TestAppContext) {
     assert_eq!((shown.of, shown.duration), (FilmOf::File, render.duration));
     assert!(cx.debug_bounds("stage-video").is_some());
 
+    // Render shows the same file, which stops on the way and stays there.
+    screen.update(cx, |screen, cx| {
+        screen.selected_target = Some(render.account);
+        screen.act_on_stage_video(PlayerAct::Toggle, cx);
+        assert!(screen.stage_player.is_playing());
+    });
+    for stage in [Stage::Render, Stage::Publish] {
+        screen.update_in(cx, |screen, window, cx| {
+            screen.show_stage(stage, window, cx);
+        });
+        until("a picture", &screen, cx, with_picture);
+        screen.update(cx, |screen, _| {
+            assert!(!screen.stage_player.is_playing(), "{stage:?}");
+        });
+    }
+
     // Beside a wide one too, what is said of the file has room to be read.
     screen.update(cx, |screen, _| {
         let Some(StageVideo::Film(film)) = &mut screen.stage_player.shown else {
@@ -322,6 +339,63 @@ fn the_picture_keeps_its_shape_and_fits(cx: &mut TestAppContext) {
             }
         }
     }
+}
+
+/// A file deleted while another stage was on screen is said to be gone as
+/// Publish opens, by its row as by the player.
+#[gpui_kit::test]
+fn publish_looks_for_its_files_as_it_opens(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Publish, cx);
+    let render = rendered(folder.path(), &screen, cx);
+    let file = screen.update(cx, |screen, cx| {
+        screen.pick_stage(Stage::Script, cx);
+        screen.bardo.read(cx).render_path(&render)
+    });
+    let mut removed = Ok(());
+    for _ in 0..200 {
+        cx.run_until_parked();
+        removed = std::fs::remove_file(&file);
+        if removed.is_ok() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    removed.expect("nothing holds the file once another stage is open");
+    screen.update(cx, |screen, cx| {
+        screen.pick_stage(Stage::Publish, cx);
+        let view = screen.export_view.as_ref().unwrap();
+        let mut targets = view.targets.iter();
+        let target = targets.find(|target| target.network == render.network);
+        assert!(target.unwrap().file_gone);
+    });
+}
+
+/// A credit turned on or a declaration removed on Dossier reaches Render
+/// and Publish at once: the file made before is out of date.
+#[gpui_kit::test]
+fn a_change_of_the_credits_reads_the_renders_again(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Dossier, cx);
+    let render = rendered(folder.path(), &screen, cx);
+    let database = bardo_storage::Database::open(&folder.path().join("bardo.db")).unwrap();
+    let again = Render {
+        encoder: "another".into(),
+        ..render
+    };
+    database.save_render(&again).unwrap();
+    let encoder = |screen: &ProjectsScreen| {
+        let view = screen.export_view.as_ref().unwrap();
+        let target = (view.targets.iter()).find(|target| target.network == again.network);
+        target.unwrap().render.as_ref().unwrap().encoder.clone()
+    };
+    screen.update(cx, |screen, cx| {
+        assert_ne!(encoder(screen), "another");
+        let media = screen.dossier.read(cx).media().clone();
+        media.update(cx, |_, cx| cx.emit(CreditsChanged));
+    });
+    cx.run_until_parked();
+    screen.update(cx, |screen, _| assert_eq!(encoder(screen), "another"));
 }
 
 /// A rendered file moved or deleted is not ready to publish: its row, its
@@ -447,6 +521,61 @@ fn a_file_of_an_earlier_cut_asks_before_it_is_exported(cx: &mut TestAppContext) 
     press("export-confirm", cx);
     assert!(job(cx));
     assert!(!shows("export-question", cx));
+}
+
+/// The question before a render or an export takes the place of the button
+/// that asked: the keyboard goes to its answer, and back with *Go back*
+/// (issue #536).
+#[gpui_kit::test]
+fn the_question_takes_the_keyboard_and_gives_it_back(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Render, cx);
+    let enter = |cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        cx.simulate_keystrokes("enter");
+        cx.simulate_event(gpui_kit::KeyUpEvent {
+            keystroke: gpui_kit::Keystroke::parse("enter").unwrap(),
+        });
+        cx.run_until_parked();
+    };
+    screen.update_in(cx, |screen, window, cx| {
+        let review = screen.render_review.as_ref().unwrap();
+        let found = screen.bardo.read(cx).render_checks(review).run().unwrap();
+        screen.render_found = Some(found);
+        screen.load(window, cx);
+        let account = screen.render_review.as_ref().unwrap().targets[0].account;
+        screen.toggle_target(account, true, cx);
+    });
+    let held = |screen: &Entity<ProjectsScreen>, cx: &mut VisualTestContext| {
+        screen.update_in(cx, |_, window, cx| window.focused(cx))
+    };
+    press("render-start", cx);
+    assert!(shows("render-confirm", cx));
+    let answer = held(&screen, cx);
+    assert!(answer.is_some());
+    press("render-confirm-back", cx);
+    assert!(!shows("render-confirm", cx) && shows("render-start", cx));
+    // Enter asks again, on the button that took the keyboard back.
+    let asks = held(&screen, cx);
+    assert!(asks.is_some() && asks != answer);
+    enter(cx);
+    assert!(shows("render-confirm", cx));
+    assert!(held(&screen, cx).is_some_and(|now| Some(now) != asks));
+
+    // The same on Publish, for a file of an earlier cut.
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Publish, cx);
+    rendered(folder.path(), &screen, cx);
+    press("export-start", cx);
+    assert!(shows("export-confirm", cx));
+    press("export-confirm-back", cx);
+    assert!(!shows("export-confirm", cx) && shows("export-start", cx));
+    enter(cx);
+    assert!(shows("export-confirm", cx));
+    enter(cx);
+    screen.update(cx, |screen, _| {
+        assert!(screen.export_view.as_ref().unwrap().export_job.is_some());
+    });
 }
 
 fn press(id: &'static str, cx: &mut VisualTestContext) {

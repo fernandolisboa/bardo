@@ -1,0 +1,162 @@
+about = "The texts of one network are written again by themselves"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"], ["write", "DELETE FROM project_key"], ["write", "UPDATE video_project SET spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]]
+cassettes = ["claude-post-texts:1", "claude-post-texts-one:2", "jev-title:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "texts-one"
+about = "Writes every network's texts, then TikTok's alone, then alone over its edits"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Write them all"
+click = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
+within = 20
+until = [
+    { query = "SELECT description FROM video_metadata WHERE network = 'youtube' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", holds = "a mission nobody expected to last" },
+]
+
+[[journey.step]]
+do = "Change YouTube's title"
+fill = { field = { name = "Title", role = "edit" }, text = "A probe nobody waited for" }
+until = [{ shows = { name = "Revert", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Revert", role = "button" } }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "See its price"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
+evidence = [{ check = "Q874.03" }]
+
+[[journey.step]]
+do = "Write TikTok's again"
+click = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
+within = 20
+until = [
+    { asked = "claude-post-texts-one", times = 1 },
+    { shows = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" } },
+]
+evidence = [
+    { check = "Q874.03", expect = [{ query = "SELECT description FROM video_metadata WHERE network = 'tiktok' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", holds = "It left in 1977 and went quiet" }] },
+]
+
+[[journey.step]]
+do = "Pick YouTube"
+click = { name = "YouTube", role = "listitem" }
+until = [{ chosen = { name = "YouTube", role = "listitem" } }]
+
+[[journey.step]]
+do = "See YouTube's as they were"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
+evidence = [
+    { check = "Q874.03", expect = [{ query = "SELECT title FROM video_metadata WHERE network = 'youtube' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "A probe nobody waited for" }] },
+]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Type and do not save"
+fill = { field = { name = "Caption", role = "edit" }, text = "Would you have kept listening?" }
+until = [{ shows = { name = "Revert", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for them again"
+click = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
+until = [{ shows = { name = "Go back", role = "button" } }]
+evidence = [{ check = "Q874.03", expect = [{ asked = "claude-post-texts-one", times = 1 }] }]
+
+[[journey.step]]
+do = "Go back"
+click = { name = "Go back", role = "button" }
+until = [{ hides = { name = "Go back", role = "button" } }]
+
+[[journey.step]]
+do = "Ask once more"
+click = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
+until = [{ shows = { name = "Go back", role = "button" } }]
+
+[[journey.step]]
+do = "Write them anyway"
+click = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
+within = 20
+until = [
+    { asked = "claude-post-texts-one", times = 2 },
+    { hides = { name = "Go back", role = "button" } },
+]
+evidence = [{ check = "Q874.03" }]
+
+[[journey]]
+id = "texts-single"
+about = "A channel with one network has only one way to write its texts"
+
+[[journey.step]]
+do = "The channel now has no account, so Kick alone"
+harness = ["write", "DELETE FROM network_account WHERE channel_id = (SELECT channel_id FROM video_project WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "Title", role = "edit" } }]
+evidence = [
+    { check = "Q874.03", expect = [{ shows = { starts = "Write again · about ", pt = "Escrever de novo · cerca de ", role = "button" } }] },
+]

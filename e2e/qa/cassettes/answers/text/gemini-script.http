@@ -1,0 +1,21 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+data: {"candidates":[{"content":{"parts":[{"text":"There is a mirror on the Moon with our fingerprints near it."}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-script"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" Apollo 11 left it there in July 1969. Since then, telescope"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-script"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"s on Earth have been sending it flashes of laser light, and "}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-script"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"counting how long each takes to return. The count keeps grow"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-script"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"ing. The Moon moves away by 3.8 centimetres every year. The "}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-script"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"ocean tides are pushing it, and each push takes a little spi"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-script"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"n from the Earth. So our days are getting longer, by about t"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-script"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"wo thousandths of a second in a century. It is the slowest g"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-script"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"oodbye you will ever watch."}],"role":"model"},"index":0,"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1510,"candidatesTokenCount":126,"thoughtsTokenCount":300,"totalTokenCount":1936},"modelVersion":"gemini-4-neon","responseId":"gemini-script"}
+

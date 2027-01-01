@@ -1,0 +1,199 @@
+about = "The Publish stage of a short, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"], ["write", "DELETE FROM project_key"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "publish-look"
+about = "Its post, its texts, the notes on them, its file and its other networks"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" } },
+]
+evidence = [{ check = "Q984.04", look = true }, { check = "Q874.04", look = true }]
+
+[[journey.step]]
+do = "See its texts"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write this one again", pt = "Escrever este de novo", role = "button" }
+evidence = [{ check = "Q994.01", look = true }, { check = "Q874.05", look = true }]
+
+[[journey.step]]
+do = "Open what was put aside"
+click = { name = "1 dismissed", role = "button" }
+until = [{ shows = { name = "Bring back", role = "button" } }]
+evidence = [{ check = "Q796.09", look = true }]
+
+[[journey.step]]
+do = "See the notes"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Dismiss", role = "button", nth = 1 }
+evidence = [{ check = "Q874.05", look = true }, { check = "Q796.09", look = true }]
+
+[[journey.step]]
+do = "See the file"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Open the edit", role = "button" }
+evidence = [{ check = "Q984.04", look = true }, { check = "S10.69", look = true }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the post on TikTok"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Review upload", role = "button" }
+evidence = [{ check = "Q874.04", look = true }]
+
+[[journey.step]]
+do = "See the texts of TikTok"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Copy", role = "button" }
+evidence = [{ check = "Q994.01", look = true }]
+
+[[journey.step]]
+do = "See the end of them"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write this one again", pt = "Escrever este de novo", role = "button" }
+evidence = [{ check = "Q994.01", look = true }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the post on Instagram Reels"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Review upload", role = "button" }
+evidence = [{ check = "Q874.04", look = true }]
+
+[[journey.step]]
+do = "See the texts of Instagram Reels"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Copy", role = "button" }
+evidence = [{ check = "Q994.01", look = true }]
+
+[[journey.step]]
+do = "See the end of them"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write this one again", pt = "Escrever este de novo", role = "button" }
+evidence = [{ check = "Q994.01", look = true }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the post on X"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Review upload", role = "button" }
+evidence = [{ check = "Q874.04", look = true }]
+
+[[journey]]
+id = "publish-unsaved-look"
+about = "A title typed and not saved holds the export and the upload"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Type another title"
+fill = { field = { name = "Title", role = "edit" }, text = "A probe nobody waited for, and the morning it answered" }
+until = [{ shows = { name = "Revert", role = "button" } }]
+evidence = [{ check = "Q953.04", look = true }, { check = "Q874.04", look = true }]
+
+[[journey.step]]
+do = "See what waits for it"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Review upload", role = "button" }
+evidence = [
+    { check = "Q953.04", expect = [{ off = { name = "Export", pt = "Exportar", role = "button" } }], look = true },
+]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload", pt = "Enviar", role = "button" } }]
+
+[[journey.step]]
+do = "See why it cannot go"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Back", role = "button" }
+evidence = [
+    { check = "Q953.04", expect = [{ off = { name = "Upload", pt = "Enviar", role = "button" } }], look = true },
+    { check = "Q796.09", expect = [{ off = { name = "Upload", pt = "Enviar", role = "button" } }], look = true },
+    { check = "S10.69", expect = [{ off = { name = "Upload", pt = "Enviar", role = "button" } }], look = true },
+]
+
+[[journey.step]]
+do = "Leave the review"
+click = { name = "Back", role = "button" }
+until = [{ hides = { name = "Upload", pt = "Enviar", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Revert", role = "button" } }]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload", pt = "Enviar", role = "button" } }]
+evidence = [{ check = "Q953.04" }]
+
+[[journey.step]]
+do = "See it can go with the new title"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Back", role = "button" }
+evidence = [{ check = "Q953.04" }]

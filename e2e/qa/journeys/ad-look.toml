@@ -1,0 +1,67 @@
+about = "An ad's own items on Publish and in the upload review, in every look"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "UPDATE timeline SET aspect = '9:16' WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET product_id = (SELECT product_id FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')), video_format = 'short', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "INSERT INTO ad_brief (project_id, product_id, angle_id, offer, call_to_action, link, confirmed_at, changed_at, concept) SELECT (SELECT id FROM video_project WHERE title = 'The probe that never came back'), product_id, angle_id, offer, call_to_action, link, changed_at, changed_at, concept FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')"], ["write", "INSERT INTO ad_brief_claim (project_id, position, claim_id, text, kind, sensitive, kept_text, kept_confirmed) SELECT (SELECT id FROM video_project WHERE title = 'The probe that never came back'), position, claim_id, text, kind, sensitive, kept_text, kept_confirmed FROM ad_brief_claim WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')"], ["render", "all"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "ad-look"
+about = "The card before an ad goes out, and the section of the upload review"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "Acknowledge all", role = "button" } }]
+
+[[journey.step]]
+do = "See the card"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Acknowledge all", role = "button" }
+evidence = [{ check = "S12.137", look = true }, { check = "S12.145", look = true }]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload", pt = "Enviar", role = "button" } }]
+
+[[journey.step]]
+do = "See the ad's part of the review"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Back", role = "button" }
+evidence = [{ check = "S12.137", look = true }]
+
+[[journey.step]]
+do = "Leave the review"
+click = { name = "Back", role = "button" }
+until = [{ hides = { name = "Upload", pt = "Enviar", role = "button" } }]
+
+[[journey.step]]
+do = "Tour Publish"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to what is next for a post"
+only_the_picture = "the tour moves on"
+click = { name = "Next", pt = "Próximo", role = "button" }
+evidence = [{ check = "S12.137", look = true }]

@@ -655,7 +655,7 @@ impl JobHandler for StyleLearningHandler {
             &*self.analyst,
             &*self.secrets,
             &self.in_use,
-            SystemTime::now(),
+            bardo_domain::now(),
         ) {
             tracing::warn!(detail = %failure.detail, "provider files stay listed for removal");
         }
@@ -814,7 +814,7 @@ impl StyleLearningHandler {
             owner,
             video,
             source.as_deref(),
-            SystemTime::now(),
+            bardo_domain::now(),
         )
         .map_err(unexpected)?;
         self.videos
@@ -920,7 +920,7 @@ impl StyleLearningHandler {
         // Taken in even when a stop was asked meanwhile: it was paid for,
         // and pending text reaches no prompt until the user accepts it.
         let written = read_written(&answer)?;
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         // Read again: the user may have saved the style meanwhile.
         let current = self
             .styles
@@ -995,7 +995,7 @@ impl StyleLearningHandler {
         let answer = SavedAnswer {
             text: generated.text,
             model: generated.model,
-            at: millis(SystemTime::now()),
+            at: millis(bardo_domain::now()),
         };
         // Kept only once it reads as a style: an answer that does not
         // would fail every later attempt the same way.
@@ -1049,7 +1049,7 @@ impl StyleLearningHandler {
                 owner: self.owner,
                 provider: self.analyst.provider(),
                 owner_project: run.style.owner_project,
-                staged_at: SystemTime::now(),
+                staged_at: bardo_domain::now(),
             }) {
                 tracing::warn!(%error, "an earlier staged file could not be listed");
             }
@@ -1240,7 +1240,7 @@ impl StyleLearningHandler {
                     owner: self.owner,
                     provider: analyst.provider(),
                     owner_project: run.style.owner_project,
-                    staged_at: SystemTime::now(),
+                    staged_at: bardo_domain::now(),
                 })
                 .map_err(unexpected)?;
         }
@@ -1314,7 +1314,7 @@ impl StyleLearningHandler {
         let answer = SavedAnswer {
             text: answer.text,
             model: answer.model,
-            at: millis(SystemTime::now()),
+            at: millis(bardo_domain::now()),
         };
         // Kept only once it reads as an analysis: an answer that does not
         // would fail every later attempt the same way.
@@ -1441,7 +1441,7 @@ fn read_written(answer: &SavedAnswer) -> Result<WrittenStyle, JobFailure> {
     WrittenStyle::read(&answer.text).map_err(|why| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            format!("Claude: the style is not usable ({why})"),
+            format!("the style is not usable ({why})"),
         )
     })
 }
@@ -1910,7 +1910,7 @@ impl Bardo {
         {
             return Err(ReferenceVideoError::NotConfirmed.into());
         }
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let limit = self.profile.analysis_limit;
         drafts
             .iter()

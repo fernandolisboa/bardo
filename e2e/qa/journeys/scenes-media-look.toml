@@ -1,0 +1,195 @@
+about = "Found media in a scene, in Settings, in the dossier and in the editor, in every look"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "pictures-eight", "found-media", "no-caps"]]
+cassettes = ["bardo-release-none", "nasa-picture-file", "scenes-help-found"]
+minutes = 15
+
+[[journey]]
+id = "media-look"
+about = "Looks at what a scene of found media and the one beside it offer"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 5"
+click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at what it shows"
+only_the_picture = "it comes into view"
+hover = { name = "Found media", role = "button" }
+evidence = [{ check = "S12.595", look = true }]
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “Where does a scene take found media?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Where does a scene take found media?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "Where does a scene take found media?" }]
+
+[[journey.step]]
+do = "Send it"
+within = 40
+press = "ctrl+enter"
+until = [
+    { shows = { name = "Copy", pt = "Copiar", role = "button" } },
+    { shows = { name = "Show me", pt = "Mostre para mim", role = "button" } },
+    { asked = "scenes-help-found", times = 1 },
+]
+
+[[journey.step]]
+do = "Point at it"
+only_the_picture = "the answer has come to rest"
+hover = { name = "Show me", pt = "Mostre para mim", role = "button" }
+
+[[journey.step]]
+do = "See where it is"
+click = { name = "Show me", pt = "Mostre para mim", role = "button" }
+until = [{ shows = { name = "Got it", pt = "Entendi", role = "button" } }]
+evidence = [{ check = "S12.595", look = true, expect = [{ shows = { name = "Got it", pt = "Entendi", role = "button" } }], video = true }]
+
+[[journey.step]]
+do = "Put the card away"
+click = { name = "Got it", pt = "Entendi", role = "button" }
+until = [{ hides = { name = "Got it", pt = "Entendi", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Checks"
+click = { name = "Checks", pt = "Checagens", role = "listitem" }
+not_in = ["narrow"]
+until = [{ chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Checks alone"
+click = { name = "Checks", pt = "Checagens", role = "listitem" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+
+[[journey.step]]
+do = "Type “35”"
+fill = { field = { name = "Notice above", pt = "Avisar acima de", role = "edit", nth = 1 }, text = "35" }
+until = [{ field = { name = "Notice above", pt = "Avisar acima de", role = "edit", nth = 1 }, is = "35" }]
+evidence = [{ check = "S12.595", look = true }]
+
+[[journey]]
+id = "media-finish"
+about = "Takes the finish the dossier suggests, and looks at it in the editor and in the guide"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at what it suggests"
+only_the_picture = "it comes into view"
+hover = { name = "Use Documentary", pt = "Usar Documental", role = "button" }
+evidence = [{ check = "S12.601", look = true }]
+
+[[journey.step]]
+do = "Take it"
+click = { name = "Use Documentary", pt = "Usar Documental", role = "button" }
+until = [{ hides = { name = "Use Documentary", pt = "Usar Documental", role = "button" } }]
+evidence = [{ check = "S12.601", look = true, expect = [{ hides = { name = "Use Documentary", pt = "Usar Documental", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Finish: Documentary", pt = "Acabamento: Documental", role = "button" } }]
+evidence = [
+    { check = "S12.601", look = true, expect = [{ shows = { name = "Finish: Documentary", pt = "Acabamento: Documental", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open the finishes"
+only_the_picture = "the list is a picture"
+click = { name = "Finish: Documentary", pt = "Acabamento: Documental", role = "button" }
+evidence = [{ check = "S12.601", look = true }]
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask the Guide for “Acabamento”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Acabamento" }
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "Acabamento" },
+    { shows = { name = "The editor › Finish", pt = "O editor › Acabamento", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Ask the Guide for “Finish”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Finish" }
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "Finish" },
+    { shows = { name = "The editor › Finish", pt = "O editor › Acabamento", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Open “Finish”"
+only_the_picture = "the page is a text, and it moves to the section"
+click = { name = "The editor › Finish", pt = "O editor › Acabamento", role = "listitem" }
+
+[[journey.step]]
+do = "Read it once the page has come to rest"
+only_the_picture = "the section is at the top of the page"
+hover = { name = "Back to the editor", pt = "Voltar ao editor", role = "button" }
+evidence = [{ check = "S12.601", look = true }]

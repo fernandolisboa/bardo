@@ -111,6 +111,17 @@ pub enum VideoSource {
 }
 
 impl VideoSource {
+    /// The last moment of a clip there is still a frame to read from, in
+    /// its own time: a clip made at 24 frames a second has its last one
+    /// 42 ms before its end. `None` for what has no end.
+    pub fn last_frame(&self) -> Option<Duration> {
+        const LAST: Duration = Duration::from_millis(45);
+        match self {
+            VideoSource::Clip { length, .. } => Some(length.saturating_sub(LAST)),
+            VideoSource::Still(_) | VideoSource::Missing => None,
+        }
+    }
+
     /// What `scene` shows: its clip, or its still image when it has no clip
     /// or its clip animates an image the scene no longer shows. A scene
     /// Bardo composes from a product image (#278) shows that picture and
@@ -140,6 +151,18 @@ impl VideoSource {
                 Some(clip) => VideoSource::Clip {
                     file: clip.file.clone(),
                     length: clip.length,
+                    stretched_from: None,
+                    from: Duration::ZERO,
+                },
+                None => VideoSource::Missing,
+            };
+        }
+        // So does a 3D scene (#735) with the clip Blender drew.
+        if scene.is_three_d_scene() {
+            return match scene.three_d().and_then(crate::StoredThreeDScene::clip) {
+                Some(clip) => VideoSource::Clip {
+                    file: clip.file.clone(),
+                    length: clip.length(),
                     stretched_from: None,
                     from: Duration::ZERO,
                 },
@@ -280,7 +303,9 @@ impl VideoItem {
     /// frame, which a piece cut beyond the clip's end holds.
     pub fn source_start(&self) -> Duration {
         match &self.source {
-            VideoSource::Clip { length, .. } => self.start.min(length.saturating_sub(min_length())),
+            VideoSource::Clip { .. } => {
+                self.start.min(self.source.last_frame().unwrap_or_default())
+            }
             _ => self.start,
         }
     }
@@ -717,11 +742,12 @@ impl Timeline {
                 .and_then(|scene| plan.scenes().get(scene))
                 .is_some_and(Scene::shows_composed_shot);
             // A composed scene's clip is drawn in the plan's shape and
-            // shown whole too (#472), and so is a custom scene's (#741).
+            // shown whole too (#472), and so is a custom scene's (#741)
+            // and a 3D scene's (#735).
             let drawn_whole = item
                 .scene()
                 .and_then(|scene| plan.scenes().get(scene))
-                .is_some_and(|scene| scene.is_composed_scene() || scene.is_custom_scene());
+                .is_some_and(|scene| scene.is_only_a_clip());
             if composed || drawn_whole {
                 item.framing = Framing::Fit;
             }
@@ -2004,7 +2030,7 @@ pub(crate) mod tests {
         tail.start = ms(5_500);
         assert_eq!(tail.source_start(), ms(5_500));
         tail.start = ms(9_000);
-        assert_eq!(tail.source_start(), ms(7_000) - min_length());
+        assert_eq!(tail.source_start(), ms(6_955));
     }
 
     #[test]

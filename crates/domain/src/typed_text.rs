@@ -134,6 +134,8 @@ pub enum SceneText {
     Camera(CameraField),
     /// The whole form of a composed scene, written as one text (#957).
     Composed,
+    /// The whole form of a 3D scene, written as one text (#735).
+    ThreeD,
     /// What a custom scene must show (#958).
     Subject,
     /// The same, typed for a scene that is not custom and shows another kind
@@ -155,6 +157,7 @@ impl SceneText {
         matches!(
             self,
             Self::Composed
+                | Self::ThreeD
                 | Self::Subject
                 | Self::SubjectAside
                 | Self::Chat(_)
@@ -243,6 +246,7 @@ impl TypedText {
                     SceneText::Place(place) => format!("place:{place}"),
                     SceneText::Camera(field) => format!("camera:{}", code_of(&CAMERA, field)),
                     SceneText::Composed => "composed".to_owned(),
+                    SceneText::ThreeD => "three_d".to_owned(),
                     SceneText::Subject => "subject".to_owned(),
                     SceneText::SubjectAside => "subject_aside".to_owned(),
                     SceneText::Chat(target) => format!("chat:{}", target.code()),
@@ -299,6 +303,7 @@ impl TypedText {
                     ["place", place] => SceneText::Place(place.parse().ok()?),
                     ["camera", field] => SceneText::Camera(of_code(&CAMERA, field)?),
                     ["composed"] => SceneText::Composed,
+                    ["three_d"] => SceneText::ThreeD,
                     ["subject"] => SceneText::Subject,
                     ["subject_aside"] => SceneText::SubjectAside,
                     ["chat", target] => SceneText::Chat(ChatTarget::from_code(target)?),
@@ -350,6 +355,7 @@ mod tests {
                 SceneText::Cast(3),
                 SceneText::Place(0),
                 SceneText::Composed,
+                SceneText::ThreeD,
                 SceneText::Subject,
                 SceneText::SubjectAside,
                 SceneText::Chat(ChatTarget::Image),

@@ -34,6 +34,7 @@ pub use numbers::{Decimal, NotDecimal, NumberMarks, NumberValue, holds_digit, nu
 pub use planned::{
     PlannedCharacter, PlannedEntry, PlannedRefusal, PlannedSource, planned_composition,
 };
+pub(crate) use value_check::check_shown_values;
 pub use value_check::{ValueFlag, ValueFlagged, check_values, quotation_in};
 
 /// The newest composition format this Bardo reads. Every new design, and
@@ -597,14 +598,6 @@ impl Composition {
             Body::Character(character) => Some(character),
             _ => None,
         }
-    }
-
-    /// Whether anything in it enters on a word: an element, or a pose.
-    pub fn has_cues(&self) -> bool {
-        self.elements().iter().any(|(cue, _)| cue.is_some())
-            || self
-                .character()
-                .is_some_and(|character| character.poses.iter().any(|pose| pose.cue.is_some()))
     }
 
     /// Cues never go back: each is at or after the cue of the element

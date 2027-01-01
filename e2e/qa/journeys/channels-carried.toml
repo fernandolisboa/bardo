@@ -1,0 +1,283 @@
+about = "What a channel gives a new cut, and what a settings file carries of it"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "depth"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "carried-finish"
+about = "A channel on Cinematic and on drafts first: its next cut, a restart, and a fresh profile"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Roll the finish into sight"
+only_the_picture = "it comes into view"
+hover = { name = "Finish", pt = "Acabamento", role = "combobox" }
+
+[[journey.step]]
+do = "Open Finish"
+click = { name = "Finish", pt = "Acabamento", role = "combobox" }
+until = [{ shows = { name = "Cinematic", pt = "Cinematográfico", role = "text" } }]
+
+[[journey.step]]
+do = "Rest on Cinematic"
+only_the_picture = "the row lights up"
+hover = { name = "Cinematic", pt = "Cinematográfico", role = "text" }
+
+[[journey.step]]
+do = "Pick Cinematic"
+click = { name = "Cinematic", pt = "Cinematográfico", role = "text" }
+until = [{ hides = { name = "Cinematic", pt = "Cinematográfico", role = "text" } }]
+evidence = [{ check = "S12.600" }]
+
+[[journey.step]]
+do = "Open Scene clips"
+click = { name = "Scene clips", pt = "Clipes das cenas", role = "combobox" }
+until = [{ shows = { name = "A 480p draft first", pt = "Primeiro um rascunho em 480p", role = "text" } }]
+
+[[journey.step]]
+do = "Pick A 480p draft first"
+click = { name = "A 480p draft first", pt = "Primeiro um rascunho em 480p", role = "text" }
+until = [{ hides = { name = "A 480p draft first", pt = "Primeiro um rascunho em 480p", role = "text" } }]
+evidence = [{ check = "S12.943" }]
+
+[[journey.step]]
+do = "Save them"
+click = { name = "Save changes", role = "button" }
+until = [
+    { off = { name = "Save changes", role = "button" } },
+    { query = "SELECT finish FROM channel WHERE name = 'Space Archives'", is = "cinematic" },
+    { query = "SELECT clip_drafts FROM channel WHERE name = 'Space Archives'", is = "1" },
+]
+evidence = [
+    { check = "S12.600", expect = [{ query = "SELECT finish FROM channel WHERE name = 'Space Archives'", is = "cinematic" }, { query = "SELECT clip_drafts FROM channel WHERE name = 'Space Archives'", is = "1" }] },
+    { check = "S12.943", expect = [{ query = "SELECT finish FROM channel WHERE name = 'Space Archives'", is = "cinematic" }, { query = "SELECT clip_drafts FROM channel WHERE name = 'Space Archives'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "three photographs with"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "three photographs with" },
+    { shows = { name = "Three photographs with depth", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the editor for the first time"
+within = 30
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }, { chosen = { name = "Cinematic", role = "radiobutton" } }]
+evidence = [{ check = "S12.600" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Look at what the channel keeps"
+only_the_picture = "it comes into view"
+hover = { name = "Scene clips", pt = "Clipes das cenas", role = "combobox" }
+evidence = [
+    { check = "S12.943", expect = [{ query = "SELECT finish FROM channel WHERE name = 'Space Archives'", is = "cinematic" }, { query = "SELECT clip_drafts FROM channel WHERE name = 'Space Archives'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file"
+click = { name = "Export settings…", role = "button" }
+until = [{ shows = { name = "Password again", role = "edit" } }]
+
+[[journey.step]]
+do = "Roll to its end"
+only_the_picture = "it rolls"
+hover = { name = "Save file…", role = "button" }
+
+[[journey.step]]
+do = "Write a password"
+only_the_picture = "it is hidden by dots"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+
+[[journey.step]]
+do = "Write it again"
+only_the_picture = "it is hidden by dots"
+fill = { field = { name = "Password again", role = "edit" }, text = "tide pools at dawn" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/channels.bardo-settings"
+until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/channels.bardo-settings" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/channels.bardo-settings"
+until = [{ shows = { name = "Password", role = "edit" } }]
+
+[[journey.step]]
+do = "Write its password"
+only_the_picture = "it is hidden by dots"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+
+[[journey.step]]
+do = "Open it"
+within = 30
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+
+[[journey.step]]
+do = "Bring it in"
+within = 30
+click = { name = "Import", role = "button" }
+until = [
+    { hides = { name = "Import", role = "button" } },
+    { query = "SELECT finish FROM channel WHERE name = 'Space Archives'", is = "cinematic" },
+    { query = "SELECT clip_drafts FROM channel WHERE name = 'Space Archives'", is = "1" },
+]
+evidence = [
+    { check = "S12.600", files = ["{work}/channels.bardo-settings"], expect = [{ query = "SELECT finish FROM channel WHERE name = 'Space Archives'", is = "cinematic" }, { query = "SELECT clip_drafts FROM channel WHERE name = 'Space Archives'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the finish that came"
+only_the_picture = "it comes into view"
+hover = { name = "Finish", pt = "Acabamento", role = "combobox" }
+evidence = [
+    { check = "S12.600", expect = [{ query = "SELECT finish FROM channel WHERE name = 'Space Archives'", is = "cinematic" }, { query = "SELECT clip_drafts FROM channel WHERE name = 'Space Archives'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Look at the drafts that came"
+only_the_picture = "it comes into view"
+hover = { name = "Scene clips", pt = "Clipes das cenas", role = "combobox" }
+evidence = [
+    { check = "S12.943", expect = [{ query = "SELECT finish FROM channel WHERE name = 'Space Archives'", is = "cinematic" }, { query = "SELECT clip_drafts FROM channel WHERE name = 'Space Archives'", is = "1" }] },
+]

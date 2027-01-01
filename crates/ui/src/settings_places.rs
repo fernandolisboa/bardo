@@ -111,7 +111,7 @@ pub(crate) fn icon(tab: SettingsTab) -> Lucide {
 fn row_of(tab: SettingsTab) -> usize {
     let mut row = 0;
     let mut group = None;
-    for place in SettingsTab::offered() {
+    for place in SettingsTab::ALL.into_iter() {
         if group.replace(place.group()) != Some(place.group()) {
             row += 1;
         }
@@ -206,7 +206,7 @@ impl SettingsScreen {
             cx.notify();
             return;
         }
-        let tabs: Vec<SettingsTab> = SettingsTab::offered().collect();
+        let tabs: Vec<SettingsTab> = SettingsTab::ALL.into_iter().collect();
         let at = tabs.iter().position(|tab| *tab == self.tab).unwrap_or(0);
         let tab = tabs[to(at, tabs.len())];
         if tab == self.tab {
@@ -332,7 +332,7 @@ impl SettingsScreen {
         }
         let bardo = self.bardo.read(cx);
         let mut group = None;
-        for tab in SettingsTab::offered() {
+        for tab in SettingsTab::ALL.into_iter() {
             let mut tile = Tile::new(
                 ElementId::Name(format!("settings-place-{}", tab.code()).into()),
                 Rc::new(cx.listener(move |this, _: &ClickEvent, window, cx| {

@@ -1,0 +1,66 @@
+about = "The editor and Jobs in a window 640 px wide, in every look"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["proxies"], ["wait-jobs"]]
+
+[[journey]]
+id = "narrow-jobs"
+about = "Jobs over the right side, and the bar of the editor whole"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+not_in = ["caderno"]
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S12.34", expect = [{ shows = { name = "Tour this panel", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close it from the same button"
+not_in = ["caderno"]
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S12.34", expect = [{ hides = { name = "Tour this panel", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [
+    { check = "S12.34", expect = [{ shows = { name = "Videos", role = "button" } }, { shows = { name = "Undo", role = "button" } }, { shows = { name = "Review & render", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open Jobs over it"
+click = { name = "Jobs", role = "button" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S12.34", expect = [{ shows = { name = "Tour this panel", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close it from the panel, which lies over that button"
+click = { name = "Close Jobs", role = "button" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S12.34", expect = [{ hides = { name = "Tour this panel", role = "button" } }] }]

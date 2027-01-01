@@ -11,7 +11,6 @@
 //! never through its channel alone.
 
 use std::path::PathBuf;
-use std::time::SystemTime;
 
 use bardo_domain::{
     ChannelDetails, ChannelId, ChannelRepository, GLOBAL_DIR, LOOSE_VIDEOS_DIR, Network,
@@ -124,7 +123,7 @@ impl Bardo {
     pub fn open_loose_videos(&self) -> Result<(), AppError> {
         Ok(self
             .projects
-            .mark_loose_opened(self.profile.id, SystemTime::now())?)
+            .mark_loose_opened(self.profile.id, bardo_domain::now())?)
     }
 
     /// The profile's loose videos, newest first, archived ones too.
@@ -160,7 +159,7 @@ impl Bardo {
     pub fn start_loose_video(&self, draft: LooseVideoDraft) -> Result<VideoProject, LooseError> {
         let idea = ThemeIdea::new(&draft.title, &draft.angle).map_err(LooseError::Invalid)?;
         let settings = self.loose_settings(&idea, draft.copy_from)?;
-        let video = loose_video(self.profile.id, &idea, &settings, SystemTime::now());
+        let video = loose_video(self.profile.id, &idea, &settings, bardo_domain::now());
         self.themes
             .start_loose(&video, &settings, &self.loose_videos_folder())?;
         tracing::info!("started a loose video");

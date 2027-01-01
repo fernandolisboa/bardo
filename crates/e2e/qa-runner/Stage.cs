@@ -24,23 +24,28 @@ sealed class Stage(string program, string repository, string cassettes, string w
 
     public string Bardo { get; } = Path.Combine(program, "bardo.exe");
     readonly string harness = Path.Combine(program, "bardo-e2e.exe");
+    string Models => Path.Combine(Path.GetDirectoryName(Bardo)!, "models");
     public string Tool(string name) => Directory.EnumerateFiles(Path.Combine(program, "ffmpeg"), name, SearchOption.AllDirectories).First();
 
-    /// `{exports}/x`, `{data}`, `{projects}`, `{work}` (the journeys' own
-    /// files) and `{repository}` in a path.
+    /// `{exports}/x`, `{data}`, `{local}`, `{projects}`, `{documents}`, `{work}` (the
+    /// journeys' own files), `{models}` (the vision models beside Bardo) and
+    /// `{repository}` in a path.
     public string Fill(string text) => text
-        .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{projects}", Projects)
-        .Replace("{work}", work).Replace("{repository}", repository);
+        .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{local}", Local).Replace("{projects}", Projects)
+        .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{logs}", Path.Combine(Local, "logs")).Replace("{work}", work).Replace("{models}", Models)
+        .Replace("{repository}", repository);
 
-    /// The files a path stands for: `*` in its last piece, `**/` before it.
+    /// The files a path stands for: `*` in a piece of it, `**` in place of one
+    /// for every folder under it.
     public List<string> Files(string pattern)
     {
         var path = Fill(pattern).Replace('/', '\\');
-        var (folder, name) = (Path.GetDirectoryName(path)!, Path.GetFileName(path));
-        var deep = Path.GetFileName(folder) == "**";
-        if (deep) folder = Path.GetDirectoryName(folder)!;
-        if (!Directory.Exists(folder)) return [];
-        return Directory.EnumerateFiles(folder, name, deep ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly).Order().ToList();
+        List<string> folders = [Path.GetPathRoot(path)!];
+        foreach (var piece in Path.GetDirectoryName(path)![folders[0].Length..].Split('\\', StringSplitOptions.RemoveEmptyEntries))
+            folders = piece == "**" ? folders.SelectMany(one => Directory.EnumerateDirectories(one, "*", SearchOption.AllDirectories).Prepend(one)).ToList()
+                : piece.Contains('*') ? folders.SelectMany(one => Directory.EnumerateDirectories(one, piece)).ToList()
+                : folders.Select(one => Path.Combine(one, piece)).Where(Directory.Exists).ToList();
+        return folders.SelectMany(one => Directory.EnumerateFiles(one, Path.GetFileName(path))).Order().ToList();
     }
 
     /// A Bardo as new, its recordings in place, seeded and in the run's look.
@@ -50,6 +55,12 @@ sealed class Stage(string program, string repository, string cassettes, string w
         {
             one.Kill(true);
             one.WaitForExit(15_000);
+        }
+        // Models a journey that stopped left aside go back.
+        if (Directory.Exists(Models + "-aside"))
+        {
+            Harness(["file", "back", Models + "-aside"]);
+            Remove(Models + "-aside");
         }
         Command("schtasks.exe", 60, "/Delete", "/F", "/TN", $"Bardo publishing agent ({Environment.UserName})");
         foreach (var folder in ProjectFolders.Concat([Roaming, Local, Exports, cassettes, work])) Remove(folder);
@@ -150,12 +161,13 @@ sealed class Stage(string program, string repository, string cassettes, string w
         var wrong = report.GetProperty("unmatched").EnumerateArray().Select(one => $"no recording for {one.GetString()}").ToList();
         if (report.GetProperty("unreadable").GetInt32() is > 0 and var lines) wrong.Add($"{lines} lines of the requests cannot be read");
         // A recording nobody asked for: the journeys did not do what they were
-        // written for. Bardo's look for a newer release comes in its own time.
+        // written for. `upkeep` and
+        // Bardo's look for a newer release come in their own time.
         var silent = run.Journeys.SelectMany(journey => journey.Step)
             .SelectMany(step => step.Until.Concat(step.Evidence.SelectMany(one => one.Expect)))
             .Where(one => one.Times == 0).Select(one => one.Asked).ToHashSet();
         foreach (var one in report.GetProperty("never_played").EnumerateArray().Select(one => one.GetString()!))
-            if (!silent.Contains(one) && !one.StartsWith("bardo-release")) wrong.Add($"nothing asked for the recording {one}");
+            if (!silent.Contains(one) && !run.Upkeep.Contains(one) && !one.StartsWith("bardo-release")) wrong.Add($"nothing asked for the recording {one}");
         return (wrong, report.GetProperty("played_by_origin").Deserialize<Dictionary<string, int>>()!);
     }
 

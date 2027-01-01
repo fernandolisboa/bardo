@@ -32,7 +32,6 @@
 //! history its request is the same as before too.
 
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, Channel, ChannelId, CostPurpose, DecisionEngineId, Decisions, EvidenceScope, Job,
@@ -653,10 +652,10 @@ fn unexpected(error: impl std::fmt::Display) -> JobFailure {
     JobFailure::unexpected(error.to_string())
 }
 
-fn provider_failure(provider: &str, failure: ProviderFailure) -> JobFailure {
+fn decision_failure(failure: ProviderFailure) -> JobFailure {
     JobFailure::new(
         failure.kind.into(),
-        format!("{provider}: {}", failure.detail),
+        format!("decision engine: {}", failure.detail),
     )
 }
 
@@ -787,7 +786,7 @@ fn usable_ideas(
     let proposals: Proposals = serde_json::from_str(text).map_err(|e| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            format!("Claude: unreadable ideas: {e}"),
+            format!("unreadable ideas: {e}"),
         )
     })?;
     let mut ideas: Vec<ThemeIdea> = Vec::new();
@@ -815,7 +814,7 @@ fn usable_ideas(
     if ideas.is_empty() {
         return Err(JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            "Claude: no usable idea in the answer",
+            "no usable idea in the answer",
         ));
     }
     Ok(ideas)
@@ -1024,7 +1023,10 @@ impl ThemeHandler {
                     // An answer that was lost or cut may still have been billed.
                     self.costs
                         .record_failed(&failure, &paid_call, Some(job), Some(channel), None);
-                    provider_failure("Claude", failure)
+                    JobFailure::new(
+                        failure.kind.into(),
+                        crate::text_choice::failed_detail(&failure),
+                    )
                 })
         }?;
         self.costs.record(
@@ -1039,9 +1041,10 @@ impl ThemeHandler {
             Some(channel),
             None,
         );
-        let ideas = usable_ideas(&generated.text, &existing, past)?;
+        let ideas = usable_ideas(&generated.text, &existing, past)
+            .map_err(crate::text_choice::written_by(generated.provider))?;
 
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let themes: Vec<Theme> = ideas
             .into_iter()
             .enumerate()
@@ -1142,7 +1145,7 @@ impl ThemeHandler {
                         Some(channel),
                         None,
                     );
-                    provider_failure("decision engine", failure)
+                    decision_failure(failure)
                 })
             }?;
             self.costs.record(
@@ -1157,7 +1160,7 @@ impl ThemeHandler {
                 Some(channel),
                 None,
             );
-            let ranked_at = SystemTime::now();
+            let ranked_at = bardo_domain::now();
 
             let mut ranked = Vec::new();
             for (index, theme) in batch.iter().enumerate() {
@@ -1656,7 +1659,7 @@ impl Bardo {
             channel.id,
             niche,
             idea,
-            SystemTime::now(),
+            bardo_domain::now(),
             0,
             None,
         )
@@ -1703,7 +1706,7 @@ impl Bardo {
     /// the channel, niche and theme.
     pub fn approve_theme(&self, id: ThemeId) -> Result<VideoProject, ThemeError> {
         let mut theme = self.own_theme(id)?;
-        let project = theme.approve(SystemTime::now())?;
+        let project = theme.approve(bardo_domain::now())?;
         self.themes.start_project(&theme, &project)?;
         Ok(project)
     }
@@ -1743,7 +1746,7 @@ impl Bardo {
             return Err(ThemeError::ThemeNotFound);
         }
         let project = theme
-            .start_again(SystemTime::now())
+            .start_again(bardo_domain::now())
             .ok_or(ThemeError::ThemeNotFound)?;
         self.themes.start_project(&theme, &project)?;
         Ok(project)
@@ -1753,6 +1756,7 @@ impl Bardo {
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
+    use std::time::SystemTime;
     use std::time::{Duration, Instant};
 
     use bardo_domain::{
@@ -1921,6 +1925,7 @@ mod tests {
                 consent: Arc::new(crate::connections::testing::NoConsent),
                 filming: crate::custom_scenes::testing::room(&Arc::default()),
                 blender: crate::BlenderRoom::none(),
+                elevation: crate::three_d::testing::no_tiles(),
                 uploaders: Vec::new(),
                 analytics: Vec::new(),
                 post_insights: Vec::new(),

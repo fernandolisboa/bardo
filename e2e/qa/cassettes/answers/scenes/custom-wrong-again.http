@@ -1,0 +1,102 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01CustomWrongAgain","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"faults\": [{\"what\": \"The line still ends beside the probe a"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nd not at it.\", \"frame\": 5}], \"right\": false, \"page\": \"<!DOC"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"TYPE html>\\n<html lang=\\\"en\\\"><head><meta charset=\\\"utf-8\\\">"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"<style>\\nbody{margin:0;width:1080px;height:1920px;background"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":":linear-gradient(var(--ground),var(--ground2))}\\nsvg{positio"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n:absolute;inset:0}\\n.t{font-family:JetBrains Mono;font-weig"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ht:700;fill:var(--ink)}\\n.l{font-family:Barlow;font-weight:6"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"00;font-size:52px;fill:var(--ink)}\\n.in{animation:in .4s bot"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"h}\\n@keyframes in{from{opacity:0}}\\n.way{stroke-dasharray:90"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"0;animation:way 1.2s both;animation-delay:var(--w5)}\\n@keyfr"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ames way{from{stroke-dashoffset:900}to{stroke-dashoffset:0}}"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\\n</style></head><body><svg viewBox=\\\"0 0 1080 1920\\\" width="}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\\\"1080\\\" height=\\\"1920\\\">\\n<circle cx=\\\"230\\\" cy=\\\"1120\\\" r="}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\\\"170\\\" fill=\\\"var(--accent)\\\" class=\\\"in\\\" style=\\\"animatio"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n-delay:0s\\\"/>\\n<text class=\\\"t in\\\" x=\\\"90\\\" y=\\\"420\\\" styl"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e=\\\"font-size:170px;animation-delay:var(--w1)\\\">1977</text>\\"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n<path class=\\\"way\\\" d=\\\"M230 1120C420 900 560 760 880 720\\\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" stroke=\\\"var(--muted)\\\" stroke-width=\\\"8\\\" fill=\\\"none\\\"/>\\"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n<g class=\\\"in\\\" style=\\\"animation-delay:var(--w4)\\\"><rect x"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"=\\\"846\\\" y=\\\"696\\\" width=\\\"68\\\" height=\\\"48\\\" rx=\\\"8\\\" fill="}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\\\"var(--ink)\\\"/>\\n<path d=\\\"M880 696V630\\\" stroke=\\\"var(--in"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"k)\\\" stroke-width=\\\"8\\\"/><circle cx=\\\"880\\\" cy=\\\"624\\\" r=\\\"1"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"4\\\" fill=\\\"var(--ink)\\\"/></g>\\n<text class=\\\"l in\\\" x=\\\"90\\\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" y=\\\"1400\\\" style=\\\"animation-delay:var(--w6)\\\">Earth</text>"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\\n<text class=\\\"l in\\\" x=\\\"90\\\" y=\\\"520\\\" style=\\\"animation-"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"delay:var(--w10)\\\">Nobody expected it to last</text>\\n</svg>"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"</body></html>\", \"numbers\": [{\"number\": \"1977\", \"from\": \"nar"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ration\", \"entry\": 0}]}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":730}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

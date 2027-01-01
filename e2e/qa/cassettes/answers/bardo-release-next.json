@@ -1,0 +1,24 @@
+{
+  "html_url": "https://github.com/fernandolisboa/bardo/releases/tag/v99.0.0",
+  "tag_name": "v99.0.0",
+  "name": "Bardo 99.0.0",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-28T15:24:02Z",
+  "assets": [
+    {
+      "name": "Bardo-Setup-99.0.0-x64.exe",
+      "state": "uploaded",
+      "size": 76,
+      "digest": "sha256:43650ad67bbfc36786d634fb0a861ecd286a792926ab778e0369a0f587444e81",
+      "browser_download_url": "https://github.com/fernandolisboa/bardo/releases/download/v99.0.0/Bardo-Setup-99.0.0-x64.exe"
+    },
+    {
+      "name": "Bardo-Setup-99.0.0-x64.exe.sha256",
+      "state": "uploaded",
+      "size": 93,
+      "browser_download_url": "https://github.com/fernandolisboa/bardo/releases/download/v99.0.0/Bardo-Setup-99.0.0-x64.exe.sha256"
+    }
+  ],
+  "body": "## What's new\n\n- **Batch thumbnails.** Pick three videos and get their thumbnails in one go. See [the guide](https://fernandolisboa.github.io/bardo/).\n- **Faster lists.** A library of 300 videos opens at once.\n- **Calmer notices.** What can wait says so in one line.\n\n## Fixed\n\n- A narration no longer starts again when its job is resumed.\n- The schedule keeps the time zone it was written in.\n- Captions follow the last word of a sentence to its end.\n- A budget typed with a comma is read as it was meant.\n- The list of a narrow window reaches its last row.\n- A product's photo keeps its transparency.\n- A script with no marks is exported with its chapters.\n- The preview no longer jumps when a clip is trimmed.\n- Costs of a deleted project stay in the month they were spent.\n- A paused run ahead says what it waits for.\n- The world's pictures open from the keyboard.\n- An account whose sign-in expired says so before the upload.\n\n## For your data\n\nThis version changes the database: Bardo backs it up before the first start.\n"
+}

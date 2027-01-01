@@ -341,6 +341,27 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   wrote, refuse what it does not know, and film it with the Edge, Chrome,
   Brave or Helium already on the computer: no window, no network, none of
   your browsing data, and nothing left behind when it ends.
+- **States of a scene are no longer cut in the table** (#535): a longer
+  one, such as *Words changed* or *Failed custom*, goes on to a second
+  line, as does the count of serious notes under it, and the review of a
+  render says that the values no entry of the dossier backs may be in
+  custom scenes too.
+- **The amount of *Plan again* is no longer cut in a narrow window**
+  (#535): with the scenes out of date and pictures missing, *Generate
+  images* beside it folds to its icon and its amount.
+- **A version says *Check the cues* only where a cue moved to another
+  word** (#535): a version in the same language marked every composed scene,
+  also those said with the same words.
+- **A declined picture no longer makes the next ones look almost free**
+  (#535): a provider bills a picture it declines for its words alone, and
+  Bardo took that for the usual price, as in *Generate 5 images · under
+  $0.01*. The price now follows only pictures that were drawn.
+- **A question about a paid step shows with its buttons** (#535): asked
+  from an open notice of Scenes or Clips, as by *Draw them again* over
+  the video's cap, it had no room under the notices, and *Continue
+  anyway* and *Cancel* stayed behind the table. The notices now fold, and
+  in a small window the details over the list go away and the rows give
+  the question the height it needs.
 
 ### Channels
 
@@ -448,6 +469,26 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   is **N** now, not Tab. The lists of videos, the projects in the
   switcher, the highlights found, the colors and backgrounds to choose
   and the guide's **On this page** are reached the same way.
+- **The editor says when a clip is found media** (#535): its card
+  showed a prompt that is not used, and its details said it had no image.
+- **The preview of a clip longer than its film starts where it should**
+  (#536): a clip stretched past the end of its film could start past that
+  end too, and showed nothing.
+- **The ring is never lost in the editor** (#536): when the button you
+  pressed goes away, as on a clip removed, the keyboard goes back to the
+  tracks.
+- **Long videos open and change stage in a moment** (#536): the captions of
+  a 40-minute video were read against the whole narration, one by one:
+  Scenes, Edit and Render took up to ten times as long.
+- **Cut suggestions ask about the budget in words you can read** (#536): on
+  the light themes the question came out pale on the editor's dark panel,
+  and its month's line ran out of it.
+- **The pacing check lights the stretch you picked** (#536): its row in the
+  list stayed as it was.
+- **A file refused on import says why where you look** (#536): the reason
+  came under the fold of the media panel.
+- **Help works over the editor** (#536): with the Guide open there, its menu
+  and the card of shortcuts open, and Ctrl+F1 too.
 
 ### Ads
 
@@ -635,9 +676,48 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or go to lists the ideas you have not approved or discarded yet, and
   picking one opens Ideas on its card. Before, the title found nothing and
   Enter opened help.
+- **A video outside a channel follows *Default*, not a channel** (#1053): its
+  settings said *Channel default* and *Channel's* beside the narrator, the
+  format, the style and the mode it would use. They now say *Default*.
+- **Composing many scenes shows how far it is** (#1053): the job counted each
+  clip only as it came to it, so ninety scenes read 92% with eight made.
+- **An AI bridge's models say whose they are** (#1053): with Kling and
+  Higgsfield both set up, *Kling 3.0 720p* was offered twice with nothing to
+  tell them apart. A name offered twice now says its provider.
+- **The word *Version* over a model stays whole** (#1053): in a theme with a
+  monospaced font it broke in two over a short version.
+- **Keep editing goes to what a refused save left wrong** (#1053): in a
+  template or an account whose *Save* was refused, *Keep editing* gave the
+  keyboard back with the field out of sight. The field comes into view.
+- **Unseen counts the open notes of a research** (#1053): after a run ahead
+  the list counted what the checks of the script, the scenes and the rest left
+  open, and nothing of the check of the dossier's entries.
+- **Costs says when money was spent for no channel** (#1059): a learned
+  style, a product or a narrator's look read as an unknown channel. The
+  count of notes under a scene is also whole in a narrow window.
+- **The Overview and Videos open at once with a large library** (#1039):
+  the next step of each video read every cost of the month again to say
+  what it would spend, so hundreds of videos and thousands of costs held
+  the window. The month is now added up once, and again only after
+  something is saved.
+- **Sharing an item says it worked where you look** (#1039): after
+  **Make global**, "It's in the global library now" was written at the end
+  of the page, out of sight. It now stands under the item's name.
+- **A delete or archive question opens up by itself** (#1039): asked while
+  a job of the project ran, it stayed blocked after the job had ended,
+  until you closed it and asked again.
+- **A project folder that is gone is not made again in silence** (#1039):
+  with the folder moved or its drive unplugged, a video's job could make a
+  new one in the old place and save there. It now waits for the folder; a
+  picture or a voice already paid for is kept, and put in the folder when
+  it is back.
+- **Esc closes the project menu after a package is imported** (#1039): the
+  keyboard was left in the form that had just closed.
 
 ### Jobs
 
+- **A job's progress bar says which job it is** (#1039): a screen reader
+  read a percentage with no name.
 - **A job that failed for good no longer says it is retrying** (#798): when
   a provider could not be reached and Bardo's automatic attempts were
   over, Jobs, the stages and the scenes still said "Retrying
@@ -659,6 +739,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A missing model is no longer blamed on ffmpeg** (#1019): when the model
   that reads the depth of the stills, or the face in a narrator's look, is
   missing or does not run, the job now says so and what to do.
+- **Forgetting a deleted project's name reaches the open Jobs panel**
+  (#1039): the name left Costs but stayed in the panel's rows until
+  something else changed. It now leaves both at once. In Costs, the
+  row of a deleted project wraps, so its name is no longer cut by its date.
+- **A failed job no longer names the wrong provider** (#1039): with OpenAI or
+  Gemini writing, the details of a failure often said "Claude".
+- **A cancelled job no longer shows a cost that was given back** (#1039):
+  when the provider cancelled the clips, Costs took them out but the row
+  in Jobs kept the amount.
+- **Jobs closes from its own panel** (#536): in a narrow window the panel
+  lies over the button that opened it, so it has an **×** of its own.
+- ****Retry** finds a model put back in place** (#536): the depth of stills
+  failed again until Bardo was opened again.
 
 ### Settings
 
@@ -700,6 +793,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   says what your choice does, its name's tooltip says what the setting is,
   and **More in the guide** stands once beside each group's name. The
   themes stand five to a row, or three and two in less room.
+- **The last place of Settings can be reached in a narrow window** (#1039):
+  under 960 px the list of places ran past the bottom of the window by
+  the height of the header, so **This project** was cut or out of reach.
+  The list now ends with the window, in every interface style.
 
 ### Models
 
@@ -1036,6 +1133,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or Ask Bardo while something else answers.
 - **Ctrl+K** over the open project switcher or Appearance panel closes it,
   instead of leaving it behind the list (#870).
+- **A click in Search or go to always runs the row clicked** (#533): a
+  click that came right after the last letter typed could run the first
+  row of the list instead.
+- **Every option of an open list has a name** (#533): a screen reader now
+  says each option of a list such as Theme or Channel. It read them as
+  rows with nothing in them.
+- **The arrows and Esc work on all of an answer** (#533): once Tab was on a
+  button of an answer of Ask Bardo, ↑ ↓ and Esc did nothing. They now move
+  on from it and go back to the field.
+- **Settings says what Sidebar does in Caderno** (#533): collapsed, it is a
+  menu there. The text promised icons in every interface style.
 - **The lit row of Search or go to is easy to see** (#940): it has a bar at
   its start in the focus color, in every theme. Its ground alone was a
   shade off the list's, faintest in High contrast and Graphite. And on a
@@ -1191,6 +1299,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   info mark by what it is about, a choice by whether it is the chosen one,
   and the *Edit* of a card together with the card's name. The window's
   minimize, maximize and close have names too. Nothing looks different.
+- **What opens from the title bar closes a tour** (#536): the menus of the
+  title bar opened under the tour's card.
 
 ### Composed scenes
 
@@ -1213,6 +1323,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   prompt it had as a drawing.
 - **Scenes and Clips no longer draw themselves over and over** (#967) while
   the plan has a custom scene with a clip, which kept the processor busy.
+- **A product shot can become a composed scene again** (#536): **Composed**
+  opened nothing on a scene with a product in it.
+- **Changing a composed design keeps no blank lines** (#536): going to a
+  design with fewer lines said that it had too many, when the extra ones
+  were empty.
 
 ### Custom scenes
 
@@ -1236,13 +1351,34 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### 3D scenes
 
+- **Relief maps** (#735): **3D** joins what a scene can show, in every
+  video but an ad, once Blender passed its test. Type a place from the
+  list Bardo brings, or a latitude and longitude, and how wide the map
+  is; **Fetch the ground** downloads the heights once, and the map shows
+  from above before any Blender. Names, a route and rising water enter on
+  words of the narration, and the camera flies in, orbits, follows the
+  route or looks across. Each survey the ground came from is credited in
+  the post by itself.
+- **3D models** (#735): show an object from a GLB or USDZ file of yours,
+  with its movement, its light and up to four names that follow it. Bardo
+  reads the file before Blender opens it.
+- **Blender draws only when you ask** (#735), or when a run ahead you
+  started gets there, and the time is said before. **Quick version** draws
+  at half the size to judge the movement, **Draw 3D scenes** draws all
+  that wait, and a drawing cut short goes on from its last good frame.
+  Changing a name takes seconds and draws nothing again.
+- **Propose relief maps** (#735), in a channel's graphics or a loose
+  video's settings, lets the scene planner propose some. It is off until
+  you turn it on.
+- **The privacy policy says what fetching the ground shows** (#735): Amazon
+  sees your address and about where the map is. Bardo asks you to accept
+  the new version.
 - **Test Blender in Settings › 3D scenes** (#734), the first part of
   scenes drawn in 3D by the Blender on your computer. The tab finds it,
   runs it isolated from your files, your passwords, your screen and the
   network, tries to get out of that isolation, and draws a small map on
   each graphics card. It says which step failed, and its report can be
-  copied without your user name in it. The tab is not in the installed Bardo
-  yet: it comes with the first scenes it can draw.
+  copied without your user name in it.
 - **Test Blender no longer blames a full disk by mistake** (#975): a file
   that could not be read for a moment while Bardo counted what a drawing
   wrote was reported as a full disk. Bardo looks again first, and says
@@ -1713,6 +1849,53 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   that is not a post on the network, the keyboard goes to the field and the
   reason is right under it. **Change link** opens with the keyboard in it,
   Enter in it saves the link, and the keyboard goes on to **Open post**.
+- **Saving one network's settings keeps the choices of the others**
+  (#535): on Render, it ticked again the networks you had left out.
+- **The question before a render or an export takes the keyboard** (#536):
+  Enter answers it, and **Go back** gives the keyboard back to the button
+  that asked. Before, Tab went round the whole window to get there.
+- **The sound stops when you leave Render or Publish** (#536): going from
+  one to the other left the video playing.
+- **A full disk says so** (#536): a render, a backup or a file for an ad
+  manager that runs out of room says that the disk is full, and no longer
+  that something went wrong inside Bardo.
+- **Publish says why, and where** (#537): playing every check of the stage
+  found small faults, now fixed.
+  - A post X refused, as a duplicate for one, shows X's own reason, and one
+    refused for a missing permission says what to check on that network, where
+    it spoke of a key.
+  - An account that cannot be removed while it is connected says so in its
+    own card, not at the end of the page.
+  - After you confirm an upload in a long review, how the post goes comes
+    into view.
+  - TikTok's limit of drafts says when the next one can go also under a
+    draft already sent.
+  - The time zone under a post's date is the one of that date, on either
+    side of a clock change.
+  - **Edit** on a note about the thumbnail or a chapter brings its field into
+    view, and **Enter** saves a chapter's name.
+  - The stage looks for the rendered files again each time it opens, and no
+    longer says twice that a thumbnail is saved.
+- **Changed credits put the render out of date at once** (#537): turning a
+  credit on, or taking a declared import away, on Dossier left Render and
+  Publish saying the old file was current until the video was opened again.
+- **Export for ads makes the depth it draws with** (#537): an ad whose
+  camera move uses depth failed in the shapes for ads when its depth maps
+  were not made yet.
+- **Costs follows the month** (#537): left open over the turn of a month, it
+  opens on the new one. A month you picked stays.
+- **Why a recording was not imported is in view** (#537): on Narration, a
+  recording or a capture that could not be imported, for want of a key for
+  one, said so at the top of the page, out of sight of the button.
+- **The Guide's tables keep words whole** (#537): a short column beside a long
+  one broke "Instagram" in two.
+- **An account whose access was taken back says so once** (#537): after
+  **Check**, its card gave the same reason twice. And the steps to generate
+  Instagram's token, in the Guide, no longer count step 3 twice.
+- **A double click on Change time leaves the keyboard on the date** (#537):
+  its second press took it away, and what was typed went nowhere.
+- **A scheduled Reel says its time while Instagram processes it** (#537): it
+  said that Bardo would publish it as soon as it was ready. X the same.
 
 ## 0.9.0
 

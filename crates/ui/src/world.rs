@@ -133,6 +133,10 @@ impl SearchableListItem for LookChoice {
         self.title.clone()
     }
 
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
+    }
+
     fn value(&self) -> &Look {
         &self.value
     }
@@ -152,6 +156,10 @@ impl SearchableListItem for OwnerChoice {
 
     fn title(&self) -> SharedString {
         self.title.clone()
+    }
+
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
     }
 
     fn value(&self) -> &Option<WorldItemId> {
@@ -2068,13 +2076,14 @@ impl WorldScreen {
         });
 
         // About the whole item, under the heading. The sharing panel
-        // comes up here while a form one of its actions opened waits.
+        // comes up here while a form one of its actions opened waits, and
+        // with what the action did.
         let mut notices: Vec<AnyElement> = Vec::new();
         notices.extend(waiting_poses);
         if self.import.read(cx).has_content() {
             notices.push(self.import.clone().into_any_element());
         }
-        if self.sharing.read(cx).form_open() {
+        if self.sharing.read(cx).on_top() {
             notices.push(self.sharing.clone().into_any_element());
         }
 
@@ -2307,7 +2316,7 @@ impl Render for WorldScreen {
                 );
             }
             let sharing = self.sharing.read(cx);
-            if sharing.has_card() && !sharing.form_open() {
+            if sharing.has_card() && !sharing.on_top() {
                 body.push(
                     kit::anchor_in(
                         TourAnchor::Control(Control::LibrarySharing),

@@ -12,7 +12,6 @@
 //! queue runs it for no project. The question's text is never logged.
 
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, Cost, CostPurpose, CostRecordId, GeneratedText, HelpConversationId, HelpModel,
@@ -112,7 +111,7 @@ const JOB_RECORDS: usize = 200;
 fn unusable(why: impl std::fmt::Display) -> JobFailure {
     JobFailure::new(
         JobFailureKind::UnexpectedAnswer,
-        format!("Claude: the answer is not usable ({why})"),
+        format!("the answer is not usable ({why})"),
     )
 }
 
@@ -318,7 +317,7 @@ impl HelpQuestionHandler {
             costs,
             billed,
             job: Some(cx.id()),
-            asked_at: SystemTime::now(),
+            asked_at: bardo_domain::now(),
         };
         self.help.save_help_question(&saved).map_err(unexpected)
     }

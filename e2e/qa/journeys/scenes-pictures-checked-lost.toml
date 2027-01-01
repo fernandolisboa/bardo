@@ -1,0 +1,88 @@
+about = "The network cut between the two requests of a check of the pictures"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "pictures-eight", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-pictures-check:1", "scenes-pictures-check-rest-lost:4", "scenes-pictures-check-rest"]
+every_look = false
+
+[[journey]]
+id = "pictures-check-lost"
+about = "Cuts the network between the first request and the second"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the AI card"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check the pictures · about", pt = "Pedir revisão da IA · cerca de", role = "button" } }]
+
+[[journey.step]]
+do = "Start the check"
+within = 60
+click = { starts = "Check the pictures · about", pt = "Pedir revisão da IA · cerca de", role = "button" }
+until = [
+    { asked = "scenes-pictures-check-rest-lost", times = 4 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Put the card away"
+only_the_picture = "the card goes"
+click = { name = "AI", role = "button" }
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "the line on what stopped moves the rows"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [{ check = "Q899.02" }]
+
+[[journey.step]]
+do = "Go to a scene with a note"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [
+    { chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } },
+    { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } },
+]
+evidence = [
+    { check = "Q791.02", expect = [{ shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }, { asked = "scenes-pictures-check", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }, { shows = { name = "Retry", pt = "Tentar de novo", role = "button" } }]
+evidence = [{ check = "Q791.02", expect = [{ shows = { name = "Retry", pt = "Tentar de novo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Run it again"
+within = 60
+click = { name = "Retry", pt = "Tentar de novo", role = "button" }
+until = [
+    { asked = "scenes-pictures-check-rest", times = 1 },
+    { hides = { name = "Retry", pt = "Tentar de novo", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q791.02", expect = [{ asked = "scenes-pictures-check-rest", times = 1 }, { asked = "scenes-pictures-check", times = 1 }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q791.02" }]

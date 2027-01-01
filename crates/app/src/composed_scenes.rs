@@ -5,7 +5,7 @@
 //! job.
 
 use std::path::Path;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     AspectRatio, ChannelRepository, ComposedClip, Composition, ContentLanguage, Cue,
@@ -300,13 +300,14 @@ impl SceneHandler {
         run: ComposeRun<'_>,
     ) -> Result<Composed, JobFailure> {
         let unexpected = |error: RepositoryError| JobFailure::unexpected(error.to_string());
+        let (mut made, mut counted) = (0, 0);
         loop {
             let Some(plan) = self.saved_plan(project, plan_id)? else {
                 return Ok(Composed::Stopped);
             };
             let narration = self.narrations.narration(project).map_err(unexpected)?;
             let look = self.look_now(project, look).map_err(unexpected)?;
-            let mut next = None;
+            let mut waiting = Vec::new();
             for index in first.iter().copied().chain(0..plan.scenes().len()) {
                 let Some(scene) = plan.scenes().get(index) else {
                     continue;
@@ -318,17 +319,24 @@ impl SceneHandler {
                     continue;
                 };
                 let wanted = (index, order.fingerprint.clone());
-                if scene.needs_composing(Some(&order.fingerprint)) && !run.tried.contains(&wanted) {
-                    next = Some(wanted);
-                    break;
+                if scene.needs_composing(Some(&order.fingerprint))
+                    && !run.tried.contains(&wanted)
+                    && !waiting.contains(&wanted)
+                {
+                    waiting.push(wanted);
                 }
             }
-            let Some(next) = next else {
+            // Every clip that waits counts from the start: counted one by
+            // one, a job of ninety reads almost done all along.
+            let needed = made + waiting.len();
+            *run.total += needed.saturating_sub(counted);
+            counted = counted.max(needed);
+            let Some(next) = waiting.into_iter().next() else {
                 return Ok(Composed::Done);
             };
             let index = next.0;
             run.tried.push(next);
-            *run.total += 1;
+            made += 1;
             if cx.as_ref().is_some_and(|cx| cx.should_stop()) {
                 return Ok(Composed::Stopped);
             }
@@ -394,7 +402,7 @@ impl SceneHandler {
                     _ => JobFailureKind::Files,
                 };
                 if let Some(mut plan) = self.saved_plan(project, plan_id)? {
-                    plan.scene_mut(index, SystemTime::now())
+                    plan.scene_mut(index, bardo_domain::now())
                         .map_err(|error| JobFailure::unexpected(error.to_string()))?
                         .fail(kind);
                     self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -419,7 +427,7 @@ impl SceneHandler {
             length: order.length,
         };
         let unused = plan
-            .add_composed_clip(index, clip, SystemTime::now())
+            .add_composed_clip(index, clip, bardo_domain::now())
             .map_err(|error| JobFailure::unexpected(error.to_string()))?;
         if let Err(error) = self.plans.save_scene(&plan, index) {
             crate::proxies::remove_media(self.files.as_ref(), project, &file);
@@ -722,7 +730,10 @@ impl Bardo {
         };
         let plan = self.scene_plans.scene_plan(project)?;
         let custom = match &plan {
-            Some(plan) => self.flagged_numbers(&video, plan)?,
+            Some(plan) => {
+                let names = self.flagged_names(&video, plan)?;
+                self.flagged_numbers(&video, plan)? + names.iter().map(Vec::len).sum::<usize>()
+            }
             None => 0,
         };
         Ok(self.composed_scenes_view(&video, plan.as_ref())?.flagged() + custom)
@@ -766,7 +777,7 @@ impl Bardo {
         }
         let mut plan = self.own_plan(project)?;
         let changed = plan
-            .set_scene_composed(index, composition, SystemTime::now())
+            .set_scene_composed(index, composition, bardo_domain::now())
             .map_err(|error| match error {
                 bardo_domain::ComposeError::NoSuchScene(index) => {
                     SceneError::SceneNotFound(bardo_domain::NoSuchScene(index))
@@ -949,6 +960,8 @@ impl Bardo {
         }
         // A composing job that just started films what is left as it ends.
         self.film_waiting_quietly(project);
+        // So do the names of 3D scenes (#735), which no Blender writes.
+        self.name_waiting_quietly(project);
     }
 }
 

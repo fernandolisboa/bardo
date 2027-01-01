@@ -64,6 +64,7 @@ mod claims_check;
 mod claude_code;
 mod clip;
 mod clip_reference;
+mod clock;
 mod commentary;
 mod commentary_cut;
 mod commentary_measures;
@@ -168,6 +169,7 @@ mod redaction;
 mod reel;
 mod reference_index;
 mod reference_video;
+mod relief;
 mod removal;
 mod render;
 mod repository;
@@ -205,6 +207,7 @@ mod template;
 mod text;
 mod text_choice;
 mod theme;
+mod three_d;
 mod thumbnail;
 mod tiktok;
 mod timeline;
@@ -262,10 +265,10 @@ pub use appearance::{
 };
 pub use attribution::{
     CARD_ADVANCE, CARD_LINE_HEIGHT, CARD_PAGE_LEAST, CARD_SIDE, CARD_TEXT, CARD_TOP, CardPage,
-    Credit, Notice, PageChange, Placement, PostCredits, RenderAttribution, block_fingerprint,
-    block_fits, card_always, card_length, card_pages, card_pointer, clean_post_text,
-    first_appearances, footer_for, footer_with, needs_card, page_change, placement, short_address,
-    source_on_end_card, source_on_screen,
+    Credit, Notice, PageChange, Placement, PostCredits, RenderAttribution, ThreeDShown,
+    block_fingerprint, block_fits, card_always, card_length, card_pages, card_pointer,
+    clean_post_text, first_appearances, footer_for, footer_with, needs_card, page_change,
+    placement, short_address, source_on_end_card, source_on_screen,
 };
 pub use backup::{
     AUTOMATIC_BACKUP_EVERY, AUTOMATIC_BACKUPS_KEPT, BackupError, BackupInfo, BackupOptions,
@@ -336,6 +339,7 @@ pub use clip_reference::{
     ReferenceChoice, ReferenceLeftOut, ReferenceNotes, choose_clip_references,
     clip_prompt_with_references, reference_notes, reference_notes_in,
 };
+pub use clock::{clock_ahead, clock_moves, move_clock_by, now};
 pub use commentary::{
     CommentaryExcerpt, CommentaryExcerptId, CommentaryExcerptRepository, PURPOSE_WORDS_MAX,
     Placing, Purpose, PurposeKind, SpokenSentence, TiedSentence, held, spoken_sentences,
@@ -544,6 +548,7 @@ pub use media_review::{
     REVIEW_NAMES_MAX, REVIEW_RUN_MAX, REVIEW_TEXT_MAX, ReviewModel, UnknownReviewModel, Warning,
     checked_look_line, look_problem, media_review_answer, media_review_schema,
 };
+pub(crate) use media_rights::check_declaration;
 pub use media_rights::{
     BASIS_DETAIL_MAX, Basis, BasisDetail, BasisKind, CREDIT_LINE_MAX, Declaration,
     DeclarationDraft, DeclarationError, DerivedLink, LicenceMapping, LicenceRecord,
@@ -716,6 +721,12 @@ pub use reference_video::{
     ReferenceInput, ReferenceVideo, ReferenceVideoDraft, ReferenceVideoError, ReferenceVideoId,
     ReferenceVideoRepository, VideoAnalysis, VideoMeasures, drop_long_quotes,
 };
+pub use relief::{
+    CameraPath, GROUND_SHARE, GeoPoint, Ground, GroundArea, GroundGrid, MAP_LIMITS, MapCamera,
+    MapCentre, MapColours, MapError, MapLimits, MapName, MapRise, MapRoute, NotAGrid, Pose,
+    ReliefMap, SCENE_UNITS, Survey, UnseenPlaces, drawn_between, entry_id, frame_halves,
+    scene_place, unseen_places,
+};
 pub use removal::{
     DeletedKind, DeletedWork, Discard, Disposal, PACKED_VIDEOS, PermanentReason, RemovalBlock,
     RemovalRepository, Trash, confirms_name,
@@ -730,7 +741,9 @@ pub use research::{
     MarketData, MarketSample, Niche, NicheResearch, NicheResearchRepository, NicheScores,
     NicheSeedError, NicheSeeds, NicheStatistics, Score, UploadSample, rank,
 };
-pub use reuse::{ReuseShare, ReuseThreshold, SyntheticReason, reused_files, synthetic_reasons};
+pub use reuse::{
+    ReuseShare, ReuseThreshold, SyntheticReason, reused_files, reused_models, synthetic_reasons,
+};
 pub use run_ahead::{
     AcceptedRisks, AccountToPost, ExportFacts, ExportHold, FOUND_APPROVED_MAX, FOUND_FIT_MIN,
     FileToExport, FileToRender, FoundMediaFacts, HaltReason, LAST_STAGES, MusicFacts,
@@ -750,10 +763,10 @@ pub use scene::{
     MAX_PROPS, MAX_SCENE_OBJECTS, MAX_SCENE_PROPS, MAX_SENTENCE_WORDS, NEIGHBOUR_LOOK_LEAD,
     NoPendingClip, NoPendingImage, NoScenes, NoSuchCastMember, NoSuchPlace, NoSuchScene, OtherShot,
     OtherText, PRODUCT_MOTION_RULE, PRODUCT_REFERENCE_RULE, PaidPictures, Place, PlaceDraft,
-    PlaceRecord, PlanDraft, PlannedCompositions, PortraitsUsed, ProductCheckError, ProductChecks,
-    Scene, SceneCamera, SceneClip, SceneDraft, SceneFieldError, SceneImage, SceneObject, ScenePlan,
-    ScenePlanId, ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord, SceneSetting,
-    Sentence, scene_image_prompt, sentences,
+    PlaceRecord, PlanDraft, PlannedCompositions, PlannedMap, PortraitsUsed, ProductCheckError,
+    ProductChecks, Scene, SceneCamera, SceneClip, SceneDraft, SceneFieldError, SceneImage,
+    SceneObject, ScenePlan, ScenePlanId, ScenePlanRecord, ScenePlanRepository, ScenePrompt,
+    SceneRecord, SceneSetting, Sentence, ThreeDError, scene_image_prompt, sentences,
 };
 pub use scene_chat::{
     Applied, CHAT_HISTORY_MESSAGES, ChatApplyError, ChatEntry, ChatOption, ChatOptionKind,
@@ -862,6 +875,13 @@ pub use theme::{
     ThemeIdea, ThemeNotSuggested, ThemeRanking, ThemeRecord, ThemeRepository, ThemeStatus,
     UnknownSpendCap, UnknownThemeStatus, VideoProject, VideoProjectId, default_spend_cap,
     rank_themes,
+};
+pub use three_d::{
+    DrawFinish, DrawnPlate, HitGrid, ImportedModel, MAX_MAP_SUBJECT, MODEL_LIMITS, MODEL_PITCH,
+    Make, ModelAction, ModelDeclaration, ModelError, ModelFacts, ModelFormat, ModelLabel,
+    ModelLight, ModelLimits, ModelLook, ModelShot, NameTrack, NamesAsk, NotDrawn, NotDrawnWhy,
+    NotModelHits, Plate, PlateAsk, PlateOf, StoredThreeDScene, THREE_D_FORMAT, THREE_D_FPS,
+    ThreeDClip, ThreeDCredit, ThreeDScene, ThreeDState, ThreeDWants, drawn_frames, name_tracks,
 };
 pub use thumbnail::{
     BackgroundSource, DrawnBackground, MAX_THUMBNAIL_BYTES, MAX_THUMBNAIL_TEXT, THUMBNAIL_HEIGHT,

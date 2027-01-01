@@ -205,7 +205,6 @@ impl ProjectSwitcher {
         self.set_open(false, window, cx);
     }
 
-    #[cfg(test)]
     pub fn is_open(&self) -> bool {
         self.open
     }
@@ -816,7 +815,7 @@ impl ProjectSwitcher {
     }
 
     /// Queues the import chosen in the dialog.
-    fn import(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+    fn import(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(form) = &self.import else {
             return;
         };
@@ -836,7 +835,9 @@ impl ProjectSwitcher {
         });
         match queued {
             Ok(_) => {
-                self.import = None;
+                // The form goes with the button pressed: the keyboard goes
+                // on in the list, where Esc closes it.
+                self.cancel_import(window, cx);
                 let bardo = self.bardo.read(cx);
                 self.notice = Some(bardo.text_with(Text::PackageImportStarted, &[("name", &name)]));
             }

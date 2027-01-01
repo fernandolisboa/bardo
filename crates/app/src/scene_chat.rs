@@ -17,7 +17,7 @@
 //! written at a time per scene (`Work::SceneChat`).
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, CHAT_HISTORY_MESSAGES, ChatApplyError, ChatOption, ChatOptionKind, ChatOutcome,
@@ -744,7 +744,7 @@ fn reply_of(text: &str, asked: &AskedAbout) -> Result<(String, ChatReply), JobFa
     let unusable = |why: String| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            format!("Claude: the reply is not usable ({why})"),
+            format!("the reply is not usable ({why})"),
         )
     };
     let answer: Answer = serde_json::from_str(text).map_err(|error| unusable(error.to_string()))?;
@@ -962,7 +962,9 @@ impl JobHandler for SceneChatHandler {
             target: ChatTarget::from_code(&payload.target).unwrap_or(ChatTarget::Image),
             guide: payload.guide.as_deref(),
         };
-        let (text, reply) = match reply_of(&generated.text, &asked) {
+        let (text, reply) = match reply_of(&generated.text, &asked)
+            .map_err(crate::text_choice::written_by(generated.provider))
+        {
             Ok(reply) => reply,
             Err(failure) => {
                 // Asked again on a retry rather than failing on it for good.
@@ -976,7 +978,7 @@ impl JobHandler for SceneChatHandler {
             &text,
             reply,
             cx.id(),
-            SystemTime::now(),
+            bardo_domain::now(),
         );
         self.chats.save_chat_message(&message).map_err(unexpected)?;
         Kept::settle(cx);
@@ -1180,9 +1182,11 @@ impl Bardo {
         } else if scene.shows_composed_shot()
             || scene.is_composed_scene()
             || scene.is_custom_scene()
+            || scene.is_three_d_scene()
         {
             // Drawn by Bardo: no chat proposes a new picture for it (#472),
-            // nor for a custom scene, which takes change notes (#741).
+            // nor for a custom scene, which takes change notes (#741), nor
+            // for a 3D one, which has a form (#735).
             ChatAvailability::Composed
         } else if self.scenes_current(plan).is_err() {
             ChatAvailability::OutOfDate
@@ -1476,7 +1480,7 @@ impl Bardo {
         let plan = self.own_plan(project)?;
         self.chat_open(&plan, index, target)?;
         let mut request =
-            SceneChatMessage::request(plan.id, index, target, text, SystemTime::now())
+            SceneChatMessage::request(plan.id, index, target, text, bardo_domain::now())
                 .map_err(SceneChatError::Invalid)?;
         let work = Work::SceneChat {
             project: project.to_string(),
@@ -1731,7 +1735,7 @@ impl Bardo {
                     .and_then(|_| bardo_domain::ScenePrompt::new(&option.prompt).ok());
                 if let Some(prompt) = prompt
                     && plan
-                        .scene_mut(index, SystemTime::now())?
+                        .scene_mut(index, bardo_domain::now())?
                         .edit_prompt(prompt)
                 {
                     self.scene_plans.save_scene(plan, index)?;
@@ -1755,7 +1759,7 @@ impl Bardo {
                     .and_then(|motion| bardo_domain::ScenePrompt::new(motion).ok());
                 if let Some(motion) = motion
                     && plan
-                        .scene_mut(index, SystemTime::now())?
+                        .scene_mut(index, bardo_domain::now())?
                         .set_motion_prompt(Some(motion))
                 {
                     self.scene_plans.save_scene(plan, index)?;

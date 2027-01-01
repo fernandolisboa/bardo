@@ -1,0 +1,136 @@
+about = "Every stage of a video, and the editor"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "places-stages"
+about = "Opens a video from the search and goes through its stages"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for a video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.685", look = true },
+    { check = "S12.679", look = true },
+    { check = "N01.03", look = true },
+    { check = "S12.658", look = true },
+]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.685", look = true },
+    { check = "S12.679", look = true },
+    { check = "N01.03", look = true },
+    { check = "S12.658", look = true },
+    { check = "Q529.02", expect = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.685", look = true },
+    { check = "S12.679", look = true },
+    { check = "N01.03", look = true },
+    { check = "S12.658", look = true },
+    { check = "Q529.02", expect = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open Capture"
+click = { starts = "Capture · ", pt = "Captura · ", role = "tabitem" }
+until = [{ chosen = { starts = "Capture · ", pt = "Captura · ", role = "tabitem" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.685", look = true },
+    { check = "S12.679", look = true },
+    { check = "N01.03", look = true },
+    { check = "S12.658", look = true },
+    { check = "Q529.02", expect = [{ chosen = { starts = "Capture · ", pt = "Captura · ", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.685", look = true },
+    { check = "S12.679", look = true },
+    { check = "N01.03", look = true },
+    { check = "S12.658", look = true },
+    { check = "Q529.02", expect = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.685", look = true },
+    { check = "S12.679", look = true },
+    { check = "N01.03", look = true },
+    { check = "S12.658", look = true },
+    { check = "Q529.02", expect = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.685", look = true },
+    { check = "S12.679", look = true },
+    { check = "N01.03", look = true },
+    { check = "S12.658", look = true },
+    { check = "Q529.02", expect = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.671", look = true },
+]

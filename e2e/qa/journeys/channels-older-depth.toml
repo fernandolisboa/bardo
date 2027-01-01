@@ -1,0 +1,197 @@
+about = "A cut, a file and a settings file from before depth"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+upkeep = ["youtube-video-numbers", "youtube-account-read", "youtube-numbers", "find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay"]
+every_look = false
+
+[[journey]]
+id = "older-depth"
+about = "A cut of 0.9.0 with its file: no depth, no job, and the file is current; then a settings file of 0.5.1"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put a profile of 0.9.0 in its place, with a file it had rendered"
+harness = ["seed-release", "v0.9.0", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, integrated_cents, true_peak_cents, cut, rendered_at, credited_files, card_length_ns) VALUES ('d155835d-162c-4157-9f6e-4e8a34281707', 'd2e57dd8-cf8e-4d48-abeb-1621ac2d5613', '37bb86cf-d0c9-4277-a70e-9af9bb2d5be4', '0a2d2702-9204-45ab-8122-df37df2e52b7', 'youtube', '9:16', 1080, 'h264', 12000, 180, -140, 'render-youtube.mp4', 'libopenh264', 28000000000, 2986355, -1400, -151, '99672e49ae47eea5', 1798793527872, '', 0)"]
+
+[[journey.step]]
+do = "Put the file where it was"
+harness = ["machine", "copy", "{repository}/e2e/qa/profiles/v0.9.0-render.mp4", "{projects}/Archives/Videos/The probe that never came back-d2e57dd8/render-youtube.mp4"]
+
+[[journey.step]]
+do = "Open Bardo, which updates it"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the channel"
+click = { name = "Space Archives", role = "listitem" }
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at Depth"
+only_the_picture = "it comes into view"
+hover = { name = "Depth", pt = "Profundidade", role = "combobox" }
+evidence = [
+    { check = "Q480.04", expect = [{ query = "SELECT motion_depth FROM channel WHERE name = 'Space Archives'", is = "0" }, { query = "SELECT motion_depth FROM channel WHERE name = 'Vozes do Mar'", is = "0" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'still_depth'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its Render, on the network that has its file"
+within = 60
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", role = "button" } },
+    { chosen = { name = "YouTube", role = "listitem" } },
+    { shows = { name = "The rendered file", role = "slider" } },
+]
+evidence = [
+    { check = "Q480.04", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'still_depth'", is = "0" }, { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Look at its last render"
+only_the_picture = "it comes into view"
+hover = { name = "Show in folder", role = "button" }
+evidence = [
+    { check = "Q480.04", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'still_depth'", is = "0" }, { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the editor"
+within = 30
+click = { name = "Open the edit", role = "button" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick a still"
+click = { name = "Scene 1", role = "listitem" }
+until = [{ shows = { name = "With depth", role = "button" } }]
+evidence = [{ check = "Q480.04", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'still_depth'", is = "0" }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{repository}/e2e/qa/profiles/v0.5.1.bardo-settings"
+until = [{ shows = { name = "Password", role = "edit" } }]
+
+[[journey.step]]
+do = "Write its password"
+only_the_picture = "it is hidden by dots"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+
+[[journey.step]]
+do = "Open it"
+within = 30
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+
+[[journey.step]]
+do = "Bring it in"
+within = 30
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }, { query = "SELECT COUNT(*) FROM channel", is = "2" }]
+evidence = [{ check = "Q480.04" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Look at Depth on what came"
+only_the_picture = "it comes into view"
+hover = { name = "Depth", pt = "Profundidade", role = "combobox" }
+evidence = [{ check = "Q480.04", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'still_depth'", is = "0" }] }]

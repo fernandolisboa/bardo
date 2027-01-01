@@ -318,7 +318,7 @@ impl ReviewHandler {
                     ..finding.clone()
                 });
         }
-        let reviewed_at = crate::publications::whole_millis(SystemTime::now());
+        let reviewed_at = crate::publications::whole_millis(bardo_domain::now());
         let whole = PartOrder {
             name: PostPart::Whole.code().to_owned(),
             subject: order.whole(),
@@ -761,7 +761,7 @@ impl Bardo {
                 })
                 .collect(),
             written: read.written.clone(),
-            asked: millis(SystemTime::now()),
+            asked: millis(bardo_domain::now()),
         })
     }
 

@@ -15,7 +15,6 @@
 //! to say nothing of it.
 
 use std::collections::{HashMap, HashSet};
-use std::time::SystemTime;
 
 use bardo_domain::{
     AspectRatio, CastKind, ContentReview, ContentReviewRepository, CostPurpose, FindingKind,
@@ -516,7 +515,7 @@ impl ReviewHandler {
             finding.place = None;
             found.entry(place).or_default().push(finding);
         }
-        let reviewed_at = crate::publications::whole_millis(SystemTime::now());
+        let reviewed_at = crate::publications::whole_millis(bardo_domain::now());
         // One replaced while it was read is saved too, and let go at the
         // end of the run with the others that are gone.
         for (index, picture) in batch.pictures.iter().enumerate() {

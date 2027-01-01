@@ -43,6 +43,8 @@ O orçamento não se repete embaixo de cada botão. Os orçamentos do mês a par
 
 Escrever uma [cena livre](scenes.md#custom) conta o que costuma levar e depois o máximo: três conferências dos quadros e duas correções. Aparece aqui como **Cenas livres**, com uma linha para cada provedor quando outro modelo confere. Uma correção que não é necessária não é paga, e filmar é grátis.
 
+Uma [cena 3D](scenes.md#3d) não custa nada: ela leva tempo do seu computador, e diz quanto antes de desenhar. Buscar o terreno de um mapa em relevo também é grátis.
+
 <a id="budgets"></a>
 ## Orçamentos
 
@@ -72,7 +74,7 @@ Um passo pago que chamaria um modelo sem preço pergunta antes de começar e diz
 <a id="channels"></a>
 ## Gasto por canal
 
-**Por canal** mostra quanto os vídeos de cada canal custaram no mês, com uma barra comparada ao canal que mais gastou. Chamadas feitas sem canal, como a amostra de voz ou a aparência de um narrador, contam como **Canal desconhecido**.
+**Por canal** mostra quanto os vídeos de cada canal custaram no mês, com uma barra comparada ao canal que mais gastou. Chamadas feitas sem canal, como a amostra de voz ou a aparência de um narrador, contam como **Fora de canais**. **Canal desconhecido** é um que foi excluído e não deixou o nome.
 
 <a id="videos"></a>
 ## Os vídeos mais caros

@@ -1,0 +1,195 @@
+about = "The graphics of a loose video, of a channel's and of an ad"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "moon-composed"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "graphics-own"
+about = "Changes those of a loose video, and looks at the two others"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick No project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Show the loose videos"
+click = { name = "Show the loose videos", role = "button" }
+until = [{ shows = { name = "Why the Moon drifts away", role = "button" } }]
+
+[[journey.step]]
+do = "Open the loose video"
+click = { name = "Why the Moon drifts away", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Compose the two that wait"
+within = 40
+click = { starts = "Compose now", pt = "Compose now", role = "button" }
+until = [
+    { hides = { starts = "Compose now", pt = "Compose now", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [{ chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } }]
+
+[[journey.step]]
+do = "See it drawn"
+only_the_picture = "it comes into view"
+hover = { name = "Play", pt = "Reproduzir", role = "button" }
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [{ check = "Q504.05", expect = [{ chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Graphics", role = "group" } }]
+
+[[journey.step]]
+do = "Roll to Graphics"
+only_the_picture = "the dialog rolls"
+hover = { name = "Propose composed scenes", role = "checkbox" }
+evidence = [
+    { check = "Q504.05", expect = [{ shows = { name = "Propose composed scenes", role = "checkbox" } }, { off = { name = "Save graphics", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Give it another background"
+fill = { field = { name = "Background, bottom", role = "edit" }, text = "#7a1f2b" }
+until = [{ field = { name = "Background, bottom", role = "edit" }, is = "#7a1f2b" }]
+evidence = [{ check = "Q504.05" }]
+
+[[journey.step]]
+do = "Save them"
+within = 30
+click = { name = "Save graphics", role = "button" }
+until = [
+    { off = { name = "Save graphics", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q504.05", expect = [{ off = { name = "Save graphics", role = "button" } }, { query = "SELECT s.graphics FROM video_settings s JOIN video_project v ON v.id = s.project_id WHERE v.title LIKE 'Why the Moon%'", holds = "#7a1f2b" }] },
+]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Graphics", role = "group" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [{ chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } }]
+
+[[journey.step]]
+do = "See it drawn"
+only_the_picture = "it comes into view"
+hover = { name = "Play", pt = "Reproduzir", role = "button" }
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [{ check = "Q504.05", expect = [{ chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Graphics", role = "group" } }]
+
+[[journey.step]]
+do = "Roll to Graphics"
+only_the_picture = "the dialog rolls"
+hover = { name = "Change", role = "button" }
+evidence = [{ check = "Q504.05", expect = [{ shows = { name = "Change", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Graphics", role = "group" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Graphics", role = "group" } }]
+
+[[journey.step]]
+do = "Roll to Graphics"
+only_the_picture = "the dialog rolls"
+hover = { starts = "Use the default", pt = "Use the default", role = "button" }
+evidence = [
+    { check = "Q504.05", expect = [{ hides = { name = "Propose composed scenes", role = "checkbox" } }] },
+    { check = "S12.743", expect = [{ hides = { name = "Propose composed scenes", role = "checkbox" } }] },
+]

@@ -380,7 +380,7 @@ impl MediaPoolRepository for Database {
                     count(tally.left_out.hosts),
                     count(tally.left_out.known),
                     failed.join(","),
-                    to_unix_millis(tally.finished_at.unwrap_or_else(std::time::SystemTime::now)),
+                    to_unix_millis(tally.finished_at.unwrap_or_else(bardo_domain::now)),
                 ],
             )
             .map_err(boxed)?;

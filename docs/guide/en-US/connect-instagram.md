@@ -43,14 +43,12 @@ Facebook Login does not hand a desktop app its sign-in through the browser the w
 
 1. Open the [Graph API Explorer](https://developers.facebook.com/tools/explorer/) (the account card's **Open the Graph API Explorer** button goes there).
 2. Under **Meta App**, pick your app. Under **User or Page**, choose **Get User Access Token**.
-3. Tick these permissions:
+3. Tick the permissions below. If the Page belongs to a business portfolio (Meta Business Suite) and your role on it comes from there, also tick `business_management`, `ads_management` and `ads_read`.
    - `instagram_basic`
    - `instagram_content_publish`
    - `instagram_manage_insights`
    - `pages_show_list`
    - `pages_read_engagement`
-
-   If the Page belongs to a business portfolio (Meta Business Suite) and your role on it comes from there, also tick `business_management`, `ads_management` and `ads_read`.
 4. Select **Generate Access Token**, log in, and in the dialog choose the Page and the Instagram account Bardo may use. Allow every permission.
 5. Copy the token from the **Access Token** field.
 
