@@ -299,7 +299,11 @@ pub(crate) struct Templates {
 }
 
 impl Templates {
-    pub(crate) fn first(db: &Database, profile: ProfileId, now: SystemTime) -> anyhow::Result<Templates> {
+    pub(crate) fn first(
+        db: &Database,
+        profile: ProfileId,
+        now: SystemTime,
+    ) -> anyhow::Result<Templates> {
         let first = |kind| -> anyhow::Result<TemplateVersion> {
             let version = TemplateVersion::first(profile, bardo_app::default_template(kind), now);
             db.add_template_version(&version)?;

@@ -95,7 +95,15 @@ pub fn seed_capture(bardo: &Bardo, paths: &DataPaths) -> anyhow::Result<Value> {
     video(&sky, "The light nobody sees", UPRIGHT)?;
 
     let narration = spoken(&db, paths, &ffmpeg, &clips, now)?;
-    scenes(&db, paths, &ffmpeg, &templates.image, &clips, &narration, now)?;
+    scenes(
+        &db,
+        paths,
+        &ffmpeg,
+        &templates.image,
+        &clips,
+        &narration,
+        now,
+    )?;
     for (scene, (provider, model)) in CLIP_MODELS.into_iter().enumerate() {
         let model = ClipModelRef::new(provider, model).valid()?;
         bardo
@@ -124,12 +132,21 @@ pub fn capture_scenes(bardo: &Bardo, paths: &DataPaths, title: &str) -> anyhow::
         named = named.or(videos.into_iter().find(|video| video.title == title));
     }
     let video = named.with_context(|| format!("no video is called {title}"))?;
-    let narration = NarrationRepository::narration(&db, video.id)?.context("the video's narration")?;
+    let narration =
+        NarrationRepository::narration(&db, video.id)?.context("the video's narration")?;
     let template = bardo
         .current_template(TemplateKind::ImagePrompt)
         .map_err(|error| anyhow!("the image template: {error:?}"))?;
     let folder = bardo.video_folder(video.id);
-    let plan = drawn_plan(&ffmpeg()?, &folder, &template, &video, &narration, Vec::new(), now)?;
+    let plan = drawn_plan(
+        &ffmpeg()?,
+        &folder,
+        &template,
+        &video,
+        &narration,
+        Vec::new(),
+        now,
+    )?;
     db.save_scene_plan(&plan)?;
     Ok(json!({ "scenes": plan.scenes().len() }))
 }
@@ -313,7 +330,15 @@ fn scenes(
         character: None,
         kind: CastKind::Person,
     };
-    let mut plan = drawn_plan(ffmpeg, &folder, template, video, narration, vec![keeper], now)?;
+    let mut plan = drawn_plan(
+        ffmpeg,
+        &folder,
+        template,
+        video,
+        narration,
+        vec![keeper],
+        now,
+    )?;
     figure(ffmpeg, &folder.join("portrait-1.png"))?;
     plan.cast_mut(0, now)?.set_portrait(SceneImage {
         file: "portrait-1.png".into(),
@@ -392,7 +417,9 @@ fn drawn_plan(
                 "-f",
                 "lavfi",
                 "-i",
-                &format!("gradients=s=1280x720:c0={color}:c1=0x101418:x0=0:y0=0:x1=1280:y1=720:d=1"),
+                &format!(
+                    "gradients=s=1280x720:c0={color}:c1=0x101418:x0=0:y0=0:x1=1280:y1=720:d=1"
+                ),
                 "-frames:v",
                 "1",
             ],
