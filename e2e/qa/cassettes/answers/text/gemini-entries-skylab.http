@@ -1,0 +1,49 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+data: {"candidates":[{"content":{"parts":[{"text":"{\"entries\": [{\"mark\": \"fact\", \"kind\": \"thing\", \"name\": \"Skyl"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"ab\", \"when\": \"\", \"text\": \"The first space station of the Uni"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"ted States, home to three crews.\", \"sources\": [\"https://en.w"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"ikipedia.org/wiki/Skylab\", \"https://www.nasa.gov/skylab/\"]},"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" {\"mark\": \"fact\", \"kind\": \"event\", \"name\": \"The launch\", \"wh"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"en\": \"14 May 1973\", \"text\": \"Skylab left the ground with no "}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"crew, and lost a solar panel on the way up.\", \"sources\": [\"h"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"ttps://en.wikipedia.org/wiki/Skylab\"]}, {\"mark\": \"fact\", \"ki"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"nd\": \"point\", \"name\": \"\", \"when\": \"\", \"text\": \"A more active"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" Sun swelled the upper air, and the air pulled the station d"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"own years early.\", \"sources\": [\"https://www.nasa.gov/skylab/"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"\"]}, {\"mark\": \"fact\", \"kind\": \"event\", \"name\": \"The fall\", \""}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"when\": \"July 1979\", \"text\": \"The station broke up at night, "}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"and its pieces came down around Esperance.\", \"sources\": [\"ht"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"tps://en.wikipedia.org/wiki/Skylab\"]}, {\"mark\": \"fact\", \"kin"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"d\": \"point\", \"name\": \"\", \"when\": \"\", \"text\": \"The Shire of E"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"sperance sent NASA a fine of 400 Australian dollars for litt"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"ering.\", \"sources\": [\"https://en.wikipedia.org/wiki/Esperanc"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"e,_Western_Australia\"]}, {\"mark\": \"fact\", \"kind\": \"place\", \""}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"name\": \"Esperance\", \"when\": \"\", \"text\": \"A port on the south"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" coast of Western Australia, where most of the pieces were f"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"ound.\", \"sources\": [\"https://en.wikipedia.org/wiki/Esperance"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":",_Western_Australia\"]}]}"}],"role":"model"},"index":0,"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1510,"candidatesTokenCount":336,"thoughtsTokenCount":300,"totalTokenCount":2146},"modelVersion":"gemini-4-neon","responseId":"gemini-entries-skylab"}
+

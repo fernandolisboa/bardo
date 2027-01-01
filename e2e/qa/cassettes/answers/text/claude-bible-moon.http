@@ -1,0 +1,84 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01ClaudeBibleMoon","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"entries\": [{\"kind\": \"person\", \"name\": \"Ilse Varrow\", \"when"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": \"\", \"text\": \"The last keeper of the laser on the mountain"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":". She counts the Moon's distance every night and tells nobod"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"y the number.\"}, {\"kind\": \"person\", \"name\": \"Tomas Reed\", \"w"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hen\": \"\", \"text\": \"A boy of eleven from the village below, w"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ho wants the Moon to stay.\"}, {\"kind\": \"place\", \"name\": \"The"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" Hollow Dome\", \"when\": \"\", \"text\": \"An observatory on a bare"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" mountain, with one telescope, one laser and a stove.\"}, {\"k"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ind\": \"place\", \"name\": \"Lowtide\", \"when\": \"\", \"text\": \"The v"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"illage at the foot of the mountain, where the sea comes a li"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ttle less each year.\"}, {\"kind\": \"event\", \"name\": \"The numbe"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"r\", \"when\": \"Night 1\", \"text\": \"Ilse reads the night's count"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" and finds the Moon has moved a whole metre.\"}, {\"kind\": \"ev"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ent\", \"name\": \"The climb\", \"when\": \"Night 2, before dawn\", \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"text\": \"Tomas climbs to the dome with a rope, to tie the Moo"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n down.\"}, {\"kind\": \"event\", \"name\": \"The answer\", \"when\": \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Night 3\", \"text\": \"The mirrors send back two flashes where o"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ne went out.\"}, {\"kind\": \"event\", \"name\": \"The goodbye\", \"wh"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"en\": \"Night 4\", \"text\": \"Ilse turns the laser off and lets t"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"he boy look with his own eyes.\"}, {\"kind\": \"point\", \"name\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"\", \"when\": \"\", \"text\": \"In this story the Moon leaves only "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"when nobody is looking at it.\"}]}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":643}}
+
+event: message_stop
+data: {"type":"message_stop"}
+
