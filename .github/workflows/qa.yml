@@ -3,8 +3,9 @@ name: AI QA
 # The journeys of the AI QA (docs/spec/ai-qa.md, ADR-0059), each driven from
 # outside on an installed QA build that answers every provider from
 # recordings. A pass is a push to `qa/pass-N`; any other `qa/` branch runs
-# every journey as pass 0. A pull request runs the runner's own proof and the
-# journeys it changes.
+# every journey as pass 0, and `qa/calibration…` the calibration set alone,
+# for reviewers to be tried on (e2e/qa/calibration). A pull request runs the
+# runner's own proof, the journeys it changes, and the set when it changes.
 
 on:
   push:
@@ -16,6 +17,9 @@ on:
       - crates/ai/tests/fixtures/**
       - crates/banks/fixtures/**
       - crates/publish/tests/fixtures/**
+      - crates/app/src/plant.rs
+      - crates/ui/src/kit/plant.rs
+      - e2e/qa/calibration/**
       - e2e/qa/cassettes/**
       - e2e/qa/journeys/**
       - e2e/qa/recordings/**
@@ -89,7 +93,7 @@ jobs:
           cargo xtask package
           New-Item -ItemType Directory -Force qa-build | Out-Null
           Copy-Item target/package/Bardo-Setup-*.exe qa-build/
-          cargo build -p bardo-ui --release --locked --features showcase,qa-replay
+          cargo build -p bardo-ui --release --locked --features showcase,qa-replay,qa-plant
           Copy-Item target/release/bardo.exe qa-build/
       - uses: actions/setup-dotnet@v4
         with:
@@ -116,12 +120,13 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           $pass = if ($env:ASKED) { [int]$env:ASKED } elseif ($env:BRANCH -match '^qa/pass-(\d+)$') { [int]$Matches[1] } else { 0 }
-          $journeys = @('e2e/qa/journeys')
+          $journeys = @(if ($env:BRANCH -like 'qa/calibration*') { 'e2e/qa/calibration' } else { 'e2e/qa/runner', 'e2e/qa/journeys' })
           if ($env:EVENT -eq 'pull_request') {
             $changed = gh api --paginate "repos/$env:GITHUB_REPOSITORY/pulls/$env:PULL/files" --jq '.[].filename'
-            $journeys = @($changed | Where-Object { $_ -like 'e2e/qa/journeys/*.toml' -and (Test-Path $_) })
+            $journeys = @('e2e/qa/runner') + @($changed | Where-Object { $_ -like 'e2e/qa/journeys/*.toml' -and (Test-Path $_) })
+            if ($changed -match '^(e2e/qa/calibration/|crates/(app/src|ui/src/kit)/plant\.rs)') { $journeys += 'e2e/qa/calibration' }
           }
-          $shards = out/bardo-e2e.exe journeys plan out/plan.json $pass e2e/qa/runner @journeys
+          $shards = out/bardo-e2e.exe journeys plan out/plan.json $pass @journeys
           "shards=$shards" >> $env:GITHUB_OUTPUT
           "Pass $pass, jobs $shards" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
@@ -208,9 +213,12 @@ jobs:
           $green = $LASTEXITCODE -eq 0
           $report | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
           if (-not $green) { exit 1 }
+      # With the plan, all but the evidence that `bardo-e2e review deal` reads.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: qa-verdicts
-          path: run/verdicts.json
+          path: |
+            run/verdicts.json
+            run/plan.json
           retention-days: 14

@@ -50,7 +50,7 @@ pub enum Verdict {
     Broke,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Report {
     /// Jobs that left no word: a runner that froze, an install that failed.
     pub silent_shards: Vec<String>,

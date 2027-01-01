@@ -165,6 +165,10 @@ impl<E: IntoElement> Tipped for E {}
 /// disabled are set on it as on any item.
 pub fn menu_item(label: impl Into<SharedString>) -> PopupMenuItem {
     let label = label.into();
+    #[cfg(feature = "qa-plant")]
+    if super::plant::menu_row_gone(&label) {
+        return PopupMenuItem::separator();
+    }
     PopupMenuItem::element(move |window, cx| menu_label(&label, window, cx))
 }
 
@@ -214,6 +218,8 @@ pub fn menu_item_held(
 /// accent; a bar that warns (a budget nearly spent) or fails takes its
 /// tone.
 pub fn progress(id: impl Into<ElementId>, percent: f32, tone: Option<Tone>, cx: &App) -> Progress {
+    #[cfg(feature = "qa-plant")]
+    let percent = super::plant::progress(percent);
     let t = &look(cx).tokens;
     let color = match tone {
         Some(Tone::Warning) => t.warning_fill,
