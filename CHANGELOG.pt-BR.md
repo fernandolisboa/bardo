@@ -719,12 +719,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   que a tarefa acabava, até você fechar e perguntar de novo.
 - **Uma pasta de projeto que sumiu não é recriada em silêncio** (#1039):
   com a pasta movida ou o disco desconectado, uma tarefa de um vídeo podia
-  criar outra no lugar antigo e salvar ali. Agora ela para e avisa.
+  criar outra no lugar antigo e salvar ali. Agora ela espera a pasta; uma
+  imagem ou uma voz já paga fica guardada e vai para a pasta quando ela
+  volta.
 - **Esc fecha o menu de projetos depois de importar um pacote** (#1039): o
   teclado ficava no formulário que tinha acabado de fechar.
 
 ### Tarefas
 
+- **A barra de progresso de uma tarefa diz de qual tarefa é** (#1039): o
+  leitor de tela lia uma porcentagem sem nome.
 - **Uma tarefa que falhou de vez não diz mais que está tentando de novo**
   (#798): quando o provedor não respondia e as tentativas automáticas do
   Bardo já tinham acabado, Tarefas, as etapas e as cenas ainda diziam
@@ -747,11 +751,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   modelo que lê a profundidade das imagens, ou o rosto no visual de um
   narrador, falta ou não roda, a tarefa agora diz isso e o que fazer.
 - **Esquecer o nome de um projeto excluído chega ao painel Tarefas aberto**
-  (#1039): o nome saía de Custos, mas ficava nas linhas e no filtro do
+  (#1039): o nome saía de Custos, mas ficava nas linhas do
   painel até outra coisa mudar. Agora sai dos dois na hora. Em Custos, a
   linha de um projeto excluído quebra, e o nome dele não é mais cortado
   pela data.
-- **Uma tarefa que falhou diz qual provedor falhou** (#1039): com a OpenAI
+- **Uma tarefa que falhou não diz mais o provedor errado** (#1039): com a OpenAI
   ou o Gemini escrevendo, os detalhes de uma falha muitas vezes diziam
   "Claude".
 - **Uma tarefa cancelada não mostra mais um custo que foi devolvido**

@@ -66,6 +66,11 @@ press = "escape"
 only_the_picture = "they close"
 
 [[journey.step]]
+do = "Close Jobs"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ hides = { name = "Retry", role = "button" } }]
+
+[[journey.step]]
 do = "Open Settings"
 click = { name = "Settings", nth = 1, role = "tabitem" }
 until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]

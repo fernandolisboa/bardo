@@ -4496,7 +4496,7 @@ body = "Um Short é um vídeo vertical de 45 a 60 segundos; um vídeo longo é 1
 
 [tour.projects.mode]
 title = "Como é produzido, e quanto custa"
-body = "O modo diz quais cenas viram clipes de IA e com qual modelo: Econômico mantém imagens com movimento, Gancho animado anima os primeiros 10 segundos, Tudo animado e premium animam todas as cenas. Cada opção mostra quanto o vídeo inteiro custaria antes de gerar qualquer coisa, e o teto faz o Bardo perguntar antes de um passo que passaria dele: US$\u00A05 para um Short e US$\u00A020 para um vídeo longo, a não ser que você defina o seu. Com o resumo aberto, a linha sob o nome do vídeo soma quanto ele já custou; Custos tem os detalhes."
+body = "O modo diz quais cenas viram clipes de IA e com qual modelo: Econômico mantém imagens com movimento, Gancho animado anima os primeiros 10 segundos, Tudo animado e premium animam todas as cenas. Cada opção mostra quanto o vídeo inteiro custaria antes de gerar qualquer coisa, e o teto faz o Bardo perguntar antes de um passo que passaria dele: US$\u00A05 para um Short e US$\u00A020 para um vídeo longo, a não ser que você defina o seu. A linha sob o nome do vídeo soma quanto ele já custou; Custos tem os detalhes."
 
 [tour.projects.edit]
 title = "Mudar as configurações"
