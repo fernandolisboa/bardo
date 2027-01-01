@@ -10,8 +10,6 @@
 //! kept backdrop may then be shown by every composed scene of the
 //! project, at no cost.
 
-use std::time::SystemTime;
-
 use bardo_domain::{
     BackdropId, CostPurpose, ImageRequest, Job, JobFailure, JobId, JobKind, ShotBackdropDrawing,
     ShotLook, VideoProjectId,
@@ -128,7 +126,7 @@ impl SceneHandler {
                 provider: pen.provider(),
                 model: image.model,
                 job: Some(job),
-                drawn_at: crate::publications::whole_millis(SystemTime::now()),
+                drawn_at: crate::publications::whole_millis(bardo_domain::now()),
                 kept: false,
             })
             .map_err(unexpected)
@@ -177,7 +175,7 @@ impl Bardo {
         }
         let mut plan = self.own_plan(project)?;
         let project = self.scenes_project(project)?;
-        if !plan.set_shot_look(index, look, SystemTime::now())? {
+        if !plan.set_shot_look(index, look, bardo_domain::now())? {
             return Ok(None);
         }
         self.scene_plans.save_scene(&plan, index)?;

@@ -737,7 +737,7 @@ impl Bardo {
             loudness_tenths: now.loudness.tenths(),
             orders,
             queued_at: u64::try_from(
-                SystemTime::now()
+                bardo_domain::now()
                     .duration_since(SystemTime::UNIX_EPOCH)
                     .unwrap_or_default()
                     .as_millis(),
@@ -1176,7 +1176,7 @@ impl JobHandler for PlacementHandler {
                     made_from: order.made_from.clone(),
                     file: order.video_file.clone(),
                     size_bytes,
-                    exported_at: SystemTime::now(),
+                    exported_at: bardo_domain::now(),
                     disclosure,
                     acknowledged: payload.acknowledged.clone(),
                 })

@@ -1,0 +1,84 @@
+about = "Connecting Instagram with a pasted token: refused twice, then one of two accounts"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"]]
+cassettes = ["instagram-connect-none-linked:1", "instagram-connect-permission-declined:1", "instagram-connect:1", "bardo-release-none"]
+
+[[journey]]
+id = "accounts-instagram"
+about = "Pastes a token with no account, one without a permission, and one with two accounts"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect Instagram"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [{ shows = { name = "User access token", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste a token"
+only_the_picture = "the picture tells"
+fill = { field = { name = "User access token", role = "edit" }, text = "EAABqa1token" }
+
+[[journey.step]]
+do = "Connect with it"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [{ asked = "instagram-connect-none-linked" }]
+evidence = [
+    { check = "S5.20", expect = [{ query = "SELECT count(*) FROM network_connection", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the form again"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [{ shows = { name = "User access token", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste another"
+only_the_picture = "the picture tells"
+fill = { field = { name = "User access token", role = "edit" }, text = "EAABqa2token" }
+
+[[journey.step]]
+do = "Connect with it"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [{ asked = "instagram-connect-permission-declined" }]
+evidence = [
+    { check = "S5.20", expect = [{ query = "SELECT count(*) FROM network_connection", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the form once more"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [{ shows = { name = "User access token", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste one that reaches two accounts"
+only_the_picture = "the picture tells"
+fill = { field = { name = "User access token", role = "edit" }, text = "EAABqa3token" }
+
+[[journey.step]]
+do = "Connect with it"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [
+    { shows = { name = "Connect this one", role = "button", within = { name = "Instagram Reels", role = "group" }, nth = 2 } },
+]
+evidence = [{ check = "S5.19" }]
+
+[[journey.step]]
+do = "Take the second"
+click = { name = "Connect this one", role = "button", within = { name = "Instagram Reels", role = "group" }, nth = 2 }
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "Instagram Reels", role = "group" } } },
+]
+evidence = [
+    { check = "S5.19", expect = [{ query = "SELECT count(*) FROM network_connection", is = "1" }, { query = "SELECT identity_name FROM network_connection", holds = "spacearchives" }] },
+]

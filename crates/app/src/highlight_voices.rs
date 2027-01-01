@@ -17,7 +17,7 @@
 //! takes beside the others is in [`dubs`].
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, CostPurpose, DubOrder, Dubber, HighlightPiece, HighlightPieceRepository,
@@ -323,7 +323,7 @@ impl JobHandler for VoiceHandler {
             model,
             covered: joined(&covered),
             said,
-            made_at: SystemTime::now(),
+            made_at: bardo_domain::now(),
         };
         let replaced = further.as_ref().map(|voice| voice.id);
         if !self

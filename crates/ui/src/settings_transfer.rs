@@ -9,7 +9,6 @@
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
 
 use bardo_app::{
     Bardo, Control, ImportOutcome, ItemEffect, ItemProblem, OpenedFile, SettingsChoice,
@@ -215,7 +214,7 @@ impl SettingsFilePanel {
                 return;
             }
         };
-        let name = bardo_app::settings_file_name(SystemTime::now());
+        let name = bardo_app::settings_file_name(bardo_app::now());
         let chosen = cx.prompt_for_new_path(&bardo_app::backup_folder(), Some(&name));
         self.error = None;
         self.working = Some(cx.spawn_in(window, async move |this, cx| {

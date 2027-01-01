@@ -17,7 +17,7 @@ use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     AspectRatio, Bitrate, CutFacts, FPS, Gate, Job, JobFailure, JobFailureKind, JobId, JobKind,
@@ -1496,7 +1496,7 @@ impl RenderHandler {
                     return None;
                 }
                 let Some(_analyzing) = self.depths.local_models.analyze() else {
-                    cx.defer(SystemTime::now() + still_depths::CUT_WAIT);
+                    cx.defer(bardo_domain::now() + still_depths::CUT_WAIT);
                     return None;
                 };
                 match self.depths.make(project, still, &mut loaded) {
@@ -1626,7 +1626,7 @@ impl JobHandler for RenderHandler {
                     .into_iter()
                     .chain((left_out > 0).then_some(Gate::DepthLeftOut(left_out)))
                     .collect(),
-                rendered_at: SystemTime::now(),
+                rendered_at: bardo_domain::now(),
             };
             self.renders
                 .save_render(&render)

@@ -471,6 +471,10 @@ impl ProjectsScreen {
                 self.upload_draft = None;
                 self.upload_error = None;
                 self.export_notice = Some(Text::UploadQueued);
+                // The button pressed is gone: Tab goes on where the post
+                // says how it goes, in view.
+                window.focus(&self.post_focus, cx);
+                self.led_to.post.set(true);
             }
             Err(UploadReviewError::OverBudget(estimate)) => {
                 self.upload_budget_ask = Some(estimate);

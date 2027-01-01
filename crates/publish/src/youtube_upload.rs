@@ -131,7 +131,7 @@ impl<T: Transport> YouTubeUploader<T> {
         size: u64,
         token: &SecretText,
     ) -> Result<String, UploadError> {
-        if video.is_late(SystemTime::now()) {
+        if video.is_late(bardo_domain::now()) {
             return Err(UploadError::new(
                 UploadErrorKind::Late,
                 "the publish time passed before the upload started",
@@ -362,7 +362,10 @@ impl<T: Transport> VideoUploader for YouTubeUploader<T> {
                 published_at: time(&item["snippet"], "publishedAt")?,
             });
         }
-        if change.publish_at.is_some_and(|at| at <= SystemTime::now()) {
+        if change
+            .publish_at
+            .is_some_and(|at| at <= bardo_domain::now())
+        {
             return Err(UploadError::new(
                 UploadErrorKind::Late,
                 "the new publish time is not ahead",

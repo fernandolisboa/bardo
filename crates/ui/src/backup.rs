@@ -5,7 +5,7 @@
 //! reads off the UI thread, and restarts Bardo once a restore is unpacked.
 
 use std::path::PathBuf;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_app::bardo_domain::{
     Job, JobId, JobKind, JobState, MediaSize, RestoreOutcome, SavedBackup,
@@ -179,7 +179,7 @@ impl BackupPanel {
 
     /// Asks where to save the backup, then starts it.
     fn back_up(&mut self, cx: &mut Context<Self>) {
-        let name = bardo_app::backup_file_name(SystemTime::now());
+        let name = bardo_app::backup_file_name(bardo_app::now());
         let chosen = cx.prompt_for_new_path(&bardo_app::backup_folder(), Some(&name));
         self.error = None;
         let media = self.include_media;

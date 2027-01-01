@@ -112,7 +112,7 @@ impl ScheduleUpdate {
             .upload()
             .and_then(|upload| upload.publish_at)
             .ok_or(ScheduleError::NotScheduled)?;
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let result = match outcome {
             Ok(ScheduleOutcome::Changed) => match self.change.publish_at {
                 Some(at) => {
@@ -236,7 +236,7 @@ impl Bardo {
 
     /// The publish time a review starts with.
     pub fn default_publish_time(&self) -> SystemTime {
-        default_publish_time(SystemTime::now(), &self.zone)
+        default_publish_time(bardo_domain::now(), &self.zone)
     }
 
     /// `at` in words with its zone, e.g. `Sun, October 4, 2026, 6:00 PM
@@ -248,7 +248,7 @@ impl Bardo {
     /// [`Bardo::publish_time`] of a moment still to come.
     pub fn coming_time(&self, date: &str, time: &str) -> Result<SystemTime, ScheduleProblem> {
         let at = self.publish_time(date, time)?;
-        check_publish_time(at, SystemTime::now())?;
+        check_publish_time(at, bardo_domain::now())?;
         Ok(at)
     }
 
@@ -267,7 +267,7 @@ impl Bardo {
     /// The time zone in words, e.g. `America/Sao_Paulo, UTC−03:00`.
     pub fn time_zone_text(&self) -> String {
         self.catalog
-            .zone(&local_time(SystemTime::now(), &self.zone))
+            .zone(&local_time(bardo_domain::now(), &self.zone))
     }
 
     /// Prepares changing the publish time of a scheduled upload, or
@@ -295,7 +295,7 @@ impl Bardo {
             .ok_or(ScheduleError::NotScheduled)?
             .to_owned();
         if let Some(at) = publish_at {
-            check_publish_time(at, SystemTime::now()).map_err(ScheduleError::Problem)?;
+            check_publish_time(at, bardo_domain::now()).map_err(ScheduleError::Problem)?;
         }
         let uploader = self
             .uploaders

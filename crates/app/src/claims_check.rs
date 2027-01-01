@@ -433,7 +433,7 @@ pub(crate) fn check_posts(
         brief_at,
         notes: check.notes.clone(),
         statements,
-        checked_at: crate::publications::whole_millis(SystemTime::now()),
+        checked_at: crate::publications::whole_millis(bardo_domain::now()),
         model,
         job: Some(job),
     })
@@ -491,7 +491,7 @@ impl ScriptHandler {
                 brief_at,
                 notes: check.notes.clone(),
                 statements,
-                checked_at: crate::publications::whole_millis(SystemTime::now()),
+                checked_at: crate::publications::whole_millis(bardo_domain::now()),
                 model,
                 job: Some(job),
             })

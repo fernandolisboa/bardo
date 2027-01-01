@@ -716,7 +716,7 @@ impl Bardo {
     /// A draft of `offer`: every connected account, three a day from
     /// tomorrow, the best first.
     pub fn posting_draft(&self, offer: PostingOffer) -> PostingDraft {
-        let first_day = default_first_day(SystemTime::now(), &self.zone, self.date_order());
+        let first_day = default_first_day(bardo_domain::now(), &self.zone, self.date_order());
         PostingDraft::new(offer, first_day, self.posting_times(3))
     }
 
@@ -743,7 +743,7 @@ impl Bardo {
         &self,
         draft: &PostingDraft,
     ) -> Result<Vec<PlannedHighlight>, CalendarProblem> {
-        draft.highlights(self.date_order(), &self.zone, SystemTime::now())
+        draft.highlights(self.date_order(), &self.zone, bardo_domain::now())
     }
 
     /// What the review of `posts` needs read off the UI thread. Each video
@@ -853,7 +853,7 @@ impl Bardo {
             Some(PostBlock::Privacy)
         } else if let Some(block) = review.block_of(true) {
             Some(PostBlock::Upload(block))
-        } else if post.at.is_some_and(|at| at <= SystemTime::now()) {
+        } else if post.at.is_some_and(|at| at <= bardo_domain::now()) {
             Some(PostBlock::Past)
         } else {
             None
@@ -874,7 +874,7 @@ impl Bardo {
         mut posts: Vec<PostReview>,
         found: &PostingFound,
     ) -> Result<PostingReview, UploadReviewError> {
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let mut limits = Vec::new();
         limits.extend(self.fit_youtube(&mut posts, now));
         limits.extend(self.fit_instagram(&mut posts, found, now)?);

@@ -17,7 +17,7 @@
 //! The connected creator is the `open_id` and display name from
 //! `user/info`.
 
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_ai::http::{HttpRequest, HttpResponse, Outgoing, Transport};
 use bardo_domain::{
@@ -173,7 +173,7 @@ impl<T: Transport> NetworkSignIn for TikTokSignIn<T> {
         })?;
         let renewed;
         let access_token = match tokens.refresh_token() {
-            Some(refresh_token) if tokens.needs_refresh(SystemTime::now()) => {
+            Some(refresh_token) if tokens.needs_refresh(bardo_domain::now()) => {
                 match self.renew(credentials, refresh_token) {
                     Ok(grant) => {
                         renewed = grant.access_token;

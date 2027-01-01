@@ -482,6 +482,8 @@ class Player:
             self.resize(*step["resize"])
         elif step.get("harness"):
             self.command(*step["harness"])
+        elif step.get("beside"):
+            self.command(*step["beside"])
         elif step.get("bardo") == "open":
             self.open()
         elif step.get("bardo") == "kill":
@@ -545,7 +547,7 @@ class Player:
 
     def take(self, step):
         lives = bool(step.get("bardo") or step.get("harness"))
-        acts = any(step.get(one) for one in ("click", "double_click", "right_click", "hover", "drag", "wheel", "press", "type", "fill", "places", "choose_file", "resize"))
+        acts = any(step.get(one) for one in ("click", "double_click", "right_click", "hover", "drag", "wheel", "press", "type", "fill", "places", "choose_file", "resize", "beside"))
         fields = len(self.cannot)
         if acts and step["until"] and all(self.read(one)[0] for one in step["until"]) and len(self.cannot) == fields:
             raise Stop("what it waits for held before it: it would prove nothing")

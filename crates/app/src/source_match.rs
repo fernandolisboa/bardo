@@ -228,7 +228,7 @@ impl Bardo {
         }
         let awaited = source.file.fingerprint.clone();
         source.take_awaited_file(file, later);
-        source.updated_at = std::time::SystemTime::now();
+        source.updated_at = bardo_domain::now();
         self.source_videos
             .give_awaited_file(&source, &awaited, later)?
             .ok_or(SourceVideoError::HasFile)

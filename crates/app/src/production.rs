@@ -440,7 +440,7 @@ impl Bardo {
                 // The clips a stopped job holds paid for are in Costs too,
                 // and animating their scenes fetches them (#297).
                 let mut paid = self.clips_paid_ahead(project, plan)?;
-                let now = std::time::SystemTime::now();
+                let now = bardo_domain::now();
                 let scenes: Vec<PlannedScene> = plan
                     .scenes()
                     .iter()

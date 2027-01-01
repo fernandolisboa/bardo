@@ -390,7 +390,7 @@ impl ScriptHandler {
                 project,
                 &text,
                 &check,
-                brief_at.unwrap_or_else(SystemTime::now),
+                brief_at.unwrap_or_else(bardo_domain::now),
                 job,
                 stop,
             )?;
@@ -447,7 +447,7 @@ impl ScriptHandler {
             },
             project,
         );
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let generation = Generation {
             id: GenerationId::new(),
             owner: self.owner,
@@ -1107,7 +1107,7 @@ impl Bardo {
     pub fn edit_script(&self, project: VideoProjectId, text: &str) -> Result<Script, ScriptError> {
         let mut script = self.own_script(project)?;
         let text = ScriptText::new(text).map_err(ScriptError::Invalid)?;
-        if script.edit(text, SystemTime::now()) {
+        if script.edit(text, bardo_domain::now()) {
             self.saw_script(&script, SeenHow::Edited)?;
             self.scripts.save_script(&script)?;
         }
@@ -1143,7 +1143,7 @@ impl Bardo {
         }
         let text = ScriptText::new(text).map_err(ScriptError::Invalid)?;
         self.may_write_script(project)?;
-        let script = Script::written(video.id, video.owner, text, SystemTime::now());
+        let script = Script::written(video.id, video.owner, text, bardo_domain::now());
         self.scripts.save_script(&script)?;
         Ok(script)
     }
@@ -1176,7 +1176,7 @@ impl Bardo {
     pub fn accept_script(&self, project: VideoProjectId) -> Result<Script, ScriptError> {
         let mut script = self.own_script(project)?;
         let replaced = script.clone();
-        script.accept(SystemTime::now())?;
+        script.accept(bardo_domain::now())?;
         // The user read the new one to take it.
         self.saw_script(&replaced, SeenHow::Replaced)?;
         self.saw_script(&script, SeenHow::Edited)?;

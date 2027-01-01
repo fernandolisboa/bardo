@@ -17,7 +17,6 @@
 use std::io::Read as _;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, CostPurpose, ImageRequest, ImageShape, Job, JobFailure, JobFailureKind, JobId, JobKind,
@@ -291,7 +290,7 @@ impl JobHandler for PersonaLookHandler {
             image.0,
             drawing,
             written.photoreal,
-            crate::publications::whole_millis(SystemTime::now()),
+            crate::publications::whole_millis(bardo_domain::now()),
         );
         self.personas.save_pending_look(&look).map_err(unexpected)?;
         Ok(())
@@ -721,7 +720,7 @@ impl Bardo {
         let look = PersonaLook::imported(
             persona,
             image,
-            crate::publications::whole_millis(SystemTime::now()),
+            crate::publications::whole_millis(bardo_domain::now()),
         );
         self.personas.save_look(&look)?;
         tracing::info!("imported a photo as a persona look");

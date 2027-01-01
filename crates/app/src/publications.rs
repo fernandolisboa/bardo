@@ -691,7 +691,7 @@ impl JobHandler for MetricsSyncHandler {
         let youtube = self.connections.may_call(Network::YouTube);
         let taken_at = match checkpoint.taken_at {
             Some(millis) => SystemTime::UNIX_EPOCH + std::time::Duration::from_millis(millis),
-            None => whole_millis(SystemTime::now()),
+            None => whole_millis(bardo_domain::now()),
         };
         checkpoint.taken_at = Some(
             taken_at
@@ -743,7 +743,7 @@ impl JobHandler for MetricsSyncHandler {
                 };
                 match read_schedule(&self.connections, &*self.accounts, &self.uploaders, post) {
                     Ok(Some(reading)) => {
-                        post.schedule_seen(reading, SystemTime::now());
+                        post.schedule_seen(reading, bardo_domain::now());
                         // A change the user made meanwhile wins over this
                         // read; the next sync reads it again.
                         if self
@@ -993,7 +993,7 @@ impl Bardo {
         if elsewhere {
             return Err(PublicationError::AlreadyLinked);
         }
-        let now = whole_millis(SystemTime::now());
+        let now = whole_millis(bardo_domain::now());
         if let Some(upload) = current.as_ref().and_then(Publication::upload) {
             if self.job_active(upload.job) {
                 return Err(PublicationError::Uploading);
@@ -1159,7 +1159,7 @@ impl Bardo {
         if !self.youtube_key_saved() {
             tracked.retain(|p| p.is_scheduled() || p.reads_insights());
         }
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let refresh = tracked.iter().any(|post| {
             post.has_public_metrics()
                 && post

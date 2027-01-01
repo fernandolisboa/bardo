@@ -366,7 +366,7 @@ impl Bardo {
         if self.dossiers.dossier(project.id)?.is_some() {
             return Err(DossierError::AlreadyStarted);
         }
-        let dossier = Dossier::new(project.id, marks, SystemTime::now())?;
+        let dossier = Dossier::new(project.id, marks, bardo_domain::now())?;
         self.dossiers.save_dossier(&dossier)?;
         Ok(dossier)
     }
@@ -386,7 +386,7 @@ impl Bardo {
         if self.dossier_is_busy(project.id) {
             return Err(DossierError::Busy);
         }
-        let done = change(&mut dossier, SystemTime::now())?;
+        let done = change(&mut dossier, bardo_domain::now())?;
         self.dossiers.save_dossier(&dossier)?;
         Ok((dossier, done))
     }

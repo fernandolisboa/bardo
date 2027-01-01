@@ -13,6 +13,7 @@
 
 mod capture;
 mod cassette;
+mod clock;
 mod library;
 mod log;
 mod matching;
@@ -23,6 +24,7 @@ pub use capture::{
     Address, Allowance, Came, Capture, Exchange, Overheard, Sent, Stand, Ticket, capture, install,
 };
 pub use cassette::{Cassette, Cassettes, Expected, Media, Origin, PlayedBy, Step};
+pub use clock::{clock_ahead, move_clock};
 pub use library::{Library, pack};
 pub use log::{Entry, LOG, Outcome, Report, report};
 pub use matching::{Request, fits};

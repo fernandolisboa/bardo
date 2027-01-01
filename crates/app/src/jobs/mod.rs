@@ -542,9 +542,7 @@ impl Bardo {
         Some(ClaudeRouteOffer {
             other: other_can_write.then_some(other),
             price,
-            resets_at: failure
-                .resets_at()
-                .filter(|at| *at > std::time::SystemTime::now()),
+            resets_at: failure.resets_at().filter(|at| *at > bardo_domain::now()),
             waits_for_reset: failure.kind == bardo_domain::JobFailureKind::PlanLimit,
             plan: bardo_domain::Provider::ClaudePlan,
             allow_on_its_own: false,
@@ -641,9 +639,7 @@ impl Bardo {
         Some(ClaudeRouteOffer {
             other: other_can_write.then_some(other),
             price,
-            resets_at: failure
-                .resets_at()
-                .filter(|at| *at > std::time::SystemTime::now()),
+            resets_at: failure.resets_at().filter(|at| *at > bardo_domain::now()),
             waits_for_reset: failure.kind == JobFailureKind::GooglePlanLimit,
             plan: Provider::GooglePlan,
             allow_on_its_own: false,
@@ -760,7 +756,7 @@ impl Bardo {
         let resets_at = failure
             .as_ref()
             .and_then(|failure| failure.resets_at())
-            .filter(|at| *at > std::time::SystemTime::now())
+            .filter(|at| *at > bardo_domain::now())
             // A little after, so the plan has reset when the run starts.
             .map(|at| at + RESET_MARGIN);
         if let Some(failure) = &failure {

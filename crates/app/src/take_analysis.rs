@@ -23,7 +23,7 @@
 //! mode no longer needs, stops at its next chunk and removes what it made.
 
 use std::sync::{Arc, Mutex, TryLockError};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use bardo_domain::{
     ANALYSIS_CHUNK_FRAMES, AnalysisPart, Capture, CaptureId, CaptureRepository, DepthHistogram,
@@ -444,7 +444,7 @@ impl JobHandler for TakeAnalysisHandler {
             return Ok(());
         };
         let Some(_beside_no_cut) = self.local_models.analyze() else {
-            cx.defer(SystemTime::now() + CUT_WAIT);
+            cx.defer(bardo_domain::now() + CUT_WAIT);
             return Ok(());
         };
         match work.part {
@@ -454,7 +454,7 @@ impl JobHandler for TakeAnalysisHandler {
                     Ok(slot) => slot,
                     Err(TryLockError::Poisoned(slot)) => slot.into_inner(),
                     Err(TryLockError::WouldBlock) => {
-                        cx.defer(SystemTime::now() + DEPTH_WAIT);
+                        cx.defer(bardo_domain::now() + DEPTH_WAIT);
                         return Ok(());
                     }
                 };
@@ -761,7 +761,7 @@ impl TakeAnalysisHandler {
                 model: tracker.model().label(),
                 checks,
                 depth_range: None,
-                finished_at: SystemTime::now(),
+                finished_at: bardo_domain::now(),
                 job: Some(cx.id()),
             },
         )
@@ -1018,7 +1018,7 @@ impl TakeAnalysisHandler {
                 ),
                 checks,
                 depth_range: Some(range),
-                finished_at: SystemTime::now(),
+                finished_at: bardo_domain::now(),
                 job: Some(cx.id()),
             },
         )

@@ -125,6 +125,9 @@ pub struct Step {
     pub bardo: Option<Life>,
     /// A `bardo-e2e` command. Bardo must be closed.
     pub harness: Option<Vec<String>>,
+    /// A `bardo-e2e` command run beside Bardo, open or not: what happens
+    /// around it (the clock, the network's page, a file that goes).
+    pub beside: Option<Vec<String>>,
     pub resize: Option<[u32; 2]>,
 
     /// What the step brings about, all of it. Waited for.
@@ -437,6 +440,7 @@ impl Step {
             self.choose_file.is_some(),
             self.bardo.is_some(),
             self.harness.is_some(),
+            self.beside.is_some(),
             self.resize.is_some(),
         ]
         .iter()
@@ -466,11 +470,18 @@ impl Step {
             (true, None) if actions == 0 && self.evidence.is_empty() => {
                 found.push("it does nothing".to_owned());
             }
-            (true, None) if actions == 1 && !waits && self.nothing_happens.is_none() => found.push(
-                "say what it brings about (`until`), or why only the picture tells \
+            (true, None)
+                if actions == 1
+                    && !waits
+                    && self.beside.is_none()
+                    && self.nothing_happens.is_none() =>
+            {
+                found.push(
+                    "say what it brings about (`until`), or why only the picture tells \
                  (`only_the_picture`)"
-                    .to_owned(),
-            ),
+                        .to_owned(),
+                )
+            }
             (_, Some(_)) if waits => {
                 found.push("nothing was on screen to compare a picture with".to_owned());
             }

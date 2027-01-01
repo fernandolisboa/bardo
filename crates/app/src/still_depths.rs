@@ -13,7 +13,7 @@
 //! depth cannot be made rather than fail.
 
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     DepthEstimator, JobFailure, JobFailureKind, Progress, ProjectFiles, StillDepth, VideoProjectId,
@@ -164,7 +164,7 @@ impl JobHandler for StillDepthHandler {
             if !self.maker.exists(project, still) {
                 // Between stills a cut may take its turn.
                 let Some(_analyzing) = self.maker.local_models.analyze() else {
-                    cx.defer(SystemTime::now() + CUT_WAIT);
+                    cx.defer(bardo_domain::now() + CUT_WAIT);
                     return Ok(());
                 };
                 if let Err(DepthFailure { trouble, detail }) =
