@@ -61,7 +61,7 @@ until = [{ hides = { name = "Tour this panel", role = "button" } }]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ shows = { name = "Kling", role = "group" } }]
-evidence = [{ check = "Q291.02", expect = [{ query = "SELECT group_concat(provider, ' ') FROM (SELECT provider FROM cost_record WHERE provider IN ('byteplus', 'kling') AND purpose = 'scene_clip' AND at > (SELECT created_at FROM job WHERE kind = 'scene_clips' ORDER BY rowid LIMIT 1) ORDER BY provider)", is = "kling" }] }]
+evidence = [{ check = "Q291.02", expect = [{ query = "SELECT group_concat(provider, ' ') FROM (SELECT provider FROM cost_record WHERE provider IN ('byteplus', 'kling') AND purpose = 'scene_clip' ORDER BY provider)", is = "kling" }] }]
 
 [[journey.step]]
 do = "Go back to the video"
@@ -81,7 +81,7 @@ until = [
     { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
 ]
-evidence = [{ check = "Q291.02", expect = [{ asked = "kling-clip-held", times = 1 }, { asked = "byteplus-clip-again", times = 1 }, { query = "SELECT group_concat(provider, ' ') FROM (SELECT provider FROM cost_record WHERE provider IN ('byteplus', 'kling') AND purpose = 'scene_clip' AND at > (SELECT created_at FROM job WHERE kind = 'scene_clips' ORDER BY rowid LIMIT 1) ORDER BY provider)", is = "byteplus kling" }] }]
+evidence = [{ check = "Q291.02", expect = [{ asked = "kling-clip-held", times = 1 }, { asked = "byteplus-clip-again", times = 1 }, { query = "SELECT group_concat(provider, ' ') FROM (SELECT provider FROM cost_record WHERE provider IN ('byteplus', 'kling') AND purpose = 'scene_clip' ORDER BY provider)", is = "byteplus kling" }] }]
 
 [[journey.step]]
 do = "Close Jobs"

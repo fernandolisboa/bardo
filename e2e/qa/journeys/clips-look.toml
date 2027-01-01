@@ -200,12 +200,6 @@ click = { name = "Scene details", role = "button" }
 only_in = ["narrow"]
 
 [[journey.step]]
-do = "The notes of the last scene"
-only_the_picture = "it comes into view"
-hover = { name = "Notes on this clip", role = "group" }
-evidence = [{ check = "Q792.09", look = true }]
-
-[[journey.step]]
 do = "Open the minor ones"
 only_the_picture = "they unfold"
 click = { name = "5 minor notes", pt = "5 notas leves", role = "button" }

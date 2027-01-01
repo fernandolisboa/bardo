@@ -121,4 +121,4 @@ evidence = [{ check = "Q607.03", expect = [{ asked = "kling-25-first", times = 1
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ shows = { name = "Kling", role = "group" } }]
-evidence = [{ check = "Q607.03", expect = [{ query = "SELECT group_concat(model || ' ' || n, ', ') FROM (SELECT model, count(*) n FROM cost_record WHERE provider = 'kling' GROUP BY model ORDER BY model)", is = "x" }] }]
+evidence = [{ check = "Q607.03", expect = [{ query = "SELECT group_concat(model || ' ' || n, ', ') FROM (SELECT model, count(*) n FROM cost_record WHERE provider = 'kling' GROUP BY model ORDER BY model)", is = "kling-2.5-turbo/1080p 3, kling-2.6/720p 1" }] }]

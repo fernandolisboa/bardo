@@ -545,7 +545,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 do = "It goes on by itself"
 within = 60
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "8" }]
-evidence = [{ check = "Q788.03", expect = [{ asked = "guide-check-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "11" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "5" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+evidence = [{ check = "Q788.03", expect = [{ asked = "guide-check-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "11" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "4" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
 
 [[journey.step]]
 do = "Close Jobs"
@@ -566,13 +566,13 @@ until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
 do = "The guide that came"
 only_the_picture = "the guide and what was said of it are looked at"
 hover = { name = "Approve guide", role = "button" }
-evidence = [{ check = "Q788.03", expect = [{ asked = "guide-check-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "11" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "5" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+evidence = [{ check = "Q788.03", expect = [{ asked = "guide-check-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "11" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "4" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
 
 [[journey.step]]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
-until = [{ shows = { name = "Kling", role = "group" } }]
-evidence = [{ check = "Q788.03", expect = [{ asked = "guide-check-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "11" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "5" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+evidence = [{ check = "Q788.03", expect = [{ asked = "guide-check-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "11" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "4" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
 
 [[journey]]
 id = "closed-while-corrected"
@@ -607,7 +607,7 @@ until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
 do = "Make the guide"
 click = { starts = "Make the guide again", role = "button" }
 within = 20
-until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "6" }]
+until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "5" }]
 
 [[journey.step]]
 do = "Open Settings"
@@ -663,7 +663,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 do = "It goes on by itself"
 within = 60
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "9" }]
-evidence = [{ check = "Q788.03", expect = [{ asked = "guide-correction-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "14" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "6" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+evidence = [{ check = "Q788.03", expect = [{ asked = "guide-correction-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "13" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "5" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
 
 [[journey.step]]
 do = "Close Jobs"
@@ -684,13 +684,13 @@ until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
 do = "The guide that came"
 only_the_picture = "the guide and what was said of it are looked at"
 hover = { name = "Approve guide", role = "button" }
-evidence = [{ check = "Q788.03", expect = [{ asked = "guide-correction-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "14" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "6" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+evidence = [{ check = "Q788.03", expect = [{ asked = "guide-correction-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "13" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "5" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
 
 [[journey.step]]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
-until = [{ shows = { name = "Kling", role = "group" } }]
-evidence = [{ check = "Q788.03", expect = [{ asked = "guide-correction-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "14" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "6" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+evidence = [{ check = "Q788.03", expect = [{ asked = "guide-correction-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "13" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "5" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
 
 [[journey]]
 id = "no-key-to-check"

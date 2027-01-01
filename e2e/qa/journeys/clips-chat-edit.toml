@@ -228,6 +228,11 @@ hover = { starts = "Apply", nth = 4, role = "button" }
 evidence = [{ check = "S12.347", expect = [{ shows = { starts = "Apply", nth = 6, role = "button" } }] }]
 
 [[journey.step]]
+do = "Go back up to the scene"
+only_the_picture = "the button is scrolled into view"
+hover = { starts = "Animate again", role = "button" }
+
+[[journey.step]]
 do = "Animate the scene again"
 click = { starts = "Animate again", role = "button" }
 until = [{ shows = { name = "Continue anyway", role = "button" } }]

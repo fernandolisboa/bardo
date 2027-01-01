@@ -1,0 +1,87 @@
+about = "A serious note open on a scene's picture, said where its clip is paid for (#791). Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "note-on-a-picture"]]
+every_look = false
+cassettes = ["kling-clip-second:1"]
+
+[[journey]]
+id = "said-before-paying"
+about = "The stage and the scene name it, animating works all the same, and a made clip or a dismissed note takes it away."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "What the stage says"
+only_the_picture = "the pointer rests on the button"
+hover = { starts = "Animate scenes without a clip", role = "button" }
+evidence = [{ check = "Q791.06", expect = [{ shows = { starts = "Animate scenes without a clip", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "What the scene says"
+only_the_picture = "the button is scrolled into view"
+hover = { starts = "Animate · ", role = "button" }
+evidence = [{ check = "Q791.06" }]
+
+[[journey.step]]
+do = "Animate it"
+click = { starts = "Animate · ", role = "button" }
+within = 40
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+evidence = [{ check = "Q791.06", expect = [{ asked = "kling-clip-second", times = 1 }] }]
+
+[[journey.step]]
+do = "The stage now"
+only_the_picture = "the pointer leaves the panel"
+hover = { starts = "1 ·", role = "listitem" }
+evidence = [{ check = "Q791.06" }]
+
+[[journey.step]]
+do = "Leave the clip"
+click = { name = "Discard", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick the scene"
+only_the_picture = "its panel opens"
+click = { starts = "4 ·", role = "listitem" }
+
+[[journey.step]]
+do = "Dismiss the note"
+only_the_picture = "the note is put away"
+click = { name = "Dismiss", nth = 1, role = "button" }
+
+[[journey.step]]
+do = "Go back to Clips"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ chosen = { starts = "Clips", role = "tabitem" } }]
+evidence = [{ check = "Q791.06" }]
+
+[[journey.step]]
+do = "The scene now"
+only_the_picture = "the button is scrolled into view"
+hover = { starts = "Animate · ", role = "button" }
+evidence = [{ check = "Q791.06" }]

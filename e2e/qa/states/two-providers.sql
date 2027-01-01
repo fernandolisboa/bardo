@@ -5,3 +5,4 @@ DELETE FROM scene_clip WHERE position < 2;
 UPDATE scene SET pending_file = NULL, pending_generation_id = NULL;
 UPDATE scene SET clip_provider = 'kling', clip_model = 'kling-3.0/1080p' WHERE position = 0;
 UPDATE scene SET clip_provider = 'byteplus', clip_model = 'seedance-2-5/1080p' WHERE position = 1;
+UPDATE scene SET kind = 'composed', composed_file = 'scene-5.png' WHERE position = 2;
