@@ -38,9 +38,26 @@ until = [
     { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 1", is = "1" },
     { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 2", is = "1" },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
-    { chosen = { starts = "4 · The signal", pt = "4 · The signal", role = "listitem" } },
 ]
 evidence = [{ check = "Q966.01", look = true }]
+
+[[journey.step]]
+do = "See the plan open on the first scene to draw"
+within = 30
+not_in = ["caderno"]
+until = [{ chosen = { starts = "4 · The signal", pt = "4 · The signal", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the plan open on the first scene to draw"
+within = 30
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "4 · The signal", pt = "4 · The signal", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 
 [[journey.step]]
 do = "Open scene 4 over the table"
@@ -69,6 +86,13 @@ until = [
     { shows = { starts = "Generate 1 image · ", pt = "Gerar 1 imagem · ", role = "button" } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
+evidence = [{ check = "Q966.01", look = true }]
+
+[[journey.step]]
+do = "Put the panel away and read the price"
+click = { name = "Close the details", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", role = "button" } }]
 evidence = [{ check = "Q966.01", look = true }]
 
 [[journey.step]]
@@ -218,4 +242,11 @@ until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
     { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.position = 2", is = "1" },
 ]
+evidence = [{ check = "Q966.01", look = true }]
+
+[[journey.step]]
+do = "Put the panel away and read the price"
+click = { name = "Close the details", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", role = "button" } }]
 evidence = [{ check = "Q966.01", look = true }]

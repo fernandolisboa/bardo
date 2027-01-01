@@ -75,6 +75,11 @@ until = [
 ]
 
 [[journey.step]]
+do = "Go down to the button that sends it"
+only_the_picture = "it comes into view"
+hover = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
+
+[[journey.step]]
 do = "Send it"
 click = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
 until = [{ shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }, { asked = "scene-chat-edit", times = 1 }]

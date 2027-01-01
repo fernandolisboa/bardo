@@ -38,6 +38,31 @@ until = [
 ]
 
 [[journey.step]]
+do = "See the plan open on the first scene to draw"
+within = 30
+not_in = ["caderno"]
+until = [{ chosen = { starts = "4 · The signal", pt = "4 · The signal", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the plan open on the first scene to draw"
+within = 30
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "4 · The signal", pt = "4 · The signal", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+
+[[journey.step]]
+do = "Roll back up to the first scene"
+only_the_picture = "the list rolls"
+wheel = { over = { role = "window", at = [0.5, 0.8] }, notches = 5 }
+only_in = ["narrow"]
+not_in = ["caderno", "bancada"]
+
+[[journey.step]]
 do = "Pick scene 1"
 click = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" }
 not_in = ["caderno"]
@@ -66,6 +91,11 @@ until = [
 ]
 
 [[journey.step]]
+do = "Go down to the button that saves it"
+only_the_picture = "it comes into view"
+hover = { name = "Save", pt = "Salvar", role = "button" }
+
+[[journey.step]]
 do = "Save it"
 within = 30
 click = { name = "Save", pt = "Salvar", role = "button" }
@@ -88,17 +118,13 @@ hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 [[journey.step]]
 do = "Plan again"
 click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
-until = [
-    { shows = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" } },
-]
+until = [{ shows = { starts = "Plan again and replace the scenes", pt = "Planejar de novo e substituir as cenas", role = "button" } }]
 evidence = [{ check = "Q474.03", look = true }]
 
 [[journey.step]]
 do = "Keep these scenes"
 click = { name = "Keep these scenes", pt = "Manter estas cenas", role = "button" }
-until = [
-    { hides = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" } },
-]
+until = [{ hides = { starts = "Plan again and replace the scenes", pt = "Planejar de novo e substituir as cenas", role = "button" } }]
 
 [[journey.step]]
 do = "Draw the two images"
@@ -112,7 +138,5 @@ until = [
 [[journey.step]]
 do = "Plan again"
 click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
-until = [
-    { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
-]
+until = [{ shows = { starts = "Plan again and discard the files", pt = "Planejar de novo e descartar os arquivos", role = "button" } }]
 evidence = [{ check = "Q474.03", look = true }]

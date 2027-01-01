@@ -123,6 +123,11 @@ until = [
 ]
 
 [[journey.step]]
+do = "Go back to the note"
+only_the_picture = "it comes into view"
+hover = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" }
+
+[[journey.step]]
 do = "Change it again"
 click = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" }
 until = [{ field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, holds = "antenna" }]

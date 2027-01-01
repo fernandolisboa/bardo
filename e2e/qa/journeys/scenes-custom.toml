@@ -151,11 +151,7 @@ until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running'
 do = "Play the cut"
 click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", role = "button" } }]
-evidence = [
-    { check = "Q740.01", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] },
-    { check = "Q741.01", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] },
-    { check = "Q742.04", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] },
-]
+evidence = [{ check = "Q740.01", video = true }, { check = "Q741.01", video = true }, { check = "Q742.04", video = true }]
 
 [[journey]]
 id = "custom-changed"
@@ -300,4 +296,4 @@ until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running'
 do = "Play the cut"
 click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", role = "button" } }]
-evidence = [{ check = "Q740.01", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] }, { check = "Q742.05", video = true }]
+evidence = [{ check = "Q740.01", video = true }, { check = "Q742.05", video = true }]

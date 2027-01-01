@@ -118,7 +118,15 @@ evidence = [{ check = "Q840.01", look = true }]
 do = "Roll its text to the end"
 only_the_picture = "the text rolls inside the card, where it does not fit"
 wheel = { over = { role = "window", at = [0.25, 0.5] }, notches = -40 }
-only_in = ["narrow", "pt-BR"]
+only_in = ["pt-BR"]
+evidence = [{ check = "Q840.01", look = true }]
+
+[[journey.step]]
+do = "Roll its text to the end"
+only_the_picture = "the text rolls inside the card, where it does not fit"
+wheel = { over = { role = "window", at = [0.25, 0.5] }, notches = -40 }
+only_in = ["narrow"]
+not_in = ["caderno", "pt-BR"]
 evidence = [{ check = "Q840.01", look = true }]
 
 [[journey.step]]

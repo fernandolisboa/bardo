@@ -53,14 +53,29 @@ evidence = [{ check = "S12.647", look = true }]
 do = "Make room for the switch of views"
 only_the_picture = "the page takes the new width"
 resize = [1900, 1000]
+only_in = ["bancada"]
 not_in = ["narrow"]
 
 [[journey.step]]
-do = "Show them as the style does not"
-only_the_picture = "the view changes"
-click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
+do = "Make the page narrow enough to fold its views"
+only_the_picture = "the page takes the new width"
+resize = [900, 1000]
 only_in = ["palco"]
 not_in = ["pt-BR", "narrow"]
+
+[[journey.step]]
+do = "Open the views"
+click = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
+only_in = ["palco"]
+not_in = ["pt-BR", "narrow"]
+until = [{ shows = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Show them as the style does not"
+click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "menuitem" }
+only_in = ["palco"]
+not_in = ["pt-BR", "narrow"]
+until = [{ hides = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "menuitem" } }]
 evidence = [{ check = "S12.647", look = true }]
 
 [[journey.step]]

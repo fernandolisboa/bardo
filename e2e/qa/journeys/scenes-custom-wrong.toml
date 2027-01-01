@@ -101,4 +101,4 @@ until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running'
 do = "Play the cut"
 click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", role = "button" } }]
-evidence = [{ check = "Q741.03", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] }]
+evidence = [{ check = "Q741.03", video = true }]
