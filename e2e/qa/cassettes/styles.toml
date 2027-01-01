@@ -1,0 +1,233 @@
+# What a learned style is made from, in the journeys of Styles: analyses of
+# the small files of `media/` and of a YouTube address, and the texts Claude
+# writes from them.
+
+[[cassette]]
+id = "gemini-style-file"
+call = "Gemini analysis of a style's reference video, a file"
+origin = "written"
+capture = false
+why_not_captured = "a stand-in for one journey, with the words its checks read; gemini-video's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "start" }
+answer = "crates/ai/tests/fixtures/gemini/files-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload" }
+answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload, finalize" }
+answer = "crates/ai/tests/fixtures/gemini/files-finalized.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-active.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "fileData" } }
+answer = "e2e/qa/cassettes/answers/styles/analysis-file.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
+
+[[cassette]]
+id = "gemini-style-second-file"
+call = "Gemini analysis of another file of the same style"
+origin = "written"
+capture = false
+why_not_captured = "a stand-in for one journey, with the words its checks read; gemini-video's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "start" }
+answer = "crates/ai/tests/fixtures/gemini/files-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload" }
+answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload, finalize" }
+answer = "crates/ai/tests/fixtures/gemini/files-finalized.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-active.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "fileData" } }
+answer = "e2e/qa/cassettes/answers/styles/analysis-second-file.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
+
+[[cassette]]
+id = "gemini-style-file-slow"
+call = "The same analysis, slow enough to be stopped"
+origin = "written"
+capture = false
+why_not_captured = "a stand-in for one journey, with the words its checks read; gemini-video's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "start" }
+answer = "crates/ai/tests/fixtures/gemini/files-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload" }
+answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload, finalize" }
+answer = "crates/ai/tests/fixtures/gemini/files-finalized.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-active.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "fileData" } }
+answer = "e2e/qa/cassettes/answers/styles/analysis-file.http"
+wait_ms = 20000
+
+[[cassette.step]]
+method = "DELETE"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
+
+[[cassette]]
+id = "gemini-style-youtube"
+call = "Gemini analysis of a style's reference video, a YouTube address"
+origin = "written"
+capture = false
+why_not_captured = "a stand-in for one journey, with the words its checks read; gemini-video-youtube's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "youtube.com/watch" } }
+answer = "e2e/qa/cassettes/answers/styles/analysis-youtube.http"
+
+[[cassette]]
+id = "gemini-style-youtube-private"
+call = "Gemini refusing a YouTube video that is private"
+origin = "written"
+capture = false
+why_not_captured = "a stand-in for one journey, with the words its checks read; gemini-video-youtube's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "youtube.com/watch" } }
+answer = "crates/ai/tests/fixtures/gemini/analyse-youtube-private.http"
+
+[[cassette]]
+id = "gemini-style-youtube-past-end"
+call = "Gemini refusing an excerpt that starts after the video ends"
+origin = "written"
+capture = false
+why_not_captured = "a stand-in for one journey, with the words its checks read; gemini-video-youtube's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "youtube.com/watch" } }
+answer = "e2e/qa/cassettes/answers/styles/analysis-past-the-end.http"
+
+[[cassette]]
+id = "claude-style-writing"
+call = "Claude writing a learned style from its analyses"
+origin = "written"
+capture = false
+why_not_captured = "a stand-in for one journey, with the words its checks read; claude-text-json's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/render_line" = { present = true } }
+answer = "e2e/qa/cassettes/answers/styles/writing.http"
+
+[[cassette]]
+id = "claude-style-writing-again"
+call = "Claude writing the style again"
+origin = "written"
+capture = false
+why_not_captured = "a stand-in for one journey, with the words its checks read; claude-text-json's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/render_line" = { present = true } }
+answer = "e2e/qa/cassettes/answers/styles/writing-again.http"
+wait_ms = 6000
+
+[[cassette]]
+id = "claude-style-writing-pt"
+call = "Claude writing a learned style in Portuguese"
+origin = "written"
+capture = false
+why_not_captured = "a stand-in for one journey, with the words its checks read; claude-text-json's capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/render_line" = { present = true } }
+answer = "e2e/qa/cassettes/answers/styles/writing-pt.http"

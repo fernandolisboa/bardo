@@ -1,0 +1,334 @@
+about = "A learned style as a channel's default: its sections, its suggested settings, and the videos that follow it"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "channel-default-style"
+about = "Gives a channel its default style, section by section, and finds it after a restart"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start a new channel"
+click = { name = "New channel", role = "button" }
+until = [{ hides = { name = "Apply to this channel", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the end of its form"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Niche", role = "edit" }, notches = -60 }
+evidence = [{ check = "S12.380" }]
+
+[[journey.step]]
+do = "Open the channel with no style"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Look at its default style"
+only_the_picture = "the page rolls"
+hover = { name = "Learned style", role = "combobox" }
+evidence = [{ check = "S12.380" }]
+
+[[journey.step]]
+do = "Open the list of styles"
+click = { name = "Learned style", role = "combobox" }
+until = [{ shows = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick Deep-space documentary"
+click = { name = "Deep-space documentary · This project", role = "text" }
+until = [{ hides = { name = "Pick a learned style", role = "edit" } }]
+evidence = [{ check = "S12.380" }, { check = "S12.381" }]
+
+[[journey.step]]
+do = "Look at where each section goes"
+only_the_picture = "the page rolls"
+hover = { name = "Narration", role = "checkbox" }
+evidence = [{ check = "S12.380" }, { check = "S12.381" }]
+
+[[journey.step]]
+do = "Open the list of styles"
+click = { name = "Learned style", role = "combobox" }
+until = [{ shows = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick Fast explainer"
+click = { name = "Fast explainer · Global library", role = "text" }
+until = [{ hides = { name = "Pick a learned style", role = "edit" } }]
+evidence = [{ check = "S12.380" }]
+
+[[journey.step]]
+do = "Look at its empty sections"
+only_the_picture = "the page rolls"
+hover = { name = "Music", role = "checkbox" }
+evidence = [{ check = "S12.380" }]
+
+[[journey.step]]
+do = "Open the list of styles"
+click = { name = "Learned style", role = "combobox" }
+until = [{ shows = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick Deep-space documentary"
+click = { name = "Deep-space documentary · This project", role = "text" }
+until = [{ hides = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Leave the music out"
+only_the_picture = "the box empties"
+click = { name = "Music", role = "checkbox" }
+
+[[journey.step]]
+do = "Look at the videos that follow it"
+only_the_picture = "the page rolls"
+hover = { name = "Save", role = "button" }
+evidence = [{ check = "S12.381" }]
+
+[[journey.step]]
+do = "Save the style"
+click = { name = "Save", role = "button" }
+until = [
+    { query = "SELECT s.name FROM channel_style c JOIN learned_style s ON s.id = c.style_id JOIN channel h ON h.id = c.channel_id WHERE h.name = 'Vozes do Mar'", is = "Deep-space documentary" },
+    { off = { name = "Save", role = "button" } },
+]
+evidence = [{ check = "S12.381", expect = [{ off = { name = "Save", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the channel"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ chosen = { name = "Vozes do Mar", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at its default style"
+only_the_picture = "the page rolls"
+hover = { name = "Learned style", role = "combobox" }
+evidence = [{ check = "S12.381" }]
+
+[[journey.step]]
+do = "Look at what it takes of it"
+only_the_picture = "the page rolls"
+hover = { name = "Narration", role = "checkbox" }
+evidence = [{ check = "S12.381" }]
+
+[[journey.step]]
+do = "Write a niche"
+fill = { field = { name = "Niche", role = "edit" }, text = "shipwrecks of the Atlantic" }
+until = [{ field = { name = "Niche", role = "edit" }, is = "shipwrecks of the Atlantic" }]
+
+[[journey.step]]
+do = "Save the form"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }, { query = "SELECT niche FROM channel WHERE name = 'Vozes do Mar'", is = "shipwrecks of the Atlantic" }]
+evidence = [
+    { check = "S12.381", expect = [{ query = "SELECT s.name FROM channel_style c JOIN learned_style s ON s.id = c.style_id JOIN channel h ON h.id = c.channel_id WHERE h.name = 'Vozes do Mar'", is = "Deep-space documentary" }] },
+]
+
+[[journey]]
+id = "channel-suggested-settings"
+about = "Applies what the style suggests to its channel, with a niche typed and not saved"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at what it suggests"
+only_the_picture = "the page rolls"
+hover = { name = "Apply to this channel", role = "button" }
+evidence = [{ check = "S12.629" }, { check = "Q504.06" }]
+
+[[journey.step]]
+do = "Roll back a little"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Apply to this channel", role = "button" }, notches = 4 }
+evidence = [{ check = "S12.629" }, { check = "Q504.06" }]
+
+[[journey.step]]
+do = "Open the list of styles"
+click = { name = "Learned style", role = "combobox" }
+until = [{ shows = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick Fast explainer"
+click = { name = "Fast explainer · Global library", role = "text" }
+until = [{ hides = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the list of styles"
+click = { name = "Learned style", role = "combobox" }
+until = [{ shows = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick Deep-space documentary"
+click = { name = "Deep-space documentary · This project", role = "text" }
+until = [{ hides = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a niche, unsaved"
+fill = { field = { name = "Niche", role = "edit" }, text = "space history, told slowly" }
+until = [{ field = { name = "Niche", role = "edit" }, is = "space history, told slowly" }]
+
+[[journey.step]]
+do = "Apply the settings"
+click = { name = "Apply to this channel", role = "button" }
+until = [{ off = { name = "Apply to this channel", role = "button" } }]
+evidence = [{ check = "S12.629" }, { check = "Q504.06" }]
+
+[[journey.step]]
+do = "Look at the niche"
+only_the_picture = "the page rolls"
+hover = { name = "Niche", role = "edit" }
+evidence = [
+    { check = "S12.630", expect = [{ field = { name = "Niche", role = "edit" }, is = "space history, told slowly" }, { query = "SELECT niche FROM channel WHERE name = 'Space Archives'", is = "space history" }] },
+]
+
+[[journey.step]]
+do = "Look at the format"
+only_the_picture = "the page rolls"
+hover = { name = "Video format", role = "combobox" }
+evidence = [{ check = "S12.629" }]
+
+[[journey.step]]
+do = "Look at the editing defaults"
+only_the_picture = "the page rolls"
+hover = { name = "Motion on stills", role = "combobox" }
+evidence = [{ check = "S12.629" }]
+
+[[journey.step]]
+do = "Look at the graphics"
+only_the_picture = "the page rolls"
+hover = { name = "Secondary text", role = "edit" }
+evidence = [{ check = "Q504.06" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the editing defaults again"
+only_the_picture = "the page rolls"
+hover = { name = "Motion on stills", role = "combobox" }
+evidence = [{ check = "S12.629" }]
+
+[[journey.step]]
+do = "Look at the graphics again"
+only_the_picture = "the page rolls"
+hover = { name = "Secondary text", role = "edit" }
+evidence = [{ check = "Q504.06" }]
+
+[[journey.step]]
+do = "Look at what is set already"
+only_the_picture = "the page rolls"
+hover = { name = "Apply to this channel", role = "button" }
+evidence = [{ check = "S12.629" }]
+
+[[journey]]
+id = "channel-visual"
+about = "Switches the Visual section on: what it changes, and the name the videos show"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the sections"
+only_the_picture = "the page rolls"
+hover = { name = "Visual", role = "checkbox" }
+evidence = [{ check = "S12.477" }]
+
+[[journey.step]]
+do = "Tick Visual"
+only_the_picture = "the box is ticked"
+click = { name = "Visual", role = "checkbox" }
+
+[[journey.step]]
+do = "Look at the warning"
+only_the_picture = "the page rolls"
+hover = { name = "Save", role = "button" }
+evidence = [{ check = "S12.477" }]
+
+[[journey.step]]
+do = "Untick it"
+only_the_picture = "the box empties"
+click = { name = "Visual", role = "checkbox" }
+
+[[journey.step]]
+do = "Look where the warning was"
+only_the_picture = "the page rolls"
+hover = { name = "Save", role = "button" }
+evidence = [{ check = "S12.477" }]
+
+[[journey.step]]
+do = "Tick it again"
+only_the_picture = "the box is ticked"
+click = { name = "Visual", role = "checkbox" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ off = { name = "Save", role = "button" } }]
+evidence = [{ check = "S12.477" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+evidence = [{ check = "S12.478" }]
+
+[[journey.step]]
+do = "Open the list of visual styles"
+only_the_picture = "the list opens"
+click = { name = "Visual style", role = "combobox" }
+evidence = [{ check = "S12.478" }]
+
+[[journey.step]]
+do = "Close the list"
+only_the_picture = "the list closes"
+press = "escape"
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Mode", role = "combobox" } }]
+evidence = [{ check = "S12.478" }]

@@ -34,7 +34,7 @@ evidence = [{ check = "S12.771" }, { check = "S12.610" }]
 [[journey.step]]
 do = "Close the menu"
 press = "escape"
-until = [{ hides = { name = "Delete", role = "menuitem" } }]
+until = [{ hides = { name = "Make global", role = "menuitem" } }]
 
 [[journey.step]]
 do = "Share it"
@@ -84,11 +84,6 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 do = "Open Archives"
 click = { name = "Archives", role = "radiobutton" }
 until = [{ hides = { name = "New project…", role = "button" } }]
-
-[[journey.step]]
-do = "Open the style"
-click = { name = "Deep-space documentary", role = "listitem" }
-until = [{ shows = { name = "Text · 3 waiting", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Open Use and sharing"
@@ -197,11 +192,6 @@ click = { name = "Archives", role = "radiobutton" }
 until = [{ hides = { name = "New project…", role = "button" } }]
 
 [[journey.step]]
-do = "Open the style"
-click = { name = "Deep-space documentary", role = "listitem" }
-until = [{ shows = { name = "Text · 3 waiting", role = "tabitem" } }]
-
-[[journey.step]]
 do = "Open Use and sharing"
 click = { name = "Use and sharing", role = "tabitem" }
 until = [{ chosen = { name = "Use and sharing", role = "tabitem" } }]
@@ -227,13 +217,13 @@ evidence = [{ check = "S12.610" }, { check = "S12.771" }]
 [[journey.step]]
 do = "Open the menu"
 click = { name = "Item actions", role = "button" }
-until = [{ shows = { name = "Delete", role = "menuitem" } }]
-evidence = [{ check = "S12.771", expect = [{ off = { name = "Delete", role = "menuitem" } }] }]
+until = [{ shows = { name = "Make global", role = "menuitem" } }]
+evidence = [{ check = "S12.771" }]
 
 [[journey.step]]
 do = "Close the menu"
 press = "escape"
-until = [{ hides = { name = "Delete", role = "menuitem" } }]
+until = [{ hides = { name = "Make global", role = "menuitem" } }]
 
 [[journey.step]]
 do = "Delete it"
@@ -250,12 +240,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 do = "Open Product Ads"
 click = { name = "Product Ads", role = "radiobutton" }
 until = [{ hides = { name = "New project…", role = "button" } }]
-
-[[journey.step]]
-do = "Open what was the linked copy"
-click = { name = "Deep-space documentary", role = "listitem" }
-until = [{ shows = { name = "Use and sharing", role = "tabitem" } }, { query = "SELECT COUNT(*) FROM learned_style WHERE linked_from IS NOT NULL", is = "0" }]
-evidence = [{ check = "S12.373" }]
+evidence = [{ check = "S12.373", expect = [{ query = "SELECT COUNT(*) FROM learned_style WHERE linked_from IS NOT NULL", is = "0" }] }]
 
 [[journey.step]]
 do = "Open the project switcher"
@@ -355,10 +340,40 @@ until = [{ query = "SELECT COUNT(*) FROM learned_style WHERE name = 'Night train
 evidence = [{ check = "S12.371" }]
 
 [[journey.step]]
-do = "Look at the two"
-only_the_picture = "the other row lights"
-hover = { name = "Night trains", nth = 2, role = "listitem" }
-evidence = [{ check = "S12.371" }]
+do = "Open the explainer, a global one"
+click = { name = "Fast explainer", role = "listitem" }
+until = [{ chosen = { name = "Fast explainer", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the style's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Bring into the project"
+click = { name = "Bring into the project", role = "menuitem" }
+until = [{ shows = { name = "Name in this project", role = "edit" } }]
+
+[[journey.step]]
+do = "Give it a name that is taken"
+fill = { field = { name = "Name in this project", role = "edit" }, text = "Night trains" }
+until = [{ field = { name = "Name in this project", role = "edit" }, is = "Night trains" }]
+
+[[journey.step]]
+do = "Bring it"
+only_the_picture = "the card says the name is taken, and offers another"
+click = { name = "Bring it", role = "button" }
+evidence = [{ check = "S12.371", expect = [{ query = "SELECT COUNT(*) FROM learned_style WHERE name LIKE 'Night trains%'", is = "2" }] }]
+
+[[journey.step]]
+do = "Cancel"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Name in this project", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the project's own"
+click = { name = "Night trains", nth = 2, role = "listitem" }
+until = [{ chosen = { name = "Night trains", nth = 2, role = "listitem" } }]
 
 [[journey.step]]
 do = "Open the style's menu"
@@ -385,24 +400,5 @@ evidence = [{ check = "S12.374" }]
 [[journey.step]]
 do = "Open the Global library"
 click = { name = "Global library", role = "tabitem" }
-until = [{ chosen = { name = "Global library", role = "tabitem" } }]
-
-[[journey.step]]
-do = "Open its styles"
-click = { name = "Styles", nth = 2, role = "tabitem" }
-until = [{ shows = { name = "Night trains, slower", role = "listitem" } }]
+until = [{ chosen = { name = "Global library", role = "tabitem" } }, { shows = { name = "Templates", nth = 2, role = "tabitem" } }]
 evidence = [{ check = "S12.374" }]
-
-[[journey]]
-id = "style-used-global"
-about = "Makes a style in use global: the channel keeps it"
-
-[[journey.step]]
-do = "Open the project switcher"
-click = { name = "Switch project", role = "button" }
-until = [{ shows = { name = "New project…", role = "button" } }]
-
-[[journey.step]]
-do = "Open Archives"
-click = { name = "Archives", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]

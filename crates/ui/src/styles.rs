@@ -1512,6 +1512,8 @@ impl StylesScreen {
         }
         let names = style.names.clone();
         let bardo = self.bardo.read(cx);
+        // A linked copy only reads what its original allows.
+        let linked = self.sharing.read(cx).is_linked();
         let mut allowed: Vec<AnyElement> = Vec::new();
         for section in StyleSection::ALL {
             for name in names.allowed(section) {
@@ -1528,7 +1530,7 @@ impl StylesScreen {
                                 &[("name", &name), ("section", &section_name)],
                             ),
                         )))
-                        .child(
+                        .children((!linked).then(|| {
                             kit::button(
                                 SharedString::from(format!(
                                     "style-refuse-{}-{}",
@@ -1542,8 +1544,8 @@ impl StylesScreen {
                                 move |this, _: &ClickEvent, window, cx| {
                                     this.set_name_allowed(section, &name, false, window, cx)
                                 },
-                            )),
-                        )
+                            ))
+                        }))
                         .into_any_element(),
                 );
             }

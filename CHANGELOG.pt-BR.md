@@ -478,6 +478,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   para um produto sozinho e inteiro na foto, numa superfície lisa ou
   contra uma parede.
 
+### Produtos
+
+- **A pergunta ao excluir um produto diz tudo que vai junto** (#1037): ela
+  citava só as imagens e o logo; a imagem de conceito, a ficha, os públicos
+  e os ângulos de anúncio também vão.
+
+### Estilos aprendidos
+
+- **Uma cópia vinculada não oferece mais Recusar de novo** (#1037): em
+  **Nomes mantidos de fora**, o botão de uma cópia que só segue o original não fazia
+  nada além de dizer isso.
+
 ### Backup
 
 - **A restauração não espera mais por uma tarefa parada** (#294): depois
