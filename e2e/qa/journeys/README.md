@@ -73,9 +73,35 @@ At most one action, then what it brings about:
 | `closed = true` | Bardo ended by itself, with no error |
 | `window` | Windows has the window so: `"maximized"`, `"minimized"`, `"half"` of the screen, `"moved"` since the step began, or its inner size at 100% (`"640x600"`); `"file"` is Windows' own file window open over it, which `choose_file` then answers |
 
-Paths take `{exports}`, `{projects}`, `{documents}`, `{data}` (Bardo's database), `{local}` (its logs and backups), `{work}` (an empty folder for the run), `{program}` (where Bardo is installed) and `{repository}`, `*` in the last piece and `**/` before it.
+Paths take `{exports}`, `{projects}`, `{documents}`, `{data}` (Bardo's database), `{local}` (its logs and backups), `{work}` (an empty folder for the run), `{program}` (where Bardo is installed), `{repository}` and `{cassettes}` (the run's recordings and requests), `*` in the last piece and `**/` before it.
 
 `only_in` and `not_in` keep a step to looks: `light`, `dark`, `terminal`, `contrast`, `bancada`, `palco`, `caderno`, `en-US`, `pt-BR`, `narrow`.
+
+## The computer around Bardo
+
+`harness = ["machine", …]`, the ones a journey is likely to want. Those with `to` write a text file a reviewer reads (`files`).
+
+| `machine …` | What it does |
+| --- | --- |
+| `stand-in`, program, answers… | Puts a stand-in of `claude` or `agy` where the plan's own installer does; its answers are folders of `crates/ai/tests/fixtures` or of `e2e/qa/plans`, the first for the check of the sign-in, the others one for each run. `stand-in at`, path, answers… puts it in a file of the user's |
+| `uninstall`, program | Takes that stand-in away |
+| `sign-in`, plan, minutes | The plan is signed in, for so long |
+| `browser-answers`, `allowed`, account (or `denied`); `close-browser` | Answers, or closes, the page of a plan's sign-in |
+| `programs`, to; `running`, to, names… | Where each plan's program is; what of it runs under Bardo now |
+| `opened`, to | Every page Bardo asked the browser for |
+| `keys`, to; `forget-key`, provider; `forget-keys` | The names in the keychain, never a value; takes one or all away |
+| `look-in`, `list`, `read-in`, to, path | What a folder or a package holds; the whole tree; one part's text |
+| `search`, to, text, places… | Whether the text is anywhere in them, packages included |
+| `write`, `copy`, `move`, `remove`, `big-file` | Files of the user's |
+| `second-bardo`, seconds | Another window of Bardo on the same data |
+| `set-up`, `{program}` | Runs the installer again over Bardo, closed (Windows) |
+| `setup-choices`, file | What the installer leaves when a settings file was picked on its page |
+| `never-send`, `{cassettes}`, texts… | No body may hold these from now on |
+| `sent`, to, `{cassettes}` | Every address asked, and whether a body held what none may |
+| `addresses`, to | Every address the pass can ask, with the privacy policy's words (`e2e/qa/addresses.toml`) |
+| `wait`, seconds | For what no screen tells |
+
+**No request may hold** the user's folder or name, the run's folder, the made-up key of any provider or the place a picture was taken: the player looks in every body, whole, and a journey where one did fails.
 
 ## A target
 

@@ -9,12 +9,12 @@ id = "accented-folder"
 about = "Finds the project in its new folder, and makes its file from there"
 
 [[journey.step]]
-do = "Move the project there"
-harness = ["machine", "move", "{projects}/Archives", "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027/Archives"]
+do = "Make the folder, with a photo in it"
+harness = ["machine", "copy", "{repository}/e2e/qa/files/phone-photo.jpg", "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027/Antena à noite.jpg"]
 
 [[journey.step]]
-do = "Put a photo beside it"
-harness = ["machine", "copy", "{repository}/e2e/qa/files/phone-photo.jpg", "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027/Antena à noite.jpg"]
+do = "Move the project there"
+harness = ["machine", "move", "{projects}/Archives", "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027/Archives"]
 
 [[journey.step]]
 do = "Open the project switcher"

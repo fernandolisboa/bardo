@@ -483,6 +483,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **A pergunta ao excluir um produto diz tudo que vai junto** (#1037): ela
   citava só as imagens e o logo; a imagem de conceito, a ficha, os públicos
   e os ângulos de anúncio também vão.
+- **Uma foto vai para o provedor sem o que a câmera anotou nela**
+  (#538): a foto de um produto de até 3,5 MB, e uma foto pequena usada
+  como referência, iam como chegaram, com o local em que foram tiradas
+  quando o celular o anotou. Agora são regravadas antes; o seu arquivo
+  fica como está.
+- **O que a pesquisa precisa é dito por inteiro** (#538): com um plano em
+  primeiro lugar e sem chave, a ficha do produto diz que a pesquisa na
+  web precisa da chave do provedor dela, e que o resto pode ser escrito
+  no plano.
 
 ### Estilos aprendidos
 
@@ -695,6 +704,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   criar outra no lugar antigo e salvar ali. Agora ela para e avisa.
 - **Esc fecha o menu de projetos depois de importar um pacote** (#1039): o
   teclado ficava no formulário que tinha acabado de fechar.
+- **Importar e Cancelar ficam à vista num pacote com muita coisa**
+  (#538): uma lista longa empurrava os dois para fora da janela. Agora a
+  lista rola acima deles, e o teclado volta aos projetos quando ela
+  fecha.
 
 ### Tarefas
 
@@ -730,6 +743,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Uma tarefa cancelada não mostra mais um custo que foi devolvido**
   (#1039): quando o provedor cancelava os clipes, eles saíam de Custos, mas
   a linha em Tarefas mantinha o valor.
+- **Um limite diz de quem é** (#538): um plano que acabou, ou uma conta
+  sem crédito, só falava das cotas do YouTube, que voltam à meia-noite.
+  O texto agora cobre os três casos.
+- **Uma recusa por falta de permissão diz isso** (#538): quando a chave
+  ou o plano vale mas não pode fazer o que foi pedido, a tarefa manda
+  olhar o que a chave ou o plano permite, em vez de uma falha
+  desconhecida.
 
 ### Configurações
 
@@ -775,6 +795,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
   na altura do cabeçalho, e **Este projeto** ficava cortado ou fora de
   alcance. Agora a lista termina junto com a janela, em todos os estilos
   da interface.
+- **Verificar espera um programa que exista** (#538): com um arquivo de
+  programa escolhido e depois movido, o **Verificar** de um plano rodava
+  e falhava. Agora fica desligado até o arquivo ser achado ou outro ser
+  escolhido.
+- **Quem faz o trabalho diz qual chave falta** (#538): um provedor que
+  ainda não pode ser escolhido diz, ao passar o mouse, a chave de que
+  precisa.
+- **A política de privacidade cita o X e o GitHub** (#538): faltava o X
+  entre as redes que recebem o que você posta, e o GitHub como o lugar em
+  que o Bardo procura as versões novas. O que é enviado não mudou.
 
 ### Modelos
 

@@ -705,7 +705,7 @@ mod tests {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../")
             .join(PROFILES);
-        for release in ["v0.4.0", "v0.5.1", "v0.9.0"] {
+        for release in ["v0.4.0", "v0.5.1", "v0.6.0", "v0.7.0", "v0.8.0", "v0.9.0"] {
             let file = std::fs::File::open(folder.join(format!("{release}.zip"))).unwrap();
             let mut archive = zip::ZipArchive::new(file).unwrap();
             assert!(archive.by_name("bardo.db").is_ok(), "{release}");

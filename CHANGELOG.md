@@ -466,6 +466,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Deleting a product says all that goes with it** (#1037): the question
   named its images and logo only; its concept image, sheet, audiences and
   ad angles go too.
+- **A photo goes to a provider without what the camera wrote in it**
+  (#538): a product's photo up to 3.5 MB, and a small photo used as a
+  reference, went as they came, with the place they were taken when the
+  phone had noted it. They are now rewritten first; your file stays as
+  it is.
+- **What research needs is said whole** (#538): with a plan first and no
+  key, the product sheet says that research on the web needs its
+  provider's key, and that the rest can be written on the plan.
 
 ### Learned styles
 
@@ -666,6 +674,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   new one in the old place and save there. It now stops and says so.
 - **Esc closes the project menu after a package is imported** (#1039): the
   keyboard was left in the form that had just closed.
+- **Import and Cancel stay in view for a package with much in it**
+  (#538): a long list pushed both out of the window. The list now rolls
+  above them, and the keyboard goes back to the projects when it closes.
 
 ### Jobs
 
@@ -699,6 +710,12 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A cancelled job no longer shows a cost that was given back** (#1039):
   when the provider cancelled the clips, Costs took them out but the row
   in Jobs kept the amount.
+- **A limit says whose it is** (#538): a plan that ran out, or an account
+  with no credit, only told of YouTube's quotas, which come back at
+  midnight. The text now covers the three.
+- **A refusal for lack of permission says so** (#538): when a key or a
+  plan is valid but may not do what was asked, the job says to look at
+  what the key or the plan allows, instead of an unknown failure.
 
 ### Settings
 
@@ -741,6 +758,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   under 960 px the list of places ran past the bottom of the window by
   the height of the header, so **This project** was cut or out of reach.
   The list now ends with the window, in every interface style.
+- **Check waits for a program that is there** (#538): with a program file
+  you chose and later moved, a plan's **Check** ran and failed. It is now
+  off until the file is found or another is chosen.
+- **Who does the work says which key is missing** (#538): a provider that
+  cannot be picked yet names, on hover, the key it needs.
+- **The privacy policy names X and GitHub** (#538): X was missing among
+  the networks that get what you post, and GitHub as where Bardo looks
+  for its new versions. What is sent did not change.
 
 ### Models
 
