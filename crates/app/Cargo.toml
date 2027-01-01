@@ -44,6 +44,7 @@ qa-replay = [
     "bardo-media/qa-replay",
     "bardo-storage/qa-replay",
 ]
+qa-plant = []
 
 [dev-dependencies]
 # Real product images, and reading the pictures composed from them (issue #278).

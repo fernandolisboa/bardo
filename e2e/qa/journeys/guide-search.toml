@@ -154,15 +154,9 @@ until = [
 ]
 
 [[journey.step]]
-do = "Open the Guide"
+do = "Open the Guide, which still has the question"
 press = "f1"
-until = [{ shows = { name = "Search or ask", role = "edit" } }]
-
-[[journey.step]]
-do = "Ask “out of date”"
-fill = { field = { name = "Search or ask", role = "edit" }, text = "out of date" }
-until = [
-    { field = { name = "Search or ask", role = "edit" }, is = "out of date" },
-    { shows = { name = "Narration › Out of date", role = "listitem" } },
+until = [{ shows = { name = "Narration › Out of date", role = "listitem" } }]
+evidence = [
+    { check = "S12.403", expect = [{ shows = { name = "Narration › Out of date", role = "listitem" } }] },
 ]
-evidence = [{ check = "S12.403" }]

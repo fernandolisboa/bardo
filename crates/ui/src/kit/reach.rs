@@ -872,7 +872,12 @@ impl Button {
     }
 
     pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self {
-        self.with(|button| button.accessibility_label(label))
+        let label = label.into();
+        #[cfg(feature = "qa-plant")]
+        let this = super::plant::button(self, &label);
+        #[cfg(not(feature = "qa-plant"))]
+        let this = self;
+        this.with(|button| button.accessibility_label(label))
     }
 
     pub fn rounded(mut self, rounded: impl Into<ButtonRounded>) -> Self {
