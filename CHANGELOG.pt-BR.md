@@ -663,6 +663,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   ou ir para lista as ideias que você ainda não aprovou nem descartou, e
   escolher uma abre Ideias no cartão dela. Antes, o título não achava nada
   e o Enter abria a ajuda.
+- **Visão geral e Vídeos abrem na hora com uma biblioteca grande**
+  (#1039): o próximo passo de cada vídeo relia todos os custos do mês para
+  dizer quanto gastaria, e centenas de vídeos com milhares de custos
+  travavam a janela. Agora o mês é somado uma vez só, e de novo apenas
+  depois que algo é salvo.
 
 ### Tarefas
 
@@ -687,6 +692,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Um modelo que falta não é mais culpa do ffmpeg** (#1019): quando o
   modelo que lê a profundidade das imagens, ou o rosto no visual de um
   narrador, falta ou não roda, a tarefa agora diz isso e o que fazer.
+- **Esquecer o nome de um projeto excluído chega ao painel Tarefas aberto**
+  (#1039): o nome saía de Custos, mas ficava nas linhas e no filtro do
+  painel até outra coisa mudar. Agora sai dos dois na hora. Em Custos, a
+  linha de um projeto excluído quebra, e o nome dele não é mais cortado
+  pela data.
 
 ### Configurações
 
@@ -1091,6 +1101,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Cada opção de uma lista aberta tem nome** (#533): um leitor de tela
   agora diz cada opção de uma lista como Tema ou Canal. Antes ele lia
   linhas sem nada dentro.
+- **As setas e o Esc funcionam em toda a resposta** (#533): depois que o Tab
+  estava num botão de uma resposta do Pergunte ao Bardo, ↑ ↓ e Esc não
+  faziam nada. Agora seguem dali e voltam ao campo.
 - **A linha acesa do Buscar ou ir para é fácil de ver** (#940): ela tem uma
   barra no começo, na cor do foco, em todo tema. Só o fundo dela mal se
   distinguia do da lista, menos ainda no Alto contraste e no Grafite. E, num

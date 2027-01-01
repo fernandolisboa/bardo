@@ -57,13 +57,38 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
 
     // The window
 
+    /// The Bardo that started itself again once the one before had `closed`.
+    void Again()
+    {
+        if (process is not null) throw new Stop("Bardo is open already");
+        var clock = Stopwatch.StartNew();
+        while (Process.GetProcessesByName("bardo").FirstOrDefault() is var found)
+        {
+            if (found is not null)
+            {
+                // Held, or how it ends could not be asked.
+                _ = found.SafeHandle;
+                process = found;
+                break;
+            }
+            if (clock.ElapsedMilliseconds > 30_000) throw new Stop("Bardo did not start again within 30 s");
+            Thread.Sleep(100);
+        }
+        Opened();
+    }
+
     void Open()
     {
         if (process is not null) throw new Stop("Bardo is open already");
         var start = new ProcessStartInfo(stage.Bardo) { UseShellExecute = false };
         foreach (var (name, value) in run.Environment) start.Environment[name] = stage.Fill(value).Replace('/', '\\');
         process = Process.Start(start)!;
-        try { window = Win.Of(process.Id); }
+        Opened();
+    }
+
+    void Opened()
+    {
+        try { window = Win.Of(process!.Id); }
         catch (TimeoutException error) { throw new Stop(error.Message); }
         tree = new Tree(window);
         Win.Front(window);
@@ -474,10 +499,16 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 note = $"under the pointer: {under.Type} “{under.Name}”";
             return OnScreen(spot);
         }
-        if (step.Click is { } click) Hand.Click(At(click));
+        Point Off(Point at) => step.Away is { } away ? new(at.X + (int)(away[0] * scale), at.Y + (int)(away[1] * scale)) : at;
+        if (step.Click is { } click) Hand.Click(Off(At(click)));
         else if (step.DoubleClick is { } twice) Hand.Click(At(twice), times: 2);
         else if (step.RightClick is { } right) Hand.Click(At(right), right: true);
-        else if (step.Hover is { } hover) Hand.Move(At(hover));
+        else if (step.Hover is { } hover)
+        {
+            Hand.Move(Off(At(hover)));
+            // A tooltip comes half a second after the pointer, the highlight at once.
+            Thread.Sleep(800);
+        }
         else if (step.Drag is { } drag)
         {
             var from = At(drag.From);
@@ -492,7 +523,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Hand.Click(At(fill.Field));
             Thread.Sleep(100);
             Keys.Press("ctrl+a");
-            Hand.Type(stage.Fill(fill.Text));
+            if (stage.Fill(fill.Text) is { Length: > 0 } words) Hand.Type(words);
+            else Keys.Press("backspace");
         }
         else if (step.ChooseFile is { } file) Choose(stage.Fill(file).Replace('/', '\\'));
         else if (step.Resize is [var width, var height]) Resize(width, height);
@@ -503,6 +535,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             stage.Harness(command);
         }
         else if (step.Bardo == "open") Open();
+        else if (step.Bardo == "again") Again();
         else if (step.Bardo == "kill")
         {
             Seen();

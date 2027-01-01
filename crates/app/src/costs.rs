@@ -13,7 +13,7 @@
 //! the user's changes on top.
 
 use std::borrow::Cow;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::SystemTime;
 
 use bardo_domain::{
@@ -691,9 +691,20 @@ pub(crate) struct CostBook {
     /// clone: set by the first job the queue runs (`paid_calls_sent_once`),
     /// and never for a handler run without a queue, which notes nothing.
     pub(crate) in_flight: Arc<OnceLock<crate::jobs::PaidCallLog>>,
+    /// The month's spend as last added up, shared by every clone: a list
+    /// of videos asks for it once for each of them.
+    pub(crate) spent: Arc<Mutex<Option<MonthSpent>>>,
     /// Which way Claude text goes (#548): with the plan first, a text
     /// call is the plan's, at no charge, and counts against no budget.
     pub(crate) route: crate::claude_route::ClaudeRouteHandle,
+}
+
+/// A month's spend, and the mark of what was saved when it was added up
+/// ([`CostRepository::unchanged_since`]).
+pub(crate) struct MonthSpent {
+    month: Month,
+    at: (i64, u64),
+    spend: Arc<Spend>,
 }
 
 /// A paid call noted on its job while it waits for its answer, with what
@@ -1480,8 +1491,23 @@ impl CostBook {
     }
 
     /// Spend with each provider in `month`.
-    fn month_spend(&self, month: Month) -> Result<Spend, RepositoryError> {
-        Ok(Spend::of(&self.month_records(month)?))
+    fn month_spend(&self, month: Month) -> Result<Arc<Spend>, RepositoryError> {
+        // Marked before it is read: a write in between is added up again.
+        let at = self.costs.unchanged_since();
+        let mut spent = self.spent.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(known) = spent.as_ref()
+            && known.month == month
+            && Some(known.at) == at
+        {
+            return Ok(known.spend.clone());
+        }
+        let spend = Arc::new(Spend::of(&self.month_records(month)?));
+        *spent = at.map(|at| MonthSpent {
+            month,
+            at,
+            spend: spend.clone(),
+        });
+        Ok(spend)
     }
 
     /// The month's records, each priced with today's rates.
@@ -3270,6 +3296,41 @@ pub(crate) mod tests {
                 lost.usage.input_tokens,
                 (prompt as u64).div_ceil(CHARS_PER_TOKEN),
                 "the prompt that was sent, not the last one's"
+            );
+        }
+
+        #[test]
+        fn the_months_spend_is_added_up_again_only_after_a_write() {
+            let h = Harness::new();
+            let app = h.start();
+            let project = crate::scenes::tests::project(&app);
+            let month = Month::of(SystemTime::now());
+            let claude = |spend: &Spend| spend.paid_by(KeyPayer::App, Provider::Claude);
+
+            // The queue says it is alive now and then, which is a write too.
+            let before = (0..100)
+                .find_map(|_| {
+                    let first = app.cost_book.month_spend(month).unwrap();
+                    let second = app.cost_book.month_spend(month).unwrap();
+                    Arc::ptr_eq(&first, &second).then_some(second)
+                })
+                .expect("nothing was written, and it was added up again");
+
+            app.cost_book.record_for_project(
+                PaidCall {
+                    provider: Provider::Claude,
+                    model: "claude-opus-5-6",
+                    purpose: CostPurpose::Script,
+                    usage: Metered::default(),
+                    job: None,
+                    reported: Some(Money::from_cents(40)),
+                },
+                project.id,
+            );
+            let after = app.cost_book.month_spend(month).unwrap();
+            assert_eq!(
+                claude(&after),
+                claude(&before).saturating_add(Money::from_cents(40))
             );
         }
 

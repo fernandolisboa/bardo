@@ -44,6 +44,7 @@ At most one action, then what it brings about:
 | Action | |
 | --- | --- |
 | `click`, `double_click`, `right_click`, `hover` | A target (below). |
+| `away = [x, y]`, beside a `click` or a `hover` | So far from the middle of the target, right and down: for what is not in the tree, as a link inside a text of the Guide. Only where one look runs, since the text moves with each. |
 | `fill = { field, text }` | Clicks the field and replaces what it holds. |
 | `type`, `press` | Text for what has the keyboard; keys (`ctrl+k`, `shift+tab`, `f1`). |
 | `places` | Keys by where they are on the keyboard (scan codes: `["27", "shift+28", "altgr+03"]`), for a layout. |
@@ -51,7 +52,7 @@ At most one action, then what it brings about:
 | `wheel = { over, notches }` | Down when negative. A target out of sight is rolled into view by itself. |
 | `choose_file` | Answers Windows' own file window with a path. |
 | `resize = [w, h]` | |
-| `bardo` | `open`, `close` (its close button) or `kill` (a power cut). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
+| `bardo` | `open`, `close` (its close button), `kill` (a power cut) or `again` (the Bardo that started itself again after a step that waited for `{ closed = true }`, as a restore does). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
 | `harness` | A `bardo-e2e` command, with Bardo closed. `machine …` is what happens to the computer around Bardo (a key deleted by hand, a folder moved, a full drive, what a package holds written to a file), so Bardo may be open. |
 
 **`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10); with evidence, it must still hold when the picture is taken. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo` and `harness` steps are not asked.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is, and so is the highlight under the pointer, which any key puts away. When the action has to do nothing (a click outside a dialog, a shortcut that is off), `nothing_happens = "why"` stops the runner if anything in the tree changed within a second.
@@ -117,7 +118,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - *Ideas*, *Highlights*, *Guide* and *Settings* can name two tabs or rows once open: `nth = 1` is the navigation's.
 - The search leaves out the place on screen, and its tree holds only the rows in sight.
 - A text typed is not translated. Where a step types what pt-BR says otherwise, write it twice, with `not_in` and `only_in = ["pt-BR"]`.
-- Links inside a text of the Guide are not in the tree. The card they open is reached from an answer of Ask Bardo, whose *Show me* is a button (`ask-paid.toml`).
+- Links inside a text of the Guide are not in the tree (`away` reaches one). The card they open is reached from an answer of Ask Bardo, whose *Show me* is a button (`ask-paid.toml`).
 - F1 opens the Guide and closes the Ask panel; it does not close the Guide. *Videos* in the navigation goes back to the video that was open, not to the list: `All videos` in its header does.
 - *More actions* names one button per row: `nth = 1` is the header's. Its menu, a select and a switcher close with Esc, and the Jobs panel stays open over what comes after.
 - The notices of a video open with *See all*, or *Details* when there is one alone.

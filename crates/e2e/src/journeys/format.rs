@@ -113,6 +113,9 @@ pub struct Step {
     pub double_click: Option<Target>,
     pub right_click: Option<Target>,
     pub hover: Option<Target>,
+    /// How far from the middle of what is clicked or pointed at, right and down: for what
+    /// has no place in the tree, as a link inside a text of the Guide.
+    pub away: Option<[i32; 2]>,
     pub drag: Option<Drag>,
     pub wheel: Option<Wheel>,
     /// `ctrl+k`, `enter`, `shift+tab`.
@@ -158,6 +161,8 @@ fn patience() -> u32 {
 #[serde(rename_all = "kebab-case")]
 pub enum Life {
     Open,
+    /// The Bardo that started itself again, as after a restore.
+    Again,
     /// As its close button does.
     Close,
     /// As a power cut does.
@@ -314,7 +319,7 @@ pub const LOOKS: [&str; 10] = [
     "pt-BR",
 ];
 
-const ROLES: [&str; 27] = [
+const ROLES: [&str; 28] = [
     "button",
     "checkbox",
     "combobox",
@@ -339,6 +344,7 @@ const ROLES: [&str; 27] = [
     "tabitem",
     "table",
     "text",
+    "tooltip",
     "tree",
     "treeitem",
     "window",
@@ -483,6 +489,9 @@ impl Step {
                 found.push("`until` and `only_the_picture` contradict each other".to_owned());
             }
             _ => {}
+        }
+        if self.away.is_some() && self.click.is_none() && self.hover.is_none() {
+            found.push("`away` goes with a `click` or a `hover`".to_owned());
         }
         if let Some(drag) = &self.drag
             && drag.to.is_some() == drag.by.is_some()

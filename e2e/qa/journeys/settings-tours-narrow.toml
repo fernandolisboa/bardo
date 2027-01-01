@@ -1,0 +1,727 @@
+about = "The tour of each place of Settings, at 640 × 600"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["save-keys"]]
+every_look = false
+
+[[journey]]
+id = "settings-tours-narrow-general"
+about = "Takes the tours of Appearance to About"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", role = "text" } }]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ hides = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ hides = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Storage", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Storage"
+click = { name = "Storage", role = "listitem" }
+until = [{ hides = { name = "Storage", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ hides = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ hides = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey]]
+id = "settings-tours-narrow-ai"
+about = "Takes the tours of Keys and plans to Checks"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", role = "text" } }]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ hides = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ hides = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Checks"
+click = { name = "Checks", pt = "Checagens", role = "listitem" }
+until = [{ hides = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey]]
+id = "settings-tours-narrow-production"
+about = "Takes the tours of Dossier to Custom scenes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", role = "text" } }]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ hides = { name = "Dossier", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }, { check = "S12.512" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }, { check = "S12.512" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }, { check = "S12.512" }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }, { check = "S12.512" }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }, { check = "S12.512" }]
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }, { check = "S12.512" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Media banks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Media banks"
+click = { name = "Media banks", role = "listitem" }
+until = [{ hides = { name = "Media banks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Motion guides", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Motion guides"
+click = { name = "Motion guides", role = "listitem" }
+until = [{ hides = { name = "Motion guides", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Custom scenes", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Custom scenes"
+click = { name = "Custom scenes", role = "listitem" }
+until = [{ hides = { name = "Custom scenes", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey]]
+id = "settings-tours-narrow-publishing"
+about = "Takes the tours of Networks to This project"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", role = "text" } }]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ hides = { name = "Networks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 7"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Publishing", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Publishing"
+click = { name = "Publishing", role = "listitem" }
+until = [{ hides = { name = "Publishing", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Metrics", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Metrics"
+click = { name = "Metrics", role = "listitem" }
+until = [{ hides = { name = "Metrics", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "This project", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open This project"
+click = { name = "This project", role = "listitem" }
+until = [{ hides = { name = "This project", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "Q906.05" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]

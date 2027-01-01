@@ -26,7 +26,7 @@ O Bardo confere a resposta com o que enviou: um lugar, controle ou seção que o
 
 Embaixo da resposta ficam quanto ela custou e o modelo que respondeu, e **Copiar**, que a copia como texto; **Excluir** fica no topo da página. Enquanto o Bardo lê o guia, **Parar** desiste da pergunta, e nada mais é pago a menos que você use **Tentar de novo**. Uma pergunta que falhou diz por quê e oferece **Tentar de novo**, que nunca paga de novo por uma resposta já recebida.
 
-Tudo na página funciona pelo teclado: Tab e Shift+Tab, ou ↑ ↓, passam pelos botões e links, **Limpar minhas perguntas** inclusive, Enter ou Espaço aciona o que está com o anel, e Esc volta ao campo.
+Tudo na página funciona pelo teclado: Tab e Shift+Tab passam pelos botões e links, **Limpar minhas perguntas** inclusive; dos passos ao campo de continuação, ↑ ↓ também. Enter ou Espaço aciona o que está com o anel, e Esc volta ao campo.
 
 <a id="panel"></a>
 ## O painel de perguntas

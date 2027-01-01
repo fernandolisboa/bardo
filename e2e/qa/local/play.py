@@ -242,6 +242,30 @@ def empty(folder):
     raise SystemExit(f"{folder} does not go: is a Bardo of an earlier run still open on it?")
 
 
+class Adopted:
+    """A process this one did not start, asked as `Popen` is."""
+    def __init__(self, pid):
+        self.pid, self.returncode = pid, None
+
+    def poll(self):
+        try:
+            state = Path(f"/proc/{self.pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+        except OSError:
+            state = "Z"
+        return 0 if state == "Z" else None
+
+    def wait(self, timeout=20):
+        until = time.time() + timeout
+        while self.poll() is None:
+            if time.time() > until:
+                raise subprocess.TimeoutExpired("bardo", timeout)
+            time.sleep(0.05)
+        return 0
+
+    def kill(self):
+        os.kill(self.pid, 9)
+
+
 class Player:
     def __init__(self, options, run):
         self.options, self.run = options, run
@@ -337,6 +361,26 @@ class Player:
         if self.bardo:
             raise Stop("Bardo is open already")
         self.bardo = subprocess.Popen([self.program / "bardo"], env=self.env | {name: self.fill(value) for name, value in self.run["environment"].items()}, cwd=self.home, stdout=open(self.home / "bardo.log", "a"), stderr=subprocess.STDOUT)
+        self.opened()
+
+    def again(self):
+        """The Bardo that started itself again, as after a restore."""
+        if self.bardo:
+            raise Stop("Bardo is open already")
+        until, program = time.time() + 30, str(self.program / "bardo")
+        while time.time() < until and not self.bardo:
+            for place in Path("/proc").glob("[0-9]*"):
+                try:
+                    if os.readlink(place / "exe") == program and f"HOME={self.home}".encode() in (place / "environ").read_bytes().split(b"\0"):
+                        self.bardo = Adopted(int(place.name))
+                except OSError:
+                    pass
+            time.sleep(0.1)
+        if not self.bardo:
+            raise Stop("Bardo did not start again within 30 s")
+        self.opened()
+
+    def opened(self):
         self.tree = Tree(self.bardo.pid)
         until = time.time() + 40
         while not (found := self.x("search", "--onlyvisible", "--pid", self.bardo.pid).split()):
@@ -441,6 +485,9 @@ class Player:
 
     def reach(self, target):
         at = target.get("at") if isinstance(target, dict) else None
+        if at and target.get("role") == "window":
+            # Its own node says no size here.
+            return tuple(round(part * side) for part, side in zip(at, self.size))
         node = self.one(target)
         x, y = node.middle(at)
         width, height = self.size
@@ -497,14 +544,18 @@ class Player:
             pass
 
     def act(self, step):
+        off = step.get("away") or (0, 0)
         if step.get("click"):
-            self.press_at(self.reach(step["click"]))
+            x, y = self.reach(step["click"])
+            self.press_at((x + off[0], y + off[1]))
         elif step.get("double_click"):
             self.press_at(self.reach(step["double_click"]), times=2)
         elif step.get("right_click"):
             self.press_at(self.reach(step["right_click"]), button=3)
         elif step.get("hover"):
-            self.point(*self.reach(step["hover"]))
+            x, y = self.reach(step["hover"])
+            self.point(x + off[0], y + off[1])
+            time.sleep(0.8)  # a tooltip comes half a second after the pointer
         elif step.get("drag"):
             x, y = self.reach(step["drag"]["from"])
             to = self.reach(step["drag"]["to"]) if step["drag"].get("to") else (x + step["drag"]["by"][0], y + step["drag"]["by"][1])
@@ -534,6 +585,8 @@ class Player:
             self.command(*step["harness"])
         elif step.get("bardo") == "open":
             self.open()
+        elif step.get("bardo") == "again":
+            self.again()
         elif step.get("bardo") == "kill":
             self.kill()
         elif step.get("bardo") == "close":

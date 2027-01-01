@@ -1257,15 +1257,18 @@ impl CostsScreen {
                         },
                     );
                     let money = bardo.money(row.amount);
+                    // The button goes under the name before it cuts the date.
                     h_flex()
-                        .gap_2()
+                        .flex_wrap()
+                        .justify_end()
+                        .gap_x_2()
                         .py_1()
                         .pl_4()
                         .items_center()
                         .child(
                             div()
                                 .flex_1()
-                                .min_w_0()
+                                .min_w(kit::scaled(180.))
                                 .child(spend_line(cx, name, None, money)),
                         )
                         .children(forget)

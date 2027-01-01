@@ -1,6 +1,7 @@
 about = "Settings › Storage with a OneDrive that syncs Documents"
 seed = "showcase"
 window = { width = 1260, height = 780 }
+prepare = [["machine", "write", "{documents}/Synced/here.txt", "a folder OneDrive syncs"]]
 every_look = false
 environment = { OneDrive = "{documents}" }
 

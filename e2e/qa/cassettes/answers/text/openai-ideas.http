@@ -1,0 +1,123 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_openaiideas","object":"response","created_at":1765600000,"status":"in_progress","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[],"store":false,"usage":null},"sequence_number":0}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"id":"msg_openaiideas","type":"message","status":"in_progress","role":"assistant","content":[]},"sequence_number":1}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"{\"themes\": [{\"title\": \"The glove that is still in orbit\", \"a","logprobs":[],"sequence_number":2}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"ngle\": \"An astronaut lost a glove in 1965. For a month it wa","logprobs":[],"sequence_number":3}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"s the fastest piece of clothing in history.\", \"first_line\": ","logprobs":[],"sequence_number":4}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"\"In 1965, a glove became the fastest piece of clothing ever ","logprobs":[],"sequence_number":5}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"made.\"}, {\"title\": \"The sandwich that went to space\", \"angle","logprobs":[],"sequence_number":6}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"\": \"A pilot smuggled a sandwich aboard, and Congress had to ","logprobs":[],"sequence_number":7}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"talk about it.\", \"first_line\": \"The most expensive sandwich ","logprobs":[],"sequence_number":8}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"in history was eaten by two people, in orbit.\"}, {\"title\": \"","logprobs":[],"sequence_number":9}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"The dog they told us had come home\", \"angle\": \"What the offi","logprobs":[],"sequence_number":10}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"cial story said, and what was admitted decades later.\", \"fir","logprobs":[],"sequence_number":11}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"st_line\": \"For forty-five years, the world was told a lie ab","logprobs":[],"sequence_number":12}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"out a dog.\"}, {\"title\": \"The pen that did not cost a million","logprobs":[],"sequence_number":13}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"\", \"angle\": \"The story everybody repeats about a space pen, ","logprobs":[],"sequence_number":14}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"and what really happened.\", \"first_line\": \"You have heard th","logprobs":[],"sequence_number":15}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"is story about a pen, and it is wrong.\"}, {\"title\": \"Two gol","logprobs":[],"sequence_number":16}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"f balls on the Moon\", \"angle\": \"Who hit them, how far they w","logprobs":[],"sequence_number":17}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"ent, and why it took fifty years to measure.\", \"first_line\":","logprobs":[],"sequence_number":18}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":" \"There are two golf balls on the Moon, and we only just fou","logprobs":[],"sequence_number":19}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"nd out how far they went.\"}, {\"title\": \"The man who fell bac","logprobs":[],"sequence_number":20}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"k to Earth twice\", \"angle\": \"One test pilot, two jumps from ","logprobs":[],"sequence_number":21}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"the edge of space, one torn glove.\", \"first_line\": \"His glov","logprobs":[],"sequence_number":22}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"e was torn, and he jumped anyway.\"}, {\"title\": \"The star map","logprobs":[],"sequence_number":23}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":" sewn into a suit\", \"angle\": \"A seamstress hid a mistake in ","logprobs":[],"sequence_number":24}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"a spacesuit, and it saved a seam.\", \"first_line\": \"The suit ","logprobs":[],"sequence_number":25}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"that walked on the Moon was sewn by people who made bras.\"},","logprobs":[],"sequence_number":26}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":" {\"title\": \"The quietest minute of Apollo 8\", \"angle\": \"Behi","logprobs":[],"sequence_number":27}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"nd the Moon, with no radio, three men waited to see whether ","logprobs":[],"sequence_number":28}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"they would come back.\", \"first_line\": \"For thirty-four minut","logprobs":[],"sequence_number":29}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"es, nobody on Earth knew if they were alive.\"}, {\"title\": \"T","logprobs":[],"sequence_number":30}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"he tree that flew around the Moon\", \"angle\": \"Seeds went alo","logprobs":[],"sequence_number":31}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"ng with an astronaut; some of the trees are still growing.\",","logprobs":[],"sequence_number":32}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":" \"first_line\": \"This tree has been around the Moon, and nobo","logprobs":[],"sequence_number":33}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"dy put up a sign.\"}, {\"title\": \"The bolt that nearly ended G","logprobs":[],"sequence_number":34}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"emini 8\", \"angle\": \"A stuck thruster, a spin of one turn a s","logprobs":[],"sequence_number":35}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":"econd, and a calm voice.\", \"first_line\": \"They were spinning","logprobs":[],"sequence_number":36}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiideas","output_index":0,"content_index":0,"delta":" once a second, and the sky was going dark.\"}]}","logprobs":[],"sequence_number":37}
+
+event: response.output_text.done
+data: {"type":"response.output_text.done","item_id":"msg_openaiideas","output_index":0,"content_index":0,"text":"{\"themes\": [{\"title\": \"The glove that is still in orbit\", \"angle\": \"An astronaut lost a glove in 1965. For a month it was the fastest piece of clothing in history.\", \"first_line\": \"In 1965, a glove became the fastest piece of clothing ever made.\"}, {\"title\": \"The sandwich that went to space\", \"angle\": \"A pilot smuggled a sandwich aboard, and Congress had to talk about it.\", \"first_line\": \"The most expensive sandwich in history was eaten by two people, in orbit.\"}, {\"title\": \"The dog they told us had come home\", \"angle\": \"What the official story said, and what was admitted decades later.\", \"first_line\": \"For forty-five years, the world was told a lie about a dog.\"}, {\"title\": \"The pen that did not cost a million\", \"angle\": \"The story everybody repeats about a space pen, and what really happened.\", \"first_line\": \"You have heard this story about a pen, and it is wrong.\"}, {\"title\": \"Two golf balls on the Moon\", \"angle\": \"Who hit them, how far they went, and why it took fifty years to measure.\", \"first_line\": \"There are two golf balls on the Moon, and we only just found out how far they went.\"}, {\"title\": \"The man who fell back to Earth twice\", \"angle\": \"One test pilot, two jumps from the edge of space, one torn glove.\", \"first_line\": \"His glove was torn, and he jumped anyway.\"}, {\"title\": \"The star map sewn into a suit\", \"angle\": \"A seamstress hid a mistake in a spacesuit, and it saved a seam.\", \"first_line\": \"The suit that walked on the Moon was sewn by people who made bras.\"}, {\"title\": \"The quietest minute of Apollo 8\", \"angle\": \"Behind the Moon, with no radio, three men waited to see whether they would come back.\", \"first_line\": \"For thirty-four minutes, nobody on Earth knew if they were alive.\"}, {\"title\": \"The tree that flew around the Moon\", \"angle\": \"Seeds went along with an astronaut; some of the trees are still growing.\", \"first_line\": \"This tree has been around the Moon, and nobody put up a sign.\"}, {\"title\": \"The bolt that nearly ended Gemini 8\", \"angle\": \"A stuck thruster, a spin of one turn a second, and a calm voice.\", \"first_line\": \"They were spinning once a second, and the sky was going dark.\"}]}","logprobs":[],"sequence_number":38}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_openaiideas","object":"response","created_at":1765600000,"status":"completed","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[{"id":"msg_openaiideas","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"{\"themes\": [{\"title\": \"The glove that is still in orbit\", \"angle\": \"An astronaut lost a glove in 1965. For a month it was the fastest piece of clothing in history.\", \"first_line\": \"In 1965, a glove became the fastest piece of clothing ever made.\"}, {\"title\": \"The sandwich that went to space\", \"angle\": \"A pilot smuggled a sandwich aboard, and Congress had to talk about it.\", \"first_line\": \"The most expensive sandwich in history was eaten by two people, in orbit.\"}, {\"title\": \"The dog they told us had come home\", \"angle\": \"What the official story said, and what was admitted decades later.\", \"first_line\": \"For forty-five years, the world was told a lie about a dog.\"}, {\"title\": \"The pen that did not cost a million\", \"angle\": \"The story everybody repeats about a space pen, and what really happened.\", \"first_line\": \"You have heard this story about a pen, and it is wrong.\"}, {\"title\": \"Two golf balls on the Moon\", \"angle\": \"Who hit them, how far they went, and why it took fifty years to measure.\", \"first_line\": \"There are two golf balls on the Moon, and we only just found out how far they went.\"}, {\"title\": \"The man who fell back to Earth twice\", \"angle\": \"One test pilot, two jumps from the edge of space, one torn glove.\", \"first_line\": \"His glove was torn, and he jumped anyway.\"}, {\"title\": \"The star map sewn into a suit\", \"angle\": \"A seamstress hid a mistake in a spacesuit, and it saved a seam.\", \"first_line\": \"The suit that walked on the Moon was sewn by people who made bras.\"}, {\"title\": \"The quietest minute of Apollo 8\", \"angle\": \"Behind the Moon, with no radio, three men waited to see whether they would come back.\", \"first_line\": \"For thirty-four minutes, nobody on Earth knew if they were alive.\"}, {\"title\": \"The tree that flew around the Moon\", \"angle\": \"Seeds went along with an astronaut; some of the trees are still growing.\", \"first_line\": \"This tree has been around the Moon, and nobody put up a sign.\"}, {\"title\": \"The bolt that nearly ended Gemini 8\", \"angle\": \"A stuck thruster, a spin of one turn a second, and a calm voice.\", \"first_line\": \"They were spinning once a second, and the sky was going dark.\"}]}","annotations":[],"logprobs":[]}]}],"store":false,"usage":{"input_tokens":1380,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0},"output_tokens":816,"output_tokens_details":{"reasoning_tokens":280},"total_tokens":2196}},"sequence_number":39}
+
