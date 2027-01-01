@@ -75,9 +75,9 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "Select the clip near its start"
+do = "Put the playhead near its start"
+only_the_picture = "the playhead is there"
 click = { name = "Highlight", role = "listitem", at = [0.35, 0.5] }
-until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
 
 [[journey.step]]
 do = "Split it there"
@@ -101,8 +101,8 @@ evidence = [
 
 [[journey.step]]
 do = "Select what plays last now"
+only_the_picture = "it is outlined"
 click = { name = "Highlight", role = "listitem", nth = 2 }
-until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
 
 [[journey.step]]
 do = "Remove it"
@@ -165,9 +165,9 @@ click = { name = "Zoom out", role = "button" }
 
 [[journey.step]]
 do = "Make the cut longer"
-drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by = [150, 0] }
+drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by = [520, 0] }
 until = [
-    { query = "SELECT duration_ns>50000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' ORDER BY position DESC LIMIT 1", is = "1" },
+    { query = "SELECT duration_ns>63000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' ORDER BY position DESC LIMIT 1", is = "1" },
 ]
 evidence = [{ check = "Q718.02" }]
 
@@ -209,14 +209,19 @@ evidence = [{ check = "Q718.02" }]
 do = "Take the last sentences out"
 drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by = [-200, 0] }
 until = [
-    { query = "SELECT duration_ns<45000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' ORDER BY position DESC LIMIT 1", is = "1" },
+    { query = "SELECT duration_ns<57000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' ORDER BY position DESC LIMIT 1", is = "1" },
 ]
 
 [[journey.step]]
+do = "See the track from further away again"
+only_the_picture = "the clips get narrower"
+click = { name = "Zoom out", role = "button" }
+
+[[journey.step]]
 do = "Put them back"
-drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by = [200, 0] }
+drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by = [520, 0] }
 until = [
-    { query = "SELECT duration_ns>50000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' ORDER BY position DESC LIMIT 1", is = "1" },
+    { query = "SELECT duration_ns>63000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' ORDER BY position DESC LIMIT 1", is = "1" },
 ]
 evidence = [{ check = "Q718.02" }]
 

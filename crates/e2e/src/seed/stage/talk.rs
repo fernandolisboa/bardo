@@ -373,14 +373,33 @@ impl Stage<'_> {
             start: said.lines[first].start,
             end: said.lines[last].end,
         };
+        self.made(&self.kept(
+            source,
+            stretch,
+            (
+                strongest.map(|line| said.lines[line]),
+                strong.iter().map(|line| said.lines[*line]).collect(),
+            ),
+            (title, opening),
+        ))
+    }
+
+    /// A highlight a search found and the user kept.
+    fn kept(
+        &self,
+        source: SourceVideoId,
+        stretch: SourceRange,
+        (strongest, strong): (Option<SourceRange>, Vec<SourceRange>),
+        (title, opening): (&str, &str),
+    ) -> Highlight {
         let mut highlight = Highlight::suggested(
             source,
             ProposedHighlight {
                 stretch,
                 title: title.into(),
                 opening: opening.into(),
-                strongest: strongest.map(|line| said.lines[line]),
-                strong: strong.iter().map(|line| said.lines[*line]).collect(),
+                strongest,
+                strong,
                 reason: "It sets a question and answers it in one line.".into(),
                 kind: HighlightKind::Story,
             },
@@ -388,7 +407,7 @@ impl Stage<'_> {
             self.now,
         );
         highlight.state = HighlightState::Kept;
-        self.made(&highlight)
+        highlight
     }
 
     /// Whoever is made from now on in the channel is as plain as what it
@@ -436,9 +455,8 @@ impl Stage<'_> {
                 Shot::Guest => "0x16313a",
                 Shot::Both | Shot::Drawing => continue,
             };
-            walls += &format!(
-                "drawbox=color={wall}@1:t=fill:enable='gte(t,{from:.3})*lt(t,{to:.3})',"
-            );
+            walls +=
+                &format!("drawbox=color={wall}@1:t=fill:enable='gte(t,{from:.3})*lt(t,{to:.3})',");
         }
         let on = format!("enable='gte(t,{:.3})*lt(t,{:.3})'", drawing[0], drawing[1]);
         let dish: String = [
@@ -456,7 +474,11 @@ impl Stage<'_> {
         .collect();
         self.film(
             (&file, seconds),
-            ["gradients=c0=0x1b2a41:c1=0xb98a5a:speed=0.001", &walls, &dish],
+            [
+                "gradients=c0=0x1b2a41:c1=0xb98a5a:speed=0.001",
+                &walls,
+                &dish,
+            ],
             &people,
             &said,
         )?;
@@ -543,8 +565,36 @@ impl Stage<'_> {
             let (source, _) = self.source(&file, "", title, said.words.clone(), Vec::new())?;
             let (video, _) = self.found(source, &said, (2, 6), (None, &[]), (title, ""))?;
             made.insert(title.into(), json!(video.to_string()));
+            if name.starts_with("said") {
+                self.shelf(source, &said)?;
+            }
         }
         Ok(Value::Object(made))
+    }
+
+    /// Six more of the film with pauses, kept and not made yet.
+    fn shelf(&self, source: SourceVideoId, said: &Said) -> anyhow::Result<()> {
+        for (first, last, title, opening) in [
+            (1, 4, "Tea and one good chair", "One good chair?"),
+            (2, 5, "Somebody answered", "Who answered them?"),
+            (3, 6, "Like rain on a tin roof", "What did it sound like?"),
+            (0, 3, "The coffee went cold", "Who let it go cold?"),
+            (1, 5, "A tone that came back", "What came back?"),
+            (2, 7, "Written down twice", "Why write it twice?"),
+        ] {
+            let stretch = SourceRange {
+                start: said.lines[first].start,
+                end: said.lines[last].end,
+            };
+            let strongest = Some(said.lines[last]);
+            self.db.save_highlight(&self.kept(
+                source,
+                stretch,
+                (strongest, Vec::new()),
+                (title, opening),
+            ))?;
+        }
+        Ok(())
     }
 
     /// A highlight where nobody speaks.
@@ -585,6 +635,21 @@ impl Stage<'_> {
         let words = long.words.clone();
         let (source, _) = self.source(&file, "", "The long shift", words, Vec::new())?;
         let (video, _) = self.highlight(source, "The long shift", 5..395)?;
+        // Two more, kept: one is too long for X, the other for YouTube too.
+        for (title, seconds) in [
+            ("Two and a half minutes", 5..155),
+            ("Three and a half minutes", 160..370),
+        ] {
+            self.db.save_highlight(&Highlight::marked(
+                source,
+                SourceRange {
+                    start: Duration::from_secs(seconds.start),
+                    end: Duration::from_secs(seconds.end),
+                },
+                title,
+                self.now,
+            ))?;
+        }
         Ok(json!({ "video": video.to_string() }))
     }
 

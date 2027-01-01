@@ -272,7 +272,14 @@ def captions():
 
     for name, call, texts, first in [
         ("night-captions", "the twelve sentences of the night shift, and its opening line when it is on", CAPTIONS, "1 Um, so who was"),
-        ("night-captions-more", "the sentences a longer cut adds", ["Podemos ver a parede?", "Depois do intervalo, se você achar a luz."], "1 Can we see the wall"),
+        ("night-captions-more", "the sentences a longer cut adds", [
+            "Podemos ver a parede?",
+            "Depois do intervalo, se você achar a luz.",
+            "Então vamos andando até lá agora.",
+            "Cuidado com os cabos no chão.",
+            "Eles parecem mais velhos que a antena.",
+            "Alguns são, e ainda funcionam.",
+        ], "1 Can we see the wall"),
         ("night-captions-mended", "a sentence the user mended", ["E o que você ouviu naquela noite?"], "1 And what did you hear that night"),
         ("night-captions-opening", "the opening line alone", ["Quem estava naquela sala?"], "1 Who was in the"),
     ]:
@@ -344,6 +351,20 @@ def posts():
     cassette("night-channel-read", "YouTube reads the channel of an account already connected", None,
              step("GET", "www.googleapis.com", "/youtube/v3/channels", "crates/publish/tests/fixtures/google-oauth/channels-mine.http"),
              why="a network: the capture run signs in to nobody's account")
+    cassette("night-track-slow", "ElevenLabs composes a soundtrack, slowly enough to look at the form meanwhile", "elevenlabs-music",
+             step("POST", "api.elevenlabs.io", "/v1/music", "crates/ai/tests/fixtures/elevenlabs/music-track.http",
+                  {"/prompt": PRESENT}, "e2e/qa/cassettes/media/music-30s.mp3", wait=12_000))
+    sings = written("answers", "lyria-sings.json", json.dumps({
+        "id": "v1_SingsForAJourney", "status": "completed", "model": "lyria-4", "object": "interaction",
+        "steps": [{"type": "user_input", "content": [{"type": "text", "text": "Slow radio hum"}]},
+                  {"type": "model_output", "content": [
+                      {"type": "text", "text": json.dumps({"title": "Night hum", "vocals": True})},
+                      {"type": "audio", "mime_type": "audio/mpeg", "data": ""}]}],
+        "usage": {"total_input_tokens": 20, "input_tokens_by_modality": [{"modality": "text", "tokens": 20}],
+                  "total_output_tokens": 0, "total_tokens": 20}}, indent=1))
+    cassette("night-track-sings", "Lyria composes a soundtrack that may sing", "lyria-track",
+             step("POST", "generativelanguage.googleapis.com", "/v1beta/interactions", sings,
+                  {"/model": '"lyria-{version}"'}, "e2e/qa/cassettes/media/music-30s.mp3", "/steps/1/content/1/data"))
 
 
 if __name__ == "__main__":

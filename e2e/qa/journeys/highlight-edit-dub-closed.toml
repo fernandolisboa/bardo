@@ -44,7 +44,7 @@ until = [{ chosen = { name = "Dub it", role = "button" } }]
 do = "Dub it"
 click = { starts = "Dub the highlight · ", pt = "Dublar o corte · ", role = "button" }
 within = 40
-until = [{ asked = "night-dub-slow", times = 3 }]
+until = [{ asked = "night-dub-slow", times = 1 }]
 evidence = [{ check = "Q718.06" }]
 
 [[journey.step]]

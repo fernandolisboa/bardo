@@ -397,6 +397,17 @@ class Player:
             self.jog()
             time.sleep(0.1)
 
+    def at_rest(self, target, at):
+        """Where the target is once it stops moving."""
+        spot = self.one(target).middle(at)
+        for _ in range(10):
+            self.jog()
+            time.sleep(0.1)
+            was, spot = spot, self.one(target).middle(at)
+            if was == spot:
+                break
+        return spot
+
     def reach(self, target):
         at = target.get("at") if isinstance(target, dict) else None
         if at and target.get("role") == "window":
@@ -408,14 +419,8 @@ class Player:
         if node.depth == 0:
             across, down = at or (0.5, 0.5)
             return round(across * (width - 1)), round(down * (height - 1))
-        x, y = node.middle(at)
         # What just opened may still be finding its place.
-        for _ in range(10):
-            self.jog()
-            time.sleep(0.1)
-            was, (x, y) = (x, y), self.one(target).middle(at)
-            if was == (x, y):
-                break
+        x, y = self.at_rest(target, at)
         top, bottom, middle = 200, height - 90, height // 2
         if isinstance(target, dict) and target.get("above"):
             bottom = self.one(target["above"]).y - 12
@@ -436,7 +441,7 @@ class Player:
             if still == 4 or top <= y < bottom or (y < top) != up:
                 break
         self.settle(1)
-        x, y = self.one(target).middle(at)
+        x, y = self.at_rest(target, at)
         if not (0 <= x < width and 0 <= y < height):
             raise Stop(f"{words(target)} is at {x}, {y}, out of the window, and the wheel does not bring it")
         return x, y

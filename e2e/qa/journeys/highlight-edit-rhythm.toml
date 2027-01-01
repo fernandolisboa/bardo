@@ -146,7 +146,7 @@ until = [{ shows = { name = "Check again", role = "button" } }]
 
 [[journey.step]]
 do = "Measure the file"
-harness = ["measure", "{projects}/**/render-youtube.mp4", "{work}/english"]
+harness = ["measure", "{projects}/**/Said with pauses*/render-youtube.mp4", "{work}/english"]
 evidence = [{ check = "Q713.02", files = ["{work}/english/*.png", "{work}/english/*.txt"] }]
 
 [[journey]]
@@ -229,16 +229,6 @@ within = 60
 until = [{ shows = { name = "Check again", role = "button" } }]
 
 [[journey.step]]
-do = "Untick TikTok"
-click = { name = "TikTok · spacearchives", role = "checkbox" }
-until = [{ shows = { name = "Render (2)", role = "button" } }]
-
-[[journey.step]]
-do = "Untick Instagram Reels"
-click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
-until = [{ shows = { name = "Render (1)", role = "button" } }]
-
-[[journey.step]]
 do = "Press Render"
 click = { name = "Render (1)", role = "button" }
 until = [{ shows = { name = "Render now", role = "button" } }]
@@ -258,5 +248,5 @@ until = [{ shows = { name = "Check again", role = "button" } }]
 
 [[journey.step]]
 do = "Measure the file"
-harness = ["measure", "{projects}/**/render-youtube.mp4", "{work}/portuguese"]
+harness = ["measure", "{projects}/**/Dito com pausas*/render-youtube.mp4", "{work}/portuguese"]
 evidence = [{ check = "Q713.02", files = ["{work}/portuguese/*.png", "{work}/portuguese/*.txt"] }]

@@ -393,6 +393,25 @@ fn an_edit_moves_picture_and_voice_and_is_undone_saved_and_opened_again() {
     let words = &editor.view().narration.as_ref().unwrap().words;
     assert!(words.iter().any(|word| word.text == "word92"));
 
+    // So does the start of the first, though no time comes before it: as
+    // far as the piece goes, with its voice.
+    let (end, spare) = (cut.duration() + secs(5), cut.video()[0].start);
+    assert!(!spare.is_zero());
+    let item = ItemRef::video(0);
+    let by = spare + secs(30);
+    let grown = editor.lengthen_preview(item, by);
+    assert_eq!(grown, Some((Duration::ZERO, cut.video()[0].duration + spare)));
+    edit(&mut editor, EditAction::Lengthen { item, by });
+    let longer = editor.view().timeline.clone().unwrap();
+    assert!(near(longer.duration(), end + spare));
+    for first in [
+        (longer.video()[0].at, longer.video()[0].start),
+        (longer.narration()[0].at, longer.narration()[0].start),
+    ] {
+        assert_eq!(first, (Duration::ZERO, Duration::ZERO));
+    }
+    edit(&mut editor, EditAction::Undo);
+
     // Imported footage between the two is silent, and the voice waits.
     let footage = s.footage();
     s.app.refresh_editor(&mut editor).unwrap();

@@ -112,6 +112,8 @@ struct Drag {
     anchor: Duration,
     /// The time under the mouse now.
     time: Duration,
+    /// How far the mouse is before the cut's start: no time of its own.
+    before: Duration,
     /// Alt is held: no snapping.
     free: bool,
     moved: bool,
@@ -125,6 +127,13 @@ impl Drag {
         } else {
             self.anchor.saturating_sub(self.from - self.time)
         }
+    }
+
+    /// A clip's start pulled to before the cut's: how much of what it
+    /// leaves out is asked back.
+    fn lengthens(&self) -> Option<Duration> {
+        let starts = self.grip == Grip::Edge(Edge::Start) && self.item.track == Lane::Video;
+        (starts && !self.before.is_zero()).then(|| self.from + self.before)
     }
 }
 
@@ -362,9 +371,14 @@ impl TimelineState {
 
     /// The time under a window position.
     fn time_at(&self, position_x: Pixels) -> Duration {
+        Duration::from_secs_f32(self.seconds_at(position_x).max(0.))
+    }
+
+    /// The same in seconds, negative before the cut's start.
+    fn seconds_at(&self, position_x: Pixels) -> f32 {
         let left: f32 = self.lanes.get().origin.x.into();
         let x: f32 = position_x.into();
-        Duration::from_secs_f32(((x - left + self.scroll) / self.zoom).max(0.))
+        (x - left + self.scroll) / self.zoom
     }
 
     /// Zooms by `factor` around the playhead, which stays where it is on
@@ -1716,6 +1730,7 @@ impl EditorScreen {
                 Grip::Edge(Edge::Start) | Grip::Body => at,
             },
             time: from,
+            before: Duration::ZERO,
             free: event.modifiers.alt,
             moved: false,
         });
@@ -1723,10 +1738,12 @@ impl EditorScreen {
 
     fn drag_to(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) {
         let time = self.timeline.time_at(event.position.x);
+        let before = (-self.timeline.seconds_at(event.position.x)).max(0.);
         if let Some(drag) = self.timeline.drag.as_mut() {
             let x: f32 = event.position.x.into();
             drag.moved |= (x - drag.from_x).abs() > DRAG_PX;
             drag.time = time;
+            drag.before = Duration::from_secs_f32(before);
             drag.free = event.modifiers.alt;
             cx.notify();
         }
@@ -1744,6 +1761,10 @@ impl EditorScreen {
         let reach = self.timeline.drag_reach(&drag);
         let item = drag.item;
         let action = match (drag.grip, item.track) {
+            (Grip::Edge(_), _) if drag.lengthens().is_some() => EditAction::Lengthen {
+                item,
+                by: drag.lengthens().unwrap_or_default(),
+            },
             (Grip::Edge(edge), _) => EditAction::Trim {
                 item,
                 edge,
@@ -1797,6 +1818,13 @@ impl EditorScreen {
         let mut snapped = None;
         let mut elements = Vec::new();
         match (drag.grip, drag.item.track) {
+            // The clips after it make room, so it grows to the right.
+            (Grip::Edge(_), _) if drag.lengthens().is_some() => {
+                let by = drag.lengthens().unwrap_or_default();
+                if let Some((at, duration)) = editor.lengthen_preview(drag.item, by) {
+                    elements.push(ghost(at, duration));
+                }
+            }
             (Grip::Edge(edge), _) => {
                 if let Some((at, duration)) =
                     editor.trim_preview(drag.item, edge, drag.target(), reach)

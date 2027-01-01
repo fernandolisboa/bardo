@@ -595,3 +595,34 @@ method = "GET"
 host = "www.googleapis.com"
 path = "/youtube/v3/channels"
 answer = "crates/publish/tests/fixtures/google-oauth/channels-mine.http"
+
+[[cassette]]
+id = "night-track-slow"
+call = "ElevenLabs composes a soundtrack, slowly enough to look at the form meanwhile"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-music captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/music"
+body = { "/prompt" = { present = true } }
+answer = "crates/ai/tests/fixtures/elevenlabs/music-track.http"
+media = { file = "e2e/qa/cassettes/media/music-30s.mp3" }
+wait_ms = 12000
+
+[[cassette]]
+id = "night-track-sings"
+call = "Lyria composes a soundtrack that may sing"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; lyria-track captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "lyria-{version}" }
+answer = "e2e/qa/cassettes/answers/lyria-sings.json"
+media = { file = "e2e/qa/cassettes/media/music-30s.mp3", at = "/steps/1/content/1/data" }

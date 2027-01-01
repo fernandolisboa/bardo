@@ -1,0 +1,195 @@
+about = "Two rows of captions in every style, in both shapes and in two windows, with the credit and the opening line on"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "talk"], ["proxies"], ["wait-jobs"]]
+cassettes = ["night-captions"]
+every_look = false
+
+[[journey]]
+id = "captions-look"
+about = "Each style in 9:16, in 16:9 and in two windows, then the files"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show both"
+click = { name = "Both", role = "button" }
+until = [
+    { chosen = { name = "Both", role = "button" } },
+    { shows = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Translate the captions"
+click = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" }
+within = 30
+until = [
+    { hides = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Show the opening line all along"
+click = { name = "The whole time", role = "radiobutton" }
+until = [{ chosen = { name = "The whole time", role = "radiobutton" } }]
+evidence = [{ check = "Q718.04" }]
+
+[[journey.step]]
+do = "Pick Boxed"
+click = { name = "Boxed", role = "radiobutton" }
+until = [{ chosen = { name = "Boxed", role = "radiobutton" } }]
+evidence = [{ check = "Q718.04" }]
+
+[[journey.step]]
+do = "Pick Punch"
+click = { name = "Punch", role = "radiobutton" }
+until = [{ chosen = { name = "Punch", role = "radiobutton" } }]
+evidence = [{ check = "Q718.04" }]
+
+[[journey.step]]
+do = "Pick Clean"
+click = { name = "Clean", role = "radiobutton" }
+until = [{ chosen = { name = "Clean", role = "radiobutton" } }]
+evidence = [{ check = "Q718.04" }]
+
+[[journey.step]]
+do = "Turn it to 16:9"
+click = { name = "Landscape (16:9)", role = "radiobutton" }
+until = [{ chosen = { name = "Landscape (16:9)", role = "radiobutton" } }]
+evidence = [{ check = "Q718.04" }]
+
+[[journey.step]]
+do = "Pick Boxed"
+click = { name = "Boxed", role = "radiobutton" }
+until = [{ chosen = { name = "Boxed", role = "radiobutton" } }]
+evidence = [{ check = "Q718.04" }]
+
+[[journey.step]]
+do = "Pick Punch"
+click = { name = "Punch", role = "radiobutton" }
+until = [{ chosen = { name = "Punch", role = "radiobutton" } }]
+evidence = [{ check = "Q718.04" }]
+
+[[journey.step]]
+do = "Pick Clean"
+click = { name = "Clean", role = "radiobutton" }
+until = [{ chosen = { name = "Clean", role = "radiobutton" } }]
+evidence = [{ check = "Q718.04" }]
+
+[[journey.step]]
+do = "Turn it back to 9:16"
+click = { name = "Vertical (9:16)", role = "radiobutton" }
+until = [{ chosen = { name = "Vertical (9:16)", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -9 }
+
+[[journey.step]]
+do = "Turn on “Two windows where they fit”"
+click = { name = "Two windows where they fit", role = "button" }
+until = [{ chosen = { name = "Two windows where they fit", role = "button" } }]
+evidence = [{ check = "Q718.04" }]
+
+[[journey.step]]
+do = "Pick Boxed"
+click = { name = "Boxed", role = "radiobutton" }
+until = [{ chosen = { name = "Boxed", role = "radiobutton" } }]
+evidence = [{ check = "Q718.04" }]
+
+[[journey.step]]
+do = "Pick Punch"
+click = { name = "Punch", role = "radiobutton" }
+until = [{ chosen = { name = "Punch", role = "radiobutton" } }]
+evidence = [{ check = "Q718.04" }]
+
+[[journey.step]]
+do = "Pick Clean"
+click = { name = "Clean", role = "radiobutton" }
+until = [{ chosen = { name = "Clean", role = "radiobutton" } }]
+evidence = [{ check = "Q718.04" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (2)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/render-youtube.mp4", "{work}/tall", "0-5"]
+evidence = [{ check = "Q718.04", files = ["{work}/tall/*.png", "{work}/tall/*.txt"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/render-x.mp4", "{work}/wide", "0-5"]
+evidence = [{ check = "Q718.04", files = ["{work}/wide/*.png", "{work}/wide/*.txt"] }]

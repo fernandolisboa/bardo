@@ -1,0 +1,166 @@
+about = "The ends of a highlight with its source gone, and the highlight with its own file gone"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "talk"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "ends-grow"
+about = "Both ends dragged out into what the piece has to spare, and no further; the words said there bring their captions"
+
+[[journey.step]]
+do = "Take the source's file away"
+harness = ["file", "remove", "{data}/Source videos/the-night-shift.mp4"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [{ check = "Q708.03" }]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "See the track from further away"
+only_the_picture = "the clips get narrower"
+click = { name = "Zoom out", role = "button" }
+
+[[journey.step]]
+do = "Drag the end out"
+drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by = [60, 0] }
+until = [
+    { query = "SELECT (SELECT duration_ns/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' AND position=0)>44000", is = "1" },
+]
+evidence = [{ check = "Q708.03" }]
+
+[[journey.step]]
+do = "Drag it as far as it goes"
+drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by = [420, 0] }
+until = [
+    { query = "SELECT (SELECT duration_ns/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' AND position=0)>50000", is = "1" },
+]
+evidence = [{ check = "Q708.03" }]
+
+[[journey.step]]
+do = "Drag it further"
+nothing_happens = "there is no more of the piece"
+drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by = [60, 0] }
+evidence = [{ check = "Q708.03" }]
+
+[[journey.step]]
+do = "Drag the start out"
+drag = { from = { name = "Highlight", role = "listitem", at = [0.003, 0.5] }, by = [-150, 0] }
+until = [
+    { query = "SELECT (SELECT duration_ns/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' AND position=0)>66000", is = "1" },
+]
+evidence = [{ check = "Q708.03" }]
+
+[[journey.step]]
+do = "Go to the start"
+only_the_picture = "the playhead is at the start"
+press = "home"
+
+[[journey.step]]
+do = "Play the words from before the highlight"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 5 s"
+harness = ["wait", "5"]
+evidence = [{ check = "Q708.03", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey]]
+id = "piece-gone"
+about = "Its own file gone from the video's folder: the editor names it, and the render says what is missing"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Take the piece out of the video's folder"
+harness = ["file", "aside", "{projects}/**/The night the dish*/piece-*.mp4", "{work}/aside"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [{ check = "Q708.07" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "See what the check says"
+only_the_picture = "the check is in sight"
+hover = { name = "Check again", role = "button" }
+evidence = [{ check = "Q708.07" }]

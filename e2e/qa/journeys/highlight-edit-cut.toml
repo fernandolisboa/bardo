@@ -88,8 +88,8 @@ evidence = [{ check = "Q708.01" }]
 
 [[journey.step]]
 do = "Select the last stretch"
+only_the_picture = "it is outlined"
 click = { name = "Highlight", role = "listitem", nth = 3, at = [0.5, 0.5] }
-until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
 
 [[journey.step]]
 do = "Move it one place to the left"

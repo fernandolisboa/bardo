@@ -168,7 +168,7 @@ click = { name = "Videos", role = "button" }
 until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Translate the captions"
+do = "Translate what was mended"
 click = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" }
 within = 30
 until = [
@@ -176,8 +176,13 @@ until = [
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
 evidence = [
-    { check = "Q718.03", expect = [{ query = "SELECT translation FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND text LIKE 'Two of us%'", is = "Nós dois e um café gelado" }, { query = "SELECT group_concat(translation,' ') FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND text LIKE 'And what did you hear%'", is = "E o que você ouviu naquela noite?" }] },
+    { check = "Q718.03", expect = [{ query = "SELECT translation FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND text LIKE 'Two of us%'", is = "Nós dois e um café gelado" }] },
 ]
+
+[[journey.step]]
+do = "Show the translation in place of what is said"
+click = { name = "Translated", role = "button" }
+until = [{ chosen = { name = "Translated", role = "button" } }]
 
 [[journey.step]]
 do = "Open the editor"
@@ -186,6 +191,17 @@ until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
+
+[[journey.step]]
+do = "Look at the line that was mended"
+click = { starts = "E o que v", role = "listitem" }
+until = [{ shows = { name = "As spoken", role = "edit" } }]
+evidence = [{ check = "Q718.03" }]
+
+[[journey.step]]
+do = "Look at the one typed"
+only_the_picture = "it is in the inspector"
+click = { starts = "Nós dois e", role = "listitem" }
 evidence = [{ check = "Q718.03" }]
 
 [[journey.step]]
@@ -244,8 +260,12 @@ evidence = [{ check = "Q718.03" }]
 
 [[journey.step]]
 do = "Undo it"
-press = "ctrl+z"
+click = { name = "Undo", role = "button" }
 until = [
     { query = "SELECT caption_translation LIKE '%Quem ficou na sala%' OR touches LIKE '%Quem ficou na sala%' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the preview follow"
+harness = ["wait", "2"]
 evidence = [{ check = "Q718.03" }]

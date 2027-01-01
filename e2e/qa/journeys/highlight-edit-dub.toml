@@ -4,6 +4,7 @@ window = { width = 1600, height = 960 }
 prepare = [["save-keys"], ["save-app-credentials"], ["connect", "youtube"], ["stage", "talk"], ["proxies"], ["wait-jobs"]]
 cassettes = [
     "night-dub",
+    "night-channel-read",
     "night-posts-pt",
     "night-posts",
     "night-opening-pt",
@@ -270,13 +271,15 @@ do = "Have them written again"
 click = { starts = "Write all again · ", pt = "Escrever todos de novo · ", role = "button" }
 within = 30
 until = [{ query = "SELECT count(*) FROM job WHERE kind='metadata' AND state='done'", is = "2" }]
-evidence = [{ check = "Q718.08" }]
 
 [[journey.step]]
 do = "Review the upload to YouTube"
 click = { name = "Review upload", role = "button" }
 until = [{ shows = { name = "Altered or synthetic content", role = "checkbox" } }]
-evidence = [{ check = "Q718.05", expect = [{ chosen = { name = "Altered or synthetic content", role = "checkbox" } }] }]
+evidence = [
+    { check = "Q718.05", expect = [{ chosen = { name = "Altered or synthetic content", role = "checkbox" } }] },
+    { check = "Q718.08" },
+]
 
 [[journey.step]]
 do = "Open its Highlight stage"
@@ -286,14 +289,15 @@ until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabite
 [[journey.step]]
 do = "Write the opening again"
 click = { name = "Write it again", role = "button" }
-until = [{ shows = { starts = "Write it · ", pt = "Escrever · ", role = "button" } }]
+until = [{ shows = { starts = "Write it again · ", pt = "Escrever de novo · ", role = "button" } }]
 
 [[journey.step]]
 do = "Have it written"
-click = { starts = "Write it · ", pt = "Escrever · ", role = "button" }
+click = { starts = "Write it again · ", pt = "Escrever de novo · ", role = "button" }
 within = 20
 until = [
     { query = "SELECT text FROM narrated_part WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND place='opening'", holds = "esperava" },
+    { hides = { starts = "Write it again · ", pt = "Escrever de novo · ", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
 evidence = [{ check = "Q718.08" }]

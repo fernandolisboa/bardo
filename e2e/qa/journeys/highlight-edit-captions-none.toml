@@ -1,0 +1,205 @@
+about = "Why there is nothing to translate: nobody speaks, or the captions are hidden; and a word covered after a dub was made"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "talk"], ["stage", "hush"], ["proxies"], ["wait-jobs"]]
+cassettes = ["night-dub"]
+every_look = false
+
+[[journey]]
+id = "captions-hush"
+about = "Nobody speaks in it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The dish turns”"
+type = "The dish turns"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The dish turns" },
+    { shows = { name = "The dish turns", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The dish turns”"
+click = { name = "The dish turns", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the captions in another language"
+only_the_picture = "the card is in sight"
+hover = { name = "Same credit as the source", role = "checkbox" }
+evidence = [{ check = "Q718.09" }]
+
+[[journey]]
+id = "captions-hidden"
+about = "The cut hides its captions"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Hide the captions"
+only_the_picture = "the captions go"
+click = { name = "Show captions", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Highlight stage"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the card of captions"
+only_the_picture = "the card is in sight"
+hover = { name = "As spoken", role = "button" }
+evidence = [{ check = "Q718.09" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Show them again"
+only_the_picture = "the captions come back"
+click = { name = "Show captions", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey]]
+id = "captions-covered"
+about = "Another dub is offered once a word it says is covered"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Choose “Dub it”"
+click = { name = "Dub it", role = "button" }
+until = [{ chosen = { name = "Dub it", role = "button" } }]
+
+[[journey.step]]
+do = "See what it costs"
+only_the_picture = "the pointer lights what it is over"
+hover = { starts = "Dub the highlight · ", pt = "Dublar o corte · ", role = "button" }
+
+[[journey.step]]
+do = "Dub it"
+click = { starts = "Dub the highlight · ", pt = "Dublar o corte · ", role = "button" }
+within = 90
+until = [
+    { query = "SELECT count(*) FROM piece_voice v JOIN highlight_piece p ON p.id=v.piece_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "1" },
+    { query = "SELECT NOT EXISTS (SELECT 1 FROM piece_voice v WHERE v.piece_id=p.id AND v.file=p.voice) FROM highlight_piece p WHERE p.project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "0" },
+    { hides = { name = "Stop", role = "button" } },
+    { hides = { starts = "Dub the highlight · ", pt = "Dublar o corte · ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Turn on “Cover words”"
+click = { name = "Cover words", role = "button" }
+until = [
+    { chosen = { name = "Cover words", role = "button" } },
+    { shows = { name = "Words to cover (idiot* also covers idiots)", pt = "Palavras a cobrir (idiot* também cobre idiotas)", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Write the list"
+fill = { field = { name = "Words to cover (idiot* also covers idiots)", pt = "Palavras a cobrir (idiot* também cobre idiotas)", role = "edit" }, text = "maldit*, damn*" }
+until = [
+    { field = { name = "Words to cover (idiot* also covers idiots)", pt = "Palavras a cobrir (idiot* também cobre idiotas)", role = "edit" }, is = "maldit*, damn*" },
+]
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ query = "SELECT words FROM word_list WHERE list='masked'", is = "[\"maldit*\",\"damn*\"]" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the dub in use"
+only_the_picture = "the pointer lights what it is over"
+hover = { starts = "Dub the highlight · ", pt = "Dublar o corte · ", role = "button" }
+evidence = [{ check = "Q718.09", expect = [{ shows = { starts = "Dub the highlight · ", pt = "Dublar o corte · ", role = "button" } }] }]
