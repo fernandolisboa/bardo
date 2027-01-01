@@ -169,14 +169,9 @@ click = { name = "Highlights", role = "tabitem" }
 until = [{ shows = { name = "https://www.youtube.com/watch?v=jNQXAC9IVRw", role = "listitem" } }]
 
 [[journey.step]]
-do = "Look at the one saved"
-click = { name = "https://www.youtube.com/watch?v=jNQXAC9IVRw", role = "listitem" }
-until = [{ chosen = { name = "https://www.youtube.com/watch?v=jNQXAC9IVRw", role = "listitem" } }]
-
-[[journey.step]]
-do = "Open its details"
-click = { name = "Details", role = "tabitem" }
-until = [{ shows = { name = "Author", role = "edit" } }]
+do = "What was typed and cleared"
+only_the_picture = "the source is open"
+hover = { name = "Save", role = "button" }
 evidence = [
     { check = "Q705.06", expect = [{ field = { name = "Author", role = "edit" }, is = "The Zoo Club" }, { field = { name = "Title", role = "edit" }, is = "" }] },
     { check = "Q705.05", expect = [{ asked = "oembed-youtube", times = 1 }] },

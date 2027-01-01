@@ -37,7 +37,7 @@ fill = { field = { name = "Read until", role = "edit" }, text = "5:00" }
 [[journey.step]]
 do = "Save"
 click = { name = "Save", role = "button" }
-until = [{ query = "SELECT range_end_ms FROM source_video WHERE path LIKE '%ten-minutes%'", is = "300000" }]
+until = [{ query = "SELECT coalesce(range_end_ms, length_ms) FROM source_video WHERE path LIKE '%ten-minutes%'", is = "300000" }]
 
 [[journey.step]]
 do = "Back to the top"
@@ -61,8 +61,8 @@ evidence = [{ check = "Q706.04" }]
 
 [[journey.step]]
 do = "Nothing is left to read"
-only_the_picture = "the pointer rests on the tab"
-hover = { name = "Transcript", role = "tabitem" }
+only_the_picture = "the pointer leaves the tab"
+hover = { name = "two-hours.mp4", role = "listitem" }
 evidence = [{ check = "Q706.04", expect = [{ asked = "heard-five-minutes", times = 1 }] }]
 
 [[journey.step]]
@@ -83,7 +83,7 @@ fill = { field = { name = "Read until", role = "edit" }, text = "10:00" }
 [[journey.step]]
 do = "Save"
 click = { name = "Save", role = "button" }
-until = [{ query = "SELECT range_end_ms FROM source_video WHERE path LIKE '%ten-minutes%'", is = "600000" }]
+until = [{ query = "SELECT coalesce(range_end_ms, length_ms) FROM source_video WHERE path LIKE '%ten-minutes%'", is = "600000" }]
 
 [[journey.step]]
 do = "Back to the top"

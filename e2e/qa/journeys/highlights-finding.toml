@@ -28,7 +28,7 @@ evidence = [{ check = "Q707.01" }]
 
 [[journey.step]]
 do = "Another range"
-click = { name = "Another range", role = "listitem" }
+click = { name = "Another range", role = "text" }
 until = [{ shows = { name = "Shortest", role = "edit" } }]
 
 [[journey.step]]
@@ -43,8 +43,8 @@ fill = { field = { name = "Longest", role = "edit" }, text = "0:20" }
 
 [[journey.step]]
 do = "Try it"
-only_the_picture = "the field says why not"
-click = { starts = "Find highlights · about", role = "button" }
+nothing_happens = "the range does not hold, and the field says why"
+click = { name = "Find highlights", role = "button" }
 evidence = [{ check = "Q707.02", expect = [{ asked = "found-in-talk", times = 0 }] }]
 
 [[journey.step]]
@@ -59,8 +59,8 @@ fill = { field = { name = "Longest", role = "edit" }, text = "0:40" }
 
 [[journey.step]]
 do = "Try it"
-only_the_picture = "the field says why not"
-click = { starts = "Find highlights · about", role = "button" }
+nothing_happens = "the range does not hold, and the field says why"
+click = { name = "Find highlights", role = "button" }
 evidence = [{ check = "Q707.02", expect = [{ asked = "found-in-talk", times = 0 }] }]
 
 [[journey.step]]
@@ -75,8 +75,8 @@ fill = { field = { name = "Longest", role = "edit" }, text = "11:00" }
 
 [[journey.step]]
 do = "Try it"
-only_the_picture = "the field says why not"
-click = { starts = "Find highlights · about", role = "button" }
+nothing_happens = "the range does not hold, and the field says why"
+click = { name = "Find highlights", role = "button" }
 evidence = [{ check = "Q707.02", expect = [{ asked = "found-in-talk", times = 0 }] }]
 
 [[journey.step]]
@@ -249,6 +249,11 @@ click = { name = "Highlights", role = "tabitem" }
 until = [{ shows = { name = "New source video…", role = "button" } }]
 
 [[journey.step]]
+do = "The one nobody touched"
+only_the_picture = "the list is scrolled into view"
+hover = { name = "When Voyager stopped making sense", role = "button" }
+
+[[journey.step]]
 do = "Open the search"
 click = { name = "Find again…", role = "button" }
 until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
@@ -260,6 +265,7 @@ within = 60
 until = [
     { asked = "found-again" },
     { query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { hides = { name = "When Voyager stopped making sense", role = "button" } },
 ]
 evidence = [{ check = "Q707.04", expect = [{ query = "SELECT group_concat(state || ' ' || n, ', ') FROM (SELECT state, count(*) AS n FROM highlight GROUP BY state ORDER BY state)", is = "discarded 1, kept 4, suggested 1" }] }]
 

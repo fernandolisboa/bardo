@@ -25,9 +25,9 @@ until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 evidence = [{ check = "Q706.01" }]
 
 [[journey.step]]
-do = "The way to the key"
-only_the_picture = "the pointer rests on the button"
-hover = { starts = "Read the video", role = "button" }
+do = "Press the button all the same"
+nothing_happens = "there is no key"
+click = { starts = "Read the video", role = "button" }
 evidence = [{ check = "Q706.01", expect = [{ off = { starts = "Read the video", role = "button" } }] }]
 
 [[journey.step]]
@@ -43,14 +43,9 @@ until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 evidence = [{ check = "Q707.11", expect = [{ chosen = { name = "Transcript", role = "tabitem" } }] }]
 
 [[journey.step]]
-do = "Pick the source"
+do = "Pick the one whose file is away"
 click = { name = "An hour with a telescope maker", role = "listitem" }
 until = [{ chosen = { name = "An hour with a telescope maker", role = "listitem" } }]
-
-[[journey.step]]
-do = "Open its tab"
-click = { name = "Transcript", role = "tabitem" }
-until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 evidence = [{ check = "Q706.01" }]
 
 [[journey.step]]
@@ -66,9 +61,32 @@ until = [{ chosen = { name = "What we still hear from Voyager, with the people w
 
 [[journey.step]]
 do = "Open the search of the one that is read"
-only_the_picture = "the form opens"
 click = { name = "Find again…", role = "button" }
-evidence = [{ check = "Q707.11", expect = [{ off = { starts = "Find highlights", role = "button" } }] }]
+until = [
+    { shows = { name = "How many", role = "combobox" } },
+    { off = { name = "Find highlights", role = "button" } },
+]
+evidence = [{ check = "Q707.11", expect = [{ off = { name = "Find highlights", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "How many", role = "combobox" } }]
+
+[[journey.step]]
+do = "Make the one that is kept"
+click = { starts = "Make 1 highlight", role = "button" }
+until = [
+    { shows = { name = "How far to go", role = "combobox" } },
+    { off = { name = "Make 1 video", role = "button" } },
+]
+evidence = [{ check = "Q711.01", expect = [{ off = { name = "Make 1 video", role = "button" } }] }]
+
+[[journey.step]]
+do = "What is missing"
+only_the_picture = "the form is scrolled to its end"
+hover = { name = "Make 1 video", role = "button" }
+evidence = [{ check = "Q711.01", expect = [{ off = { name = "Make 1 video", role = "button" } }] }]
 
 [[journey]]
 id = "mark-by-the-player"
@@ -109,6 +127,11 @@ click = { name = "Playback position", role = "group", at = [0.203, 0.5] }
 do = "It ends here"
 only_the_picture = "the end is marked"
 click = { name = "Highlight ends here", role = "button" }
+
+[[journey.step]]
+do = "Too short to be one"
+nothing_happens = "a highlight is 10 seconds or more"
+click = { name = "Mark as a highlight", role = "button" }
 evidence = [{ check = "Q707.05", expect = [{ off = { name = "Mark as a highlight", role = "button" } }] }]
 
 [[journey.step]]

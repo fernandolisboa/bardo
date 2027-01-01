@@ -282,3 +282,254 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/output_config/format/schema/properties/highlights" = { present = true } }
 answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
+
+[[cassette]]
+id = "highlight-posts"
+call = "Claude writes the posts of any number of highlights"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/posts" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/highlight-posts.json", at = "/content/0/text" }
+many = true
+
+[[cassette]]
+id = "highlight-posts-one-refused"
+call = "Claude writes the posts of one highlight, refuses those of the next, and writes all the others"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/posts" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/highlight-posts.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/posts" = { present = true } }
+answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/posts" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/highlight-posts.json", at = "/content/0/text" }
+many = true
+
+[[cassette]]
+id = "watched-club"
+call = "Gemini watches a small copy of a club's meeting: two moments; the copy is uploaded, read and deleted"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "start" }
+answer = "crates/ai/tests/fixtures/gemini/files-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload" }
+answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload, finalize" }
+answer = "crates/ai/tests/fixtures/gemini/files-finalized.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-active.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "fileData" } }
+answer = "e2e/qa/cassettes/answers/watched-club.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
+
+[[cassette]]
+id = "watched-link"
+call = "Gemini watches the first hour of a public YouTube video by its address: three moments"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "youtube.com/watch" } }
+answer = "e2e/qa/cassettes/answers/watched-link.http"
+
+[[cassette]]
+id = "watched-private"
+call = "Gemini asked to watch a YouTube video that is private"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "youtube.com/watch" } }
+answer = "crates/ai/tests/fixtures/gemini/analyse-youtube-private.http"
+
+[[cassette]]
+id = "watched-two-hours"
+call = "Gemini watches the first of two hours; Bardo is closed while it watches the second"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "start" }
+answer = "crates/ai/tests/fixtures/gemini/files-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload" }
+answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload, finalize" }
+answer = "crates/ai/tests/fixtures/gemini/files-finalized.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-active.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "fileData" } }
+answer = "e2e/qa/cassettes/answers/watched-first-hour.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "start" }
+answer = "crates/ai/tests/fixtures/gemini/files-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload" }
+answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload, finalize" }
+answer = "crates/ai/tests/fixtures/gemini/files-finalized.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-active.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "fileData" } }
+answer = "e2e/qa/cassettes/answers/watched-second-hour.http"
+wait_ms = 20000
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "start" }
+answer = "crates/ai/tests/fixtures/gemini/files-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload" }
+answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload, finalize" }
+answer = "crates/ai/tests/fixtures/gemini/files-finalized.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-active.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "fileData" } }
+answer = "e2e/qa/cassettes/answers/watched-second-hour.http"
+wait_ms = 20000
+many = true
+
+[[cassette.step]]
+method = "DELETE"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"

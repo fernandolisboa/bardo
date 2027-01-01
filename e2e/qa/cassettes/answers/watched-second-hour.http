@@ -1,0 +1,42 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+server: scaffolding on HTTPServer2
+
+{
+ "candidates": [
+  {
+   "content": {
+    "parts": [
+     {
+      "text": "{\"moments\": [{\"start_second\": 1500, \"end_second\": 1530, \"title\": \"They all jump\", \"opening_line\": \"It worked\", \"reason\": \"The whole room jumps at once.\", \"kind\": \"reaction\"}]}"
+     }
+    ],
+    "role": "model"
+   },
+   "finishReason": "STOP",
+   "index": 0
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 175302,
+  "candidatesTokenCount": 268,
+  "totalTokenCount": 177410,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 702
+   },
+   {
+    "modality": "VIDEO",
+    "tokenCount": 117000
+   },
+   {
+    "modality": "AUDIO",
+    "tokenCount": 57600
+   }
+  ],
+  "thoughtsTokenCount": 1840
+ },
+ "modelVersion": "gemini-helium",
+ "responseId": "m1"
+}

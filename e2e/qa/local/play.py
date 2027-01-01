@@ -207,7 +207,7 @@ class Player:
         self.cassettes = self.home / "cassettes"
         self.env = dict(os.environ, HOME=str(self.home), XDG_DATA_HOME=str(self.home / "data"), XDG_CONFIG_HOME=str(self.home / "config"),
                         BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
-        self.bardo = self.tree = self.window = None
+        self.bardo = self.tree = self.window = self.portal = None
         self.put_away = False
         self.shots = options.shots / run["name"]
         self.cannot = []
@@ -287,6 +287,7 @@ class Player:
     def open(self):
         if self.bardo:
             raise Stop("Bardo is open already")
+        self.portal = subprocess.Popen([sys.executable, Path(__file__).with_name("portal.py"), self.answer], env=self.env)
         self.bardo = subprocess.Popen([self.program / "bardo"], env=self.env, cwd=self.home, stdout=open(self.home / "bardo.log", "a"), stderr=subprocess.STDOUT)
         self.tree = Tree(self.bardo.pid)
         until = time.time() + 40
@@ -348,7 +349,24 @@ class Player:
         if self.bardo and self.bardo.poll() is None:
             self.bardo.kill()
             self.bardo.wait()
-        self.bardo = self.tree = None
+        if self.portal:
+            self.portal.kill()
+            self.portal.wait()
+        self.bardo = self.tree = self.portal = None
+
+    @property
+    def answer(self):
+        return self.home / "chosen"
+
+    def choose(self, path):
+        """Answers Bardo's file window as soon as it asks. See portal.py."""
+        self.answer.write_text(path)
+        until = time.time() + 10
+        while self.answer.exists():
+            if time.time() > until:
+                self.answer.unlink(missing_ok=True)
+                raise Stop("no file window opened")
+            time.sleep(0.1)
 
     def picture(self, name):
         self.shots.mkdir(parents=True, exist_ok=True)
@@ -500,8 +518,10 @@ class Player:
                 except subprocess.TimeoutExpired:
                     raise Stop("Bardo did not close within 20 s") from None
                 self.bardo = None
-        elif step.get("choose_file") or step.get("places"):
-            raise Cannot("Windows' own file window and scan codes are for the Windows runner")
+        elif step.get("choose_file"):
+            self.choose(self.fill(step["choose_file"]))
+        elif step.get("places"):
+            raise Cannot("scan codes are for the Windows runner")
 
     # Reading
 

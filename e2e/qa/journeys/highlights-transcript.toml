@@ -51,6 +51,11 @@ click = { name = "Save", role = "button" }
 until = [{ query = "SELECT range_end_ms FROM source_video WHERE path LIKE '%club%'", is = "750000" }]
 
 [[journey.step]]
+do = "Back to the top"
+only_the_picture = "the form goes back to its top"
+wheel = { over = { name = "Title", role = "edit" }, notches = 12 }
+
+[[journey.step]]
 do = "Go back to the transcript"
 click = { name = "Transcript", role = "tabitem" }
 until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
@@ -69,7 +74,12 @@ fill = { field = { name = "Read until", role = "edit" }, text = "25:00" }
 [[journey.step]]
 do = "Save"
 click = { name = "Save", role = "button" }
-until = [{ query = "SELECT range_end_ms FROM source_video WHERE path LIKE '%club%'", is = "1500000" }]
+until = [{ query = "SELECT count(*) FROM source_video WHERE path LIKE '%club%' AND range_end_ms IS NULL", is = "1" }]
+
+[[journey.step]]
+do = "Back to the top"
+only_the_picture = "the form goes back to its top"
+wheel = { over = { name = "Title", role = "edit" }, notches = 12 }
 
 [[journey.step]]
 do = "Go back to the transcript"
