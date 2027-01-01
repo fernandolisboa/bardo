@@ -639,6 +639,12 @@ class Player:
                     held = time.time()
                     if held > until:
                         raise Stop(wrong)
+        if self.bardo and step["evidence"] and any(one.get(what) for one in step["until"] for what in ("query", "asked", "file")):
+            # What is saved is known here before the screen hears of it.
+            held = time.time()
+            while time.time() < held + 1:
+                self.jog()
+                time.sleep(0.15)
         if self.bardo and (step["evidence"] or not step["until"]):
             self.settle()
         if before is not None and not self.changed(before):
