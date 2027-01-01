@@ -21,13 +21,13 @@ pub fn put(
     repository: &Path,
     names: &[String],
 ) -> anyhow::Result<Value> {
-    let mut connection = Connection::open(database)
-        .with_context(|| format!("opening {}", database.display()))?;
+    let mut connection =
+        Connection::open(database).with_context(|| format!("opening {}", database.display()))?;
     functions(&connection, projects, repository)?;
     for name in names {
         let file = repository.join(FOLDER).join(format!("{name}.sql"));
-        let sql =
-            std::fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
+        let sql = std::fs::read_to_string(&file)
+            .with_context(|| format!("reading {}", file.display()))?;
         let change = connection.transaction()?;
         change
             .execute_batch(&sql)
@@ -116,14 +116,20 @@ mod tests {
             .unwrap()
             .filter_map(|entry| {
                 let path = entry.unwrap().path();
-                (path.extension()? == "sql").then(|| path.file_stem()?.to_str().map(str::to_owned))?
+                (path.extension()? == "sql")
+                    .then(|| path.file_stem()?.to_str().map(str::to_owned))?
             })
             .collect();
         names.sort();
         assert!(!names.is_empty());
         for name in names {
-            put(&database, folder.path(), &repository, std::slice::from_ref(&name))
-                .unwrap_or_else(|error| panic!("{name}: {error:#}"));
+            put(
+                &database,
+                folder.path(),
+                &repository,
+                std::slice::from_ref(&name),
+            )
+            .unwrap_or_else(|error| panic!("{name}: {error:#}"));
         }
     }
 }

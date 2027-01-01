@@ -51,10 +51,10 @@ jobs:
         run: cargo xtask build-motion-guide
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      # Both features at once: the QA build (`docs/spec/ai-qa.md`). The look
+      # All its features at once: the QA build (`docs/spec/ai-qa.md`). The look
       # job builds the showcase alone.
       - name: Clippy, the showcase and QA builds
-        run: cargo clippy -p bardo-ui -p bardo-ai -p bardo-banks -p bardo-publish --all-targets --locked --features bardo-ui/showcase,bardo-ui/qa-replay,bardo-ai/qa-replay,bardo-banks/qa-replay,bardo-publish/qa-replay -- -D warnings
+        run: cargo clippy -p bardo-ui -p bardo-ai -p bardo-banks -p bardo-publish --all-targets --locked --features bardo-ui/showcase,bardo-ui/qa-replay,bardo-ui/qa-plant,bardo-ai/qa-replay,bardo-banks/qa-replay,bardo-publish/qa-replay -- -D warnings
       - name: Clippy, the capture run (#540)
         run: cargo clippy -p bardo-e2e --all-targets --locked --features qa-capture -- -D warnings
       - name: Tests

@@ -41,7 +41,7 @@ TYPES = {
 }
 NICKS = {int(getattr(Atspi.Role, n)): n.lower().replace("_", "-") for n in dir(Atspi.Role) if n.isupper()}
 STATES = {n.lower(): int(getattr(Atspi.StateType, n)) for n in dir(Atspi.StateType) if n.isupper()}
-KEYS = {"enter": "Return", "escape": "Escape", "tab": "Tab", "space": "space", "backspace": "BackSpace", "delete": "Delete",
+KEYS = {"win": "super", "enter": "Return", "escape": "Escape", "tab": "Tab", "space": "space", "backspace": "BackSpace", "delete": "Delete",
         "pageup": "Prior", "pagedown": "Next", "end": "End", "home": "Home", "left": "Left", "up": "Up", "right": "Right", "down": "Down",
         "+": "plus", "-": "minus", "/": "slash", ",": "comma", ".": "period", "?": "question"}
 
@@ -53,7 +53,7 @@ class Stop(Exception):
 def words(target):
     if isinstance(target, str):
         return f"“{target}”"
-    what = f"“{target['name']}”" if target.get("name") is not None else f"“{target['starts']}…”" if target.get("starts") else "anything"
+    what = f"“{target['name']}”" if target.get("name") is not None else f"“{target['starts']}…”" if target.get("starts") else f"“…{target['contains']}…”" if target.get("contains") else "anything"
     role = f"{target['role']} " if target.get("role") else ""
     nth = f" number {target['nth']}" if target.get("nth") else ""
     within = f" in {words(target['within'])}" if target.get("within") else ""
@@ -183,6 +183,7 @@ def find(nodes, target):
     found = [node for node in among
              if (target.get("name") is None or node.name == target["name"])
              and (target.get("starts") is None or node.name.startswith(target["starts"]))
+             and (target.get("contains") is None or target["contains"] in node.name)
              and (target.get("role") is None or node.type.lower() == target["role"].lower())]
     if target.get("nth"):
         return found[target["nth"] - 1:target["nth"]]
@@ -197,6 +198,30 @@ def empty(folder):
             return
         time.sleep(0.25)
     raise SystemExit(f"{folder} does not go: is a Bardo of an earlier run still open on it?")
+
+
+class Adopted:
+    """A process this one did not start, asked as `Popen` is."""
+    def __init__(self, pid):
+        self.pid, self.returncode = pid, None
+
+    def poll(self):
+        try:
+            state = Path(f"/proc/{self.pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+        except OSError:
+            state = "Z"
+        return 0 if state == "Z" else None
+
+    def wait(self, timeout=20):
+        until = time.time() + timeout
+        while self.poll() is None:
+            if time.time() > until:
+                raise subprocess.TimeoutExpired("bardo", timeout)
+            time.sleep(0.05)
+        return 0
+
+    def kill(self):
+        os.kill(self.pid, 9)
 
 
 class Player:
@@ -293,6 +318,26 @@ class Player:
         if self.bardo:
             raise Stop("Bardo is open already")
         self.bardo = subprocess.Popen([self.program / "bardo"], env=self.env, cwd=self.home, stdout=open(self.home / "bardo.log", "a"), stderr=subprocess.STDOUT)
+        self.opened()
+
+    def again(self):
+        """The Bardo that started itself again, as after a restore."""
+        if self.bardo:
+            raise Stop("Bardo is open already")
+        until, program = time.time() + 30, str(self.program / "bardo")
+        while time.time() < until and not self.bardo:
+            for place in Path("/proc").glob("[0-9]*"):
+                try:
+                    if os.readlink(place / "exe") == program and f"HOME={self.home}".encode() in (place / "environ").read_bytes().split(b"\0"):
+                        self.bardo = Adopted(int(place.name))
+                except OSError:
+                    pass
+            time.sleep(0.1)
+        if not self.bardo:
+            raise Stop("Bardo did not start again within 30 s")
+        self.opened()
+
+    def opened(self):
         self.tree = Tree(self.bardo.pid)
         until = time.time() + 40
         while not (found := self.x("search", "--onlyvisible", "--pid", self.bardo.pid).split()):
@@ -378,7 +423,7 @@ class Player:
         return changed
 
     def standing(self):
-        return {f"{node.type} “{node.name}” {node.state}" for node in self.nodes()}
+        return {f"{node.type} “{node.name}” {node.state}" for node in self.nodes() if node.type != "ToolTip"}
 
     # Acting
 
@@ -397,6 +442,9 @@ class Player:
 
     def reach(self, target):
         at = target.get("at") if isinstance(target, dict) else None
+        if at and target.get("role") == "window":
+            # Its own node says no size here.
+            return tuple(round(part * side) for part, side in zip(at, self.size))
         node = self.one(target)
         x, y = node.middle(at)
         width, height = self.size
@@ -495,6 +543,8 @@ class Player:
             self.command(*step["harness"])
         elif step.get("bardo") == "open":
             self.open()
+        elif step.get("bardo") == "again":
+            self.again()
         elif step.get("bardo") == "kill":
             self.kill()
         elif step.get("bardo") == "close":

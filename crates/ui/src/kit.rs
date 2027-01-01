@@ -50,6 +50,8 @@ mod line;
 mod miniature;
 #[cfg(test)]
 pub(crate) mod paid_drawn;
+#[cfg(feature = "qa-plant")]
+pub mod plant;
 pub(crate) mod player;
 mod press;
 #[cfg(test)]
@@ -139,7 +141,9 @@ pub use refusal::{
     action_to, field_refusal, note_said, said, said_as, said_key, said_to, tip_words, way_action,
     way_out, ways_out, ways_to, words,
 };
-pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
+pub use sections::{
+    inspector_heading, inspector_section, notice_line, state, state_in_column, unseen_eye,
+};
 pub use sheet::{SheetWords, reading_column, sheet, sheet_mark, sheet_state};
 pub use sought::{seek, sought, stop_seeking};
 pub use spoken::{As, Spoken, about, called, option_name, row_name, with_label};

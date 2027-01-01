@@ -1,0 +1,66 @@
+about = "Both checks with their notes, in every look"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "pictures-eight", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-plan-check-full", "scenes-pictures-check-full:1", "scenes-pictures-check-rest"]
+minutes = 25
+
+[[journey]]
+id = "checks-look"
+about = "Checks the plan and the pictures, in each look"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the AI card"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check the pictures · about", pt = "Pedir revisão da IA · cerca de", role = "button" } }]
+
+[[journey.step]]
+do = "Check the pictures"
+within = 30
+click = { starts = "Check the pictures · about", pt = "Pedir revisão da IA · cerca de", role = "button" }
+until = [
+    { asked = "scenes-pictures-check-rest", times = 1 },
+    { shows = { starts = "Check them all again · about", pt = "Pedir outra revisão de todas · cerca de", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Check the plan"
+within = 30
+click = { starts = "Check the plan · about", pt = "Pedir revisão da IA · cerca de", role = "button" }
+until = [
+    { asked = "scenes-plan-check-full", times = 1 },
+    { shows = { starts = "Check them all again · about", pt = "Pedir outra revisão de todos · cerca de", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q791.09", look = true }, { check = "Q793.09", look = true }]
+
+[[journey.step]]
+do = "Put the card away"
+click = { name = "AI", role = "button" }
+until = [{ hides = { starts = "Check them all again · about", pt = "Pedir outra revisão de todas · cerca de", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the scene with many notes"
+click = { starts = "5 · ", pt = "5 · ", role = "listitem" }
+until = [{ shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }]
+evidence = [{ check = "Q791.09", look = true }, { check = "Q793.09", look = true }]

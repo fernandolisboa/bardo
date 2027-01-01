@@ -8,6 +8,7 @@ use anyhow::Context as _;
 use serde::{Deserialize, Serialize};
 
 use super::plan::SHARD_MINUTES;
+use crate::plants::{FILE, InFile, Plants};
 
 /// One seed and the journeys on it, in order: a later one finds what an
 /// earlier one made.
@@ -39,7 +40,25 @@ pub struct File {
     pub window: Window,
     /// The runner's own proof only: the run must go wrong, saying this.
     pub must_go_wrong: Option<String>,
+    /// The calibration set only: the one look it runs in.
+    pub look: Option<OneLook>,
     pub journey: Vec<Journey>,
+    /// The calibration set its journeys are of (`e2e/qa/calibration`).
+    #[serde(skip)]
+    pub plants: Option<Plants>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+/// A theme of that kind, or the language or the window.
+#[serde(rename_all = "kebab-case")]
+pub enum OneLook {
+    Light,
+    Dark,
+    Terminal,
+    Contrast,
+    #[serde(rename = "pt-BR")]
+    Portuguese,
+    Narrow,
 }
 
 fn yes() -> bool {
@@ -95,6 +114,12 @@ pub struct Journey {
     #[serde(default, skip_serializing)]
     pub not_in: Vec<String>,
     pub step: Vec<Step>,
+    /// The defects Bardo is opened with, in a planted run.
+    #[serde(skip_deserializing)]
+    pub plants: Vec<serde_json::Value>,
+    /// The defects of the files it leaves the reviewers.
+    #[serde(skip_deserializing)]
+    pub in_files: Vec<InFile>,
 }
 
 /// One thing a user does, or a wait (no action).
@@ -156,6 +181,8 @@ fn patience() -> u32 {
 #[serde(rename_all = "kebab-case")]
 pub enum Life {
     Open,
+    /// The Bardo that started itself again, as after a restore.
+    Again,
     /// As its close button does.
     Close,
     /// As a power cut does.
@@ -177,6 +204,8 @@ pub struct Element {
     pub name: Option<String>,
     /// The name's start.
     pub starts: Option<String>,
+    /// A part of the name, where what it starts with moves (`8 more: …`).
+    pub contains: Option<String>,
     /// The name in pt-BR, where the interface's own texts do not tell.
     pub pt: Option<String>,
     /// UI Automation's control type, in lower case (`button`, `edit`).
@@ -287,13 +316,24 @@ pub fn read_folder(folder: &Path) -> anyhow::Result<Vec<File>> {
     if folder.is_file() {
         return Ok(vec![read_file(folder)?]);
     }
+    // The calibration set says what it plants beside its journeys.
+    let plants = match folder.join(FILE).is_file() {
+        true => Some(Plants::read(folder)?),
+        false => None,
+    };
     let mut paths: Vec<_> = std::fs::read_dir(folder)
         .with_context(|| format!("reading {}", folder.display()))?
         .map(|entry| entry.map(|entry| entry.path()))
         .collect::<Result<_, _>>()?;
-    paths.retain(|path| path.extension().is_some_and(|kind| kind == "toml"));
+    paths.retain(|path| {
+        path.extension().is_some_and(|kind| kind == "toml") && !path.ends_with(FILE)
+    });
     paths.sort();
-    paths.iter().map(|path| read_file(path)).collect()
+    let files = paths.iter().map(|path| {
+        let plants = plants.clone();
+        read_file(path).map(|file| File { plants, ..file })
+    });
+    files.collect()
 }
 
 fn read_file(path: &Path) -> anyhow::Result<File> {
@@ -311,7 +351,7 @@ pub const LOOKS: [&str; 10] = [
     "pt-BR",
 ];
 
-const ROLES: [&str; 27] = [
+const ROLES: [&str; 28] = [
     "button",
     "checkbox",
     "combobox",
@@ -336,6 +376,7 @@ const ROLES: [&str; 27] = [
     "tabitem",
     "table",
     "text",
+    "tooltip",
     "tree",
     "treeitem",
     "window",
@@ -376,6 +417,11 @@ pub fn problems(files: &[File]) -> Vec<String> {
                 file.name
             ));
         }
+        if let Some(plants) = &file.plants {
+            found.extend(calibration_problems(file, plants));
+        } else if file.look.is_some() {
+            found.push(format!("{}: `look` is the calibration's", file.name));
+        }
         for journey in &file.journey {
             let at = format!("{}, {}", file.name, journey.id);
             if !ids.insert(&journey.id) {
@@ -407,7 +453,34 @@ pub fn problems(files: &[File]) -> Vec<String> {
     found
 }
 
+/// A calibration run is one look, twice: right, and planted.
+fn calibration_problems(file: &File, plants: &Plants) -> Vec<String> {
+    let mut found = Vec::new();
+    if file.look.is_none() {
+        found.push(format!(
+            "{}: a calibration file names its `look`",
+            file.name
+        ));
+    }
+    for journey in &file.journey {
+        for evidence in journey.evidence() {
+            let at = format!("{}, {}: {}", file.name, journey.id, evidence.check);
+            if plants.of(&evidence.check).is_none() {
+                found.push(format!("{at} is not in {FILE}"));
+            }
+            if evidence.look {
+                found.push(format!("{at} is taken in one look"));
+            }
+        }
+    }
+    found
+}
+
 impl Journey {
+    pub fn evidence(&self) -> impl Iterator<Item = &Evidence> {
+        self.step.iter().flat_map(|step| &step.evidence)
+    }
+
     /// Whether it acts on `wanted`, or waits for it to show.
     pub fn shows(&self, wanted: &Target) -> bool {
         self.step.iter().any(|step| {
@@ -631,10 +704,12 @@ impl Condition {
 
 impl Element {
     fn problem(&self) -> Option<String> {
-        if self.name.is_some() && self.starts.is_some() {
-            return Some("`name` or `starts`, not both".to_owned());
+        let names = [&self.name, &self.starts, &self.contains];
+        let named = names.iter().filter(|name| name.is_some()).count();
+        if named > 1 {
+            return Some("one of `name`, `starts` and `contains`".to_owned());
         }
-        if self.name.is_none() && self.starts.is_none() && self.role.is_none() {
+        if named == 0 && self.role.is_none() {
             return Some("a target needs a name or a role".to_owned());
         }
         if self.nth == Some(0) {

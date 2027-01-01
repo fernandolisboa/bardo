@@ -66,9 +66,21 @@ pub struct ImageModel {
     pub name: ModelName,
     /// The most reference pictures one request may send it.
     pub max_references: usize,
-    /// Whether it draws a figure with nothing behind it
-    /// ([`ImageGenerator::draw_figure`]).
-    pub see_through: bool,
+    /// Whether Bardo offers it for figures with nothing behind them
+    /// ([`ImageGenerator::draw_figure`]), and what is known of it there.
+    /// `None` takes it out: what it drew stays in use.
+    pub figures: Option<Figures>,
+}
+
+/// What is known of a model that draws the poses of a character (#828).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Figures {
+    /// Pictures were looked at side by side: it holds a face, its clothes
+    /// and its size from pose to pose.
+    Compared,
+    /// Its provider says it draws them; nobody has compared it yet, which
+    /// the user is told where it is picked.
+    NotCompared,
 }
 
 /// A picture model a provider stopped serving, and the one it offers in its
@@ -266,7 +278,7 @@ pub struct ImageRequest {
 /// (#823), always tall (3:4) and at 1K.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FigureRequest {
-    /// One of the generator's `models` that is `see_through`.
+    /// One of the generator's `models` that is offered for `figures`.
     pub model: String,
     /// Says nothing of what is behind the figure.
     pub prompt: String,
@@ -282,7 +294,7 @@ pub fn draws_figure(models: &[ImageModel], request: &FigureRequest) -> Result<()
         |detail: String| ProviderFailure::new(crate::ProviderFailureKind::NotAllowed, detail);
     let Some(model) = models
         .iter()
-        .find(|model| model.id.model() == request.model && model.see_through)
+        .find(|model| model.id.model() == request.model && model.figures.is_some())
     else {
         return Err(not_allowed(format!(
             "{} draws no picture with a see-through ground",
@@ -459,7 +471,7 @@ pub trait ImageGenerator: Send + Sync {
     ) -> Result<GeneratedImage, ProviderFailure>;
 
     /// Draws a figure with nothing behind it (#823), with a model that is
-    /// `see_through`; any other fails before anything is sent. A refusal
+    /// offered for `figures`; any other fails before anything is sent. A refusal
     /// that started nothing is sent once more here, and nowhere else
     /// (ADR-0072).
     fn draw_figure(
@@ -534,7 +546,7 @@ mod tests {
             id: ImageModelRef::new(provider, id).unwrap(),
             name: ModelName::new("Nano Banana", id, ""),
             max_references: 14,
-            see_through: false,
+            figures: None,
         }
     }
 

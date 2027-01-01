@@ -42,7 +42,7 @@ not_in = ["narrow"]
 #[test]
 fn the_journeys_in_the_repository_hold_together() {
     let mut files = Vec::new();
-    for folder in ["e2e/qa/journeys", "e2e/qa/runner"] {
+    for folder in ["e2e/qa/journeys", "e2e/qa/runner", "e2e/qa/calibration"] {
         files.extend(read_folder(&root().join(folder)).unwrap());
     }
     assert_eq!(problems(&files), Vec::<String>::new());
@@ -69,7 +69,9 @@ fn the_journeys_in_the_repository_hold_together() {
         let harness = harness.filter_map(|step| step.harness.as_ref());
         for command in file.prepare.iter().chain(harness) {
             for state in command.iter().skip(1).filter(|_| command[0] == "put") {
-                let sql = root().join(crate::states::FOLDER).join(format!("{state}.sql"));
+                let sql = root()
+                    .join(crate::states::FOLDER)
+                    .join(format!("{state}.sql"));
                 assert!(sql.exists(), "{}: no state {state}", file.name);
             }
         }

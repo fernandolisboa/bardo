@@ -17,7 +17,7 @@ event: content_block_delta
 data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"It has one in every other scene.\", \"mend\": \"Leave one ante"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nna.\"}, {\"picture\": 4, \"kind\": \"out_of_place\", \"weight\": \"mi"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nna.\"}, {\"picture\": 2, \"kind\": \"out_of_place\", \"weight\": \"mi"}}
 
 event: content_block_delta
 data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nor\", \"what\": \"A flat screen stands on the desk.\", \"why\": \"T"}}
@@ -26,13 +26,22 @@ event: content_block_delta
 data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"he scene is of 1977.\", \"mend\": \"Make it a rounded glass moni"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"tor.\"}]}"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"tor.\"}, {\"picture\": 3, \"kind\": \"broken_text\", \"weight\": \"min"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"or\", \"what\": \"The label on the dish spells nothing.\", \"why\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"Up close, viewers read it.\", \"mend\": \"Leave the dish with "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"no label.\"}]}"}}
 
 event: content_block_stop
 data: {"type":"content_block_stop","index":0}
 
 event: message_delta
-data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":412}}
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":458}}
 
 event: message_stop
 data: {"type":"message_stop"}

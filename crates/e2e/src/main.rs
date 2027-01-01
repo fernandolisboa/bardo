@@ -37,6 +37,8 @@ mod look_at;
 mod manual;
 mod media;
 mod motion_guide;
+mod plants;
+mod review;
 mod sheets;
 mod shots;
 mod stage;
@@ -53,6 +55,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys [but <provider>...] | s
                      | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | connect <network> | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
+                     | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
                      | look <theme> <style> <language> <size> | put <state>... \
                      | query <sql> | held | source-file <name> \
                      | add-source <name> <channel> <link> <author>>";
@@ -100,6 +103,10 @@ fn main() -> anyhow::Result<()> {
     if command == "journeys" {
         return journeys::run(&args[1..]);
     }
+    // What the blind reviewers get and said: no Bardo opens.
+    if command == "review" {
+        return review::run(&args[1..]);
+    }
     // Reads the database beside an open Bardo.
     let read = match (command.as_str(), &args[1..]) {
         ("query", [sql]) => Some(look_at::query(
@@ -127,8 +134,7 @@ fn main() -> anyhow::Result<()> {
         && !names.is_empty()
     {
         let home = bardo_storage::data_home();
-        let places =
-            bardo_storage::folder_places(home, bardo_storage::default_projects_dir()?);
+        let places = bardo_storage::folder_places(home, bardo_storage::default_projects_dir()?);
         let videos = places.documents.map(|folder| folder.join(home.folder()));
         let out = states::put(
             &bardo_storage::default_database_path()?,

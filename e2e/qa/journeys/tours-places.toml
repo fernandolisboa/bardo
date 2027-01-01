@@ -1,6 +1,6 @@
 about = "The tours of places that scroll, open something or change what is on screen"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1500, height = 780 }
 
 [[journey]]
 id = "tour-appearance"

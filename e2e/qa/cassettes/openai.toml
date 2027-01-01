@@ -184,7 +184,7 @@ capture = true
 method = "POST"
 host = "api.openai.com"
 path = "/v1/images/generations"
-body = { "/model" = "gpt-image-{version}", "/quality" = { present = true }, "/size" = { present = true } }
+body = { "/model" = "gpt-image-{version}", "/background" = { present = false }, "/quality" = { present = true }, "/size" = { present = true } }
 answer = "crates/ai/tests/fixtures/openai/images-generated.http"
 media = { file = "e2e/qa/cassettes/media/picture-wide.png", at = "/data/0/b64_json" }
 
@@ -198,9 +198,37 @@ capture = true
 method = "POST"
 host = "api.openai.com"
 path = "/v1/images/edits"
-body = { "/model" = "gpt-image-{version}", "/images" = { present = true } }
+body = { "/model" = "gpt-image-{version}", "/background" = { present = false }, "/images" = { present = true } }
 answer = "crates/ai/tests/fixtures/openai/images-edited.http"
 media = { file = "e2e/qa/cassettes/media/picture-wide.png", at = "/data/0/b64_json" }
+
+[[cassette]]
+id = "openai-figure"
+call = "OpenAI figure on a clear background (a pose sheet's first pose)"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/generations"
+body = { "/model" = "gpt-image-{version}", "/background" = "transparent", "/size" = "864x1152" }
+answer = "crates/ai/tests/fixtures/openai/images-figure.http"
+media = { file = "e2e/qa/cassettes/media/picture-tall.png", at = "/data/0/b64_json" }
+
+[[cassette]]
+id = "openai-figure-from"
+call = "OpenAI figure drawn from another (a pose, or a mouth)"
+origin = "written"
+capture = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/edits"
+body = { "/model" = "gpt-image-{version}", "/background" = "transparent", "/store" = false, "/images" = { present = true } }
+answer = "crates/ai/tests/fixtures/openai/images-figure-edited.http"
+media = { file = "e2e/qa/cassettes/media/picture-tall.png", at = "/data/0/b64_json" }
 
 [[cassette]]
 id = "openai-pictures-declined"

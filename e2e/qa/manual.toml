@@ -127,9 +127,9 @@ covers = ["S4.08", "S4.09", "S8.26", "S12.651", "S12.959", "S13.03", "S14.27"]
 [[item]]
 id = "M05"
 session = "A"
-title = "Bardo at 125%, 150% and 200% of Windows scaling"
+title = "Windows' own scaling, colours and taskbar"
 kind = "only"
-why = "Windows applies a new scale per sign-in and per monitor; the runner stays at 100%. If the spike (#528) finds a way, this item shrinks to a double check of sharpness."
+why = "Windows applies a new scale per sign-in and per monitor; the runner stays at 100%. If the spike (#528) finds a way, this item shrinks to a double check of sharpness. It does not change Windows' colours or pin to the taskbar either."
 steps = [
   "**Windows Settings › System › Display › Scale**: 125%. Open Bardo.",
   "Walk Overview, Videos, a video's Scenes and Publish, the editor, Products (a product's **Sheet** and **Ad angles**), Settings and the Guide.",
@@ -621,3 +621,19 @@ steps = [
 ]
 expect = "**Passed**, with your card in **Card or processor** and no line naming a card that did not draw right, and no window of Blender on screen. If your antivirus says something, write down what."
 covers = ["Q734.05"]
+
+# --- C again: the characters' picture models -------------------------
+
+[[item]]
+id = "M39"
+session = "C"
+title = "Compare the picture models of the characters"
+kind = "double"
+why = "The character is the face of your channel. A model can measure that a picture moved; whether it is still the same person, and which drawing you prefer, is yours to say."
+ai = "Face, clothes, size and ground compared from pose to pose, mouths laid over their pose, what was refused; a verdict for each model."
+steps = [
+  "Open the sheet of pictures the AI pass made for this item: five characters, one row for each model, with Nano Banana 3 (`docs/spikes/pose-sheets/`) beside the two of OpenAI.",
+  "In each row, look at the face first, then at the clothes and the size, and last at the mouths.",
+]
+expect = "For each of the two OpenAI models write one line: keep it, or take it out. One taken out is removed from the choice; what it drew stays."
+covers = ["Q828.04"]

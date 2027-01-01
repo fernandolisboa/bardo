@@ -1,6 +1,6 @@
 about = "The scenes of a video, as a table and as a gallery, and the tabs of the library, with the keyboard"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1600, height = 900 }
 every_look = false
 
 [[journey]]

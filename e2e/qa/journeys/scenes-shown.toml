@@ -1,0 +1,230 @@
+about = "The pictures of composed scenes in each view, on the Overview and in Videos"
+seed = "showcase"
+window = { width = 1900, height = 1000 }
+prepare = [["save-keys"], ["put", "figures-narrated", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-plan-composed", "gemini-pictures-nano-banana-3:2"]
+every_look = false
+minutes = 15
+
+[[journey]]
+id = "shown-views"
+about = "Looks at composed scenes in the three views of Scenes and of Clips"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Plan the scenes"
+within = 60
+click = { starts = "Plan scenes · about", pt = "Planejar cenas · cerca de", role = "button" }
+until = [
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 0", is = "1" },
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 1", is = "1" },
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 2", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Show the gallery"
+click = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" }
+not_in = ["palco"]
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }]
+evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }] }]
+
+[[journey.step]]
+do = "Show the reading view"
+click = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" }
+not_in = ["caderno"]
+until = [{ chosen = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" } }]
+evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" } }] }]
+
+[[journey.step]]
+do = "Show the table"
+click = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" }
+until = [{ chosen = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" } }]
+evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" } }] }]
+
+[[journey.step]]
+do = "Draw the two that are left"
+within = 30
+click = { starts = "Generate 2 images", pt = "Generate 2 images", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.image_file IS NOT NULL", is = "2" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+evidence = [{ check = "Q967.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Show the gallery of clips"
+click = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }]
+evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }] }]
+
+[[journey.step]]
+do = "Show the clips to read"
+click = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" }
+until = [{ chosen = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" } }]
+evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" } }] }]
+
+[[journey.step]]
+do = "Show the table of clips"
+click = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" }
+until = [{ chosen = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" } }]
+evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" } }] }]
+
+[[journey]]
+id = "shown-places"
+about = "Changes the text of the first scene, and looks for its picture on the Overview and in Videos"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", pt = "Vídeos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", pt = "Vídeos", role = "tabitem" } }]
+evidence = [{ check = "Q967.02", expect = [{ chosen = { name = "Videos", pt = "Vídeos", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Open the Overview"
+click = { name = "Overview", pt = "Visão geral", role = "tabitem" }
+until = [{ chosen = { name = "Overview", pt = "Visão geral", role = "tabitem" } }]
+evidence = [{ check = "Q967.02", expect = [{ chosen = { name = "Overview", pt = "Visão geral", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · The first", pt = "2 · The first", role = "listitem" }
+until = [{ chosen = { starts = "2 · The first", pt = "2 · The first", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" }
+until = [{ chosen = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" } }]
+
+[[journey.step]]
+do = "Type “Off it went”"
+fill = { field = { name = "Title", role = "edit" }, text = "Off it went" }
+until = [
+    { field = { name = "Title", role = "edit" }, is = "Off it went" },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Save it"
+within = 30
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { hides = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 0", is = "1" },
+]
+
+[[journey.step]]
+do = "Look at its picture"
+only_the_picture = "it comes into view"
+hover = { name = "Play", pt = "Reproduzir", role = "button" }
+evidence = [{ check = "Q967.02" }]
+
+[[journey.step]]
+do = "Open the Overview"
+click = { name = "Overview", pt = "Visão geral", role = "tabitem" }
+until = [{ chosen = { name = "Overview", pt = "Visão geral", role = "tabitem" } }]
+evidence = [{ check = "Q967.02", expect = [{ chosen = { name = "Overview", pt = "Visão geral", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", pt = "Vídeos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", pt = "Vídeos", role = "tabitem" } }]
+evidence = [{ check = "Q967.02", expect = [{ chosen = { name = "Videos", pt = "Vídeos", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take the clip of the first scene out of the folder"
+harness = ["put", "composed-gone"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" } }]
+evidence = [{ check = "Q967.03", expect = [{ chosen = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · The first", pt = "2 · The first", role = "listitem" }
+until = [{ chosen = { starts = "2 · The first", pt = "2 · The first", role = "listitem" } }]
+evidence = [{ check = "Q967.03", expect = [{ chosen = { starts = "2 · The first", pt = "2 · The first", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", pt = "Revisar e renderizar", role = "button" } }]
+evidence = [{ check = "Q967.03" }]

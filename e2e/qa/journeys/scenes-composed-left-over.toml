@@ -1,0 +1,170 @@
+about = "Forms of composed scenes that lost their scene"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-plan-again:1"]
+every_look = false
+
+[[journey]]
+id = "composed-form-replanned"
+about = "Plans again over a form that was not saved"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
+until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at its form"
+only_the_picture = "it comes into view"
+hover = { name = "Title", pt = "Título", role = "edit" }
+
+[[journey.step]]
+do = "Type “Seven years of silence”"
+fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "Seven years of silence" }
+until = [
+    { field = { name = "Title", pt = "Título", role = "edit" }, is = "Seven years of silence" },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
+until = [
+    { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+]
+
+[[journey.step]]
+do = "Say yes"
+within = 30
+click = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" }
+until = [
+    { asked = "scenes-plan-again", times = 1 },
+    { hides = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "See all notices"
+click = { name = "See all", role = "button" }
+until = [
+    { shows = { name = "Discard changes", pt = "Descartar alterações", role = "button" } },
+    { shows = { name = "Copy", pt = "Copiar", role = "button" } },
+]
+evidence = [
+    { check = "Q957.02", expect = [{ shows = { name = "Discard changes", pt = "Descartar alterações", role = "button" } }, { shows = { name = "Copy", pt = "Copiar", role = "button" } }, { query = "SELECT COUNT(*) FROM scene WHERE composition LIKE '%Seven years%'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Copy its texts"
+only_the_picture = "the button says it copied"
+click = { name = "Copy", pt = "Copiar", role = "button" }
+evidence = [{ check = "Q957.02" }]
+
+[[journey.step]]
+do = "Discard it"
+click = { name = "Discard changes", pt = "Descartar alterações", role = "button" }
+until = [{ hides = { name = "Discard changes", pt = "Descartar alterações", role = "button" } }]
+evidence = [{ check = "Q957.02", expect = [{ hides = { name = "Discard changes", pt = "Descartar alterações", role = "button" } }] }]
+
+[[journey]]
+id = "composed-form-aside"
+about = "Fills in a new form, and picks another kind"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ chosen = { starts = "2 · ", pt = "2 · ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show what it can be"
+only_the_picture = "the kinds come into view"
+hover = { name = "Composed", role = "button" }
+
+[[journey.step]]
+do = "Pick Composed"
+click = { name = "Composed", role = "button" }
+until = [{ shows = { name = "Title", pt = "Título", role = "edit" } }, { chosen = { name = "Composed", role = "button" } }]
+
+[[journey.step]]
+do = "Type “Nobody expected it”"
+fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "Nobody expected it" }
+until = [
+    { field = { name = "Title", pt = "Título", role = "edit" }, is = "Nobody expected it" },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Pick Drawn"
+click = { name = "Drawn", role = "button" }
+until = [{ hides = { name = "Title", pt = "Título", role = "edit" } }, { chosen = { name = "Drawn", role = "button" } }]
+
+[[journey.step]]
+do = "See all notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Discard changes", pt = "Descartar alterações", role = "button" } }]
+evidence = [{ check = "Q957.02", expect = [{ shows = { name = "Discard changes", pt = "Descartar alterações", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put them away"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Discard changes", pt = "Descartar alterações", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Composed again"
+click = { name = "Composed", role = "button" }
+until = [{ shows = { name = "Title", pt = "Título", role = "edit" } }, { chosen = { name = "Composed", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the form"
+only_the_picture = "it comes into view"
+hover = { name = "Subtitle", pt = "Subtítulo", role = "edit" }
+evidence = [{ check = "Q957.02", expect = [{ field = { name = "Title", pt = "Título", role = "edit" }, is = "Nobody expected it" }] }]

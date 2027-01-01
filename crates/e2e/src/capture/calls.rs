@@ -442,7 +442,41 @@ pub fn openai_pictures(run: &Run) -> anyhow::Result<()> {
         }],
         ..look
     };
-    picture(run, "openai-pictures-references", &by, &held, "coin.png")
+    picture(run, "openai-pictures-references", &by, &held, "coin.png")?;
+    let mut from = Vec::new();
+    for (id, name, prompt) in [
+        (
+            "openai-figure",
+            "openai-figure.png",
+            "A cartoon lighthouse keeper standing, from the knees up, arms at the sides.",
+        ),
+        (
+            "openai-figure-from",
+            "openai-figure-from.png",
+            "The attached picture shows the character. The same character, pointing to the left.",
+        ),
+    ] {
+        let request = FigureRequest {
+            model: held.model.clone(),
+            prompt: prompt.into(),
+            references: std::mem::take(&mut from),
+        };
+        let figure = run.take(id, || {
+            by.draw_figure(run.key(Provider::OpenAi)?, &request).why()
+        })?;
+        run.bill(
+            Provider::OpenAi,
+            &figure.model,
+            figure.usage,
+            "one figure on a clear background",
+        );
+        run.keep_made(name, &as_png(run, &figure)?)?;
+        from.push(ReferenceImage {
+            bytes: figure.bytes,
+            format: figure.format,
+        });
+    }
+    Ok(())
 }
 
 const HOW_IT_IS_MADE: &str = "You watch one video and describe how it is made: its subject, \
