@@ -308,7 +308,13 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 spot = Spot(One(target), target);
                 if (spot != before) continue;
                 // It rolled what lies beside: back, as it was.
-                if (rolls == 0 && Differ(untouched, Pixels())) Hand.Wheel(over, -notches);
+                if (rolls == 0 && Differ(untouched, Pixels()))
+                {
+                    Hand.Wheel(over, -notches);
+                    Thread.Sleep(120);
+                    // It stood at its end, and only a light had changed.
+                    if (Spot(One(target), target) != before) Hand.Wheel(over, notches);
+                }
                 break;
             }
             if (Clear() || (inside.Contains(spot) && node.Height < 100 * scale)) break;

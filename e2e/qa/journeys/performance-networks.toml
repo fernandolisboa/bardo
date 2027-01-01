@@ -16,7 +16,6 @@ cassettes = [
     "instagram-new",
     "instagram-feed:2",
     "tiktok-posts",
-    "instagram-disconnect:1",
 ]
 
 [[journey]]

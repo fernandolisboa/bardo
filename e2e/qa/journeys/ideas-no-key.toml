@@ -9,7 +9,6 @@ prepare = [
     ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
     ["render", "youtube"],
 ]
-cassettes = ["claude-key-check"]
 
 [[journey]]
 id = "ideas-with-no-key"

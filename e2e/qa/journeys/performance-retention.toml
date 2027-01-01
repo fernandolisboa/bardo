@@ -10,13 +10,7 @@ prepare = [
     ["render", "youtube"],
     ["connect", "youtube"],
 ]
-cassettes = [
-    "youtube-own-channel",
-    "youtube-posts",
-    "youtube-video-money",
-    "youtube-video-retention",
-    "youtube-disconnect:1",
-]
+cassettes = ["youtube-own-channel", "youtube-posts", "youtube-video-money", "youtube-video-retention"]
 
 [[journey]]
 id = "no-curve-yet"

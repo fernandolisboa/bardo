@@ -10,12 +10,9 @@ window = { width = 1260, height = 780 }
 cassettes = [
     "commons-pictures-slow:1",
     "openverse-search-slow:1",
-    "claude-media-review-slow:1",
-    "claude-media-review",
     "commons-pictures",
     "commons-footage",
     "nasa-search",
-    "nasa-search-footage",
     "openverse-search",
     "commons-thumbnail",
     "openverse-thumbnail",

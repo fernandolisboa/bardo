@@ -9,7 +9,7 @@ prepare = [
 ]
 every_look = false
 window = { width = 1260, height = 780 }
-cassettes = ["nasa-look-up", "nasa-files", "nasa-footage-file"]
+cassettes = ["nasa-files", "nasa-footage-file"]
 
 [[journey]]
 id = "basis-of-the-cut"

@@ -10,7 +10,7 @@ prepare = [
     ["connect", "youtube"],
     ["change", "UPDATE persona SET realistic_voice = 0"],
 ]
-cassettes = ["youtube-refresh", "youtube-own-channel", "youtube-upload", "youtube-video-status"]
+cassettes = ["youtube-same-channel", "youtube-upload"]
 
 [[journey]]
 id = "synthetic-disclosed"

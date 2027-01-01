@@ -7,18 +7,7 @@ prepare = [
 ]
 every_look = false
 window = { width = 1260, height = 780 }
-cassettes = [
-    "commons-pictures",
-    "commons-footage",
-    "nasa-search",
-    "nasa-search-footage",
-    "openverse-search",
-    "commons-thumbnail",
-    "openverse-thumbnail",
-    "nasa-thumbnail",
-    "seed-thumbnail-openverse",
-    "seed-thumbnail-pexels",
-]
+cassettes = ["commons-thumbnail", "nasa-thumbnail"]
 
 [[journey]]
 id = "media-terms"

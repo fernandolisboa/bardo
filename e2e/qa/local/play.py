@@ -561,6 +561,11 @@ class Player:
                     row, now = 3 * width, self.pixels()
                     if sum(untouched[i:i + row] != now[i:i + row] for i in range(0, len(now), row)) > 40:
                         self.x("click", 5 if up else 4)
+                        time.sleep(0.3)
+                        self.jog()
+                        # It stood at its end, and only a light had changed.
+                        if self.one(target).middle(at) != was:
+                            self.x("click", 4 if up else 5)
                     break
                 still = still + 1 if (x, y) == was else 0
                 if still == (4 if 0 <= y < height else 15) or top <= y < bottom or (y < top) != up:

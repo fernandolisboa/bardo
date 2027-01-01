@@ -1,6 +1,6 @@
 about = "A found media nobody has seen, far down a long list in a narrow window"
 seed = "showcase"
-cassettes = ["nasa-picture-file", "commons-thumbnail", "seed-thumbnail-openverse", "seed-thumbnail-pexels"]
+cassettes = ["commons-thumbnail"]
 prepare = [
     ["save-keys"],
     ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
