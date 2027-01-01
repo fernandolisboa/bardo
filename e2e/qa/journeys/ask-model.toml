@@ -1,0 +1,92 @@
+about = "The model that answers Ask Bardo, and what the panel then says"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+
+[[journey]]
+id = "ask-model"
+about = "Picks the main model, which stays after Bardo opens again"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ chosen = { name = "Language and help", role = "listitem" } }]
+evidence = [
+    { check = "S12.442", expect = [{ chosen = { name = "Quick model", within = { name = "Ask Bardo", role = "group" }, role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Pick Main model"
+click = { name = "Main model", within = { name = "Ask Bardo", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Main model", within = { name = "Ask Bardo", role = "group" }, role = "button" } },
+]
+evidence = [
+    { check = "S12.442", expect = [{ chosen = { name = "Main model", within = { name = "Ask Bardo", role = "group" }, role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Language and help again"
+click = { name = "Language and help", role = "listitem" }
+until = [
+    { chosen = { name = "Main model", within = { name = "Ask Bardo", role = "group" }, role = "button" } },
+]
+evidence = [
+    { check = "S12.442", expect = [{ chosen = { name = "Main model", within = { name = "Ask Bardo", role = "group" }, role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a question"
+type = "why no product"
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "why no product" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+evidence = [{ check = "S12.442" }]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ hides = { name = "Ask Bardo", role = "listitem" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask what it is about"
+click = { name = "About: Ask Bardo", role = "button" }
+until = [{ shows = { name = "More in the guide", nth = 2, role = "hyperlink" } }]
+evidence = [{ check = "S12.442" }]
+
+[[journey.step]]
+do = "Open More in the guide"
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
+until = [{ shows = { name = "What Bardo is", role = "listitem" } }]
+evidence = [{ check = "S12.442" }]

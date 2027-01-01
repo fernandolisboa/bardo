@@ -9,24 +9,39 @@ not_in = ["caderno"]
 
 [[journey.step]]
 do = "Point at Ideas"
-only_the_picture = "a tooltip is a picture"
 hover = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.673" }, { check = "S12.822" }]
+
+[[journey.step]]
+do = "Move away"
+only_the_picture = "the highlight leaves"
+hover = { role = "window", at = [0.5, 0.5] }
 
 [[journey.step]]
 do = "Point at Costs"
-only_the_picture = "a tooltip is a picture"
 hover = { name = "Costs", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.673" }, { check = "S12.822" }]
+
+[[journey.step]]
+do = "Move away"
+only_the_picture = "the highlight leaves"
+hover = { role = "window", at = [0.5, 0.5] }
 
 [[journey.step]]
 do = "Point at Jobs"
-only_the_picture = "a tooltip is a picture"
 hover = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.673" }, { check = "S12.822" }]
 
 [[journey.step]]
+do = "Move away"
+only_the_picture = "the highlight leaves"
+hover = { role = "window", at = [0.5, 0.5] }
+
+[[journey.step]]
 do = "Point at the project switcher"
-only_the_picture = "a tooltip is a picture"
 hover = { name = "Switch project", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.673" }, { check = "S12.656" }]
