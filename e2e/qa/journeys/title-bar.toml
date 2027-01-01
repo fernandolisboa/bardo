@@ -19,7 +19,7 @@ evidence = [
 
 [[journey.step]]
 do = "Drag the bar, left of the search"
-drag = { from = { role = "window", at = [0.245, 0.02] }, by = [80, 60] }
+drag = { from = { role = "window", at = [0.285, 0.02] }, by = [80, 60] }
 until = [{ window = "moved" }]
 evidence = [
     { check = "S12.02", screen = true, expect = [{ shows = { name = "Maximize", role = "button" } }] },
@@ -38,7 +38,7 @@ evidence = [
 
 [[journey.step]]
 do = "Double click the bar"
-double_click = { role = "window", at = [0.245, 0.02] }
+double_click = { role = "window", at = [0.285, 0.02] }
 until = [
     { window = "maximized" },
     { shows = { name = "Restore", pt = "Restaurar", role = "button" } },
@@ -51,7 +51,7 @@ evidence = [
 
 [[journey.step]]
 do = "Double click it again"
-double_click = { role = "window", at = [0.245, 0.02] }
+double_click = { role = "window", at = [0.285, 0.02] }
 until = [{ window = "1260x780" }, { shows = { name = "Maximize", role = "button" } }]
 evidence = [
     { check = "S12.02", screen = true, expect = [{ window = "1260x780" }] },
@@ -102,7 +102,7 @@ evidence = [
 [[journey.step]]
 do = "Right click the bar"
 only_the_picture = "the menu is a window of Windows"
-right_click = { role = "window", at = [0.245, 0.02] }
+right_click = { role = "window", at = [0.285, 0.02] }
 evidence = [{ check = "S12.03", screen = true }]
 
 [[journey.step]]
@@ -160,7 +160,7 @@ evidence = [{ check = "S12.06", screen = true }]
 [[journey.step]]
 do = "Drag the bar"
 only_the_picture = "whether it moves is what is asked"
-drag = { from = { role = "window", at = [0.245, 0.02] }, by = [80, 60] }
+drag = { from = { role = "window", at = [0.285, 0.02] }, by = [80, 60] }
 evidence = [{ check = "S12.06", screen = true }]
 
 [[journey]]
@@ -169,7 +169,7 @@ about = "Makes the window smaller from each edge, down to the smallest, and move
 
 [[journey.step]]
 do = "Move it off the corner"
-drag = { from = { role = "window", at = [0.245, 0.02] }, by = [200, 120] }
+drag = { from = { role = "window", at = [0.285, 0.02] }, by = [200, 120] }
 until = [{ window = "moved" }]
 evidence = [
     { check = "S12.04", screen = true, expect = [{ shows = { name = "Maximize", role = "button" } }] },
@@ -253,6 +253,6 @@ about = "Drags the window to an edge of the screen, where it takes half"
 
 [[journey.step]]
 do = "Drag the bar to the left edge"
-drag = { from = { role = "window", at = [0.245, 0.02] }, by = [-600, 200] }
+drag = { from = { role = "window", at = [0.285, 0.02] }, by = [-600, 200] }
 until = [{ window = "half" }]
 evidence = [{ check = "S12.02", screen = true, expect = [{ window = "half" }] }]

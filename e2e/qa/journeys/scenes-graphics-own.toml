@@ -20,14 +20,14 @@ click = { name = "No project", role = "radiobutton" }
 until = [{ hides = { name = "New project…", role = "button" } }]
 
 [[journey.step]]
-do = "Open the loose video"
-click = { name = "Why the Moon drifts away", role = "button" }
-until = [{ shows = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" } }]
+do = "Show the loose videos"
+click = { name = "Show the loose videos", role = "button" }
+until = [{ shows = { name = "Why the Moon drifts away", role = "button" } }]
 
 [[journey.step]]
-do = "Open Scenes"
-click = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" }
-until = [{ chosen = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" } }]
+do = "Open the loose video"
+click = { name = "Why the Moon drifts away", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Pick scene 2"
@@ -159,5 +159,5 @@ until = [{ shows = { name = "Graphics", role = "group" } }]
 [[journey.step]]
 do = "Roll to Graphics"
 only_the_picture = "the dialog rolls"
-hover = { name = "Save graphics", role = "button" }
+hover = { starts = "Use the default", pt = "Use the default", role = "button" }
 evidence = [{ check = "Q504.05", expect = [{ hides = { name = "Propose composed scenes", role = "checkbox" } }] }]

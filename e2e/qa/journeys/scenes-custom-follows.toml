@@ -87,7 +87,7 @@ evidence = [
 
 [[journey.step]]
 do = "Open Narration"
-click = { starts = "Narration · ", pt = "Narration · ", role = "tabitem" }
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
 until = [{ shows = { starts = "Generate again · ", pt = "Gerar de novo · ", role = "button" } }]
 
 [[journey.step]]
@@ -107,7 +107,7 @@ until = [
 
 [[journey.step]]
 do = "Open Scenes"
-click = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" }
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
 until = [{ shows = { name = "Fit to the narration", pt = "Ajustar à narração", role = "button" } }]
 
 [[journey.step]]

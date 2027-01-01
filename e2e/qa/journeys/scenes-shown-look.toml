@@ -38,6 +38,29 @@ until = [
     { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 2", is = "1" },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 1"
+click = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" } }]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
+do = "Let the pictures come to rest"
+only_the_picture = "each row shows its picture, and the open scene its last frame"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 evidence = [{ check = "Q967.01", look = true }]
 
 [[journey.step]]
@@ -47,7 +70,16 @@ click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
 until = [{ shows = { name = "Review & render", pt = "Revisar e renderizar", role = "button" } }]
 
 [[journey.step]]
-do = "Look at the first scene and its clip"
+do = "Pick the second scene"
+within = 90
 click = { name = "Scene 2", pt = "Cena 2", role = "radiobutton" }
-until = [{ chosen = { name = "Scene 2", pt = "Cena 2", role = "radiobutton" } }]
+until = [
+    { chosen = { name = "Scene 2", pt = "Cena 2", role = "radiobutton" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Let the light copies come to rest"
+only_the_picture = "the list, the preview and the timeline show the composed frames"
+hover = { name = "Scene 1", pt = "Cena 1", role = "radiobutton" }
 evidence = [{ check = "Q967.01", look = true }]

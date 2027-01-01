@@ -62,13 +62,29 @@ evidence = [
 [[journey.step]]
 do = "Drag its top edge up"
 only_the_picture = "how tall the dock is is a picture"
-drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.55] }, by = [0, -200] }
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.5] }, by = [0, -200] }
+only_in = ["bancada"]
+evidence = [{ check = "S12.355" }]
+
+[[journey.step]]
+do = "Drag its top edge up"
+only_the_picture = "how tall the dock is is a picture"
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.4] }, by = [0, -200] }
+not_in = ["bancada"]
 evidence = [{ check = "S12.355" }]
 
 [[journey.step]]
 do = "Drag it up as far as it goes"
 only_the_picture = "how tall the dock is is a picture"
-drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.55] }, by = [0, -400] }
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.5] }, by = [0, -400] }
+only_in = ["bancada"]
+evidence = [{ check = "S12.355" }]
+
+[[journey.step]]
+do = "Drag it up as far as it goes"
+only_the_picture = "how tall the dock is is a picture"
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.4] }, by = [0, -400] }
+not_in = ["bancada"]
 evidence = [{ check = "S12.355" }]
 
 [[journey.step]]
@@ -85,13 +101,28 @@ resize = [1600, 900]
 [[journey.step]]
 do = "Drag it down as far as it goes"
 only_the_picture = "how tall the dock is is a picture"
-drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.55] }, by = [0, 620] }
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.5] }, by = [0, 620] }
+only_in = ["bancada"]
+evidence = [{ check = "S12.355" }]
+
+[[journey.step]]
+do = "Drag it down as far as it goes"
+only_the_picture = "how tall the dock is is a picture"
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.4] }, by = [0, 620] }
+not_in = ["bancada"]
 evidence = [{ check = "S12.355" }]
 
 [[journey.step]]
 do = "Give it room again"
 only_the_picture = "how tall the dock is is a picture"
-drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.55] }, by = [0, -140] }
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.5] }, by = [0, -140] }
+only_in = ["bancada"]
+
+[[journey.step]]
+do = "Give it room again"
+only_the_picture = "how tall the dock is is a picture"
+drag = { from = { name = "At the bottom", pt = "Embaixo", role = "button", at = [-4, -0.4] }, by = [0, -140] }
+not_in = ["bancada"]
 
 [[journey.step]]
 do = "Type a request, and send nothing"
