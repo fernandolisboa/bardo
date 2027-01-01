@@ -38,7 +38,12 @@ zip.workspace = true
 
 [features]
 # See `crates/ui/Cargo.toml`.
-qa-replay = ["bardo-ai/qa-replay", "bardo-banks/qa-replay", "bardo-storage/qa-replay"]
+qa-replay = [
+    "bardo-ai/qa-replay",
+    "bardo-banks/qa-replay",
+    "bardo-media/qa-replay",
+    "bardo-storage/qa-replay",
+]
 
 [dev-dependencies]
 # Real product images, and reading the pictures composed from them (issue #278).

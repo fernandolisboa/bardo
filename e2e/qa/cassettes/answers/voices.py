@@ -9,6 +9,7 @@ quiet where a wave has to show it, and its letters share its time.
 """
 
 import json
+import re
 import subprocess
 import tempfile
 import wave
@@ -21,12 +22,20 @@ MEDIA = HERE.parent / "media"
 RATE = 22050
 PAUSE = 0.5
 
+NEPTUNE = (HERE / "neptune.txt").read_text()
+# The most characters ElevenLabs reads at once: Bardo asks for a longer text in parts.
+PART = 5000
+# What a narrator says when it is heard from its screen, in each language.
+SAMPLES = {
+    "sample": "Hi, I'm the narrator of this channel. This is how I sound with these settings.",
+    "sample-pt": "Olá, eu sou a voz deste canal. É assim que eu soo com estes ajustes.",
+}
 EDITED = MOON + " Say goodnight to it."
 # What a narration's check has to find, and what it has to leave alone: a year,
 # an amount, a title and a hyphen are written otherwise by who listens.
 COIN = (
-    "In 1943 the Mint struck a steel cent worth US$ 5 today. Dr. Amelia Voss kept one in a well-worn box for forty years. "
-    "Nobody asked her about it. Then a dealer in Tucson read her letter twice. He drove all night to see the coin. It was copper."
+    "In 1943 the Mint struck a steel cent worth US$ 5 today. Dr. Amelia Voss kept one in a well-worn box for forty years.\n\n"
+    "Nobody asked her about it. Then a dealer in Tucson read her letter twice. He drove all night to see the coin.\n\nIt was copper."
 )
 # What is really said: a word skipped, one twice, one in another's place, a
 # sentence cut, and a silence before the last.
@@ -41,22 +50,21 @@ COIN_SAID = [
 
 
 def sentences(text):
-    """The text's sentences, each with what parts it from the next."""
+    """The text's sentences, each with the space or the break after it."""
     out, start = [], 0
-    for at in range(len(text)):
-        ends = text[at] in ".?!" and (at + 1 == len(text) or text[at + 1] == " " and text[at + 2].isupper())
-        if ends and not text[start:at + 1].endswith("Dr."):
-            out.append(text[start:at + 1])
-            start = at + 2
+    for found in re.finditer(r"(?<!Dr)[.?!](\s+|$)", text):
+        out.append(text[start:found.end()])
+        start = found.end()
+    assert start == len(text), text[start:]
     return out
 
 
-def read(lines):
+def read(lines, voice="en-us+m3"):
     """The sound of `lines`, each (words, pause after it), and when each is said."""
     sound, spans = b"\0\0" * int(RATE * 0.2), []
     for words, pause in lines:
         with tempfile.NamedTemporaryFile(suffix=".wav") as made:
-            subprocess.run(["espeak-ng", "-v", "en-us+m3", "-s", "158", "-z", "-w", made.name, words], check=True)
+            subprocess.run(["espeak-ng", "-v", voice, "-s", "158", "-z", "-w", made.name, words.strip()], check=True)
             with wave.open(made.name) as said:
                 frames = said.readframes(said.getnframes())
         start = len(sound) / 2 / RATE
@@ -73,13 +81,15 @@ def save(sound, name, *options):
 
 
 def letters(lines, spans):
-    """When each letter is said; the space between two sentences takes the pause."""
+    """When each letter is said; what parts two sentences takes the pause."""
     out = []
     for at, (line, (start, end)) in enumerate(zip(lines, spans)):
-        step = (end - start) / len(line)
-        out += [(letter, start + n * step, start + (n + 1) * step) for n, letter in enumerate(line)]
-        if at + 1 < len(lines):
-            out.append((" ", end, spans[at + 1][0]))
+        said = line.rstrip()
+        step = (end - start) / len(said)
+        out += [(letter, start + n * step, start + (n + 1) * step) for n, letter in enumerate(said)]
+        gap = len(line) - len(said)
+        until = spans[at + 1][0] if at + 1 < len(lines) else end
+        out += [(letter, end + n * (until - end) / gap, end + (n + 1) * (until - end) / gap) for n, letter in enumerate(line[len(said):])]
     return out
 
 
@@ -87,7 +97,7 @@ def words(lines, spans):
     """When each word is said."""
     out, word = [], None
     for letter, start, end in letters(lines, spans):
-        if letter == " ":
+        if letter.isspace():
             word = None
         elif word is None:
             word = [letter, start, end]
@@ -106,11 +116,10 @@ def answer(name, body):
     (HERE / "voice" / f"{name}.http").write_text(f"{head}\n{text}\n", newline="\n")
 
 
-def timed(text):
+def timed(text, voice="en-us+m3"):
     """ElevenLabs' answer to a text read with its timings."""
     lines = sentences(text)
-    assert " ".join(lines) == text, text
-    sound, spans = read([(line, PAUSE) for line in lines])
+    sound, spans = read([(line, PAUSE) for line in lines], voice)
     told = letters(lines, spans)
     alignment = {
         "characters": [letter for letter, _, _ in told],
@@ -127,12 +136,12 @@ def heard(lines, spans):
         if out:
             out.append({"text": " ", "start": out[-1]["end"], "end": round(start, 3), "type": "spacing"})
         out.append({"text": word, "start": round(start, 3), "end": round(end, 3), "type": "word", "speaker_id": None, "logprob": -0.02})
-    return {"language_code": "eng", "language_probability": 0.99, "text": " ".join(lines), "words": out}
+    return {"language_code": "eng", "language_probability": 0.99, "text": "".join(lines), "words": out}
 
 
 def transcribed(lines, spans):
     """The words as Gemini's transcriber answers them."""
-    text, notes, at = " ".join(lines), [], 0
+    text, notes, at = "".join(lines), [], 0
     for word, start, end in words(lines, spans):
         notes.append({"type": "word_info", "text": word, "speaker": "spk:0", "language_code": "en", "start_index": at,
                       "end_index": at + len(word.encode()), "start_offset": f"{start:.3f}s", "end_offset": f"{end:.3f}s"})
@@ -151,6 +160,17 @@ def main():
         sound, body = timed(text)
         save(sound, f"voice-{name}.mp3", *small)
         answer(f"elevenlabs-{name}", body)
+    for name, text in SAMPLES.items():
+        sound, body = timed(text, "pt-br" if name.endswith("pt") else "en-us+m3")
+        save(sound, f"voice-{name}.mp3", *small)
+        answer(f"elevenlabs-{name}", body)
+    save(read([(SAMPLES["sample"], PAUSE)])[0], "voice-sample.wav", "-ar", "8000")
+    # Where Bardo cuts a text that is too long: at the last break of a part.
+    cut = NEPTUNE.rindex("\n\n", 0, PART)
+    for n, text in enumerate([NEPTUNE[:cut], NEPTUNE[cut + 2:].rstrip()], 1):
+        sound, body = timed(text)
+        save(sound, f"voice-neptune-{n}.mp3", "-ar", "22050", "-c:a", "libmp3lame", "-b:a", "16k", "-write_xing", "0", "-id3v2_version", "0")
+        answer(f"elevenlabs-neptune-{n}", body)
     lines = sentences(MOON)
     sound, spans = read([(line, PAUSE) for line in lines])
     save(sound, "voice-moon.wav", "-ar", "8000")
@@ -159,7 +179,7 @@ def main():
     # with the letters of each sentence over the time of what is said.
     sound, spans = read(COIN_SAID)
     save(sound, "voice-coin.mp3", *small)
-    answer("elevenlabs-coin-heard", heard([line for line, _ in COIN_SAID], spans))
+    answer("elevenlabs-coin-heard", heard([f"{line} " for line, _ in COIN_SAID], spans))
     told = [(letter, round(start, 3), round(end, 3)) for letter, start, end in letters(sentences(COIN), spans)]
     (HERE / "voice" / "coin.json").write_text(json.dumps({"text": COIN, "letters": told}, separators=(",", ":")) + "\n", newline="\n")
 
