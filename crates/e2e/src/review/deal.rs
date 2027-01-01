@@ -313,7 +313,7 @@ pub fn again(out: &Path) -> anyhow::Result<Vec<String>> {
         if check.outcome != Outcome::ThirdReviewer {
             continue;
         }
-        let dealt = key
+        let mut dealt = key
             .batches
             .iter()
             .filter(|(_, items)| items.contains(&check.key));
