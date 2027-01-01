@@ -373,8 +373,19 @@ as versões anteriores estão só no `CHANGELOG.md`.
   quando termina.
 - **Os estados de uma cena não aparecem mais cortados na tabela** (#535):
   um mais longo, como *Palavras mudaram* ou *Livre falhou*, continua numa
-  segunda linha, e a revisão do render diz que os valores sem apoio no
-  dossiê também podem estar em cenas livres.
+  segunda linha, assim como a contagem de notas graves abaixo dele, e a
+  revisão do render diz que os valores sem apoio no dossiê também podem
+  estar em cenas livres.
+- **O valor de *Planejar de novo* não é mais cortado em janela estreita**
+  (#535): com as cenas desatualizadas e imagens faltando, *Gerar imagens*,
+  ao lado, se recolhe ao ícone e ao valor.
+- **A pergunta sobre uma etapa paga aparece com os botões** (#535): feita
+  a partir de um aviso aberto de Cenas ou Clipes, como por *Desenhar
+  todas de novo* acima do teto do vídeo, ela não cabia embaixo dos
+  avisos, e *Continuar mesmo assim* e *Cancelar* ficavam atrás da
+  tabela. Agora os avisos se recolhem e, em janela pequena, os detalhes
+  que ficam sobre a lista saem da frente e as linhas cedem à pergunta a
+  altura de que ela precisa.
 
 ### Canais
 

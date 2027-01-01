@@ -568,25 +568,19 @@ evidence = [{ check = "S12.769" }]
 [[journey.step]]
 do = "Roll on through it"
 only_the_picture = "the menu rolls"
-wheel = { over = { name = "More in the guide", nth = 1, role = "button" }, notches = -5 }
+wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = -3 }
 evidence = [{ check = "S12.769" }]
 
 [[journey.step]]
 do = "Roll on through it"
 only_the_picture = "the menu rolls"
-wheel = { over = { name = "More in the guide", nth = 1, role = "button" }, notches = -5 }
-evidence = [{ check = "S12.769" }]
-
-[[journey.step]]
-do = "Roll on through it"
-only_the_picture = "the menu rolls"
-wheel = { over = { name = "More in the guide", nth = 1, role = "button" }, notches = -5 }
+wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = -3 }
 evidence = [{ check = "S12.769" }]
 
 [[journey.step]]
 do = "Roll to what it says of names and settings"
 only_the_picture = "the menu rolls"
-wheel = { over = { name = "More in the guide", nth = 1, role = "button" }, notches = -40 }
+wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = -40 }
 evidence = [{ check = "S12.769" }]
 
 [[journey.step]]
@@ -619,19 +613,19 @@ evidence = [{ check = "S12.769" }]
 [[journey.step]]
 do = "Roll back to its top"
 only_the_picture = "the menu rolls"
-wheel = { over = { name = "More in the guide", nth = 4, role = "button" }, notches = 40 }
+wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = 40 }
 evidence = [{ check = "S12.769" }]
 
 [[journey.step]]
 do = "Roll to the middle of it"
 only_the_picture = "the menu rolls"
-wheel = { over = { name = "More in the guide", nth = 1, role = "button" }, notches = -6 }
+wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = -3 }
 evidence = [{ check = "S12.769" }]
 
 [[journey.step]]
 do = "Roll to what it says of boards"
 only_the_picture = "the menu rolls"
-wheel = { over = { name = "More in the guide", nth = 1, role = "button" }, notches = -40 }
+wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = -40 }
 evidence = [{ check = "S12.769" }]
 
 [[journey.step]]
@@ -674,12 +668,12 @@ until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
 [[journey.step]]
 do = "Open what Default style is"
 click = { name = "About: Default style", role = "button" }
-until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+until = [{ shows = { name = "More in the guide", nth = 2, role = "hyperlink" } }]
 evidence = [{ check = "S12.396" }]
 
 [[journey.step]]
 do = "Follow it"
-click = { name = "More in the guide", role = "hyperlink" }
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
 until = [{ chosen = { name = "Channels", role = "listitem" } }]
 evidence = [{ check = "S12.396" }]
 

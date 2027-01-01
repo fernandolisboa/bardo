@@ -63,14 +63,14 @@ evidence = [
 
 [[journey.step]]
 do = "Show the gallery"
-click = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" }
-until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }]
+click = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }]
 evidence = [{ check = "Q791.01" }]
 
 [[journey.step]]
 do = "Back to the table"
-click = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" }
-until = [{ chosen = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" } }]
+click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
+until = [{ chosen = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" } }]
 
 [[journey.step]]
 do = "Open Jobs"

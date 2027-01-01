@@ -78,7 +78,7 @@ do = "Type “A dark control room, one lamp on”"
 fill = { field = { name = "Image prompt", role = "edit" }, text = "A dark control room, one lamp on" }
 until = [{ field = { name = "Image prompt", role = "edit" }, is = "A dark control room, one lamp on" }]
 evidence = [
-    { check = "S12.834", expect = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }, { field = { name = "Image prompt", role = "edit" }, is = "A dark control room, one lamp on" }, { shows = { name = "Save prompt", role = "button" } }, { chosen = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" } }] },
+    { check = "S12.834", expect = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }, { field = { name = "Image prompt", role = "edit" }, is = "A dark control room, one lamp on" }, { shows = { name = "Save prompt", role = "button" } }, { chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }] },
 ]
 
 [[journey.step]]
@@ -96,7 +96,7 @@ do = "Close the panel"
 press = "escape"
 until = [{ hides = { name = "Density", role = "group" } }]
 evidence = [
-    { check = "S12.834", expect = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }, { field = { name = "Image prompt", role = "edit" }, is = "A dark control room, one lamp on" }, { shows = { name = "Save prompt", role = "button" } }, { chosen = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" } }] },
+    { check = "S12.834", expect = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }, { field = { name = "Image prompt", role = "edit" }, is = "A dark control room, one lamp on" }, { shows = { name = "Save prompt", role = "button" } }, { chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }] },
 ]
 
 [[journey.step]]
@@ -114,7 +114,7 @@ do = "Close the panel"
 press = "escape"
 until = [{ hides = { name = "Density", role = "group" } }]
 evidence = [
-    { check = "S12.834", expect = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }, { field = { name = "Image prompt", role = "edit" }, is = "A dark control room, one lamp on" }, { shows = { name = "Save prompt", role = "button" } }, { chosen = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" } }] },
+    { check = "S12.834", expect = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }, { field = { name = "Image prompt", role = "edit" }, is = "A dark control room, one lamp on" }, { shows = { name = "Save prompt", role = "button" } }, { chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }] },
 ]
 
 [[journey.step]]
@@ -168,5 +168,5 @@ do = "Close the panel"
 press = "escape"
 until = [{ hides = { name = "Density", role = "group" } }]
 evidence = [
-    { check = "S12.834", expect = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }, { field = { name = "Image prompt", role = "edit" }, is = "A dark control room, one lamp on" }, { shows = { name = "Save prompt", role = "button" } }, { chosen = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" } }] },
+    { check = "S12.834", expect = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }, { field = { name = "Image prompt", role = "edit" }, is = "A dark control room, one lamp on" }, { shows = { name = "Save prompt", role = "button" } }, { chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }] },
 ]

@@ -38,6 +38,11 @@ only_the_picture = "the page takes the new width"
 resize = [640, 600]
 
 [[journey.step]]
+do = "Put the pointer away"
+only_the_picture = "no tooltip is left from the tab it was on"
+hover = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+
+[[journey.step]]
 do = "Point at the facts put away"
 hover = { contains = "space history", pt = "space history", role = "button" }
 until = [{ shows = { role = "tooltip" } }]
@@ -246,6 +251,11 @@ until = [
 
 [[journey.step]]
 do = "Open “Transcription”"
-only_the_picture = "the page is a text"
+only_the_picture = "the page is a text, and it moves to the section"
 click = { name = "Choose who does the AI work › Transcription", pt = "Escolher quem faz o trabalho de IA › Transcrição", role = "listitem" }
+
+[[journey.step]]
+do = "Read it once the page has come to rest"
+only_the_picture = "the section is at the top of the page"
+hover = { name = "Search or ask", role = "edit" }
 evidence = [{ check = "Q782.01", look = true }]

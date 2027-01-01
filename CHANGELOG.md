@@ -359,8 +359,18 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   your browsing data, and nothing left behind when it ends.
 - **States of a scene are no longer cut in the table** (#535): a longer
   one, such as *Words changed* or *Failed custom*, goes on to a second
-  line, and the review of a render says that the values no entry of the
-  dossier backs may be in custom scenes too.
+  line, as does the count of serious notes under it, and the review of a
+  render says that the values no entry of the dossier backs may be in
+  custom scenes too.
+- **The amount of *Plan again* is no longer cut in a narrow window**
+  (#535): with the scenes out of date and pictures missing, *Generate
+  images* beside it folds to its icon and its amount.
+- **A question about a paid step shows with its buttons** (#535): asked
+  from an open notice of Scenes or Clips, as by *Draw them again* over
+  the video's cap, it had no room under the notices, and *Continue
+  anyway* and *Cancel* stayed behind the table. The notices now fold, and
+  in a small window the details over the list go away and the rows give
+  the question the height it needs.
 
 ### Channels
 

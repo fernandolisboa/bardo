@@ -34,6 +34,11 @@ until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" 
 do = "Open the Guide from the stage"
 press = "f1"
 until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Point at its search"
+only_the_picture = "the page of the stage has come"
+hover = { name = "Search or ask", role = "edit" }
 evidence = [{ check = "S12.977", look = true }]
 
 [[journey.step]]
@@ -56,8 +61,13 @@ until = [
 
 [[journey.step]]
 do = "Open “Adjusting with AI”"
-only_the_picture = "the page is a text"
+only_the_picture = "the page is a text, and it moves to the section"
 click = { name = "Scenes and images › Adjusting with AI", pt = "Cenas e imagens › Ajustar com IA", role = "listitem" }
+
+[[journey.step]]
+do = "Read it once the page has come to rest"
+only_the_picture = "the section is at the top of the page"
+hover = { name = "Search or ask", role = "edit" }
 evidence = [{ check = "S12.321", look = true }]
 
 [[journey.step]]
@@ -80,8 +90,13 @@ until = [
 
 [[journey.step]]
 do = "Open “Objects that come back”"
-only_the_picture = "the page is a text"
+only_the_picture = "the page is a text, and it moves to the section"
 click = { name = "Scenes and images › Objects that come back", pt = "Cenas e imagens › Objetos que voltam", role = "listitem" }
+
+[[journey.step]]
+do = "Read it once the page has come to rest"
+only_the_picture = "the section is at the top of the page"
+hover = { name = "Search or ask", role = "edit" }
 evidence = [{ check = "S12.282", look = true }]
 
 [[journey.step]]
@@ -104,6 +119,11 @@ until = [
 
 [[journey.step]]
 do = "Open “Three-view sheet”"
-only_the_picture = "the page is a text"
+only_the_picture = "the page is a text, and it moves to the section"
 click = { name = "Scenes and images › Three-view sheet", pt = "Cenas e imagens › Folha de três vistas", role = "listitem" }
+
+[[journey.step]]
+do = "Read it once the page has come to rest"
+only_the_picture = "the section is at the top of the page"
+hover = { name = "Search or ask", role = "edit" }
 evidence = [{ check = "S12.977", look = true }]

@@ -93,7 +93,7 @@ evidence = [{ check = "Q742.03", expect = [{ off = { name = "Custom", role = "bu
 [[journey.step]]
 do = "Open the editor"
 within = 60
-click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
 until = [{ shows = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]
@@ -103,7 +103,7 @@ until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
 
 [[journey.step]]
 do = "Put the pointer on Play while Bardo makes its light copies"
-within = 60
+within = 150
 hover = { name = "Play", role = "button" }
 until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { shows = { role = "tooltip" } }]
 

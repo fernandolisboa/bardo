@@ -44,6 +44,11 @@ until = [
 ]
 
 [[journey.step]]
+do = "Look at it"
+only_the_picture = "the pointer leaves the choice"
+hover = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" }
+
+[[journey.step]]
 do = "Show the computer"
 click = { name = "2 · Screen", pt = "2 · Tela", role = "button" }
 until = [

@@ -68,6 +68,11 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "the line on what stopped moves the rows"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+
+[[journey.step]]
 do = "Go to a scene with a note"
 click = { starts = "3 · ", pt = "3 · ", role = "listitem" }
 until = [{ chosen = { starts = "3 · ", pt = "3 · ", role = "listitem" } }, { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }]
