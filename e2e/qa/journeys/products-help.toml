@@ -1,0 +1,402 @@
+about = "What explains products and the brief: the four tours, the Guide in both languages, and the answers that lead there"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["claude-help-new-product"]
+every_look = false
+
+[[journey]]
+id = "products-tours"
+about = "Takes the three parts of the tour of Products, and the one of Brief"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Go to step 4"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Go to step 5"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Go to step 6"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.72" }, { check = "S12.124" }]
+
+[[journey.step]]
+do = "Go to step 7"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "right"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+evidence = [{ check = "S12.79" }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.79" }]
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.79" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "right"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "right"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ad"
+click = { name = "Open the project", role = "button" }
+until = [{ shows = { starts = "Brief", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Go to step 4"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "right"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the Guide"
+press = "f1"
+until = [{ chosen = { name = "Brief", role = "listitem" } }]
+evidence = [{ check = "S12.87" }]
+
+[[journey]]
+id = "products-tour-links"
+about = "Follows what each step says to the Guide"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for the Guide"
+press = "f1"
+until = [{ chosen = { name = "Products", role = "listitem" } }]
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Go back to Products"
+click = { name = "Go to Products", role = "button" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the sign of Whose it is"
+click = { name = "About: Whose it is", role = "button" }
+until = [{ shows = { name = "More in the guide", nth = 2, role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Follow it"
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
+until = [{ chosen = { name = "Products", role = "listitem" } }]
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the sign of Images"
+click = { name = "About: Images", role = "button" }
+until = [{ shows = { name = "More in the guide", nth = 2, role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Follow it"
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
+until = [{ chosen = { name = "Products", role = "listitem" } }]
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the sign of The logo"
+click = { name = "About: The logo", role = "button" }
+until = [{ shows = { name = "More in the guide", nth = 2, role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Follow it"
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
+until = [{ chosen = { name = "Products", role = "listitem" } }]
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey]]
+id = "products-guide-show"
+about = "Asks the Guide to show New product, with no project and with one"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in Bancada, in English"
+harness = ["look", "paper", "bancada", "en-US", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Guide"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "listitem" }
+until = [{ chosen = { name = "Products", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask to be shown New product"
+click = { name = "Filling the sheet", role = "button", at = [-1.69, 0.1] }
+until = [{ shows = { name = "Got it", role = "button" } }]
+evidence = [{ check = "S12.415" }]
+
+[[journey.step]]
+do = "Put the card away"
+click = { name = "Got it", role = "button" }
+until = [{ hides = { name = "Got it", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Guide"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "listitem" }
+until = [{ chosen = { name = "Products", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask again"
+click = { name = "Filling the sheet", role = "button", at = [-1.69, 0.1] }
+until = [{ shows = { name = "Got it", role = "button" } }, { chosen = { name = "Products", role = "tabitem" } }]
+evidence = [{ check = "S12.418" }]
+
+[[journey.step]]
+do = "Close the card"
+click = { name = "Got it", role = "button" }
+until = [{ hides = { name = "Got it", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask why there is no product"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "I want an ad for a product, why can't I create one?" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "I want an ad for a product, why can't I create one?" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Send it"
+press = "ctrl+enter"
+within = 40
+until = [{ shows = { name = "Show me", role = "button" } }]
+evidence = [{ check = "S7.460" }]
+
+[[journey.step]]
+do = "Follow the step"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S7.460" }]
+
+[[journey]]
+id = "products-guide"
+about = "Reads what the Guide says of a concept image"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in Bancada, in English"
+harness = ["look", "paper", "bancada", "en-US", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Guide"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open “Products”"
+click = { name = "Products", role = "listitem" }
+until = [{ chosen = { name = "Products", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to “A concept image for an idea”"
+only_the_picture = "the page moves to the section"
+click = { name = "A concept image for an idea", role = "button" }
+evidence = [{ check = "S12.124" }]
+
+[[journey]]
+id = "products-guide-pt"
+about = "Reads what the Guide says of a concept image in Portuguese"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in Bancada, in English"
+harness = ["look", "paper", "bancada", "en-US", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ chosen = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Português (Brasil)"
+click = { name = "Português (Brasil)", pt = "Português (Brasil)", role = "button" }
+until = [{ chosen = { name = "Português (Brasil)", pt = "Português (Brasil)", role = "button" } }, { hides = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Guide"
+click = { name = "Guia", pt = "Guia", role = "tabitem" }
+until = [{ chosen = { name = "Guia", pt = "Guia", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open “Products”"
+click = { name = "Produtos", pt = "Produtos", role = "listitem" }
+until = [{ chosen = { name = "Produtos", pt = "Produtos", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to “A concept image for an idea”"
+only_the_picture = "the page moves to the section"
+click = { name = "Uma imagem de conceito para uma ideia", pt = "Uma imagem de conceito para uma ideia", role = "button" }
+evidence = [{ check = "S12.124" }]

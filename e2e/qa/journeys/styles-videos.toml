@@ -66,11 +66,6 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "Change it again"
-click = { name = "Change", role = "button" }
-until = [{ shows = { name = "Learned style", role = "combobox" } }]
-
-[[journey.step]]
 do = "Leave the music out"
 only_the_picture = "the box empties"
 click = { name = "Music", role = "checkbox" }
@@ -164,11 +159,6 @@ until = [{ hides = { name = "Mode", role = "combobox" } }]
 [[journey.step]]
 do = "Open Channels and accounts"
 click = { name = "Channels and accounts", role = "tabitem" }
-until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
-
-[[journey.step]]
-do = "Open its channel"
-click = { name = "Vozes do Mar", role = "listitem" }
 until = [{ chosen = { name = "Vozes do Mar", role = "listitem" } }]
 
 [[journey.step]]
@@ -319,8 +309,8 @@ click = { name = "Narration", role = "checkbox" }
 
 [[journey.step]]
 do = "Save it"
+only_the_picture = "a note says what follows the style from now on"
 click = { name = "Save", nth = 1, role = "button" }
-until = [{ shows = { name = "Change", role = "button" } }]
 
 [[journey.step]]
 do = "Close the settings"
@@ -434,11 +424,6 @@ click = { name = "Save", nth = 1, role = "button" }
 until = [
     { query = "SELECT COALESCE(s.choice, '') || ' ' || COALESCE(l.name, '') FROM video_project v LEFT JOIN video_style s ON s.video_project_id = v.id LEFT JOIN learned_style l ON l.id = s.style_id WHERE v.title = 'O navio que sumiu duas vezes'", is = "own Deep-space documentary" },
 ]
-
-[[journey.step]]
-do = "Change it again"
-click = { name = "Change", role = "button" }
-until = [{ shows = { name = "Learned style", role = "combobox" } }]
 
 [[journey.step]]
 do = "Look at what it suggests"

@@ -231,3 +231,33 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/render_line" = { present = true } }
 answer = "e2e/qa/cassettes/answers/styles/writing-pt.http"
+
+# Answers of Ask Bardo that point at one control.
+
+[[cassette]]
+id = "claude-help-style-menu"
+call = "Claude answering where a learned style is deleted"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the step a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}" }
+answer = "e2e/qa/cassettes/answers/styles/help-menu.http"
+
+[[cassette]]
+id = "claude-help-style-ideas"
+call = "Claude answering how ideas follow a learned style"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the step a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}" }
+answer = "e2e/qa/cassettes/answers/styles/help-ideas.http"

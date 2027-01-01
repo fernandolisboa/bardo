@@ -1,0 +1,141 @@
+about = "Texts of a style waiting for an answer, decided one after the other in a window of 640 by 600"
+seed = "showcase"
+window = { width = 640, height = 600 }
+
+[[journey]]
+id = "styles-waiting-decide"
+about = "Decides on three texts: the next one comes into view each time"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Styles”"
+type = "Styles"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Styles" }, { shows = { name = "Styles", role = "text" } }]
+
+[[journey.step]]
+do = "Open Styles"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the oldest"
+only_the_picture = "the pointer lights the button"
+hover = { name = "Discard", nth = 1, role = "button" }
+evidence = [{ check = "Q1020.01", expect = [{ shows = { name = "Accept", nth = 1, role = "button" } }] }]
+
+[[journey.step]]
+do = "Discard it with a double click"
+double_click = { name = "Discard", nth = 1, role = "button" }
+until = [{ chosen = { name = "Text · 2 waiting", role = "tabitem" } }, { shows = { name = "Allow “Deep Field Weekly” in this section", role = "button" } }]
+evidence = [
+    { check = "Q1020.01", expect = [{ query = "SELECT COUNT(*) FROM style_pending", is = "2" }] },
+    { check = "Q1021.05", expect = [{ query = "SELECT COUNT(*) FROM style_pending", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Accept the next"
+click = { name = "Accept", nth = 2, role = "button" }
+until = [{ chosen = { name = "Text · 1 waiting", role = "tabitem" } }]
+evidence = [{ check = "Q1021.05", expect = [{ query = "SELECT COUNT(*) FROM style_pending", is = "1" }] }]
+
+[[journey.step]]
+do = "Allow the name with the keyboard, already on its button"
+press = "enter"
+until = [{ hides = { name = "Allow “Deep Field Weekly” in this section", role = "button" } }]
+evidence = [
+    { check = "Q1020.01", expect = [{ hides = { name = "Allow “Deep Field Weekly” in this section", role = "button" } }] },
+    { check = "Q1021.05", expect = [{ hides = { name = "Allow “Deep Field Weekly” in this section", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Accept the last"
+click = { name = "Accept", nth = 1, role = "button" }
+until = [{ chosen = { name = "Text", role = "tabitem" } }]
+evidence = [{ check = "Q1020.01", expect = [{ query = "SELECT COUNT(*) FROM style_pending", is = "0" }] }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring goes on from the field just answered"
+press = "tab"
+evidence = [{ check = "Q1021.05" }]
+
+[[journey]]
+id = "styles-waiting-pose"
+about = "Goes to a pose that waits"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “World”"
+type = "World"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "World" }, { shows = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open World"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to it"
+click = { name = "Review “Pointing”", role = "button" }
+until = [{ shows = { name = "Keep", role = "button" } }]
+evidence = [{ check = "Q1021.05", expect = [{ shows = { name = "Keep", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep it with the keyboard"
+press = "enter"
+until = [{ hides = { name = "Keep", role = "button" } }]
+evidence = [{ check = "Q1021.05" }]
+
+[[journey]]
+id = "styles-waiting-ideas"
+about = "The ideas in the line of a style, in the side column"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }, { shows = { name = "Ideas", role = "text" } }]
+
+[[journey.step]]
+do = "Open Ideas"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the side column"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ shows = { starts = "Suggest ideas · about ", role = "button" } }]
+
+[[journey.step]]
+do = "Roll the column down"
+only_the_picture = "the column rolls to its buttons"
+hover = { starts = "Suggest ideas · about ", role = "button" }
+
+[[journey.step]]
+do = "Roll to the offer"
+only_the_picture = "the page rolls"
+hover = { name = "Suggest in the line of a style", role = "button" }
+evidence = [{ check = "S12.638" }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Suggest in the line of a style", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Look at it"
+only_the_picture = "the pointer lights it"
+hover = { starts = "Suggest · about ", role = "button" }
+evidence = [{ check = "S12.638", expect = [{ shows = { starts = "Suggest · about ", role = "button" } }] }]

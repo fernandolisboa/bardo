@@ -1,0 +1,64 @@
+about = "Texts of a style waiting for an answer, decided one after the other in a window of 800 by 700"
+seed = "showcase"
+window = { width = 800, height = 700 }
+
+[[journey]]
+id = "styles-waiting-wide-decide"
+about = "Decides on three texts: the next one comes into view each time"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Styles”"
+type = "Styles"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Styles" }, { shows = { name = "Styles", role = "text" } }]
+
+[[journey.step]]
+do = "Open Styles"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the oldest"
+only_the_picture = "the pointer lights the button"
+hover = { name = "Discard", nth = 1, role = "button" }
+evidence = [{ check = "Q1020.01", expect = [{ shows = { name = "Accept", nth = 1, role = "button" } }] }]
+
+[[journey.step]]
+do = "Discard it with a double click"
+double_click = { name = "Discard", nth = 1, role = "button" }
+until = [{ chosen = { name = "Text · 2 waiting", role = "tabitem" } }, { shows = { name = "Allow “Deep Field Weekly” in this section", role = "button" } }]
+evidence = [
+    { check = "Q1020.01", expect = [{ query = "SELECT COUNT(*) FROM style_pending", is = "2" }] },
+    { check = "Q1021.05", expect = [{ query = "SELECT COUNT(*) FROM style_pending", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Accept the next"
+click = { name = "Accept", nth = 2, role = "button" }
+until = [{ chosen = { name = "Text · 1 waiting", role = "tabitem" } }]
+evidence = [{ check = "Q1021.05", expect = [{ query = "SELECT COUNT(*) FROM style_pending", is = "1" }] }]
+
+[[journey.step]]
+do = "Allow the name with the keyboard, already on its button"
+press = "enter"
+until = [{ hides = { name = "Allow “Deep Field Weekly” in this section", role = "button" } }]
+evidence = [
+    { check = "Q1020.01", expect = [{ hides = { name = "Allow “Deep Field Weekly” in this section", role = "button" } }] },
+    { check = "Q1021.05", expect = [{ hides = { name = "Allow “Deep Field Weekly” in this section", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Accept the last"
+click = { name = "Accept", nth = 1, role = "button" }
+until = [{ chosen = { name = "Text", role = "tabitem" } }]
+evidence = [{ check = "Q1020.01", expect = [{ query = "SELECT COUNT(*) FROM style_pending", is = "0" }] }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring goes on from the field just answered"
+press = "tab"
+evidence = [{ check = "Q1021.05" }]
