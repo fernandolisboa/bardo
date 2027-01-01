@@ -16,8 +16,6 @@ pub const PATH: &str = "e2e/qa/manual.toml";
 pub struct Manual {
     pub session: Vec<Session>,
     pub item: Vec<Item>,
-    #[cfg_attr(not(test), expect(dead_code, reason = "only the guard reads it"))]
-    pub moved: Vec<Moved>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -54,17 +52,6 @@ pub struct Item {
     #[serde(default)]
     pub optional: bool,
     pub waits_on: Option<u32>,
-}
-
-/// Checks whose route changed since the audit that gave it.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[cfg_attr(not(test), expect(dead_code, reason = "only the guard reads it"))]
-pub struct Moved {
-    pub checks: Vec<String>,
-    pub route: String,
-    pub ticket: u32,
-    pub why: String,
 }
 
 impl Manual {

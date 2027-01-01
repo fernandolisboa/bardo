@@ -1226,7 +1226,7 @@ impl NetworkAccountsPanel {
                     .text_color(tokens.text2)
                     .child(tr(bardo, Text::ConnectionTokenHelp(network))),
             )
-            .child(kit::input(&self.token))
+            .child(kit::input(&self.token).called(tr(bardo, Text::ConnectionTokenLabel(network))))
             .children(error)
             .child(
                 h_flex()
@@ -1451,120 +1451,122 @@ impl NetworkAccountsPanel {
                                 ),
                         )
                 });
-                let card = kit::card(cx)
-                    // As high as the card beside it.
-                    .flex_1()
-                    .p_3()
-                    .gap_1()
-                    .when(open, |card| card.border_color(look(cx).tokens.accent_edge))
-                    .child({
-                        // Each item as high as the buttons beside it, so the
-                        // first line of a wrapped name lines up with them.
-                        let item = |child: AnyElement| {
-                            div()
-                                .min_w_0()
-                                .max_w_full()
-                                .min_h(look(cx).tokens.control)
-                                .flex()
-                                .items_center()
-                                .child(child)
-                        };
-                        // The name, handle and preset wrap; *Edit* and ⋯ stay
-                        // inside the card, at the end of the first line (#636).
-                        h_flex()
-                            .gap_2()
-                            .items_start()
-                            .child(
-                                h_flex()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .flex_wrap()
-                                    .gap_x_2()
-                                    .child(item(
-                                        div()
-                                            .min_w_0()
-                                            .text_body()
-                                            .font_semibold()
-                                            .child(tr(bardo, Text::NetworkName(network)))
-                                            .into_any_element(),
-                                    ))
-                                    .child(item(
-                                        div()
-                                            .min_w_0()
-                                            .truncate()
-                                            .text_body()
-                                            .text_color(theme.muted_foreground)
-                                            .child(SharedString::from(format!(
-                                                "@{}",
-                                                account.details.handle()
-                                            )))
-                                            .into_any_element(),
-                                    ))
-                                    .children(preset_beside.map(item)),
-                            )
-                            .child(
-                                h_flex()
-                                    .flex_none()
-                                    .gap_1()
-                                    .min_h(look(cx).tokens.control)
-                                    .items_center()
-                                    .child(tagged(
-                                        TourAnchor::Control(Control::AccountEdit),
-                                        kit::button(
-                                            ("edit-account", network as usize),
-                                            tr(bardo, Text::EditNetworkAccount),
-                                            kit::Rank::Quiet,
-                                        )
-                                        .on_click(cx.listener(
-                                            move |this, _: &ClickEvent, window, cx| {
-                                                let name = tr(
-                                                    this.bardo.read(cx),
-                                                    Text::NetworkName(network),
-                                                );
-                                                let account = Editing::Existing(id, network);
-                                                leaving::open(this, account, name, window, cx)
-                                            },
-                                        ))
-                                        .into_any_element(),
-                                    ))
-                                    .child({
-                                        // Removing is rare: it waits in the item's
-                                        // *more* menu.
-                                        let panel = cx.entity().downgrade();
-                                        kit::more_menu(More {
-                                            back: None,
-                                            id: ("account-more", network as usize).into(),
-                                            name: tr(bardo, Text::FormItemActions),
-                                            items: vec![MoreItem::new(
-                                                tr(bardo, Text::RemoveNetworkAccount),
-                                                None,
-                                                move |_, cx| {
-                                                    let _ = panel.update(cx, |this, cx| {
-                                                        this.confirm_remove = Some(id);
-                                                        this.notice = None;
-                                                        cx.notify();
-                                                    });
-                                                },
-                                            )],
-                                        })
-                                    }),
-                            )
-                    })
-                    .children(preset_under.map(|preset| h_flex().child(preset)))
-                    .child(tagged(
-                        TourAnchor::Control(Control::AccountPreset),
+                let card = kit::about(
+                    kit::card(cx),
+                    ("account", network as usize),
+                    tr(bardo, Text::NetworkName(network)),
+                )
+                // As high as the card beside it.
+                .flex_1()
+                .p_3()
+                .gap_1()
+                .when(open, |card| card.border_color(look(cx).tokens.accent_edge))
+                .child({
+                    // Each item as high as the buttons beside it, so the
+                    // first line of a wrapped name lines up with them.
+                    let item = |child: AnyElement| {
                         div()
-                            .text_caption()
-                            .text_color(theme.muted_foreground)
-                            // Whole items per line: a value keeps its unit
-                            // ("-14 LUFS", #662).
-                            .child(kit::dotted(
-                                bardo.preset_summary(&account.render_preset(self.format())),
-                            ))
-                            .into_any_element(),
-                    ))
-                    .children(connection)
-                    .children(confirm);
+                            .min_w_0()
+                            .max_w_full()
+                            .min_h(look(cx).tokens.control)
+                            .flex()
+                            .items_center()
+                            .child(child)
+                    };
+                    // The name, handle and preset wrap; *Edit* and ⋯ stay
+                    // inside the card, at the end of the first line (#636).
+                    h_flex()
+                        .gap_2()
+                        .items_start()
+                        .child(
+                            h_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .flex_wrap()
+                                .gap_x_2()
+                                .child(item(
+                                    div()
+                                        .min_w_0()
+                                        .text_body()
+                                        .font_semibold()
+                                        .child(tr(bardo, Text::NetworkName(network)))
+                                        .into_any_element(),
+                                ))
+                                .child(item(
+                                    div()
+                                        .min_w_0()
+                                        .truncate()
+                                        .text_body()
+                                        .text_color(theme.muted_foreground)
+                                        .child(SharedString::from(format!(
+                                            "@{}",
+                                            account.details.handle()
+                                        )))
+                                        .into_any_element(),
+                                ))
+                                .children(preset_beside.map(item)),
+                        )
+                        .child(
+                            h_flex()
+                                .flex_none()
+                                .gap_1()
+                                .min_h(look(cx).tokens.control)
+                                .items_center()
+                                .child(tagged(
+                                    TourAnchor::Control(Control::AccountEdit),
+                                    kit::button(
+                                        ("edit-account", network as usize),
+                                        tr(bardo, Text::EditNetworkAccount),
+                                        kit::Rank::Quiet,
+                                    )
+                                    .on_click(cx.listener(
+                                        move |this, _: &ClickEvent, window, cx| {
+                                            let name =
+                                                tr(this.bardo.read(cx), Text::NetworkName(network));
+                                            let account = Editing::Existing(id, network);
+                                            leaving::open(this, account, name, window, cx)
+                                        },
+                                    ))
+                                    .into_any_element(),
+                                ))
+                                .child({
+                                    // Removing is rare: it waits in the item's
+                                    // *more* menu.
+                                    let panel = cx.entity().downgrade();
+                                    kit::more_menu(More {
+                                        back: None,
+                                        id: ("account-more", network as usize).into(),
+                                        name: tr(bardo, Text::FormItemActions),
+                                        items: vec![MoreItem::new(
+                                            tr(bardo, Text::RemoveNetworkAccount),
+                                            None,
+                                            move |_, cx| {
+                                                let _ = panel.update(cx, |this, cx| {
+                                                    this.confirm_remove = Some(id);
+                                                    this.notice = None;
+                                                    cx.notify();
+                                                });
+                                            },
+                                        )],
+                                    })
+                                }),
+                        )
+                })
+                .children(preset_under.map(|preset| h_flex().child(preset)))
+                .child(tagged(
+                    TourAnchor::Control(Control::AccountPreset),
+                    div()
+                        .text_caption()
+                        .text_color(theme.muted_foreground)
+                        // Whole items per line: a value keeps its unit
+                        // ("-14 LUFS", #662).
+                        .child(kit::dotted(
+                            bardo.preset_summary(&account.render_preset(self.format())),
+                        ))
+                        .into_any_element(),
+                ))
+                .children(connection)
+                .children(confirm);
                 let place = v_flex()
                     .debug_selector(move || format!("account-card-{index}"))
                     .relative()

@@ -24,7 +24,7 @@ toml.workspace = true
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 
 [dev-dependencies]
-# Checks the patterns of `e2e/qa/providers-after-audit.toml` (#576).
+# Checks the patterns of the capture run's secret gate (`e2e/qa/checks.toml`).
 regex.workspace = true
 
 [lints]

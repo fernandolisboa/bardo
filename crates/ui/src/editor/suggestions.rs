@@ -29,7 +29,7 @@ use super::timeline::PIN_ROW;
 use super::tokens::*;
 use super::{EditorScreen, color, icon, label, side_width, tool_button};
 use crate::appearance::EditorColor;
-use crate::kit::{Press, Scrolls as _, Ways, grouped, press, press_on};
+use crate::kit::{As, Press, Scrolls as _, Spoken as _, Ways, grouped, press, press_on};
 use crate::shell::tr;
 use crate::spend::{MonthBudgets, budget_question, usual_price};
 use crate::tour::Anchored as _;
@@ -125,8 +125,8 @@ fn diamond(ink: EditorColor) -> AnyElement {
 }
 
 /// A button filled with the accent: the popover's Accept.
-fn primary_button(id: impl Into<gpui_kit::ElementId>) -> Press {
-    press(id)
+fn primary_button(id: impl Into<gpui_kit::ElementId>, name: impl Into<SharedString>) -> Press {
+    press(id, name)
         .ringed(color(TEXT), px(4.))
         .clear_ring()
         .h(px(28.))
@@ -354,7 +354,7 @@ impl EditorScreen {
         let on = self.cuts.on;
         let count = self.pending_cuts();
         let running = self.suggestions().is_some_and(SuggestionsView::is_running);
-        tool_button("toggle-cuts", editing, on)
+        tool_button("toggle-cuts", tr(bardo, Text::EditorAiCuts), editing, on)
             .switched(on)
             .when(!on, |button| {
                 button.border_1().border_color(color(HAIRLINE))
@@ -484,6 +484,10 @@ impl EditorScreen {
                     .cursor_pointer()
                     .child(pin)
                     .children(score)
+                    .spoken(
+                        As::Row { chosen: is_focused },
+                        format!("{} {}", bardo.text(Text::CutsTitle), index + 1),
+                    )
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |this, _, _, cx| {
@@ -554,29 +558,37 @@ impl EditorScreen {
                             .flex_wrap()
                             .gap_1()
                             .child(
-                                primary_button("cut-popover-accept")
+                                primary_button("cut-popover-accept", tr(bardo, Text::CutsAccept))
                                     .child(tr(bardo, Text::CutsAccept))
                                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                                         this.accept_cut(index, cx)
                                     })),
                             )
                             .child(
-                                tool_button("cut-popover-reject", true, false)
-                                    .border_1()
-                                    .border_color(color(OUTLINE))
-                                    .child(tr(bardo, Text::CutsReject))
-                                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                        this.reject_cut(index, cx)
-                                    })),
+                                tool_button(
+                                    "cut-popover-reject",
+                                    tr(bardo, Text::CutsReject),
+                                    true,
+                                    false,
+                                )
+                                .border_1()
+                                .border_color(color(OUTLINE))
+                                .child(tr(bardo, Text::CutsReject))
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, _, cx| this.reject_cut(index, cx),
+                                )),
                             )
                             .child(
-                                tool_button("cut-popover-next", true, false)
-                                    .child(tr(bardo, Text::CutsNext))
-                                    .on_click(
-                                        cx.listener(|this, _: &ClickEvent, _, cx| {
-                                            this.next_cut(cx)
-                                        }),
-                                    ),
+                                tool_button(
+                                    "cut-popover-next",
+                                    tr(bardo, Text::CutsNext),
+                                    true,
+                                    false,
+                                )
+                                .child(tr(bardo, Text::CutsNext))
+                                .on_click(
+                                    cx.listener(|this, _: &ClickEvent, _, cx| this.next_cut(cx)),
+                                ),
                             ),
                     ))
                     .into_any_element(),
@@ -622,7 +634,7 @@ impl EditorScreen {
                                 ),
                             )
                             .child(
-                                tool_button("cuts-stop", true, false)
+                                tool_button("cuts-stop", tr(bardo, Text::CutsStop), true, false)
                                     .border_1()
                                     .border_color(color(OUTLINE))
                                     .child(tr(bardo, Text::CutsStop))
@@ -655,7 +667,7 @@ impl EditorScreen {
                         )
                         .when(job.can_retry(), |column| {
                             column.child(
-                                tool_button("cuts-retry", true, true)
+                                tool_button("cuts-retry", tr(bardo, Text::CutsRetry), true, true)
                                     .child(tr(bardo, Text::CutsRetry))
                                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                         this.cut_job(true, cx)
@@ -696,12 +708,17 @@ impl EditorScreen {
                 None => tr(bardo, text),
             };
             let button = if asked_before {
-                tool_button("cuts-suggest", can_ask, false)
-                    .border_1()
-                    .border_color(color(OUTLINE))
-                    .child(named(Text::CutsSuggestAgain))
+                tool_button(
+                    "cuts-suggest",
+                    named(Text::CutsSuggestAgain),
+                    can_ask,
+                    false,
+                )
+                .border_1()
+                .border_color(color(OUTLINE))
+                .child(named(Text::CutsSuggestAgain))
             } else {
-                primary_button("cuts-suggest")
+                primary_button("cuts-suggest", named(Text::CutsSuggest))
                     .when(!can_ask, |button| button.opacity(0.5).cursor_default())
                     .child(named(Text::CutsSuggest))
             };
@@ -744,19 +761,23 @@ impl EditorScreen {
         let floor = view.floor;
         let floor_name = bardo.text(Text::CutsFloor).into_owned();
         let floor_button = |id: &'static str, glyph: IconName, says: Text, to: Option<Score>| {
-            tool_button(id, to.is_some(), false)
-                .aria_label(bardo.text_with(says, &[("name", &floor_name)]))
-                .h(px(24.))
-                .min_w(px(24.))
-                .px_1()
-                .border_1()
-                .border_color(color(OUTLINE))
-                .child(icon(glyph, TEXT_2).size_3())
-                .when_some(to, |button, to| {
-                    button.on_click(
-                        cx.listener(move |this, _: &ClickEvent, _, cx| this.set_cut_floor(to, cx)),
-                    )
-                })
+            tool_button(
+                id,
+                bardo.text_with(says, &[("name", &floor_name)]),
+                to.is_some(),
+                false,
+            )
+            .h(px(24.))
+            .min_w(px(24.))
+            .px_1()
+            .border_1()
+            .border_color(color(OUTLINE))
+            .child(icon(glyph, TEXT_2).size_3())
+            .when_some(to, |button, to| {
+                button.on_click(
+                    cx.listener(move |this, _: &ClickEvent, _, cx| this.set_cut_floor(to, cx)),
+                )
+            })
         };
         let lower = floor.value().checked_sub(FLOOR_STEP).map(Score::new);
         let higher = (floor.value() < 100).then(|| Score::new(floor.value() + FLOOR_STEP));
@@ -805,19 +826,31 @@ impl EditorScreen {
                     TEXT_3,
                 ))
                 .child(
-                    tool_button("cuts-show-hidden", true, self.cuts.show_all)
-                        .child(tr(
+                    tool_button(
+                        "cuts-show-hidden",
+                        tr(
                             bardo,
                             if self.cuts.show_all {
                                 Text::CutsHideLow
                             } else {
                                 Text::CutsShowHidden
                             },
-                        ))
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.cuts.show_all = !this.cuts.show_all;
-                            cx.notify();
-                        })),
+                        ),
+                        true,
+                        self.cuts.show_all,
+                    )
+                    .child(tr(
+                        bardo,
+                        if self.cuts.show_all {
+                            Text::CutsHideLow
+                        } else {
+                            Text::CutsShowHidden
+                        },
+                    ))
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.cuts.show_all = !this.cuts.show_all;
+                        cx.notify();
+                    })),
                 )
         });
         let strong = view
@@ -825,14 +858,15 @@ impl EditorScreen {
             .iter()
             .any(|item| item.state == SuggestionState::Pending && item.reaches(view.strong()));
         let accept_strong = asked_before.then(|| {
-            tool_button("cuts-accept-strong", strong, false)
+            let says = bardo.text_with(
+                Text::CutsAcceptStrong,
+                &[("score", &bardo.score(view.strong()))],
+            );
+            tool_button("cuts-accept-strong", says.clone(), strong, false)
                 .border_1()
                 .border_color(color(OUTLINE))
                 .child(icon(IconName::Check, if strong { TEXT_2 } else { TEXT_3 }))
-                .child(bardo.text_with(
-                    Text::CutsAcceptStrong,
-                    &[("score", &bardo.score(view.strong()))],
-                ))
+                .child(says)
                 .when(strong, |button| {
                     button.on_click(
                         cx.listener(|this, _: &ClickEvent, _, cx| this.accept_strong_cuts(cx)),
@@ -972,22 +1006,36 @@ impl EditorScreen {
             SuggestionState::Pending => h_flex()
                 .gap_1()
                 .child(
-                    tool_button(("cut-accept", index), true, false)
-                        .named(tr(bardo, Text::CutsAcceptRow))
-                        .child(icon(IconName::Check, TEXT_2))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    tool_button(
+                        ("cut-accept", index),
+                        tr(bardo, Text::CutsAcceptRow),
+                        true,
+                        false,
+                    )
+                    .tipped()
+                    .child(icon(IconName::Check, TEXT_2))
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
                             cx.stop_propagation();
                             this.accept_cut(index, cx)
-                        })),
+                        },
+                    )),
                 )
                 .child(
-                    tool_button(("cut-reject", index), true, false)
-                        .named(tr(bardo, Text::CutsRejectRow))
-                        .child(icon(IconName::Close, TEXT_2))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    tool_button(
+                        ("cut-reject", index),
+                        tr(bardo, Text::CutsRejectRow),
+                        true,
+                        false,
+                    )
+                    .tipped()
+                    .child(icon(IconName::Close, TEXT_2))
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
                             cx.stop_propagation();
                             this.reject_cut(index, cx)
-                        })),
+                        },
+                    )),
                 ),
             SuggestionState::Accepted => h_flex()
                 .gap_1()
@@ -995,17 +1043,22 @@ impl EditorScreen {
                 .child(icon(IconName::Check, TEXT_2))
                 .child(label(tr(bardo, Text::CutsAccepted), TEXT_2)),
             SuggestionState::Rejected => h_flex().child(
-                tool_button(("cut-restore", index), true, false)
-                    .child(icon(IconName::Undo, TEXT_2))
-                    .child(tr(bardo, Text::CutsUndo))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        cx.stop_propagation();
-                        this.restore_cut(index, cx)
-                    })),
+                tool_button(
+                    ("cut-restore", index),
+                    tr(bardo, Text::CutsUndo),
+                    true,
+                    false,
+                )
+                .child(icon(IconName::Undo, TEXT_2))
+                .child(tr(bardo, Text::CutsUndo))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    cx.stop_propagation();
+                    this.restore_cut(index, cx)
+                })),
             ),
         };
         let text_ink = if rejected { TEXT_3 } else { TEXT };
-        press_on(h_flex(), ("cut-row", index))
+        press_on(h_flex(), ("cut-row", index), timecode(item.at))
             .ringed(color(TEXT), px(4.))
             .chosen(focused)
             .gap_2()

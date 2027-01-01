@@ -22,7 +22,7 @@ use gpui_kit::{
 
 use super::tokens::*;
 use super::{EditorScreen, color, icon, label, side_width, tool_button};
-use crate::kit::{Scrolls as _, Ways, grouped, press_on};
+use crate::kit::{As, Scrolls as _, Spoken as _, Ways, grouped, press_on};
 use crate::shell::tr;
 use crate::tour::Anchored as _;
 
@@ -227,31 +227,35 @@ impl EditorScreen {
         let lined = self.retention.lined_up();
         let unavailable = self.retention_unavailable(bardo).filter(|_| editing);
         let enabled = editing && unavailable.is_none();
-        tool_button("toggle-retention", enabled, on)
-            .switched(on)
-            .when(!on, |button| {
-                button.border_1().border_color(color(HAIRLINE))
-            })
-            .child(
-                div()
-                    .size(px(6.))
-                    .rounded_full()
-                    .bg(color(if lined { ERROR } else { OUTLINE })),
-            )
-            .child(tr(bardo, Text::EditorRetention))
-            .when(enabled, |button| {
-                button
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_retention(cx)))
-            })
-            .when_some(unavailable, |button, hint| {
-                button.tooltip(crate::kit::tip(hint))
-            })
-            .tour_anchor(
-                TourAnchor::Control(Control::EditorRetention),
-                Side::Above,
-                None,
-            )
-            .into_any_element()
+        tool_button(
+            "toggle-retention",
+            tr(bardo, Text::EditorRetention),
+            enabled,
+            on,
+        )
+        .switched(on)
+        .when(!on, |button| {
+            button.border_1().border_color(color(HAIRLINE))
+        })
+        .child(
+            div()
+                .size(px(6.))
+                .rounded_full()
+                .bg(color(if lined { ERROR } else { OUTLINE })),
+        )
+        .child(tr(bardo, Text::EditorRetention))
+        .when(enabled, |button| {
+            button.on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_retention(cx)))
+        })
+        .when_some(unavailable, |button, hint| {
+            button.tooltip(crate::kit::tip(hint))
+        })
+        .tour_anchor(
+            TourAnchor::Control(Control::EditorRetention),
+            Side::Above,
+            None,
+        )
+        .into_any_element()
     }
 
     /// The curve's row under the ruler: the drops' bands, the curve, and a
@@ -272,6 +276,7 @@ impl EditorScreen {
             return Vec::new();
         };
         let mono = cx.theme().mono_font_family.clone();
+        let bardo = self.bardo.read(cx);
         let width = self.timeline.width();
         let top = ruler - RETENTION_ROW;
         let high = over
@@ -422,6 +427,10 @@ impl EditorScreen {
                     .text_color(color(if is_focused { APP } else { ERROR }))
                     .cursor_pointer()
                     .child((index + 1).to_string())
+                    .spoken(
+                        As::Row { chosen: is_focused },
+                        format!("{}. {}", index + 1, drop_lost(bardo, drop)),
+                    )
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |this, _, _, cx| {
@@ -555,71 +564,75 @@ impl EditorScreen {
         let focused = self.retention.focused == Some(index);
         let clickable = over.lined_up && drop.span.is_some();
         let place = over.lined_up.then(|| drop_place(bardo, drop));
-        press_on(h_flex(), ("retention-row", index))
-            .ringed(color(TEXT), px(4.))
-            .chosen(focused)
-            .gap_2()
-            .px_2()
-            .py_1p5()
-            .items_start()
-            .rounded(px(4.))
-            .when(focused, |row| {
-                row.bg(color(RAISED)).border_1().border_color(color(ACCENT))
-            })
-            .when(!focused && clickable, |row| {
-                row.hover(|style| style.bg(color(RAISED)))
-            })
-            .when(clickable, |row| {
-                row.cursor_pointer().on_click(
-                    cx.listener(move |this, _: &ClickEvent, _, cx| this.focus_drop(index, cx)),
+        press_on(
+            h_flex(),
+            ("retention-row", index),
+            format!("{}. {}", index + 1, drop_when(bardo, drop)),
+        )
+        .ringed(color(TEXT), px(4.))
+        .chosen(focused)
+        .gap_2()
+        .px_2()
+        .py_1p5()
+        .items_start()
+        .rounded(px(4.))
+        .when(focused, |row| {
+            row.bg(color(RAISED)).border_1().border_color(color(ACCENT))
+        })
+        .when(!focused && clickable, |row| {
+            row.hover(|style| style.bg(color(RAISED)))
+        })
+        .when(clickable, |row| {
+            row.cursor_pointer().on_click(
+                cx.listener(move |this, _: &ClickEvent, _, cx| this.focus_drop(index, cx)),
+            )
+        })
+        .child(
+            div()
+                .mt_0p5()
+                .h(px(16.))
+                .min_w(px(16.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(3.))
+                .border_1()
+                .border_color(color(ERROR))
+                .text_size(px(10.))
+                .font_family(mono.clone())
+                .text_color(color(ERROR))
+                .child((index + 1).to_string()),
+        )
+        .child(
+            v_flex()
+                .flex_1()
+                .min_w_0()
+                .gap_0p5()
+                .child(label(drop_when(bardo, drop), TEXT).font_family(mono))
+                .child(
+                    div()
+                        .text_size(px(11.))
+                        .text_color(color(TEXT_2))
+                        .child(drop_lost(bardo, drop)),
                 )
-            })
-            .child(
-                div()
-                    .mt_0p5()
-                    .h(px(16.))
-                    .min_w(px(16.))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(px(3.))
-                    .border_1()
-                    .border_color(color(ERROR))
-                    .text_size(px(10.))
-                    .font_family(mono.clone())
-                    .text_color(color(ERROR))
-                    .child((index + 1).to_string()),
-            )
-            .child(
-                v_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .gap_0p5()
-                    .child(label(drop_when(bardo, drop), TEXT).font_family(mono))
-                    .child(
-                        div()
-                            .text_size(px(11.))
-                            .text_color(color(TEXT_2))
-                            .child(drop_lost(bardo, drop)),
-                    )
-                    .children(place.map(|(scene, sentence)| {
-                        v_flex()
-                            .gap_0p5()
-                            .child(
-                                div()
-                                    .text_size(px(11.))
-                                    .text_color(color(TEXT_2))
-                                    .child(scene),
-                            )
-                            .child(
-                                div()
-                                    .text_size(px(11.))
-                                    .text_color(color(TEXT_3))
-                                    .line_clamp(3)
-                                    .child(sentence),
-                            )
-                    })),
-            )
-            .into_any_element()
+                .children(place.map(|(scene, sentence)| {
+                    v_flex()
+                        .gap_0p5()
+                        .child(
+                            div()
+                                .text_size(px(11.))
+                                .text_color(color(TEXT_2))
+                                .child(scene),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(11.))
+                                .text_color(color(TEXT_3))
+                                .line_clamp(3)
+                                .child(sentence),
+                        )
+                })),
+        )
+        .into_any_element()
     }
 }

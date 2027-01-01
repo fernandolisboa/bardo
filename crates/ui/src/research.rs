@@ -437,18 +437,22 @@ impl ResearchScreen {
                             .font_semibold()
                             .child(tr(bardo, Text::ResearchFormat)),
                     )
-                    .child(kit::segmented(
-                        "research-format",
-                        VideoFormat::ALL.map(|format| tr(bardo, Text::VideoFormatBrief(format))),
-                        VideoFormat::ALL
-                            .iter()
-                            .position(|format| *format == view.format),
-                        cx.listener(|this, picked: &usize, _, cx| {
-                            if let Some(format) = VideoFormat::ALL.get(*picked) {
-                                this.pick_format(*format, cx);
-                            }
-                        }),
-                        cx,
+                    .child(kit::with_label(
+                        tr(bardo, Text::ResearchFormat),
+                        kit::segmented(
+                            "research-format",
+                            VideoFormat::ALL
+                                .map(|format| tr(bardo, Text::VideoFormatBrief(format))),
+                            VideoFormat::ALL
+                                .iter()
+                                .position(|format| *format == view.format),
+                            cx.listener(|this, picked: &usize, _, cx| {
+                                if let Some(format) = VideoFormat::ALL.get(*picked) {
+                                    this.pick_format(*format, cx);
+                                }
+                            }),
+                            cx,
+                        ),
                     ))
                     .child(
                         div()
@@ -491,10 +495,9 @@ impl ResearchScreen {
                             .font_semibold()
                             .child(tr(bardo, Text::ResearchChannel)),
                     )
-                    .child(kit::channel_pick(
-                        kit::select(&self.channel_select),
-                        &self.channels,
-                        cx,
+                    .child(kit::with_label(
+                        tr(bardo, Text::ResearchChannel),
+                        kit::channel_pick(kit::select(&self.channel_select), &self.channels, cx),
                     ))
                     .children(market.map(|market| {
                         div()
@@ -782,8 +785,7 @@ impl ResearchScreen {
                     )
             });
 
-        kit::card(cx)
-            .id(("niche", ix))
+        kit::about(kit::card(cx), ("niche", ix), row.niche.label().to_owned())
             .p_3()
             .gap_2()
             .child(header)

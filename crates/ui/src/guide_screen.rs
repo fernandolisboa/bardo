@@ -1829,18 +1829,21 @@ impl GuideScreen {
         let bardo = self.bardo.read(cx);
         let links = page.sections.iter().map(|section| {
             let (page_id, id) = (page.id.clone(), section.id.clone());
-            kit::press(ElementId::Name(format!("guide-toc-{id}").into()))
-                .px_2()
-                .py_1()
-                .rounded(t.radius)
-                .text_body()
-                .text_color(t.text2)
-                .cursor_pointer()
-                .hover(|row| row.bg(t.hover).text_color(t.text))
-                .child(SharedString::from(section.title.clone()))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.open(&page_id, Some(&id), cx);
-                }))
+            kit::press(
+                ElementId::Name(format!("guide-toc-{id}").into()),
+                section.title.clone(),
+            )
+            .px_2()
+            .py_1()
+            .rounded(t.radius)
+            .text_body()
+            .text_color(t.text2)
+            .cursor_pointer()
+            .hover(|row| row.bg(t.hover).text_color(t.text))
+            .child(SharedString::from(section.title.clone()))
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.open(&page_id, Some(&id), cx);
+            }))
         });
         let show_me = page.tour.map(|tour| {
             kit::button_with_icon(

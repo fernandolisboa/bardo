@@ -102,7 +102,7 @@ impl EditorScreen {
                 )
                 .when(!listed, |banner| {
                     banner.child(
-                        tool_button("pacing-show", true, false)
+                        tool_button("pacing-show", tr(bardo, Text::PacingShow), true, false)
                             .flex_none()
                             .border_1()
                             .border_color(color(OUTLINE))
@@ -137,33 +137,37 @@ impl EditorScreen {
         let rows = (pacing.listed(all, Some(playhead)).into_iter()).map(|(index, stretch)| {
             let at = stretch.at;
             let here = stretch.holds(playhead);
-            tool_button(("pacing-stretch", index), true, here)
-                .chosen(here)
-                .w_full()
-                .justify_start()
-                .child(SharedString::from(bardo.still_stretch_text(&stretch)))
-                .tooltip(kit::tip(tr(bardo, Text::PacingGoTo)))
-                .on_click(
-                    cx.listener(move |this, _: &ClickEvent, _, cx| this.seek_into_view(at, cx)),
-                )
-                .when(here, |row| {
-                    row.child(kit::reveal_once(
-                        Rc::clone(&self.pacing_list.reveal),
-                        Some(&self.inspector_scroll),
-                    ))
-                })
+            tool_button(
+                ("pacing-stretch", index),
+                SharedString::from(bardo.still_stretch_text(&stretch)),
+                true,
+                here,
+            )
+            .chosen(here)
+            .w_full()
+            .justify_start()
+            .child(SharedString::from(bardo.still_stretch_text(&stretch)))
+            .tooltip(kit::tip(tr(bardo, Text::PacingGoTo)))
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.seek_into_view(at, cx)))
+            .when(here, |row| {
+                row.child(kit::reveal_once(
+                    Rc::clone(&self.pacing_list.reveal),
+                    Some(&self.inspector_scroll),
+                ))
+            })
         });
         let more = pacing.is_long().then(|| {
-            tool_button("pacing-all", true, false)
+            let says = if all {
+                tr(bardo, Text::PacingShowFewer)
+            } else {
+                let n = pacing.stretches.len().to_string();
+                SharedString::from(bardo.text_with(Text::PacingShowAll, &[("n", &n)]))
+            };
+            tool_button("pacing-all", says.clone(), true, false)
                 .w_full()
                 .border_1()
                 .border_color(color(OUTLINE))
-                .child(if all {
-                    tr(bardo, Text::PacingShowFewer)
-                } else {
-                    let n = pacing.stretches.len().to_string();
-                    SharedString::from(bardo.text_with(Text::PacingShowAll, &[("n", &n)]))
-                })
+                .child(says)
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.pacing_list.all = !this.pacing_list.all;
                     cx.notify();

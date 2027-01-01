@@ -644,12 +644,13 @@ impl ProjectsScreen {
                         let nth = view.backgrounds[..=index].iter().filter(alike).count();
                         kit::picture_choice(
                             ("thumbnail-background", index),
+                            format!("{label} {nth}"),
                             choice.path.clone(),
                             (kit::scaled_px(96.), kit::scaled_px(54.)),
                             picked,
                             cx,
                         )
-                        .named(format!("{label} {nth}"))
+                        .tipped()
                         .cursor_pointer()
                         .on_click(cx.listener(
                             move |this, _: &ClickEvent, window, cx| {
@@ -802,7 +803,7 @@ impl ProjectsScreen {
             v_flex()
                 .gap_1()
                 .child(div().text_caption().font_semibold().child(tr(bardo, label)))
-                .child(input)
+                .child(kit::with_label(tr(bardo, label), input))
                 .children(hint.map(|hint| muted(cx, tr(bardo, hint))))
         };
 
@@ -967,12 +968,9 @@ impl ProjectsScreen {
                     .gap_1()
                     .flex_1()
                     .min_w_0()
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(kit::input(&self.chapter_title)),
-                    )
+                    .child(div().flex_1().min_w_0().child(
+                        kit::input(&self.chapter_title).called(tr(bardo, Text::ChapterRename)),
+                    ))
                     .child(
                         kit::icon_button(
                             ("save-chapter-title", index),

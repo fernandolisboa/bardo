@@ -1883,7 +1883,10 @@ impl SettingsScreen {
                         .font_semibold()
                         .child(tr(bardo, Text::BytePlusFieldLabel(field))),
                 )
-                .child(kit::input(self.byteplus.input(field)))
+                .child(
+                    kit::input(self.byteplus.input(field))
+                        .called(tr(bardo, Text::BytePlusFieldLabel(field))),
+                )
                 .children(error)
         };
         v_flex()

@@ -2486,7 +2486,10 @@ impl ProjectsScreen {
             .filter(|job| job.state().is_active());
         if self.capture.editing_prompt == Some(index) {
             section = section
-                .child(kit::text_area(&self.take_prompt_editor))
+                .child(
+                    kit::text_area(&self.take_prompt_editor)
+                        .called(tr(bardo, Text::TakePromptLabel)),
+                )
                 .child(
                     kit::buttons()
                         .child(
@@ -3260,11 +3263,9 @@ impl ProjectsScreen {
                             .text_color(muted)
                             .child(tr(bardo, Text::TakeCapLabel)),
                     )
-                    .child(
-                        div()
-                            .w(kit::scaled(120.))
-                            .child(kit::input(&self.take_cap_input)),
-                    )
+                    .child(div().w(kit::scaled(120.)).child(
+                        kit::input(&self.take_cap_input).called(tr(bardo, Text::TakeCapLabel)),
+                    ))
                     .child(
                         kit::button(
                             "save-take-cap",

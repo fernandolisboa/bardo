@@ -5290,6 +5290,13 @@ body = "Escolha um backup, veja o que ele tem e confirme: o Bardo substitui os d
 title = "Arquivo de configurações"
 body = "Leva suas chaves, preferências, narradores e canais para outra cópia do Bardo num arquivo protegido por senha. Você marca o que vai, e de novo o que entra."
 
+[window]
+minimize = "Minimizar"
+maximize = "Maximizar"
+restore = "Restaurar"
+close = "Fechar o Bardo"
+position = "Posição da reprodução"
+
 [guide]
 back_to_editor = "Voltar ao editor"
 resume_tour = "Retomar tour"
@@ -5301,6 +5308,7 @@ on_this_page = "Nesta página"
 show_me = "Mostre para mim"
 go_to = "Ir para {place}"
 more = "Mais no guia"
+info_about = "Sobre: {name}"
 your_questions = "Suas perguntas"
 ask_bardo = "Pergunte ao Bardo…"
 

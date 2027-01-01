@@ -508,6 +508,6 @@ fn field(name: SharedString, control: impl IntoElement, cx: &App) -> gpui_kit::D
     v_flex()
         .items_start()
         .gap_1()
-        .child(kit::field_note(name, cx))
-        .child(control)
+        .child(kit::field_note(name.clone(), cx))
+        .child(kit::with_label(name, control))
 }

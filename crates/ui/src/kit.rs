@@ -63,6 +63,7 @@ mod refusal;
 mod sections;
 mod sheet;
 mod sought;
+mod spoken;
 mod steps;
 mod stock;
 mod stops;
@@ -141,10 +142,13 @@ pub use refusal::{
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
 pub use sheet::{SheetWords, reading_column, sheet, sheet_mark, sheet_state};
 pub use sought::{seek, sought, stop_seeking};
+pub use spoken::{As, Spoken, about, called, row_name, with_label};
 pub use steps::steps;
 pub use stock::{
     Tipped, checkbox, checkbox_alone, dated, menu_item, menu_item_held, progress, tip,
 };
+#[cfg(test)]
+pub(crate) use stops::drawn_stops;
 pub use stops::{
     CONTEXT as SHELL_CONTEXT, DIALOG_IN_POPOVER, IN_POPOVER, NextStop, PreviousStop, asking,
     behind, dialog, falls_back_to, init as init_stops, lies_over, on_a_control, question, tab,
@@ -616,9 +620,14 @@ pub fn choice_held(id: impl Into<ElementId>, label: impl Into<SharedString>) -> 
     // The library keeps a button's own ground while its menu is open, as a
     // select keeps its. The corners are a field's too, where a style rounds
     // its buttons fully.
-    button(id, label, Rank::Secondary)
+    let label = label.into();
+    button(id, label.clone(), Rank::Secondary)
         .bg(tokens().field)
         .rounded(ButtonRounded::Size(tokens().radius))
+        // It shows the choice alone: what is chosen by it is in its label.
+        .under_label(move |choice, over| {
+            choice.accessibility_label(SharedString::from(format!("{over}: {label}")))
+        })
 }
 
 /// What a menu tells as it opens (`true`) and closes.
@@ -725,7 +734,7 @@ pub fn select<D: SearchableListDelegate + 'static>(
         .px(t.control_pad)
         .text_size(t.body)
         .rounded(t.radius);
-    reached(select, state)
+    reached(select, state).named_by_label(|select, label| select.accessibility_label(label))
 }
 
 /// A project's color (#333) as the theme on screen shows it: the values
@@ -1135,6 +1144,22 @@ pub fn ruled(ink: gpui_kit::Hsla) -> Div {
         .text_body()
 }
 
+/// What an ⓘ says it is about, which shows only the mark: the label it stands
+/// beside, else the guide section it leads to.
+pub struct InfoAbout {
+    /// The sentence, with `{name}` where the name goes.
+    pub says: SharedString,
+    pub section: SharedString,
+}
+
+impl InfoAbout {
+    fn names(self, mark: Button) -> Button {
+        let says = move |name: &str| self.says.replace("{name}", name);
+        mark.accessibility_label(says(&self.section))
+            .under_label(move |mark, label| mark.accessibility_label(says(&label)))
+    }
+}
+
 /// An ⓘ button whose popover holds the how-it-works or billing text, so
 /// the screen keeps at most one sentence of explanation, and ends with a
 /// link (the guide's "More in the guide"); a click closes the popover and
@@ -1142,7 +1167,7 @@ pub fn ruled(ink: gpui_kit::Hsla) -> Div {
 /// with `guide::info`, which names the guide section.
 pub fn info_more(
     id: impl Into<ElementId>,
-    label: Option<SharedString>,
+    about: InfoAbout,
     text: SharedString,
     more: SharedString,
     on_more: impl Fn(&mut Window, &mut App) + 'static,
@@ -1151,22 +1176,18 @@ pub fn info_more(
     // The kit's own small buttons (an ⓘ, a disclosure, a link in a
     // sentence) sit inside a line of text and stay at the library's
     // smallest class; their words take the caption role.
-    let mut trigger = Button::new(id.clone())
+    let trigger = Button::new(id.clone())
         .ghost()
         .xsmall()
         .icon(IconName::Info);
-    if let Some(label) = label {
-        trigger = trigger
-            .accessibility_label(label.clone())
-            .child(div().text_caption().child(label));
-    }
-    info_popover(id, trigger, text, more, on_more)
+    info_popover(id, about.names(trigger), text, more, on_more)
 }
 
 /// [`info_more`] on a surface with colors of its own (the editor, dark
 /// under a light theme): the mark in `ink`, over `hover` under the mouse.
 pub fn info_more_inked(
     id: impl Into<ElementId>,
+    about: InfoAbout,
     (ink, hover): (Hsla, Hsla),
     text: SharedString,
     more: SharedString,
@@ -1183,7 +1204,7 @@ pub fn info_more_inked(
         )
         .xsmall()
         .icon(IconName::Info);
-    info_popover(id, trigger, text, more, on_more)
+    info_popover(id, about.names(trigger), text, more, on_more)
 }
 
 fn info_popover(
@@ -1367,6 +1388,7 @@ pub fn field(
     control: AnyElement,
     below: Option<AnyElement>,
 ) -> Div {
+    let name = label.clone();
     v_flex()
         .gap_1()
         .child(
@@ -1385,9 +1407,9 @@ pub fn field(
                             label
                         }),
                 )
-                .children(info),
+                .children(info.map(|info| with_label(name.clone(), info))),
         )
-        .child(control)
+        .child(with_label(name, control))
         .children(below)
 }
 
@@ -1739,13 +1761,17 @@ pub(crate) mod tests {
                 ))
                 .child(measured(
                     "input",
-                    div()
-                        .w(scaled(240.))
-                        .child(input(&self.input).prefix(text_probe("input.text"))),
+                    div().w(scaled(240.)).child(
+                        input(&self.input)
+                            .called("Name")
+                            .prefix(text_probe("input.text")),
+                    ),
                 ))
                 .child(measured(
                     "select",
-                    div().w(scaled(200.)).child(select(&self.select)),
+                    div()
+                        .w(scaled(200.))
+                        .child(with_label("Language", select(&self.select))),
                 ))
                 .child(measured(
                     "choice-button",
@@ -1767,7 +1793,9 @@ pub(crate) mod tests {
                 ))
                 .child(measured(
                     "text-area",
-                    div().w(scaled(240.)).child(text_area(&self.area)),
+                    div()
+                        .w(scaled(240.))
+                        .child(text_area(&self.area).called("Text")),
                 ))
         }
     }

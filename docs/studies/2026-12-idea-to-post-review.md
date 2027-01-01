@@ -22,7 +22,7 @@ The flow holds: stages in the right order, a price before every paid step, revie
 
 - **Read:** the default templates and fixed prompts, what fills them, the stages, the next step, the estimates, the run ahead, and the specs, ADRs and guide pages that decide them, on `main` at `d35a033`.
 - **Run:** the app on its example data (Linux, no keys): Themes, Research, a video of 48 words as a Short and then as a long one through every stage, an ad's brief, a source's highlights and the form that makes them all. Marked *seen* below; everything else is marked *read*.
-- **Not done:** no paid call. Whether a new prompt writes a better script only a real call can tell: the golden video of the capture run (#540) is where it shows, and each issue that changes a prompt adds its row under `e2e/qa/slices/`.
+- **Not done:** no paid call. Whether a new prompt writes a better script only a real call can tell: the golden video of the capture run (#540) is where it shows, and each issue that changes a prompt adds its row to `e2e/qa/checks.toml`.
 - **Left out:** the later parts of 3D scenes (#735, #736), which are not built yet.
 
 ## Scores

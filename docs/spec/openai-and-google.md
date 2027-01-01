@@ -372,7 +372,7 @@ Added by #607 (ADR-0061, point 12).
   - *live-judgment* checks ask of each text provider what they ask of Claude on the tasks a video is built on (script, scene plan, dossier check), since the templates were tuned on Claude;
   - the ChatGPT plan's sign-in on OpenAI's page and a real plan request are on the manual remainder (one short session), and its tokens' shapes join the secret gate;
   - the Google AI plan's journeys run on the stand-in program; one real run through the user's signed-in Antigravity command line is on the same manual session.
-- Each slice writes its fixtures as slices do today. Where the QA pass's cassette format (#530) and check catalog (#531) are already on `main`, the slice also adds its cassettes and checks there; where they are not, slice 12 does it for the slices before it.
+- Each slice writes its fixtures as slices do today. Its cassettes go in `e2e/qa/cassettes` (#530) and its checks in `e2e/qa/checks.toml` (#531); slice 12 did it for the slices that landed before both.
 
 ## Slices
 

@@ -36,8 +36,8 @@ use gpui_kit::{
 
 use super::HighlightsScreen;
 use crate::icons::Lucide;
-use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::kit::{As, Spoken as _, TextRoles as _};
 use crate::parts::{Inspector, More, MoreItem, ShownPlace};
 use crate::shell::tr;
 use crate::spend::{budget_question, usual_price};
@@ -1682,7 +1682,8 @@ impl HighlightsScreen {
             .map(|(at, _)| at.clone())
             .collect();
         let shot_tip = tr(bardo, Text::ReadingShotMark);
-        let body = StyledText::new(line).with_highlights(styled);
+        let line = SharedString::from(line);
+        let body = StyledText::new(line.clone()).with_highlights(styled);
         // A click is told from where it lands, not by `InteractiveText`,
         // which misses one shorter than a frame: a tap, or a tool's.
         let layout = body.layout().clone();
@@ -1752,7 +1753,7 @@ impl HighlightsScreen {
                     .on_mouse_move(drag)
                     .on_mouse_up(MouseButton::Left, up)
                     .on_mouse_up_out(MouseButton::Left, up_out)
-                    .on_click(play)
+                    .on_press(As::Button, line, play)
                     .child(body),
             )
             .into_any_element()
@@ -2029,10 +2030,10 @@ impl HighlightsScreen {
             h_flex().children(points),
         )
         .flex_none();
-        let line = tab
-            .seek
-            .as_ref()
-            .map(|seek| Slider::new(&seek.state).horizontal());
+        let line = tab.seek.as_ref().map(|seek| {
+            let line = Slider::new(&seek.state).horizontal();
+            kit::called("reading-seek", tr(bardo, Text::PlayPosition), line)
+        });
         let above = h_flex()
             .gap_2()
             .items_center()

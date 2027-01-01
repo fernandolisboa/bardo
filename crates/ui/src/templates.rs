@@ -25,8 +25,8 @@ use gpui_kit::{
 };
 
 use crate::appearance::look;
-use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::kit::{As, Spoken as _, TextRoles as _};
 use crate::leaving::{self, Leaving, RecordForm};
 use crate::library::{self, LibraryScope};
 use crate::parts::{
@@ -663,9 +663,18 @@ impl TemplatesScreen {
                                 )
                             })),
                     )
-                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.ask_version(picked.clone(), window, cx)
-                    }))
+                    .on_press(
+                        As::Row {
+                            chosen: self.base == Some(version.id),
+                        },
+                        bardo.text_with(
+                            Text::TemplateVersionLabel,
+                            &[("n", &version.number.to_string())],
+                        ),
+                        cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.ask_version(picked.clone(), window, cx)
+                        }),
+                    )
                     .into_any_element()
             });
         let section = InspectorSection::new(tr(bardo, Text::TemplateVersionsTitle))
@@ -673,7 +682,7 @@ impl TemplatesScreen {
         Some(
             kit::anchor_in(
                 TourAnchor::Control(Control::TemplateVersions),
-                kit::inspector_section(section, Some(&self.scroll), cx),
+                kit::inspector_section(section, 0, Some(&self.scroll), cx),
                 Some(&self.scroll),
             )
             .into_any_element(),

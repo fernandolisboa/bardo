@@ -27,13 +27,11 @@ use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
 mod cassettes;
+#[cfg(test)]
+mod catalog;
 mod manual;
 mod media;
 mod motion_guide;
-#[cfg(test)]
-mod qa_after_audit;
-#[cfg(test)]
-mod qa_plan;
 mod sheets;
 mod shots;
 

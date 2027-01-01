@@ -62,6 +62,9 @@ const OF_USE: (f32, f32) = (160., 48.);
 /// A control the keyboard reaches.
 struct Stop {
     focus: WeakFocusHandle,
+    /// Where it is drawn, with its ring.
+    #[cfg(test)]
+    drawn: Bounds<Pixels>,
     /// Where it shows once the scrolls around it brought it in sight.
     at: Bounds<Pixels>,
     order: usize,
@@ -458,11 +461,20 @@ pub(super) fn note(focus: &FocusHandle, bounds: Bounds<Pixels>, kind: Kind) {
         }
         drawn.stops.push(Stop {
             focus: focus.downgrade(),
+            #[cfg(test)]
+            drawn: bounds,
             at,
             order,
             kind,
         });
     });
+}
+
+/// Where each control the keyboard can reach was drawn, with its ring, for
+/// the test that looks each up in the accessibility tree.
+#[cfg(test)]
+pub(crate) fn drawn_stops() -> Vec<Bounds<Pixels>> {
+    STOPS.with_borrow(|stops| stops.drawn.stops.iter().map(|stop| stop.drawn).collect())
 }
 
 /// Lays out, with `inside`, items that are one stop for Tab.

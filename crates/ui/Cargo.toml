@@ -49,6 +49,17 @@ rusqlite.workspace = true
 cpu-time = "1"
 # The kit's test draws the stock controls in a headless window (issue #396).
 gpui-kit = { workspace = true, features = ["test-support"] }
+# The accessibility tree of every screen, read as Windows reads it (issue
+# #529): a window GPUI takes for a real one, and what AccessKit's Windows
+# adapter works out from the tree. The versions are GPUI's.
+accesskit_consumer = "0.38"
+futures-channel = "0.3"
+raw-window-handle = "0.6"
+serde_json.workspace = true
+uuid.workspace = true
+
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation"] }
 
 [lints]
 workspace = true
