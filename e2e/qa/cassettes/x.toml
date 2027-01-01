@@ -306,7 +306,7 @@ why_not_captured = "a refusal: nobody makes a network refuse on purpose"
 method = "POST"
 host = "api.x.com"
 path = "/2/media/upload/initialize"
-answer = "crates/publish/tests/fixtures/x-upload/not-a-user-token.http"
+answer = "e2e/qa/cassettes/answers/x-client-forbidden.http"
 
 [[cassette]]
 id = "x-rate-limited"

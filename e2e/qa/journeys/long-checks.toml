@@ -139,7 +139,7 @@ until = [{ chosen = { name = "TikTok", role = "listitem" } }]
 [[journey.step]]
 do = "See TikTok's own"
 only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Check again · about ", pt = "Verificar de novo · cerca de ", role = "button" }
+hover = { name = "Edit", role = "button", nth = 1 }
 evidence = [{ check = "Q796.01" }]
 
 [[journey.step]]
@@ -150,7 +150,7 @@ until = [{ chosen = { name = "X", role = "listitem" } }]
 [[journey.step]]
 do = "See X's own"
 only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Check again · about ", pt = "Verificar de novo · cerca de ", role = "button" }
+hover = { name = "Edit", role = "button", nth = 1 }
 evidence = [{ check = "Q796.01" }]
 
 [[journey.step]]
@@ -317,6 +317,12 @@ until = [{ hides = { name = "Bring back", role = "button" } }]
 evidence = [{ check = "Q796.04" }]
 
 [[journey.step]]
+do = "Open every notice"
+click = { name = "See all", role = "button" }
+until = [{ hides = { name = "See all", role = "button" } }]
+evidence = [{ check = "Q796.05" }]
+
+[[journey.step]]
 do = "Press Export"
 click = { starts = "Export (", pt = "Exportar (", role = "button" }
 until = [{ shows = { name = "Export as they are", role = "button" } }]
@@ -432,7 +438,7 @@ until = [{ hides = { name = "Revert", role = "button" } }]
 [[journey.step]]
 do = "See YouTube's out of date"
 only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Check again · about ", pt = "Verificar de novo · cerca de ", role = "button" }
+hover = { name = "Edit", role = "button", nth = 1 }
 evidence = [{ check = "Q796.03" }]
 
 [[journey.step]]

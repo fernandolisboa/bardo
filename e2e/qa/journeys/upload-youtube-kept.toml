@@ -69,7 +69,14 @@ evidence = [
 do = "Read the possible causes"
 click = { name = "Possible causes", role = "button" }
 until = [{ shows = { name = "Search or ask", role = "edit" } }]
-evidence = [{ check = "S5.36" }]
+
+[[journey.step]]
+do = "See the list it opened at"
+only_the_picture = "the picture tells"
+hover = { name = "Search or ask", role = "edit" }
+evidence = [
+    { check = "S5.36" },
+]
 
 [[journey.step]]
 do = "Open the search"

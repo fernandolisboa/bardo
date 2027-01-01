@@ -14,8 +14,8 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, Entity, EventEmitter, FocusHandle, SharedString, Subscription, Window,
-    div,
+    AnyElement, ClickEvent, Entity, EventEmitter, FocusHandle, MouseButton, SharedString,
+    Subscription, Window, div,
 };
 
 use crate::appearance::look;
@@ -274,6 +274,13 @@ impl MissedPosts {
                     bardo.typed_zone_text(&self.date.read(cx).value(), &self.time.read(cx).value());
                 let zone = bardo.text_with(Text::ScheduleZone, &[("zone", &zone)]);
                 row = row
+                    // The second press of a double click on *New time* lands
+                    // here: the keyboard stays on the date.
+                    .on_mouse_down(MouseButton::Left, |event, window, _| {
+                        if event.click_count > 1 {
+                            window.prevent_default();
+                        }
+                    })
                     .child(
                         h_flex()
                             .gap_2()

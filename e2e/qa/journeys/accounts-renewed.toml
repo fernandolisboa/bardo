@@ -80,6 +80,13 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "List when its access was renewed"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.01", expect = [{ file = "{logs}/tokens.txt", holds = "youtube spacearchives: access token" }], files = ["{logs}/tokens.txt"] },
+]
+
+[[journey.step]]
 do = "Another hour goes by"
 beside = ["clock", "+1h"]
 
@@ -153,6 +160,13 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "List when its access ends"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.33", expect = [{ file = "{logs}/tokens.txt", holds = "instagram_reels " }], files = ["{logs}/tokens.txt"] },
+]
+
+[[journey.step]]
 do = "Close Bardo"
 bardo = "close"
 until = [{ closed = true }]
@@ -180,4 +194,12 @@ until = [
 evidence = [
     { check = "S10.33", expect = [{ query = "SELECT (refreshed_at > connected_at + 4492800000) || ' ' || (expires_at - refreshed_at > 5000000000) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'instagram_reels'", is = "1 1" }, { asked = "instagram-refresh", times = 1 }] },
     { check = "S10.52", expect = [{ query = "SELECT (refreshed_at IS NOT NULL) || ' ' || (expires_at > refreshed_at) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'tiktok'", is = "1 1" }, { asked = "tiktok-refresh", times = 1 }] },
+]
+
+[[journey.step]]
+do = "List what the vault holds 53 days later"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.33", expect = [{ file = "{logs}/tokens.txt", holds = "instagram_reels " }], files = ["{logs}/tokens.txt"] },
+    { check = "S10.52", files = ["{logs}/tokens.txt"] },
 ]

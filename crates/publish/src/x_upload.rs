@@ -348,7 +348,7 @@ impl<T: Transport> VideoUploader for XUploader<T> {
         }
         if size.div_ceil(self.chunk) > MAX_SEGMENTS {
             return Err(UploadError::new(
-                UploadErrorKind::Invalid,
+                UploadErrorKind::Local,
                 "the file has more chunks than X takes",
             ));
         }

@@ -435,7 +435,8 @@ pub use personas::{
 pub use pictures::{PictureCatalog, PictureModelError, PictureOption};
 pub use place_catalog::{CatalogPlace, PlaceAnchor, PlaceBlock, PlaceNeed, PlaceState};
 pub use placements::{
-    AD_FILE, PlacementClip, PlacementError, PlacementReview, PlacementShape, placement_job_shapes,
+    AD_FILE, PlacementClip, PlacementError, PlacementReview, PlacementShape,
+    placement_job_left_out, placement_job_shapes,
 };
 pub use plans::{
     CHATGPT_PLAN_ROUTE_ON, OpenAiRouteError, OpenAiRouteView, PlanCheck, PlanCheckResult,

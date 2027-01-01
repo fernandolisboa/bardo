@@ -79,10 +79,6 @@ until = [
 ]
 
 [[journey.step]]
-do = "It is past its time"
-harness = ["clock", "2028-03-11T10:20"]
-
-[[journey.step]]
 do = "Open Bardo again"
 bardo = "open"
 until = [{ shows = { name = "Search or go to…", role = "button" } }]
@@ -129,3 +125,65 @@ do = "See it up once"
 only_the_picture = "the picture tells"
 hover = { name = "About: The upload review", role = "button" }
 evidence = [{ check = "S10.32", expect = [{ asked = "instagram-publish-cut", times = 1 }] }]
+
+[[journey.step]]
+do = "See it once in Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S10.32" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "More than 15 minutes go by"
+harness = ["clock", "+20m"]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+until = [{ shows = { name = "Search or go to…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "See it up once"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [{ check = "S10.32", expect = [{ asked = "instagram-publish-cut", times = 1 }] }]
+
+[[journey.step]]
+do = "List what Instagram was asked and answered"
+beside = ["list-requests", "graph.facebook.com"]
+evidence = [
+    { check = "S10.32", files = ["{logs}/requests.txt"] },
+]

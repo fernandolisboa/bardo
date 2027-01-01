@@ -495,9 +495,12 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         return note;
     }
 
+    static readonly System.Text.RegularExpressions.Regex Ages = new(@"just now|\d+ min ago|agora há pouco|há \d+ min");
+
     /// What is in the tree and how it stands, wherever it is. A tooltip comes
-    /// and goes with the pointer alone.
-    HashSet<string> Standing() => Seen().All().Where(node => node.Type != "ToolTip").Select(node => $"{node.Type} “{node.Name}” {node.Value} {node.State}")
+    /// and goes with the pointer alone, and a minute that turns is nothing that
+    /// happened.
+    HashSet<string> Standing() => Seen().All().Where(node => node.Type != "ToolTip").Select(node => $"{node.Type} “{Ages.Replace(node.Name ?? "", "…")}” {node.Value} {node.State}")
         .GroupBy(said => said).SelectMany(alike => alike.Select((said, n) => $"{said} ({n + 1})")).ToHashSet();
 
     /// The step's action; what lies over its target, when something does.

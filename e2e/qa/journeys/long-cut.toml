@@ -101,9 +101,19 @@ click = { starts = "Edit", role = "tabitem" }
 until = [{ shows = { name = "Split (S)", role = "button" } }]
 
 [[journey.step]]
-do = "Pull the first piece back over what was taken out"
+do = "Pick the first piece"
+only_the_picture = "its card opens"
+click = { name = "Narration", pt = "Narração", role = "listitem", nth = 1, at = [0.5, 0.5] }
+
+[[journey.step]]
+do = "Pull its end over what was cut"
 only_the_picture = "it covers the gap"
-drag = { from = { name = "Narration", pt = "Narração", role = "listitem", nth = 1, at = [0.99, 0.5] }, to = { name = "Narration", pt = "Narração", role = "listitem", nth = 2, at = [0.02, 0.5] } }
+drag = { from = { name = "Narration", pt = "Narração", role = "listitem", nth = 1, at = [0.993, 0.7] }, by = [60, 0] }
+
+[[journey.step]]
+do = "See it cover the gap"
+only_the_picture = "the playhead goes there"
+click = { name = "Narration", pt = "Narração", role = "listitem", nth = 1, at = [0.6, 0.5] }
 evidence = [{ check = "S10.75" }]
 
 [[journey.step]]

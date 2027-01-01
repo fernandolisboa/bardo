@@ -733,6 +733,27 @@ fn the_review_opens_under_the_networks_name(cx: &mut TestAppContext) {
         assert!(!bardo.jobs().iter().any(|job| job.kind() == JobKind::Upload));
         assert_eq!(bardo.text(Text::UploadOpenReview), "Review upload");
     });
+    // In a small window the fields are out of sight of the button that
+    // sends: pressed with a time nobody can read, it shows that field.
+    cx.simulate_resize(gpui_kit::size(kit::fixed(960.), kit::fixed(420.)));
+    videos.update_in(cx, |screen, window, cx| {
+        screen.upload_scheduled = true;
+        (screen.schedule_time).update(cx, |input, cx| input.set_value("noon", window, cx));
+        cx.notify();
+    });
+    settle(cx);
+    videos.update_in(cx, |screen, window, cx| {
+        let end = screen.publish_scroll.max_offset().y;
+        screen
+            .publish_scroll
+            .set_offset(gpui_kit::point(gpui_kit::px(0.), -end));
+        screen.confirm_upload(window, cx);
+        assert!(screen.schedule_problem.is_some() && screen.upload_draft.is_some());
+    });
+    settle(cx);
+    let page = videos.read_with(cx, |screen, _| screen.publish_scroll.bounds());
+    let why = cx.debug_bounds("field-answer").expect("what is wrong");
+    assert!(why.top() >= page.top() && why.bottom() <= page.bottom());
     // A review longer than the page was confirmed at its end, and closed:
     // the post shows itself, with how it goes.
     videos.update(cx, |screen, cx| {

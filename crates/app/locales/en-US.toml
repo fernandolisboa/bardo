@@ -4213,6 +4213,7 @@ quota = "YouTube's daily upload quota for your Google project is used up. It res
 upload_limit = "The channel reached YouTube's upload limit for now. Retry later."
 reconnect = "The network refused the sign-in. Reconnect the account, then retry."
 rejected = "{network} rejected the video ({reason}). Fix it and upload again."
+refused = "{network} refused this upload: “{reason}”. Change what it asks for and upload again."
 processing = "{network} could not process the video ({reason}). Render again and upload again."
 removed = "The video is no longer on {network}."
 account_changed = "The account was reconnected to another {network} account than the one reviewed. Review the upload again."

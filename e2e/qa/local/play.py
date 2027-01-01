@@ -377,7 +377,9 @@ class Player:
         return changed
 
     def standing(self):
-        return {f"{node.type} “{node.name}” {node.state}" for node in self.nodes() if node.type != "ToolTip"}
+        # A minute that turns is nothing that happened.
+        age = r"just now|\d+ min ago|agora há pouco|há \d+ min"
+        return {f"{node.type} “{re.sub(age, '…', node.name or '')}” {node.state}" for node in self.nodes() if node.type != "ToolTip"}
 
     # Acting
 

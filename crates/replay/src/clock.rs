@@ -17,11 +17,14 @@ fn folder() -> Option<PathBuf> {
     std::env::var_os(FOLDER_VARIABLE).map(PathBuf::from)
 }
 
-fn read(folder: &Path) -> Duration {
-    std::fs::read_to_string(folder.join(FILE))
-        .ok()
-        .and_then(|text| text.trim().parse().ok())
-        .map_or(Duration::ZERO, Duration::from_millis)
+/// What the file says; `None` when it cannot be read now, as while another
+/// program puts a new one in its place.
+fn read(folder: &Path) -> Option<Duration> {
+    match std::fs::read_to_string(folder.join(FILE)) {
+        Ok(text) => text.trim().parse().ok().map(Duration::from_millis),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Some(Duration::ZERO),
+        Err(_) => None,
+    }
 }
 
 /// How far the run's clock was moved.
@@ -33,7 +36,8 @@ pub fn clock_ahead() -> Duration {
     {
         return ahead;
     }
-    let ahead = folder().map_or(Duration::ZERO, |folder| read(&folder));
+    let before = last.map_or(Duration::ZERO, |(_, ahead)| ahead);
+    let ahead = folder().map_or(Duration::ZERO, |folder| read(&folder).unwrap_or(before));
     *last = Some((Instant::now(), ahead));
     ahead
 }
@@ -54,8 +58,11 @@ mod tests {
     #[test]
     fn a_folder_without_a_clock_is_on_time() {
         let folder = tempfile::tempdir().unwrap();
-        assert_eq!(read(folder.path()), Duration::ZERO);
+        assert_eq!(read(folder.path()), Some(Duration::ZERO));
         std::fs::write(folder.path().join(FILE), "90000\n").unwrap();
-        assert_eq!(read(folder.path()), Duration::from_secs(90));
+        assert_eq!(read(folder.path()), Some(Duration::from_secs(90)));
+        // There, and not to be read as a time: what was known holds.
+        std::fs::write(folder.path().join(FILE), "").unwrap();
+        assert_eq!(read(folder.path()), None);
     }
 }

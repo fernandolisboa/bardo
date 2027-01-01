@@ -120,6 +120,8 @@ mod post_now_tests;
 #[cfg(test)]
 pub(crate) mod publish_tests;
 #[cfg(test)]
+pub(crate) use stage_video::tests::rendered;
+#[cfg(test)]
 mod settings_tests;
 mod stage_help;
 mod stage_video;
@@ -2464,6 +2466,7 @@ impl ProjectsScreen {
                 self.settle_script_note(window, cx);
             }
             Err(error) => {
+                tracing::warn!("could not read the video: {error:?}");
                 self.view = None;
                 self.error = Some(error.message());
             }

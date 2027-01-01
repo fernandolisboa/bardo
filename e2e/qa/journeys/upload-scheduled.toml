@@ -281,7 +281,8 @@ beside = ["clock", "+5m"]
 within = 20
 until = [
     { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
-    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+    { shows = { name = "Continue", role = "button", nth = 1 } },
+    { hides = { name = "Open video", pt = "Abrir vídeo", role = "button" } },
 ]
 
 [[journey.step]]

@@ -88,6 +88,13 @@ evidence = [
     { check = "S10.46", expect = [{ asked = "tiktok-upload-in-pieces", times = 1 }, { asked = "tiktok-upload-too-late", times = 0 }] },
 ]
 
+[[journey.step]]
+do = "List what TikTok was asked and answered"
+beside = ["list-requests", "{any}.tiktokapis.com"]
+evidence = [
+    { check = "S10.46", expect = [{ file = "{logs}/requests.txt", holds = "inbox/video/init/" }], files = ["{logs}/requests.txt"] },
+]
+
 [[journey]]
 id = "tiktok-too-late"
 about = "Stops another half way, and resumes it over an hour later"
@@ -174,6 +181,13 @@ do = "See the draft"
 only_the_picture = "the picture tells"
 hover = { name = "About: The upload review", role = "button" }
 evidence = [{ check = "S10.46", expect = [{ asked = "tiktok-upload-too-late", times = 1 }] }]
+
+[[journey.step]]
+do = "List what TikTok was asked and answered"
+beside = ["list-requests", "{any}.tiktokapis.com"]
+evidence = [
+    { check = "S10.46", expect = [{ file = "{logs}/requests.txt", holds = "inbox/video/init/" }], files = ["{logs}/requests.txt"] },
+]
 
 [[journey]]
 id = "tiktok-posted"

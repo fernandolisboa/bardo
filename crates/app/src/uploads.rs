@@ -627,10 +627,9 @@ pub fn upload_state(upload: &Upload, job: Option<&Job>) -> UploadState {
                 retryable: false,
             },
             UploadStatus::Processing => UploadState::StillProcessing,
-            _ => UploadState::Failed {
-                failure: UploadFailure::Job(JobFailureKind::Unexpected),
-                retryable: false,
-            },
+            // A job saves how the upload went before it ends: this one was
+            // read before that, and is read again in a moment.
+            _ => UploadState::Uploading(job.progress()),
         },
     }
 }
@@ -847,16 +846,13 @@ fn failure_of(error: &UploadError, network: Network) -> (JobFailure, Option<Uplo
             JobFailureKind::NotAllowed,
             Some(UploadFailure::Job(JobFailureKind::NotAllowed)),
         ),
-        // The network's own reason for refusing the label, or a text it has
-        // already, as it said it.
-        UploadErrorKind::LabelRefused | UploadErrorKind::Duplicate => (
-            JobFailureKind::NotAllowed,
-            Some(UploadFailure::Rejected(error.detail.clone())),
-        ),
-        // Refused as sent: only the network's words say what to change.
-        UploadErrorKind::Invalid => (
+        // Refused as sent (the label, a text it has already, the length):
+        // only the network's own words say what to change.
+        UploadErrorKind::LabelRefused | UploadErrorKind::Duplicate | UploadErrorKind::Invalid => (
             JobFailureKind::UnexpectedAnswer,
-            Some(UploadFailure::Rejected(error.detail.clone())),
+            Some(UploadFailure::Refused(
+                in_its_words(&error.detail).to_owned(),
+            )),
         ),
         UploadErrorKind::RateLimited
         | UploadErrorKind::NetworkDown
@@ -889,6 +885,17 @@ fn failure_of(error: &UploadError, network: Network) -> (JobFailure, Option<Uplo
     };
     let detail = format!("{}: {}", network.brand(), error.detail);
     (JobFailure::new(kind, detail), failure)
+}
+
+/// `detail` as the network said it, without the `HTTP 403: ` of the log and
+/// the period, which the sentence that quotes it has.
+fn in_its_words(detail: &str) -> &str {
+    detail
+        .strip_prefix("HTTP ")
+        .and_then(|rest| rest.split_once(": "))
+        .filter(|(status, _)| status.parse::<u16>().is_ok())
+        .map_or(detail, |(_, words)| words)
+        .trim_end_matches('.')
 }
 
 /// A token for the account, as an upload wants it.
@@ -2261,6 +2268,20 @@ impl Bardo {
         upload_state_in(publication, &self.jobs())
     }
 
+    /// Why `job` failed, as a list of jobs says it: an upload speaks of its
+    /// account on the network, never of a provider's key.
+    pub fn job_failure_text(&self, job: &Job, kind: JobFailureKind) -> String {
+        match (job_account(job), kind) {
+            (Some((network, _)), JobFailureKind::NotAllowed) => {
+                self.upload_failure_text(&UploadFailure::Job(kind), network)
+            }
+            (Some((network, _)), JobFailureKind::KeyRejected) => {
+                self.upload_failure_text(&UploadFailure::ReconnectNeeded, network)
+            }
+            _ => self.text(Text::JobFailureKindName(kind)).into_owned(),
+        }
+    }
+
     /// Why an upload to `network` failed, as the Publish stage says it.
     pub fn upload_failure_text(&self, failure: &UploadFailure, network: Network) -> String {
         let name = self.text(Text::NetworkName(network));
@@ -2276,6 +2297,7 @@ impl Bardo {
             UploadFailure::UploadLimit => self.text(Text::UploadFailureUploadLimit).into_owned(),
             UploadFailure::ReconnectNeeded => self.text(Text::UploadFailureReconnect).into_owned(),
             UploadFailure::Rejected(reason) => with(Text::UploadFailureRejected, reason),
+            UploadFailure::Refused(reason) => with(Text::UploadFailureRefused, reason),
             UploadFailure::ProcessingFailed(reason) => with(Text::UploadFailureProcessing, reason),
             UploadFailure::Removed => with(Text::UploadFailureRemoved, ""),
             UploadFailure::RenderChanged => {
@@ -4324,6 +4346,28 @@ pub(crate) mod tests {
             Network::InstagramReels,
         );
         assert!(text.starts_with("Meta refused access."), "{text}");
+        // Nor in the list of jobs, where a render keeps the plain reason.
+        let jobs = s.app.jobs();
+        let upload = jobs.iter().find(|job| job_account(job).is_some()).unwrap();
+        let text = (s.app).job_failure_text(upload, JobFailureKind::NotAllowed);
+        assert!(text.contains("YouTube Data API"), "{text}");
+        let other = jobs.iter().find(|job| job_account(job).is_none()).unwrap();
+        assert_eq!(
+            s.app.job_failure_text(other, JobFailureKind::NotAllowed),
+            s.app
+                .text(Text::JobFailureKindName(JobFailureKind::NotAllowed))
+        );
+        // What the network says of a refused request, without the log's code.
+        assert_eq!(
+            in_its_words("HTTP 403: Forbidden: too long"),
+            "Forbidden: too long"
+        );
+        assert_eq!(in_its_words("HTTP 403"), "HTTP 403");
+        assert_eq!(
+            s.app
+                .upload_failure_text(&UploadFailure::Refused("too long".into()), Network::X),
+            "X refused this upload: “too long”. Change what it asks for and upload again."
+        );
         // A new upload replaces it once confirmed.
         let again = self::review(&s);
         assert_eq!(again.block(), None);
@@ -5309,6 +5353,16 @@ mod tiktok_tests {
             UploadStatus::DraftSent
         );
         assert_eq!(publication.link, None, "no post until the creator posts it");
+        // Read before the job ended, it is still on its way, and did not fail.
+        let before_the_end = Upload {
+            status: UploadStatus::Uploading,
+            ..publication.upload().unwrap().clone()
+        };
+        let job = (s.app.jobs().into_iter())
+            .find(|job| job.id() == before_the_end.job)
+            .unwrap();
+        assert_eq!(job.state(), JobState::Done);
+        assert!(upload_state(&before_the_end, Some(&job)).is_active());
         assert!(publication.posted_at >= before);
         assert_eq!(state(&s), UploadState::DraftSent);
         assert!(!state(&s).is_active());
@@ -5917,10 +5971,13 @@ mod x_tests {
         let s = ready(TEXT);
         s.h.x.publish_answer(Err(UploadErrorKind::Duplicate));
         let job = wait_done(&s.app, start(&s));
-        assert_eq!(job.failure().unwrap().kind, JobFailureKind::NotAllowed);
+        assert_eq!(
+            job.failure().unwrap().kind,
+            JobFailureKind::UnexpectedAnswer
+        );
         assert!(matches!(
             upload(&s).upload().unwrap().status,
-            UploadStatus::Failed(UploadFailure::Rejected(_))
+            UploadStatus::Failed(UploadFailure::Refused(_))
         ));
         assert_eq!((looks(&s), posts_asked(&s)), (0, 1));
         assert!(posts_recorded(&s).is_empty());

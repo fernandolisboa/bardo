@@ -424,3 +424,10 @@ hover = { name = "About: The upload review", role = "button" }
 evidence = [
     { check = "S10.47", expect = [{ query = "SELECT attempts FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "1" }] },
 ]
+
+[[journey.step]]
+do = "List what TikTok was asked and answered"
+beside = ["list-requests", "{any}.tiktokapis.com"]
+evidence = [
+    { check = "S10.47", expect = [{ file = "{logs}/requests.txt", holds = "inbox/video/init/" }], files = ["{logs}/requests.txt"] },
+]

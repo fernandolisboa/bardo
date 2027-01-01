@@ -437,6 +437,7 @@ impl ProjectsScreen {
                 Some(cover) => choices.cover = cover,
                 None => {
                     self.cover_problem = Some(Text::UploadCoverInvalid);
+                    kit::show_answer();
                     cx.notify();
                     return;
                 }
@@ -447,6 +448,7 @@ impl ProjectsScreen {
                 Ok(at) => choices.publish_at = Some(at),
                 Err(problem) => {
                     self.schedule_problem = Some(Text::ScheduleProblem(problem));
+                    kit::show_answer();
                     cx.notify();
                     return;
                 }
@@ -483,12 +485,15 @@ impl ProjectsScreen {
             }
             Err(UploadReviewError::Schedule(problem)) => {
                 self.schedule_problem = Some(Text::ScheduleProblem(problem));
+                kit::show_answer();
             }
             Err(UploadReviewError::CoverPastEnd) => {
                 self.cover_problem = Some(Text::UploadCoverPastEnd);
+                kit::show_answer();
             }
             Err(UploadReviewError::Sponsors(problem)) => {
                 self.sponsor_problem = Some(Text::SponsorError(problem));
+                kit::show_answer();
             }
             Err(error) => {
                 if matches!(
@@ -959,7 +964,7 @@ impl ProjectsScreen {
             .child(muted(cx, SharedString::from(zone)))
             .children(
                 self.schedule_problem
-                    .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
+                    .map(|problem| kit::field_answer(problem, bardo, cx)),
             )
             .into_any_element()
     }
@@ -1624,7 +1629,7 @@ impl ProjectsScreen {
             )
             .children(
                 self.cover_problem
-                    .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
+                    .map(|problem| kit::field_answer(problem, bardo, cx)),
             )
             // What to type, while the field holds the focus (#558).
             .children(self.on_field.cover.then(|| {

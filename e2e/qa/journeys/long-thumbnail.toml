@@ -163,6 +163,11 @@ fill = { field = { name = "Text", role = "edit" }, text = "THE SIGNAL CAME HOME"
 do = "Apply it"
 click = { name = "Apply", role = "button" }
 until = [{ hides = { name = "Apply", role = "button" } }]
+
+[[journey.step]]
+do = "See that it changed since it was saved"
+only_the_picture = "the picture tells"
+hover = { starts = "Write chapters · about ", pt = "Escrever capítulos · cerca de ", role = "button" }
 evidence = [{ check = "S10.71" }]
 
 [[journey.step]]
@@ -180,9 +185,9 @@ do = "Wait for what is under way"
 harness = ["wait-jobs"]
 
 [[journey.step]]
-do = "See the picture made"
+do = "See the banner made"
 only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" }
+hover = { starts = "Write chapters · about ", pt = "Escrever capítulos · cerca de ", role = "button" }
 evidence = [{ check = "S10.71" }]
 
 [[journey.step]]
@@ -223,6 +228,17 @@ do = "See Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ shows = { name = "Rates", role = "tabitem" } }]
 evidence = [{ check = "S10.70" }]
+
+[[journey.step]]
+do = "See what it is in Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S10.70" }]
+
+[[journey.step]]
+do = "Put Jobs away"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
 
 [[journey.step]]
 do = "Open the search"
@@ -338,6 +354,11 @@ until = [
 do = "Upload what was reviewed"
 only_the_picture = "Bardo asks for a new review, and nothing is sent"
 click = { name = "Upload", role = "button" }
+
+[[journey.step]]
+do = "See that it asks for a new review"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
 evidence = [
     { check = "S10.76", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'upload'", is = "0" }] },
 ]

@@ -201,15 +201,23 @@ impl CostsScreen {
     /// Re-reads the month's spend (jobs ran elsewhere meanwhile). Who left
     /// it on the month under way finds the new one once the month turned.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
-        let current = self.bardo.read(cx).current_month();
-        if self.month == self.this_month {
-            self.month = current;
-        }
-        self.this_month = current;
+        self.follow_month(cx);
         self.notice = None;
         self.error = None;
         self.load(cx);
         cx.notify();
+    }
+
+    /// A new month under way, for who was on the one before it; whether it
+    /// turned.
+    fn follow_month(&mut self, cx: &App) -> bool {
+        let current = self.bardo.read(cx).current_month();
+        let turned = current != self.this_month;
+        if self.month == self.this_month {
+            self.month = current;
+        }
+        self.this_month = current;
+        turned
     }
 
     /// Placeholders follow the interface language.
@@ -243,7 +251,8 @@ impl CostsScreen {
 
     fn poll(&mut self, cx: &mut Context<Self>) {
         let revision = self.bardo.read(cx).jobs_revision();
-        if revision != self.revision {
+        let turned = self.follow_month(cx);
+        if revision != self.revision || turned {
             self.revision = revision;
             self.load(cx);
             cx.notify();

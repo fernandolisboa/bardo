@@ -279,6 +279,9 @@ struct PlacementPayload {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 struct PlacementCheckpoint {
     done: Vec<String>,
+    /// How many stills went without depth, which could not be read.
+    #[serde(default)]
+    left_out: usize,
 }
 
 /// How many shapes an export for ads has written, of how many.
@@ -290,6 +293,15 @@ pub fn placement_job_shapes(job: &Job) -> (usize, usize) {
         .and_then(|checkpoint| serde_json::from_str::<PlacementCheckpoint>(checkpoint).ok())
         .map_or(0, |checkpoint| checkpoint.done.len());
     (done.min(total), total)
+}
+
+/// How many stills an export for ads that ended shows without depth,
+/// because it could not be read.
+pub fn placement_job_left_out(job: &Job) -> usize {
+    job.checkpoint()
+        .filter(|_| job.state() == bardo_domain::JobState::Done)
+        .and_then(|checkpoint| serde_json::from_str::<PlacementCheckpoint>(checkpoint).ok())
+        .map_or(0, |checkpoint| checkpoint.left_out)
 }
 
 /// FNV-1a over `parts`, each ended by a separator.
@@ -1102,9 +1114,9 @@ impl JobHandler for PlacementHandler {
         let mut payload: PlacementPayload = parse(payload)?;
         let project: VideoProjectId = id(&payload.project)?;
         let plans = payload.orders.iter_mut().map(|order| &mut order.plan);
-        if self.depths.ready(project, plans, cx).is_none() {
+        let Some(left_out) = self.depths.ready(project, plans, cx) else {
             return Ok(());
-        }
+        };
         let product: ProductId = id(&payload.product)?;
         let loudness = Loudness::from_tenths(payload.loudness_tenths)
             .map_err(|_| JobFailure::unexpected("invalid loudness"))?;
@@ -1112,6 +1124,7 @@ impl JobHandler for PlacementHandler {
             Some(text) => parse(text)?,
             None => PlacementCheckpoint::default(),
         };
+        checkpoint.left_out = left_out;
         let total = payload.orders.len();
         let queued_at =
             SystemTime::UNIX_EPOCH + std::time::Duration::from_millis(payload.queued_at);
@@ -1863,6 +1876,8 @@ mod tests {
                 "only the one that failed goes without"
             );
         }
+        let job = app.jobs().into_iter().find(|ended| ended.id() == job);
+        assert_eq!(placement_job_left_out(&job.unwrap()), 1, "and it says so");
     }
 
     #[test]

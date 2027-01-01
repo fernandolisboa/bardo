@@ -192,8 +192,15 @@ click = { name = "Videos", role = "button" }
 until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
 evidence = [
     { check = "Q962.03", look = true },
-    { check = "Q984.01", look = true },
     { check = "Q905.02", look = true },
+]
+
+[[journey.step]]
+do = "See what leads its post"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [
+    { check = "Q984.01", look = true },
 ]
 
 [[journey.step]]
@@ -225,7 +232,10 @@ until = [{ shows = { name = "Export as they are", role = "button" } }]
 do = "Export them as they are"
 click = { name = "Export as they are", role = "button" }
 within = 60
-until = [{ query = "SELECT count(*) FROM job WHERE kind = 'export' AND state = 'done'", is = "3" }]
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'export' AND state = 'done'", is = "3" },
+    { hides = { name = "Export as they are", role = "button" } },
+]
 evidence = [{ check = "Q962.03", look = true }]
 
 [[journey.step]]

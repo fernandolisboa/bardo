@@ -43,8 +43,8 @@ until = [{ shows = { starts = "Render (", pt = "Renderizar (", role = "button" }
 
 [[journey.step]]
 do = "See what it says before the render"
-only_the_picture = "hovering changes nothing but the view"
-hover = { name = "Open the edit", role = "button" }
+only_the_picture = "the picture tells"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = -6 }
 evidence = [{ check = "S10.80" }]
 
 [[journey.step]]

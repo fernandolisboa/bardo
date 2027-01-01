@@ -230,10 +230,10 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 
 **As built (#537).**
 
-- The QA build has a clock of its own, which a journey moves ahead (`["clock", "+3d2h"]`): every place that asks for the time asks `bardo_domain::now`, and the background agent reads the same one. Scheduled and missed posts, a renewal of a token and a month that turns take seconds.
+- The QA build has a clock of its own, which a journey moves ahead (`["clock", "+3d2h"]`): every place that asks for the time asks `bardo_domain::now`, and the background agent reads the same one. Only a time that SQLite itself writes (`created_at`, `updated_at`) is the computer's, so after the clock moves ahead its age on screen is larger than the journey took. Scheduled and missed posts, a renewal of a token and a month that turns take seconds.
 - A sign-in to a network opens no browser there. A journey answers the page (`["consent", "allow"]`), by the address Bardo would have opened.
 - `bardo-e2e connect` leaves the accounts connected, and `render` leaves files for each network, so that a journey starts where a post is ready.
-- What only the request tells (the post checks read no credits, the thumbnail got the script) is proved by what the recording asks for: a recording that holds the text must be used, and one that holds what should not be sent must not.
+- What only the request tells (the post checks read no credits, the thumbnail got the script) is proved by what the recording asks for: a recording that holds the text must be used, and one that holds what should not be sent must not. Where the reviewer has to read the request itself, `bardo-e2e list-requests` lists what was asked and answered, in order.
 - The agent writes in its log when a post is up and when the connections are renewed, which is how a journey tells that it was the agent, and not the window, that did it.
 - What the networks themselves do with a post stays with `real-account` checks.
 

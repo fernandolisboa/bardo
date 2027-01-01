@@ -88,15 +88,25 @@ only_the_picture = "the picture goes there"
 click = { name = "The rendered file", role = "slider", at = [0.34, 0.5] }
 
 [[journey.step]]
-do = "See the clip, with its credit"
+do = "Go into the clip"
 only_the_picture = "the picture goes there"
 click = { name = "The rendered file", role = "slider", at = [0.44, 0.5] }
+
+[[journey.step]]
+do = "See its credit over it"
+only_the_picture = "the picture tells"
+hover = { name = "Play", role = "button" }
 evidence = [{ check = "S12.540" }]
 
 [[journey.step]]
 do = "Go back to just before it"
 only_the_picture = "the picture goes there"
 click = { name = "The rendered file", role = "slider", at = [0.34, 0.5] }
+
+[[journey.step]]
+do = "See no credit before it"
+only_the_picture = "the picture tells"
+hover = { name = "Play", role = "button" }
 evidence = [{ check = "S12.540" }]
 
 [[journey.step]]

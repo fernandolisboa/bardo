@@ -1726,13 +1726,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   Enter in it saves the link, and the keyboard goes on to **Open post**.
 - **Publish says why, and where** (#537): playing every check of the stage
   found small faults, now fixed.
-  - A post X refused, as a duplicate for one, shows X's own reason, and one
-    refused for a missing permission says what to check on that network, where
-    it spoke of a key.
+  - An upload a network refused as it was sent, as a duplicate for one, shows
+    the network's own reason, and one refused for a missing permission says
+    what to check on that network, in Jobs too, where it spoke of a key.
   - An account that cannot be removed while it is connected says so in its
     own card, not at the end of the page.
   - After you confirm an upload in a long review, how the post goes comes
-    into view.
+    into view. So does the field that keeps it from starting: a
+    cover, a time or a brand account typed wrong.
+  - An upload that just ended no longer reads for a moment as failed
+    inside Bardo.
   - TikTok's limit of drafts says when the next one can go also under a
     draft already sent.
   - The time zone under a post's date is the one of that date, on either
@@ -1742,11 +1745,12 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   - The stage looks for the rendered files again each time it opens, and no
     longer says twice that a thumbnail is saved.
 - **Changed credits put the render out of date at once** (#537): turning a
-  credit on, or taking a declared import away, on Dossier left Render and
+  credit on, or changing or taking away a declared import, on Dossier left Render and
   Publish saying the old file was current until the video was opened again.
 - **Export for ads makes the depth it draws with** (#537): an ad whose
   camera move uses depth failed in the shapes for ads when its depth maps
-  were not made yet.
+  were not made yet. A still whose depth cannot be read goes without it, and
+  the export says how many.
 - **Costs follows the month** (#537): left open over the turn of a month, it
   opens on the new one. A month you picked stays.
 - **Why a recording was not imported is in view** (#537): on Narration, a

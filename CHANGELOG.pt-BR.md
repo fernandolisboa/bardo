@@ -1815,13 +1815,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   salva o link, e o teclado segue para **Abrir publicação**.
 - **Publicar diz o motivo, e no lugar certo** (#537): ao repetir cada
   verificação da etapa apareceram pequenas falhas, agora corrigidas.
-  - Um post que o X recusou, por ser repetido, por exemplo, mostra o motivo
-    dado pelo próprio X, e um recusado por falta de permissão diz o que
-    conferir naquela rede, onde falava de uma chave.
+  - Um envio que a rede recusou do jeito que foi, por ser repetido, por
+    exemplo, mostra o motivo dado pela própria rede, e um recusado por falta
+    de permissão diz o que conferir naquela rede, também em Tarefas, onde
+    falava de uma chave.
   - Uma conta que não pode ser removida enquanto está conectada avisa no
     cartão dela, não no fim da página.
   - Depois de confirmar um envio numa revisão longa, o andamento do post
-    aparece na tela.
+    aparece na tela. O campo que o impede de começar também: uma capa,
+    um horário ou uma conta de marca digitados errado.
+  - Um envio que acabou de terminar não aparece mais, por um instante, como
+    falha dentro do Bardo.
   - O limite de rascunhos do TikTok diz quando o próximo pode sair também
     sob um rascunho já enviado.
   - O fuso sob a data de um post é o daquela data, antes ou depois de uma
@@ -1831,12 +1835,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   - A etapa procura de novo os arquivos renderizados cada vez que abre, e
     não diz mais duas vezes que a miniatura está salva.
 - **Mudar os créditos desatualiza o render na hora** (#537): ligar um
-  crédito, ou tirar uma importação declarada, no Dossiê deixava Render e
+  crédito, ou mudar ou tirar uma importação declarada, no Dossiê deixava Render e
   Publicação dizendo que o arquivo antigo estava em dia até o vídeo ser
   aberto de novo.
 - **Exportar para anúncios faz a profundidade que usa** (#537): um anúncio
   com movimento de câmera por profundidade falhava nos formatos para
-  anúncios quando os mapas de profundidade ainda não existiam.
+  anúncios quando os mapas de profundidade ainda não existiam. Uma imagem
+  cuja profundidade não pode ser lida vai sem ela, e a exportação diz
+  quantas são.
 - **Custos acompanha o mês** (#537): deixada aberta na virada do mês, a tela
   abre no mês novo. Um mês que você escolheu continua.
 - **O motivo de uma gravação não ser importada fica à vista** (#537): em

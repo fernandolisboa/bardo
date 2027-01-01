@@ -107,7 +107,7 @@ until = [
     { chosen = { name = "X", role = "listitem" } },
     { shows = { name = "Export", pt = "Exportar", role = "button" } },
 ]
-evidence = [{ check = "Q984.01" }]
+evidence = [{ check = "Q856.02" }, { check = "Q984.01" }]
 
 [[journey.step]]
 do = "Pick TikTok, with no file yet"

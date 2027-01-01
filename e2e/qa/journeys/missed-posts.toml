@@ -212,7 +212,10 @@ until = [{ shows = { name = "Keep", role = "button" } }]
 [[journey.step]]
 do = "Yes, cancel it"
 click = { name = "Cancel post", role = "button" }
-until = [{ query = "SELECT count(*) FROM publication WHERE network = 'x'", is = "0" }]
+until = [
+    { query = "SELECT count(*) FROM publication WHERE network = 'x'", is = "0" },
+    { hides = { name = "Cancel post", role = "button" } },
+]
 evidence = [{ check = "S10.30" }]
 
 [[journey]]

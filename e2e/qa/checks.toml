@@ -6546,7 +6546,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S10.11"
 group = "S10-01"
-text = "**Scheduled with the app closed:** schedule 20–30 minutes ahead, wait for **Scheduled**, close Bardo (ideally turn the PC off). At the time it is public on YouTube; after reopening and syncing, the post reads **Published** with YouTube's time. (Needs an audited project; on an unaudited one this is what the S5 checks look at.)"
+text = "**Scheduled with the app closed:** schedule 20–30 minutes ahead, wait for **Scheduled**, close Bardo (ideally turn the PC off). At the time it is public on YouTube; after reopening, the post reads **Uploaded**, with how long ago YouTube's time was. (Needs an audited project; on an unaudited one this is what the S5 checks look at.)"
 place = "Publish"
 route = "real-account"
 ticket = 537
@@ -6615,7 +6615,7 @@ evidence = ["screen"]
 [[check]]
 id = "S10.70"
 group = "S10-02"
-text = "**Write with Claude.** On the long project's Thumbnail card, the button shows its cost first; text (a short hook) and a background prompt appear, and Costs shows the call as \"Thumbnail\"."
+text = "**Write with Claude.** On the long project's Thumbnail card, the button shows its cost first; text (a short hook) and a background prompt appear, and Jobs lists the call as *Thumbnail text* with what it cost."
 place = "Publish"
 route = "journey"
 ticket = 537
@@ -26150,7 +26150,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q855.02"
-text = "**Write with Claude** on the thumbnail of a video, an ad and a highlight, each in the long format, on recordings: the request of the first two holds the script as saved between script tags, a `<` in it sent as `&lt;`, and the ad's also ends its instructions with the rules of every ad. The highlight's says *no script yet* and holds nothing of what is said in it, and the hint beside its button names no script. The price of the thumbnail and of the music prompt is higher with a script of 1,500 words than with one of 50."
+text = "**Write with Claude** on the thumbnail of a video, an ad and a highlight, each in the long format, on recordings: the request of the first two holds the script as saved between script tags, a `<` in it sent as `&lt;`, and the ad's also ends its instructions with the rules of every ad. The highlight's says *no script yet* and holds nothing of what is said in it, and the hint beside its button names no script. The price of the thumbnail and of the music prompt is higher with a script of 10,000 words than with one of 50."
 place = "Publish, Script"
 route = "journey"
 ticket = 537

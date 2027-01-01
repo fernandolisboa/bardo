@@ -341,6 +341,13 @@ click = { name = "Accounts", role = "tabitem" }
 until = [{ shows = { name = "YouTube", role = "group" } }]
 
 [[journey.step]]
+do = "List what the vault holds"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.55", expect = [{ file = "{logs}/tokens.txt", holds = "tiktok spacearchives: access token" }], files = ["{logs}/tokens.txt"] },
+]
+
+[[journey.step]]
 do = "Disconnect TikTok"
 click = { name = "Disconnect", role = "button", within = { name = "TikTok", role = "group" } }
 until = [
@@ -348,4 +355,11 @@ until = [
 ]
 evidence = [
     { check = "S10.55", expect = [{ query = "SELECT count(*) FROM network_connection WHERE scopes LIKE 'user.info.basic%'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "List what the vault holds now"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.55", expect = [{ file = "{logs}/tokens.txt", holds = "tiktok spacearchives: no tokens" }], files = ["{logs}/tokens.txt"] },
 ]

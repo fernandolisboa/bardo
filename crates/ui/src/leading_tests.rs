@@ -107,6 +107,8 @@ fn once_everything_chosen_is_rendered_publish_leads(cx: &mut TestAppContext) {
     let (shell, cx) = shell_on(folder.path(), cx);
     open(&shell, GuidePlace::Stage(Stage::Render), cx);
     let videos = shell.read_with(cx, |shell, _| shell.videos().clone());
+    // Publish looks at the files again as it opens.
+    crate::projects::rendered(folder.path(), &videos, cx);
     videos.update(cx, |videos, cx| videos.all_rendered_for_tests(cx));
     for style in STYLES {
         cx.update(|_, cx| layout::show(style, style.scenes(), cx));

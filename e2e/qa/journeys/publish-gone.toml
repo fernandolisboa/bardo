@@ -46,6 +46,11 @@ beside = ["delete-files", "{projects}/**/render-youtube.mp4"]
 do = "Export all of them at once"
 only_the_picture = "Bardo says that a file is gone, and queues nothing"
 click = { starts = "Export (", pt = "Exportar (", role = "button" }
+
+[[journey.step]]
+do = "See that a file is gone"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
 evidence = [
     { check = "Q962.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind IN ('export', 'upload')", is = "0" }] },
 ]

@@ -77,6 +77,11 @@ until = [{ hides = { name = "About: The upload review", role = "button" } }]
 do = "Sync"
 click = { name = "Sync now", role = "button" }
 until = [{ query = "SELECT count(*) FROM metrics_snapshot WHERE views = 13420", is = "1" }]
+
+[[journey.step]]
+do = "Look over the numbers"
+only_the_picture = "the picture tells"
+hover = { name = "Sync now", role = "button" }
 evidence = [
     { check = "S10.10", expect = [{ query = "SELECT count(*) FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE kind = 'uploaded')", is = "0" }] },
 ]

@@ -346,6 +346,14 @@ hover = { starts = "Write this one again · about ", pt = "Escrever este de novo
 evidence = [{ check = "S10.73" }]
 
 [[journey.step]]
+do = "See the top of it as posted"
+only_the_picture = "the picture tells"
+hover = { name = "Tags", role = "edit" }
+evidence = [
+    { check = "S10.73" },
+]
+
+[[journey.step]]
 do = "Leave them out of the description"
 only_the_picture = "the box goes off"
 click = { name = "Add chapters to the description", role = "checkbox" }
@@ -358,9 +366,47 @@ hover = { starts = "Write this one again · about ", pt = "Escrever este de novo
 evidence = [{ check = "S10.73" }]
 
 [[journey.step]]
+do = "See the top of it without them"
+only_the_picture = "the picture tells"
+hover = { name = "Tags", role = "edit" }
+evidence = [
+    { check = "S10.73" },
+]
+
+[[journey.step]]
 do = "Put them back"
 only_the_picture = "the box goes on"
 click = { name = "Add chapters to the description", role = "checkbox" }
+
+[[journey.step]]
+do = "Pick a picture for the thumbnail"
+click = { name = "Scene image 2", role = "radiobutton" }
+until = [{ chosen = { name = "Scene image 2", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Save the thumbnail"
+click = { name = "Save thumbnail", role = "button" }
+within = 20
+until = [{ query = "SELECT count(file) FROM thumbnail", is = "1" }]
+
+[[journey.step]]
+do = "See that nothing is asked for any more"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [
+    { check = "Q856.02" },
+]
+
+[[journey.step]]
+do = "Review the upload, with both made"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload", role = "button" } }]
+evidence = [{ check = "Q856.02" }]
+
+[[journey.step]]
+do = "Leave the review"
+click = { name = "Back", role = "button" }
+until = [{ hides = { name = "Upload", role = "button" } }]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -412,10 +458,36 @@ evidence = [{ check = "S10.74" }]
 do = "Remove the third"
 only_the_picture = "one goes"
 click = { name = "Remove chapter", role = "button", nth = 3 }
-evidence = [{ check = "S10.74" }]
+evidence = [{ check = "S10.74" }, { check = "S10.73" }]
 
 [[journey.step]]
 do = "See that the post can still be exported"
 only_the_picture = "hovering changes nothing but the view"
 hover = { starts = "Export (", pt = "Exportar (", role = "button" }
 evidence = [{ check = "S10.74" }]
+
+[[journey.step]]
+do = "Make the description short again"
+fill = { field = { name = "Description", role = "edit" }, text = "In 1977 a probe left Earth." }
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Revert", role = "button" } }]
+
+[[journey.step]]
+do = "See what two chapters are short of"
+only_the_picture = "the picture tells"
+hover = { starts = "Write the chapters again · about ", pt = "Escrever os capítulos de novo · cerca de ", role = "button" }
+evidence = [
+    { check = "S10.74" },
+]
+
+[[journey.step]]
+do = "See the post with none of them"
+only_the_picture = "the picture tells"
+hover = { name = "Tags", role = "edit" }
+evidence = [
+    { check = "S10.74" },
+]

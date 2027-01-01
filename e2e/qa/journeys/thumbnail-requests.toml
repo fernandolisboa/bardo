@@ -157,6 +157,13 @@ only_the_picture = "hovering changes nothing but the view"
 hover = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" }
 evidence = [{ check = "Q855.02", expect = [{ asked = "claude-thumbnail-ad", times = 1 }] }]
 
+[[journey.step]]
+do = "List what was asked for each of the three"
+beside = ["list-requests", "api.anthropic.com", "whole"]
+evidence = [
+    { check = "Q855.02", expect = [{ file = "{logs}/requests.txt", holds = "&lt;probe" }], files = ["{logs}/requests.txt"] },
+]
+
 [[journey]]
 id = "script-prices"
 about = "A longer script costs more to send"
@@ -213,11 +220,15 @@ evidence = [{ check = "Q855.02" }]
 
 [[journey]]
 id = "long-script-prices"
-about = "With 1,500 words"
+about = "With 10,000 words"
 
 [[journey.step]]
-do = "The script is 1,500 words long"
-harness = ["write", "UPDATE script SET text = replace(hex(zeroblob(31)), '00', text || ' ') WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
+do = "The script is 10,000 words long"
+harness = ["write", "UPDATE script SET text = replace(hex(zeroblob(220)), '00', text || ' ') WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
+
+[[journey.step]]
+do = "Nothing of it is narrated yet, so the music too follows the script"
+harness = ["write", "DELETE FROM narration WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
 
 [[journey.step]]
 do = "Open the search"
@@ -236,7 +247,8 @@ until = [
 [[journey.step]]
 do = "Open The probe that never came back"
 click = { name = "The probe that never came back", role = "text" }
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+within = 60
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Publish", pt = "Publicação", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Open Publish"
@@ -246,7 +258,7 @@ until = [
 ]
 
 [[journey.step]]
-do = "See the price of the thumbnail with 1,500 words"
+do = "See the price of the thumbnail with 10,000 words"
 only_the_picture = "hovering changes nothing but the view"
 hover = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" }
 evidence = [{ check = "Q855.02" }]
@@ -264,7 +276,7 @@ until = [
 ]
 
 [[journey.step]]
-do = "See the price of the music prompt with 1,500 words"
+do = "See the price of the music prompt with 10,000 words"
 only_the_picture = "hovering changes nothing but the view"
 hover = { starts = "Generate again · about ", pt = "Gerar de novo · cerca de ", role = "button" }
 evidence = [{ check = "Q855.02" }]

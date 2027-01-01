@@ -80,6 +80,20 @@ evidence = [
     { check = "S10.81", expect = [{ query = "SELECT count(*) || ' ' || coalesce(sum(amount_micros), 0) FROM cost_record WHERE provider = 'x'", is = "1 15000" }] },
 ]
 
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See what X took"
+only_the_picture = "the picture tells"
+hover = { name = "Rates", role = "tabitem" }
+evidence = [
+    { check = "S10.57" },
+    { check = "S10.61" },
+]
+
 [[journey]]
 id = "x-duplicate"
 about = "Posts the same text again, and X refuses it"
@@ -140,6 +154,19 @@ only_the_picture = "the picture tells"
 hover = { name = "About: The upload review", role = "button" }
 evidence = [
     { check = "S10.81", expect = [{ query = "SELECT count(*) || ' ' || coalesce(sum(amount_micros), 0) FROM cost_record WHERE provider = 'x'", is = "1 15000" }, { query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "failed" }] },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See what X took"
+only_the_picture = "the picture tells"
+hover = { name = "Rates", role = "tabitem" }
+evidence = [
+    { check = "S10.81" },
 ]
 
 [[journey]]
@@ -211,7 +238,6 @@ click = { name = "Retry", role = "button" }
 until = [
     { query = "SELECT upload_status FROM publication WHERE network = 'x' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
 ]
-evidence = [{ check = "S10.82", expect = [{ asked = "x-posts-with-video" }] }]
 
 [[journey.step]]
 do = "See it up"
@@ -219,6 +245,19 @@ only_the_picture = "the picture tells"
 hover = { name = "About: The upload review", role = "button" }
 evidence = [
     { check = "S10.82", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'x'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See what X took"
+only_the_picture = "the picture tells"
+hover = { name = "Rates", role = "tabitem" }
+evidence = [
+    { check = "S10.82" },
 ]
 
 [[journey]]
@@ -313,10 +352,6 @@ do = "See what X took"
 only_the_picture = "the picture tells"
 hover = { name = "Rates", role = "tabitem" }
 evidence = [
-    { check = "S10.57" },
     { check = "S10.62" },
-    { check = "S10.61" },
     { check = "S10.56" },
-    { check = "S10.81" },
-    { check = "S10.82" },
 ]

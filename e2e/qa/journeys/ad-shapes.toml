@@ -153,7 +153,14 @@ evidence = [
 do = "Put it back in the center"
 only_the_picture = "the window moves back"
 click = { name = "Center", role = "button", nth = 1 }
-evidence = [{ check = "S12.139" }]
+
+[[journey.step]]
+do = "See it in the center again"
+only_the_picture = "the picture tells"
+hover = { name = "4:5 (1080 × 1350)", role = "checkbox" }
+evidence = [
+    { check = "S12.139" },
+]
 
 [[journey.step]]
 do = "Write a headline that is too long"

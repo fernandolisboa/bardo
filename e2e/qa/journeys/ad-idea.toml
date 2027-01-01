@@ -43,13 +43,12 @@ within = 20
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "1" },
 ]
-evidence = [{ check = "S7.221", expect = [{ asked = "claude-ad-idea-texts", times = 1 }] }]
 
 [[journey.step]]
 do = "See YouTube's"
 only_the_picture = "hovering changes nothing but the view"
 hover = { name = "Description", role = "edit" }
-evidence = [{ check = "S7.221" }]
+evidence = [{ check = "S7.221", expect = [{ asked = "claude-ad-idea-texts", times = 1 }] }]
 
 [[journey.step]]
 do = "Pick TikTok"

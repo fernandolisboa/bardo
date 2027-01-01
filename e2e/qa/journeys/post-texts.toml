@@ -45,6 +45,46 @@ until = [
 ]
 
 [[journey.step]]
+do = "See a Short with its texts"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [
+    { check = "Q856.02" },
+    { check = "Q861.04" },
+]
+
+[[journey.step]]
+do = "See the titles to choose from"
+only_the_picture = "the picture tells"
+hover = { name = "Use", role = "button", nth = 2 }
+evidence = [
+    { check = "Q861.01" },
+    { check = "Q861.04" },
+]
+
+[[journey.step]]
+do = "See what was asked"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Read down the prompt"
+only_the_picture = "the prompt scrolls"
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -10 }
+evidence = [{ check = "Q861.01" }]
+
+[[journey.step]]
+do = "Read further"
+only_the_picture = "the prompt scrolls"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = -10 }
+evidence = [{ check = "Q861.01" }]
+
+[[journey.step]]
+do = "Close the prompt"
+click = { name = "Hide prompt", role = "button" }
+until = [{ shows = { name = "Show prompt", role = "button" } }]
+
+[[journey.step]]
 do = "Change YouTube's title"
 fill = { field = { name = "Title", role = "edit" }, text = "A probe nobody waited for" }
 until = [{ shows = { name = "Revert", role = "button" } }]
@@ -73,8 +113,13 @@ until = [
     { asked = "claude-post-texts-one", times = 1 },
     { shows = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" } },
 ]
+
+[[journey.step]]
+do = "See TikTok's new words"
+only_the_picture = "the picture tells"
+hover = { name = "Caption", role = "edit" }
 evidence = [
-    { check = "Q874.03", expect = [{ query = "SELECT description FROM video_metadata WHERE network = 'tiktok' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", holds = "It left in 1977 and went quiet" }] },
+    { check = "Q874.03", expect = [{ query = "SELECT description FROM video_metadata WHERE network = 'tiktok' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", holds = "The probe had not stopped calling" }] },
 ]
 
 [[journey.step]]

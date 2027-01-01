@@ -28,6 +28,8 @@ pub fn run(args: &[String]) -> Option<anyhow::Result<Value>> {
         ["clock", by] => clock(by),
         ["consent", answer] => consent(answer),
         ["list-tokens"] => list_tokens(),
+        ["list-requests", host] => list_requests(host, false),
+        ["list-requests", host, "whole"] => list_requests(host, true),
         ["timezone", zone] => timezone(zone),
         ["hold-port", port] => hold_port(port),
         ["free-port", port] => free_port(port),
@@ -137,21 +139,77 @@ fn beside_the_log(name: &str) -> anyhow::Result<PathBuf> {
     Ok(log.with_file_name(name))
 }
 
+/// Every request a host got so far and what it answered, in
+/// `{logs}/requests.txt`: its place, the bytes of a file it carried, and the
+/// first line of the answer; `whole` adds what each one said.
+fn list_requests(host: &str, whole: bool) -> anyhow::Result<Value> {
+    let folder = std::env::var_os(bardo_replay::FOLDER_VARIABLE).context("no run's folder")?;
+    let folder = Path::new(&folder);
+    let cassettes = bardo_replay::Cassettes::read(&folder.join("cassettes.toml"))?;
+    let log = std::fs::read_to_string(folder.join(bardo_replay::LOG))?;
+    let entries = (log.lines())
+        .filter_map(|line| serde_json::from_str::<bardo_replay::Entry>(line).ok())
+        .filter(|entry| bardo_replay::fits(host, &entry.host, false));
+    let mut lines = Vec::new();
+    for entry in entries {
+        let answer = (entry.played.as_ref())
+            .and_then(|played| {
+                let held = &cassettes.cassette;
+                let cassette = held.iter().find(|one| one.id == played.cassette)?;
+                cassette.step.get(played.step)?.answer.as_deref()
+            })
+            .map(|answer| first_line(&folder.join(answer)))
+            .transpose()?
+            .unwrap_or_else(|| "no answer".to_owned());
+        let bytes = (entry.headers.get("content-range").and_then(Value::as_str))
+            .map(|range| format!(" ({range})"))
+            .unwrap_or_default();
+        let at = jiff::Timestamp::from_millisecond(entry.at_ms.try_into()?)?;
+        lines.push(format!(
+            "{at:.0} {} {}{}{bytes}: {answer}",
+            entry.method, entry.host, entry.path
+        ));
+        if whole && !entry.body.is_null() {
+            // A text in it reads as one, line by line.
+            let said = serde_json::to_string_pretty(&entry.body)?;
+            lines.push(said.replace("\\n", "\n") + "\n");
+        }
+    }
+    std::fs::write(beside_the_log("requests.txt")?, lines.join("\n") + "\n")?;
+    Ok(json!({ "requests": lines }))
+}
+
+/// The status a recorded answer begins with; one that is only a body is a
+/// plain 200.
+fn first_line(answer: &Path) -> anyhow::Result<String> {
+    if answer.extension().is_none_or(|kind| kind != "http") {
+        return Ok("200".into());
+    }
+    let bytes = std::fs::read(answer).with_context(|| answer.display().to_string())?;
+    let line = bytes.split(|byte| *byte == b'\n').next().unwrap_or(&[]);
+    let line = String::from_utf8_lossy(line);
+    let status = line.split_once(' ').map_or(&*line, |(_, status)| status);
+    Ok(status.trim().to_owned())
+}
+
 /// What the vault holds for each account, in `{logs}/tokens.txt`: nothing,
 /// or a short fingerprint of each token, which tells a new one from the old
-/// without showing either.
+/// without showing either, and when its access was last renewed and ends.
 fn list_tokens() -> anyhow::Result<Value> {
     let database = bardo_storage::default_database_path()?;
     let accounts = crate::look_at::query(
         &database,
-        "SELECT json_group_array(json_array(profile_id, id, network, handle)) \
-         FROM (SELECT * FROM network_account ORDER BY network, handle)",
+        "SELECT json_group_array(json_array(profile_id, id, network, handle, coalesce( \
+         'renewed ' || coalesce(strftime('%Y-%m-%d %H:%M', refreshed_at / 1000, 'unixepoch'), 'never') \
+         || ', ends ' || strftime('%Y-%m-%d %H:%M', expires_at / 1000, 'unixepoch') || ' UTC', ''))) \
+         FROM (SELECT network_account.*, refreshed_at, expires_at FROM network_account \
+         LEFT JOIN network_connection ON account_id = id ORDER BY network, handle)",
     )?;
-    let accounts: Vec<[String; 4]> =
+    let accounts: Vec<[String; 5]> =
         serde_json::from_str(accounts.as_str().context("no accounts")?)?;
     let secrets = bardo_storage::platform_connection_secrets()?;
     let mut lines = Vec::new();
-    for [owner, account, network, handle] in accounts {
+    for [owner, account, network, handle, access] in accounts {
         let tokens = secrets
             .tokens(
                 owner.parse::<Uuid>()?.into(),
@@ -161,7 +219,7 @@ fn list_tokens() -> anyhow::Result<Value> {
         lines.push(match tokens {
             None => format!("{network} {handle}: no tokens"),
             Some(tokens) => format!(
-                "{network} {handle}: access token {}, refresh token {}",
+                "{network} {handle}: access token {}, refresh token {}, {access}",
                 fingerprint(tokens.access_token()),
                 tokens
                     .refresh_token()
@@ -193,10 +251,12 @@ fn timezone(zone: &str) -> anyhow::Result<Value> {
         let done = Command::new("tzutil").args(["/s", name]).status()?;
         ensure!(done.success(), "tzutil ended with {done}");
     } else {
+        let file = Path::new("/usr/share/zoneinfo").join(zone);
+        ensure!(file.is_file(), "this computer does not know {zone}");
         let link = Path::new("/etc/localtime");
         let _ = std::fs::remove_file(link);
         #[cfg(unix)]
-        std::os::unix::fs::symlink(Path::new("/usr/share/zoneinfo").join(zone), link)?;
+        std::os::unix::fs::symlink(file, link)?;
     }
     Ok(json!({ "zone": zone }))
 }

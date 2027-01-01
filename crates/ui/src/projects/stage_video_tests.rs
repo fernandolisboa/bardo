@@ -169,7 +169,7 @@ fn a_stage_plays_its_video_and_frees_it(cx: &mut TestAppContext) {
 }
 
 /// A file for one of the video's networks, as a render leaves it.
-fn rendered(
+pub(crate) fn rendered(
     folder: &std::path::Path,
     screen: &Entity<ProjectsScreen>,
     cx: &mut VisualTestContext,
@@ -380,6 +380,23 @@ fn a_change_of_the_credits_reads_the_renders_again(cx: &mut TestAppContext) {
     });
     cx.run_until_parked();
     screen.update(cx, |screen, _| assert_eq!(encoder(screen), "another"));
+
+    // The words of a file declared again say it too, as they are saved.
+    let told = Rc::new(RefCell::new(0));
+    let heard = Rc::clone(&told);
+    let media = screen.update(cx, |screen, cx| screen.dossier.read(cx).media().clone());
+    let _listening = cx.update(|_, cx| {
+        cx.subscribe(&media, move |_, _: &CreditsChanged, _| {
+            *heard.borrow_mut() += 1
+        })
+    });
+    media.update_in(cx, |media, window, cx| {
+        media.edit_first_for_tests(window, cx);
+        media.save_for_tests(window, cx);
+    });
+    cx.run_until_parked();
+    let said = media.read_with(cx, |media, _| media.said_for_tests());
+    assert_eq!(*told.borrow(), 1, "{said}");
 }
 
 /// A rendered file moved or deleted is not ready to publish: its row, its
