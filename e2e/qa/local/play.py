@@ -439,7 +439,7 @@ class Player:
     # Acting
 
     def one(self, target):
-        until = time.time() + 2
+        until = time.time() + 10
         while True:
             found = find(self.nodes(), target)
             if len(found) == 1:

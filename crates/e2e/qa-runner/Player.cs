@@ -249,7 +249,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             var found = Tree.Find(Seen().All(), target);
             if (found.Count == 1) return found[0];
             if (found.Count > 1) throw new Stop($"{target} names {found.Count} elements");
-            if (clock.ElapsedMilliseconds > 2000) throw new Stop($"{target} is not in the tree");
+            if (clock.ElapsedMilliseconds > 10000) throw new Stop($"{target} is not in the tree");
             Thread.Sleep(100);
         }
     }

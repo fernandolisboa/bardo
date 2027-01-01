@@ -64,7 +64,10 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 [[journey.step]]
 do = "Compose them"
 click = { starts = "Compose now", role = "button" }
-until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_images'", is = "2" }]
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'scene_images'", is = "2" },
+    { shows = { name = "Cancel", nth = 3, role = "button" } },
+]
 
 [[journey.step]]
 do = "Cancel it"
