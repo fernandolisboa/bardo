@@ -60,7 +60,11 @@ until = [{ field = { name = "Search or ask", role = "edit" }, is = "Where does a
 do = "Send it"
 within = 40
 press = "ctrl+enter"
-until = [{ shows = { name = "Show me", pt = "Mostre para mim", role = "button" } }, { asked = "scenes-help-found", times = 1 }]
+until = [
+    { shows = { starts = "Scenes and images › ", pt = "Cenas e imagens › ", role = "button" } },
+    { shows = { name = "Show me", pt = "Mostre para mim", role = "button" } },
+    { asked = "scenes-help-found", times = 1 },
+]
 
 [[journey.step]]
 do = "Point at it"

@@ -118,22 +118,22 @@ evidence = [{ check = "S12.738", expect = [{ shows = { name = "With the scene", 
 
 [[journey.step]]
 do = "Save it"
+within = 30
 click = { name = "Save", pt = "Salvar", role = "button" }
 until = [
     { shows = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } },
     { query = "SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "composed" },
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [
     { check = "S12.737", expect = [{ query = "SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "composed" }] },
 ]
 
 [[journey.step]]
-do = "Wait for its clip"
-within = 30
-hover = { name = "Title", pt = "Título", role = "edit" }
-until = [
-    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" },
-]
+do = "Look at its clip"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 evidence = [
     { check = "S12.737", expect = [{ query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }] },
 ]
