@@ -2,7 +2,7 @@ about = "A video made again in the same language for another country"
 seed = "showcase"
 window = { width = 1600, height = 1000 }
 prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "probe-custom", "channel-british"]]
-cassettes = ["bardo-release-none", "scenes-version-british:1", "voice-probe-british:1"]
+cassettes = ["bardo-release-none", "scenes-version-british:1", "voice-probe-british:1", "commons-thumbnail", "commons-picture-file", "pixabay-thumbnail", "nasa-picture-file", "pexels-thumbnail-vod"]
 every_look = false
 minutes = 20
 

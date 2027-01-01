@@ -2,7 +2,7 @@ about = "A custom scene through a package, a backup and another project"
 seed = "showcase"
 window = { width = 1600, height = 1000 }
 prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "probe-custom", "probe-free"]]
-cassettes = ["bardo-release-none"]
+cassettes = ["bardo-release-none", "commons-thumbnail", "commons-picture-file", "pixabay-thumbnail", "nasa-picture-file", "pexels-thumbnail-vod"]
 every_look = false
 minutes = 20
 
