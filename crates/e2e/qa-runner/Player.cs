@@ -274,6 +274,11 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return (false, error.Message); }
         }
+        if (condition.NoFile is { } gone)
+        {
+            var files = stage.Files(gone);
+            return (files.Count == 0, $"{files.FirstOrDefault()} is still there");
+        }
         if (condition.Asked is { } cassette)
         {
             var times = stage.Asked(cassette) - askedBefore.GetValueOrDefault(cassette);
@@ -436,6 +441,20 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         var changed = Still(step.OnlyThePicture is null ? null : before);
         if (step.OnlyThePicture is not null && !changed) throw new Stop("nothing changed on screen");
+        // A player holds its first picture a while: its video goes on into
+        // what it plays.
+        if (step.OnlyThePicture is not null && step.Evidence.Any(evidence => evidence.Video))
+        {
+            Thread.Sleep(3000);
+            Still(atMost: 500);
+        }
+        // A tooltip comes half a second after the pointer, when the picture
+        // may have stood still since the page rolled.
+        if (step.Hover is not null)
+        {
+            Thread.Sleep(600);
+            Still();
+        }
         return note;
     }
 
@@ -446,6 +465,14 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         Point At(Target target)
         {
             var spot = Reach(target);
+            // A list that is still being read grows over its rows: the
+            // pointer goes where the target stays.
+            for (var tries = 0; tries < 10; tries++)
+            {
+                Thread.Sleep(200);
+                if (Spot(One(target), target) == spot) break;
+                spot = Reach(target);
+            }
             var under = Seen().Under(spot);
             var node = One(target);
             // What it holds, and what holds it, is not over it.

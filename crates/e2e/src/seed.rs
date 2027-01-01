@@ -37,7 +37,7 @@ use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
 /// Fixture values are valid by construction; a refusal still names itself.
-trait Valid<T> {
+pub(crate) trait Valid<T> {
     fn valid(self) -> anyhow::Result<T>;
 }
 
@@ -291,15 +291,19 @@ fn help_questions(db: &Database, profile: ProfileId, now: SystemTime) -> anyhow:
 
 /// The templates the recorded generations name, as a first generation
 /// saves them.
-struct Templates {
-    script: TemplateVersion,
-    image: TemplateVersion,
+pub(crate) struct Templates {
+    pub(crate) script: TemplateVersion,
+    pub(crate) image: TemplateVersion,
     music: TemplateVersion,
     metadata: TemplateVersion,
 }
 
 impl Templates {
-    fn first(db: &Database, profile: ProfileId, now: SystemTime) -> anyhow::Result<Templates> {
+    pub(crate) fn first(
+        db: &Database,
+        profile: ProfileId,
+        now: SystemTime,
+    ) -> anyhow::Result<Templates> {
         let first = |kind| -> anyhow::Result<TemplateVersion> {
             let version = TemplateVersion::first(profile, bardo_app::default_template(kind), now);
             db.add_template_version(&version)?;
@@ -504,7 +508,7 @@ fn ad(
     Ok(())
 }
 
-fn project(
+pub(crate) fn project(
     db: &Database,
     profile: ProfileId,
     name: &str,
@@ -521,7 +525,7 @@ fn project(
     Ok(project.id)
 }
 
-fn channel(
+pub(crate) fn channel(
     db: &Database,
     profile: ProfileId,
     project: ProjectId,
@@ -534,7 +538,7 @@ fn channel(
     Ok(channel)
 }
 
-fn start_project(
+pub(crate) fn start_project(
     db: &Database,
     profile: ProfileId,
     channel: &Channel,
@@ -1336,7 +1340,7 @@ fn media_pool(
 }
 
 /// The script Claude would have written for `project`.
-fn script(
+pub(crate) fn script(
     db: &Database,
     templates: &Templates,
     project: &VideoProject,

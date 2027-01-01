@@ -1,0 +1,1 @@
+{"id":"cgt-20270101093000-r3fus","model":"dreamina-seedance-2-5-260628","status":"failed","created_at":1798794000,"updated_at":1798794030,"draft":true,"error":{"code":"OutputVideoSensitiveContentDetected","message":"The request failed because the output video may contain sensitive information. Request ID: 021798794000abcd04"}}
