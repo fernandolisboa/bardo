@@ -233,7 +233,7 @@ until = [
     { query = "SELECT clip_drafts FROM channel WHERE name = 'Space Archives'", is = "1" },
 ]
 evidence = [
-    { check = "S12.600", expect = [{ query = "SELECT finish FROM channel WHERE name = 'Space Archives'", is = "cinematic" }, { query = "SELECT clip_drafts FROM channel WHERE name = 'Space Archives'", is = "1" }] },
+    { check = "S12.600", files = ["{work}/channels.bardo-settings"], expect = [{ query = "SELECT finish FROM channel WHERE name = 'Space Archives'", is = "cinematic" }, { query = "SELECT clip_drafts FROM channel WHERE name = 'Space Archives'", is = "1" }] },
 ]
 
 [[journey.step]]
