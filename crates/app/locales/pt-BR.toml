@@ -1590,6 +1590,7 @@ send = "Enviar"
 answering = "O {text_provider} está olhando a cena…"
 you = "Você"
 claude = "{text_provider}"
+reply = "Resposta"
 empty = "Nenhuma mensagem ainda. Peça uma mudança nesta imagem."
 apply = "Aplicar"
 recommended = "Recomendado"
@@ -8418,7 +8419,7 @@ quick = "Modelo rápido"
 main = "Modelo principal"
 
 [help_model.description]
-quick = "Claude Haiku 5.5: responde em poucos segundos, por uma fração de centavo por pergunta."
+quick = "{model}: responde em poucos segundos, por uma fração de centavo por pergunta."
 main = "O modelo com que o Bardo escreve todo o resto: mais lento, e alguns centavos por pergunta."
 
 [help_answer]

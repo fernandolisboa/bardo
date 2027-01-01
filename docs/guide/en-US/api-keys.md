@@ -15,7 +15,7 @@ Bardo has no AI of its own and no account to sign up for. It works with your acc
 
 Each provider is a row: its name, what it is for, whether its key is saved, and one button. **Add key**, or **Change** when there is one, opens the field in the row, with **Step by step**, the test and what the key needs; **Close**, or Esc, puts it away. One row is open at a time, so a key is added without scrolling past the others.
 
-- **Claude** writes scripts, titles, descriptions, video ideas, scene plans and the prompts for image and video models. You need it for the script, the scenes, the ideas and the post texts.
+- **Claude** writes scripts, titles, descriptions, video ideas, scene plans and the prompts for image and video models. You need it for the script, the scenes, the ideas and the post texts, unless you pick another to write.
 - **Claude plan** can pay for Claude's text from the usage of your Claude plan (Pro, Max or Ultra), through the Claude Code you install and sign in to yourself. It takes no key ([Use your Claude plan](claude-plan.md)).
 - **OpenAI** can write all of Bardo's text instead of Claude, and research on the web, with your OpenAI API key. You need it only if you pick it under [Who does the work](ai-providers.md).
 - **ElevenLabs** narrates, lists your voices (clones included) and composes the video's music. You need it for the narration and the narrator voices, and for music only if you generate it in Bardo (a paid ElevenLabs plan).

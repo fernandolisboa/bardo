@@ -1279,17 +1279,7 @@ impl CostBook {
                 Some(paid_by),
             );
         }
-        failure(match provider {
-            Provider::Claude => "Claude",
-            Provider::ClaudePlan => "Claude plan",
-            Provider::ChatGptPlan => "ChatGPT plan",
-            Provider::GooglePlan => "Google AI plan",
-            Provider::OpenAi => "OpenAI",
-            Provider::ElevenLabs => "ElevenLabs",
-            Provider::Gemini => "Gemini",
-            Provider::TypeSafe => "JEV",
-            other => other.code(),
-        })
+        failure(cut_short_name(provider))
     }
 
     /// `record` for a call made for a video project, under its channel.
@@ -2481,6 +2471,21 @@ impl Bardo {
             .cost_book
             .costs
             .remove_rate(self.profile.id, provider, model, meter)?)
+    }
+}
+
+/// Who was asked for a call cut short, as its failure's detail is led.
+pub(crate) fn cut_short_name(provider: Provider) -> &'static str {
+    match provider {
+        Provider::Claude => "Claude",
+        Provider::ClaudePlan => "Claude plan",
+        Provider::ChatGptPlan => "ChatGPT plan",
+        Provider::GooglePlan => "Google AI plan",
+        Provider::OpenAi => "OpenAI",
+        Provider::ElevenLabs => "ElevenLabs",
+        Provider::Gemini => "Gemini",
+        Provider::TypeSafe => "JEV",
+        other => other.code(),
     }
 }
 

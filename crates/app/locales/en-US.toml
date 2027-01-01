@@ -1590,6 +1590,7 @@ send = "Send"
 answering = "{text_provider} is looking at the scene…"
 you = "You"
 claude = "{text_provider}"
+reply = "Reply"
 empty = "No messages yet. Ask for a change to this image."
 apply = "Apply"
 recommended = "Recommended"
@@ -8419,7 +8420,7 @@ quick = "Quick model"
 main = "Main model"
 
 [help_model.description]
-quick = "Claude Haiku 5.5: answers in a few seconds, for a fraction of a cent a question."
+quick = "{model}: answers in a few seconds, for a fraction of a cent a question."
 main = "The model Bardo writes everything else with: slower, and a few cents a question."
 
 [help_answer]

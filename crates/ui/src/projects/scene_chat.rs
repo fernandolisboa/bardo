@@ -1122,6 +1122,8 @@ impl ProjectsScreen {
         let _named = line.by.map(bardo_app::naming);
         let who = if request {
             Text::SceneChatYou
+        } else if line.by.is_none() {
+            Text::SceneChatReply
         } else {
             Text::SceneChatClaude
         };

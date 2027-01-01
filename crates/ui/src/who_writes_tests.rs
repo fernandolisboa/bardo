@@ -8,7 +8,7 @@ use std::sync::Arc;
 use bardo_app::bardo_domain::{
     Provider, ResearchProvider, Stage, TextModelRef, TextProvider, TourId, UiLanguage, UiStyle,
 };
-use bardo_app::{Bardo, Destination, GuidePlace, ShowcasePlace};
+use bardo_app::{Bardo, Destination, GuidePlace, SettingsTab, ShowcasePlace};
 use gpui_kit::{Entity, TestAppContext, TestDispatcher, VisualTestContext, size};
 
 use crate::guide::GuideEvent;
@@ -25,8 +25,7 @@ fn open(
     impl FnOnce(&mut TestAppContext) -> Screen<'_>,
 ) {
     let watch = Arc::new(Watch::default());
-    let mut cx =
-        TestAppContext::build_with_text_system(TestDispatcher::new(0), None, watch.clone());
+    let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, watch.clone());
     cx.update(|cx| {
         gpui_kit::init(cx);
         appearance::init(UiStyle::Bancada, appearance::Choices::of(&bardo), cx);
@@ -75,13 +74,13 @@ impl Screen<'_> {
 }
 
 /// Where Claude is named for what it is: one of the providers to pick, and
-/// who was paid. The Guide's pages name it where they tell of its plan.
+/// whose key, budget or job it is. The Guide's pages name it where they tell of its plan.
 fn names_every_provider(place: ShowcasePlace) -> bool {
     matches!(
         place,
         ShowcasePlace::Guide
             | ShowcasePlace::Place(
-                GuidePlace::Settings(_)
+                GuidePlace::Settings(SettingsTab::Keys | SettingsTab::Work | SettingsTab::Project)
                     | GuidePlace::Screen(Destination::Costs | Destination::Jobs)
             )
     )

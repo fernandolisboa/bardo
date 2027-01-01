@@ -135,6 +135,17 @@ impl Bardo {
         bardo_ai::claude::model_id(self.profile.help_model.text_model())
     }
 
+    /// The quick model that answers with who writes now, as people call it.
+    pub fn help_quick_model(&self) -> String {
+        let choice = self.ai_choice();
+        crate::text_choice::model_name(crate::text_choice::model_id(
+            choice.text,
+            &choice.text_model,
+            bardo_domain::HelpModel::Quick.text_model(),
+        ))
+        .to_owned()
+    }
+
     /// The most `sent` can cost with the help model: what the *Ask Bardo*
     /// row shows and the budget is checked against. `None` when the model
     /// has no rate. Nothing when Claude writes on the Claude plan first (#548).

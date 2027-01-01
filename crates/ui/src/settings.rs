@@ -4045,10 +4045,10 @@ impl SettingsScreen {
                 cx,
             )),
         )
-        .hint(FieldHint::always(tr(
-            bardo,
+        .hint(FieldHint::always(SharedString::from(bardo.text_with(
             Text::HelpModelDescription(help_model),
-        )))
+            &[("model", &bardo.help_quick_model())],
+        ))))
         // What each question costs: the mark stays.
         .info(guide::info(
             bardo,

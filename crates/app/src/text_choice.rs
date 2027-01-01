@@ -504,18 +504,22 @@ pub(crate) fn unusable(
 }
 
 /// Who the detail of a failed text or research request is led by, as
-/// [`failed_detail`] and [`unusable`] write it; `None` for one that names
-/// nobody.
+/// [`failed_detail`], [`unusable`] and a call cut short by a close write it;
+/// `None` for one that names nobody.
 fn who_failed(failure: &bardo_domain::JobFailure) -> Option<TextProvider> {
     let (name, _) = failure.detail.split_once(": ")?;
     [
         Provider::Claude,
         Provider::OpenAi,
+        Provider::ClaudePlan,
         Provider::ChatGptPlan,
         Provider::Gemini,
+        Provider::GooglePlan,
     ]
     .into_iter()
-    .find(|provider| provider_name(*provider) == name)
+    .find(|provider| {
+        provider_name(*provider) == name || crate::costs::cut_short_name(*provider) == name
+    })
     .and_then(text_of)
 }
 
@@ -989,6 +993,11 @@ mod tests {
         ] {
             let failure = unusable(Some(provider), "no title");
             assert_eq!(who_failed(&failure), Some(writer), "{}", failure.detail);
+            let cut_short = bardo_domain::JobFailure::new(
+                bardo_domain::JobFailureKind::AnswerLost,
+                format!("{}: closed", crate::costs::cut_short_name(provider)),
+            );
+            assert_eq!(who_failed(&cut_short), Some(writer), "{}", cut_short.detail);
         }
         let nobody = unusable(None, "the answer: is cut");
         assert_eq!(nobody.detail, "the answer: is cut");

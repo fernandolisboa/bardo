@@ -2823,6 +2823,8 @@ pub enum Text {
     SceneChatAnswering,
     SceneChatYou,
     SceneChatClaude,
+    /// Over a reply that nothing says who wrote.
+    SceneChatReply,
     SceneChatNoMessages,
     SceneChatOptionEditImage,
     SceneChatOptionEditClip,
@@ -12148,6 +12150,7 @@ impl Text {
             Text::SceneChatAnswering => "scenes.chat.answering",
             Text::SceneChatYou => "scenes.chat.you",
             Text::SceneChatClaude => "scenes.chat.claude",
+            Text::SceneChatReply => "scenes.chat.reply",
             Text::SceneChatNoMessages => "scenes.chat.empty",
             Text::SceneChatOptionEditImage => "scenes.chat.option.edit_image",
             Text::SceneChatOptionEditClip => "scenes.chat.option.edit_clip",
@@ -18982,6 +18985,7 @@ pub(crate) mod tests {
             Text::SceneChatAnswering,
             Text::SceneChatYou,
             Text::SceneChatClaude,
+            Text::SceneChatReply,
             Text::SceneChatNoMessages,
             Text::SceneChatOptionEditImage,
             Text::SceneChatOptionEditClip,
@@ -25161,8 +25165,7 @@ pub(crate) mod tests {
     }
 
     /// The texts that may name Claude whoever writes: the plan and the key
-    /// of Claude itself, the rows that list every provider, and the help's
-    /// own models. Anything else says `{text_provider}` or
+    /// of Claude itself, and the rows that list every provider. Anything else says `{text_provider}` or
     /// `{research_provider}` (#1055).
     const ABOUT_CLAUDE: &[&str] = &[
         "job.use_plan",
@@ -25185,7 +25188,6 @@ pub(crate) mod tests {
         "tour.work-settings.route.body",
         "first_steps.ai_nothing",
         "ask.on_plan",
-        "help_model.description.quick",
     ];
 
     #[test]
