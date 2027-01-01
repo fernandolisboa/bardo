@@ -339,6 +339,7 @@ ANSWERS = [
     ("claude-bible-probe", "claude", "story bible", {"entries": PROBE_BIBLE}, 0),
     ("claude-dossier-check-told", "claude", "dossier check", PROBE_TOLD, 0),
     ("claude-dossier-check-mended", "claude", "dossier check", PROBE_MENDED, 0),
+    ("claude-dossier-check-none", "claude", "dossier check", {"statements": []}, 0),
     ("openai-dossier-check-told", "openai", "dossier check", PROBE_TOLD, 0),
     ("openai-dossier-check-told-slow", "openai", "dossier check", PROBE_TOLD, 5_000),
     ("openai-dossier-check-mended", "openai", "dossier check", PROBE_MENDED, 0),

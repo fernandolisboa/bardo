@@ -4080,7 +4080,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.238"
 group = "S7-46"
-text = "Costs lists the planning, the pass and the writing under the video as *Dossier research*, and the run's cost under **Runs** is at most the ceiling (*at most …*) shown beside the button before the run."
+text = "Costs adds the planning, the pass and the writing to the video's row and to the provider's, and the run's cost under **Runs** is at most the ceiling (*at most …*) shown beside the button before the run."
 place = "Dossier, Costs"
 route = "journey"
 ticket = 534
@@ -4155,7 +4155,7 @@ setup = "Each costs a few cents."
 [[check]]
 id = "S7.245"
 group = "S7-48"
-text = "A Fiction-only video in each language: **Write the story bible** with a wish. Judge: entries are in the video's language; persons and places have invented names; events have a *when* that starts with a number and the Entries tab orders them as the story goes; at most 60 entries; Costs shows one *Story bible* call under the ceiling shown before it."
+text = "A Fiction-only video in each language: **Write the story bible** with a wish. Judge: entries are in the video's language; persons and places have invented names; events have a *when* that starts with a number and the Entries tab orders them as the story goes; at most 60 entries; the video's row in Costs grows by one call, under the ceiling shown before it."
 place = "Dossier, Costs"
 route = "journey"
 ticket = 534
@@ -4188,7 +4188,7 @@ setup = "Each costs a few cents."
 [[check]]
 id = "S7.248"
 group = "S7-49"
-text = "A documentary video (Real facts + Myths) with a few confirmed facts and one confirmed myth, in each language: write a script that states one fact, tells the myth as true and adds a detail no entry holds. **Check against the dossier**. Judge: the fact is backed, the myth is flagged *A myth told as fact*, the detail is flagged *unbacked*; what each statement says is a short line in the script's language; Costs shows one *Dossier check* call at or under the shown cost."
+text = "A documentary video (Real facts + Myths) with a few confirmed facts and one confirmed myth, in each language: write a script that states one fact, tells the myth as true and adds a detail no entry holds. **Check against the dossier**. Judge: the fact is backed, the myth is flagged *A myth told as fact*, the detail is flagged *unbacked*; what each statement says is a short line in the script's language; the video's row in Costs grows by one call, at or under the shown cost."
 place = "Dossier, Costs"
 route = "journey"
 ticket = 534
@@ -12150,7 +12150,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.488"
 group = "S12-52"
-text = "(sends, a few cents) Type a wish and press **Write the story bible**: the button spins, *Writing the story bible…* shows, the Research button is disabled and the Entries tab cannot be edited (*The dossier is being researched or its story bible written…*). When done: *Story bible written: n added, waiting for you*; the Entries tab lists persons, places, events (ordered by their *when*) and points under Fiction, all **Waiting**, with *No source*. Runs lists **Story bible** with its state, what it added, *Wish: …* and its cost; Costs shows it as *Story bible* under the video."
+text = "(sends, a few cents) Type a wish and press **Write the story bible**: the button spins, *Writing the story bible…* shows, the Research button is disabled and the Entries tab cannot be edited (*The dossier is being researched or its story bible written…*). When done: *Story bible written: n added, waiting for you*; the Entries tab lists persons, places, events (ordered by their *when*) and points under Fiction, all **Waiting**, with *No source*. Runs lists **Story bible** with its state, what it added, *Wish: …* and its cost; Costs adds it to the video's row."
 place = "Dossier, Costs"
 route = "journey"
 ticket = 534
@@ -12168,7 +12168,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.490"
 group = "S12-52"
-text = "On the Entries tab, a confirmed Fiction person with a name shows **Save to World**, **Save to global library** and an ⓘ that opens the guide's *Saving fiction to the World*; a waiting one, a Fiction event or point, and a person marked Real facts show none. **Save to World**: *Saved to the World, and this video now shows it*; the entry shows **In the World** (pt-BR: *No Mundo*); World lists the character with the entry's text as its appearance; the Scenes stage's **Who appears** has it picked. Do the same for a Fiction place. Type a Fiction person whose name holds a real person's name of the dossier (a Real facts person): it offers no save. Save a fourth Fiction place while the video already shows three places: *Saved to the World…* says to remove another on **Who appears**, and it is not picked."
+text = "On the Entries tab, a confirmed Fiction person with a name shows **Save to World**, and its menu **Save to global library**; a waiting one, a Fiction event or point, and a person marked Real facts show none. **Save to World**: *Saved to the World, and this video now shows it*; the entry shows **In the World** (pt-BR: *No Mundo*); World lists the character with the entry's text as its appearance; the Scenes stage's **Who appears** has it picked. Do the same for a Fiction place. Type a Fiction person whose name holds a real person's name of the dossier (a Real facts person): it offers no save. Save a fourth Fiction place while the video already shows three places: *Saved to the World…* says to remove another on **Who appears**, and it is not picked."
 place = "Dossier, World, Scenes"
 route = "journey"
 ticket = 534
@@ -12237,7 +12237,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.497"
 group = "S12-53"
-text = "(sends, a few cents) Press **Check against the dossier**: *Checking the script against the dossier…* spins. When done, the card's title shows *Everything it states is backed*, *n statements to look at* or *States nothing about the world*; each flag shows the sentence, *No confirmed entry backs this.* or *A myth told as fact…*, and what the statement says; below, *Checked … · model*. The button reads **Check again**. Jobs lists it as **Dossier check**; Costs shows *Dossier check* under the video."
+text = "(sends, a few cents) Press **Check against the dossier**: *Checking the script against the dossier…* spins. When done, the card's title shows *Everything it states is backed*, *n statements to look at* or *States nothing about the world*; each flag shows the sentence, *No confirmed entry backs this.* or *A myth told as fact…*, and what the statement says; below, *Checked … · model*. The button reads **Check again**. Jobs lists it as **Dossier check**; Costs adds it to the video's row."
 place = "Dossier, Jobs, Costs"
 route = "journey"
 ticket = 534
@@ -12534,7 +12534,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.528"
 group = "S12-56"
-text = "Run it: the button spins, *Reviewing… N%* moves, Jobs lists *Media review* (pt-BR: *Revisão de mídia*) and Costs lists one *Media review* row per batch of twelve. When it ends, each tile shows **Fit N**, a reason, what it shows (in the interface's language), *Shows:* with dossier entry names when any, warning chips, and *Look:* with an English sentence."
+text = "Run it: the button spins, *Reviewing… N%* moves, Jobs lists *Media review* (pt-BR: *Revisão de mídia*) and the video's row in Costs grows with each batch of twelve. When it ends, each tile shows **Fit N**, a reason, what it shows (in the interface's language), *Shows:* with dossier entry names when any, warning chips, and *Look:* with an English sentence."
 place = "Dossier, Jobs, Costs"
 route = "journey"
 ticket = 534
@@ -13122,7 +13122,7 @@ title = "Found scenes in the plan (#444)"
 [[check]]
 id = "S12.589"
 group = "S12-63"
-text = "A video with approved found footage (or a declared import) on its dossier's Media tab: **Plan scenes**, then pick a scene. **What it shows** offers *Drawn* and *Found media*; pick *Found media* and a footage piece. The scene shows the footage's picture in the grid and the inspector, and the Clips stage says it is never animated."
+text = "A video with approved found footage (or a declared import) on its dossier's Media tab: plan its scenes, or take a video that has them, then pick a scene. **What it shows** offers *Drawn* and *Found media*; pick *Found media* and a footage piece. The scene shows the footage's picture in the grid and the inspector, and the Clips stage says it is never animated."
 place = "Dossier, Scenes"
 route = "journey"
 ticket = 534
@@ -15013,7 +15013,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.786"
 group = "S12-84"
-text = "Repeat S12.776, S12.779 and S12.784 in Português (Brasil), in a dark theme, in High contrast, and at 150% display scale: nothing is cut or overlaps, and no sentence is left in the other language."
+text = "Repeat S12.776, S12.779 and S12.784 in Português (Brasil), in a dark theme, in High contrast, and at 125% interface size: nothing is cut or overlaps, and no sentence is left in the other language."
 place = "Performance"
 route = "journey"
 ticket = 534
@@ -22227,7 +22227,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q873.03"
-text = "Providers with no spending and no budget are behind one line, **7 without use** (**7 sem uso**), that opens and closes with the mouse and the keyboard; a provider whose calls ran without a price stays out of it. **Set budget** on one of them takes it out of the line, and removing the budget puts it back. In a new profile, with nothing spent, the line holds every provider and starts closed; one click shows them, each with **Set budget** (**Definir orçamento**)."
+text = "Providers with no spending and no budget are behind one line, **N without use** (**N sem uso**), that opens and closes with the mouse and the keyboard; a provider whose calls ran without a price stays out of it. **Set budget** on one of them takes it out of the line, and removing the budget puts it back. In a new profile, with nothing spent, the line holds every provider and starts closed; one click shows them, each with **Set budget** (**Definir orçamento**)."
 place = "Costs"
 route = "journey"
 ticket = 534
@@ -24014,7 +24014,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q1021.02"
-text = "At 1920 x 1040, **Ideas** shows two cards in a row, in the order of their ranks. With ideas waiting, **Approve** of the first is the one main button; with none waiting, **Suggest ideas** is."
+text = "At 1900 x 980, **Ideas** shows two cards in a row, in the order of their ranks. With ideas waiting, **Approve** of the first is the one main button; with none waiting, **Suggest ideas** is."
 place = "Ideas"
 route = "journey"
 ticket = 534
@@ -25861,7 +25861,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q512.02"
-text = "With the stand-in banks and review, a run ahead through Script with **Use found media**: Jobs shows, marked **Run ahead**, one media search, one media review and one download for each approved candidate, all before the script. Among candidates with a warning, a bank's restriction, a ShareAlike license while those are off, a fit of 69 and a fit of 70, only the last is approved; a candidate that was waiting before the run is neither read nor approved. A run whose review passes none, and one whose search adds none, reach Script and say under the stages that no found media was used, and why."
+text = "With the stand-in banks and review, a run ahead through Script with **Use found media**: Jobs shows, marked **Run ahead**, one media search, one media review and one download for each approved candidate, all before the script. Among candidates with a warning, a bank's restriction, a ShareAlike license while those are off, a fit of 69 and a fit of 70, only the last is approved (Bardo does not ask the banks for ShareAlike files while those are off, so that one and the restricted one wait from before the run); a candidate that was waiting before the run is neither read nor approved. A run whose review passes none, and one whose search adds none, reach Script and say under the stages that no found media was used, and why."
 place = "Videos, Jobs, Dossier"
 route = "journey"
 ticket = 534

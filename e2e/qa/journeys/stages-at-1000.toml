@@ -1,0 +1,98 @@
+about = "The dossier, the capture, the render and the post in a window of 1000 by 700"
+seed = "showcase"
+window = { width = 1000, height = 700 }
+every_look = false
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["render", "youtube"],
+    ["connect", "youtube"],
+]
+
+[[journey]]
+id = "four-stages-at-1000"
+about = "Walks the dossier's tabs, the capture, the render and the post"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Point at the bar"
+hover = { name = "Confirm all waiting", role = "button" }
+only_the_picture = "The entries and their bar show"
+evidence = [{ check = "S12.753" }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+evidence = [{ check = "S12.753" }]
+
+[[journey.step]]
+do = "Show the rest"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.753" }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+evidence = [{ check = "S12.753" }]
+
+[[journey.step]]
+do = "Show the rest"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.753" }]
+
+[[journey.step]]
+do = "Open Capture"
+click = { starts = "Capture · ", pt = "Captura · ", role = "tabitem" }
+until = [{ chosen = { starts = "Capture · ", pt = "Captura · ", role = "tabitem" } }]
+evidence = [{ check = "S12.753" }]
+
+[[journey.step]]
+do = "Show the rest"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.753" }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+evidence = [{ check = "S12.753" }]
+
+[[journey.step]]
+do = "Show the rest"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.753" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [{ check = "S12.753" }]
+
+[[journey.step]]
+do = "Show the rest"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.753" }]

@@ -1,0 +1,97 @@
+about = "Every stage of a video and every tab of Settings: one button leads, and the budgets are said once"
+seed = "showcase"
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"], ["render", "youtube"]]
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "stages-and-settings-lead"
+about = "Walks Ideas, the stages of a video and the tabs of Settings, and opens a dialog"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "S12.662" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+evidence = [{ check = "S12.662" }, { check = "S12.557" }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
+evidence = [{ check = "S12.662" }, { check = "S12.557" }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "S12.662" }, { check = "S12.557" }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [{ check = "S12.662" }, { check = "S12.557" }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+evidence = [{ check = "S12.662" }, { check = "S12.557" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [{ check = "S12.662" }, { check = "S12.557" }]
+
+[[journey.step]]
+do = "Open Capture"
+click = { starts = "Capture · ", pt = "Captura · ", role = "tabitem" }
+until = [{ chosen = { starts = "Capture · ", pt = "Captura · ", role = "tabitem" } }]
+evidence = [{ check = "S12.557" }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+evidence = [{ check = "S12.557" }]
+
+[[journey.step]]
+do = "Open the menu of an entry"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete", role = "menuitem" }
+until = [{ shows = { name = "Delete it", role = "button", pt = "Excluir" } }]
+evidence = [{ check = "S12.662" }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Delete it", role = "button", pt = "Excluir" } }]

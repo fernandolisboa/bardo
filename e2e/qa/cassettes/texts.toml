@@ -681,6 +681,20 @@ body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check
 answer = "e2e/qa/cassettes/answers/text/claude-dossier-check-mended.http"
 
 [[cassette]]
+id = "claude-dossier-check-none"
+call = "Claude dossier check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the narration of a video against its dossier" }, "/output_config/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-dossier-check-none.http"
+
+[[cassette]]
 id = "openai-dossier-check-told"
 call = "OpenAI dossier check"
 origin = "written"

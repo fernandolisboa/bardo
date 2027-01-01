@@ -1,0 +1,144 @@
+about = "What each place says only once: the editor's button of a highlight, the niches measured and what a Short's post has"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["render", "youtube"],
+    ["change", "UPDATE niche_research SET format = NULL WHERE niche = 'lost missions'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "highlight-opens-the-editor"
+about = "Plays a highlight and opens the editor where it is"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “And everybody in the room stood up”"
+type = "and everybody in"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "and everybody in" },
+    { shows = { name = "And everybody in the room stood up", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+evidence = [{ check = "Q975.05" }]
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play", role = "button", nth = 1 }
+only_the_picture = "It plays"
+
+[[journey.step]]
+do = "Pause it"
+click = { name = "Pause", role = "button", nth = 1 }
+only_the_picture = "It stops"
+evidence = [{ check = "Q975.05" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { name = "Open in the editor", role = "button" }
+until = [{ shows = { name = "Undo", role = "button" } }]
+within = 20
+evidence = [{ check = "Q975.05" }]
+
+[[journey]]
+id = "measured-once"
+about = "Looks at Research and at the posts of a Short and of a long video"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Research", role = "tabitem", pt = "Pesquisa" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+evidence = [{ check = "Q975.05" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [{ check = "Q975.05" }]
+
+[[journey.step]]
+do = "Show the rest"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = -60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "Q975.05" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Make it a long video"
+harness = ["change", "UPDATE video_project SET video_format = 'long' WHERE title = 'The probe that never came back'"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [{ check = "Q975.05" }]
+
+[[journey.step]]
+do = "Show the rest"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = -60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "Q975.05" }]

@@ -981,6 +981,14 @@ impl ProjectsScreen {
             },
         ));
         let dossier_media = dossier.read(cx).media().clone();
+        subscriptions.push(cx.subscribe_in(
+            &dossier_media,
+            window,
+            |this, _, _: &DossierChanged, window, cx| {
+                this.load(window, cx);
+                cx.notify();
+            },
+        ));
         subscriptions.push(
             cx.subscribe(&dossier_media, |this, _, event: &PickExcerpt, cx| {
                 if let Some(project) = this.project {

@@ -3,10 +3,10 @@
 //! the bar.
 
 use bardo_app::bardo_domain::{EntryState, Stage, UiLanguage, UiStyle};
-use bardo_app::{Control, GuidePlace, TourAnchor};
+use bardo_app::{Control, GuidePlace, Text, TourAnchor};
 use gpui_kit::{Bounds, Entity, Modifiers, Pixels, TestAppContext, point};
 
-use super::{DossierPanel, DossierTab};
+use super::{DossierPanel, DossierTab, Notice};
 use crate::attention_tests::shell_on;
 use crate::covered_tests::Screen;
 use crate::{kit, tour};
@@ -225,4 +225,20 @@ fn what_the_bar_opens_is_in_view_with_the_review_open(cx: &mut TestAppContext) {
             screen.cx.run_until_parked();
         }
     }
+}
+
+#[gpui_kit::test]
+fn that_the_dossier_is_busy_is_no_longer_said_once_it_is_not(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    let mut screen = Screen { shell, cx };
+    screen.open(UiStyle::Bancada, DOSSIER, 1260., 780.);
+    panel(&mut screen).update(screen.cx, |panel, cx| {
+        // A change was refused while a run, now over, was at work.
+        panel.notice = Some(Notice::Error(Text::DossierBusy));
+        panel.revision = panel.revision.wrapping_sub(1);
+        panel.seen = (Vec::new(), true, None);
+        panel.poll(cx);
+        assert!(panel.notice.is_none());
+    });
 }

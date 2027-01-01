@@ -1,0 +1,131 @@
+about = "A value of a composed scene that the dossier does not back"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "value-not-backed"
+about = "Names an entry as the source of a number it does not hold, and renders"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick the composed scene"
+click = { starts = "5 · ", role = "listitem" }
+until = [{ shows = { name = "Subtitle", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the designs"
+click = { name = "Title", role = "button", within = { name = "Design", role = "group" } }
+until = [{ shows = { name = "Key number", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Key number"
+click = { name = "Key number", role = "menuitem" }
+until = [{ shows = { name = "Unit", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill Title"
+fill = { field = { name = "Title", role = "edit" }, text = "How far it got" }
+until = [{ field = { name = "Title", role = "edit" }, is = "How far it got" }]
+
+[[journey.step]]
+do = "Fill Number"
+fill = { field = { name = "Number", role = "edit" }, text = "731" }
+until = [{ field = { name = "Number", role = "edit" }, is = "731" }]
+
+[[journey.step]]
+do = "Fill Unit"
+fill = { field = { name = "Unit", role = "edit" }, text = "million km" }
+until = [{ field = { name = "Unit", role = "edit" }, is = "million km" }]
+
+[[journey.step]]
+do = "Pick its source"
+click = { name = "Pick an entry", role = "button" }
+until = [{ shows = { starts = "August 1993 · ", role = "button" } }]
+evidence = [{ check = "S12.740" }]
+
+[[journey.step]]
+do = "Name the entry"
+click = { starts = "August 1993 · ", role = "button" }
+until = [{ hides = { starts = "August 1993 · ", role = "button" } }]
+evidence = [{ check = "S12.740" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ off = { name = "Save", role = "button" } }]
+within = 60
+
+[[journey.step]]
+do = "Show the flag"
+hover = { name = "Number", role = "edit" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.740" }]
+
+[[journey.step]]
+do = "Show the source"
+wheel = { over = { name = "Number", role = "edit" }, notches = -6 }
+only_the_picture = "The panel rolls"
+evidence = [{ check = "S12.740" }]
+
+[[journey.step]]
+do = "Wait for the scene"
+until = [{ query = "SELECT composed_file IS NOT NULL AND composition LIKE '%731%' FROM scene WHERE position = 5 AND plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY rowid DESC LIMIT 1)", is = "1" }]
+within = 90
+evidence = [{ check = "S12.740" }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See every notice"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "S12.740" }]
+
+[[journey.step]]
+do = "Close them"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Render"
+click = { starts = "Render (", pt = "Renderizar (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+within = 40
+
+[[journey.step]]
+do = "Render it now"
+click = { name = "Render now", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 240
+evidence = [{ check = "S12.740" }]

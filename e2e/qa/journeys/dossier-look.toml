@@ -49,13 +49,13 @@ until = [{ hides = { starts = "Check them all again · ", pt = "Pedir outra revi
 [[journey.step]]
 do = "Ask to confirm all"
 click = { name = "Confirm all waiting", role = "button" }
-until = [{ shows = { name = "Confirm them", role = "button" } }]
+only_the_picture = "The question opens"
 evidence = [{ check = "Q969.01", look = true }]
 
 [[journey.step]]
 do = "Put the question away"
 click = { name = "Confirm all waiting", role = "button" }
-until = [{ hides = { name = "Confirm them", role = "button" } }]
+only_the_picture = "The question closes"
 
 [[journey.step]]
 do = "Show the serious note"

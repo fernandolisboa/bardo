@@ -1,0 +1,336 @@
+about = "Run ahead with a research and found media, and what it made that nobody has seen"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = [
+    "claude-research-skylab-slow:1",
+    "claude-plan-skylab-slow:1",
+    "claude-entries-skylab-slow:1",
+    "claude-research-skylab",
+    "claude-plan-skylab",
+    "claude-entries-skylab",
+    "claude-script-slow:1",
+    "claude-script",
+    "claude-dossier-check-none",
+    "firecrawl-papers-lookup",
+    "firecrawl-government-lookup",
+    "commons-pictures:2",
+    "commons-footage:2",
+    "nasa-search:2",
+    "nasa-search-footage:2",
+    "openverse-search:2",
+    "commons-none-pictures",
+    "commons-none-footage",
+    "nasa-none",
+    "openverse-none",
+    "commons-thumbnail",
+    "openverse-thumbnail",
+    "nasa-thumbnail",
+    "claude-media-review-run:1",
+    "claude-media-review-none",
+    "openverse-gone",
+    "commons-look-up-footage",
+    "commons-footage-file",
+]
+
+[[journey]]
+id = "unseen-of-a-run"
+about = "Runs ahead through Script while an entry is typed, then looks at what nobody has seen"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Approve it and open the form"
+click = { name = "Approve and run ahead…", role = "button", within = { name = "Why Skylab came down early", role = "group" } }
+until = [{ shows = { name = "Start", role = "button", pt = "Começar" } }]
+
+[[journey.step]]
+do = "Stop at Script"
+click = { name = "Script", role = "button", nth = 2 }
+only_the_picture = "Script is chosen"
+
+[[journey.step]]
+do = "Ask for the research"
+click = { name = "Research the topic first", role = "checkbox" }
+until = [{ shows = { name = "Quick · 1 pass", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Quick"
+click = { name = "Quick · 1 pass", role = "button" }
+until = [{ chosen = { name = "Quick · 1 pass", role = "button" } }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Start"
+click = { name = "Start", role = "button", pt = "Começar" }
+until = [{ hides = { name = "I accept these risks", role = "checkbox" } }]
+within = 20
+evidence = [{ check = "Q506.02" }]
+
+[[journey.step]]
+do = "Wait for the script's turn"
+until = [{ query = "SELECT state FROM job WHERE kind = 'script' ORDER BY rowid DESC LIMIT 1", is = "running" }]
+within = 60
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Add an entry while it runs"
+click = { name = "Add an entry", pt = "Adicionar entrada", role = "button" }
+until = [{ shows = { name = "Save and confirm", role = "button" } }]
+
+[[journey.step]]
+do = "Fill What it says"
+fill = { field = { name = "What it says", role = "edit", pt = "O que diz" }, text = "The station fell while the ground crews slept." }
+until = [{ field = { name = "What it says", role = "edit", pt = "O que diz" }, is = "The station fell while the ground crews slept." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save and confirm", role = "button" }
+until = [{ hides = { name = "Save and confirm", role = "button" } }]
+evidence = [{ check = "Q506.02", expect = [{ query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is = "running" }] }]
+
+[[journey.step]]
+do = "Wait for the end"
+until = [{ query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is = "reached" }]
+within = 60
+evidence = [{ check = "Q506.02", expect = [{ query = "SELECT count(*) FROM unseen WHERE project_id = (SELECT id FROM video_project ORDER BY created_at DESC, rowid DESC LIMIT 1) AND seen_at IS NULL", is = "7" }] }]
+
+[[journey.step]]
+do = "Show the marks of the entries"
+wheel = { over = { name = "Add an entry", pt = "Adicionar entrada", role = "button" }, notches = -4 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "Q506.02" }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+evidence = [{ check = "Q506.02" }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Unseen: 7", pt = "Não vistos: 7", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q506.02" }]
+
+[[journey.step]]
+do = "Show the script in it"
+wheel = { over = { name = "Mark all seen", role = "button" }, notches = -30 }
+only_the_picture = "The list rolls"
+evidence = [{ check = "Q506.02" }]
+
+[[journey]]
+id = "found-media-of-a-run"
+about = "Runs ahead with found media: what is approved, a file that does not download, and what nobody has seen"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Approve it and open the form"
+click = { name = "Approve and run ahead…", role = "button", within = { name = "The last message from Mars 3", role = "group" } }
+until = [{ shows = { name = "Start", role = "button", pt = "Começar" } }]
+
+[[journey.step]]
+do = "Close the form"
+press = "escape"
+until = [{ hides = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Add pictures found before the run"
+harness = [
+    "change",
+    "INSERT INTO media_candidate (id, project_id, bank, result_id, kind, page, file, thumbnail, title, author, licence, stated, raw_licence, restrictions, term, state, found_at, width, height) WITH RECURSIVE n(i) AS (SELECT 10 UNION ALL SELECT i + 1 FROM n WHERE i < 23) SELECT '00000000-0000-4000-8000-0000000000' || i, (SELECT id FROM video_project ORDER BY created_at DESC, rowid DESC LIMIT 1), bank, 'before-' || i, 'picture', page, file, 'https://images-assets.nasa.gov/more/' || i || '-thumb.jpg', CASE i WHEN 22 THEN 'Dish, ShareAlike' WHEN 23 THEN 'Dish with a trademark' ELSE 'Dish ' || i END, author, CASE i WHEN 22 THEN 'cc-by-sa-4.0' ELSE 'cc0' END, CASE i WHEN 22 THEN 'cc-by-sa-4.0' ELSE 'cc0' END, raw_licence, CASE i WHEN 23 THEN 'trademarked' ELSE '' END, 'dish', 'waiting', found_at, 1600, 900 FROM n, media_candidate WHERE result_id = 'seed-0'",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The last message from Mars 3”"
+type = "the last message"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the last message" },
+    { shows = { name = "The last message from Mars 3", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form from the header"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Ask for found media"
+click = { starts = "Use found media", pt = "Usar mídia achada", role = "checkbox" }
+only_the_picture = "The box is ticked"
+evidence = [{ check = "Q512.02" }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Start"
+click = { name = "Start", role = "button", pt = "Começar" }
+until = [{ hides = { name = "I accept these risks", role = "checkbox" } }]
+within = 20
+
+[[journey.step]]
+do = "Wait for the halt"
+until = [{ query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is = "halted" }]
+within = 60
+evidence = [{ check = "Q512.03" }]
+
+[[journey.step]]
+do = "Show why it halted"
+click = { name = "Details", role = "button" }
+only_the_picture = "The strip opens"
+evidence = [{ check = "Q512.03" }]
+
+[[journey.step]]
+do = "Open the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q512.02" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The last message from Mars 3”"
+type = "the last message"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the last message" },
+    { shows = { name = "The last message from Mars 3", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Continue without the file"
+click = { name = "Continue", role = "button" }
+until = [{ query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is = "reached" }]
+within = 60
+evidence = [
+    { check = "Q512.02", expect = [{ query = "SELECT count(*) FROM media_candidate WHERE project_id = (SELECT id FROM video_project ORDER BY created_at DESC, rowid DESC LIMIT 1) AND state = 'approved' AND asset_id IS NOT NULL", is = "1" }, { query = "SELECT count(*) FROM media_candidate WHERE project_id = (SELECT id FROM video_project ORDER BY created_at DESC, rowid DESC LIMIT 1) AND result_id LIKE 'before-%' AND (state <> 'waiting' OR reviewed_at IS NOT NULL)", is = "0" }] },
+    { check = "Q512.03", expect = [{ query = "SELECT count(*) FROM media_candidate WHERE project_id = (SELECT id FROM video_project ORDER BY created_at DESC, rowid DESC LIMIT 1) AND state = 'approved' AND asset_id IS NOT NULL", is = "1" }, { query = "SELECT count(*) FROM media_candidate WHERE project_id = (SELECT id FROM video_project ORDER BY created_at DESC, rowid DESC LIMIT 1) AND result_id LIKE 'before-%' AND (state <> 'waiting' OR reviewed_at IS NOT NULL)", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q512.02" }]
+
+[[journey]]
+id = "found-media-passing-none"
+about = "Runs ahead with found media when nothing passes the review"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Approve it and open the form"
+click = { name = "Approve and run ahead…", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } }
+until = [{ shows = { name = "Start", role = "button", pt = "Começar" } }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Start"
+click = { name = "Start", role = "button", pt = "Começar" }
+until = [{ hides = { name = "I accept these risks", role = "checkbox" } }]
+within = 20
+
+[[journey.step]]
+do = "Wait for the end"
+until = [{ query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is = "reached" }]
+within = 60
+evidence = [{ check = "Q512.02" }]
+
+[[journey.step]]
+do = "Show what it says"
+click = { name = "Details", role = "button" }
+only_the_picture = "The strip opens"
+evidence = [{ check = "Q512.02" }]
+
+[[journey]]
+id = "found-media-none-found"
+about = "Runs ahead with found media when the banks have nothing"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Approve it and open the form"
+click = { name = "Approve and run ahead…", role = "button", within = { name = "The thirteen who never flew", role = "group" } }
+until = [{ shows = { name = "Start", role = "button", pt = "Começar" } }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Start"
+click = { name = "Start", role = "button", pt = "Começar" }
+until = [{ hides = { name = "I accept these risks", role = "checkbox" } }]
+within = 20
+
+[[journey.step]]
+do = "Wait for the end"
+until = [{ query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is = "reached" }]
+within = 60
+evidence = [{ check = "Q512.02" }]
+
+[[journey.step]]
+do = "Show what it says"
+click = { name = "Details", role = "button" }
+only_the_picture = "The strip opens"
+evidence = [{ check = "Q512.02" }]

@@ -131,6 +131,20 @@ query = { gsrsearch = "{words} filetype:video" }
 answer = "e2e/qa/cassettes/answers/commons-none.json"
 
 [[cassette]]
+id = "nasa-none"
+call = "NASA search that finds nothing"
+origin = "written"
+capture = false
+why_not_captured = "what NASA answers to words nothing has: no item at all"
+
+[[cassette.step]]
+method = "GET"
+host = "images-api.nasa.gov"
+path = "/search"
+query = { q = { present = true } }
+answer = "e2e/qa/cassettes/answers/nasa-none.json"
+
+[[cassette]]
 id = "nasa-search"
 call = "NASA search"
 origin = "captured"
@@ -212,6 +226,33 @@ host = "images-assets.nasa.gov"
 path = "/{file...}"
 answer = "e2e/qa/cassettes/answers/picture.http"
 media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "openverse-none"
+call = "Openverse search that finds nothing"
+origin = "written"
+capture = false
+why_not_captured = "what Openverse answers to words nothing has: no result at all"
+
+[[cassette.step]]
+method = "GET"
+host = "api.openverse.org"
+path = "/v1/images/"
+query = { q = { present = true } }
+answer = "e2e/qa/cassettes/answers/openverse-none.json"
+
+[[cassette]]
+id = "openverse-gone"
+call = "Openverse picture that is no longer there"
+origin = "written"
+capture = false
+why_not_captured = "a failure"
+
+[[cassette.step]]
+method = "GET"
+host = "api.openverse.org"
+path = "/v1/images/d8c72d11-8f91-4dba-a800-a121fb2b9b63/"
+answer = "e2e/qa/cassettes/answers/openverse-gone.http"
 
 [[cassette]]
 id = "openverse-search"
