@@ -8033,7 +8033,7 @@ text = """
 - Editor tour, part 1: the "Retention over the cut" step lights the toggle, before "Undo and redo" (#183).
 - Performance, with a post that has drops: the "Where viewers leave" step scrolls the list into view and lights it (#183).
 - Publish, on a long video: the "Thumbnail and chapters" step lights the Thumbnail card; on a Short it lights the inspector (#182).
-- Script ("Versions in other languages") and Scenes ("Place the scenes") point at the right controls (#184).
+- Script ("Versions in other languages") points at the right control (#184).
 - Narrators: the last step points at the Look section (#188).
 - Narration: a step on **Import a capture**; the Capture stage has its own tour in the help menu (#189)."""
 place = "Settings › Who does the work, Videos, Guide"

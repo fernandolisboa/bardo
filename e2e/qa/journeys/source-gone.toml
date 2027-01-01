@@ -2,6 +2,7 @@ about = "A video made of a source that is gone, with its file"
 seed = "showcase"
 window = { width = 1260, height = 780 }
 every_look = false
+cassettes = ["claude-posts"]
 prepare = [["save-keys"]]
 minutes = 15
 
@@ -94,6 +95,12 @@ evidence = [{ check = "Q709.06" }]
 do = "Open Publish"
 click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
 until = [{ chosen = { starts = "Publish", pt = "Publicar", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Have its texts written"
+click = { starts = "Write metadata", pt = "Escrever metadados", role = "button" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+within = 40
 
 [[journey.step]]
 do = "Export for the networks"

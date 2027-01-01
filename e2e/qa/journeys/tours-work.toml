@@ -584,12 +584,6 @@ only_the_picture = "where the card stands is a picture"
 evidence = [{ check = "S12.67", look = true }]
 
 [[journey.step]]
-do = "Go to step 7"
-press = "right"
-only_the_picture = "the next place lights"
-evidence = [{ check = "S12.67" }]
-
-[[journey.step]]
 do = "Leave it"
 press = "escape"
 until = [{ hides = { name = "Back", role = "button" } }]

@@ -26,7 +26,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Sand”"
 type = "Theme: Sand"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Sand" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Sand" },
+    { shows = { name = "Theme: Sand", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -48,7 +51,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: High contrast light”"
 type = "Theme: High contrast light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast light" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast light" },
+    { shows = { name = "Theme: High contrast light", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -70,7 +76,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Brass”"
 type = "Theme: Brass"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Brass" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Brass" },
+    { shows = { name = "Theme: Brass", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -92,7 +101,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Phosphor Light”"
 type = "Theme: Phosphor Light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor Light" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor Light" },
+    { shows = { name = "Theme: Phosphor Light", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -114,7 +126,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Mode: Dark”"
 type = "Mode: Dark"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Dark" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mode: Dark" },
+    { shows = { name = "Mode: Dark", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -132,7 +147,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Graphite”"
 type = "Theme: Graphite"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Graphite" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Graphite" },
+    { shows = { name = "Theme: Graphite", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -154,7 +172,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Slate”"
 type = "Theme: Slate"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Slate" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Slate" },
+    { shows = { name = "Theme: Slate", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -176,7 +197,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: High contrast dark”"
 type = "Theme: High contrast dark"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast dark" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast dark" },
+    { shows = { name = "Theme: High contrast dark", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -198,7 +222,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Black Gold”"
 type = "Theme: Black Gold"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Black Gold" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Black Gold" },
+    { shows = { name = "Theme: Black Gold", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -220,7 +247,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Phosphor”"
 type = "Theme: Phosphor"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor" },
+    { shows = { name = "Theme: Phosphor", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -242,7 +272,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Mode: Light”"
 type = "Mode: Light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" },
+    { shows = { name = "Mode: Light", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -260,7 +293,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Paper”"
 type = "Theme: Paper"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Paper" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Paper" },
+    { shows = { name = "Theme: Paper", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -331,7 +367,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Sand”"
 type = "Theme: Sand"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Sand" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Sand" },
+    { shows = { name = "Theme: Sand", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -350,7 +389,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: High contrast light”"
 type = "Theme: High contrast light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast light" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast light" },
+    { shows = { name = "Theme: High contrast light", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -369,7 +411,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Brass”"
 type = "Theme: Brass"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Brass" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Brass" },
+    { shows = { name = "Theme: Brass", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -388,7 +433,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Phosphor Light”"
 type = "Theme: Phosphor Light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor Light" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor Light" },
+    { shows = { name = "Theme: Phosphor Light", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -407,7 +455,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Mode: Dark”"
 type = "Mode: Dark"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Dark" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mode: Dark" },
+    { shows = { name = "Mode: Dark", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -425,7 +476,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Graphite”"
 type = "Theme: Graphite"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Graphite" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Graphite" },
+    { shows = { name = "Theme: Graphite", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -444,7 +498,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Slate”"
 type = "Theme: Slate"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Slate" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Slate" },
+    { shows = { name = "Theme: Slate", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -463,7 +520,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: High contrast dark”"
 type = "Theme: High contrast dark"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast dark" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast dark" },
+    { shows = { name = "Theme: High contrast dark", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -482,7 +542,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Black Gold”"
 type = "Theme: Black Gold"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Black Gold" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Black Gold" },
+    { shows = { name = "Theme: Black Gold", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -501,7 +564,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Phosphor”"
 type = "Theme: Phosphor"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor" },
+    { shows = { name = "Theme: Phosphor", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -520,7 +586,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Mode: Light”"
 type = "Mode: Light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" },
+    { shows = { name = "Mode: Light", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -538,7 +607,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Paper”"
 type = "Theme: Paper"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Paper" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Paper" },
+    { shows = { name = "Theme: Paper", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -566,7 +638,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Sand”"
 type = "Theme: Sand"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Sand" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Sand" },
+    { shows = { name = "Theme: Sand", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -585,7 +660,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: High contrast light”"
 type = "Theme: High contrast light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast light" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast light" },
+    { shows = { name = "Theme: High contrast light", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -604,7 +682,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Brass”"
 type = "Theme: Brass"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Brass" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Brass" },
+    { shows = { name = "Theme: Brass", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -623,7 +704,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Phosphor Light”"
 type = "Theme: Phosphor Light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor Light" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor Light" },
+    { shows = { name = "Theme: Phosphor Light", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -642,7 +726,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Mode: Dark”"
 type = "Mode: Dark"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Dark" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mode: Dark" },
+    { shows = { name = "Mode: Dark", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -660,7 +747,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Graphite”"
 type = "Theme: Graphite"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Graphite" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Graphite" },
+    { shows = { name = "Theme: Graphite", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -679,7 +769,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Slate”"
 type = "Theme: Slate"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Slate" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Slate" },
+    { shows = { name = "Theme: Slate", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -698,7 +791,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: High contrast dark”"
 type = "Theme: High contrast dark"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast dark" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast dark" },
+    { shows = { name = "Theme: High contrast dark", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -717,7 +813,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Black Gold”"
 type = "Theme: Black Gold"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Black Gold" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Black Gold" },
+    { shows = { name = "Theme: Black Gold", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -736,7 +835,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Phosphor”"
 type = "Theme: Phosphor"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor" },
+    { shows = { name = "Theme: Phosphor", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -755,7 +857,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Mode: Light”"
 type = "Mode: Light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" },
+    { shows = { name = "Mode: Light", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -773,7 +878,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Paper”"
 type = "Theme: Paper"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Paper" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Paper" },
+    { shows = { name = "Theme: Paper", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -806,7 +914,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Sand”"
 type = "Theme: Sand"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Sand" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Sand" },
+    { shows = { name = "Theme: Sand", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -825,7 +936,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: High contrast light”"
 type = "Theme: High contrast light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast light" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast light" },
+    { shows = { name = "Theme: High contrast light", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -844,7 +958,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Brass”"
 type = "Theme: Brass"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Brass" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Brass" },
+    { shows = { name = "Theme: Brass", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -863,7 +980,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Phosphor Light”"
 type = "Theme: Phosphor Light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor Light" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor Light" },
+    { shows = { name = "Theme: Phosphor Light", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -882,7 +1002,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Mode: Dark”"
 type = "Mode: Dark"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Dark" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mode: Dark" },
+    { shows = { name = "Mode: Dark", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -900,7 +1023,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Graphite”"
 type = "Theme: Graphite"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Graphite" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Graphite" },
+    { shows = { name = "Theme: Graphite", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -919,7 +1045,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Slate”"
 type = "Theme: Slate"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Slate" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Slate" },
+    { shows = { name = "Theme: Slate", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -938,7 +1067,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: High contrast dark”"
 type = "Theme: High contrast dark"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast dark" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast dark" },
+    { shows = { name = "Theme: High contrast dark", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -957,7 +1089,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Black Gold”"
 type = "Theme: Black Gold"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Black Gold" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Black Gold" },
+    { shows = { name = "Theme: Black Gold", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -976,7 +1111,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Phosphor”"
 type = "Theme: Phosphor"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor" },
+    { shows = { name = "Theme: Phosphor", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -995,7 +1133,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Mode: Light”"
 type = "Mode: Light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" },
+    { shows = { name = "Mode: Light", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
@@ -1013,7 +1154,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Write “Theme: Paper”"
 type = "Theme: Paper"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Paper" }]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Theme: Paper" },
+    { shows = { name = "Theme: Paper", role = "text" } },
+]
 
 [[journey.step]]
 do = "Pick it"
