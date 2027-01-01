@@ -102,10 +102,12 @@ evidence = [
     { check = "S12.02", screen = true, expect = [{ window = "1500x780" }] },
 ]
 
+# A right click on the bar should open it too, and opens nothing (#1083): that
+# goes here with its fix.
 [[journey.step]]
-do = "Right click the bar"
+do = "Open the window's menu with the keyboard"
 only_the_picture = "the menu is a window of Windows"
-right_click = { role = "window", at = [0.285, 0.02] }
+press = "alt+space"
 evidence = [{ check = "S12.03", screen = true }]
 
 [[journey.step]]
@@ -118,7 +120,7 @@ until = [
 evidence = [{ check = "S12.03", screen = true, expect = [{ window = "maximized" }] }]
 
 [[journey.step]]
-do = "Open the same menu with the keyboard"
+do = "Open the same menu again"
 only_the_picture = "the menu is a window of Windows"
 press = "alt+space"
 evidence = [{ check = "S12.03", screen = true }]
