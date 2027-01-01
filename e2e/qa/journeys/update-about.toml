@@ -1,0 +1,117 @@
+about = "What About says of an update, and the look for one turned off or with no network"
+seed = "showcase"
+every_look = false
+cassettes = ["bardo-release-offline:1", "bardo-release-next"]
+environment = { BARDO_INSTALLATION = "installer" }
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "update-offline"
+about = "Looks for an update with no network"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+evidence = [{ check = "S1.05", expect = [{ asked = "bardo-release-offline", times = 1 }] }]
+
+[[journey]]
+id = "update-about"
+about = "Reads what the update brings, and its page"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look now"
+click = { name = "Check now", role = "button" }
+until = [{ shows = { name = "Release page", role = "button", nth = 1 } }]
+evidence = [{ check = "S1.04" }]
+
+[[journey.step]]
+do = "Show the end of its notes"
+hover = { name = "Download", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S1.04" }]
+
+[[journey.step]]
+do = "Open its page"
+click = { name = "Release page", role = "button", nth = 1 }
+only_the_picture = "the button was pressed"
+
+[[journey.step]]
+do = "List what the browser was given"
+harness = ["machine", "opened", "{exports}/opened.txt"]
+until = [{ file = "{exports}/opened.txt", holds = "releases/tag" }]
+evidence = [{ check = "S1.04", files = ["{exports}/opened.txt"] }]
+
+[[journey.step]]
+do = "Close the browser"
+harness = ["machine", "close-browser"]
+
+[[journey]]
+id = "update-check-off"
+about = "Turns the look off, and looks by hand"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Turn it off"
+click = { name = "Check for updates automatically", role = "checkbox" }
+until = [{ query = "SELECT update_check FROM user_profile", is = "0" }]
+evidence = [{ check = "S1.05" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Give it ten seconds"
+harness = ["machine", "wait", "10"]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+evidence = [{ check = "S1.05", expect = [{ asked = "bardo-release-next", times = 0 }] }]
+
+[[journey.step]]
+do = "Look now"
+click = { name = "Check now", role = "button" }
+until = [{ asked = "bardo-release-next", times = 1 }]
+evidence = [{ check = "S1.05" }]
+
+[[journey.step]]
+do = "Turn it on again"
+click = { name = "Check for updates automatically", role = "checkbox" }
+until = [{ query = "SELECT update_check FROM user_profile", is = "1" }]
+evidence = [{ check = "S1.05" }]

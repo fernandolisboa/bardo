@@ -1,0 +1,43 @@
+about = "The bar of a newer Bardo, and the look for one"
+seed = "showcase"
+cassettes = ["bardo-release-next"]
+environment = { BARDO_INSTALLATION = "installer" }
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "update-bar-later"
+about = "Puts the bar away, and finds it again at the next start"
+
+[[journey.step]]
+do = "Give the look its time"
+harness = ["machine", "wait", "8"]
+
+[[journey.step]]
+do = "See the bar"
+hover = { name = "See what's new", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S1.03" }]
+
+[[journey.step]]
+do = "Put it away"
+click = { name = "Later", role = "button" }
+until = [{ hides = { name = "See what's new", role = "button" } }]
+evidence = [{ check = "S1.03" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Give the look its time"
+harness = ["machine", "wait", "8"]
+
+[[journey.step]]
+do = "Find it again"
+hover = { name = "Later", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S1.03" }]

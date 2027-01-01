@@ -3,9 +3,9 @@ seed = "showcase"
 every_look = false
 prepare = [
     ["save-keys"],
-    ["machine", "stand-in", "claude", "claude-plan/signed-in"],
-    ["machine", "stand-in", "agy", "google-plan/signed-in"],
-    ["set", "UPDATE user_profile SET google_plan_terms_at = '2027-01-01T00:00:00.000Z'"],
+    ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-script"],
+    ["machine", "stand-in", "agy", "google-plan/signed-in", "e2e/qa/plans/google-script"],
+    ["set", "UPDATE user_profile SET google_plan_terms_at = 1798761600000"],
 ]
 window = { width = 1260, height = 780 }
 
@@ -29,6 +29,10 @@ click = { name = "Check", pt = "Conferir", role = "button", within = { name = "P
 only_the_picture = "it says it is checked"
 
 [[journey.step]]
+do = "Give the check its time"
+harness = ["machine", "wait", "5"]
+
+[[journey.step]]
 do = "Open Google AI plan's row"
 click = { name = "Set up: Google AI plan", role = "button" }
 until = [{ shows = { name = "Close: Google AI plan", role = "button" } }]
@@ -37,6 +41,10 @@ until = [{ shows = { name = "Close: Google AI plan", role = "button" } }]
 do = "Check the plan"
 click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
 only_the_picture = "it says it is checked"
+
+[[journey.step]]
+do = "Give the check its time"
+harness = ["machine", "wait", "5"]
 
 [[journey.step]]
 do = "Open Who does the work"
@@ -128,7 +136,7 @@ click = { name = "Who does the work", role = "listitem" }
 until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
 evidence = [
     { check = "S12.941", expect = [{ chosen = { name = "OpenAI", role = "button", within = { name = "Text", role = "group" } } }, { chosen = { name = "GPT-6.3 Astra", role = "button", within = { name = "Main model", role = "group" } } }, { chosen = { name = "OpenAI", role = "button", within = { name = "Research on the web", role = "group" } } }] },
-    { check = "S12.903", expect = [{ shows = { starts = "Picture model: GPT Image 2.6 Sunburst Fine", pt = "x", role = "button" } }] },
+    { check = "S12.903", expect = [{ shows = { starts = "Picture model: GPT Image 2.6 Sunburst Fine", pt = "Modelo", role = "button" } }] },
 ]
 
 [[journey.step]]
@@ -181,7 +189,7 @@ evidence = [{ check = "S12.941" }]
 [[journey.step]]
 do = "Pick OpenAI for Text"
 click = { name = "OpenAI", role = "button", within = { name = "Text", role = "group" } }
-until = [{ chosen = { name = "OpenAI", role = "button", within = { name = "Text", role = "group" } } }]
+until = [{ chosen = { name = "OpenAI", role = "button", within = { name = "Text", role = "group" } } }, { shows = { name = "GPT-6.2 Sol", role = "button" } }]
 evidence = [{ check = "S12.888", expect = [{ shows = { name = "GPT-6.2 Sol", role = "button" } }, { shows = { name = "GPT-6.3 Astra", role = "button" } }] }]
 
 [[journey.step]]
@@ -216,7 +224,7 @@ until = [{ shows = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = 
 do = "Pick GPT Image 2.6 Sunburst Standard"
 click = { starts = "GPT Image 2.6 Sunburst Standard", pt = "GPT Image 2.6 Sunburst Standard", role = "menuitem" }
 until = [{ hides = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = "menuitem" } }]
-evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: GPT Image 2.6 Sunburst Standard", pt = "x", role = "button" } }] }]
+evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: GPT Image 2.6 Sunburst Standard", pt = "Modelo", role = "button" } }] }]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -235,7 +243,7 @@ until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
 do = "Open Who does the work"
 click = { name = "Who does the work", role = "listitem" }
 until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
-evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: GPT Image 2.6 Sunburst Standard", pt = "x", role = "button" } }] }]
+evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: GPT Image 2.6 Sunburst Standard", pt = "Modelo", role = "button" } }] }]
 
 [[journey.step]]
 do = "Open the picture models"
@@ -246,7 +254,7 @@ until = [{ shows = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = 
 do = "Pick GPT Image 2.6 Flare Standard"
 click = { starts = "GPT Image 2.6 Flare Standard", pt = "GPT Image 2.6 Flare Standard", role = "menuitem" }
 until = [{ hides = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = "menuitem" } }]
-evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: GPT Image 2.6 Flare Standard", pt = "x", role = "button" } }] }]
+evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: GPT Image 2.6 Flare Standard", pt = "Modelo", role = "button" } }] }]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -265,7 +273,7 @@ until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
 do = "Open Who does the work"
 click = { name = "Who does the work", role = "listitem" }
 until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
-evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: GPT Image 2.6 Flare Standard", pt = "x", role = "button" } }] }]
+evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: GPT Image 2.6 Flare Standard", pt = "Modelo", role = "button" } }] }]
 
 [[journey.step]]
 do = "Open the picture models"
@@ -276,7 +284,7 @@ until = [{ shows = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = 
 do = "Pick GPT Image 2.6 Flare Fine"
 click = { starts = "GPT Image 2.6 Flare Fine", pt = "GPT Image 2.6 Flare Fine", role = "menuitem" }
 until = [{ hides = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = "menuitem" } }]
-evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: GPT Image 2.6 Flare Fine", pt = "x", role = "button" } }] }]
+evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: GPT Image 2.6 Flare Fine", pt = "Modelo", role = "button" } }] }]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -295,7 +303,7 @@ until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
 do = "Open Who does the work"
 click = { name = "Who does the work", role = "listitem" }
 until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
-evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: GPT Image 2.6 Flare Fine", pt = "x", role = "button" } }] }]
+evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: GPT Image 2.6 Flare Fine", pt = "Modelo", role = "button" } }] }]
 
 [[journey.step]]
 do = "Open the picture models"
@@ -306,7 +314,7 @@ until = [{ shows = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = 
 do = "Pick Nano Banana Pro"
 click = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = "menuitem" }
 until = [{ hides = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = "menuitem" } }]
-evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: Nano Banana Pro", pt = "x", role = "button" } }] }]
+evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: Nano Banana Pro", pt = "Modelo", role = "button" } }] }]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -325,7 +333,7 @@ until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
 do = "Open Who does the work"
 click = { name = "Who does the work", role = "listitem" }
 until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
-evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: Nano Banana Pro", pt = "x", role = "button" } }] }]
+evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: Nano Banana Pro", pt = "Modelo", role = "button" } }] }]
 
 [[journey.step]]
 do = "Open the picture models"
@@ -336,7 +344,7 @@ until = [{ shows = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = 
 do = "Pick Nano Banana 3"
 click = { starts = "Nano Banana 3", pt = "Nano Banana 3", role = "menuitem" }
 until = [{ hides = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = "menuitem" } }]
-evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: Nano Banana 3", pt = "x", role = "button" } }] }]
+evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: Nano Banana 3", pt = "Modelo", role = "button" } }] }]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -355,15 +363,15 @@ until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
 do = "Open Who does the work"
 click = { name = "Who does the work", role = "listitem" }
 until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
-evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: Nano Banana 3", pt = "x", role = "button" } }] }]
+evidence = [{ check = "S12.941", expect = [{ shows = { starts = "Picture model: Nano Banana 3", pt = "Modelo", role = "button" } }] }]
 
 [[journey.step]]
 do = "Pick Claude for Text"
 click = { name = "Claude", role = "button", within = { name = "Text", role = "group" } }
-until = [{ chosen = { name = "Claude", role = "button", within = { name = "Text", role = "group" } } }]
+until = [{ chosen = { name = "Claude", role = "button", within = { name = "Text", role = "group" } } }, { hides = { name = "Gemini 4 Neon", role = "button" } }]
 evidence = [
-    { check = "S12.941", expect = [{ hides = { name = "Main model", role = "group" } }] },
-    { check = "S12.888", expect = [{ hides = { name = "Main model", role = "group" } }] },
+    { check = "S12.941", expect = [{ hides = { name = "Gemini 4 Neon", role = "button" } }] },
+    { check = "S12.888", expect = [{ hides = { name = "Gemini 4 Neon", role = "button" } }] },
 ]
 
 [[journey.step]]

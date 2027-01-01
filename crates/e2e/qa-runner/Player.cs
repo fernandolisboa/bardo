@@ -571,10 +571,14 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         Window(open: true);
         Thread.Sleep(700);
-        Keys.Press("ctrl+a");
-        Hand.Type(path);
-        Thread.Sleep(200);
-        Keys.Press("enter");
+        if (path.Length == 0) Keys.Press("escape");
+        else
+        {
+            Keys.Press("ctrl+a");
+            Hand.Type(path);
+            Thread.Sleep(200);
+            Keys.Press("enter");
+        }
         Window(open: false);
     }
 

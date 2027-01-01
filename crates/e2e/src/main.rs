@@ -53,7 +53,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
                      | seed-library | start-over | seed-release <version> [sql]... | set <sql> \
-                     | machine <forget-key | keys | look-in | search | edge-debugging | recycle-bin | drive | move | remove | copy | write> ... \
+                     | stay-open <seconds> | machine <forget-key | keys | look-in | search | edge-debugging | recycle-bin | drive | move | remove | copy | write> ... \
                      | look <theme> <style> <language> <size> | query <sql> | held>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
@@ -133,6 +133,10 @@ fn main() -> anyhow::Result<()> {
     let mut bardo = start()?;
     let out = match (command.as_str(), &args[1..]) {
         ("state", []) => state(&bardo)?,
+        ("stay-open", [seconds]) => {
+            std::thread::sleep(Duration::from_secs(seconds.parse()?));
+            json!({ "open_for": seconds })
+        }
         ("save-keys", []) => save_keys(&mut bardo)?,
         ("save-app-credentials", []) => save_app_credentials(&mut bardo)?,
         ("seed-channel", []) => seed_channel(&bardo)?,

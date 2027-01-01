@@ -148,7 +148,7 @@ only_in = ["narrow"]
 [[journey.step]]
 do = "Open Keys and plans"
 click = { name = "Keys and plans", role = "listitem" }
-until = [{ shows = { name = "Set up: Claude plan", role = "button" } }]
+until = [{ shows = { name = "Details: Claude plan", role = "button" } }]
 
 [[journey.step]]
 do = "Open Claude plan's row"

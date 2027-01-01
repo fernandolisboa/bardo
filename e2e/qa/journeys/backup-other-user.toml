@@ -1,0 +1,112 @@
+about = "A backup and a settings file on another user's computer"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"]]
+
+[[journey]]
+id = "backup-another-user"
+about = "Restores on a computer with none of the keys"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup"
+click = { name = "Back up…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/whole.zip"
+until = [{ shows = { name = "Show in folder" } }, { file = "{work}/whole.zip" }]
+within = 90
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Take the keys of the first user away"
+harness = ["machine", "forget-keys"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/whole.zip"
+until = [{ shows = { name = "Restore and restart" } }]
+within = 40
+evidence = [{ check = "S13.12" }]
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore and restart" }
+until = [{ closed = true }]
+within = 90
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Look at what it says"
+until = [{ shows = { name = "Backup restored" } }]
+evidence = [{ check = "S13.12" }]
+
+[[journey.step]]
+do = "Show the rest of the list"
+hover = { name = "Done", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S13.12" }]
+
+[[journey.step]]
+do = "Open the first"
+click = { name = "Open", role = "button", nth = 1 }
+only_the_picture = "it goes where the key is saved"
+evidence = [{ check = "S13.12" }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the last"
+click = { name = "Open", role = "button", nth = 12 }
+only_the_picture = "it goes to the networks"
+evidence = [{ check = "S13.12" }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Narrators", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S13.21" }]

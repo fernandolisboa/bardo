@@ -1,0 +1,221 @@
+about = "The help of Keys and plans: its tour, its menu, F1 and its links"
+seed = "showcase"
+every_look = false
+prepare = [["save-keys"]]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "keys-help-menu"
+about = "Reads the help menu of three places"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+until = [{ shows = { name = "Welcome tour", role = "button" } }]
+evidence = [{ check = "S12.759" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Welcome tour", role = "button" } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ chosen = { name = "Networks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+until = [{ shows = { name = "Welcome tour", role = "button" } }]
+evidence = [{ check = "S12.759" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Welcome tour", role = "button" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+until = [{ shows = { name = "Welcome tour", role = "button" } }]
+evidence = [{ check = "S12.759" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Welcome tour", role = "button" } }]
+
+[[journey]]
+id = "keys-tour"
+about = "Takes the tour, with keys saved, and resets it"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Open OpenAI's row"
+click = { name = "Change: OpenAI", role = "button" }
+until = [{ shows = { name = "Close: OpenAI", role = "button" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey.step]]
+do = "List what the keychain holds"
+harness = ["machine", "keys", "{exports}/keys.txt"]
+until = [{ file = "{exports}/keys.txt" }]
+evidence = [{ check = "S12.52", files = ["{exports}/keys.txt"] }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ chosen = { name = "Networks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Go to step 7"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", role = "button" } }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+until = [{ shows = { name = "Reset tours", role = "button" } }]
+
+[[journey.step]]
+do = "Reset the tours"
+click = { name = "Reset tours", role = "button" }
+until = [{ hides = { name = "Reset tours", role = "button" } }]
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ chosen = { name = "Keys and plans", role = "listitem" } }]
+evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ chosen = { name = "Networks", role = "listitem" } }]
+evidence = [{ check = "S12.52" }]
+
+[[journey]]
+id = "keys-f1"
+about = "Opens the Guide at once, then over the keys"
+
+[[journey.step]]
+do = "Ask for help right after the start"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.57" }]
+
+[[journey.step]]
+do = "Write where the cursor is"
+type = "keys"
+only_the_picture = "the text in the search"
+evidence = [{ check = "S12.57" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for help over the keys"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.57" }]

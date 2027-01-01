@@ -50,7 +50,7 @@ At most one action, then what it brings about:
 | `places` | Keys by where they are on the keyboard (scan codes: `["27", "shift+28", "altgr+03"]`), for a layout. |
 | `drag = { from, to }` or `{ from, by = [x, y] }` | |
 | `wheel = { over, notches }` | Down when negative. A target out of sight is rolled into view by itself. |
-| `choose_file` | Answers Windows' own file window with a path. |
+| `choose_file` | Answers Windows' own file window with a path, or cancels it with `""`. |
 | `resize = [w, h]` | |
 | `bardo` | `open`, `close` (its close button), `kill` (a power cut) or `again` (the Bardo that started itself again after a step that waited for `{ closed = true }`, as a restore does). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
 | `harness` | A `bardo-e2e` command, with Bardo closed. `machine …` is what happens to the computer around Bardo (a key deleted by hand, a folder moved, a full drive, what a package holds written to a file), so Bardo may be open. |
@@ -69,7 +69,7 @@ At most one action, then what it brings about:
 | `closed = true` | Bardo ended by itself, with no error |
 | `window` | Windows has the window so: `"maximized"`, `"minimized"`, `"half"` of the screen, `"moved"` since the step began, or its inner size at 100% (`"640x600"`); `"file"` is Windows' own file window open over it, which `choose_file` then answers |
 
-Paths take `{exports}`, `{projects}`, `{documents}`, `{data}` (Bardo's database), `{local}` (its logs and backups), `{work}` (an empty folder for the run) and `{repository}`, `*` in the last piece and `**/` before it.
+Paths take `{exports}`, `{projects}`, `{documents}`, `{data}` (Bardo's database), `{local}` (its logs and backups), `{work}` (an empty folder for the run), `{program}` (where Bardo is installed) and `{repository}`, `*` in the last piece and `**/` before it.
 
 `only_in` and `not_in` keep a step to looks: `light`, `dark`, `terminal`, `contrast`, `bancada`, `palco`, `caderno`, `en-US`, `pt-BR`, `narrow`.
 

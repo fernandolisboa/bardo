@@ -6,6 +6,7 @@
 
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 
 use anyhow::{Context as _, anyhow, bail, ensure};
 use bardo_domain::{ProfileId, ProjectId, Provider};
@@ -131,6 +132,25 @@ pub fn set(sql: &str) -> anyhow::Result<Value> {
     Ok(json!({ "changed": db.changes() }))
 }
 
+/// Another Bardo on the same data for `seconds`, as a second window is to
+/// the first, with no window of its own to cover it.
+fn second_bardo(seconds: u64) -> anyhow::Result<()> {
+    let mut other = Command::new(std::env::current_exe()?);
+    other
+        .args(["stay-open", &seconds.min(90).to_string()])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        other.creation_flags(CREATE_NO_WINDOW);
+    }
+    other.spawn()?;
+    Ok(())
+}
+
 /// What may be done while Bardo is open, for it never opens its data.
 pub fn machine(what: &[String]) -> anyhow::Result<Value> {
     in_a_run()?;
@@ -138,6 +158,7 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
     match words[..] {
         ["forget-key", provider] => forget_key(provider, None)?,
         ["forget-key", provider, project] => forget_key(provider, Some(project))?,
+        ["forget-keys"] => forget_keys()?,
         ["edge-debugging", on @ ("on" | "off")] => edge_debugging(on == "on")?,
         ["recycle-bin", size] => recycle_bin(size)?,
         ["drive", "add", letter, megabytes] => add_drive(letter, megabytes.parse()?)?,
@@ -145,17 +166,25 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
         ["drive", "empty", folder] => std::fs::remove_file(Path::new(folder).join(FILLER))?,
         ["keys", to] => write(to, &keychain()?)?,
         ["look-in", to, path] => write(to, &contents(Path::new(path))?)?,
+        ["read-in", to, path, part] => {
+            let (_, bytes) = parts(Path::new(path))?
+                .into_iter()
+                .find(|(name, _)| name == part)
+                .with_context(|| format!("no {part} in {path}"))?;
+            write(to, &String::from_utf8_lossy(&bytes))?;
+        }
         ["search", to, text, ref places @ ..] if !places.is_empty() => {
             write(to, &searched(text, places)?)?;
         }
         ["move", from, to] => {
-            std::fs::rename(from, to).with_context(|| format!("moving {from} to {to}"))?
+            std::fs::rename(the_one(from)?, to).with_context(|| format!("moving {from} to {to}"))?
         }
         ["remove", path] => remove(Path::new(path))?,
         ["copy", from, to] => {
             std::fs::create_dir_all(Path::new(to).parent().context("no folder")?)?;
             std::fs::copy(from, to).with_context(|| format!("copying {from} to {to}"))?;
         }
+        ["big-file", to, megabytes] => big_file(Path::new(to), megabytes.parse()?)?,
         ["write", to, text] => write(to, text)?,
         ["stand-in", "at", to, ref scenarios @ ..] => {
             accounts::stand_in_at(Path::new(to), scenarios)?;
@@ -166,6 +195,7 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
             let seconds = seconds.parse::<u64>()?.min(90);
             std::thread::sleep(std::time::Duration::from_secs(seconds));
         }
+        ["second-bardo", seconds] => second_bardo(seconds.parse()?)?,
         ["programs", to] => write(to, &accounts::programs()?)?,
         ["sign-in", plan, minutes] => accounts::sign_in(plan, minutes.parse()?)?,
         ["browser-answers", "denied"] => accounts::browser_answers(None)?,
@@ -310,6 +340,57 @@ fn remove(path: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// The one file `path` names, with a `*` in its last piece at most: what
+/// Bardo named after the time.
+fn the_one(path: &str) -> anyhow::Result<PathBuf> {
+    let path = Path::new(path);
+    let name = path.file_name().and_then(|name| name.to_str());
+    let Some((start, end)) = name.and_then(|name| name.split_once('*')) else {
+        return Ok(path.to_owned());
+    };
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(path.parent().context("no folder")?)? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.len() >= start.len() + end.len() && name.starts_with(start) && name.ends_with(end) {
+            found.push(entry.path());
+        }
+    }
+    ensure!(
+        found.len() == 1,
+        "{} files are {}",
+        found.len(),
+        path.display()
+    );
+    Ok(found.remove(0))
+}
+
+/// Takes everything of Bardo's out of the keychain: that of a user of
+/// Windows, or of a computer, Bardo was never on.
+fn forget_keys() -> anyhow::Result<()> {
+    if cfg!(windows) {
+        let list = Command::new("cmdkey").arg("/list").output()?;
+        for line in String::from_utf8_lossy(&list.stdout).lines() {
+            let Some(at) = line.find("Bardo/") else {
+                continue;
+            };
+            let done = Command::new("cmdkey")
+                .arg(format!("/delete:{}", line[at..].trim()))
+                .output()?;
+            ensure!(done.status.success(), "{}", line[at..].trim());
+        }
+        return Ok(());
+    }
+    let file = PathBuf::from(std::env::var_os("BARDO_QA_SECRETS").context("no keys' file")?);
+    for entry in std::fs::read_dir(file.parent().context("no folder")?)? {
+        let entry = entry?.path();
+        if entry.is_file() && entry.file_stem() == file.file_stem() {
+            std::fs::remove_file(entry)?;
+        }
+    }
+    Ok(())
+}
+
 /// Deletes a saved key as its owner would in the keychain, Bardo not told.
 fn forget_key(provider: &str, project: Option<&str>) -> anyhow::Result<()> {
     let database = bardo_storage::default_database_path()?;
@@ -336,6 +417,22 @@ fn forget_key(provider: &str, project: Option<&str>) -> anyhow::Result<()> {
 
 /// What fills a drive.
 const FILLER: &str = "filler.bin";
+
+/// A file of so many megabytes, no two blocks alike: a long recording, to
+/// whoever copies it.
+fn big_file(to: &Path, megabytes: u32) -> anyhow::Result<()> {
+    use std::io::Write as _;
+    std::fs::create_dir_all(to.parent().context("no folder")?)?;
+    let mut file = std::fs::File::create(to)?;
+    let mut block: Vec<u8> = (0..1024 * 1024_u32)
+        .map(|at| (at.wrapping_mul(2_654_435_761) >> 13) as u8)
+        .collect();
+    for at in 0..megabytes {
+        block[..4].copy_from_slice(&at.to_le_bytes());
+        file.write_all(&block)?;
+    }
+    Ok(())
+}
 
 /// Takes up all the room a drive has left but a few hundred kilobytes.
 fn fill(folder: &Path) -> anyhow::Result<()> {

@@ -34,10 +34,10 @@ sealed class Stage(string program, string repository, string cassettes, string w
     public string Tool(string name) => Directory.EnumerateFiles(Path.Combine(program, "ffmpeg"), name, SearchOption.AllDirectories).First();
 
     /// `{exports}/x`, `{data}`, `{local}`, `{projects}`, `{documents}`, `{work}` (the
-    /// journeys' own files) and `{repository}` in a path.
+    /// journeys' own files), `{program}` (where Bardo is installed) and `{repository}` in a path.
     public string Fill(string text) => text
         .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{local}", Local).Replace("{projects}", Projects)
-        .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{work}", work).Replace("{repository}", repository);
+        .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{work}", work).Replace("{program}", program).Replace("{repository}", repository);
 
     /// The files a path stands for: `*` in its last piece, `**/` before it.
     public List<string> Files(string pattern)

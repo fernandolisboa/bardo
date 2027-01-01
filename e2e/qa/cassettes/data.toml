@@ -244,3 +244,16 @@ host = "api.openai.com"
 path = "/v1/responses"
 body = { "/model" = "gpt-6.{version}", "/text/format/schema/properties/themes" = { present = true } }
 answer = "e2e/qa/cassettes/answers/text/openai-ideas.http"
+
+[[cassette]]
+id = "bardo-release-offline"
+call = "The look for a newer Bardo with no network"
+origin = "written"
+capture = false
+why_not_captured = "a computer with no network, which no run of ours has"
+
+[[cassette.step]]
+method = "GET"
+host = "api.github.com"
+path = "/repos/fernandolisboa/bardo/releases/latest"
+fails = "not-sent"

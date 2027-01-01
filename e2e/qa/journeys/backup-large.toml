@@ -1,0 +1,54 @@
+about = "A backup with two gigabytes of media: its progress and Cancel"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+prepare = [["save-keys"], ["machine", "big-file", "{projects}/Archives/Boards/long-recording.mp4", "2000"]]
+
+[[journey]]
+id = "backup-cancelled"
+about = "Starts it, follows it in Jobs and cancels it"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Give it time to measure"
+harness = ["machine", "wait", "3"]
+evidence = [{ check = "S13.07", expect = [{ chosen = { name = "Include media", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Ask for a backup"
+click = { name = "Back up…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/large.zip"
+until = [{ shows = { starts = "Backing up", pt = "Fazendo" } }]
+evidence = [{ check = "S13.07", video = true }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "S13.07", video = true }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button", nth = 1 }
+until = [{ query = "SELECT state FROM job WHERE kind LIKE '%backup%' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+within = 30
+evidence = [{ check = "S13.07", video = true }]
+
+[[journey.step]]
+do = "List the folder"
+harness = ["machine", "look-in", "{exports}/folder.txt", "{work}"]
+until = [{ file = "{exports}/folder.txt", holds = "0 files" }]
+evidence = [{ check = "S13.07", files = ["{exports}/folder.txt"] }]

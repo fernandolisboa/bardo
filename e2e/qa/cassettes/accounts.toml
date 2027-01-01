@@ -16,6 +16,21 @@ body = { "/model" = "claude-opus-{version}", "/output_config/format" = { present
 answer = "e2e/qa/cassettes/answers/plans/claude-script.http"
 
 [[cassette]]
+id = "claude-skylab-script-slow"
+call = "Claude script that takes half a minute, while another job waits its turn"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format" = { present = false } }
+answer = "e2e/qa/cassettes/answers/plans/claude-script.http"
+wait_ms = 30000
+
+[[cassette]]
 id = "openai-skylab-script"
 call = "OpenAI script of the Skylab video"
 origin = "written"

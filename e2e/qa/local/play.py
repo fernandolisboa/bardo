@@ -333,7 +333,7 @@ class Player:
                         PATH=f"{home / 'bin'}:/usr/local/bin:/usr/bin:/bin")
 
     def fill(self, text):
-        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{local}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",
+        places = {"{program}": self.program, "{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{local}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",
                   "{work}": self.home / "work", "{repository}": REPOSITORY}
         for name, place in places.items():
             text = str(text).replace(name, str(place))
@@ -597,7 +597,7 @@ class Player:
                 except subprocess.TimeoutExpired:
                     raise Stop("Bardo did not close within 20 s") from None
                 self.bardo = None
-        elif step.get("choose_file"):
+        elif step.get("choose_file") is not None:
             self.options.files_window.choose(self.fill(step["choose_file"]))
         elif step.get("places"):
             raise Cannot("scan codes are for the Windows runner")
@@ -654,7 +654,7 @@ class Player:
 
     def take(self, step):
         lives = bool(step.get("bardo") or step.get("harness"))
-        acts = any(step.get(one) for one in ("click", "double_click", "right_click", "hover", "drag", "wheel", "press", "type", "fill", "places", "choose_file", "resize"))
+        acts = any(step.get(one) is not None for one in ("click", "double_click", "right_click", "hover", "drag", "wheel", "press", "type", "fill", "places", "choose_file", "resize"))
         fields = len(self.cannot)
         if acts and step["until"] and all(self.read(one)[0] for one in step["until"]) and len(self.cannot) == fields:
             raise Stop("what it waits for held before it: it would prove nothing")

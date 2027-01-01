@@ -53,7 +53,7 @@ evidence = [
 
 [[journey.step]]
 do = "Show research and ranking"
-hover = { name = "Research on the web", role = "group" }
+hover = { name = "Research on the web", pt = "Pesquisa na web", role = "group" }
 only_the_picture = "it rolls into view"
 evidence = [
     { check = "S12.66", look = true },

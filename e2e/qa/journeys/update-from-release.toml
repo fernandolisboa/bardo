@@ -1,0 +1,140 @@
+about = "What a user of the release before finds after the update"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "update-channel"
+about = "Opens the channel made before the update"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back what Bardo 0.9.0 left, a channel named before the update"
+harness = ["seed-release", "v0.9.0", "UPDATE channel SET name = 'Made before the update' WHERE name = 'Vozes do Mar'"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+evidence = [{ check = "S1.14" }]
+
+[[journey.step]]
+do = "Open the channel"
+click = { name = "Made before the update", nth = 1 }
+only_the_picture = "its settings are open"
+evidence = [{ check = "S1.14" }]
+
+[[journey]]
+id = "update-policy"
+about = "Is asked for the newer privacy policy, and accepts it"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back what Bardo 0.9.0 left"
+harness = ["seed-release", "v0.9.0"]
+
+[[journey.step]]
+do = "Save its keys again"
+harness = ["save-keys"]
+
+[[journey.step]]
+do = "Leave it with the policy of 0.9.0 accepted"
+harness = ["set", "UPDATE user_profile SET privacy_version = 40, privacy_accepted_at = 1790000000000"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "See the bar"
+hover = { name = "Review", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.431" },
+    { check = "S12.907" },
+    { check = "S12.915" },
+    { check = "S12.687" },
+]
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review", role = "button" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+evidence = [
+    { check = "S12.431" },
+    { check = "S12.468" },
+    { check = "S12.907" },
+    { check = "S12.915" },
+]
+
+[[journey.step]]
+do = "Show what it says"
+hover = { name = "Accept the privacy policy", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.431" },
+    { check = "S12.468" },
+    { check = "S12.907" },
+]
+
+[[journey.step]]
+do = "Read it"
+click = { name = "Read the privacy policy", role = "button" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.468" }]
+
+[[journey.step]]
+do = "Go back to About"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Accept it"
+click = { name = "Accept the privacy policy", role = "button" }
+until = [{ hides = { name = "Review", role = "button" } }, { hides = { name = "Accept the privacy policy", role = "button" } }]
+evidence = [
+    { check = "S12.431" },
+    { check = "S12.468" },
+]
+
+[[journey]]
+id = "update-routes"
+about = "Finds the routes of the texts as they were"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back what Bardo 0.5.1 left"
+harness = ["seed-release", "v0.5.1"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show the routes"
+hover = { name = "Claude route", role = "group" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.864", expect = [{ query = "SELECT claude_route || claude_switch_to_plan || claude_switch_to_key FROM user_profile", is = "api-key00" }] }]

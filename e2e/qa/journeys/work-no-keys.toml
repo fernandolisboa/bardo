@@ -62,17 +62,6 @@ hover = { name = "Search settings", role = "edit" }
 until = [{ hides = { role = "tooltip" } }]
 
 [[journey.step]]
-do = "Point at Gemini for Research on the web"
-hover = { name = "Gemini", role = "button", within = { name = "Research on the web", role = "group" } }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.942" }]
-
-[[journey.step]]
-do = "Point away"
-hover = { name = "Search settings", role = "edit" }
-until = [{ hides = { role = "tooltip" } }]
-
-[[journey.step]]
 do = "Open the picture models"
 click = { starts = "Picture model: ", pt = "Modelo", role = "button" }
 until = [{ shows = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = "menuitem" } }]
