@@ -346,6 +346,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   line, as does the count of serious notes under it, and the review of a
   render says that the values no entry of the dossier backs may be in
   custom scenes too.
+- **The amount of *Plan again* is no longer cut in a narrow window**
+  (#535): with the scenes out of date and pictures missing, *Generate
+  images* beside it folds to its icon and its amount.
 - **A question about a paid step shows with its buttons** (#535): asked
   from an open notice of Scenes or Clips, as by *Draw them again* over
   the video's cap, it had no room under the notices, and *Continue

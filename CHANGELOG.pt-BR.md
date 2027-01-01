@@ -359,6 +359,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   segunda linha, assim como a contagem de notas graves abaixo dele, e a
   revisão do render diz que os valores sem apoio no dossiê também podem
   estar em cenas livres.
+- **O valor de *Planejar de novo* não é mais cortado em janela estreita**
+  (#535): com as cenas desatualizadas e imagens faltando, *Gerar imagens*,
+  ao lado, se recolhe ao ícone e ao valor.
 - **A pergunta sobre uma etapa paga aparece com os botões** (#535): feita
   a partir de um aviso aberto de Cenas ou Clipes, como por *Desenhar
   todas de novo* acima do teto do vídeo, ela não cabia embaixo dos
