@@ -1,0 +1,31 @@
+HTTP/2 200
+content-type: application/json; charset=utf-8
+
+{
+ "data": [
+  {
+   "id": "17900000000000101",
+   "permalink": "https://www.instagram.com/reel/DXarchive01/",
+   "shortcode": "DXarchive01",
+   "timestamp": "2026-12-20T21:10:00+0000"
+  },
+  {
+   "id": "17900000000000102",
+   "permalink": "https://www.instagram.com/reel/DXarchive02/",
+   "shortcode": "DXarchive02",
+   "timestamp": "2026-12-20T21:10:00+0000"
+  },
+  {
+   "id": "17900000000000103",
+   "permalink": "https://www.instagram.com/reel/DXarchive03/",
+   "shortcode": "DXarchive03",
+   "timestamp": "2026-12-20T21:10:00+0000"
+  },
+  {
+   "id": "17900000000000105",
+   "permalink": "https://www.instagram.com/p/DXarchive05/",
+   "shortcode": "DXarchive05",
+   "timestamp": "2026-12-20T21:10:00+0000"
+  }
+ ]
+}

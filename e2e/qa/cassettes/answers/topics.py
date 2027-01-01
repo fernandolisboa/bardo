@@ -335,11 +335,30 @@ ANSWERS = [
     ("openai-entries-check", "openai", "entries check", SKYLAB_NOTES, 0),
     ("openai-entries-check-contradiction", "openai", "entries check", SKYLAB_CONTRADICTION, 0),
     ("openai-entries-check-held", "openai", "entries check", ALL_HELD, 0),
+    ("claude-media-review", "claude", "media review", MEDIA_REVIEW, 0),
+    ("claude-media-review-again", "claude", "media review", MEDIA_REVIEW, 0),
+    ("claude-media-review-slow", "claude", "media review", MEDIA_REVIEW, 30_000),
     ("openai-media-review", "openai", "media review", MEDIA_REVIEW, 0),
     ("openai-media-review-slow", "openai", "media review", MEDIA_REVIEW, 8_000),
     ("claude-ideas-short", "claude", "ideas", {"themes": SHORT_IDEAS}, 0),
     ("claude-ideas-long", "claude", "ideas", {"themes": LONG_IDEAS}, 0),
+    ("claude-ideas-learned", "claude", "ideas", {"themes": WITH_A_COPY}, 0),
     ("claude-ideas-one-mute", "claude", "ideas", {"themes": ONE_MUTE}, 0),
     ("claude-ideas-with-a-copy", "claude", "ideas", {"themes": WITH_A_COPY}, 0),
     ("openai-ideas", "openai", "ideas", {"themes": SHORT_IDEAS}, 0),
 ]
+
+
+# What the whole question has to hold, for the calls a check reads: `{x}`
+# stands for any words.
+PAST = (
+    "{x}How this channel's own published videos did in their first 7 days, newest first.{x}- \"{x}\" (niche: {x}): {x} the channel's usual, {x} views{x}"
+    "propose more of that. Copy none of these videos{x}"
+)
+ASKED = {
+    "claude-ideas-short": "{x}Format of these video ideas: a Short, a vertical video of under a minute{x}under 4 minutes long): competition {x}"
+    "Each idea is for a Short of under a minute{x}the first line: the very words{x}",
+    "claude-ideas-long": "{x}Format of these video ideas: a long video, 8 to 10 minutes in landscape{x}Each idea is for a video of 8 to 10 minutes{x}"
+    "the first line: the very words{x}",
+    "claude-ideas-learned": PAST,
+}

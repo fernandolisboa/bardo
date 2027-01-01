@@ -766,6 +766,49 @@ body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You check
 answer = "e2e/qa/cassettes/answers/text/openai-entries-check-held.http"
 
 [[cassette]]
+id = "claude-media-review"
+call = "Claude media review"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You review pictures found in open media banks" }, "/output_config/format/schema/properties/reviews" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-media-review.http"
+
+[[cassette]]
+id = "claude-media-review-again"
+call = "Claude media review"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You review pictures found in open media banks" }, "/output_config/format/schema/properties/reviews" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-media-review-again.http"
+
+[[cassette]]
+id = "claude-media-review-slow"
+call = "Claude media review, slowly enough to be closed on"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You review pictures found in open media banks" }, "/output_config/format/schema/properties/reviews" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-media-review-slow.http"
+wait_ms = 30000
+
+[[cassette]]
 id = "openai-media-review"
 call = "OpenAI media review"
 origin = "written"
@@ -805,7 +848,7 @@ why_not_captured = "the words of a journey: the call itself is captured once for
 method = "POST"
 host = "api.anthropic.com"
 path = "/v1/messages"
-body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/output_config/format/schema/properties/themes" = { present = true } }
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/output_config/format/schema/properties/themes" = { present = true }, "/messages/0/content" = "{x}Format of these video ideas: a Short, a vertical video of under a minute{x}under 4 minutes long): competition {x}Each idea is for a Short of under a minute{x}the first line: the very words{x}" }
 answer = "e2e/qa/cassettes/answers/text/claude-ideas-short.http"
 
 [[cassette]]
@@ -819,8 +862,22 @@ why_not_captured = "the words of a journey: the call itself is captured once for
 method = "POST"
 host = "api.anthropic.com"
 path = "/v1/messages"
-body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/output_config/format/schema/properties/themes" = { present = true } }
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/output_config/format/schema/properties/themes" = { present = true }, "/messages/0/content" = "{x}Format of these video ideas: a long video, 8 to 10 minutes in landscape{x}Each idea is for a video of 8 to 10 minutes{x}the first line: the very words{x}" }
 answer = "e2e/qa/cassettes/answers/text/claude-ideas-long.http"
+
+[[cassette]]
+id = "claude-ideas-learned"
+call = "Claude ideas"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/output_config/format/schema/properties/themes" = { present = true }, "/messages/0/content" = "{x}How this channel's own published videos did in their first 7 days, newest first.{x}- \"{x}\" (niche: {x}): {x} the channel's usual, {x} views{x}propose more of that. Copy none of these videos{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-ideas-learned.http"
 
 [[cassette]]
 id = "claude-ideas-one-mute"

@@ -1,0 +1,46 @@
+HTTP/2 200
+content-type: application/json; charset=utf-8
+
+{
+ "items": [
+  {
+   "id": "e2eArchive0",
+   "snippet": {
+    "publishedAt": "2026-11-22T14:00:00Z"
+   },
+   "statistics": {
+    "viewCount": "9120",
+    "likeCount": "611",
+    "commentCount": "48"
+   }
+  },
+  {
+   "id": "e2eArchive1",
+   "snippet": {
+    "publishedAt": "2026-12-07T14:00:00Z"
+   },
+   "statistics": {
+    "viewCount": "2204",
+    "commentCount": "9"
+   }
+  },
+  {
+   "id": "e2eArchive3",
+   "statistics": {
+    "viewCount": "2890",
+    "likeCount": "188"
+   }
+  },
+  {
+   "id": "e2eProbe001",
+   "snippet": {
+    "publishedAt": "2026-12-10T14:00:00Z"
+   },
+   "statistics": {
+    "viewCount": "48210",
+    "likeCount": "3120",
+    "commentCount": "207"
+   }
+  }
+ ]
+}

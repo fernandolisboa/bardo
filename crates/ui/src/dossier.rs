@@ -466,6 +466,10 @@ impl DossierPanel {
             return;
         };
         if seen(&view) != self.seen {
+            // The run a change was refused for has ended.
+            if !view.busy && matches!(self.notice, Some(Notice::Error(Text::DossierBusy))) {
+                self.notice = None;
+            }
             self.reload(false, cx);
             cx.emit(DossierChanged);
             cx.notify();
@@ -1776,7 +1780,7 @@ impl DossierPanel {
             .child(kit::section_heading(tr(bardo, Text::DossierQuestionsTitle)))
             .child(muted(cx, tr(bardo, Text::DossierQuestionsHint)))
             .when(busy, |card| {
-                card.child(kit::chip(Tone::Info, tr(bardo, Text::DossierBusy), cx))
+                card.child(kit::notice(Tone::Info, tr(bardo, Text::DossierBusy), cx))
             })
             .when(questions.is_empty(), |card| {
                 card.child(muted(cx, tr(bardo, Text::DossierQuestionsNone)))

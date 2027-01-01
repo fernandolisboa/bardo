@@ -401,8 +401,17 @@ class Player:
         node = self.one(target)
         x, y = node.middle(at)
         width, height = self.size
-        top, bottom = 200, height - 90
-        if top <= y < bottom or node.type == "MenuItem" or 0 <= y < 32:
+        # The wheel of the step before may still be rolling the page.
+        for _ in range(12):
+            time.sleep(0.2)
+            self.jog()
+            was, (x, y) = (x, y), self.one(target).middle(at)
+            if (x, y) == was:
+                break
+        # A page may end under a stage's bars, which end at 275 at most. What
+        # stands in a bar, or at the top of its page, does not move.
+        top, bottom = 275, height - 90
+        if top <= y < bottom or node.type in ("MenuItem", "TabItem") or 0 <= y < 32:
             return x, y
         self.point(min(max(x, 4), width - 4), height // 2)
         time.sleep(0.1)
@@ -415,7 +424,7 @@ class Player:
             x, y = self.one(target).middle(at)
             # A Bardo short of processor moves a little after the wheel.
             still = still + 1 if (x, y) == was else 0
-            if still == 4 or top <= y < bottom or (y < top) != up:
+            if still == (4 if 0 <= y < height else 15) or top <= y < bottom or (y < top) != up:
                 break
         self.settle(1)
         x, y = self.one(target).middle(at)
@@ -476,6 +485,7 @@ class Player:
             notches = step["wheel"]["notches"]
             self.point(*self.reach(step["wheel"]["over"]))
             self.x("click", "--repeat", abs(notches), "--delay", 20, 4 if notches > 0 else 5)
+            self.settle(10)
         elif step.get("press"):
             self.keys(step["press"])
         elif step.get("type"):
@@ -596,7 +606,7 @@ class Player:
                         raise Stop(wrong)
         if self.bardo and (step["evidence"] or not step["until"]):
             self.settle()
-        if before is not None and not self.changed(before):
+        if before is not None and not self.changed(before, step["within"]):
             raise Stop("nothing changed on screen")
         if stood is not None:
             time.sleep(1)

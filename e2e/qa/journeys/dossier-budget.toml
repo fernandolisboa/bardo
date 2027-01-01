@@ -1,0 +1,140 @@
+about = "Dossier: what asks before it spends past the video's budget"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 1000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["claude-bible-moon-slow:1", "claude-dossier-check:1"]
+
+[[journey]]
+id = "budget-research"
+about = "A research past the video's budget asks first"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Press Research again"
+click = { starts = "Research again · ", pt = "Pesquisar de novo · ", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "S12.463" }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "S12.463", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'dossier_research' AND state <> 'done'", is = "0" }] }]
+
+[[journey.step]]
+do = "Tick Fiction"
+click = { name = "Fiction", role = "checkbox" }
+until = [{ shows = { name = "What the story should be (optional)", role = "edit" } }]
+
+[[journey.step]]
+do = "Press Write the story bible"
+click = { starts = "Write the story bible · ", pt = "Escrever a bíblia da história · ", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "S12.489" }]
+
+[[journey.step]]
+do = "Cancel it too"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "S12.489", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'dossier_research' AND state <> 'done'", is = "0" }] }]
+
+[[journey.step]]
+do = "Press Write once more"
+click = { starts = "Write the story bible · ", pt = "Escrever a bíblia da história · ", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue anyway", role = "button" }
+until = [{ asked = "claude-bible-moon-slow" }, { shows = { name = "Stop", pt = "Parar", role = "button" } }]
+evidence = [{ check = "S12.489" }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Stop", pt = "Parar", role = "button" }
+until = [{ hides = { name = "Stop", pt = "Parar", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.489" }]
+
+[[journey.step]]
+do = "Open the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Retry", pt = "Tentar de novo", role = "button" } }]
+evidence = [{ check = "S12.489" }]
+
+[[journey]]
+id = "budget-check"
+about = "The script's check past the video's budget asks first, and goes when told to"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press Check again"
+click = { starts = "Check again · ", pt = "Conferir de novo · ", role = "button", nth = 1 }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "S12.501" }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "S12.501", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'dossier_check' AND state <> 'done'", is = "0" }] }]
+
+[[journey.step]]
+do = "Press Check again once more"
+click = { starts = "Check again · ", pt = "Conferir de novo · ", role = "button", nth = 1 }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue anyway", role = "button" }
+until = [{ asked = "claude-dossier-check" }]
+evidence = [{ check = "S12.501" }]

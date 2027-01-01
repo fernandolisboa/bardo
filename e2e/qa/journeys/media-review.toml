@@ -1,0 +1,110 @@
+about = "Dossier: the review of the candidates, stopped after a batch and resumed"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "INSERT INTO media_candidate (id, project_id, bank, result_id, kind, page, file, thumbnail, title, author, licence, stated, raw_licence, term, state, found_at, width, height) WITH RECURSIVE n(i) AS (SELECT 10 UNION ALL SELECT i + 1 FROM n WHERE i < 31) SELECT '00000000-0000-4000-8000-0000000000' || i, project_id, bank, 'more-' || i, 'picture', page, file, 'https://images-assets.nasa.gov/more/' || i || '-thumb.jpg', 'Dish ' || i, author, licence, stated, raw_licence, term, 'waiting', found_at, 1600, 900 FROM n, media_candidate WHERE result_id = 'seed-0'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["claude-media-review:1", "claude-media-review-slow:1", "claude-media-review-again:1", "nasa-picture-file"]
+
+[[journey]]
+id = "media-review"
+about = "Reviews the candidates, stopped after the first batch and resumed"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Show the price"
+hover = { starts = "Review 24 candidates · ", pt = "Revisar 24 candidatos · ", role = "button" }
+only_the_picture = "The pointer lights the button"
+evidence = [{ check = "S12.527" }, { check = "S12.547" }]
+
+[[journey.step]]
+do = "Press Review"
+click = { starts = "Review 24 candidates · ", pt = "Revisar 24 candidatos · ", role = "button" }
+until = [{ asked = "claude-media-review-slow" }]
+within = 30
+evidence = [{ check = "S12.528", expect = [{ query = "SELECT state FROM job WHERE kind = 'media_review' ORDER BY rowid DESC LIMIT 1", is = "running" }] }]
+
+[[journey.step]]
+do = "Open the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }, { shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.528" }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Close the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Wait for the stop"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Retry", pt = "Tentar de novo", role = "button" } }]
+within = 40
+
+[[journey.step]]
+do = "Resume it"
+click = { name = "Retry", pt = "Tentar de novo", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'media_review' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 60
+evidence = [{ check = "S12.531", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'media_review'", is = "3" }, { query = "SELECT count(*) FROM media_candidate WHERE state = 'waiting' AND fit IS NULL", is = "0" }] }]
+
+[[journey.step]]
+do = "Close the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Show the first cards"
+wheel = { over = { name = "Search the banks", role = "button" }, notches = -14 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.528" }, { check = "S12.529" }, { check = "S12.549" }, { check = "S12.550" }]
+
+[[journey.step]]
+do = "Show the last cards"
+wheel = { over = { name = "Search the banks", role = "button" }, notches = -60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.529" }]
+
+[[journey.step]]
+do = "Show those with a watermark"
+click = { name = "Show 2 hidden for a watermark", role = "button" }
+until = [{ shows = { name = "Hide watermarked ones", role = "button" } }]
+evidence = [{ check = "S12.529" }]
+
+[[journey.step]]
+do = "Hide them"
+click = { name = "Hide watermarked ones", role = "button" }
+until = [{ shows = { name = "Show 2 hidden for a watermark", role = "button" } }]
+evidence = [{ check = "S12.529" }]

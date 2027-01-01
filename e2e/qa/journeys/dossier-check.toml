@@ -1,0 +1,224 @@
+about = "Script: checked against the dossier"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "DELETE FROM dossier_check"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = [
+    "claude-dossier-check-told:1",
+    "claude-dossier-check-mended:1",
+    "claude-script-slow:1",
+    "claude-script-again:1",
+    "claude-dossier-check:2",
+]
+
+[[journey]]
+id = "check-told"
+about = "A script that tells a myth as fact and adds a detail no entry holds, and the same with the legend told as one"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Confirm the legend"
+click = { name = "Confirm", role = "button", within = { name = "Some say the probe sent one last picture that was kept secret; no record of it exists.", role = "group" } }
+until = [{ hides = { name = "Confirm", role = "button", within = { name = "Some say the probe sent one last picture that was kept secret; no record of it exists.", role = "group" } } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+evidence = [{ check = "S12.496" }]
+
+[[journey.step]]
+do = "Write the script again"
+fill = { field = { name = "Script", pt = "Roteiro", role = "edit" }, text = "The probe went silent in August 1993. One last picture came down, and it was kept secret. An engineer called Tom had painted the antenna red." }
+until = [{ off = { name = "Check against the dossier", pt = "Conferir com o dossiê", role = "button" } }]
+evidence = [{ check = "S12.496" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [{ shows = { starts = "Check against the dossier · ", pt = "Conferir com o dossiê · ", role = "button" } }]
+evidence = [{ check = "S12.496" }]
+
+[[journey.step]]
+do = "Press Check against the dossier"
+click = { starts = "Check against the dossier · ", pt = "Conferir com o dossiê · ", role = "button" }
+until = [{ asked = "claude-dossier-check-told" }]
+
+[[journey.step]]
+do = "Wait for what it found"
+until = [{ shows = { name = "Show in the text 1", role = "button" } }]
+within = 30
+evidence = [
+    { check = "S12.497", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'dossier_check'", is = "1" }] },
+    { check = "S7.248", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'dossier_check'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
+evidence = [{ check = "S12.500" }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write the script again"
+fill = { field = { name = "Script", pt = "Roteiro", role = "edit" }, text = "The probe went silent in August 1993. Legend has it that one last picture came down, and it was kept secret. It was a quiet night, and the room was cold." }
+until = [{ off = { name = "Check again", role = "button", nth = 1 } }]
+evidence = [{ check = "S12.498" }]
+
+[[journey.step]]
+do = "Save it mended"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [{ shows = { starts = "Check again · ", pt = "Conferir de novo · ", role = "button", nth = 2 } }]
+evidence = [{ check = "S12.498" }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
+evidence = [{ check = "S12.500" }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press Check again"
+click = { starts = "Check again · ", pt = "Conferir de novo · ", role = "button", nth = 1 }
+until = [{ asked = "claude-dossier-check-mended" }]
+
+[[journey.step]]
+do = "Wait for the end"
+until = [{ shows = { starts = "Check again · ", pt = "Conferir de novo · ", role = "button", nth = 2 } }]
+within = 30
+evidence = [{ check = "S7.249" }, { check = "S12.497" }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Confirm the distance, too"
+click = { name = "Confirm", role = "button", within = { name = "The craft had travelled 724 million kilometres when it fell silent.", role = "group" } }
+until = [{ hides = { name = "Confirm", role = "button", within = { name = "The craft had travelled 724 million kilometres when it fell silent.", role = "group" } } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+evidence = [{ check = "S12.498" }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", role = "button", nth = 4 }
+until = [{ shows = { name = "Reject", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Reject it"
+click = { name = "Reject", role = "menuitem" }
+until = [{ query = "SELECT state FROM dossier_entry WHERE text = 'The craft had travelled 724 million kilometres when it fell silent.'", is = "rejected" }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+evidence = [{ check = "S12.498" }]
+
+[[journey]]
+id = "check-written"
+about = "A new script comes with its own check; put aside, the script of before keeps its own"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show what writing again costs"
+wheel = { over = { name = "About: The script check", role = "button" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.499" }]
+
+[[journey.step]]
+do = "Press Regenerate"
+click = { starts = "Regenerate · ", pt = "Gerar de novo · ", role = "button" }
+until = [{ asked = "claude-script-slow" }]
+
+[[journey.step]]
+do = "Wait for the new script"
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.499" }]
+
+[[journey.step]]
+do = "Keep the current one"
+click = { name = "Keep current", role = "button", pt = "Manter o atual" }
+until = [{ hides = { name = "Accept new script", role = "button" } }]
+evidence = [{ check = "S12.499" }]
+
+[[journey.step]]
+do = "Press Regenerate again"
+click = { starts = "Regenerate · ", pt = "Gerar de novo · ", role = "button" }
+until = [{ asked = "claude-script-again" }]
+
+[[journey.step]]
+do = "Wait for the new script again"
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Accept it"
+click = { name = "Accept new script", role = "button" }
+until = [{ hides = { name = "Accept new script", role = "button" } }]
+evidence = [{ check = "S12.499", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'dossier_check'", is = "3" }] }]

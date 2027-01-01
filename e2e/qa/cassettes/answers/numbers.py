@@ -75,6 +75,71 @@ ranking("jev-ideas-one-mute", "JEV ranking of ten ideas, the third with no first
 ranking("jev-ideas-few", "JEV ranking of one or two ideas", LEVELS, "{ present = false }")
 ranking("jev-ideas-slow", "JEV ranking of ten ideas, slowly enough to be looked at", LEVELS, wait=8_000)
 
+# The posts of Space Archives. YouTube's are the showcase's four and the
+# Short a journey renders and posts; the other networks' are the ones
+# `performance` journeys start from.
+
+PUBLISH = "crates/publish/tests/fixtures"
+POSTS = {
+    "e2eArchive0": ("2026-11-22T14:00:00Z", {"viewCount": "9120", "likeCount": "611", "commentCount": "48"}),
+    "e2eArchive1": ("2026-12-07T14:00:00Z", {"viewCount": "2204", "commentCount": "9"}),
+    "e2eArchive2": ("2026-12-17T14:00:00Z", {"viewCount": "13950", "likeCount": "1204", "commentCount": "131"}),
+    # No date, so that its post keeps the one its journey gives it.
+    "e2eArchive3": (None, {"viewCount": "2890", "likeCount": "188"}),
+    "e2eProbe001": ("2026-12-10T14:00:00Z", {"viewCount": "48210", "likeCount": "3120", "commentCount": "207"}),
+}
+
+
+def public(name, call, without=()):
+    items = [{"id": one, **({"snippet": {"publishedAt": at}} if at else {}), "statistics": numbers} for one, (at, numbers) in POSTS.items() if one not in without]
+    cassette(name, call, OWN, step("GET", "www.googleapis.com", "/youtube/v3/videos", answer(name, {"items": items}),
+                                   query='{ part = "statistics,snippet" }'))
+
+
+public("youtube-posts", "YouTube public numbers of the showcase's posts: one hides its likes, one its comments")
+public("youtube-posts-one-gone", "YouTube public numbers of the showcase's posts, one of them made private", ["e2eArchive2"])
+
+MEDIA = {
+    "numbered": ("17900000000000101", "reel", "DXarchive01"),
+    "few": ("17900000000000102", "reel", "DXarchive02"),
+    "new": ("17900000000000103", "reel", "DXarchive03"),
+    "feed": ("17900000000000105", "p", "DXarchive05"),
+}
+GRAPH = "graph.facebook.com"
+cassette("instagram-listing", "Instagram listing of an account's media: three Reels and a feed post", NETWORK, step(
+    "GET", GRAPH, "/v25.0/{user}/media", answer("instagram-listing", {"data": [
+        {"id": number, "permalink": f"https://www.instagram.com/{kind}/{code}/", "shortcode": code, "timestamp": "2026-12-20T21:10:00+0000"}
+        for number, kind, code in MEDIA.values()]})))
+
+
+def reel(views, reach, likes, comments, shares, saves, interactions, average, total):
+    told = {"views": views, "reach": reach, "likes": likes, "comments": comments, "shares": shares, "saved": saves,
+            "total_interactions": interactions, "ig_reels_avg_watch_time": average, "ig_reels_video_view_total_time": total}
+    return {"data": [{"name": name, "period": "lifetime", "values": [{"value": value}]} for name, value in told.items() if value is not None]}
+
+
+def insights(name, call, number, *files):
+    cassette(name, call, NETWORK, *(step("GET", GRAPH, f"/v25.0/{number}/insights", file) for file in files))
+
+
+insights("instagram-reel", "Instagram insights of a Reel, its reach left out", MEDIA["numbered"][0],
+         answer("instagram-reel", reel(48210, None, 2310, 92, 181, 106, 2689, 7342, 353957820)))
+insights("instagram-few-viewers", "Instagram insights refused: not enough viewers", MEDIA["few"][0],
+         f"{PUBLISH}/instagram-insights/not-enough-viewers.http")
+insights("instagram-new", "Instagram insights of a Reel under two days old: none yet", MEDIA["new"][0],
+         f"{PUBLISH}/instagram-insights/insights-empty.http")
+insights("instagram-feed", "Instagram insights of a feed post: the Reels' metrics refused, then its own", MEDIA["feed"][0],
+         f"{PUBLISH}/instagram-insights/feed-metric-refused.http", f"{PUBLISH}/instagram-insights/feed-insights.http")
+insights("instagram-gone", "Instagram insights of a deleted Reel", "17900000000000104", f"{PUBLISH}/instagram-insights/media-gone.http")
+
+TIKTOK = ("POST", "open.tiktokapis.com", "/v2/video/query/")
+cassette("tiktok-posts", "TikTok numbers of an account's two posts, one of them made private", NETWORK, step(*TIKTOK, answer("tiktok-posts", {
+    "data": {"videos": [{"id": "7301234567890123456", "create_time": 1797000000, "view_count": 125400, "like_count": 9810,
+                         "comment_count": 312, "share_count": 88}], "cursor": 0, "has_more": False},
+    "error": {"code": "ok", "message": "", "log_id": "20261220070000FIXTURE0001"}})))
+cassette("tiktok-no-scope", "TikTok refuses the numbers: the permission was taken back", NETWORK,
+         step(*TIKTOK, f"{PUBLISH}/tiktok-video-query/scope-not-authorized.http"))
+
 (HERE.parent / "numbers.toml").write_text(
     "# What the decision engine and the networks answer about the ideas, the niches\n# and the posts of the showcase. Written by `answers/numbers.py`: change it there.\n\n"
     + "\n".join(out), newline="\n")

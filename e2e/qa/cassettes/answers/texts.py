@@ -309,7 +309,7 @@ def openai_research(name, told):
     return "".join(event(one["type"], dict(one, sequence_number=at)) for at, one in enumerate(events))
 
 
-def request(who, call):
+def request(who, call, asked=None):
     """The step of the cassette: where the request goes and what tells it from the others."""
     told, field = CALLS[call]
     contains = f'{{ contains = "{told}" }}'
@@ -332,6 +332,8 @@ def request(who, call):
     if field:
         inner = "" if who == "gemini" else "/schema"
         body[f"{shape}{inner}/properties/{field}"] = "{ present = true }"
+    if asked:
+        body[{"claude": "/messages/0/content", "openai": "/input"}[who]] = json.dumps(asked)
     fields = ", ".join(f'"{pointer}" = {value}' for pointer, value in body.items())
     return f'method = "POST"\nhost = "{host}"\npath = "{path}"\nbody = {{ {fields} }}\n'
 
@@ -352,7 +354,7 @@ def main():
         slowly = ", slowly enough to be closed on" if wait else ""
         out.append(f'[[cassette]]\nid = "{name}"\ncall = "{WHO[who]} {call}{slowly}"\norigin = "written"\ncapture = false\n'
                    f'why_not_captured = "the words of a journey: the call itself is captured once for each provider"\n\n[[cassette.step]]\n'
-                   f'{request(who, call)}answer = "e2e/qa/cassettes/answers/text/{name}.http"\n' + (f"wait_ms = {wait}\n" if wait else ""))
+                   f'{request(who, call, topics.ASKED.get(name))}answer = "e2e/qa/cassettes/answers/text/{name}.http"\n' + (f"wait_ms = {wait}\n" if wait else ""))
     (HERE.parent / "texts.toml").write_text("\n".join(out), newline="\n")
 
 

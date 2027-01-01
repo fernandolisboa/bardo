@@ -63,7 +63,7 @@ do = "Start the dossier"
 click = { name = "Start the dossier", role = "button" }
 until = [
     { shows = { name = "Add an entry", role = "button" } },
-    { shows = { name = "Dossier · 0 entries", role = "tabitem" } },
+    { shows = { name = "Dossier · 0 entries", pt = "Dossiê · 0 entradas", role = "tabitem" } },
 ]
 evidence = [{ check = "S12.445", expect = [{ query = "SELECT marks FROM dossier WHERE marks = 'fact'", is = "fact" }] }]
 
@@ -130,6 +130,11 @@ until = [
 do = "Open it"
 press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Open the Entries tab"

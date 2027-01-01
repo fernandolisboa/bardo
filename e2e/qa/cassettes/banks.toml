@@ -389,6 +389,66 @@ answer = "e2e/qa/cassettes/answers/picture.http"
 media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
 
 [[cassette]]
+id = "commons-pictures-slow"
+call = "Wikimedia Commons search for pictures, slowly enough to be stopped on"
+origin = "captured"
+captured_on = "2026-12-09"
+capture = false
+why_not_captured = "the same answer as commons-pictures, which is captured"
+
+[[cassette.step]]
+method = "GET"
+host = "commons.wikimedia.org"
+path = "/w/api.php"
+query = { gsrsearch = "{words} filetype:bitmap" }
+answer = "crates/banks/fixtures/commons-pictures.json"
+wait_ms = 12000
+
+[[cassette]]
+id = "openverse-search-slow"
+call = "Openverse search, slowly enough to be stopped on"
+origin = "captured"
+captured_on = "2026-12-09"
+capture = false
+why_not_captured = "the same answer as openverse-search, which is captured"
+
+[[cassette.step]]
+method = "GET"
+host = "api.openverse.org"
+path = "/v1/images/"
+query = { q = { present = true } }
+answer = "crates/banks/fixtures/openverse-images.json"
+wait_ms = 12000
+
+[[cassette]]
+id = "openverse-search-not-sent"
+call = "Openverse search with no network"
+origin = "written"
+capture = false
+why_not_captured = "a failure"
+
+[[cassette.step]]
+method = "GET"
+host = "api.openverse.org"
+path = "/v1/images/"
+query = { q = { present = true } }
+fails = "not-sent"
+
+[[cassette]]
+id = "nasa-search-not-sent"
+call = "NASA search with no network"
+origin = "written"
+capture = false
+why_not_captured = "a failure"
+
+[[cassette.step]]
+method = "GET"
+host = "images-api.nasa.gov"
+path = "/search"
+query = { q = { present = true } }
+fails = "not-sent"
+
+[[cassette]]
 id = "oembed-youtube"
 call = "Title and author of a YouTube video, by its link"
 origin = "captured"

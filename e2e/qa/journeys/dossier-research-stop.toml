@@ -1,0 +1,171 @@
+about = "Dossier: a research stopped on its second pass and retried, and what it holds still meanwhile"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["remove-keys", "firecrawl"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = [
+    "claude-research-skylab:1",
+    "claude-plan-skylab:1",
+    "claude-research-skylab-question-slow:1",
+    "claude-research-skylab-question:2",
+    "claude-entries-skylab-more:1",
+]
+
+[[journey]]
+id = "research-stop"
+about = "Stops a full research on its second pass: nothing is written, and the calls made are charged"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Entries tab"
+click = { name = "Entries", role = "button" }
+until = [{ chosen = { name = "Entries", role = "button" } }]
+
+[[journey.step]]
+do = "Add an entry"
+click = { name = "Add an entry", role = "button" }
+until = [{ shows = { name = "Save and confirm", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Point"
+click = { name = "Point", role = "button", within = { name = "Kind", role = "group" } }
+until = [{ hides = { name = "Name", role = "edit" } }]
+
+[[journey.step]]
+do = "Type it"
+fill = { field = { name = "What it says", role = "edit", pt = "O que diz" }, text = "It fell at night." }
+until = [{ field = { name = "What it says", role = "edit", pt = "O que diz" }, is = "It fell at night." }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Press Research"
+click = { starts = "Research · ", pt = "Pesquisar · ", role = "button" }
+until = [{ asked = "claude-research-skylab-question-slow" }]
+within = 30
+evidence = [{ check = "S7.240" }, { check = "S12.465" }]
+
+[[journey.step]]
+do = "Show the questions, held still"
+wheel = { over = { name = "A question the research should answer", role = "edit" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.464", expect = [{ off = { name = "Add question", role = "button" } }, { off = { name = "Remove", role = "button", nth = 1 } }] }]
+
+[[journey.step]]
+do = "Open the Entries tab"
+click = { name = "Entries", role = "button" }
+until = [{ chosen = { name = "Entries", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save and confirm", role = "button" }
+only_the_picture = "A line says why not"
+evidence = [{ check = "S12.464", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "0" }] }]
+
+[[journey.step]]
+do = "Close the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Save and confirm", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Open the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "S12.465" }]
+
+[[journey.step]]
+do = "Close the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Stop", pt = "Parar", role = "button" }
+until = [{ hides = { name = "Stop", pt = "Parar", role = "button" } }]
+within = 20
+evidence = [{ check = "S7.240" }, { check = "S12.465" }]
+
+[[journey.step]]
+do = "Show the runs"
+hover = { name = "Add question", role = "button" }
+only_the_picture = "The page rolls"
+evidence = [
+    { check = "S7.240", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "0" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'dossier_research'", is = "3" }] },
+    { check = "S12.465", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "0" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'dossier_research'", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Open the jobs again"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Retry", pt = "Tentar de novo", role = "button" } }]
+evidence = [{ check = "S7.240" }, { check = "S12.465" }]
+
+[[journey.step]]
+do = "Retry it"
+click = { name = "Retry", pt = "Tentar de novo", role = "button" }
+until = [{ hides = { name = "Retry", pt = "Tentar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for the end"
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'dossier_research' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { hides = { name = "Stop", pt = "Parar", role = "button" } },
+]
+within = 40
+evidence = [{ check = "S7.240", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "7" }, { asked = "claude-research-skylab", times = 1 }, { asked = "claude-plan-skylab", times = 1 }] }]
+
+[[journey.step]]
+do = "Close the jobs again"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Show the runs"
+wheel = { over = { name = "A question the research should answer", role = "edit" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S7.240" }]
