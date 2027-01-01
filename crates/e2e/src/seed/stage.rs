@@ -13,6 +13,8 @@ use bardo_domain::{
     PostRetention, RetentionCurve, RetentionPoint, Share,
 };
 
+mod talk;
+
 /// What the stages work with.
 struct Stage<'a> {
     bardo: &'a mut Bardo,
@@ -80,6 +82,10 @@ pub fn stage(bardo: &mut Bardo, paths: &DataPaths, name: &str) -> anyhow::Result
         "films" => stage.films(),
         "sync" => stage.sync(),
         "walker" => stage.walker(),
+        "talk" => stage.talk(),
+        "fillers" => stage.fillers(),
+        "hush" => stage.hush(),
+        "long" => stage.long(),
         "camera" => stage.camera(),
         "ad" => stage.ad(),
         "speaker" => stage.speaker(),
@@ -974,7 +980,7 @@ impl Stage<'_> {
         title: &str,
         seconds: std::ops::Range<u64>,
     ) -> anyhow::Result<(VideoProjectId, HighlightPiece)> {
-        let highlight = Highlight::marked(
+        self.made(&Highlight::marked(
             source,
             SourceRange {
                 start: Duration::from_secs(seconds.start),
@@ -982,8 +988,13 @@ impl Stage<'_> {
             },
             title,
             self.now,
-        );
-        self.db.save_highlight(&highlight)?;
+        ))
+    }
+
+    /// The video of `highlight`, cut.
+    fn made(&self, highlight: &Highlight) -> anyhow::Result<(VideoProjectId, HighlightPiece)> {
+        let title = &highlight.title;
+        self.db.save_highlight(highlight)?;
         let video = self
             .bardo
             .make_highlight(highlight.id, false, BudgetConsent::Ask)
@@ -1017,6 +1028,7 @@ impl Stage<'_> {
     /// flash and a clap at every second: H.264, HEVC, VP9 with frames that
     /// last unevenly, and H.264 whose sound starts late (Q708).
     fn sync(&mut self) -> anyhow::Result<Value> {
+        self.plain()?;
         let dir = self.sources_dir()?;
         let [picture, sound] = flash_and_clap(60, "1280x720", 30);
         let words: Vec<ReadWord> = (0..59)
@@ -1081,168 +1093,6 @@ impl Stage<'_> {
             )?;
             let (source, _) = self.source(&file, "", title, words.clone(), Vec::new())?;
             let (video, _) = self.highlight(source, title, 20..40)?;
-            made.insert(title.into(), json!(video.to_string()));
-        }
-        Ok(Value::Object(made))
-    }
-
-    /// A highlight of one person who walks across a wide picture, with the
-    /// face where it is drawn.
-    fn walker(&mut self) -> anyhow::Result<Value> {
-        let file = self.sources_dir()?.join("walk-to-the-dish.mp4");
-        // From a fifth of the picture to four fifths in twenty seconds.
-        let x = "(0.2+0.6*min(max(t-10,0),20)/20)";
-        self.make(
-            &[
-                &format!(
-                    "gradients=s=1280x720:r=25:c0=0x1b2a41:c1=0xd98e4a:speed=0.001:d=70,\
-                     drawbox=x='iw*{x}-60':y=300:w=120:h=420:color=0x0d1520@1:t=fill,\
-                     drawbox=x='iw*{x}-45':y=180:w=90:h=120:color=0xc98f68@1:t=fill"
-                ),
-                "anoisesrc=d=70:c=pink:a=0.4,volume='0.2+0.8*abs(sin(t*5))':eval=frame",
-            ],
-            &[
-                "-pix_fmt",
-                "yuv420p",
-                "-c:v",
-                "libopenh264",
-                "-b:v",
-                "2000k",
-                "-c:a",
-                "aac",
-            ],
-            &file,
-        )?;
-        let words = spoken(0..68, 1);
-        let (source, _) = self.source(&file, "", "The walk to the dish", words, Vec::new())?;
-        let (video, piece) = self.highlight(source, "The walk to the dish", 10..30)?;
-        let mut seen = FacesSeen::new(piece.length, &[]);
-        seen.starts_shot(Duration::ZERO);
-        let mut at = Duration::ZERO;
-        let mut tick = 0u32;
-        while at < piece.length {
-            let walked = (piece.from + at).as_secs_f32() - 10.;
-            seen.saw(
-                at,
-                &[SeenFace {
-                    track: 1,
-                    region: Region {
-                        x: 0.2 + 0.6 * walked.clamp(0., 20.) / 20.,
-                        y: 1. / 3.,
-                        width: 0.07,
-                        height: 0.167,
-                    },
-                    mouth: if tick % 4 < 2 { 0.12 } else { 0.01 },
-                }],
-            );
-            at += Duration::from_secs(1) / FOLLOWING_FPS;
-            tick += 1;
-        }
-        self.db.save_piece_faces(&seen.finish(
-            piece.id,
-            PictureSize::new(1280, 720),
-            &piece.words,
-        ))?;
-        Ok(json!({ "video": video.to_string() }))
-    }
-
-    /// Lessons with a small camera over the screen: in the lower right
-    /// corner, in the upper left one with a border, and one where no
-    /// camera was found.
-    fn camera(&mut self) -> anyhow::Result<Value> {
-        let dir = self.sources_dir()?;
-        let mut made = serde_json::Map::new();
-        for (name, title, camera, border) in [
-            (
-                "lesson-right.mp4",
-                "A lesson with its camera",
-                Some((0.84, 0.81)),
-                false,
-            ),
-            (
-                "lesson-left.mp4",
-                "A lesson framed in white",
-                Some((0.15, 0.18)),
-                true,
-            ),
-            (
-                "lesson-hidden.mp4",
-                "A lesson whose camera hides",
-                None,
-                false,
-            ),
-        ] {
-            let (x, y) = camera.unwrap_or((0.84, 0.81));
-            let (left, top) = ((x * 1280.) as i32 - 128, (y * 720.) as i32 - 96);
-            let frame = if border {
-                format!(
-                    ",drawbox=x={}:y={}:w=264:h=200:color=white@1:t=4",
-                    left - 4,
-                    top - 4
-                )
-            } else {
-                String::new()
-            };
-            let file = dir.join(name);
-            self.make(
-                &[
-                    &format!(
-                        "color=c=0xf4f1e8:s=1280x720:r=25:d=70,\
-                         drawgrid=w=80:h=60:t=2:c=0xc8c0b0@1,\
-                         drawbox=x=160:y=120:w='40+20*t':h=40:color=0x2f6f58@1:t=fill,\
-                         drawbox=x={left}:y={top}:w=256:h=192:color=0x24324a@1:t=fill,\
-                         drawbox=x={}:y={}:w=120:h=80:color=0x0d1520@1:t=fill,\
-                         drawbox=x={}:y={}:w=64:h=80:color=0xc98f68@1:t=fill{frame}",
-                        left + 68,
-                        top + 112,
-                        left + 96,
-                        top + 36
-                    ),
-                    "anoisesrc=d=70:c=pink:a=0.4,volume='0.2+0.8*abs(sin(t*5))':eval=frame",
-                ],
-                &[
-                    "-pix_fmt",
-                    "yuv420p",
-                    "-c:v",
-                    "libopenh264",
-                    "-b:v",
-                    "2000k",
-                    "-c:a",
-                    "aac",
-                ],
-                &file,
-            )?;
-            let (source, _) = self.source(&file, "", title, spoken(0..68, 1), Vec::new())?;
-            let (video, piece) = self.highlight(source, title, 10..25)?;
-            let mut seen = FacesSeen::new(piece.length, &[]);
-            seen.starts_shot(Duration::ZERO);
-            let mut at = Duration::ZERO;
-            while at < piece.length {
-                seen.saw(
-                    at,
-                    &[SeenFace {
-                        track: 1,
-                        region: Region {
-                            x,
-                            y: y - 0.028,
-                            width: 0.05,
-                            height: 0.11,
-                        },
-                        mouth: 0.05,
-                    }],
-                );
-                at += Duration::from_secs(1) / FOLLOWING_FPS;
-            }
-            let mut faces = seen.finish(piece.id, PictureSize::new(1280, 720), &piece.words);
-            for shot in &mut faces.shots {
-                shot.camera = camera.map(|(x, y)| Region {
-                    x,
-                    y,
-                    width: 0.2,
-                    height: 0.267,
-                });
-            }
-            self.db.save_piece_faces(&faces)?;
             made.insert(title.into(), json!(video.to_string()));
         }
         Ok(Value::Object(made))
@@ -1548,20 +1398,6 @@ fn each_sentence(scenes: usize) -> PlanDraft {
         composed: None,
         custom: false,
     }
-}
-
-/// Words said by `speaker` over `seconds`, a sentence every six seconds.
-fn spoken(seconds: std::ops::Range<u64>, speaker: u32) -> Vec<ReadWord> {
-    let words = SENTENCES.iter().flat_map(|line| line.split_whitespace());
-    (seconds.start * 2..seconds.end * 2)
-        .zip(words.cycle())
-        .map(|(half, word)| ReadWord {
-            text: word.into(),
-            start: Duration::from_millis(half * 500),
-            end: Duration::from_millis(half * 500 + 420),
-            speaker: Some(speaker),
-        })
-        .collect()
 }
 
 const COUNTED: [&str; 10] = [
