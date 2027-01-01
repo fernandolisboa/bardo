@@ -4,7 +4,7 @@ use anyhow::{Context as _, ensure};
 use bardo_domain::{InterfaceSize, ThemeFamily, ThemeMode, UiLanguage, UiStyle, UiTheme};
 use serde::Serialize;
 
-use super::format::{Evidence, File, Journey, Seed, Step, Window};
+use super::format::{File, Journey, Seed, Step, Window};
 use super::names::Names;
 
 /// A job's share, in minutes of journeys. With the install and the builds'
@@ -116,9 +116,10 @@ fn look(pass: usize, n: usize, about: About) -> Look {
 }
 
 impl Look {
-    fn takes(&self, step: &Step) -> bool {
+    /// Whether what is for some looks (`only_in`, `not_in`) is for this one.
+    fn takes(&self, only_in: &[String], not_in: &[String]) -> bool {
         let has = |facet: &String| self.facets.contains(&facet.as_str());
-        (step.only_in.is_empty() || step.only_in.iter().any(has)) && !step.not_in.iter().any(has)
+        (only_in.is_empty() || only_in.iter().any(has)) && !not_in.iter().any(has)
     }
 }
 
@@ -128,10 +129,10 @@ pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> 
         let first = runs.len();
         if file.every_look {
             for n in 0..4 {
-                runs.push(run(file, look(pass, n, About::Colors), names, |_| true)?);
+                runs.push(run(file, look(pass, n, About::Colors), names, Kept::All)?);
             }
         } else {
-            runs.push(run(file, look(pass, at, About::Colors), names, |_| true)?);
+            runs.push(run(file, look(pass, at, About::Colors), names, Kept::All)?);
         }
         let looks = |journey: &Journey| {
             let mut evidence = journey.step.iter().flat_map(|step| &step.evidence);
@@ -149,7 +150,10 @@ pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> 
             {
                 // Their own pairs of theme and style, not the first four's.
                 let look = look(pass + 1, at + n, about);
-                runs.push(run(file, look, names, |evidence| evidence.look)?);
+                let run = run(file, look, names, Kept::AboutTheLook)?;
+                if !run.journeys.is_empty() {
+                    runs.push(run);
+                }
             }
         }
         for journey in &file.journey {
@@ -208,19 +212,25 @@ fn nothing_is_lost(file: &File, journey: &Journey, runs: &[Run]) -> anyhow::Resu
     Ok(())
 }
 
+/// The evidence a run takes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kept {
+    All,
+    AboutTheLook,
+}
+
 /// `file` in one look: its steps for that look, its names in that look's
 /// language, and the evidence `kept`.
-fn run(
-    file: &File,
-    mut look: Look,
-    names: &Names,
-    kept: impl Fn(&Evidence) -> bool,
-) -> anyhow::Result<Run> {
+fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result<Run> {
+    let kept_for_all = kept == Kept::All;
     let mut journeys = file.journey.clone();
+    journeys.retain(|journey| look.takes(&journey.only_in, &journey.not_in));
     for journey in &mut journeys {
-        journey.step.retain(|step| look.takes(step));
+        journey
+            .step
+            .retain(|step| look.takes(&step.only_in, &step.not_in));
         for step in &mut journey.step {
-            step.evidence.retain(&kept);
+            step.evidence.retain(|one| kept_for_all || one.look);
             if look.language == UiLanguage::PtBr.tag() {
                 let at = format!("{}, {}, {}", file.name, journey.id, step.what);
                 for target in step.targets_mut() {
@@ -228,6 +238,11 @@ fn run(
                 }
             }
         }
+    }
+    // A look of its own is for the journeys with evidence about the look.
+    if !kept_for_all {
+        let has_evidence = |step: &Step| !step.evidence.is_empty();
+        journeys.retain(|journey| journey.step.iter().any(has_evidence));
     }
     // It chooses its look itself.
     if file.seed == Seed::FirstStart {

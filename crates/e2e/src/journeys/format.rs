@@ -89,6 +89,11 @@ pub struct Journey {
     /// The runner's own proof only: this journey must stop, or a check of
     /// it break, saying this.
     pub must_stop: Option<String>,
+    /// Looks the whole journey is for or not for, as a step's.
+    #[serde(default, skip_serializing)]
+    pub only_in: Vec<String>,
+    #[serde(default, skip_serializing)]
+    pub not_in: Vec<String>,
     pub step: Vec<Step>,
 }
 
@@ -367,6 +372,10 @@ pub fn problems(files: &[File]) -> Vec<String> {
             let plain = |c: char| c.is_ascii_alphanumeric() || "-._".contains(c);
             if journey.id.is_empty() || !journey.id.chars().all(plain) {
                 found.push(format!("{at}: an id is letters, digits, dots and dashes"));
+            }
+            let looks = journey.only_in.iter().chain(&journey.not_in);
+            for look in looks.filter(|look| !LOOKS.contains(&look.as_str())) {
+                found.push(format!("{at}: {look} is no look"));
             }
             for (n, step) in journey.step.iter().enumerate() {
                 let at = format!("{at}, step {} ({})", n + 1, step.what);

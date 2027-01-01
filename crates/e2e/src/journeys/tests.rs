@@ -196,6 +196,43 @@ fn the_other_looks_take_only_evidence_about_the_look() {
 }
 
 #[test]
+fn a_look_of_its_own_plays_only_what_is_about_it() {
+    let names = Names::read(root()).unwrap();
+    let more = r#"
+[[journey]]
+id = "b"
+about = "Nothing about the look"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = "New video" }]
+evidence = [{ check = "S12.4" }]
+
+[[journey]]
+id = "c"
+about = "In Portuguese alone"
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = "New video" }]
+evidence = [{ check = "S12.5", look = true }]
+"#;
+    let plan = plan(&[file(&format!("{PALETTE}{more}"))], 0, &names).unwrap();
+    let runs: Vec<Vec<&str>> = (plan.shards.iter().flat_map(|shard| &shard.runs))
+        .map(|run| run.journeys.iter().map(|one| one.id.as_str()).collect())
+        .collect();
+    let first = runs[4][0];
+    assert_eq!(runs[0], [first, "b"]);
+    assert_eq!(runs[4], [first, "c"], "pt-BR");
+    for run in &runs[5..] {
+        assert_eq!(*run, [first]);
+    }
+}
+
+#[test]
 fn jobs_are_filled_up_to_their_share() {
     let names = Names::read(root()).unwrap();
     let long = PALETTE.replace("seed = ", "minutes = 15\nseed = ");

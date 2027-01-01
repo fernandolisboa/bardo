@@ -7,6 +7,10 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+# The QA build's (ADR-0059): off Windows it keeps stand-in keys in a file.
+qa-replay = []
+
 [dependencies]
 bardo-domain.workspace = true
 dirs.workspace = true

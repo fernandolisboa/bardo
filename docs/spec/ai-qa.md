@@ -219,6 +219,11 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - `bardo.exe` and `bardo-e2e.exe` are behind a firewall rule, proved in each job by a blocked copy of `curl`.
 - The bounds the QA build was to report for controls outside the tree were not needed: since #529 every control has a name, and `at` reaches a part of one.
 
+**As built (#533).**
+
+- `e2e/qa/local/` plays the same plan on Linux, for writing journeys: it reads Bardo's tree over AT-SPI and acts with `xdotool`. It gives no evidence. For it, and only on systems other than Windows, the QA build keeps its stand-in keys in a file of the run.
+- A journey may be kept to some looks (`only_in`, `not_in`), and the four looks that exist for pictures alone (pt-BR, 90%, 125%, 640 px) play only the journeys with such a picture.
+
 ### Computer use beside the driver
 
 A computer-use agent (a model that looks at screenshots and answers with mouse and keyboard actions) needs no accessibility tree, which is the driver's main risk. It does not replace the scripted driver for the whole pass:

@@ -34,6 +34,8 @@ evidence = [{ check = "S12.682", look = true }]
 
 `first-start` is a Bardo never opened, in the look it chooses itself, so its file has `every_look = false` and no evidence with `look` and no `prepare`.
 
+A journey of its own may have `only_in` or `not_in` (the looks of a step, below), for what only one interface style has.
+
 ## A step
 
 At most one action, then what it brings about:
@@ -87,7 +89,7 @@ A name, or `{ name, role, within, nth, at }`; it must be the only one, or the ru
 - `expect`: conditions that make the harness's verdict; without any, the check is for the reviewers alone. A `hides` there needs a step that acts on the same target or waits for it: what was never there is hidden, too;
 - `video = true`: the seconds around the step, from `since` steps before, as MP4, GIF and a sheet of frames;
 - `files`: files a user could open, copied beside the picture with their length and codec;
-- `look = true`: about how it looks, so also taken in pt-BR, at 90% and 125% and at 640 × 600. Only journeys with such evidence run there, whole, so their steps must work in all of them.
+- `look = true`: about how it looks, so also taken in pt-BR, at 90% and 125% and at 640 × 600. Only the journeys with such evidence run there, each whole, so their steps must work in all of them and may not lean on a journey of the file that has none.
 
 Reviewers get `qa-evidence`: nothing in it, names included, says what the harness thinks. `qa-harness` has the verdicts, the trees, the steps' times, the requests and Bardo's logs; `bardo-videos` every video Bardo rendered or exported.
 
@@ -102,6 +104,19 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - A request with no recording fails the run, even when every step went well.
 - A run fails too when nothing asked for one of its recordings, unless a condition says `asked` with `times = 0`: a step that asks for one belongs in every look its file runs in.
 
+- Typing is not instant: the list under a field follows letter by letter, and what a step waits for may hold before the last one. Wait for the field too (`{ field = …, is = "the whole text" }`), or the next step acts on a list that still moves.
+- A file's recordings have to be asked for in every look its journeys run in: paid journeys go in a file with no `look` evidence, and `every_look = false` where no look changes their result.
+- The theme and the style of a run turn with the pass. A journey that changes one waits for something else (the panel closing) and says the choice in `expect`, which may already hold.
+- Under 960 px the navigation is a rail of icons, and in Caderno a menu: journeys with `look` evidence go to a place with Ctrl+K and a click on the row's `text`.
+- *Ideas*, *Highlights*, *Guide* and *Settings* can name two tabs or rows once open: `nth = 1` is the navigation's.
+- The search leaves out the place on screen, and its tree holds only the rows in sight.
+- A text typed is not translated. Where a step types what pt-BR says otherwise, write it twice, with `not_in` and `only_in = ["pt-BR"]`.
+- A `hides` proves something only for what was there: show it first, in the same journey.
+
+## How much fits
+
+A run of a file is one look, and a job takes 40 minutes of them. A step takes about half a second here and about one on Windows; opening Bardo takes three. Journeys of 10 to 50 steps are easy to follow when one stops: one subject, from where it starts to where a user would be done. Split a file where the seed, the recordings or the looks differ, not by number of checks. One journey can answer for many checks: the same picture may name several in its `evidence`.
+
 ## Trying one
 
-`cargo test -p bardo-e2e journeys` reads every file: its form, its names in both languages, its recordings and its SQL. `cargo run -p bardo-e2e -- journeys plan plan.json 0 e2e/qa/journeys` prints the jobs. Playing one needs the Windows runner: open a pull request with it.
+`cargo test -p bardo-e2e journeys` reads every file: its form, its names in both languages, its recordings and its SQL. `cargo run -p bardo-e2e -- journeys plan plan.json 0 e2e/qa/journeys` prints the jobs. `../local/play.sh` plays one on Linux in seconds ([how](../local/README.md)): write it there, in every look. What counts is the Windows runner: open a pull request with it.

@@ -1029,6 +1029,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or Ask Bardo while something else answers.
 - **Ctrl+K** over the open project switcher or Appearance panel closes it,
   instead of leaving it behind the list (#870).
+- **A click in Search or go to always runs the row clicked** (#533): a
+  click that came right after the last letter typed could run the first
+  row of the list instead.
 - **The lit row of Search or go to is easy to see** (#940): it has a bar at
   its start in the focus color, in every theme. Its ground alone was a
   shade off the list's, faintest in High contrast and Graphite. And on a

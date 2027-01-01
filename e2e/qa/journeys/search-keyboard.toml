@@ -1,0 +1,711 @@
+about = "Search or go to…: from the keyboard, to places, videos and projects"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "search-by-keyboard"
+about = "Moves, opens, empties and closes the search with the keyboard alone"
+
+[[journey.step]]
+do = "Put the keyboard on a button"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.844", expect = [{ shows = { name = "World", role = "text" } }] }]
+
+[[journey.step]]
+do = "Close it with the same keys"
+press = "ctrl+k"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Go down a row"
+only_the_picture = "which row is lit is not in the tree of this list"
+press = "down"
+
+[[journey.step]]
+do = "Go up"
+only_the_picture = "as before"
+press = "up"
+evidence = [
+    { check = "S12.845", video = true, since = 1 },
+    { check = "Q940.01", video = true, since = 1 },
+]
+
+[[journey.step]]
+do = "Write"
+type = "wor"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "wor" },
+    { hides = { name = "Ideas", role = "text" } },
+    { shows = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "" },
+    { shows = { name = "Ideas", role = "text" } },
+]
+evidence = [
+    { check = "S12.845", expect = [{ shows = { name = "Search or go to…", role = "edit" } }] },
+]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.845", video = true, since = 3 }]
+
+[[journey]]
+id = "search-from-a-field"
+about = "Opens the search from inside a text field and over the editor"
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Write in its field"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "budget" }
+until = [{ field = { name = "Search or ask", role = "edit" }, holds = "budget" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.844", expect = [{ shows = { name = "Search or go to…", role = "edit" } }] },
+]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for a project"
+type = "kitchen lab"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "kitchen lab" },
+    { shows = { name = "Kitchen Lab", role = "text" } },
+    { hides = { name = "Show folder", role = "text" } },
+]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "" },
+    { shows = { name = "Show folder", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for another video"
+type = "o navio que"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "o navio que" },
+    { shows = { name = "O navio que sumiu duas vezes", role = "text" } },
+    { hides = { name = "Show folder", role = "text" } },
+]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its editor"
+click = { starts = "Edit · ", role = "tabitem" }
+until = [{ hides = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.844", expect = [{ shows = { name = "Search or go to…", role = "edit" } }] },
+    { check = "S12.849", expect = [{ shows = { name = "Search or go to…", role = "edit" } }] },
+]
+
+[[journey.step]]
+do = "Look for another project"
+type = "kitchen lab"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "kitchen lab" },
+    { hides = { name = "Kitchen Lab", role = "text" } },
+    { shows = { name = "Ask Bardo: “kitchen lab”", role = "text" } },
+]
+evidence = [{ check = "S12.849", expect = [{ hides = { name = "Kitchen Lab", role = "text" } }] }]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Look for another video"
+type = "o navio que"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "o navio que" },
+    { hides = { name = "O navio que sumiu duas vezes", role = "text" } },
+    { shows = { name = "Ask Bardo: “o navio que”", role = "text" } },
+]
+evidence = [
+    { check = "S12.849", expect = [{ hides = { name = "O navio que sumiu duas vezes", role = "text" } }] },
+]
+
+[[journey]]
+id = "search-every-place"
+about = "Opens every entry of the navigation by its own name"
+
+[[journey.step]]
+do = "Open the search for Ideas"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [
+    { shows = { name = "Ideas", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ideas" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for Videos"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+until = [
+    { shows = { name = "Videos", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Videos" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "Videos", role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "Videos", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for Highlights"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Highlights”"
+type = "Highlights"
+until = [
+    { shows = { name = "Highlights", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Highlights" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "Highlights", nth = 1, role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "Highlights", nth = 1, role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "Highlights", nth = 1, role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for World"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “World”"
+type = "World"
+until = [
+    { shows = { name = "World", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "World" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "World", role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "World", role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "World", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for Styles"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Styles”"
+type = "Styles"
+until = [
+    { shows = { name = "Styles", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Styles" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "Styles", role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "Styles", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for Narrators"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Narrators”"
+type = "Narrators"
+until = [
+    { shows = { name = "Narrators", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Narrators" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "Narrators", role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "Narrators", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for Products"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Products”"
+type = "Products"
+until = [
+    { shows = { name = "Products", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Products" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "Products", role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "Products", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for Templates"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Templates”"
+type = "Templates"
+until = [
+    { shows = { name = "Templates", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Templates" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "Templates", role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "Templates", role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "Templates", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for Channels and accounts"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and accounts”"
+type = "Channels and accounts"
+until = [
+    { shows = { name = "Channels and accounts", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Channels and accounts" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for Performance"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Performance”"
+type = "Performance"
+until = [
+    { shows = { name = "Performance", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Performance" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "Performance", role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "Performance", role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "Performance", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for Global library"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Global library”"
+type = "Global library"
+until = [
+    { shows = { name = "Global library", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Global library" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "Global library", role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "Global library", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for Jobs"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Jobs”"
+type = "Jobs"
+until = [
+    { shows = { name = "Jobs", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Jobs" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "Jobs", role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "Jobs", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for Costs"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [
+    { shows = { name = "Costs", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Costs" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "Costs", role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "Costs", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for Guide"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Guide”"
+type = "Guide"
+until = [
+    { shows = { name = "Guide", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Guide" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for Settings"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [
+    { shows = { name = "Settings", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for Overview"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Overview”"
+type = "Overview"
+until = [
+    { shows = { name = "Overview", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Overview" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "Overview", role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "Overview", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search for World"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “WORLD”"
+type = "WORLD"
+until = [
+    { shows = { name = "World", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "WORLD" },
+]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "World", role = "tabitem" } }]
+evidence = [
+    { check = "Q870.01", expect = [{ chosen = { name = "World", role = "tabitem" } }] },
+    { check = "S12.848", expect = [{ chosen = { name = "World", role = "tabitem" } }] },
+]
+
+[[journey]]
+id = "search-inside-places"
+about = "Opens a tab of Settings, of the Global library, and a stage of the open video"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a tab of Settings"
+type = "settings storage"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "settings storage" },
+    { shows = { name = "Settings › Storage", role = "text" } },
+    { hides = { name = "Costs", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ chosen = { name = "Storage", role = "listitem" } }]
+evidence = [{ check = "S12.848" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a tab of the library"
+type = "library narrators"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "library narrators" },
+    { shows = { name = "Global library › Narrators", role = "text" } },
+    { hides = { name = "Costs", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ chosen = { name = "Narrators", nth = 2, role = "tabitem" } }]
+evidence = [{ check = "S12.848" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “O navio que sumiu duas vezes”"
+click = { name = "O navio que sumiu duas vezes", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a stage"
+type = "publish"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "publish" },
+    { shows = { name = "Videos › Publish", role = "text" } },
+    { hides = { name = "Costs", role = "text" } },
+]
+evidence = [
+    { check = "S12.848", expect = [{ shows = { name = "Videos › Publish", role = "text" } }] },
+]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey]]
+id = "search-projects"
+about = "Opens another project by its name, then none"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write its name"
+type = "kitchen lab"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "kitchen lab" },
+    { shows = { name = "Kitchen Lab", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
+evidence = [{ check = "S12.849" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “no project”"
+type = "no project"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "no project" },
+    { shows = { name = "No project", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.849" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a place that needs one"
+type = "channels and"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+    { hides = { name = "Jobs", role = "text" } },
+]
+evidence = [{ check = "S12.848" }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+evidence = [{ check = "Q870.01" }, { check = "S12.848" }]

@@ -2915,6 +2915,12 @@ impl Shell {
         self.editor.is_some() && !self.guide_over_editor
     }
 
+    /// The interface size chosen.
+    #[cfg(test)]
+    pub(crate) fn size_for_tests(&self, cx: &App) -> bardo_app::bardo_domain::InterfaceSize {
+        self.bardo.read(cx).ui_size()
+    }
+
     #[cfg(test)]
     pub(crate) fn text_for_tests(&self, text: Text, cx: &App) -> String {
         self.bardo.read(cx).text(text).into_owned()
