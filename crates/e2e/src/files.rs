@@ -180,7 +180,7 @@ pub fn file(arguments: &[String]) -> anyhow::Result<Value> {
             let more: u32 = more.parse().context("how many megabytes more")?;
             let files = some(pattern)?;
             for file in &files {
-                let mut film = std::fs::OpenOptions::new().write(true).open(file)?;
+                let mut film = std::fs::OpenOptions::new().append(true).open(file)?;
                 // An MP4's box of nothing, which every player steps over.
                 let mut nothing = vec![0; 1 << 20];
                 nothing[..4].copy_from_slice(&(1_u32 << 20).to_be_bytes());

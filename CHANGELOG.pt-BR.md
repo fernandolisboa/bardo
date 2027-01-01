@@ -465,6 +465,23 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **N**, não Tab. As listas de vídeos, os projetos no seletor, os cortes
   encontrados, as cores e os fundos para escolher e o **Nesta página** do
   guia são alcançados do mesmo jeito.
+- **A prévia de um clipe mais longo que o filme dele começa onde deve**
+  (#536): um clipe esticado além do fim do filme podia também começar depois
+  desse fim, e não mostrava nada.
+- **O anel do teclado nunca se perde no editor** (#536): quando o botão
+  apertado some, como ao remover um clipe, o teclado volta para as trilhas.
+- **Vídeos longos abrem e trocam de etapa em um instante** (#536): as
+  legendas de um vídeo de 40 minutos eram comparadas, uma a uma, com a
+  narração inteira: Cenas, Edição e Render levavam até dez vezes mais.
+- **As sugestões de corte perguntam do orçamento em palavras que dá para
+  ler** (#536): nos temas claros a pergunta saía clara sobre o painel escuro
+  do editor, e a linha do mês passava da borda.
+- **A checagem de ritmo acende o trecho escolhido** (#536): a linha dele na
+  lista ficava como estava.
+- **Um arquivo recusado na importação diz por quê onde você olha** (#536): o
+  motivo ficava abaixo do que aparece do painel de mídia.
+- **A ajuda funciona sobre o editor** (#536): com o Guia aberto ali, o menu
+  dele e o cartão de atalhos abrem, e o Ctrl+F1 também.
 
 ### Anúncios
 
@@ -687,6 +704,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Um modelo que falta não é mais culpa do ffmpeg** (#1019): quando o
   modelo que lê a profundidade das imagens, ou o rosto no visual de um
   narrador, falta ou não roda, a tarefa agora diz isso e o que fazer.
+- **Tarefas fecha pelo próprio painel** (#536): em uma janela estreita o
+  painel cobre o botão que o abriu, por isso agora tem um **×**.
+- ****Tentar de novo** encontra um modelo posto de volta** (#536): a
+  profundidade das imagens falhava outra vez até o Bardo ser reaberto.
 
 ### Configurações
 
@@ -1256,6 +1277,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   um ícone de informação pelo assunto, uma escolha por estar ou não
   marcada, e o *Editar* de um cartão junto com o nome do cartão. Minimizar,
   maximizar e fechar a janela também têm nome. Nada muda de aparência.
+- **O que abre pela barra de título fecha um tour** (#536): os menus da
+  barra de título abriam embaixo do cartão do tour.
 
 ### Cenas compostas
 
@@ -1278,6 +1301,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   cena composta em vez do prompt de imagem que ela tinha antes.
 - **Cenas e Clipes não se redesenham mais sem parar** (#967) enquanto o plano
   tem uma cena livre com clipe, o que mantinha o processador ocupado.
+- **Uma cena de produto pode voltar a ser composta** (#536): **Composta**
+  não abria nada em uma cena com produto.
+- **Trocar o modelo de uma cena composta não guarda linhas vazias** (#536):
+  ir para um com menos linhas dizia que havia linhas demais, mesmo com as
+  que sobravam vazias.
 
 ### Cenas livres
 
@@ -1791,6 +1819,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   que não é de um post na rede, o teclado vai para o campo e o motivo fica
   logo abaixo dele. **Trocar link** abre com o teclado no campo, Enter nele
   salva o link, e o teclado segue para **Abrir publicação**.
+- **A pergunta antes de um render ou de uma exportação recebe o teclado**
+  (#536): Enter responde, e **Voltar** devolve o teclado ao botão que
+  perguntou. Antes, o Tab dava a volta na janela inteira para chegar lá.
+- **O som para ao sair de Render ou de Publicação** (#536): ir de uma para a
+  outra deixava o vídeo tocando.
+- **Disco cheio agora é dito** (#536): um render, um backup ou um arquivo
+  para um gerenciador de anúncios que fica sem espaço diz que o disco está
+  cheio, e não mais que algo deu errado dentro do Bardo.
 
 ## 0.9.0
 

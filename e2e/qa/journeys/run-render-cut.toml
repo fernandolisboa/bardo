@@ -288,3 +288,18 @@ harness = ["measure", "{exports}/Ahead with no acc*/**/*.mp4", "{work}/both"]
 evidence = [
     { check = "S9.11", files = ["{work}/both/*.txt", "{work}/both/*picture.png"], expect = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" }] },
 ]
+
+[[journey.step]]
+do = "Play one of them"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 6 s"
+harness = ["wait", "6"]
+evidence = [{ check = "S9.11", video = true, since = 1, expect = [{ shows = { name = "Pause", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pause it"
+click = { name = "Pause", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]

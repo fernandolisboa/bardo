@@ -123,6 +123,26 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - The notices of a video open with *See all*, or *Details* when there is one alone.
 - A `hides` proves something only for what was there: show it first, in the same journey.
 
+## Where a journey of the editor starts, and what happens beside Bardo
+
+`prepare` may run `["stage", <name>]` on the showcase, then `["proxies"]` and `["wait-jobs"]`. The editor's are `clips`, `pacing`, `hours` (forty minutes in 180 scenes), `depth`, `excerpts`, `map`, `films` (files to import), `ad`, `speaker`, `ahead` and `opening`; what each leaves is said above its function in `crates/e2e/src/seed/stage.rs`. Data of an older Bardo is in `e2e/qa/profiles`.
+
+These `harness` commands work with Bardo open:
+
+| Command | What it does |
+|---|---|
+| `file aside <files> <folder>`, `file back <folder>` | puts files out of reach, and back where they were |
+| `file remove`, `copy`, `move`, `spoil`, `grow` | deletes files, copies one over another or to a new name, moves a folder, makes files unreadable, makes them larger |
+| `disk fill <file> <MB>`, `disk free <file>` | leaves that much room on the file's drive, and gives it back; with `0` it keeps taking what is freed |
+| `measure <files> <folder> [<from>-<to>]` | writes frames, a picture and figures of the sound of each file, for `files` of the evidence |
+| `write <sql>` | changes a row; it fails where none changes |
+| `wait <seconds>` | lets a player play |
+| `windows-mode <light \| dark>` | Windows' own mode, for a theme that follows it; Windows only |
+
+- On a full disk Bardo cannot record how a job ended: wait for *No jobs in progress* and read the picture, not a `query`.
+- After an edit Render ticks every network again; after a render only those with no current file.
+- The ring of the keyboard is not in the tree: a `press = "tab"` says `only_the_picture`, and its picture proves it.
+
 ## How much fits
 
 A run of a file is one look, and a job takes 40 minutes of them. A step takes about half a second here and about one on Windows; opening Bardo takes three. Journeys of 10 to 50 steps are easy to follow when one stops: one subject, from where it starts to where a user would be done. Split a file where the seed, the recordings or the looks differ, not by number of checks. One journey can answer for many checks: the same picture may name several in its `evidence`.

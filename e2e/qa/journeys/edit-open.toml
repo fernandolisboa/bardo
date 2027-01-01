@@ -1,6 +1,7 @@
 about = "The editor the first time a video is opened in it"
 seed = "showcase"
 window = { width = 1600, height = 960 }
+prepare = [["proxies"], ["wait-jobs"]]
 every_look = false
 
 [[journey]]
@@ -60,4 +61,4 @@ click = { name = "Zoom in", role = "button" }
 do = "Zoom in until the words show"
 only_the_picture = "the words stand on the narration's wave"
 click = { name = "Zoom in", role = "button" }
-evidence = [{ check = "S4.01" }]
+evidence = [{ check = "S4.01", video = true, since = 1 }]

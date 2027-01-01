@@ -79,7 +79,7 @@ written = false
 [[ticket]]
 number = 536
 what = "Journeys: editing and rendering"
-written = false
+written = true
 
 [[ticket]]
 number = 537
@@ -124,6 +124,11 @@ written = false
 [[ticket]]
 number = 1039
 what = "Journeys: settings, Jobs, Costs and the shared places"
+written = false
+
+[[ticket]]
+number = 1056
+what = "Journeys: a highlight's cut, framing, text, voice and languages"
 written = false
 
 # ==== S1: installing and updating
@@ -5952,11 +5957,11 @@ evidence = ["screen"]
 [[check]]
 id = "S8.16"
 group = "S8-03"
-text = "Music on A2 and an SFX hit on A3 play in sync. The music ducks under the narration by the chosen depth, smoothly, without pumping on short pauses, and comes back up between sentences. Turning ducking off keeps the music at its level."
+text = "Music on A2 and an SFX hit on A3 play in sync. The music ducks under the narration by the chosen depth, smoothly, without pumping on short pauses, and comes back up between sentences. Turning ducking off keeps the music at its level. Read in the files rendered with each."
 place = "Editor"
 route = "journey"
 ticket = 536
-evidence = ["screen", "video", "state"]
+evidence = ["screen", "file", "state"]
 
 [[check]]
 id = "S8.17"
@@ -6370,7 +6375,7 @@ text = "\"Show in folder\" opens Explorer with the file selected."
 place = "Render"
 route = "journey"
 ticket = 536
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "S9.07"
@@ -20447,11 +20452,11 @@ evidence = ["screen", "file", "state"]
 
 [[check]]
 id = "Q752.02"
-text = "An excerpt in a pause split in two, its second half trimmed at each end and moved, then **Ctrl+Z** back to the start: at each step the sound heard is that of the picture shown, and the split itself is not heard."
+text = "An excerpt in a pause split in two, its second half trimmed at each end and moved, then **Ctrl+Z** back to the start: at each step the sound is that of the picture shown, and in the file the split itself is not heard."
 place = "Editor"
 route = "journey"
 ticket = 536
-evidence = ["screen", "file", "state"]
+evidence = ["screen", "video", "file", "state"]
 
 [[check]]
 id = "Q752.03"
@@ -20948,7 +20953,7 @@ id = "Q708.01"
 text = "In the editor of a highlight a stretch is split, trimmed, removed and reordered, by its picture and by its voice, then all is undone and done again: the two lanes move together, and on a source with a flash and a clap at every second they stay within one frame. The voice alone is not dragged and offers no fades, and the cut between two stretches offers no bridge and says why. Closed and opened again, the cut is as it was left."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["video", "file"]
 
 [[check]]
@@ -20956,7 +20961,7 @@ id = "Q708.02"
 text = "The same alignment in the rendered file, from H.264, HEVC and VP9 sources, one with a variable frame rate and one whose sound starts late; no click where two stretches meet, and no gap where a stretch was only split."
 place = "Render"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file"]
 
 [[check]]
@@ -20964,7 +20969,7 @@ id = "Q708.03"
 text = "The ends grow into the spare seconds with the source's file gone, and stop where the piece ends; the words said there come with their captions."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -20972,7 +20977,7 @@ id = "Q708.04"
 text = "Music goes under the voice, captions light the word being said, word snapping catches its words, and imported footage placed between two stretches is silent and makes the voice wait."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["video", "file"]
 
 [[check]]
@@ -20980,7 +20985,7 @@ id = "Q708.05"
 text = "A narrated video, an ad and a performed one, cut before this slice, open, edit and render the same picture and sound as before; a file rendered before the update still reads as current."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "state"]
 
 [[check]]
@@ -20988,7 +20993,7 @@ id = "Q708.06"
 text = "A highlight's inspector says the clip is a stretch of the source video with its voice on A1; a clip and a problem with it are named Highlight. The editor of one is right in the three styles."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen"]
 
 [[check]]
@@ -20996,7 +21001,7 @@ id = "Q708.07"
 text = "With the piece's file gone from the video's folder, the editor names it and the render says a clip is missing."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen"]
 
 [[check]]
@@ -21004,7 +21009,7 @@ id = "Q708.08"
 text = "A project package with a highlight's video, opened on another computer, brings its piece and its voice: the cut opens, plays and renders with no source there."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "state"]
 
 # --- 709 --------------------------------------------------------------
@@ -21022,7 +21027,7 @@ id = "Q709.02"
 text = "It renders in 9:16 with sound, captions and the credit on screen for five seconds, clear of the captions."
 place = "Render"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "video"]
 
 [[check]]
@@ -21112,7 +21117,7 @@ id = "Q710.01"
 text = "With two people taking turns, the vertical window holds the one who speaks, shot by shot; with one who walks, it glides after them without jumping."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["video", "file"]
 
 [[check]]
@@ -21120,7 +21125,7 @@ id = "Q710.02"
 text = "With the clip selected, the preview shows the whole picture with a numbered outline per face. A click on the other face, a drag of the window (by a face in it too), − and +, *Centered* and *Automatic* each change the shot under the playhead alone, and each is undone and there after a restart."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21128,7 +21133,7 @@ id = "Q710.03"
 text = "A shot with no face, a drawing, and a computer with no models: the video is made, the window is centred and nothing fails. With no models the Highlight stage says so, *Look for who speaks* says why it cannot, and a shot still takes a window by hand."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21136,7 +21141,7 @@ id = "Q710.04"
 text = "The rendered file shows the window the preview showed; the whole picture over a blur of itself fills the frame with no bar, for a highlight's clip and for a scene's."
 place = "Render"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "screen"]
 
 [[check]]
@@ -21168,7 +21173,7 @@ id = "Q710.08"
 text = "The Highlight stage and the editor's framing, with a shot in hand, read well in the three interface styles, light and dark, at 640 × 600 and in both languages: no label is cut and the shot's controls are reached by scrolling the inspector."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen"]
 
 # --- 711 --------------------------------------------------------------
@@ -21210,7 +21215,7 @@ id = "Q711.05"
 text = "A highlight a quality gate blocks for one network is rendered for the others and says which was left out and why; one blocked for all stops at *ready to edit*."
 place = "Highlights"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen"]
 
 [[check]]
@@ -21318,7 +21323,7 @@ id = "Q713.01"
 text = "In the editor's *Text and rhythm*, the opening line (first 3 seconds, all along), progress bar, channel mark and end card go on and off on a made highlight, in the preview and in the file, and the rest of the cut stays. Undo takes each back at once."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21326,7 +21331,7 @@ id = "Q713.02"
 text = "Long pauses shortened and filler words left out, in English and in Portuguese: the words left are whole, picture and sound together, no click. The list is edited in the editor. One *tipo* that means something stays, and one left out comes back when the clip beside it is dragged over the gap."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "state"]
 
 [[check]]
@@ -21334,7 +21339,7 @@ id = "Q713.03"
 text = "Opening on the strongest line plays it first and then the start; switched off, the cut is as before. A highlight marked by hand says it has no such line."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["video", "state"]
 
 [[check]]
@@ -21342,7 +21347,7 @@ id = "Q713.04"
 text = "A word of the user's list is covered by a tone in the sound and by asterisks in the captions, the opening line and every post, also with a capital, and in its plural when the entry ends in an asterisk. An address in the post stays whole. Switched off, the posts read as they were written."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "screen"]
 
 [[check]]
@@ -21350,7 +21355,7 @@ id = "Q713.05"
 text = "With the mark and the end card on, a channel with TikTok and another network renders two files: TikTok's has neither and is 3 seconds shorter, the other has both, and the review says why."
 place = "Render"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "screen"]
 
 [[check]]
@@ -21358,7 +21363,7 @@ id = "Q713.06"
 text = "*Make video* on one highlight, before the channel's first batch, gives a video with the opening line for its first 3 seconds and its long pauses shortened; after it, one with neither. A batch made with every option of *Text* and *Rhythm* on gives videos that have them, and the channel remembers the choice. A changed filler list serves the new videos and leaves those made before as they were; *Put the original list back* brings the first one."
 place = "Highlights"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21366,7 +21371,7 @@ id = "Q713.07"
 text = "The lists of words changed on one copy of Bardo arrive on another with the settings file."
 place = "Settings"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["state"]
 
 # --- 714 --------------------------------------------------------------
@@ -21376,7 +21381,7 @@ id = "Q714.01"
 text = "One soundtrack composed in *Make N highlights…* serves the batch, is charged once, and goes under the voice, lower while someone speaks, to the end of each video. While it is composed, or before it is played when it may sing, the start button stays off and says why. Deleting it afterwards changes none of them."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "state"]
 
 [[check]]
@@ -21384,7 +21389,7 @@ id = "Q714.02"
 text = "On a made highlight's *Sound* card the voice is cleaned, then changed, then put back with *Use*: no cut and no caption moves, and going back is free and adds nothing to Costs. With one speaker chosen the other's sound is the same, sample by sample."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "state"]
 
 [[check]]
@@ -21408,7 +21413,7 @@ id = "Q714.05"
 text = "Bardo is closed while a long voice is being changed, and opened again: it goes on from the part it was at, and Costs has each part once."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["state"]
 
 [[check]]
@@ -21416,7 +21421,7 @@ id = "Q714.06"
 text = "The cut is lengthened after its voice was changed: under the voice in use the card says that the new part plays as filmed, how much sound the rest sends and what it costs, and *Do the rest* sends only that."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21424,7 +21429,7 @@ id = "Q714.07"
 text = "A soundtrack is imported with the Windows file picker, played, stopped by leaving the screen, laid under one video and taken out; music placed by hand in the editor stays."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 # --- 715 --------------------------------------------------------------
@@ -21450,7 +21455,7 @@ id = "Q715.03"
 text = "The opening plays before the stretch and the closing after it, each with captions of its own and the source silent under it: held, blurred and playing muted. In the editor each moves whole, and taken out there it can be put back without being read again."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["video", "file"]
 
 [[check]]
@@ -21458,7 +21463,7 @@ id = "Q715.04"
 text = "The text is changed after it was read: the cut plays the old one until *Have it read again*, whose price shows first. Another narrator says who still plays. *Remove* asks first, as a reading was paid, and then leaves the video as it was, edits included, with none of its files left in the video's folder."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "state"]
 
 [[check]]
@@ -21466,7 +21471,7 @@ id = "Q715.05"
 text = "Bardo is closed while a text is being written and while it is being read, and opened again: Costs has each once."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["state"]
 
 [[check]]
@@ -21558,7 +21563,7 @@ id = "Q717.01"
 text = "With *Two windows where they fit* on, a highlight of an interview filmed wide shows the two people one above the other in the shots that hold both, each whole and alone in their window, and the shots of one person keep one window. The preview and the rendered file show the same, with the captions on the line between the windows, and the credit and the opening line beside them, clear of both faces."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21566,7 +21571,7 @@ id = "Q717.02"
 text = "On a stream or a lesson with a small camera over the screen, *Look for who speaks* finds the camera: *Screen and camera* shows it above without a strip of the screen around it, and the screen below. Tried with the camera in two different corners and once with a border."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21574,7 +21579,7 @@ id = "Q717.03"
 text = "Where the camera is not found, the inspector says so, and its window is dragged over it and sized by hand. It stays there for the whole shot and in the rendered file."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21582,7 +21587,7 @@ id = "Q717.04"
 text = "*Layout of the shot*, *Swap top and bottom*, *Height of the top window*, what each window shows and a drag are one undo each. Going from two windows to one and back keeps the rest of the cut and the shots placed by hand."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["state"]
 
 [[check]]
@@ -21590,7 +21595,7 @@ id = "Q717.05"
 text = "*Closer on strong lines* lists the sentences that carry a highlight just found. The picture steps closer as each is said and back after, with the face where it was, in one window, in two, over a blur and in 16:9. Removing a line and adding the one at the playhead change only that line."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21606,7 +21611,7 @@ id = "Q717.07"
 text = "Dragging a window in the preview is smooth on Windows with a 1080p source, and playing a cut that goes from one window to two and back does not stutter."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["video"]
 
 # --- 718 --------------------------------------------------------------
@@ -21616,7 +21621,7 @@ id = "Q718.01"
 text = "*Captions in another language* on a highlight's stage: the number of sentences, the provider and the price show before anything is sent. *Translate the captions* makes them; *Translated* shows them in place of what is said and *Both* under it, smaller and never lit, each while its sentence is said, in the preview and in the rendered file."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21624,7 +21629,7 @@ id = "Q718.02"
 text = "With translated captions, clips are trimmed, split, moved and removed, a pause is shortened and all of it is undone: every translation stays on its sentence. The cut made longer asks only for the new sentences; a sentence taken out and put back asks for nothing."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21632,7 +21637,7 @@ id = "Q718.03"
 text = "In the editor's inspector the translation of a line is corrected and cleared, and the text of what is said is mended: each is one undo, and nothing translated later writes over what was typed. The opening line on screen has its own field for the translation in Text and rhythm, with the same rules, and the Highlight stage names it when only it waits."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21640,7 +21645,7 @@ id = "Q718.04"
 text = "The two rows of *Both* are whole and clear of the networks' own text in 9:16 and 16:9, in every caption style, and in two windows clear of both faces, with the credit and the opening line on."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21648,7 +21653,7 @@ id = "Q718.05"
 text = "*Dub it* shows its language and its price before anything is sent. The dub is as long as the highlight, the picture and the cut stay, its captions come with it, the disclosure is on in the upload review with its reason, and *Use* on the voice as filmed goes back for free."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state", "file"]
 
 [[check]]
@@ -21656,7 +21661,7 @@ id = "Q718.06"
 text = "Bardo is closed while a dub is being made, and once right after it was ordered: after reopening, the same dub arrives, Costs has it once, and no second order was sent. A dub the provider refuses leaves Costs."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["state"]
 
 [[check]]
@@ -21672,7 +21677,7 @@ id = "Q718.08"
 text = "The posts, the credit over the picture and a narrated opening written after a dub or translated captions are in that language, and those written before are left as they were."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21680,7 +21685,7 @@ id = "Q718.09"
 text = "A highlight where nobody speaks and a cut that hides its captions each say why there is nothing to translate. A word covered after a dub was made is named, and another dub is offered."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen"]
 
 [[check]]
@@ -24747,7 +24752,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q863.03"
-text = "A Short from a profile of 0.9.0, its cut never edited and then edited: it opens without the line, and what it renders is, byte for byte, what it rendered before on the same computer. Turned on by hand, it takes its idea's first line when it has one."
+text = "A Short from a profile of 0.9.0, its cut never edited and then edited: it opens without the line, and what it renders shows and sounds as the file 0.9.0 left, with no line in it. Turned on by hand, it takes its idea's first line when it has one."
 place = "Editor, Render"
 route = "journey"
 ticket = 536

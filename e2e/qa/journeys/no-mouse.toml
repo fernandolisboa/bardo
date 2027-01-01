@@ -238,7 +238,7 @@ evidence = [{ check = "G11.01", video = true, since = 8 }]
 [[journey.step]]
 do = "Approve the first idea"
 press = "enter"
-until = [{ shows = { name = "Open video", role = "button", nth = 1 } }]
+until = [{ query = "SELECT count(*) FROM video_project WHERE title='The satellite that fell on Canada'", is = "1" }]
 evidence = [{ check = "G11.01" }]
 
 [[journey.step]]
@@ -369,8 +369,8 @@ evidence = [{ check = "G11.01" }]
 
 [[journey.step]]
 do = "Write the script"
+only_the_picture = "the words are on the page"
 type = "It went quiet in 1977. Then it called home."
-until = [{ shows = { name = "Save", role = "button" } }]
 evidence = [{ check = "G11.01" }]
 
 [[journey.step]]
@@ -428,11 +428,11 @@ do = "Write “Scenes”"
 type = "Scenes"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Scenes" },
-    { shows = { name = "Scenes", role = "text" } },
+    { shows = { name = "Videos › Scenes", role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open Scenes"
+do = "Open Videos › Scenes"
 press = "enter"
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
@@ -603,11 +603,11 @@ do = "Write “Edit”"
 type = "Edit"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Edit" },
-    { shows = { name = "Edit", role = "text" } },
+    { shows = { name = "Videos › Edit", role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open Edit"
+do = "Open Videos › Edit"
 press = "enter"
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
@@ -653,11 +653,11 @@ do = "Write “Render”"
 type = "Render"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Render" },
-    { shows = { name = "Render", role = "text" } },
+    { shows = { name = "Videos › Render", role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open Render"
+do = "Open Videos › Render"
 press = "enter"
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
@@ -816,11 +816,11 @@ do = "Write “Publish”"
 type = "Publish"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Publish" },
-    { shows = { name = "Publish", role = "text" } },
+    { shows = { name = "Videos › Publish", role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open Publish"
+do = "Open Videos › Publish"
 press = "enter"
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },

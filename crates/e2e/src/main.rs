@@ -50,7 +50,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
-                     | look <theme> <style> <language> <size> | query <sql> | held \
+                     | look <theme> <style> <language> <size> | query <sql> | write <sql> | held \
                      | file <aside | back | remove | copy | move | spoil | grow> … | disk <fill | free> … \
                      | windows-mode <light | dark> | wait <seconds> | measure <files> <folder> [<from>-<to>]>";
 
@@ -100,6 +100,10 @@ fn main() -> anyhow::Result<()> {
     // Reads the database beside an open Bardo.
     let read = match (command.as_str(), &args[1..]) {
         ("query", [sql]) => Some(look_at::query(
+            &bardo_storage::default_database_path()?,
+            sql,
+        )?),
+        ("write", [sql]) => Some(look_at::write(
             &bardo_storage::default_database_path()?,
             sql,
         )?),
