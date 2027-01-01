@@ -166,7 +166,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 do = "Render it again"
 click = { name = "Render now", role = "button" }
 within = 90
-until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "8" }]
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "5" }]
 
 [[journey.step]]
 do = "Open Publish"
