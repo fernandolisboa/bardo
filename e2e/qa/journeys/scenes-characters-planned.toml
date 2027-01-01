@@ -193,15 +193,10 @@ only_the_picture = "the video goes on"
 hover = { name = "Open the edit", role = "button" }
 
 [[journey.step]]
-do = "Let it play"
-only_the_picture = "the video goes on"
-hover = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider" }
-
-[[journey.step]]
 do = "Pause it"
 click = { name = "Pause", pt = "Pausar", role = "button" }
 until = [{ hides = { name = "Pause", pt = "Pausar", role = "button" } }]
-evidence = [{ check = "Q827.02", video = true, since = 3 }]
+evidence = [{ check = "Q827.02", video = true, since = 2 }]
 
 [[journey.step]]
 do = "Open Scenes"

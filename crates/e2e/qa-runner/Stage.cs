@@ -52,7 +52,7 @@ sealed class Stage(string program, string repository, string cassettes, string w
             one.WaitForExit(15_000);
         }
         Command("schtasks.exe", 60, "/Delete", "/F", "/TN", $"Bardo publishing agent ({Environment.UserName})");
-        foreach (var folder in ProjectFolders.Concat([Roaming, Local, Exports, cassettes, work])) Remove(folder);
+        foreach (var folder in ProjectFolders.Concat(ProjectFolders.Select(folder => folder + " set aside")).Concat([Roaming, Local, Exports, cassettes, work])) Remove(folder);
         Vault.Empty();
         Directory.CreateDirectory(work);
         Harness(["cassettes", "pack", cassettes, .. run.Cassettes]);

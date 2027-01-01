@@ -301,9 +301,9 @@ impl SceneHandler {
         run: ComposeRun<'_>,
     ) -> Result<Composed, JobFailure> {
         let unexpected = |error: RepositoryError| JobFailure::unexpected(error.to_string());
-        // The clips still to make that `run.total` counts: all that wait as
-        // it starts, so that the progress only goes up.
-        let mut counted = None;
+        // The clips still to make that `run.total` counts. All that wait are
+        // counted at once, so that one made never reads as all of them.
+        let mut counted = 0;
         loop {
             let Some(plan) = self.saved_plan(project, plan_id)? else {
                 return Ok(Composed::Stopped);
@@ -326,9 +326,6 @@ impl SceneHandler {
                 if scene.needs_composing(Some(&order.fingerprint)) && !run.tried.contains(&wanted) {
                     waiting.insert(index);
                     next.get_or_insert(wanted);
-                    if counted.is_some() {
-                        break;
-                    }
                 }
             }
             let Some(next) = next else {
@@ -336,15 +333,9 @@ impl SceneHandler {
             };
             let index = next.0;
             run.tried.push(next);
-            let left = counted.unwrap_or_else(|| {
-                *run.total += waiting.len();
-                waiting.len()
-            });
-            // One more than there were: its scene changed meanwhile.
-            if left == 0 {
-                *run.total += 1;
-            }
-            counted = Some(left.saturating_sub(1));
+            // Scenes may have changed meanwhile: more wait now, or fewer.
+            *run.total = *run.total - counted + waiting.len();
+            counted = waiting.len() - 1;
             if cx.as_ref().is_some_and(|cx| cx.should_stop()) {
                 return Ok(Composed::Stopped);
             }

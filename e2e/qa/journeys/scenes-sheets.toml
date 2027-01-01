@@ -2,7 +2,7 @@ about = "The three-view sheet of a person of the video: who has one, and when it
 seed = "showcase"
 window = { width = 1260, height = 1000 }
 prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "plan-with-cast"]]
-cassettes = ["bardo-release-none", "cast-engineer-sheet:3", "cast-engineer:1"]
+cassettes = ["bardo-release-none", "cast-engineer-sheet:3", "cast-engineer:1", "cast-scene-blue:1"]
 every_look = false
 
 [[journey]]
@@ -111,6 +111,11 @@ until = [
     { query = "SELECT c.sheet_file IS NOT NULL FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name = 'the engineer'", is = "1" },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Look at the sheet"
+only_the_picture = "it comes into view"
+hover = { name = "Remove sheet", pt = "Remover folha", role = "button" }
 evidence = [{ check = "S12.975" }]
 
 [[journey.step]]
@@ -144,6 +149,24 @@ until = [
 evidence = [{ check = "S12.975" }]
 
 [[journey.step]]
+do = "Draw the scene with the new portrait"
+within = 30
+click = { starts = "Draw again · ", pt = "Desenhar de novo · ", role = "button" }
+until = [
+    { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { asked = "cast-scene-blue", times = 1 },
+]
+
+[[journey.step]]
+do = "Use the new picture, which is not old"
+click = { name = "Use new image", pt = "Usar a nova imagem", role = "button" }
+until = [
+    { hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+    { shows = { starts = "Draw again · ", pt = "Desenhar de novo · ", role = "button" } },
+]
+
+[[journey.step]]
 do = "Draw the sheet"
 within = 30
 click = { starts = "Draw sheet", pt = "Desenhar folha", role = "button" }
@@ -152,6 +175,12 @@ until = [
     { query = "SELECT c.sheet_file IS NOT NULL FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name = 'the engineer'", is = "1" },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Look at the scene, not marked any more"
+only_the_picture = "it comes into view"
+hover = { name = "Remove sheet", pt = "Remover folha", role = "button" }
+evidence = [{ check = "S12.975" }]
 
 [[journey.step]]
 do = "Edit how the engineer looks"

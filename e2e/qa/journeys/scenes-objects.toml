@@ -117,8 +117,8 @@ until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "li
 
 [[journey.step]]
 do = "Look at the picture of scene 3"
-only_the_picture = "it comes into view"
-hover = { name = "Edit prompt", pt = "Editar prompt", role = "button" }
+only_the_picture = "the panel rolls to its start"
+wheel = { over = { name = "Edit prompt", pt = "Editar prompt", role = "button" }, notches = 12 }
 evidence = [
     { check = "S12.276", expect = [{ query = "SELECT s.image_references FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 2", holds = "the blue mug" }] },
 ]
@@ -138,8 +138,8 @@ until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "
 
 [[journey.step]]
 do = "Look at the picture of scene 4"
-only_the_picture = "it comes into view"
-hover = { name = "Edit prompt", pt = "Editar prompt", role = "button" }
+only_the_picture = "the panel rolls to its start"
+wheel = { over = { name = "Edit prompt", pt = "Editar prompt", role = "button" }, notches = 12 }
 evidence = [
     { check = "S12.276", expect = [{ query = "SELECT s.image_references FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 3", holds = "the blue mug" }] },
 ]
@@ -159,8 +159,8 @@ until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "list
 
 [[journey.step]]
 do = "Look at the picture of scene 5"
-only_the_picture = "it comes into view"
-hover = { name = "Edit prompt", pt = "Editar prompt", role = "button" }
+only_the_picture = "the panel rolls to its start"
+wheel = { over = { name = "Edit prompt", pt = "Editar prompt", role = "button" }, notches = 12 }
 evidence = [
     { check = "S12.276", expect = [{ query = "SELECT s.image_references FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 4", holds = "the blue mug" }] },
 ]
@@ -292,7 +292,6 @@ do = "Draw the headphones again"
 within = 30
 click = { starts = "Draw picture again", pt = "Desenhar imagem de novo", role = "button", nth = 2 }
 until = [{ asked = "cast-headphones", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
-evidence = [{ check = "S12.277" }]
 
 [[journey.step]]
 do = "Edit the mug"

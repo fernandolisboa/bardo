@@ -107,7 +107,7 @@ until = [
 [[journey.step]]
 do = "Go to its start"
 only_the_picture = "the frame of that moment"
-click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.607, 0.5] }
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.654, 0.5] }
 
 [[journey.step]]
 do = "Look at its start"
@@ -129,7 +129,7 @@ evidence = [{ check = "Q826.02" }]
 [[journey.step]]
 do = "Go to the start again"
 only_the_picture = "the frame of that moment"
-click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.607, 0.5] }
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.654, 0.5] }
 
 [[journey.step]]
 do = "Play it"
@@ -167,8 +167,8 @@ until = [
 
 [[journey.step]]
 do = "Look at the drawing"
-only_the_picture = "it comes into view"
-hover = { name = "Dismiss", pt = "Dispensar", role = "button", nth = 1 }
+only_the_picture = "the panel rolls to its start"
+wheel = { over = { name = "Drawn", role = "button" }, notches = 20 }
 evidence = [
     { check = "Q826.02", expect = [{ query = "SELECT s.image_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 3", is = "1" }] },
 ]
@@ -235,7 +235,7 @@ until = [
 [[journey.step]]
 do = "Go to its start"
 only_the_picture = "the frame of that moment"
-click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.607, 0.5] }
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.654, 0.5] }
 
 [[journey.step]]
 do = "Look at its start"
@@ -257,7 +257,7 @@ evidence = [{ check = "Q826.02", expect = [{ query = "SELECT COUNT(*) FROM job W
 [[journey.step]]
 do = "Go to the start again"
 only_the_picture = "the frame of that moment"
-click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.607, 0.5] }
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.654, 0.5] }
 
 [[journey.step]]
 do = "Play it"

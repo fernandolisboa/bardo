@@ -131,5 +131,5 @@ do = "Look at Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]
 evidence = [
-    { check = "Q825.02", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'scene_image' AND project_id = (SELECT id FROM video_project WHERE title LIKE 'The cosmonaut%')", is = "0" }] },
+    { check = "Q825.02", expect = [{ query = "SELECT (SELECT COUNT(*) FROM cost_record WHERE rowid >= c.rowid) || ' ' || c.purpose FROM cost_record c WHERE c.job_id = (SELECT id FROM job WHERE kind = 'scene_plan' ORDER BY rowid DESC LIMIT 1) ORDER BY c.rowid LIMIT 1", is = "1 scene_plan" }] },
 ]

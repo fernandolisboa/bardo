@@ -1282,8 +1282,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   (#1048): no formulário de uma cena composta, o teclado voltava ao topo da
   janela a cada pose ou palavra escolhida. Agora ele segue do botão que abriu
   a lista, ou do **Escolher palavra** da pose nova.
-- **O progresso de várias cenas compostas só sobe** (#1048): Tarefas
-  mostrava 100% no fim de cada cena e depois voltava. Agora conta desde o
+- **O progresso de várias cenas compostas não volta mais a cada cena**
+  (#1048): Tarefas mostrava 100% no fim de cada cena e depois menos. Agora conta desde o
   começo todas as cenas que faltam compor.
 
 ### Cenas livres

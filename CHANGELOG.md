@@ -1223,8 +1223,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   composed scene's form, the keyboard went back to the top of the window
   after each pose or word chosen. It now goes on from the button that opened
   the list, or from the new pose's **Pick a word**.
-- **The progress of several composed scenes only goes up** (#1048): Jobs
-  showed 100% at the end of each scene and then went back. It now counts from
+- **The progress of several composed scenes no longer goes back after each
+  one** (#1048): Jobs showed 100% at the end of each scene and then less. It now counts from
   the start all the scenes still to compose.
 
 ### Custom scenes

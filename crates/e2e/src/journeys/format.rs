@@ -614,6 +614,12 @@ impl Condition {
             Some("a file is read with `holds`".to_owned())
         } else if self.times.is_some() && self.asked.is_none() {
             Some("`times` is about a recording".to_owned())
+        } else if let Some(path) = self.file.as_ref().or(self.no_file.as_ref())
+            && path.rsplit_once('/').is_some_and(|(folder, _)| {
+                folder.strip_suffix("**").unwrap_or(folder).contains('*')
+            })
+        {
+            Some(format!("{path}: `*` goes in the last piece, after `**/`"))
         } else if let Some(window) = &self.window
             && !["maximized", "minimized", "half", "moved"].contains(&window.as_str())
             && !window.split_once('x').is_some_and(|(width, height)| {

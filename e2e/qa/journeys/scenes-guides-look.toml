@@ -47,7 +47,7 @@ until = [{ hides = { starts = "4 · Engineers", pt = "4 · Engineers", role = "l
 [[journey.step]]
 do = "Look at the shots beside a draft"
 only_the_picture = "it comes into view"
-hover = { starts = "Make the guide again · ", pt = "Criar o guia de novo · ", role = "button" }
+hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
 evidence = [
     { check = "S12.980", look = true },
     { check = "S12.979", look = true, expect = [{ query = "SELECT json_array_length(json_extract(s.motion_guide, '$.guide'), '$.shots') FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 3", is = "2" }] },
@@ -55,9 +55,9 @@ evidence = [
 
 [[journey.step]]
 do = "Put the panel away"
-click = { name = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 2"
@@ -74,7 +74,7 @@ until = [{ hides = { starts = "2 · It crossed", pt = "2 · It crossed", role = 
 [[journey.step]]
 do = "Look at the shots beside a final clip"
 only_the_picture = "it comes into view"
-hover = { starts = "Make the guide again · ", pt = "Criar o guia de novo · ", role = "button" }
+hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
 evidence = [
     { check = "S12.980", look = true },
     { check = "S12.979", look = true, expect = [{ query = "SELECT json_array_length(json_extract(s.motion_guide, '$.guide'), '$.shots') FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 1", is = "2" }] },
@@ -82,9 +82,15 @@ evidence = [
 
 [[journey.step]]
 do = "Put the panel away"
-click = { name = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
+do = "Roll the table to its start"
+only_the_picture = "its first row was under the header"
+wheel = { over = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }, notches = 10 }
+only_in = ["narrow"]
 
 [[journey.step]]
 do = "Pick scene 1"
@@ -107,7 +113,7 @@ evidence = [{ check = "S12.966", look = true }]
 [[journey.step]]
 do = "Look at the shots of a guide waiting"
 only_the_picture = "it comes into view"
-hover = { starts = "Make the guide again · ", pt = "Criar o guia de novo · ", role = "button" }
+hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
 evidence = [
     { check = "S12.966", look = true },
     { check = "S12.979", look = true, expect = [{ query = "SELECT json_array_length(json_extract(s.motion_guide, '$.guide'), '$.shots') FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "2" }] },
@@ -116,6 +122,6 @@ evidence = [
 
 [[journey.step]]
 do = "Put the panel away"
-click = { name = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]

@@ -415,6 +415,7 @@ impl ProjectsScreen {
                 ));
             }
             let mut buttons = h_flex().flex_wrap().gap_1();
+            let adds = !words.is_empty() && sheet.is_some_and(|sheet| sheet.poses.len() > 1);
             if sheet.is_some_and(|sheet| sheet.poses.len() > 1) || has.is_none() {
                 buttons = buttons.child(
                     kit::button(
@@ -451,7 +452,13 @@ impl ProjectsScreen {
                                 form.draft.remove_pose(n);
                                 form.picking = None;
                                 form.character.posing = None;
-                                form.lead_to(NextButton::AddPose, window);
+                                // *Add a pose* is not there for a sheet with
+                                // one pose, nor without words.
+                                let next = match adds {
+                                    true => NextButton::AddPose,
+                                    false => NextButton::ChangePose(n.saturating_sub(1)),
+                                };
+                                form.lead_to(next, window);
                             });
                         },
                     )),

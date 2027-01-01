@@ -25124,7 +25124,7 @@ evidence = ["screen", "file"]
 
 [[check]]
 id = "Q825.02"
-text = "Ten character scenes of five seconds are composed on Windows with the window in use: Jobs shows the progress, the window answers to clicks and typing the whole time, and the job costs nothing in Costs."
+text = "Ten character scenes of five seconds are composed on Windows with the window in use: Jobs shows the progress, the window answers to clicks and typing the whole time, and composing them adds nothing in Costs: what the job costs is its plan."
 place = "Scenes, Jobs, Costs"
 route = "journey"
 ticket = 1048
@@ -25148,7 +25148,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q825.05"
-text = "With the character's file taken out of the World folder by hand, the scene keeps its clip and the video still renders. With its title changed, the scene waits and the render is held; with the file back, it composes."
+text = "With the character's file taken out of the World folder by hand, the scene keeps its clip and the video still renders. With its title changed, the scene fails for its missing file and the render is held; with the file back, it composes."
 place = "Scenes, Render"
 route = "journey"
 ticket = 1048

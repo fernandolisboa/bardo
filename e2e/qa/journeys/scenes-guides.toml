@@ -41,7 +41,7 @@ until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "list
 [[journey.step]]
 do = "Make a motion guide"
 within = 60
-click = { starts = "Make a motion guide · ", pt = "Criar guia de movimento · ", role = "button" }
+click = { starts = "Make a motion guide", pt = "Criar guia de movimento", role = "button" }
 until = [
     { asked = "guide-written", times = 1 },
     { asked = "guide-fits", times = 1 },
@@ -49,14 +49,12 @@ until = [
     { query = "SELECT s.motion_guide ->> 'approved' FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "0" },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
-evidence = [
-    { check = "S12.964", expect = [{ file = "{projects}/Archives/Videos/The probe*/guide-*.mp4" }, { file = "{projects}/Archives/Videos/The probe*/guide-*-sheet.png" }] },
-]
+evidence = [{ check = "S12.964", expect = [{ file = "{projects}/**/guide-*.mp4" }, { file = "{projects}/**/guide-*-sheet.png" }] }]
 
 [[journey.step]]
 do = "Look at the guide"
 only_the_picture = "it comes into view"
-hover = { starts = "Make the guide again · ", pt = "Criar o guia de novo · ", role = "button" }
+hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
 evidence = [{ check = "S12.964" }]
 
 [[journey.step]]
@@ -109,7 +107,7 @@ evidence = [{ check = "S12.964" }]
 [[journey.step]]
 do = "Look at the guide, waiting again"
 only_the_picture = "it comes into view"
-hover = { starts = "Make the guide again · ", pt = "Criar o guia de novo · ", role = "button" }
+hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
 evidence = [
     { check = "S12.964", expect = [{ shows = { name = "Approve guide", pt = "Aprovar guia", role = "button" } }, { query = "SELECT s.motion_guide ->> 'approved' FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "0" }] },
 ]
@@ -124,14 +122,25 @@ do = "Take the guide away"
 click = { name = "Remove guide", pt = "Remover guia", role = "button" }
 until = [
     { hides = { name = "Remove guide", pt = "Remover guia", role = "button" } },
-    { shows = { starts = "Make a motion guide · ", pt = "Criar guia de movimento · ", role = "button" } },
+    { shows = { starts = "Make a motion guide", pt = "Criar guia de movimento", role = "button" } },
     { query = "SELECT s.motion_guide FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "" },
-    { no_file = "{projects}/Archives/Videos/The probe*/guide-*" },
+    { no_file = "{projects}/**/guide-*" },
 ]
 evidence = [
-    { check = "S12.964", expect = [{ hides = { name = "Remove guide", pt = "Remover guia", role = "button" } }, { shows = { starts = "Make a motion guide · ", pt = "Criar guia de movimento · ", role = "button" } }, { no_file = "{projects}/Archives/Videos/The probe*/guide-*" }] },
+    { check = "S12.964", expect = [{ hides = { name = "Remove guide", pt = "Remover guia", role = "button" } }, { shows = { starts = "Make a motion guide", pt = "Criar guia de movimento", role = "button" } }, { no_file = "{projects}/**/guide-*" }] },
     { check = "S12.978", expect = [{ off = { starts = "Send · ", pt = "Enviar · ", role = "button" } }, { chosen = { name = "Clip", role = "button" } }] },
 ]
+
+[[journey.step]]
+do = "Leave the chat"
+click = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
+until = [{ hides = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the scene, with no clip and no guide"
+only_the_picture = "it comes into view"
+hover = { name = "Open in Scenes", pt = "Abrir em Cenas", role = "button" }
+evidence = [{ check = "S12.978", expect = [{ hides = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" } }] }]
 
 [[journey]]
 id = "guide-shown"
@@ -193,5 +202,5 @@ until = [{ shows = { name = "Show the answer", role = "button" } }]
 [[journey.step]]
 do = "Look at what it lights"
 only_the_picture = "it comes into view"
-hover = { starts = "Make a motion guide · ", pt = "Criar guia de movimento · ", role = "button" }
-evidence = [{ check = "S12.966", expect = [{ shows = { starts = "Make a motion guide · ", pt = "Criar guia de movimento · ", role = "button" } }] }]
+hover = { starts = "Make a motion guide", pt = "Criar guia de movimento", role = "button" }
+evidence = [{ check = "S12.966", expect = [{ shows = { starts = "Make a motion guide", pt = "Criar guia de movimento", role = "button" } }] }]

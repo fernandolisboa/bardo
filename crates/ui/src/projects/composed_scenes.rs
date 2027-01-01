@@ -758,6 +758,8 @@ impl ProjectsScreen {
         edit: impl FnOnce(&mut ComposedForm),
     ) {
         if let Some(form) = self.composed_form.as_mut() {
+            // A button that never showed must not take the keyboard later.
+            form.next = None;
             edit(form);
         }
         self.unsaved.touched();
