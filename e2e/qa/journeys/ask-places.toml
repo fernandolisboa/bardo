@@ -66,7 +66,10 @@ until = [{ shows = { name = "Search or ask", role = "edit" } }]
 do = "Press F1, which opens the Guide instead"
 press = "f1"
 until = [{ shows = { name = "What Bardo is", role = "listitem" } }]
-evidence = [{ check = "S12.698" }]
+evidence = [
+    { check = "S12.698", expect = [{ shows = { name = "What Bardo is", role = "listitem" } }] },
+    { check = "S12.683", expect = [{ shows = { name = "What Bardo is", role = "listitem" } }] },
+]
 
 [[journey]]
 id = "ask-from-the-menu"

@@ -1051,6 +1051,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Every option of an open list has a name** (#533): a screen reader now
   says each option of a list such as Theme or Channel. It read them as
   rows with nothing in them.
+- **The arrows and Esc work on all of an answer** (#533): once Tab was on a
+  button of an answer of Ask Bardo, ↑ ↓ and Esc did nothing. They now move
+  on from it and go back to the field.
 - **The lit row of Search or go to is easy to see** (#940): it has a bar at
   its start in the focus color, in every theme. Its ground alone was a
   shade off the list's, faintest in High contrast and Graphite. And on a

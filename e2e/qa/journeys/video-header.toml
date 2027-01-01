@@ -19,22 +19,22 @@ until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
 
 [[journey.step]]
 do = "Point at the facts put away"
-only_the_picture = "a tooltip is a picture"
 hover = { starts = "8 more: ", pt = "Mais 8: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.681" }]
 only_in = ["bancada"]
 
 [[journey.step]]
 do = "Point at the facts put away"
-only_the_picture = "a tooltip is a picture"
 hover = { starts = "10 more: ", pt = "Mais 10: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.681" }]
 only_in = ["palco"]
 
 [[journey.step]]
 do = "Point at the facts put away"
-only_the_picture = "a tooltip is a picture"
 hover = { starts = "11 more: ", pt = "Mais 11: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.681" }]
 only_in = ["caderno"]
 
