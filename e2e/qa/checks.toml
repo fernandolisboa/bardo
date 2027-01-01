@@ -144,7 +144,7 @@ written = false
 [[ticket]]
 number = 1054
 what = "Journeys: run ahead to the post, a batch of highlights and the loose ad"
-written = false
+written = true
 
 # ==== S1: installing and updating
 
@@ -16938,7 +16938,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.991"
 group = "S12-114"
-text = "Export that project as a package and import it on a clean profile (or another computer): the video is still an ad with its brief and claims; the product, now the project's own, shows the carried audience on **Ad angles** read only (no New audience…, no Edit/Delete, no Propose)."
+text = "Export that project as a package and import it on a clean profile (or another computer): the video is still an ad with its brief and claims; the product, now the project's own, shows the carried audience on **Ad angles** read only: no New audience…, no Propose, no Edit, and its menu offers only **Delete the audience**, refused while its video is there."
 place = "Publish, Products, Editor"
 route = "journey"
 ticket = 1054
@@ -21261,7 +21261,7 @@ text = "One review shows of each post what the review of a single one shows (tit
 place = "Highlights"
 route = "journey"
 ticket = 1054
-evidence = ["screen", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.03"
@@ -21285,7 +21285,7 @@ text = "Bardo closed, the agent on, the clock moved over three days: every Insta
 place = "Publish"
 route = "journey"
 ticket = 1054
-evidence = ["state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.06"
@@ -25831,7 +25831,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q510.03"
-text = "Started with three accounts ticked, one is disconnected, one gets a publication added by hand and the time of the third goes by before the render ends: each in turn is left out and named with its reason while the others go. With all three left out the run halts; the first connected again, **Continue** posts to it alone. An account whose channel was changed for another is left out too."
+text = "Started with three accounts ticked, one is disconnected and the time of another goes by before the files are out: each in turn is left out and named with its reason while the others go. A post marked by hand on one of them meanwhile ends the run there, with its reason and nothing sent. With all three left out the run halts; the first connected again, **Continue** posts to it alone. An account whose channel was changed for another is left out too."
 place = "Videos, Publish, Accounts"
 route = "journey"
 ticket = 1054
@@ -25839,7 +25839,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q510.04"
-text = "A stand-in refuses the YouTube upload half-way: the run halts, the other posts stand, and no second upload is asked for however often **Continue** is pressed. **Stop** while an upload waits for its turn takes it back, and **Continue** makes it once."
+text = "A stand-in refuses the YouTube upload half-way: the run halts, the other posts stand, and **Continue** ends it with no second upload asked for. **Stop** while an upload waits for its turn takes it back, and **Continue** makes it once."
 place = "Videos, Publish, Jobs"
 route = "journey"
 ticket = 1054
@@ -25863,7 +25863,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q510.07"
-text = "The form with three accounts ticked and their settings open, one blocked, a wrong date and a wrong cover; the line at the end with posts, a time to come and an account left out; and the list with three posts, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
+text = "The form with three accounts ticked and their settings open, a wrong date and a wrong cover, and opened again with an account already posted to, which it does not offer; the line at the end with posts, a time to come and an account left out; and the list with three posts, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
 place = "Videos, Publish"
 route = "journey"
 ticket = 1054

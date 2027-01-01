@@ -457,6 +457,11 @@ harness = ["machine", "bin-restore", "Archives"]
 until = [{ file = "{projects}/Archives" }]
 
 [[journey.step]]
+do = "List what came back"
+harness = ["machine", "list", "{exports}/back.txt", "{projects}/Archives"]
+evidence = [{ check = "S12.992", files = ["{exports}/back.txt"] }]
+
+[[journey.step]]
 do = "Open the project switcher"
 click = { name = "Switch project", role = "button" }
 until = [{ shows = { name = "New project…", role = "button" } }]
@@ -565,7 +570,7 @@ do = "Pick the package"
 choose_file = "{work}/Archives.bardo-project"
 within = 30
 until = [{ shows = { name = "Import", role = "button" } }]
-evidence = [{ check = "S12.991" }]
+evidence = [{ check = "S12.991", files = ["{work}/Archives.bardo-project"] }]
 
 [[journey.step]]
 do = "Roll the form to its end"
