@@ -62,7 +62,7 @@ until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
 [[journey.step]]
 do = "Open Kitchen Lab"
 click = { name = "Kitchen Lab", role = "radiobutton" }
-until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }]
+until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }, { hides = { name = "Archivist", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open the item's menu"
@@ -137,7 +137,7 @@ until = [{ hides = { name = "Archives", role = "radiobutton" } }]
 [[journey.step]]
 do = "Open Narrators"
 click = { name = "Narrators", role = "tabitem" }
-until = [{ chosen = { name = "Narrators", role = "tabitem" } }]
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }, { shows = { name = "Archivist", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick the original"
@@ -163,7 +163,7 @@ until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
 [[journey.step]]
 do = "Open Kitchen Lab"
 click = { name = "Kitchen Lab", role = "radiobutton" }
-until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }]
+until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }, { shows = { name = "Night archivist (Archives)", role = "listitem" } }]
 
 [[journey.step]]
 do = "See the independent copy"
@@ -239,7 +239,7 @@ until = [{ shows = { name = "Archives", role = "radiobutton" } }]
 [[journey.step]]
 do = "Open Archives"
 click = { name = "Archives", role = "radiobutton" }
-until = [{ hides = { name = "Archives", role = "radiobutton" } }]
+until = [{ hides = { name = "Archives", role = "radiobutton" } }, { shows = { name = "Archivist", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick the original"
@@ -260,7 +260,7 @@ until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
 [[journey.step]]
 do = "Open Kitchen Lab"
 click = { name = "Kitchen Lab", role = "radiobutton" }
-until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }]
+until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }, { shows = { name = "Night archivist (Archives)", role = "listitem" } }]
 
 [[journey.step]]
 do = "See the copy it left"
@@ -296,7 +296,7 @@ until = [{ hides = { name = "Archives", role = "radiobutton" } }]
 [[journey.step]]
 do = "Open Narrators"
 click = { name = "Narrators", role = "tabitem" }
-until = [{ chosen = { name = "Narrators", role = "tabitem" } }]
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }, { shows = { name = "Archivist", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick the original"
@@ -316,7 +316,7 @@ until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
 [[journey.step]]
 do = "Open Kitchen Lab"
 click = { name = "Kitchen Lab", role = "radiobutton" }
-until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }]
+until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }, { shows = { name = "Night archivist (Archives)", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open the item's menu"
@@ -388,7 +388,7 @@ until = [{ hides = { name = "Archives", role = "radiobutton" } }]
 [[journey.step]]
 do = "Open Narrators"
 click = { name = "Narrators", role = "tabitem" }
-until = [{ chosen = { name = "Narrators", role = "tabitem" } }]
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }, { shows = { name = "Archivist", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick the original"
