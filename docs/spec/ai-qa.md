@@ -239,6 +239,8 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 
 **As built (#1037).** Styles, Products and the Brief are in `styles*.toml`, `products*.toml`, `brief*.toml` and `rows-*.toml`. What they added to the harness: the condition `no_file`; the harness commands that write the showcase's keys and take a backup and restore it, so that one journey can play two copies of Bardo; the cutout model, which the workflow fetches, checks by its hash and keeps in a cache, and which recordings serve from `.models/` (a checkout without it still loads the recordings, and only the journeys that cut a picture stop). Four checks on what a learned style's text says (S7.455, S7.457, S7.458, S7.476) need a real answer and went to the capture run (#540).
 
+**As built (#1054).** Running ahead to the post, a batch of highlights and the loose ad are in `ahead*.toml`, `batch-*.toml` and `loose-ad*.toml`. Each post of a batch has recordings of its own, with its own ids and its own moment, so a journey tells a post made twice from two posts; `cassettes/answers/runs.py`, `batch.py` and `loose_ad.py` write them. The three days with Bardo closed (Q712.05) move the clock and put the computer in the zone of New York, so on one machine nothing else plays beside that file. What was posted to each account is read from the database and from the count of requests, and a picture shows what the screen says of it.
+
 ### Computer use beside the driver
 
 A computer-use agent (a model that looks at screenshots and answers with mouse and keyboard actions) needs no accessibility tree, which is the driver's main risk. It does not replace the scripted driver for the whole pass:
