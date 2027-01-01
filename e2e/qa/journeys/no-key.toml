@@ -151,11 +151,6 @@ id = "no-key-video"
 about = "Makes a channel and a video with no key, and looks at what would ask for one"
 
 [[journey.step]]
-do = "Open Overview"
-click = { name = "Overview", role = "tabitem", nth = 1 }
-until = [{ chosen = { name = "Overview", role = "tabitem", nth = 1 } }]
-
-[[journey.step]]
 do = "Create a channel"
 click = { name = "Create a channel", role = "button" }
 until = [{ shows = { name = "Name", role = "edit" } }]
@@ -179,7 +174,25 @@ evidence = [{ check = "G05.01" }]
 [[journey.step]]
 do = "Open Ideas"
 click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Run research", role = "button" } }]
+evidence = [{ check = "G05.01" }]
+
+[[journey.step]]
+do = "Ask for research"
+click = { name = "Run research", role = "button" }
+only_the_picture = "it says which key it needs"
+evidence = [{ check = "G05.01" }]
+
+[[journey.step]]
+do = "Open the ideas themselves"
+click = { name = "Ideas", role = "tabitem", nth = 2 }
 until = [{ shows = { name = "Write my own idea", role = "button" } }]
+evidence = [{ check = "G05.01" }]
+
+[[journey.step]]
+do = "Ask for ideas"
+click = { role = "button", nth = 1, starts = "Suggest ideas", pt = "Sugerir" }
+only_the_picture = "it says which key it needs"
 evidence = [{ check = "G05.01" }]
 
 [[journey.step]]
@@ -208,4 +221,10 @@ evidence = [{ check = "G05.01" }]
 do = "Open the video"
 click = { name = "Open video", role = "button", nth = 1 }
 until = [{ shows = { name = "Write it myself", role = "button" } }]
+evidence = [{ check = "G05.01" }]
+
+[[journey.step]]
+do = "Ask for the script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+only_the_picture = "it says which key it needs"
 evidence = [{ check = "G05.01" }]

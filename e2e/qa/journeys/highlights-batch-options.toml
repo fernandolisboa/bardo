@@ -283,6 +283,16 @@ click = { name = "Highlights", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
 
 [[journey.step]]
+do = "Close what it was"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Save these options…", role = "button" } }]
+
+[[journey.step]]
+do = "Open what it will be again"
+click = { starts = "Make 1 highlight", pt = "Criar 1 corte", role = "button" }
+until = [{ shows = { name = "Save these options…", role = "button" } }]
+
+[[journey.step]]
 do = "Open the saved options again"
 click = { name = "Saved options", role = "combobox" }
 until = [{ shows = { name = "Plain cuts", role = "text" } }]

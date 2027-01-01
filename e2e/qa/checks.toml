@@ -89,7 +89,7 @@ written = false
 [[ticket]]
 number = 538
 what = "Journeys: setup, keys, settings and backups"
-written = false
+written = true
 
 [[ticket]]
 number = 539

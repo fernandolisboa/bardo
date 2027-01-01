@@ -83,8 +83,14 @@ only_the_picture = "the window to choose a file"
 [[journey.step]]
 do = "Choose a video with accents in its name"
 choose_file = "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027/Reunião à noite.mp4"
-until = [{ shows = { name = "Reunião à noite.mp4", role = "text" } }]
+until = [{ shows = { name = "Open the map", role = "button", nth = 5, above = { name = "Split (S)", role = "button" } } }]
 within = 60
+
+[[journey.step]]
+do = "See it among the media"
+hover = { name = "Open the map", role = "button", nth = 5, above = { name = "Split (S)", role = "button" } }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "G12.02" }]
 
 [[journey.step]]
 do = "Give it a moment"
