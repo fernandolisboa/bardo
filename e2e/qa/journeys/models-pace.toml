@@ -1,0 +1,140 @@
+about = "What the scene plan of a Short, a long video and an ad is asked about pace"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "pace-narrated", "lamp-narrated"]]
+cassettes = ["scenes-plan-composed", "scenes-plan-ad"]
+every_look = false
+
+[[journey]]
+id = "pace"
+about = "Plans a Short, a long video, the long one at 30 seconds, and an ad"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Plan the scenes"
+within = 20
+click = { starts = "Plan scenes", pt = "Plan scenes", role = "button" }
+until = [
+    { asked = "scenes-plan-composed", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { starts = "Generate", pt = "Generate", role = "button" } },
+]
+evidence = [
+    { check = "Q862.01", expect = [{ query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%about every 2 to 4 seconds%'", is = "1" }, { query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%the first scene show exactly what the first words say%'", is = "1" }, { query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%about every 4 to 8 seconds%'", is = "1" }, { query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%second 10%'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Plan the scenes"
+within = 20
+click = { starts = "Plan scenes", pt = "Plan scenes", role = "button" }
+until = [
+    { asked = "scenes-plan-composed", times = 2 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { starts = "Generate", pt = "Generate", role = "button" } },
+]
+evidence = [
+    { check = "Q862.01", expect = [{ query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%about every 2 to 4 seconds%'", is = "0" }, { query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%the first scene show exactly what the first words say%'", is = "0" }, { query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%about every 4 to 8 seconds%'", is = "1" }, { query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%second 10%'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the lengths"
+click = { name = "Length", role = "combobox" }
+until = [{ shows = { name = "30 seconds", role = "text" } }]
+
+[[journey.step]]
+do = "Pick 30 seconds"
+click = { name = "30 seconds", role = "text" }
+until = [{ query = "SELECT video_length IS NOT NULL FROM video_project WHERE title LIKE 'The station%'", is = "1" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Plan again"
+within = 20
+click = { starts = "Plan again", pt = "Plan again", role = "button" }
+until = [{ asked = "scenes-plan-composed", times = 3 }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+evidence = [
+    { check = "Q862.01", expect = [{ query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%about every 2 to 4 seconds%'", is = "1" }, { query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%the first scene show exactly what the first words say%'", is = "1" }, { query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%about every 4 to 8 seconds%'", is = "1" }, { query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%second 10%'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Take the pointer away from the list"
+only_the_picture = "the row under the pointer is lit"
+hover = { name = "Overview", role = "tabitem" }
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Plan the scenes"
+within = 20
+click = { starts = "Plan scenes", pt = "Plan scenes", role = "button" }
+until = [
+    { asked = "scenes-plan-ad", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { starts = "Generate", pt = "Generate", role = "button" } },
+]
+evidence = [
+    { check = "Q862.01", expect = [{ query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%about every 2 to 4 seconds%'", is = "0" }, { query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%the first scene show exactly what the first words say%'", is = "0" }, { query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%about every 4 to 8 seconds%'", is = "0" }, { query = "SELECT COUNT(*) FROM (SELECT instructions FROM generation WHERE model LIKE 'claude-opus%' ORDER BY rowid DESC LIMIT 1) WHERE instructions LIKE '%second 10%'", is = "0" }] },
+]

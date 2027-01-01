@@ -4758,6 +4758,13 @@ impl ProjectsScreen {
                     .when(clip.follows.is_some(), |row| {
                         row.child(kit::chip(Tone::Neutral, tr(bardo, Text::FollowOnTag), cx))
                     })
+                    .when(clip.is_draft(), |row| {
+                        row.child(kit::chip(
+                            Tone::Info,
+                            tr(bardo, Text::SceneClipDraftTag),
+                            cx,
+                        ))
+                    })
                     .when(
                         clip.played_over(scene.duration()) > clip.recorded(),
                         |row| {
@@ -5516,8 +5523,11 @@ impl ProjectsScreen {
                             .child(model_menu),
                         scroll,
                     ))
+                    // A draft's plan is long: it wraps inside the panel.
                     .children(plan_note.map(|note| {
                         kit::anchor_in(TourAnchor::Control(Control::ClipCost), note, scroll)
+                            .min_w_0()
+                            .max_w_full()
                     })),
             )
             .children(paid_note)

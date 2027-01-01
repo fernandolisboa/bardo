@@ -9,6 +9,7 @@ custom scenes, about the videos of the showcase and the states in
 """
 
 import json
+import re
 from pathlib import Path
 
 import texts
@@ -25,6 +26,7 @@ CALLS = {
     "page of a custom scene": ("Write the page that shows", "page"),
     "page of a custom scene, changed": ("Change the page in <page>", "page"),
     "check of a custom scene": ("was written under the contract above and filmed", "right"),
+    "prompt of a performed take": ("You write the prompt a video model makes one take", "prompt"),
 }
 
 
@@ -233,11 +235,26 @@ def refused(what, corrected):
     return {"faults": [{"what": what, "frame": 5}], "right": False, "page": corrected, "numbers": YEAR}
 
 
+# Styles, models and the help menus over a video's stages.
+# The three sentences of `SATELLITE`, the last two with the same person in the same place.
+SATELLITE_PLAN = {
+    "story": "A small satellite leaves for the edge of the map, and one engineer keeps listening for it.",
+    "cast": [ENGINEER], "places": [ROOM], "props": [],
+    "scenes": [
+        scene(0, "A satellite the size of a car leaving the Earth behind, wide", "It drifts away slowly"),
+        scene(1, "the engineer points at a white dish on a round green screen", "She leans closer", cast=[0], place=0),
+        scene(2, "the engineer alone at the consoles with headphones on", "She closes her eyes", cast=[0], place=0, continues=True),
+    ],
+}
+TAKE = {"prompt": "The person of @Image1 performs the take of @Video1: the same words, looks and gestures, facing the camera. Soft light, a plain dark background, the camera holds still."}
+
+
 # id, who answers, the call, what it says, and how long it takes when that matters.
 ANSWERS = [
     ("scenes-plan", "claude", "scene plan", PROBE, 0),
     ("scenes-plan-again", "claude", "scene plan", PROBE_AGAIN, 0),
     ("scenes-plan-slow", "claude", "scene plan", PROBE_AGAIN, 15_000),
+    ("scenes-plan-satellite", "claude", "scene plan", SATELLITE_PLAN, 0),
     ("scenes-plan-openai", "openai", "scene plan", PROBE, 0),
     ("scenes-plan-gemini", "gemini", "scene plan", PROBE_AGAIN, 0),
     ("scenes-plan-composed", "claude", "scene plan with composed scenes", STATION_COMPOSED, 0),
@@ -267,6 +284,7 @@ ANSWERS = [
     ("custom-right-gemini", "gemini", "check of a custom scene", JUDGED, 0),
     ("custom-wrong", "claude", "check of a custom scene", refused("The line stops short of the probe.", SECOND_PAGE), 0),
     ("custom-wrong-again", "claude", "check of a custom scene", refused("The line still ends beside the probe and not at it.", RIGHT_PAGE), 0),
+    ("take-prompt", "claude", "prompt of a performed take", TAKE, 0),
     ("custom-wrong-still", "claude", "check of a custom scene", refused("The probe covers the end of the line.", FIRST_PAGE), 0),
 ]
 
@@ -314,6 +332,39 @@ answer = "e2e/qa/cassettes/answers/scenes/{name}.http"
 media = {{ file = "e2e/qa/cassettes/media/voice-satellite.mp3", at = "/audio_base64" }}
 """
 
+# A picture with references on GPT Image 2.6 Sunburst at the standard quality:
+# the adapter's own answer is of Flare at the fine one.
+EDITED = ("gpt-image-2.6-flare", "gpt-image-2.6-sunburst"), ('"quality": "high"', '"quality": "medium"')
+SUNBURST = """[[cassette]]
+id = "scenes-picture-sunburst-references"
+call = "OpenAI picture with references on GPT Image 2.6 Sunburst, upright"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as openai-pictures-references"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/edits"
+body = { "/model" = "gpt-image-2.6-sunburst", "/quality" = "medium", "/images" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/picture-sunburst-references.http"
+media = { file = "e2e/qa/cassettes/media/picture-tall.png", at = "/data/0/b64_json" }
+"""
+
+# The clips of BytePlus for an upright video: the recordings of `byteplus.toml`
+# with another file to download. The final is what ModelArk makes at 1080p,
+# 10-bit HEVC; it is `clip-8s-tall.mp4` encoded again with x265.
+UPRIGHT = [("byteplus-clip-references", "clip-8s-tall.mp4"), ("byteplus-clip-draft", "clip-8s-tall.mp4"),
+           ("byteplus-clip-final", "clip-8s-tall-hevc10.mp4")]
+
+
+def upright():
+    blocks = (HERE.parent / "byteplus.toml").read_text().split("[[cassette]]\n")
+    for name, file in UPRIGHT:
+        block = next(block for block in blocks if block.startswith(f'id = "{name}"\n'))
+        yield "[[cassette]]\n" + re.sub(r"clip-8s-wide\.mp4", file, block).replace(
+            f'id = "{name}"', f'id = "{name}-tall"').replace('call = "BytePlus Seedance ', 'call = "BytePlus Seedance, upright: ').strip() + "\n"
+
 
 def spoken(text):
     """Each letter of `text` with when it is said, evenly over ten seconds and a half."""
@@ -346,6 +397,12 @@ def main():
     for name, said in VOICES:
         (folder / f"{name}.http").write_text(spoken(said), newline="\n")
         out.append(VOICE.format(name=name, says=said[:38]))
+    edited = (HERE.parents[3] / "crates/ai/tests/fixtures/openai/images-edited.http").read_text()
+    for was, now in EDITED:
+        edited = edited.replace(was, now)
+    (folder / "picture-sunburst-references.http").write_text(edited, newline="\n")
+    out.append(SUNBURST)
+    out += upright()
     (HERE.parent / "scenes.toml").write_text("\n".join(out), newline="\n")
 
 

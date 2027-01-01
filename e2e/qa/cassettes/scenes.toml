@@ -45,6 +45,20 @@ answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-slow.http"
 wait_ms = 15000
 
 [[cassette]]
+id = "scenes-plan-satellite"
+call = "Claude scene plan"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the visuals of a faceless YouTube video" }, "/output_config/format/schema/properties/scenes" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-satellite.http"
+
+[[cassette]]
 id = "scenes-plan-openai"
 call = "OpenAI scene plan"
 origin = "written"
@@ -441,6 +455,20 @@ body = { "/model" = "claude-opus-{version}", "/system" = { contains = "was writt
 answer = "e2e/qa/cassettes/answers/scenes/custom-wrong-again.http"
 
 [[cassette]]
+id = "take-prompt"
+call = "Claude prompt of a performed take"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the prompt a video model makes one take" }, "/output_config/format/schema/properties/prompt" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/take-prompt.http"
+
+[[cassette]]
 id = "custom-wrong-still"
 call = "Claude check of a custom scene"
 origin = "written"
@@ -525,3 +553,117 @@ path = "/v1/text-to-speech/{voice}/with-timestamps"
 body = { "/text" = { contains = "A satellite as small as a bus left for" } }
 answer = "e2e/qa/cassettes/answers/scenes/voice-satellite-words.http"
 media = { file = "e2e/qa/cassettes/media/voice-satellite.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "scenes-picture-sunburst-references"
+call = "OpenAI picture with references on GPT Image 2.6 Sunburst, upright"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as openai-pictures-references"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/edits"
+body = { "/model" = "gpt-image-2.6-sunburst", "/quality" = "medium", "/images" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/picture-sunburst-references.http"
+media = { file = "e2e/qa/cassettes/media/picture-tall.png", at = "/data/0/b64_json" }
+
+[[cassette]]
+id = "byteplus-clip-references-tall"
+call = "BytePlus Seedance, upright: clip with the scene's picture and a portrait as references"
+origin = "written"
+capture = false
+why_not_captured = "BytePlus is left out of the capture run unless its account already has credit (docs/spec/ai-qa.md)"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/omni_reference_task_type" = "reference", "/content/1/role" = "reference_image", "/content/2/role" = "reference_image", "/draft" = { present = false } }
+answer = "crates/ai/tests/fixtures/byteplus-clips/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c1p0a"
+answer = "crates/ai/tests/fixtures/byteplus-clips/status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c1p0a"
+answer = "crates/ai/tests/fixtures/byteplus-clips/status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-draft-tall"
+call = "BytePlus Seedance, upright: draft at 480p: started, waited for, downloaded"
+origin = "written"
+capture = false
+why_not_captured = "BytePlus is left out of the capture run unless its account already has credit (docs/spec/ai-qa.md)"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/draft" = true, "/resolution" = "480p" }
+answer = "crates/ai/tests/fixtures/byteplus-clips/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c1p0a"
+answer = "crates/ai/tests/fixtures/byteplus-clips/status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c1p0a"
+answer = "crates/ai/tests/fixtures/byteplus-clips/status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-final-tall"
+call = "BytePlus Seedance, upright: final of a draft, by the draft's task alone"
+origin = "written"
+capture = false
+why_not_captured = "BytePlus is left out of the capture run unless its account already has credit (docs/spec/ai-qa.md)"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/content/0/type" = "draft_task", "/content/0/draft_task/id" = "cgt-20261218120000-c1p0a", "/content/1" = { present = false } }
+answer = "crates/ai/tests/fixtures/byteplus-clips/submit-final.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218130000-f1n4l"
+answer = "crates/ai/tests/fixtures/byteplus-clips/status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218130000-f1n4l"
+answer = "crates/ai/tests/fixtures/byteplus-clips/status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall-hevc10.mp4" }

@@ -1,0 +1,117 @@
+about = "The camera of a scene, changed and kept"
+seed = "showcase"
+prepare = [["put", "no-caps"]]
+cassettes = []
+
+[[journey]]
+id = "camera"
+about = "Writes the move of the camera of a scene, and finds it again after a restart"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 3"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the camera"
+only_the_picture = "it comes into view"
+hover = { name = "Edit", pt = "Editar", role = "button", within = { name = "Move", pt = "Movimento", role = "group" } }
+evidence = [{ check = "S12.953", look = true }]
+
+[[journey.step]]
+do = "Change the move"
+click = { name = "Edit", pt = "Editar", role = "button", within = { name = "Move", pt = "Movimento", role = "group" } }
+until = [{ shows = { name = "Save prompt", pt = "Salvar prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Write it"
+fill = { field = { name = "Move", pt = "Movimento", role = "edit" }, text = "slow push in" }
+until = [{ field = { name = "Move", pt = "Movimento", role = "edit" }, is = "slow push in" }]
+evidence = [{ check = "S12.953", look = true }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save prompt", pt = "Salvar prompt", role = "button" }
+until = [{ hides = { name = "Save prompt", pt = "Salvar prompt", role = "button" } }]
+evidence = [{ check = "S12.953", look = true }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 3"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the camera again"
+only_the_picture = "it comes into view"
+hover = { name = "Edit", pt = "Editar", role = "button", within = { name = "Move", pt = "Movimento", role = "group" } }
+evidence = [{ check = "S12.953", look = true }]

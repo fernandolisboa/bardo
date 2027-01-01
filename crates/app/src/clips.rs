@@ -3935,7 +3935,7 @@ fn choose_references(
                 let cast = plan.cast_member(*member).ok()?;
                 let now = cast.portrait()?;
                 (Some(now.generation.id) == *portrait).then(|| DrawnReference {
-                    job: ClipReferenceJob::Person,
+                    job: crate::scenes::cast_reference_job(cast),
                     name: cast.name.clone(),
                     file: now.file.clone(),
                 })
@@ -3952,12 +3952,16 @@ fn choose_references(
         if reference.job != ClipReferenceJob::Person {
             continue;
         }
-        let sheet = plan.cast().iter().find_map(|cast| {
-            (cast.portrait()?.file == reference.file)
-                .then(|| cast.sheet())
-                .flatten()
-        });
-        if let Some(sheet) = sheet {
+        let Some(cast) = plan.cast().iter().find(|cast| {
+            cast.portrait()
+                .is_some_and(|portrait| portrait.file == reference.file)
+        }) else {
+            continue;
+        };
+        // A scene drawn while every member of the cast was noted as a
+        // person: a recurring object is sent as what it is.
+        reference.job = crate::scenes::cast_reference_job(cast);
+        if let Some(sheet) = cast.sheet() {
             let portrait = std::mem::replace(&mut reference.file, sheet.file.clone());
             portraits.insert(sheet.file.clone(), portrait);
             reference.job = ClipReferenceJob::PersonSheet;
@@ -9990,6 +9994,55 @@ pub(crate) mod tests {
         assert_eq!(
             saved.generation.prompt, sent.prompt,
             "the prompt sent is the one kept"
+        );
+    }
+
+    /// A scene drawn before objects were told from people kept each of its
+    /// pictures as a person's.
+    #[test]
+    fn a_recurring_object_goes_with_a_clip_as_an_object_however_it_was_noted() {
+        let h = Harness::new();
+        *h.clips.references.lock().unwrap() = Some(bardo_domain::ClipReferenceLimits {
+            images: 9,
+            with_frames: true,
+        });
+        let app = h.start();
+        let project = h.narrated_project(&app);
+        h.answer(crate::scenes::tests::props_answer());
+        done(
+            &app,
+            app.plan_scenes(project.id, false, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        done(
+            &app,
+            app.generate_scene_images(project.id, BudgetConsent::Ask)
+                .unwrap(),
+        );
+        let plan = plan_of(&app, &project);
+        let mut noted = plan.scenes()[0].image_references().to_vec();
+        for reference in &mut noted {
+            reference.job = ClipReferenceJob::Person;
+        }
+        let scene = plan.scenes()[0]
+            .clone()
+            .with_drawn_references(noted, Vec::new());
+        let models = h.clips.models();
+        let model = models.iter().find(|model| model.references.is_some());
+        let model = model.expect("the fake takes references");
+        let (choice, _) = choose_references(&plan, &scene, model, false, false);
+        let sent: Vec<(&str, ClipReferenceJob)> = choice
+            .sent
+            .iter()
+            .map(|reference| (reference.name.as_str(), reference.job))
+            .collect();
+        assert_eq!(
+            sent,
+            [
+                ("the chef", ClipReferenceJob::Person),
+                ("the cup", ClipReferenceJob::Object),
+                ("the brass lamp", ClipReferenceJob::Object)
+            ]
         );
     }
 

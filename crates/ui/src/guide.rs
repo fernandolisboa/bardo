@@ -830,17 +830,6 @@ pub fn keys_hint(bardo: &Bardo, text: Text, section: GuideRef) -> KeysHint {
     }
 }
 
-/// Where the sentence of `line` stands among the children of the menu's
-/// sentences: each sentence is one child, and one with a guide section
-/// has its *More in the guide* after it.
-fn said_child(lines: &[HelpLine], line: usize) -> usize {
-    lines
-        .iter()
-        .take(line)
-        .map(|line| 1 + usize::from(line.section.is_some()))
-        .sum()
-}
-
 /// A row of the help menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum MenuItem {
@@ -1200,12 +1189,22 @@ impl Guide {
         if let Layer::Menu(_) = layer {
             let count = self.menu_items(cx).len();
             self.menu = self.menu.filter(|_| count > 0).map(|row| next(row, count));
+            self.show_row(cx);
         } else {
             let (buttons, default) = Self::buttons(layer);
             let at = self.button.unwrap_or(default).min(buttons.len() - 1);
             self.button = Some(next(at, buttons.len()));
         }
         cx.notify();
+    }
+
+    /// Brings the highlighted *More in the guide* into view, with the
+    /// sentence over it.
+    fn show_row(&self, cx: &App) {
+        let items = self.menu_items(cx);
+        if let Some(MenuItem::More(line)) = self.menu.and_then(|row| items.get(row)) {
+            self.said_scroll.scroll_to_item(*line);
+        }
     }
 
     fn on_key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
@@ -1230,13 +1229,7 @@ impl Guide {
                 "escape" => self.menu = None,
                 _ => return,
             }
-            // A highlighted *More in the guide* is brought into view
-            // with the sentence over it.
-            let items = self.menu_items(cx);
-            if let Some(MenuItem::More(line)) = self.menu.and_then(|row| items.get(row)) {
-                self.said_scroll
-                    .scroll_to_item(said_child(&self.lines, *line));
-            }
+            self.show_row(cx);
             cx.stop_propagation();
             cx.notify();
             return;
@@ -1678,20 +1671,28 @@ impl Guide {
         // own *More in the guide*.
         let mut said: Vec<AnyElement> = Vec::new();
         for (line_ix, line) in self.lines.iter().enumerate() {
-            said.push(
-                div()
-                    .px_2()
-                    .pt_1()
-                    .text_body()
-                    .text_color(t.text)
-                    .child(line.text.clone())
-                    .into_any_element(),
-            );
             let more = items
                 .iter()
                 .position(|item| *item == MenuItem::More(line_ix))
                 .and_then(|ix| rows[ix].take());
-            said.extend(more);
+            // One child for both, so what brings one into view brings the
+            // other.
+            said.push(
+                v_flex()
+                    .debug_selector(|| format!("guide-menu-said-{line_ix}"))
+                    .flex_none()
+                    .gap(kit::scaled(2.))
+                    .child(
+                        div()
+                            .px_2()
+                            .pt_1()
+                            .text_body()
+                            .text_color(t.text)
+                            .child(line.text.clone()),
+                    )
+                    .children(more)
+                    .into_any_element(),
+            );
         }
         let problem = self
             .problem
@@ -1711,6 +1712,7 @@ impl Guide {
                 menu.child(
                     v_flex()
                         .id("guide-menu-said")
+                        .debug_selector(|| "guide-menu-said".to_owned())
                         .gap(kit::scaled(2.))
                         .max_h(kit::scaled(SAID_HEIGHT))
                         .scrolls_y()
@@ -1916,28 +1918,6 @@ mod tests {
     }
 }
 
-#[cfg(test)]
-mod said_tests {
-    use super::*;
-
-    #[test]
-    fn a_highlighted_link_scrolls_to_the_sentence_over_it() {
-        let line = |section: Option<GuideRef>| HelpLine {
-            text: "A sentence.".into(),
-            section,
-        };
-        let lines = [
-            line(Some(refs::PERFORMANCE_LINK)),
-            line(None),
-            line(Some(refs::PERFORMANCE_NUMBERS)),
-        ];
-        // Each sentence is a child, and a link is one more after it.
-        assert_eq!(said_child(&lines, 0), 0);
-        assert_eq!(said_child(&lines, 1), 2);
-        assert_eq!(said_child(&lines, 2), 3);
-    }
-}
-
 /// The cards over a window of the smallest size, drawn headless.
 #[cfg(test)]
 mod card_tests {
@@ -1992,6 +1972,48 @@ mod card_tests {
             && inner.right() <= outer.right()
             && inner.top() >= outer.top()
             && inner.bottom() <= outer.bottom()
+    }
+
+    /// The keyboard's *More in the guide* shows, whatever moves to it: a
+    /// menu of long sentences scrolls them.
+    #[gpui_kit::test]
+    fn the_keyboard_never_leaves_what_the_help_menu_shows(cx: &mut TestAppContext) {
+        let (guide, _, cx) = open(cx);
+        let lines: Vec<HelpLine> = [
+            refs::PERFORMANCE_LINK,
+            refs::UPLOADING_POST,
+            refs::PERFORMANCE_SYNC,
+        ]
+        .map(|section| HelpLine {
+            text: "A sentence that takes a few lines of the menu. "
+                .repeat(5)
+                .into(),
+            section: Some(section),
+        })
+        .into();
+        cx.update(|window, cx| {
+            guide.update(cx, |guide, cx| {
+                guide.lines = lines.clone();
+                guide.menu = Some(0);
+                guide.focus.focus(window, cx);
+                cx.notify();
+            });
+        });
+        draw(cx);
+        for key in ["down", "tab", "up", "shift-tab"] {
+            cx.simulate_keystrokes(key);
+            draw(cx);
+            draw(cx);
+            let row = cx.read(|cx| guide.read(cx).menu).expect("the menu is open");
+            let room = cx.debug_bounds("guide-menu-said").expect("the sentences");
+            let name: &'static str = [
+                "guide-menu-said-0",
+                "guide-menu-said-1",
+                "guide-menu-said-2",
+            ][row];
+            let line = cx.debug_bounds(name).expect("the sentence");
+            assert!(within(line, room), "{key}: {name} at {line:?}, in {room:?}");
+        }
     }
 
     /// The card is in the window under the title bar, and its `buttons`

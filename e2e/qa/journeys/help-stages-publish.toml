@@ -1,0 +1,133 @@
+about = "What the help of Publish says of a long video on YouTube"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "probe-long", "probe-credited"], ["render", "youtube"], ["export", "youtube"]]
+cassettes = ["youtube-numbers"]
+every_look = false
+
+[[journey]]
+id = "help-publish"
+about = "Marks a long video as posted and reads the help of its post, its chapters, its thumbnail, its credits and its figures"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Paste the link of the post"
+fill = { field = { starts = "Paste the post's link", pt = "Paste the post's link", role = "edit" }, text = "https://www.youtube.com/watch?v=Qm4f1rT8vXa" }
+until = [
+    { field = { starts = "Paste the post's link", pt = "Paste the post's link", role = "edit" }, is = "https://www.youtube.com/watch?v=Qm4f1rT8vXa" },
+]
+evidence = [{ check = "S12.792" }]
+
+[[journey.step]]
+do = "Mark it as posted"
+click = { name = "Mark as posted", role = "button" }
+until = [{ shows = { name = "Sync now", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+evidence = [{ check = "S12.792", expect = [{ shows = { name = "Sync now", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the help of a post"
+click = { name = "Tour this stage", pt = "Tour desta etapa", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.792" }]
+
+[[journey.step]]
+do = "Open the help of a post"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.792" }]
+
+[[journey.step]]
+do = "Read its sentence 2"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.792" }]
+
+[[journey.step]]
+do = "Read its sentence 3"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.792" }]
+
+[[journey.step]]
+do = "Read its sentence 4"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.792" }]
+
+[[journey.step]]
+do = "Read its sentence 5"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.792" }]
+
+[[journey.step]]
+do = "Read its sentence 6"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.792" }]
+
+[[journey.step]]
+do = "Read its sentence 7"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.792" }]
+
+[[journey.step]]
+do = "Read its sentence 8"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.792" }]
+
+[[journey.step]]
+do = "Put the help away"
+press = "escape"
+until = [{ hides = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+
+[[journey.step]]
+do = "Look at what Bardo adds to the texts"
+only_the_picture = "it comes into view"
+hover = { name = "As it first shows", role = "group" }
+evidence = [{ check = "S12.792" }]
+
+[[journey.step]]
+do = "Look at the chapters"
+only_the_picture = "it comes into view"
+hover = { name = "About: Chapters", role = "button" }
+evidence = [{ check = "S12.792" }]
+
+[[journey.step]]
+do = "Look at the thumbnail"
+only_the_picture = "it comes into view"
+hover = { name = "About: Thumbnail", role = "button" }
+evidence = [{ check = "S12.792" }]
+
+[[journey.step]]
+do = "Look at the credits"
+only_the_picture = "it comes into view"
+hover = { name = "Check the pages again", role = "button" }
+evidence = [{ check = "S12.792" }]

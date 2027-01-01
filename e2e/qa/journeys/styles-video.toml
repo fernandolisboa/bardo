@@ -1,0 +1,553 @@
+about = "A video in one style after another: its plan, its portraits and its images"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
+cassettes = ["voice-satellite:1", "scenes-plan-satellite", "scenes-picture-tall"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "style-notes"
+about = "Draws a scene of a channel that has no style of its own"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw it again"
+within = 20
+click = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+]
+evidence = [
+    { check = "S7.110", expect = [{ query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 1) WHERE prompt LIKE '%Render this whole image%'", is = "0" }, { query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 1) WHERE prompt LIKE '%archival photo%'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Look at the details"
+only_the_picture = "it comes into view"
+hover = { name = "Generation details", role = "button" }
+
+[[journey.step]]
+do = "Open its details"
+only_the_picture = "the details are a text"
+click = { name = "Generation details", role = "button" }
+evidence = [
+    { check = "S7.110", expect = [{ query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 1) WHERE prompt LIKE '%Render this whole image%'", is = "0" }] },
+]
+
+[[journey]]
+id = "style-anime"
+about = "Makes a Short in Anime, from its script to its images"
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the styles"
+click = { name = "Visual style", role = "combobox" }
+until = [{ shows = { name = "Manga", role = "text" } }]
+
+[[journey.step]]
+do = "Look for Anime"
+type = "Anime"
+until = [{ shows = { name = "Anime", role = "text" } }, { hides = { name = "Manga", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Anime"
+click = { name = "Anime", role = "text" }
+until = [{ hides = { name = "Anime", role = "text" } }]
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [{ query = "SELECT visual_style FROM channel WHERE name = 'Space Archives'", is = "anime" }]
+evidence = [{ check = "S7.428" }]
+
+[[journey.step]]
+do = "Open the ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Ideas", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Approve one"
+click = { name = "Approve", role = "button", nth = 1 }
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE title = 'The satellite that fell on Canada'", is = "1" }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open video", role = "button", nth = 2 }
+until = [{ shows = { name = "Write it myself", role = "button" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the lengths"
+click = { name = "Length", role = "combobox" }
+until = [{ shows = { name = "30 seconds", role = "text" } }]
+
+[[journey.step]]
+do = "Pick 30 seconds"
+click = { name = "30 seconds", role = "text" }
+until = [{ query = "SELECT video_length IS NOT NULL FROM video_project WHERE title = 'The satellite that fell on Canada'", is = "1" }]
+evidence = [{ check = "S7.428" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Write the script by hand"
+click = { name = "Write it myself", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Write it"
+fill = { field = { name = "Script", role = "edit" }, text = "A satellite as small as a car left for the edge of the map. Its dish was made to whisper across the dark. For years the whisper was all we had." }
+until = [
+    { field = { name = "Script", role = "edit" }, is = "A satellite as small as a car left for the edge of the map. Its dish was made to whisper across the dark. For years the whisper was all we had." },
+]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ shows = { starts = "Narration · Not recorded yet", pt = "Narration · Not recorded yet", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the narration"
+click = { starts = "Narration", pt = "Narration", role = "tabitem" }
+until = [{ shows = { starts = "Generate narration", pt = "Generate narration", role = "button" } }]
+
+[[journey.step]]
+do = "Generate it"
+within = 20
+click = { starts = "Generate narration", pt = "Generate narration", role = "button" }
+until = [
+    { asked = "voice-satellite", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "Play", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open the scenes"
+click = { starts = "Scenes", pt = "Scenes", role = "tabitem" }
+until = [{ shows = { starts = "Plan scenes", pt = "Plan scenes", role = "button" } }]
+
+[[journey.step]]
+do = "Plan them"
+within = 20
+click = { starts = "Plan scenes", pt = "Plan scenes", role = "button" }
+until = [
+    { shows = { starts = "Generate 4 images", pt = "Generate 4 images", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Draw the images"
+within = 30
+click = { starts = "Generate 4 images", pt = "Generate 4 images", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "5" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Generate 4 images", pt = "Generate 4 images", role = "button" } },
+]
+evidence = [
+    { check = "S7.428", expect = [{ query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 4) WHERE prompt LIKE '%Render this whole image in this visual style: Anime illustration:%The picture fills the whole frame edge to edge: no border, letterbox bars, page or panel layout, and no text, lettering, signature or watermark.%'", is = "4" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ chosen = { starts = "2 · ", pt = "2 · ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the person in it"
+only_the_picture = "it comes into view"
+hover = { starts = "Draw portrait again", pt = "Draw portrait again", role = "button" }
+evidence = [
+    { check = "S7.428", expect = [{ query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 4) WHERE prompt LIKE 'A reference portrait of one character%from the waist up%facing the camera%plain, evenly lit background%Render this whole image in this visual style: Anime illustration:%'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Read what the planner was told"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey]]
+id = "style-again"
+about = "Plans and draws the same video in Clay stop motion, then in Film noir"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the satellite that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the satellite that" },
+    { shows = { name = "The satellite that fell on Canada", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the scenes"
+click = { starts = "Scenes", pt = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", pt = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the styles"
+click = { name = "Visual style", role = "combobox" }
+until = [{ shows = { name = "Anime", role = "text" } }, { shows = { name = "Manga", role = "text" } }]
+
+[[journey.step]]
+do = "Look for Clay stop motion"
+type = "Clay stop motion"
+until = [{ hides = { name = "Anime", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Clay stop motion"
+click = { name = "Clay stop motion", role = "text" }
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE visual_style = 'clay'", is = "1" }]
+evidence = [{ check = "S7.429" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again", pt = "Plan again", role = "button" }
+until = [{ shows = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+within = 20
+click = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" }
+until = [
+    { hides = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" } },
+    { shows = { starts = "Generate 4 images", pt = "Generate 4 images", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Draw the images"
+within = 30
+click = { starts = "Generate 4 images", pt = "Generate 4 images", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "9" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Generate 4 images", pt = "Generate 4 images", role = "button" } },
+]
+evidence = [
+    { check = "S7.429", expect = [{ query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 4) WHERE prompt LIKE '%Render this whole image in this visual style: Clay stop-motion still:%The picture fills the whole frame edge to edge: no border, letterbox bars, page or panel layout, and no text, lettering, signature or watermark.%'", is = "4" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ chosen = { starts = "2 · ", pt = "2 · ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the person in it"
+only_the_picture = "it comes into view"
+hover = { starts = "Draw portrait again", pt = "Draw portrait again", role = "button" }
+evidence = [
+    { check = "S7.429", expect = [{ query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 4) WHERE prompt LIKE 'A reference portrait of one character%from the waist up%facing the camera%plain, evenly lit background%Render this whole image in this visual style: Clay stop-motion still:%'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the styles"
+click = { name = "Visual style", role = "combobox" }
+until = [{ shows = { name = "Anime", role = "text" } }, { shows = { name = "Manga", role = "text" } }]
+
+[[journey.step]]
+do = "Look for Film noir"
+type = "Film noir"
+until = [{ hides = { name = "Anime", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Film noir"
+click = { name = "Film noir", role = "text" }
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE visual_style = 'noir'", is = "1" }]
+evidence = [{ check = "S7.429" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again", pt = "Plan again", role = "button" }
+until = [{ shows = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+within = 20
+click = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" }
+until = [
+    { hides = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" } },
+    { shows = { starts = "Generate 4 images", pt = "Generate 4 images", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Draw the images"
+within = 30
+click = { starts = "Generate 4 images", pt = "Generate 4 images", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "13" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Generate 4 images", pt = "Generate 4 images", role = "button" } },
+]
+evidence = [
+    { check = "S7.429", expect = [{ query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 4) WHERE prompt LIKE '%Render this whole image in this visual style: %noir%The picture fills the whole frame edge to edge: no border, letterbox bars, page or panel layout, and no text, lettering, signature or watermark.%'", is = "4" }] },
+]
+
+[[journey.step]]
+do = "Look at the person in it"
+only_the_picture = "it comes into view"
+hover = { starts = "Draw portrait again", pt = "Draw portrait again", role = "button" }
+evidence = [
+    { check = "S7.431", expect = [{ query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 4) WHERE prompt LIKE 'A reference portrait of one character%from the waist up%facing the camera%plain, evenly lit background%Render this whole image in this visual style: %noir%'", is = "1" }] },
+    { check = "S7.429" },
+]
+
+[[journey]]
+id = "style-after"
+about = "Changes the style of a drawn video, and draws it again in Manga, in Comic book and in Neon cyberpunk"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the satellite that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the satellite that" },
+    { shows = { name = "The satellite that fell on Canada", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the scenes"
+click = { starts = "Scenes", pt = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", pt = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the styles"
+click = { name = "Visual style", role = "combobox" }
+until = [{ shows = { name = "Anime", role = "text" } }, { shows = { name = "Manga", role = "text" } }]
+
+[[journey.step]]
+do = "Look for Manga"
+type = "Manga"
+until = [{ hides = { name = "Anime", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Manga"
+click = { name = "Manga", role = "text" }
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE visual_style = 'manga'", is = "1" }]
+evidence = [
+    { check = "S7.432", expect = [{ query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "13" }] },
+    { check = "S7.430" },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { starts = "Draw them again", pt = "Draw them again", role = "button" } }]
+evidence = [
+    { check = "S7.432", expect = [{ shows = { starts = "Draw them again", pt = "Draw them again", role = "button" } }, { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "13" }] },
+]
+
+[[journey.step]]
+do = "Draw them again"
+within = 30
+click = { starts = "Draw them again", pt = "Draw them again", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "17" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Draw them again", pt = "Draw them again", role = "button" } },
+]
+evidence = [
+    { check = "S7.432", expect = [{ query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The satellite%' AND s.pending_file IS NOT NULL", is = "3" }, { query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 4) WHERE prompt LIKE 'A reference portrait%'", is = "1" }, { query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 4) WHERE prompt LIKE '%in this same place%'", is = "1" }, { query = "SELECT SUM(amount_micros) BETWEEN 200000 AND 240000 FROM (SELECT amount_micros FROM cost_record WHERE provider = 'gemini' ORDER BY rowid DESC LIMIT 4)", is = "1" }] },
+    { check = "S7.430", expect = [{ query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 4) WHERE prompt LIKE '%Render this whole image in this visual style: %manga%The picture fills the whole frame edge to edge: no border, letterbox bars, page or panel layout, and no text, lettering, signature or watermark.%'", is = "4" }] },
+]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the styles"
+click = { name = "Visual style", role = "combobox" }
+until = [{ shows = { name = "Anime", role = "text" } }, { shows = { name = "Manga", role = "text" } }]
+
+[[journey.step]]
+do = "Look for Comic book"
+type = "Comic book"
+until = [{ hides = { name = "Anime", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Comic book"
+click = { name = "Comic book", role = "text" }
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE visual_style = 'comic'", is = "1" }]
+evidence = [
+    { check = "S7.432", expect = [{ query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "17" }] },
+    { check = "S7.430" },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+evidence = [
+    { check = "S7.432", expect = [{ shows = { starts = "Draw them again", pt = "Draw them again", role = "button" } }, { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "17" }] },
+]
+
+[[journey.step]]
+do = "Draw them again"
+within = 30
+click = { starts = "Draw them again", pt = "Draw them again", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "21" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Draw them again", pt = "Draw them again", role = "button" } },
+]
+evidence = [
+    { check = "S7.432", expect = [{ query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The satellite%' AND s.pending_file IS NOT NULL", is = "3" }, { query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 4) WHERE prompt LIKE 'A reference portrait%'", is = "1" }, { query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 4) WHERE prompt LIKE '%in this same place%'", is = "1" }, { query = "SELECT SUM(amount_micros) BETWEEN 200000 AND 240000 FROM (SELECT amount_micros FROM cost_record WHERE provider = 'gemini' ORDER BY rowid DESC LIMIT 4)", is = "1" }] },
+    { check = "S7.430", expect = [{ query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 4) WHERE prompt LIKE '%Render this whole image in this visual style: %comic%The picture fills the whole frame edge to edge: no border, letterbox bars, page or panel layout, and no text, lettering, signature or watermark.%'", is = "4" }] },
+]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the styles"
+click = { name = "Visual style", role = "combobox" }
+until = [{ shows = { name = "Anime", role = "text" } }, { shows = { name = "Manga", role = "text" } }]
+
+[[journey.step]]
+do = "Look for Neon cyberpunk"
+type = "Neon cyberpunk"
+until = [{ hides = { name = "Anime", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Neon cyberpunk"
+click = { name = "Neon cyberpunk", role = "text" }
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE visual_style = 'cyberpunk'", is = "1" }]
+evidence = [{ check = "S7.432", expect = [{ query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "21" }] }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+evidence = [
+    { check = "S7.432", expect = [{ shows = { starts = "Draw them again", pt = "Draw them again", role = "button" } }, { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "21" }] },
+]
+
+[[journey.step]]
+do = "Draw them again"
+within = 30
+click = { starts = "Draw them again", pt = "Draw them again", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "25" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Draw them again", pt = "Draw them again", role = "button" } },
+]
+evidence = [
+    { check = "S7.432", expect = [{ query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The satellite%' AND s.pending_file IS NOT NULL", is = "3" }, { query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 4) WHERE prompt LIKE 'A reference portrait%'", is = "1" }, { query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 4) WHERE prompt LIKE '%in this same place%'", is = "1" }, { query = "SELECT SUM(amount_micros) BETWEEN 200000 AND 240000 FROM (SELECT amount_micros FROM cost_record WHERE provider = 'gemini' ORDER BY rowid DESC LIMIT 4)", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ chosen = { starts = "2 · ", pt = "2 · ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the person in it"
+only_the_picture = "it comes into view"
+hover = { starts = "Draw portrait again", pt = "Draw portrait again", role = "button" }
+evidence = [
+    { check = "S7.431", expect = [{ query = "SELECT COUNT(*) FROM (SELECT prompt FROM generation WHERE model = 'gemini-nano-banana-3' ORDER BY rowid DESC LIMIT 4) WHERE prompt LIKE 'A reference portrait of one character%from the waist up%facing the camera%plain, evenly lit background%Render this whole image in this visual style: %cyberpunk%'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Look at Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S7.432" }]

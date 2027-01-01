@@ -1,0 +1,105 @@
+about = "A picture job that was cancelled, retried over the cap of its video"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "plan-ten"]]
+cassettes = ["scenes-picture-tall:1", "scenes-picture-slow:1", "gemini-pictures-nano-banana-3"]
+every_look = false
+
+[[journey]]
+id = "retry-cap"
+about = "Cancels a picture job after its first image, and retries it over the cap of the video"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Draw the images"
+within = 20
+click = { starts = "Generate 8 images", pt = "Generate 8 images", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "1" },
+]
+evidence = [{ check = "S7.160" }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Retry", role = "button" } }]
+evidence = [{ check = "S7.160" }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+within = 40
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Cap", role = "edit" } }, { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "2" }]
+
+[[journey.step]]
+do = "Type a cap of one cent"
+fill = { field = { name = "Cap", role = "edit" }, text = "0.01" }
+until = [{ field = { name = "Cap", role = "edit" }, is = "0.01" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ shows = { starts = "Use the default", pt = "Use the default", role = "button" } }]
+evidence = [{ check = "S7.160" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Cap", role = "edit" } }]
+
+[[journey.step]]
+do = "Retry the job"
+click = { name = "Retry", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [
+    { check = "S7.160", expect = [{ shows = { name = "Cancel", role = "button" } }, { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }, { shows = { name = "Retry", role = "button" } }]
+evidence = [
+    { check = "S7.160", expect = [{ query = "SELECT state FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Retry it again"
+click = { name = "Retry", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Continue anyway"
+within = 30
+click = { name = "Continue anyway", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "8" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "S7.160", expect = [{ query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "8" }, { query = "SELECT COUNT(DISTINCT prompt) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "8" }] },
+]

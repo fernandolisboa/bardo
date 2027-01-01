@@ -917,6 +917,15 @@ impl FixedMember {
     }
 }
 
+/// What a cast member's picture defines in a clip: who a person is, or how
+/// a recurring object looks.
+pub(crate) fn cast_reference_job(member: &CastMember) -> ClipReferenceJob {
+    match member.kind() {
+        CastKind::Person => ClipReferenceJob::Person,
+        CastKind::Object => ClipReferenceJob::Object,
+    }
+}
+
 /// What a scene waits for when `member`'s reference is missing: a
 /// person's portrait or an object's picture (#361).
 fn missing_reference(member: &CastMember) -> String {
@@ -2238,7 +2247,7 @@ impl SceneHandler {
                     Some(Ok((portrait, file))) => {
                         used.push((*member, Some(portrait)));
                         drawn.push(DrawnReference {
-                            job: ClipReferenceJob::Person,
+                            job: cast_reference_job(cast),
                             name: cast.name.clone(),
                             file,
                         });
@@ -5697,6 +5706,20 @@ pub(crate) mod tests {
         );
         let plan = app.scenes(project.id).unwrap().plan.unwrap();
         let cup = plan.cast()[1].portrait().unwrap().clone();
+        let jobs: Vec<(&str, ClipReferenceJob)> = plan.scenes()[0]
+            .image_references()
+            .iter()
+            .map(|reference| (reference.name.as_str(), reference.job))
+            .collect();
+        assert_eq!(
+            jobs,
+            [
+                ("the chef", ClipReferenceJob::Person),
+                ("the cup", ClipReferenceJob::Object),
+                ("the brass lamp", ClipReferenceJob::Object)
+            ],
+            "a clip is told an object is one, not a person"
+        );
         let cup = h.files.read(project.id, &cup.file).unwrap();
         let drawn = |index: usize| {
             requests

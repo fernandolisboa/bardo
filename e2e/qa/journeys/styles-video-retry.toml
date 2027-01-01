@@ -1,0 +1,79 @@
+about = "A picture job that failed, retried after the style of its video changed"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table", "plan-ten"]]
+cassettes = ["gemini-pictures-declined:1", "scenes-picture-tall"]
+every_look = false
+
+[[journey]]
+id = "retry-restyled"
+about = "Retries a failed picture job after the style of the video changed"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Draw the images"
+within = 40
+click = { starts = "Generate 8 images", pt = "Generate 8 images", role = "button" }
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1", is = "failed" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "7" },
+]
+evidence = [{ check = "S7.111", expect = [{ query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "7" }] }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Retry", role = "button" } }]
+evidence = [{ check = "S7.111" }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the styles"
+click = { name = "Visual style", role = "combobox" }
+until = [{ shows = { name = "Anime", role = "text" } }, { shows = { name = "Manga", role = "text" } }]
+
+[[journey.step]]
+do = "Look for Anime"
+type = "Anime"
+until = [{ hides = { name = "Manga", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Anime"
+click = { name = "Anime", role = "text" }
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE visual_style = 'anime'", is = "1" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Retry the job"
+only_the_picture = "why it does not run is a text of the panel"
+click = { name = "Retry", role = "button" }
+evidence = [
+    { check = "S7.111", expect = [{ query = "SELECT state FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1", is = "failed" }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "7" }] },
+]

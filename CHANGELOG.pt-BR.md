@@ -1080,6 +1080,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Pergunte ao Bardo enquanto outra coisa responde.
 - **Ctrl+K** com o seletor de projetos ou o painel Aparência aberto fecha o
   que estava aberto, em vez de deixá-lo atrás da lista (#870).
+- **O teclado não perde mais o lugar no menu de ajuda** (#1049): numa
+  etapa que explica muita coisa, descer pelas frases podia deixar o *Mais
+  no guia* escolhido logo abaixo da borda, e Tab nem movia as frases. O
+  que está escolhido agora sempre aparece.
 - **Um clique em Buscar ou ir para sempre abre a linha clicada** (#533):
   um clique logo depois da última letra digitada podia abrir a primeira
   linha da lista no lugar dela.

@@ -279,3 +279,68 @@ state("custom-in-cut", "A plan whose first scene is custom, its clip made from o
     ("custom", custom("A small craft leaving a large sphere.", in_use=custom_page(TEN[0], "To the edge", clip=clip("custom-used.mp4")))),
     ("drawn", custom("")), ("drawn", custom("")),
 ], [("custom-used.mp4", CLIP)]))
+
+
+# Styles, models and the help menus over a video's stages.
+
+IN_PROBE = f"plan_id IN (SELECT p.id FROM scene_plan p JOIN video_project v ON v.id = p.project_id WHERE v.title = {text(PROBE)})"
+state("probe-long", "The video with its plan as a long one, its composed scene drawn, so that it renders in 16:9.",
+      f"UPDATE video_project SET video_format = 'long' WHERE title = {text(PROBE)};",
+      f"UPDATE scene SET kind = 'drawn' WHERE kind = 'composed' AND {IN_PROBE};")
+state("accounts-connected", "The showcase's channel signed in to YouTube, Instagram and X, for what the review of an upload says.",
+      """INSERT INTO network_connection (account_id, profile_id, status, identity_id, identity_name, scopes, expires_at, connected_at)
+SELECT a.id, c.profile_id, 'connected', 'state-' || a.network, 'Space Archives',
+    CASE a.network WHEN 'youtube' THEN 'https://www.googleapis.com/auth/youtube' WHEN 'x' THEN 'tweet.read tweet.write users.read media.write offline.access'
+        ELSE 'instagram_basic instagram_content_publish instagram_manage_insights pages_show_list pages_read_engagement' END,
+    4102444800000, 1767225600000
+FROM network_account a JOIN channel c ON c.id = a.channel_id WHERE c.name = 'Space Archives' AND a.network IN ('youtube', 'instagram_reels', 'x');""")
+state("probe-credited", "The third scene of the video with its plan shows a found picture, which its posts credit.",
+      f"""INSERT INTO media_asset (id, project_id, profile_id, kind, source, file, name, duration_ns, width, height, imported_at)
+SELECT new_id(), id, profile_id, 'picture', 'found', keep(id, {text(TALL)}, 'credited-state.png'), 'A dish at night', 0, 720, 1280, created_at
+FROM video_project WHERE title = {text(PROBE)};
+INSERT INTO licence_record (id, project_id, asset_id, bank, result_id, page, raw_licence, title, author, licence, stated, credit_line, conditions,
+    found_at, downloaded_at, size, checksum)
+SELECT new_id(), project_id, id, 'openverse', 'state-1', 'https://example.org/page/1', 'cc-by-4.0', 'A dish at night', 'Ana Lima', 'cc-by-4.0', 'cc-by-4.0',
+    '“A dish at night” by Ana Lima, CC BY 4.0', 'technological-measures', imported_at, imported_at, 1000, '{"0" * 64}'
+FROM media_asset WHERE file = 'credited-state.png';
+UPDATE scene SET kind = 'found', found_asset_id = (SELECT id FROM media_asset WHERE file = 'credited-state.png')
+WHERE position = 2 AND {IN_PROBE};""")
+state("lamp-written", "The ad's post texts written, as the showcase's own video has them.",
+      f"""INSERT INTO generation (id, profile_id, project_id, provider, model, template_version_id, instructions, prompt, output,
+    input_tokens, output_tokens, generated_at)
+SELECT new_id(), v.profile_id, v.id, 'claude', 'claude-opus-5-6', g.template_version_id, '', '', 'state-metadata', 0, 0, v.created_at
+FROM video_project v, (SELECT g.template_version_id FROM video_metadata m JOIN generation g ON g.id = m.generation_id LIMIT 1) g
+WHERE v.title = {text(LAMP)};
+INSERT INTO video_metadata (project_id, network, profile_id, title, description, tags, generation_id, edited, updated_at)
+SELECT v.id, m.network, v.profile_id, 'A desk lit in one move', 'Turn the ring and the light dims. It runs on USB-C.', 'desk', g.id, 0, v.created_at
+FROM video_project v JOIN generation g ON g.project_id = v.id AND g.output = 'state-metadata',
+    video_metadata m JOIN video_project o ON o.id = m.project_id AND o.title = {text(PROBE)}
+WHERE v.title = {text(LAMP)};""")
+
+
+state("take-ready", "The video's recording is a real file of eight seconds, and its narrator has a look: its take can be made into a performed clip.",
+      f"""UPDATE capture SET duration_ms = 8000, video_file = keep(project_id, 'e2e/qa/cassettes/media/clip-8s-tall.mp4', 'capture-state.mp4')
+WHERE project_id IN (SELECT id FROM video_project WHERE title = {text(PROBE)});
+SELECT keep(project_id, 'e2e/qa/cassettes/media/voice-moon.mp3', 'narration-' || narration_id || '.mp3') FROM capture;
+UPDATE capture_take SET end_ms = 8000;
+INSERT INTO persona_look (persona_id, slot, image, format, width, height, source, realistic, made_at)
+SELECT id, 'current', bytes_of({text(TALL)}), 'png', 720, 1280, 'imported', 1, 1767225600000 FROM persona;""")
+state("take-depth", "The video's take in Depth, on a model that takes it, its analysis done.",
+      """UPDATE capture_take SET mode = 'depth', take_provider = 'higgsfield', take_model = 'bytedance/seedance-2.5/video-edit';
+INSERT INTO take_analysis (project_id, capture_id, position, part, revision, device, model, frames, no_face, several_faces, small_face, turned,
+    mask_jumps, depth_far, depth_near, finished_at)
+SELECT project_id, capture_id, position, 'depth', revision, 'gpu', 'state', frames, 0, 0, 0, 0, 0, 1000, 60000, finished_at FROM take_analysis WHERE part = 'face';""")
+IN_LAMP = f"plan_id IN (SELECT p.id FROM scene_plan p JOIN video_project v ON v.id = p.project_id WHERE v.title = {text(LAMP)})"
+state("lamp-in-use", "After lamp-planned: the product in use drawn with the lamp's photo and animated, and neither looked at yet.",
+      f"""UPDATE scene SET product_checks = '1,0,-,-' WHERE position = 1 AND {IN_LAMP};
+INSERT INTO scene_clip (plan_id, position, slot, file, seconds, source_image_id, generation_id)
+SELECT s.plan_id, s.position, 'current', keep(p.project_id, 'e2e/qa/cassettes/media/clip-8s-tall.mp4', 'clip-state.mp4'), 8, s.image_generation_id, s.image_generation_id
+FROM scene s JOIN scene_plan p ON p.id = s.plan_id WHERE s.position = 1 AND s.{IN_LAMP};""")
+SHIP, AGROUND = "O navio que sumiu duas vezes", ["O navio deixou o porto antes do amanhecer.", "Dois anos depois, outra tripulação o viu no mesmo lugar."]
+state("ship-planned", "The video of the other channel narrated and planned in two scenes with no picture yet.",
+      narrated(SHIP, AGROUND), planned(SHIP, AGROUND, [
+          {"prompt": "A dark steamship leaving a harbour before dawn, seen from the pier"},
+          {"prompt": "The same steamship still and silent in fog, seen from a small boat"}]))
+state("pace-narrated", "A Short and a long video of one channel with the same narration, and no plan.",
+      narrated(COSMONAUT, FIGURES), f"UPDATE video_project SET video_format = 'short' WHERE title = {text(COSMONAUT)};",
+      narrated(STATION, FIGURES), f"UPDATE video_project SET video_format = 'long' WHERE title = {text(STATION)};")

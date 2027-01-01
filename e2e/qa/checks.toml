@@ -8656,7 +8656,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.118"
 group = "S12-16"
-text = "The guide (F1) opens **Scenes › The product in use**, **Clips › The product in use** and the render gates from the ⓘ beside each check, in both languages."
+text = "The ⓘ beside the product check of a scene and of its clip leads to **Scenes and images › The product in use** and **Clips › The product in use** of the guide, and the guide finds **Review and render › What blocks and what warns**, in both languages."
 place = "Scenes, Clips, Guide"
 route = "journey"
 ticket = 1049
@@ -15083,7 +15083,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.792"
 group = "S12-85"
-text = "Publish stage, a YouTube network of a long video picked: no ⓘ in the toolbar, beside **Chapters**, **Thumbnail**, **Credits**, **Check the pages again**, **Post** or **Sync now**; the help menu has a sentence for each while it shows, then the figures' sentences. ⓘ stays beside writing the metadata, the thumbnail's text and the chapters. **As posted** has a line under it saying what Bardo adds."
+text = "Publish stage, a YouTube network of a long video picked: no ⓘ in the toolbar, beside **Chapters**, **Thumbnail**, **Credits**, **Check the pages again**, **Post** or **Sync now**; the help menu has a sentence for each while it shows, then the figures' sentences. ⓘ stays beside writing the metadata, the thumbnail's text and the chapters. On Instagram Reels, **As posted** has a line under it saying what Bardo adds."
 place = "Scenes, Publish, Performance"
 route = "journey"
 ticket = 1049
@@ -15101,7 +15101,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.794"
 group = "S12-85"
-text = "Upload review of a Reel: the line under **Also show in Feed** always shows; click into **Cover** and its hint appears with **More in the guide**, and stays beside an error. ⓘ stays on the review's title, **Made for kids** (YouTube), the thumbnail checkbox, the synthetic-content checkbox and X's post cost."
+text = "Upload review of a Reel: the line under **Also show in Feed** always shows; click into **Cover** and its hint appears with **More in the guide**, and stays beside an error. ⓘ stays beside **Post**, **Made for kids** (YouTube), the thumbnail checkbox, the synthetic-content checkbox and X's post cost."
 place = "Scenes, Publish, Guide"
 route = "journey"
 ticket = 1049

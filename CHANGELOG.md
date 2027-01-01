@@ -1033,6 +1033,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or Ask Bardo while something else answers.
 - **Ctrl+K** over the open project switcher or Appearance panel closes it,
   instead of leaving it behind the list (#870).
+- **The keyboard no longer loses its place in the help menu** (#1049): on
+  a stage that explains much, going down the sentences could leave the
+  chosen *More in the guide* just under the edge, and Tab did not move
+  the sentences at all. What is chosen now always shows.
 - **A click in Search or go to always runs the row clicked** (#533): a
   click that came right after the last letter typed could run the first
   row of the list instead.

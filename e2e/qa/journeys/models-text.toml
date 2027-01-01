@@ -1,0 +1,165 @@
+about = "Scene plans written by OpenAI and by Gemini"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
+cassettes = ["scenes-plan-openai", "scenes-plan-gemini"]
+every_look = false
+
+[[journey]]
+id = "plan-openai"
+about = "Plans the scenes of a video with OpenAI"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick OpenAI for texts"
+click = { name = "OpenAI", role = "button", nth = 1 }
+until = [{ chosen = { name = "OpenAI", role = "button", nth = 1 } }]
+evidence = [{ check = "S7.348" }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again", pt = "Plan again", role = "button" }
+until = [{ shows = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+within = 20
+click = { starts = "Plan again and discard the files", pt = "Plan again and discard the files", role = "button" }
+until = [
+    { asked = "scenes-plan-openai", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { starts = "Generate 7 images", pt = "Generate 7 images", role = "button" } },
+]
+evidence = [
+    { check = "S7.348", expect = [{ query = "SELECT provider || ' ' || model FROM cost_record ORDER BY rowid DESC LIMIT 1", holds = "openai gpt-6.2-sol" }] },
+]
+
+[[journey.step]]
+do = "Look at how it was planned"
+only_the_picture = "the details are a text"
+click = { name = "Details", role = "button" }
+evidence = [{ check = "S7.348" }]
+
+[[journey.step]]
+do = "Put the details away"
+only_the_picture = "the details go"
+press = "escape"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S7.348" }]
+
+[[journey]]
+id = "plan-gemini"
+about = "Plans the same scenes with Gemini"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Gemini for texts"
+click = { name = "Gemini", role = "button", nth = 1 }
+until = [{ chosen = { name = "Gemini", role = "button", nth = 1 } }]
+evidence = [{ check = "S7.351" }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Plan again"
+within = 20
+click = { starts = "Plan again", pt = "Plan again", role = "button" }
+until = [{ asked = "scenes-plan-gemini", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+evidence = [
+    { check = "S7.351", expect = [{ query = "SELECT provider || ' ' || model FROM cost_record ORDER BY rowid DESC LIMIT 1", holds = "gemini gemini-4-neon" }] },
+]
+
+[[journey.step]]
+do = "Look at how it was planned"
+only_the_picture = "the details are a text"
+click = { name = "Details", role = "button" }
+evidence = [{ check = "S7.351" }]
+
+[[journey.step]]
+do = "Put the details away"
+only_the_picture = "the details go"
+press = "escape"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S7.351" }]

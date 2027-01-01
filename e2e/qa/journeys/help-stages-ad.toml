@@ -1,0 +1,160 @@
+about = "What the help of Publish says of an ad, and the review of its paid partnership"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["save-app-credentials"], ["put", "no-caps", "lamp-planned", "lamp-pictures", "lamp-written", "accounts-connected"]]
+cassettes = []
+every_look = false
+
+[[journey]]
+id = "help-ad-publish"
+about = "Renders an ad for a Reel and reads what its Publish stage says"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Compose what waits"
+within = 20
+click = { starts = "Compose now", pt = "Compor agora", role = "button", nth = 1 }
+until = [
+    { hides = { starts = "Compose now", pt = "Compor agora", role = "button" } },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 3", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 4", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Look at the kinds of the scene"
+only_the_picture = "it comes into view"
+hover = { name = "Drawn", role = "button" }
+
+[[journey.step]]
+do = "Draw it without the product"
+click = { name = "Drawn", role = "button" }
+until = [
+    { query = "SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 1", is = "drawn" },
+]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Leave TikTok out"
+click = { starts = "TikTok", pt = "TikTok", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave X out"
+click = { starts = "X", pt = "X", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the render"
+click = { name = "Render (2)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render"
+within = 90
+click = { name = "Render now", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { starts = "Instagram Reels", pt = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { starts = "Instagram Reels", pt = "Instagram Reels", role = "listitem" } }]
+evidence = [{ check = "S12.792" }]
+
+[[journey.step]]
+do = "Open the help of an ad"
+click = { name = "Tour this stage", pt = "Tour desta etapa", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.795" }]
+
+[[journey.step]]
+do = "Open the help of an ad"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.795" }]
+
+[[journey.step]]
+do = "Read its sentence 2"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.795" }]
+
+[[journey.step]]
+do = "Read its sentence 3"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.795" }]
+
+[[journey.step]]
+do = "Read its sentence 4"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.795" }]
+
+[[journey.step]]
+do = "Read its sentence 5"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.795" }]
+
+[[journey.step]]
+do = "Put the help away"
+press = "escape"
+until = [{ hides = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+
+[[journey.step]]
+do = "Acknowledge what the review lists"
+click = { name = "Acknowledge all", role = "button" }
+until = [{ hides = { name = "Acknowledge all", role = "button" } }]
+evidence = [{ check = "S12.795", expect = [{ hides = { name = "Acknowledge all", role = "button" } }] }]
+
+[[journey.step]]
+do = "Look at the export for ads"
+only_the_picture = "it comes into view"
+hover = { name = "Export for ads", role = "button" }
+evidence = [{ check = "S12.795" }]
+
+[[journey.step]]
+do = "Open the review of the Reel"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { starts = "Brand accounts", pt = "Brand accounts", role = "edit" } }]
+evidence = [{ check = "S12.795" }]
+
+[[journey.step]]
+do = "Click into Brand accounts"
+only_the_picture = "its hint comes under the field"
+click = { starts = "Brand accounts", pt = "Brand accounts", role = "edit" }
+evidence = [{ check = "S12.795" }]
