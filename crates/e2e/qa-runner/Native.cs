@@ -181,6 +181,14 @@ static class Hand
         }
     }
 
+    public static void ShiftClick(Point at)
+    {
+        Send(Stroke(0, 0x2A, KeyScan));
+        Click(at);
+        Thread.Sleep(30);
+        Send(Stroke(0, 0x2A, KeyScan | KeyUp));
+    }
+
     /// Held from one point to the other, in steps a hand would make.
     public static void Drag(Point from, Point to)
     {

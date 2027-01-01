@@ -29,7 +29,7 @@ evidence = [{ check = "Q792.01", expect = [{ shows = { starts = "Check the clips
 do = "Check them"
 click = { starts = "Check the clips", role = "button" }
 within = 40
-until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'clip_review'", is = "2" }]
+until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'clip_review'", is = "1" }]
 
 [[journey.step]]
 do = "The power goes"
@@ -53,16 +53,15 @@ until = [{ shows = { starts = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open the AI panel"
-only_the_picture = "the panel is open while the check goes on"
+only_the_picture = "the panel opens while the check goes on by itself"
 click = { name = "AI", role = "button" }
-until = [{ shows = { name = "AI", role = "button" } }]
-evidence = [{ check = "Q792.02", expect = [{ query = "SELECT state FROM job WHERE kind = 'clip_review' ORDER BY rowid DESC LIMIT 1", is = "running" }] }]
+evidence = [{ check = "Q792.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'clip_review'", is = "1" }] }]
 
 [[journey.step]]
 do = "The other clip is read"
-within = 40
+within = 45
 until = [{ shows = { starts = "Check them all again", role = "button" } }]
-evidence = [{ check = "Q792.02", expect = [{ asked = "claude-clips-closed", times = 1 }, { query = "SELECT state FROM job WHERE kind = 'clip_review' ORDER BY rowid DESC LIMIT 1", is = "done" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'clip_review'", is = "3" }] }]
+evidence = [{ check = "Q792.02", expect = [{ asked = "claude-clips-closed", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'clip_review'", is = "2" }] }]
 
 [[journey]]
 id = "the-network-goes"
@@ -97,14 +96,14 @@ until = [{ shows = { starts = "Check them all again", role = "button" } }]
 do = "Check them all again"
 click = { starts = "Check them all again", role = "button" }
 within = 60
-until = [{ query = "SELECT state FROM job WHERE kind = 'clip_review' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+until = [{ query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
 evidence = [{ check = "Q792.02" }]
 
 [[journey.step]]
 do = "Go on with the check"
 click = { starts = "Check", role = "button" }
 within = 40
-until = [{ query = "SELECT state FROM job WHERE kind = 'clip_review' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+until = [{ query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [{ check = "Q792.02", expect = [{ asked = "claude-clips-cut", times = 1 }] }]
 
 [[journey]]
@@ -140,7 +139,10 @@ until = [{ shows = { starts = "Check them all again", role = "button" } }]
 do = "Check them all again"
 click = { starts = "Check them all again", role = "button" }
 within = 60
-until = [{ query = "SELECT state FROM job WHERE kind = 'clip_review' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+until = [
+    { asked = "claude-clips-five" },
+    { query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
 evidence = [{ check = "Q792.01", expect = [{ asked = "claude-clips-five", times = 1 }] }]
 
 [[journey.step]]

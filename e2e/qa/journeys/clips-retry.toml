@@ -1,0 +1,306 @@
+about = "Jobs that stopped before they sent a scene, retried while another one holds the scene's clip (#751), and a job cancelled with one of its two clips being made (#291). Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["change", "UPDATE video_project SET production_mode = 'premium', spend_cap_kind = 'off' WHERE title = 'The probe that never came back'; DELETE FROM scene_clip; UPDATE scene SET pending_file = NULL, pending_generation_id = NULL"]]
+every_look = false
+cassettes = ["kling-key-rejected:1", "kling-clip-held:1", "kling-key-rejected-second:1", "kling-clip-held-second:1", "kling-clip-third:1", "kling-clip-fourth-held:1", "kling-key-rejected-third:1", "kling-clip-fifth:1", "kling-clip-sixth-held:1", "byteplus-clip-queued:1", "byteplus-clip-again:1"]
+
+[[journey]]
+id = "the-first-finds-it"
+about = "The first job's key is refused, a second one sends the scene and is cancelled: retrying the first brings that clip."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { starts = "Animate · ", role = "button" }
+within = 20
+until = [
+    { asked = "kling-key-rejected" },
+    { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" },
+]
+
+[[journey.step]]
+do = "Animate the scene again"
+click = { starts = "Animate · ", role = "button" }
+within = 20
+until = [{ asked = "kling-clip-held" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, cancel it"
+click = { name = "Cancel the job", role = "button" }
+within = 25
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "The two jobs"
+only_the_picture = "the panel is open"
+hover = { name = "Retry", nth = 2, role = "button" }
+evidence = [{ check = "Q751.01", expect = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "cancelled failed" }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
+
+[[journey.step]]
+do = "Retry the first"
+click = { name = "Retry", nth = 1, role = "button" }
+within = 60
+until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "1" }]
+evidence = [{ check = "Q751.01", expect = [{ asked = "kling-clip-held", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
+
+[[journey.step]]
+do = "Retry the second"
+click = { name = "Retry", role = "button" }
+within = 20
+until = [{ hides = { name = "Retry", role = "button" } }]
+evidence = [{ check = "Q751.01", expect = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "done done" }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "The clip"
+only_the_picture = "the scene is scrolled into view"
+hover = { name = "Use new clip", role = "button" }
+evidence = [{ check = "Q751.01", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Kling", role = "group" } }]
+evidence = [{ check = "Q751.01", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
+
+[[journey]]
+id = "the-motion-changed"
+about = "The same, with another motion before the first job is retried: it sends the scene, and the second keeps its clip."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { starts = "Animate · ", role = "button" }
+within = 20
+until = [
+    { asked = "kling-key-rejected-second" },
+    { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" },
+]
+
+[[journey.step]]
+do = "Animate the scene again"
+click = { starts = "Animate · ", role = "button" }
+within = 20
+until = [{ asked = "kling-clip-held-second" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, cancel it"
+click = { name = "Cancel the job", role = "button" }
+within = 25
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Edit the motion"
+click = { name = "Edit motion", role = "button" }
+until = [{ shows = { name = "Motion", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for another motion"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Motion", role = "edit" }, text = "Slow pan to the left" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save prompt", role = "button" }
+until = [{ shows = { starts = "Animate · ", role = "button" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Retry the first"
+click = { name = "Retry", nth = 1, role = "button" }
+within = 60
+until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "2" }]
+evidence = [{ check = "Q751.02", expect = [{ asked = "kling-clip-third", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "3 of 1904000" }, { query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "cancelled done" }] }]
+
+[[journey.step]]
+do = "Retry the second"
+click = { name = "Retry", role = "button" }
+within = 60
+until = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "done done" }]
+evidence = [{ check = "Q751.02", expect = [{ asked = "kling-clip-held-second", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "3 of 1904000" }] }]
+
+[[journey]]
+id = "paying-again-stops"
+about = "Paying again is refused by the key: retrying that job sends a new request, and the clip paid before stays with its own."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { starts = "Animate · ", role = "button" }
+within = 20
+until = [{ asked = "kling-clip-fourth-held" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, cancel it"
+click = { name = "Cancel the job", role = "button" }
+within = 25
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate", role = "button" }
+until = [{ shows = { name = "Fetch the paid clip", role = "button" } }]
+
+[[journey.step]]
+do = "Pay again"
+click = { starts = "Pay again for a new clip", role = "button" }
+within = 20
+until = [
+    { asked = "kling-key-rejected-third" },
+    { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" },
+]
+evidence = [{ check = "Q751.04" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Retry it"
+click = { name = "Retry", nth = 1, role = "button" }
+within = 60
+until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "3" }]
+evidence = [{ check = "Q751.04", expect = [{ asked = "kling-clip-fifth", times = 1 }, { query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "done cancelled" }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Kling", role = "group" } }]
+evidence = [{ check = "Q751.04" }]

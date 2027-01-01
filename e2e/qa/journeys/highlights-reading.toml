@@ -1,0 +1,151 @@
+about = "Readings that stop, lose an answer or are closed in the middle, a longer part read later, and what reads nothing (#706). Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["add-source", "two-hours", "Space Archives", "", "Ana"], ["add-source", "ten-minutes", "Space Archives", "", "Ana"]]
+every_look = false
+cassettes = ["heard-five-minutes:1", "heard-five-minutes-more:1", "heard-second-hour-lost:1"]
+
+[[journey]]
+id = "a-longer-part"
+about = "Five minutes are read, the same five again for nothing, then the five after them alone."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the transcript"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Details"
+click = { name = "Details", role = "tabitem" }
+until = [{ chosen = { name = "Details", role = "tabitem" } }]
+
+[[journey.step]]
+do = "From"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Read from", role = "edit" }, text = "0:00" }
+
+[[journey.step]]
+do = "Until"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Read until", role = "edit" }, text = "5:00" }
+
+[[journey.step]]
+do = "Save"
+click = { name = "Save", role = "button" }
+until = [{ query = "SELECT range_end_ms FROM source_video WHERE path LIKE '%ten-minutes%'", is = "300000" }]
+
+[[journey.step]]
+do = "Back to the top"
+only_the_picture = "the form goes back to its top"
+wheel = { over = { name = "Title", role = "edit" }, notches = 12 }
+
+[[journey.step]]
+do = "Open the transcript"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read it"
+click = { starts = "Read the video", role = "button" }
+within = 60
+until = [
+    { asked = "heard-five-minutes" },
+    { query = "SELECT state FROM job WHERE kind = 'source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+evidence = [{ check = "Q706.04" }]
+
+[[journey.step]]
+do = "Nothing is left to read"
+only_the_picture = "the pointer rests on the tab"
+hover = { name = "Transcript", role = "tabitem" }
+evidence = [{ check = "Q706.04", expect = [{ asked = "heard-five-minutes", times = 1 }] }]
+
+[[journey.step]]
+do = "Open Details"
+click = { name = "Details", role = "tabitem" }
+until = [{ chosen = { name = "Details", role = "tabitem" } }]
+
+[[journey.step]]
+do = "From"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Read from", role = "edit" }, text = "0:00" }
+
+[[journey.step]]
+do = "Until"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Read until", role = "edit" }, text = "10:00" }
+
+[[journey.step]]
+do = "Save"
+click = { name = "Save", role = "button" }
+until = [{ query = "SELECT range_end_ms FROM source_video WHERE path LIKE '%ten-minutes%'", is = "600000" }]
+
+[[journey.step]]
+do = "Back to the top"
+only_the_picture = "the form goes back to its top"
+wheel = { over = { name = "Title", role = "edit" }, notches = 12 }
+
+[[journey.step]]
+do = "Open the transcript"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "What a longer part asks"
+only_the_picture = "the pointer rests on the button"
+hover = { starts = "Read what is missing", role = "button" }
+evidence = [{ check = "Q706.04" }]
+
+[[journey.step]]
+do = "Read what is missing"
+click = { starts = "Read what is missing", role = "button" }
+within = 60
+until = [
+    { asked = "heard-five-minutes-more" },
+    { query = "SELECT state FROM job WHERE kind = 'source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+evidence = [{ check = "Q706.04", expect = [{ asked = "heard-five-minutes-more", times = 1 }] }]
+
+[[journey]]
+id = "an-answer-lost"
+about = "The answer for the second hour never comes: the first hour is there, and the rest is asked for alone."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "two-hours.mp4", role = "listitem" }
+until = [{ chosen = { name = "two-hours.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read it"
+click = { starts = "Read the video", role = "button" }
+within = 120
+until = [{ query = "SELECT state FROM job WHERE kind = 'source_reading' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+evidence = [{ check = "Q706.04", expect = [{ asked = "heard-second-hour-lost", times = 1 }] }]
+
+[[journey.step]]
+do = "Open the details"
+only_the_picture = "the provider's words open"
+click = { name = "Details", role = "button" }
+evidence = [{ check = "Q706.04" }]
+
+[[journey.step]]
+do = "Read what is missing"
+click = { starts = "Read what is missing", role = "button" }
+within = 90
+until = [{ query = "SELECT state FROM job WHERE kind = 'source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [{ check = "Q706.04", expect = [{ asked = "heard-second-hour-lost", times = 1 }] }]

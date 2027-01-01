@@ -1,0 +1,152 @@
+about = "Highlights with no key at all and nothing read (#706, #707): what each tab says is missing, and one marked by hand from the player."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+cassettes = []
+
+[[journey]]
+id = "nothing-saved"
+about = "Without a key and without a reading, each tab says what is missing."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+evidence = [{ check = "Q706.01" }]
+
+[[journey.step]]
+do = "The way to the key"
+only_the_picture = "the pointer rests on the button"
+hover = { starts = "Read the video", role = "button" }
+evidence = [{ check = "Q706.01", expect = [{ off = { starts = "Read the video", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Highlights' tab"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+evidence = [{ check = "Q707.11", expect = [{ shows = { name = "Open the transcript", role = "button" } }] }]
+
+[[journey.step]]
+do = "Follow it"
+click = { name = "Open the transcript", role = "button" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+evidence = [{ check = "Q707.11", expect = [{ chosen = { name = "Transcript", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "An hour with a telescope maker", role = "listitem" }
+until = [{ chosen = { name = "An hour with a telescope maker", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+evidence = [{ check = "Q706.01" }]
+
+[[journey.step]]
+do = "Its Highlights tab"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+evidence = [{ check = "Q707.11" }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" }
+until = [{ chosen = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the search of the one that is read"
+only_the_picture = "the form opens"
+click = { name = "Find again…", role = "button" }
+evidence = [{ check = "Q707.11", expect = [{ off = { starts = "Find highlights", role = "button" } }] }]
+
+[[journey]]
+id = "mark-by-the-player"
+about = "Two moments of the player make a highlight, for nothing."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to a fifth of it"
+only_the_picture = "the line of the player moves"
+click = { name = "Playback position", role = "group", at = [0.2, 0.5] }
+
+[[journey.step]]
+do = "It starts here"
+only_the_picture = "the start is marked"
+click = { name = "Highlight starts here", role = "button" }
+evidence = [{ check = "Q707.05" }]
+
+[[journey.step]]
+do = "Go a few seconds on"
+only_the_picture = "the line of the player moves"
+click = { name = "Playback position", role = "group", at = [0.203, 0.5] }
+
+[[journey.step]]
+do = "It ends here"
+only_the_picture = "the end is marked"
+click = { name = "Highlight ends here", role = "button" }
+evidence = [{ check = "Q707.05", expect = [{ off = { name = "Mark as a highlight", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go half a minute on"
+only_the_picture = "the line of the player moves"
+click = { name = "Playback position", role = "group", at = [0.22, 0.5] }
+
+[[journey.step]]
+do = "It ends here instead"
+only_the_picture = "the end is marked"
+click = { name = "Highlight ends here", role = "button" }
+
+[[journey.step]]
+do = "Make it a highlight"
+click = { name = "Mark as a highlight", role = "button" }
+until = [{ query = "SELECT count(*) FROM highlight WHERE origin = 'marked'", is = "2" }]
+evidence = [{ check = "Q707.05", expect = [{ query = "SELECT state FROM highlight ORDER BY rowid DESC LIMIT 1", is = "kept" }, { shows = { name = "Title", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Start: half a second earlier"
+only_the_picture = "the end moves"
+click = { name = "Start: half a second earlier", role = "button" }
+evidence = [{ check = "Q707.05" }]
+
+[[journey.step]]
+do = "Start: 5 seconds earlier"
+only_the_picture = "the end moves"
+click = { name = "Start: 5 seconds earlier", role = "button" }
+evidence = [{ check = "Q707.05" }]
+
+[[journey.step]]
+do = "End: half a second later"
+only_the_picture = "the end moves"
+click = { name = "End: half a second later", role = "button" }
+evidence = [{ check = "Q707.05" }]
+
+[[journey.step]]
+do = "End: 5 seconds later"
+only_the_picture = "the end moves"
+click = { name = "End: 5 seconds later", role = "button" }
+evidence = [{ check = "Q707.05" }]

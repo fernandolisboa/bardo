@@ -1,0 +1,284 @@
+# What the journeys of *Highlights* need beyond the calls a capture run makes:
+# what a network says of a private video, a talk of an hour heard in parts, the
+# moments Claude finds in it, and searches that stop.
+
+[[cassette]]
+id = "oembed-youtube-private"
+call = "YouTube asked who made a private video"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "GET"
+host = "www.youtube.com"
+path = "/oembed"
+answer = "e2e/qa/cassettes/answers/oembed-private.http"
+
+[[cassette]]
+id = "oembed-youtube-gone"
+call = "YouTube asked who made a video with no connection"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "GET"
+host = "www.youtube.com"
+path = "/oembed"
+fails = "not-sent"
+
+[[cassette]]
+id = "oembed-youtube-slow"
+call = "YouTube takes half a minute to say who made a video"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "GET"
+host = "www.youtube.com"
+path = "/oembed"
+answer = "crates/banks/fixtures/oembed-youtube.json"
+wait_ms = 30000
+
+[[cassette]]
+id = "heard-club"
+call = "ElevenLabs hears a club's meeting of 25 minutes: three speakers, laughter and applause"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-club.json"
+
+[[cassette]]
+id = "heard-club-slowly"
+call = "ElevenLabs takes 15 seconds to hear a club's meeting"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-club.json"
+wait_ms = 15000
+
+[[cassette]]
+id = "heard-second-hour-lost"
+call = "ElevenLabs hears the first hour of two, and its answer for the second never comes"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-hour.json"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+fails = "unanswered"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-second-hour.json"
+
+[[cassette]]
+id = "heard-hour-slowly"
+call = "ElevenLabs hears an hour in 12 seconds, and the next one when it is asked for"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-hour.json"
+wait_ms = 12000
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-second-hour.json"
+
+[[cassette]]
+id = "heard-hours-closed"
+call = "ElevenLabs hears the first hour of two; the second is on its way when Bardo is closed"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-hour.json"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-second-hour.json"
+wait_ms = 20000
+many = true
+
+[[cassette]]
+id = "heard-five-minutes"
+call = "ElevenLabs hears the first five minutes of a video"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-five-minutes.json"
+
+[[cassette]]
+id = "heard-five-minutes-more"
+call = "ElevenLabs hears the five minutes after them"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-five-minutes.json"
+
+[[cassette]]
+id = "found-in-talk"
+call = "Claude finds highlights in the talk about Voyager: three that hold, and three with sentences that do not exist, a wrong length or shared sentences"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-in-talk-1.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "scored-three"
+call = "JEV scores three highlights"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/h0_hook" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scored-three.json"
+
+[[cassette]]
+id = "found-again"
+call = "Claude looks for highlights in the talk again: one that is new"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-again-1.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "scored-one"
+call = "JEV scores one highlight"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/h0_hook" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scored-one.json"
+
+[[cassette]]
+id = "found-by-the-hour"
+call = "Claude looks for highlights in two hours: the first is answered, the second is on its way for a while"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-by-the-hour-1.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-by-the-hour-2.json", at = "/content/0/text" }
+wait_ms = 15000
+many = true
+
+[[cassette]]
+id = "found-before-closing"
+call = "Claude looks for highlights in the first of two hours, and Bardo is closed while the second is on its way"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-before-closing-1.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-before-closing-2.json", at = "/content/0/text" }
+wait_ms = 12000
+many = true
+
+[[cassette]]
+id = "finding-refused"
+call = "Claude asked for highlights with its credit used up"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"

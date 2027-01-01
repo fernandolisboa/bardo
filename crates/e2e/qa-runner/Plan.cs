@@ -16,7 +16,7 @@ record Journey(string Id, string About, string? MustStop, List<Step> Step);
 
 record Step(
     [property: JsonPropertyName("do")] string What,
-    Target? Click, Target? DoubleClick, Target? RightClick, Target? Hover, Drag? Drag, Wheel? Wheel, string? Press,
+    Target? Click, Target? DoubleClick, Target? RightClick, Target? ShiftClick, Target? Hover, Drag? Drag, Wheel? Wheel, string? Press,
     [property: JsonPropertyName("type")] string? Text,
     Fill? Fill, List<string>? Places, string? ChooseFile, string? Bardo, List<string>? Harness, int[]? Resize,
     List<Condition> Until, string? OnlyThePicture, string? NothingHappens, int Within, List<Evidence> Evidence);

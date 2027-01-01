@@ -1013,6 +1013,7 @@ method = "GET"
 host = "ark.ap-southeast.bytepluses.com"
 path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c9p0a"
 answer = "e2e/qa/cassettes/answers/byteplus-9-status-queued.http"
+many = true
 
 [[cassette.step]]
 method = "DELETE"
@@ -1194,7 +1195,7 @@ media = { file = "e2e/qa/cassettes/texts/clips-five-2.json", at = "/content/0/te
 
 [[cassette]]
 id = "claude-clips-closed"
-call = "Claude check of the clips, Bardo closed while the second answer is on its way, which is then lost"
+call = "Claude check of the clips, Bardo closed while the second answer is on its way, which is then asked for again"
 origin = "written"
 capture = false
 why_not_captured = "the journeys' clips are test patterns; claude-text-json captures an answer of this shape"
@@ -1211,19 +1212,11 @@ media = { file = "e2e/qa/cassettes/texts/clips-closed-1.json", at = "/content/0/
 method = "POST"
 host = "api.anthropic.com"
 path = "/v1/messages"
-body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true }, "/messages/0/content/20" = { present = false } }
 answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/clips-closed-2.json", at = "/content/0/text" }
 wait_ms = 25000
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
-answer = "e2e/qa/cassettes/answers/claude-said.json"
-media = { file = "e2e/qa/cassettes/texts/clips-closed-3.json", at = "/content/0/text" }
-wait_ms = 25000
+many = true
 
 [[cassette]]
 id = "claude-clips-cut"
@@ -1275,3 +1268,507 @@ path = "/v1/messages"
 body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
 answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/clips-cut-6.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "higgsfield-clip-held"
+call = "Higgsfield Kling clip still being made while Bardo is closed"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "crates/ai/tests/fixtures/higgsfield/submit-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.higgsfield.example"
+path = "/output/d7e6c0f3.mp4"
+answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "higgsfield-clip-held-second"
+call = "Higgsfield Kling clip of a second request, still being made while Bardo is closed"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "e2e/qa/cassettes/answers/higgsfield-4-submit-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915804/status"
+answer = "e2e/qa/cassettes/answers/higgsfield-4-status-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915804/status"
+answer = "e2e/qa/cassettes/answers/higgsfield-4-status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915804/status"
+answer = "e2e/qa/cassettes/answers/higgsfield-4-status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915804/status"
+answer = "e2e/qa/cassettes/answers/higgsfield-4-status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915804/status"
+answer = "e2e/qa/cassettes/answers/higgsfield-4-status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915804/status"
+answer = "e2e/qa/cassettes/answers/higgsfield-4-status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915804/status"
+answer = "e2e/qa/cassettes/answers/higgsfield-4-status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915804/status"
+answer = "e2e/qa/cassettes/answers/higgsfield-4-status-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.higgsfield.example"
+path = "/output/d7e6c0f4.mp4"
+answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "higgsfield-clip-wan"
+call = "Higgsfield Wan clip, a model whose rate Bardo does not know"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/wan/v2.6/image-to-video"
+answer = "e2e/qa/cassettes/answers/higgsfield-5-submit-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915805/status"
+answer = "e2e/qa/cassettes/answers/higgsfield-5-status-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915805/status"
+answer = "e2e/qa/cassettes/answers/higgsfield-5-status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915805/status"
+answer = "e2e/qa/cassettes/answers/higgsfield-5-status-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.higgsfield.example"
+path = "/output/d7e6c0f5.mp4"
+answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "higgsfield-estimate-wan"
+call = "Higgsfield price of a Wan clip"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/estimate/wan/v2.6/image-to-video"
+answer = "crates/ai/tests/fixtures/higgsfield/estimate.http"
+
+[[cassette]]
+id = "kling-key-rejected"
+call = "Kling clip refused: the key is not valid"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-rejected.http"
+
+[[cassette]]
+id = "kling-key-rejected-second"
+call = "Kling clip refused: the key is not valid, the second time"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-rejected.http"
+
+[[cassette]]
+id = "kling-key-rejected-third"
+call = "Kling clip refused: the key is not valid, the third time"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-rejected.http"
+
+[[cassette]]
+id = "kling-key-rejected-fourth"
+call = "Kling clip refused: the key is not valid, the fourth time"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-rejected.http"
+
+[[cassette]]
+id = "kling-key-rejected-fifth"
+call = "Kling clip refused: the key is not valid, the fifth time"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-rejected.http"
+
+[[cassette]]
+id = "kling-key-rejected-sixth"
+call = "Kling clip refused: the key is not valid, the sixth time"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-rejected.http"
+
+[[cassette]]
+id = "kling-clip-fourth-held"
+call = "Kling clip of a fourth task, still being made when its job is stopped"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "e2e/qa/cassettes/answers/kling-4-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811988" }
+answer = "e2e/qa/cassettes/answers/kling-4-status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811988" }
+answer = "e2e/qa/cassettes/answers/kling-4-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811988" }
+answer = "e2e/qa/cassettes/answers/kling-4-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811988" }
+answer = "e2e/qa/cassettes/answers/kling-4-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811988" }
+answer = "e2e/qa/cassettes/answers/kling-4-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811988" }
+answer = "e2e/qa/cassettes/answers/kling-4-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811988.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "kling-clip-fifth"
+call = "Kling clip of a fifth task"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "e2e/qa/cassettes/answers/kling-5-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811989" }
+answer = "e2e/qa/cassettes/answers/kling-5-status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811989" }
+answer = "e2e/qa/cassettes/answers/kling-5-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811989" }
+answer = "e2e/qa/cassettes/answers/kling-5-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811989.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "kling-clip-sixth-held"
+call = "Kling clip of a sixth task, still being made when its job is stopped"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "e2e/qa/cassettes/answers/kling-6-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811990.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "kling-clip-sixth"
+call = "Kling clip of a sixth task"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "e2e/qa/cassettes/answers/kling-6-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811990.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-again"
+call = "BytePlus Seedance clip of a scene sent again after it was cancelled in the queue"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = {  }
+answer = "e2e/qa/cassettes/answers/byteplus-10-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c10p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-10-status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c10p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-10-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }

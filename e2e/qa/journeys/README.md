@@ -11,7 +11,7 @@ One file is one seed and the journeys on it, in order: a later journey finds wha
 ```toml
 about = "Palette and search"          # for the report
 seed = "showcase"                     # or "empty", or "first-start"
-prepare = [["save-keys"]]             # bardo-e2e commands after the seed
+prepare = [["save-keys"]]             # bardo-e2e commands after the seed; ["save-keys", "but", "jev"] leaves one without
 cassettes = ["claude-text-quick:2"]   # what answers, tried in this order
 
 [[journey]]
@@ -42,7 +42,7 @@ At most one action, then what it brings about:
 
 | Action | |
 | --- | --- |
-| `click`, `double_click`, `right_click`, `hover` | A target (below). |
+| `click`, `double_click`, `right_click`, `shift_click`, `hover` | A target (below). |
 | `fill = { field, text }` | Clicks the field and replaces what it holds. |
 | `type`, `press` | Text for what has the keyboard; keys (`ctrl+k`, `shift+tab`, `f1`). |
 | `places` | Keys by where they are on the keyboard (scan codes: `["27", "shift+28", "altgr+03"]`), for a layout. |

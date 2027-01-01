@@ -454,6 +454,11 @@ class Player:
             self.press_at(self.reach(step["double_click"]), times=2)
         elif step.get("right_click"):
             self.press_at(self.reach(step["right_click"]), button=3)
+        elif step.get("shift_click"):
+            spot = self.reach(step["shift_click"])
+            self.x("keydown", "shift")
+            self.press_at(spot)
+            self.x("keyup", "shift")
         elif step.get("hover"):
             self.point(*self.reach(step["hover"]))
         elif step.get("drag"):
@@ -546,7 +551,7 @@ class Player:
 
     def take(self, step):
         lives = bool(step.get("bardo") or step.get("harness"))
-        acts = any(step.get(one) for one in ("click", "double_click", "right_click", "hover", "drag", "wheel", "press", "type", "fill", "places", "choose_file", "resize"))
+        acts = any(step.get(one) for one in ("click", "double_click", "right_click", "shift_click", "hover", "drag", "wheel", "press", "type", "fill", "places", "choose_file", "resize"))
         fields = len(self.cannot)
         if acts and step["until"] and all(self.read(one)[0] for one in step["until"]) and len(self.cannot) == fields:
             raise Stop("what it waits for held before it: it would prove nothing")

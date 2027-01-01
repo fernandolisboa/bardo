@@ -1,7 +1,7 @@
 about = "Bardo is closed while clips are being made, and opened again (#730, #731): one request and one cost each. Every answer is a recording."
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["change", "UPDATE video_project SET spend_cap_kind = 'off' WHERE title = 'The probe that never came back'"], ["change", "UPDATE video_project SET production_mode = 'premium' WHERE title = 'The probe that never came back'; UPDATE video_project SET spend_cap_kind = 'off'; UPDATE scene_clip SET slot = 'current'; UPDATE scene SET pending_file = NULL, pending_generation_id = NULL; UPDATE scene SET clip_provider = 'kling', clip_model = 'kling-4.0/720p' WHERE position = 0; UPDATE scene SET clip_provider = 'byteplus', clip_model = 'seedance-2-6-flash/1080p' WHERE position = 1"]]
+prepare = [["save-keys"], ["change", "UPDATE video_project SET production_mode = 'premium', spend_cap_kind = 'off' WHERE title = 'The probe that never came back'; UPDATE scene_clip SET slot = 'current'; UPDATE scene SET pending_file = NULL, pending_generation_id = NULL; UPDATE scene SET clip_provider = 'kling', clip_model = 'kling-4.0/720p' WHERE position = 0; UPDATE scene SET clip_provider = 'byteplus', clip_model = 'seedance-2-6-flash/1080p' WHERE position IN (1, 3)"]]
 every_look = false
 cassettes = ["kling-clip-40-held:1", "kling-clip-held-second:1", "byteplus-clip-held:1", "byteplus-clip-queued:1"]
 
@@ -24,6 +24,10 @@ do = "Animate what is missing"
 click = { starts = "Animate scenes without a clip", role = "button" }
 within = 30
 until = [{ asked = "kling-clip-40-held" }, { asked = "kling-clip-held-second" }]
+evidence = [
+    { check = "Q731.05", expect = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "running" }] },
+    { check = "S7.53", expect = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "running" }] },
+]
 
 [[journey.step]]
 do = "The power goes"
@@ -35,3 +39,209 @@ do = "Open it again"
 bardo = "open"
 within = 90
 until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "2" }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+evidence = [
+    { check = "Q731.05", expect = [{ asked = "kling-clip-40-held", times = 1 }, { asked = "kling-clip-held-second", times = 1 }, { query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "2" }] },
+    { check = "S7.53", expect = [{ asked = "kling-clip-40-held", times = 1 }, { asked = "kling-clip-held-second", times = 1 }, { query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "The job"
+only_the_picture = "the panel is open"
+hover = { name = "Tour this panel", role = "button" }
+evidence = [
+    { check = "Q731.05", expect = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" }] },
+    { check = "S7.53", expect = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" }] },
+]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Kling", role = "group" } }]
+evidence = [{ check = "Q731.05", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "2" }] }]
+
+[[journey]]
+id = "closed-with-seedance"
+about = "The same with a Seedance 2.6 clip that BytePlus is making."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate it again"
+click = { starts = "Animate again", role = "button" }
+within = 20
+until = [{ asked = "byteplus-clip-held" }]
+evidence = [{ check = "Q730.06", expect = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "running" }] }]
+
+[[journey.step]]
+do = "The power goes"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+within = 90
+until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "3" }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+evidence = [{ check = "Q730.06", expect = [{ asked = "byteplus-clip-held", times = 1 }] }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The clip that came"
+only_the_picture = "the new clip is scrolled into view"
+hover = { name = "Use new clip", role = "button" }
+evidence = [{ check = "Q730.06", expect = [{ shows = { name = "Use new clip", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "BytePlus ModelArk", role = "group" } }]
+evidence = [{ check = "Q730.06", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'byteplus'", is = "1" }] }]
+
+[[journey]]
+id = "cancelled-in-the-queue"
+about = "Another Seedance clip is cancelled before BytePlus starts it."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate it again"
+click = { starts = "Animate again", role = "button" }
+within = 20
+until = [
+    { asked = "byteplus-clip-queued" },
+    { query = "SELECT count(*) FROM cost_record WHERE provider = 'byteplus'", is = "2" },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "BytePlus ModelArk", role = "group" } }]
+evidence = [{ check = "Q730.06", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'byteplus'", is = "2" }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, cancel it"
+click = { name = "Cancel the job", role = "button" }
+within = 25
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+evidence = [{ check = "Q730.06" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "BytePlus ModelArk", role = "group" } }]
+evidence = [{ check = "Q730.06", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'byteplus'", is = "1" }] }]

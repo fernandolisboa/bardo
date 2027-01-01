@@ -1,0 +1,78 @@
+{
+ "highlights": [
+  {
+   "first_sentence": 9000,
+   "last_sentence": 9010,
+   "title": "Sentences nobody said",
+   "opening_line": "Nobody said this",
+   "strongest_sentence": 9010,
+   "strong_sentences": [
+    9010
+   ],
+   "reason": "These sentences do not exist.",
+   "kind": "story"
+  },
+  {
+   "first_sentence": 279,
+   "last_sentence": 286,
+   "title": "Almost a day for one answer",
+   "opening_line": "How faint is faint?",
+   "strongest_sentence": 281,
+   "strong_sentences": [
+    281
+   ],
+   "reason": "It asks a plain question and ends on the wait.",
+   "kind": "explanation"
+  },
+  {
+   "first_sentence": 300,
+   "last_sentence": 301,
+   "title": "Too short",
+   "opening_line": "Too short to follow",
+   "strongest_sentence": 301,
+   "strong_sentences": [
+    301
+   ],
+   "reason": "It is over before it starts.",
+   "kind": "other"
+  },
+  {
+   "first_sentence": 281,
+   "last_sentence": 287,
+   "title": "The same thing twice",
+   "opening_line": "Billions of times weaker",
+   "strongest_sentence": 287,
+   "strong_sentences": [
+    287
+   ],
+   "reason": "It shares its sentences with the one before.",
+   "kind": "explanation"
+  },
+  {
+   "first_sentence": 476,
+   "last_sentence": 483,
+   "title": "The chip that failed in space",
+   "opening_line": "The longest conversation of my career",
+   "strongest_sentence": 483,
+   "strong_sentences": [
+    483
+   ],
+   "reason": "It tells a loss and its rescue in half a minute.",
+   "kind": "story"
+  },
+  {
+   "first_sentence": 352,
+   "last_sentence": 359,
+   "title": "When Voyager stopped making sense",
+   "opening_line": "Was there a day you thought it was over?",
+   "strongest_sentence": 356,
+   "strong_sentences": [
+    356
+   ],
+   "reason": "The host asks what everybody fears, and the answer has a turn.",
+   "kind": "emotional"
+  }
+ ],
+ "speakers": [],
+ "show": null
+}

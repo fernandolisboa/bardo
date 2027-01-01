@@ -408,7 +408,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     string? Take(Step step)
     {
         var lives = step.Bardo is not null || step.Harness is not null;
-        var acts = lives || step.Click is not null || step.DoubleClick is not null || step.RightClick is not null || step.Hover is not null
+        var acts = lives || step.Click is not null || step.DoubleClick is not null || step.RightClick is not null || step.ShiftClick is not null || step.Hover is not null
             || step.Drag is not null || step.Wheel is not null || step.Press is not null || step.Text is not null || step.Fill is not null
             || step.Places is not null || step.ChooseFile is not null || step.Resize is not null;
         // Before the conditions are read: `moved` counts from here.
@@ -474,6 +474,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         if (step.Click is { } click) Hand.Click(At(click));
         else if (step.DoubleClick is { } twice) Hand.Click(At(twice), times: 2);
         else if (step.RightClick is { } right) Hand.Click(At(right), right: true);
+        else if (step.ShiftClick is { } shifted) Hand.ShiftClick(At(shifted));
         else if (step.Hover is { } hover) Hand.Move(At(hover));
         else if (step.Drag is { } drag)
         {

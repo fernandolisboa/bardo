@@ -40,7 +40,7 @@ mod sheets;
 mod shots;
 mod stage;
 
-const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials | seed-channel \
+const USAGE: &str = "usage: bardo-e2e <state | save-keys [but <provider>...] | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
                      | restore <zip> | window-lock | seed-showcase \
@@ -135,7 +135,10 @@ fn main() -> anyhow::Result<()> {
     let mut bardo = start()?;
     let out = match (command.as_str(), &args[1..]) {
         ("state", []) => state(&bardo)?,
-        ("save-keys", []) => save_keys(&mut bardo)?,
+        ("save-keys", []) => save_keys(&mut bardo, &[])?,
+        ("save-keys", [but, left_out @ ..]) if but == "but" && !left_out.is_empty() => {
+            save_keys(&mut bardo, left_out)?
+        }
         ("save-app-credentials", []) => save_app_credentials(&mut bardo)?,
         ("seed-channel", []) => seed_channel(&bardo)?,
         ("export-settings", [file, password]) => export_settings(&bardo, file, password)?,
@@ -294,12 +297,20 @@ fn fixture_key(provider: Provider, profile: &str) -> String {
 }
 
 /// Saves a key for every provider that takes one, after accepting the
-/// privacy policy YouTube's key waits for. Prints the keys.
-fn save_keys(bardo: &mut Bardo) -> anyhow::Result<Value> {
+/// privacy policy YouTube's key waits for. Those of `left_out`, by their
+/// codes, stay without one. Prints the keys.
+fn save_keys(bardo: &mut Bardo, left_out: &[String]) -> anyhow::Result<Value> {
+    if let Some(unknown) = left_out
+        .iter()
+        .find(|code| !Provider::with_keys().any(|provider| provider.code() == code.as_str()))
+    {
+        bail!("no provider with a key is called {unknown}");
+    }
+    let has_one = |provider: Provider| !left_out.iter().any(|code| code == provider.code());
     bardo.accept_privacy_policy()?;
     let profile = bardo.profile().id.to_string();
     let mut saved = serde_json::Map::new();
-    for provider in Provider::with_keys() {
+    for provider in Provider::with_keys().filter(|provider| has_one(*provider)) {
         let key = fixture_key(provider, &profile);
         bardo
             .save_provider_key(provider, &key)
@@ -311,7 +322,9 @@ fn save_keys(bardo: &mut Bardo) -> anyhow::Result<Value> {
     for project in bardo.projects()? {
         for status in bardo.project_keys(project.id) {
             let provider = status.key.provider;
-            if matches!(status.key.state, KeyState::NotSet | KeyState::Saved { .. }) {
+            if matches!(status.key.state, KeyState::NotSet | KeyState::Saved { .. })
+                || !has_one(provider)
+            {
                 continue;
             }
             bardo
