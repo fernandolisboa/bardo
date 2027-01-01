@@ -69,7 +69,7 @@ about = "Ideas"
 [[journey.step]]
 do = "Open Ideas"
 click = { name = "Ideas", role = "tabitem" }
-until = [{ chosen = { name = "Ideas", role = "tabitem" } }]
+until = [{ shows = { name = "The satellite that fell on Canada", role = "group" } }]
 evidence = [{ check = "K.06" }]
 
 [[journey]]
@@ -84,7 +84,7 @@ until = [{ chosen = { name = "Videos", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Jobs over it"
 click = { name = "Jobs", role = "tabitem" }
-until = [{ shows = { name = "Retry", role = "button" } }]
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
 evidence = [{ check = "K.07" }]
 
 [[journey]]

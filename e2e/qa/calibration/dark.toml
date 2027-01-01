@@ -29,6 +29,21 @@ until = [{ chosen = { name = "Videos", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Jobs over it"
 click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the list of projects, as the job that failed is of none"
+click = { name = "Project", role = "combobox" }
+only_the_picture = "the list's rows have no name in the tree"
+
+[[journey.step]]
+do = "Go up to All projects"
+press = "up"
+only_the_picture = "the row the keys are on is only drawn"
+
+[[journey.step]]
+do = "Choose it"
+press = "enter"
 until = [{ shows = { name = "Retry", role = "button" } }]
 evidence = [{ check = "K.10" }]
 
