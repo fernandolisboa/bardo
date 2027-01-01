@@ -117,7 +117,10 @@ evidence = [{ check = "S12.502" }]
 [[journey.step]]
 do = "Follow the step"
 click = { name = "Show me", role = "button" }
-until = [{ shows = { name = "Show the answer", role = "button" } }]
+until = [
+    { shows = { name = "Show the answer", role = "button" } },
+    { chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } },
+]
 evidence = [{ check = "S12.502" }]
 
 [[journey.step]]

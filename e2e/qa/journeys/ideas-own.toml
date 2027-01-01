@@ -68,7 +68,7 @@ until = [{ field = { name = "Angle", role = "edit" }, is = "a few words on it" }
 do = "Add one with no first line"
 click = { name = "Add the idea", role = "button" }
 until = [{ hides = { name = "Add the idea", role = "button" } }]
-evidence = [{ check = "Q859.06", expect = [{ query = "SELECT first_line IS NULL FROM theme ORDER BY rowid DESC LIMIT 1", is = "1" }] }]
+evidence = [{ check = "Q859.06", expect = [{ query = "SELECT length(first_line) FROM theme ORDER BY rowid DESC LIMIT 1", is = "0" }] }]
 
 [[journey.step]]
 do = "Open the form once more"
@@ -109,8 +109,8 @@ until = [{ asked = "jev-ideas-few" }]
 [[journey.step]]
 do = "Show it ranked"
 hover = { name = "Approve", role = "button", within = { name = "The last three who were cut", role = "group" } }
-until = [{ query = "SELECT count(*) FROM theme WHERE title LIKE 'The last three%' AND fit_score IS NOT NULL", is = "1" }]
-evidence = [{ check = "S12.233" }]
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "S12.233", expect = [{ query = "SELECT count(*) FROM theme WHERE title LIKE 'The last three%' AND fit_score IS NOT NULL", is = "1" }] }]
 
 [[journey]]
 id = "own-approved"

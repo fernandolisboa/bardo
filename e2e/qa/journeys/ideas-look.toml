@@ -1,0 +1,135 @@
+about = "Ideas: its cards, panel, forms and the line of a started video, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"]]
+
+[[journey]]
+id = "ideas-in-every-look"
+about = "Adds an idea, edits one, approves one, and opens the run ahead form of another"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Ideas"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Details", role = "button", nth = 1 } },
+]
+evidence = [{ check = "Q859.07", look = true }]
+
+[[journey.step]]
+do = "Open the side panel"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Show the lines about past performance"
+hover = { starts = "Suggest ideas · ", pt = "Sugerir ideias · ", role = "button" }
+only_the_picture = "The panel rolls to them"
+evidence = [{ check = "Q860.04", look = true }, { check = "S11.29" }]
+
+[[journey.step]]
+do = "Open the form of an own idea"
+click = { name = "Write my own idea", role = "button" }
+until = [{ shows = { name = "Add the idea", role = "button" } }]
+evidence = [{ check = "Q859.07", look = true }]
+
+[[journey.step]]
+do = "Fill Title"
+fill = { field = { name = "Title", role = "edit" }, text = "The engineer who was not invited" }
+until = [{ field = { name = "Title", role = "edit" }, is = "The engineer who was not invited" }]
+
+[[journey.step]]
+do = "Fill Angle"
+fill = { field = { name = "Angle", role = "edit" }, text = "Who was left out of the picture." }
+until = [{ field = { name = "Angle", role = "edit" }, is = "Who was left out of the picture." }]
+
+[[journey.step]]
+do = "Fill First line"
+fill = { field = { name = "First line", role = "edit" }, text = "He built it, and they cut him from the photograph." }
+until = [{ field = { name = "First line", role = "edit" }, is = "He built it, and they cut him from the photograph." }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add the idea", role = "button" }
+until = [{ hides = { name = "Add the idea", role = "button" } }]
+evidence = [{ check = "Q940.02", look = true }, { check = "Q964.03" }]
+
+[[journey.step]]
+do = "Close the side panel"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ hides = { name = "Niche", role = "combobox" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Edit an idea"
+click = { name = "Edit", role = "button", within = { name = "The last message from Mars 3", role = "group" }, pt = "Editar" }
+until = [{ shows = { name = "First line", role = "edit" } }]
+evidence = [{ check = "Q859.07", look = true }]
+
+[[journey.step]]
+do = "Close the editor"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "First line", role = "edit" } }]
+
+[[journey.step]]
+do = "Point at Approve and run ahead"
+hover = { name = "Approve and run ahead…", role = "button", within = { name = "The last message from Mars 3", role = "group" } }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q511.02", look = true }]
+
+[[journey.step]]
+do = "Approve an idea"
+click = { name = "Approve", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } }
+until = [{ shows = { name = "Open video", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } } }]
+evidence = [{ check = "Q964.04", look = true }, { check = "Q964.01", look = true }]
+
+[[journey.step]]
+do = "Show its card"
+hover = { name = "Open video", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "Q964.04", look = true }, { check = "Q964.01" }]
+
+[[journey.step]]
+do = "Approve another and open the run ahead form"
+click = { name = "Approve and run ahead…", role = "button", within = { name = "The last message from Mars 3", role = "group" } }
+until = [{ shows = { name = "Start", role = "button", pt = "Começar" } }]
+evidence = [
+    { check = "Q511.01", expect = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" }] },
+    { check = "Q511.02", look = true, expect = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Show the rest of the form"
+wheel = { over = { name = "Scenes", role = "button" }, notches = -20 }
+only_the_picture = "The form rolls"
+evidence = [{ check = "Q511.02", look = true }]
+
+[[journey.step]]
+do = "Close the form"
+press = "escape"
+until = [{ hides = { name = "Start", role = "button", pt = "Começar" } }]
+evidence = [{ check = "Q511.01" }]
+
+[[journey.step]]
+do = "Open the form from the header"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button", pt = "Começar" } }]
+evidence = [{ check = "Q511.01" }]

@@ -51,7 +51,7 @@ until = [{ shows = { name = "Refresh all (5 searches)", pt = "Atualizar tudo (5 
 [[journey.step]]
 do = "Point at what the run uses"
 hover = { name = "About: Run, refresh and daily searches", role = "button" }
-only_the_picture = "The tip shows"
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q892.01" }]
 
 [[journey.step]]
@@ -109,7 +109,7 @@ evidence = [
 [[journey.step]]
 do = "Point at what the run uses"
 hover = { name = "About: Run, refresh and daily searches", role = "button" }
-only_the_picture = "The tip shows"
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q892.01" }]
 
 [[journey.step]]
