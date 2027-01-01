@@ -659,6 +659,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A missing model is no longer blamed on ffmpeg** (#1019): when the model
   that reads the depth of the stills, or the face in a narrator's look, is
   missing or does not run, the job now says so and what to do.
+- **Forgetting a deleted project's name reaches the open Jobs panel**
+  (#1039): the name left Costs but stayed in the panel's rows and filter
+  until something else changed. It now leaves both at once. In Costs, the
+  row of a deleted project wraps, so its name is no longer cut by its date.
+
 
 ### Settings
 

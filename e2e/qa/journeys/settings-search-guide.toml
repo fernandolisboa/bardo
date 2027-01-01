@@ -1,0 +1,36 @@
+about = "The guide's part about who does the AI work, found by the search"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "settings-search-guide"
+about = "Finds the page and one of its sections, and opens it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “ai work”"
+type = "ai work"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "ai work" }, { shows = { name = "Choose who does the AI work", role = "text" } }]
+evidence = [{ check = "S12.889" }]
+
+[[journey.step]]
+do = "Clear it"
+press = "escape"
+until = [{ hides = { name = "Choose who does the AI work", role = "text" } }]
+
+[[journey.step]]
+do = "Write “research on”"
+type = "research on"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "research on" }, { shows = { name = "Research on the web", role = "text" } }]
+evidence = [{ check = "S12.889" }]
+
+[[journey.step]]
+do = "Open the section"
+click = { name = "Research on the web", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.889" }]

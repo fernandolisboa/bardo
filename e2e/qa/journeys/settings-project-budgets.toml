@@ -1,0 +1,83 @@
+about = "The budgets of two of a project's own keys, typed together and saved with the question that leaving asks"
+seed = "showcase"
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "settings-project-budgets"
+about = "Types a budget for two keys of the project, closes one, and saves both on the way to another project"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open This project"
+click = { name = "This project", role = "listitem" }
+until = [{ chosen = { name = "This project", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open OpenAI's key"
+click = { name = "Add key: OpenAI", role = "button" }
+until = [{ shows = { name = "Close: OpenAI", role = "button" } }]
+
+[[journey.step]]
+do = "Write a key for OpenAI"
+fill = { field = { name = "sk-proj-…", role = "edit" }, text = "sk-proj-abcdefghijklmnopqrstuvwxyz0123456789" }
+only_the_picture = "a secret is not in the tree"
+
+[[journey.step]]
+do = "Save the key"
+click = { name = "Save key", role = "button" }
+until = [{ shows = { name = "Replace key", role = "button" } }]
+
+[[journey.step]]
+do = "Open OpenAI's budget"
+click = { name = "Set budget", role = "button" }
+until = [{ shows = { name = "Monthly budget for this key", role = "edit" } }]
+
+[[journey.step]]
+do = "Write 12"
+fill = { field = { name = "Monthly budget for this key", role = "edit" }, text = "12" }
+until = [{ field = { name = "Monthly budget for this key", role = "edit" }, is = "12" }]
+
+[[journey.step]]
+do = "Close OpenAI's row"
+click = { name = "Close: OpenAI", role = "button" }
+until = [{ shows = { name = "Change: OpenAI", role = "button" } }]
+evidence = [{ check = "Q1011.04" }]
+
+[[journey.step]]
+do = "Open Claude's key"
+click = { name = "Change: Claude", role = "button" }
+until = [{ shows = { name = "Close: Claude", role = "button" } }]
+
+[[journey.step]]
+do = "Open Claude's budget"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Monthly budget for this key", role = "edit" } }]
+
+[[journey.step]]
+do = "Write 20"
+fill = { field = { name = "Monthly budget for this key", role = "edit" }, text = "20" }
+until = [{ field = { name = "Monthly budget for this key", role = "edit" }, is = "20" }]
+evidence = [{ check = "Q1011.04", look = true }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Save and open", role = "button" } }]
+evidence = [
+    { check = "Q1011.04", expect = [{ query = "SELECT group_concat(provider || ' ' || (monthly_micros / 1000000), ', ') FROM (SELECT provider, monthly_micros FROM project_budget WHERE project_id = (SELECT id FROM project WHERE name = 'Archives') ORDER BY provider)", is = "claude 8" }] },
+]
+
+[[journey.step]]
+do = "Save and open"
+click = { name = "Save and open", role = "button" }
+until = [{ hides = { name = "Save and open", role = "button" } }, { query = "SELECT group_concat(provider || ' ' || (monthly_micros / 1000000), ', ') FROM (SELECT provider, monthly_micros FROM project_budget WHERE project_id = (SELECT id FROM project WHERE name = 'Archives') ORDER BY provider)", is = "claude 20, openai 12" }]
+evidence = [{ check = "Q1011.04" }]

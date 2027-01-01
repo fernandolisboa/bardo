@@ -2,7 +2,7 @@ about = "About and This project: updates, the policy, YouTube's data, and a test
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"]]
-cassettes = ["github-releases"]
+cassettes = ["bardo-release-none"]
 every_look = false
 
 [[journey]]
@@ -28,7 +28,7 @@ evidence = [{ check = "S12.764" }]
 
 [[journey.step]]
 do = "Point at what the budget is"
-hover = { name = "About: Monthly budget for this key", role = "button" }
+hover = { name = "About: Budgets", role = "button" }
 only_the_picture = "a tooltip is a picture"
 evidence = [{ check = "S12.764" }]
 
@@ -90,11 +90,11 @@ evidence = [{ check = "Q880.01" }]
 [[journey.step]]
 do = "Start a test job"
 click = { name = "Start test job", role = "button" }
-until = [{ query = "SELECT state FROM job WHERE kind = 'demo' ORDER BY rowid DESC LIMIT 1", is = "running" }]
+until = [{ query = "SELECT state FROM job WHERE kind = 'countdown' ORDER BY rowid DESC LIMIT 1", is = "running" }]
 evidence = [{ check = "Q880.01" }]
 
 [[journey.step]]
 do = "Wait for its end"
-until = [{ query = "SELECT state FROM job WHERE kind = 'demo' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+until = [{ query = "SELECT state FROM job WHERE kind = 'countdown' ORDER BY rowid DESC LIMIT 1", is = "done" }, { hides = { name = "Cancel", role = "button" } }]
 within = 60
 evidence = [{ check = "Q880.01" }]

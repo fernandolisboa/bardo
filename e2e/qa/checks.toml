@@ -9928,7 +9928,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S12.252"
 group = "S12-31"
-text = "Open another project, or *No project*: its work uses the app's key. A narrator, product or world item of the first project uses the first project's key wherever you start it."
+text = "Open another project, or *No project*: its work uses the app's key, and Costs counts it there; the first project's work stays on its own key, counted under **Projects' own keys**."
 place = "Settings › This project"
 route = "journey"
 ticket = 1039
@@ -9997,7 +9997,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.259"
 group = "S12-32"
-text = "The popup shows the publish date, the notes (scrolls with the mouse wheel; web links open in the browser), **Download** and **Release page** (opens GitHub)."
+text = "The popup shows the publish date, the notes (which scroll with the mouse wheel and show their web links as links), **Download** and **Release page**."
 place = "Title bar"
 route = "journey"
 ticket = 1039
@@ -10042,7 +10042,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.264"
 group = "S12-32"
-text = "The settings that offer to import from another copy (S12.258 to S12.263) look right in every interface style, in a light, a dark and a high-contrast theme, and with the window at its narrowest (640 × 600)."
+text = "The bar of a new version and its popup (S12.258 to S12.263) look right in every interface style, in a light, a dark and a high-contrast theme, and with the window at its narrowest (640 × 600)."
 place = "Title bar"
 route = "journey"
 ticket = 1039
@@ -16003,7 +16003,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.889"
 group = "S12-95"
-text = "The field hints open the guide page *Choose who does the AI work* at Text, Main model and Research; its *show me* links light the fields. Pointers *Who writes the text* and *Who researches on the web* show in the place catalog / palette."
+text = "**More in the guide**, beside the name of each group of Settings › Who does the work, opens the guide page *Choose who does the AI work* at that group's part; its *show me* links of Text and of Research light the fields. The search (Ctrl+K) lists that page and its sections, as *Research on the web*."
 place = "Search, Guide"
 route = "journey"
 ticket = 1039
@@ -22321,7 +22321,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q906.05"
-text = "Old links land: in the guide, *show me* of **Text**, **Decision engine**, **Claude route**, **Interface language** and **Ask Bardo's model** opens **Who does the work** or **Language and help** with the control lit, and each place's tour lights a control on every step, at 1260 x 780 and at 640 x 600."
+text = "Old links land: in the guide, *show me* of **Text**, **Decision engine**, **Claude route** and **Ask Bardo's model** opens **Who does the work** or **Language and help** with the control lit, and each place's tour lights a control, or the page it speaks of, on every step, at 1260 x 780 and at 640 x 600."
 place = "Settings, Guide"
 route = "journey"
 ticket = 1039
