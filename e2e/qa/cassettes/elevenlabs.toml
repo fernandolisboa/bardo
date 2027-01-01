@@ -274,3 +274,103 @@ method = "DELETE"
 host = "api.elevenlabs.io"
 path = "/v1/dubbing/project/dubprj_4k2n8v"
 answer = "crates/ai/tests/fixtures/elevenlabs/dub-deleted.http"
+
+# The captures: each recording's own script, timed (../recordings/make.py).
+
+[[cassette]]
+id = "elevenlabs-capture-upright"
+call = "ElevenLabs for the recording upright: its words, its voice, their times"
+origin = "written"
+capture = false
+why_not_captured = "the recordings are NASA's and stay out of a provider's account; the same calls are captured with a tone"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+body = { "/model_id" = "scribe_{version}", "/diarize" = "false", "/tag_audio_events" = "false" }
+answer = "e2e/qa/cassettes/answers/capture-upright-transcription.json"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/voice-changer/{voice}"
+answer = "crates/ai/tests/fixtures/elevenlabs/voice-changer-audio.http"
+media = { file = "e2e/qa/cassettes/media/capture-upright.mp3" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/forced-alignment"
+body = { "/text" = { contains = "High above the clouds, the air grows thi" } }
+answer = "e2e/qa/cassettes/answers/capture-upright-alignment.json"
+
+[[cassette]]
+id = "elevenlabs-capture-problems"
+call = "ElevenLabs for the recording problems: its words, its voice, their times"
+origin = "written"
+capture = false
+why_not_captured = "the recordings are NASA's and stay out of a provider's account; the same calls are captured with a tone"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+body = { "/model_id" = "scribe_{version}", "/diarize" = "false", "/tag_audio_events" = "false" }
+answer = "e2e/qa/cassettes/answers/capture-problems-transcription.json"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/audio-isolation"
+answer = "crates/ai/tests/fixtures/elevenlabs/isolation-audio.http"
+media = { file = "e2e/qa/cassettes/media/capture-problems.mp3" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/forced-alignment"
+body = { "/text" = { contains = "A control room is never as calm as it lo" } }
+answer = "e2e/qa/cassettes/answers/capture-problems-alignment.json"
+
+[[cassette]]
+id = "elevenlabs-capture-short"
+call = "ElevenLabs for the recording short: its words, its voice, their times"
+origin = "written"
+capture = false
+why_not_captured = "the recordings are NASA's and stay out of a provider's account; the same calls are captured with a tone"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+body = { "/model_id" = "scribe_{version}", "/diarize" = "false", "/tag_audio_events" = "false" }
+answer = "e2e/qa/cassettes/answers/capture-short-transcription.json"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/voice-changer/{voice}"
+answer = "crates/ai/tests/fixtures/elevenlabs/voice-changer-audio.http"
+media = { file = "e2e/qa/cassettes/media/capture-short.mp3" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/forced-alignment"
+body = { "/text" = { contains = "This is the light nobody on the ground c" } }
+answer = "e2e/qa/cassettes/answers/capture-short-alignment.json"
+
+[[cassette]]
+id = "elevenlabs-narration-heard"
+call = "ElevenLabs for the narration check: its words, with no speakers or sounds asked for"
+origin = "written"
+capture = false
+why_not_captured = "the same call as elevenlabs-transcription, which is captured"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+body = { "/model_id" = "scribe_{version}", "/diarize" = "false", "/tag_audio_events" = "false" }
+answer = "crates/ai/tests/fixtures/elevenlabs/stt-words.http"

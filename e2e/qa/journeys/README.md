@@ -61,6 +61,7 @@ At most one action, then what it brings about:
 | `field` with `is` or `holds` | the field has that text |
 | `query` with `is` or `holds` | that SQL's first value is that (Bardo's own database, read only) |
 | `file`, with `holds` if its text matters | the file is there |
+| `no_file` | no such file is there (any more: a step before it, or its own, must have seen or made one) |
 | `asked`, with `times` | that recording was started since the journey began, so many times |
 | `closed = true` | Bardo ended by itself, with no error |
 

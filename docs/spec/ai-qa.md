@@ -219,6 +219,14 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - `bardo.exe` and `bardo-e2e.exe` are behind a firewall rule, proved in each job by a blocked copy of `curl`.
 - The bounds the QA build was to report for controls outside the tree were not needed: since #529 every control has a name, and `at` reaches a part of one.
 
+**As built (#539), the capture journeys.**
+
+- `e2e/qa/recordings` holds what a journey puts in front of the analysis: real people, cut from films NASA publishes. Its README says where each comes from, and `make.py` makes them again with the ElevenLabs answers that fit them.
+- `bardo-e2e seed-capture` adds the channels and videos these journeys start from; `capture-scenes`, `expire-staged` and `large-picture` change what a journey cannot reach between two starts of Bardo.
+- The runner has no graphics card, so every analysis runs on the processor, with the real models. The journeys wait for it; its speed on a graphics card is for the manual checks.
+- A condition `no_file` tells that a file is gone.
+- The answers of BytePlus and of the Higgsfield plan are written from their documentation: the journeys prove what Bardo sends, shows, counts and deletes, not what the real provider accepts, draws or charges.
+
 ### Computer use beside the driver
 
 A computer-use agent (a model that looks at screenshots and answers with mouse and keyboard actions) needs no accessibility tree, which is the driver's main risk. It does not replace the scripted driver for the whole pass:

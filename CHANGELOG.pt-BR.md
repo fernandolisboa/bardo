@@ -1685,6 +1685,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   tomada** leva até ela. **Abrir a edição**, abaixo de uma tomada em uso, abre o
   editor na aba Mídia, onde está o clipe. Uma tomada não oferece mais
   **Analisar** quando o arquivo da gravação sumiu.
+- **Cada tomada diz o seu nome a um leitor de tela** (#539): os botões de
+  uma tomada ficam num grupo chamado "Tomada 1", "Tomada 2" e assim por
+  diante, e dá para distinguir dois botões **Aprovar**.
 
 ### Render e Publicação
 

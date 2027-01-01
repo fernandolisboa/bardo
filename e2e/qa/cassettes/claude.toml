@@ -56,6 +56,20 @@ body = { "/model" = "claude-haiku-{version}" }
 answer = "crates/ai/tests/fixtures/claude/messages-quick-help.http"
 
 [[cassette]]
+id = "claude-take-prompt"
+call = "Claude writes a take's prompt"
+origin = "written"
+capture = false
+why_not_captured = "the capture run performs no take: BytePlus is left out of it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/prompt" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-take-prompt.http"
+
+[[cassette]]
 id = "claude-text-stopped"
 call = "Claude text, a streamed answer stopped half-way"
 origin = "written"

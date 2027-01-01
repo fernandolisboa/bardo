@@ -265,6 +265,11 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return (false, error.Message); }
         }
+        if (condition.NoFile is { } gone)
+        {
+            var files = stage.Files(gone);
+            return (files.Count == 0, $"{files.FirstOrDefault()} is still there");
+        }
         if (condition.Asked is { } cassette)
         {
             var times = stage.Asked(cassette) - askedBefore.GetValueOrDefault(cassette);

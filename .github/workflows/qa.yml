@@ -18,6 +18,7 @@ on:
       - crates/publish/tests/fixtures/**
       - e2e/qa/cassettes/**
       - e2e/qa/journeys/**
+      - e2e/qa/recordings/**
       - e2e/qa/runner/**
       - e2e/windows/qa.ps1
       - e2e/windows/Bardo.psm1
