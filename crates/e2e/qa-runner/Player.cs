@@ -224,24 +224,28 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     }
 
     /// Waits until the picture holds still; what moves for good (a job's
-    /// circle) is given up on. Whether it changed from `before`.
-    bool Still(byte[]? before = null, int atMost = 4000)
+    /// circle) is given up on. Whether it changed from `before`, which a busy
+    /// machine may take seconds to show: that is waited for `patience` long.
+    bool Still(byte[]? before = null, int atMost = 4000, int patience = 10_000)
     {
         var clock = Stopwatch.StartNew();
         var changed = before is null;
         var seen = before;
         var same = 0;
-        while (clock.ElapsedMilliseconds < atMost)
+        while (clock.ElapsedMilliseconds < (changed ? atMost : patience))
         {
             var now = Pixels();
             if (seen is not null && now.AsSpan().SequenceEqual(seen))
             {
-                // Before anything changed, a while; after, a few in a row.
-                if (++same >= (changed ? 3 : 25)) break;
+                if (changed && ++same >= 3) break;
             }
             else
             {
-                changed = changed || Differ(before!, now);
+                if (!changed && Differ(before!, now))
+                {
+                    changed = true;
+                    clock.Restart();
+                }
                 same = 0;
             }
             seen = now;
@@ -551,7 +555,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Wait();
             return note;
         }
-        var changed = Still(step.OnlyThePicture is null ? null : before);
+        // What a hover shows may stand in view already: no long wait for it.
+        var changed = Still(step.OnlyThePicture is null ? null : before, patience: step.Hover is null ? 10_000 : 2000);
         // `hover` brings into view what a picture has to show: what stood there
         // already, in a look that does not light it, changes nothing.
         if (step.OnlyThePicture is not null && !changed)
