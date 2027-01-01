@@ -5,7 +5,7 @@ prepare = [["save-keys"], ["seed-texts"]]
 cassettes = ["claude-script-again:1", "claude-music-prompt:1"]
 
 [[journey]]
-id = "over"
+id = "over-script"
 about = "Asks for a change, types over the script and accepts the new one"
 
 [[journey.step]]
@@ -78,7 +78,7 @@ until = [{ window = "1600x900" }]
 evidence = [{ check = "Q951.03", look = true }]
 
 [[journey]]
-id = "music"
+id = "over-music"
 about = "Edits the prompt of the music and leaves it unsaved"
 
 [[journey.step]]

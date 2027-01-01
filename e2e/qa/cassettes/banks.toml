@@ -308,7 +308,7 @@ media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
 
 [[cassette]]
 id = "pexels-footage-thumbnail"
-call = "A thumbnail of a Pexels clip, from its host"
+call = "The picture of a clip at Pexels"
 origin = "written"
 capture = false
 why_not_captured = "a file of our own: the bank's file is not kept in the repository"

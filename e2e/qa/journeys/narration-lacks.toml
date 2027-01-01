@@ -1,0 +1,267 @@
+about = "What a narrated video lacks: its music, and a narrator before it is narrated"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["elevenlabs-voices:3", "commons-thumbnail:1", "pexels-footage-thumbnail:1"]
+every_look = false
+
+[[journey]]
+id = "narrator"
+about = "Gives a narrator to a video that has none, nor its channel"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “O navio que sumiu duas vezes”"
+type = "O navio que sumiu duas vezes"
+until = [
+    { shows = { name = "O navio que sumiu duas vezes", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "O navio que sumiu duas vezes" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "O navio que sumiu duas vezes", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Choose a narrator", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "See what it asks for"
+only_the_picture = "the tab is lit"
+hover = { starts = "Narration", pt = "Narração", role = "tabitem" }
+evidence = [{ check = "Q940.04" }]
+
+[[journey.step]]
+do = "Choose a narrator"
+click = { name = "Choose a narrator", role = "button" }
+until = [{ shows = { name = "Narrator", role = "combobox" } }]
+evidence = [{ check = "Q940.04" }]
+
+[[journey.step]]
+do = "Open the list with the keyboard, which is on it"
+press = "enter"
+until = [{ shows = { name = "Narrators", role = "edit" } }]
+evidence = [{ check = "Q940.04" }]
+
+[[journey.step]]
+do = "Choose Archivist"
+click = { name = "Archivist", role = "text", nth = 1 }
+until = [{ hides = { name = "Narrators", role = "edit" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Narrator", role = "combobox" } }]
+
+[[journey.step]]
+do = "See what the stage offers now"
+only_the_picture = "the tab is lit"
+hover = { starts = "Narration", pt = "Narração", role = "tabitem" }
+evidence = [{ check = "Q940.04" }]
+
+[[journey]]
+id = "no-music"
+about = "Takes the music out of a cut, and then silences its empty track"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Look at the narration with a track on the cut"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { name = "Play", role = "button" } }]
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Open the notices"
+click = { name = "See all", role = "button", nth = 1 }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", pt = "Editar", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Pick the music"
+only_the_picture = "the clip is picked"
+click = { name = "Night Drive (bed).mp3", role = "listitem" }
+
+[[journey.step]]
+do = "Take it out"
+press = "delete"
+until = [
+    { shows = { name = "Go to the music", pt = "Ir para a música", role = "button" } },
+    { hides = { name = "Night Drive (bed).mp3", role = "listitem" } },
+]
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Go to the music from there"
+click = { name = "Go to the music", pt = "Ir para a música", role = "button" }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Look at the narration, whose notices are open"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { name = "Play", role = "button" } }]
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Go to the music from there"
+click = { name = "Go to the music", pt = "Ir para a música", role = "button" }
+until = [{ hides = { name = "Play", role = "button" } }]
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Look at the render"
+click = { starts = "Render", pt = "Renderizar", role = "tabitem" }
+until = [{ shows = { name = "Render (4)", pt = "Renderizar (4)", role = "button" } }]
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Open the notices of the render"
+click = { name = "See all", role = "button", nth = 1 }
+until = [{ shows = { name = "Go to the music", pt = "Ir para a música", role = "button" } }]
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Go to the music from there"
+click = { name = "Go to the music", pt = "Ir para a música", role = "button" }
+until = [{ hides = { name = "Render (4)", pt = "Renderizar (4)", role = "button" } }]
+evidence = [{ check = "Q856.01" }]
+
+[[journey]]
+id = "muted"
+about = "Silences the empty track of the music, and renders without one"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", pt = "Editar", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Mute the music"
+only_the_picture = "the M of the track is lit"
+click = { name = "Mute: Music", pt = "Mudo: Música", role = "button" }
+
+[[journey.step]]
+do = "See the track"
+only_the_picture = "the button is lit"
+hover = { name = "Mute: SFX", pt = "Mudo: Efeitos", role = "button" }
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Go to the render"
+click = { name = "Review & render", role = "button" }
+until = [{ shows = { name = "Check again", pt = "Conferir de novo", role = "button" } }]
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Open the notices of the render"
+click = { name = "See all", role = "button", nth = 1 }
+until = [
+    { shows = { name = "Collapse", role = "button" } },
+    { hides = { name = "Go to the music", pt = "Ir para a música", role = "button" } },
+]
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Look at the narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ hides = { name = "Render (4)", pt = "Renderizar (4)", role = "button" } }]
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Open the notices there"
+click = { name = "See all", role = "button", nth = 1 }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Back to the editor"
+click = { starts = "Edit", pt = "Editar", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Let the music be heard again"
+only_the_picture = "the M of the track is off"
+click = { name = "Mute: Music", pt = "Mudo: Música", role = "button" }
+
+[[journey.step]]
+do = "Go to the render"
+click = { name = "Review & render", role = "button" }
+until = [{ shows = { name = "Render (4)", pt = "Renderizar (4)", role = "button" } }]
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Render anyway"
+click = { name = "Render (4)", pt = "Renderizar (4)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+evidence = [{ check = "Q856.01" }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Render now", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'render' AND state IN ('running','done')", is = "1" }]
+
+[[journey.step]]
+do = "See it go on"
+only_the_picture = "the tab is lit"
+hover = { starts = "Publish", pt = "Publicar", role = "tabitem" }
+evidence = [{ check = "Q856.01" }]

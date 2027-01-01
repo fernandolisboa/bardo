@@ -6,7 +6,7 @@ cassettes = ["claude-ad-script:1", "claude-claims-check:1", "claude-ad-script-ag
 every_look = false
 
 [[journey]]
-id = "length"
+id = "ad-length"
 about = "Gives an ad 15 seconds in its settings and on its brief"
 
 [[journey.step]]
