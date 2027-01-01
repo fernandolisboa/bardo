@@ -70,7 +70,7 @@ evidence = [{ check = "S12.03" }]
 [[journey.step]]
 do = "Point at Close"
 only_the_picture = "the highlight is a picture"
-hover = { name = "Close", role = "button" }
+hover = { name = "Close Bardo", role = "button" }
 evidence = [{ check = "S12.03" }]
 
 [[journey.step]]
@@ -131,7 +131,7 @@ evidence = [{ check = "S12.03", screen = true, expect = [{ window = "1500x780" }
 
 [[journey.step]]
 do = "Close it by its X"
-click = { name = "Close", role = "button" }
+click = { name = "Close Bardo", role = "button" }
 until = [{ closed = true }]
 evidence = [{ check = "S12.03", screen = true, expect = [{ closed = true }] }]
 
