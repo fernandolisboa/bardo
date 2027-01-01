@@ -19,6 +19,8 @@ bardo-storage.workspace = true
 rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+# Deals the calibration set in an order with no pattern (`review`).
+sha2 = "0.10"
 # Reads `e2e/qa/*.toml` (`manual`, and the tests that guard them).
 toml.workspace = true
 # Reads the look job's screenshots (`check-shots`) and writes the design
@@ -26,6 +28,8 @@ toml.workspace = true
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 
 [dev-dependencies]
+# Reads the calibration set as a planted Bardo does (issue #541).
+bardo-app = { workspace = true, features = ["qa-plant"] }
 # Checks the patterns of the capture run's secret gate (`e2e/qa/checks.toml`).
 regex.workspace = true
 

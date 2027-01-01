@@ -579,6 +579,11 @@ pub fn screen_area(
         .min_w_0()
         .child(screen)
         .children(over.map(|jobs| {
+            #[cfg(feature = "qa-plant")]
+            let jobs = {
+                let up = crate::kit::scaled(crate::kit::plant::panel_up());
+                div().relative().top(-up).h_full().child(jobs).into_any_element()
+            };
             let panel = div()
                 .absolute()
                 .top_0()

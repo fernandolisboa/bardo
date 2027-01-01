@@ -34,6 +34,8 @@ mod look_at;
 mod manual;
 mod media;
 mod motion_guide;
+mod plants;
+mod review;
 mod sheets;
 mod shots;
 
@@ -47,6 +49,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | motion-guide-cpp | manual \
                      | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
+                     | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
                      | look <theme> <style> <language> <size> | query <sql> | held>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
@@ -86,6 +89,10 @@ fn main() -> anyhow::Result<()> {
     // The QA runner's plan and its report: no Bardo opens.
     if command == "journeys" {
         return journeys::run(&args[1..]);
+    }
+    // What the blind reviewers get and said: no Bardo opens.
+    if command == "review" {
+        return review::run(&args[1..]);
     }
     // Reads the database beside an open Bardo.
     let read = match (command.as_str(), &args[1..]) {

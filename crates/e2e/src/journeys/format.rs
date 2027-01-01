@@ -8,6 +8,7 @@ use anyhow::Context as _;
 use serde::{Deserialize, Serialize};
 
 use super::plan::SHARD_MINUTES;
+use crate::plants::{FILE, InFile, Plants};
 
 /// One seed and the journeys on it, in order: a later one finds what an
 /// earlier one made.
@@ -39,7 +40,21 @@ pub struct File {
     pub window: Window,
     /// The runner's own proof only: the run must go wrong, saying this.
     pub must_go_wrong: Option<String>,
+    /// The calibration set only: the one look it runs in, in pt-BR or in the
+    /// smallest window.
+    pub only_look: Option<OnlyLook>,
     pub journey: Vec<Journey>,
+    /// The calibration set its journeys are of (`e2e/qa/calibration`).
+    #[serde(skip)]
+    pub plants: Option<Plants>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum OnlyLook {
+    #[serde(rename = "pt-BR")]
+    Portuguese,
+    #[serde(rename = "narrow")]
+    Narrow,
 }
 
 fn yes() -> bool {
@@ -90,6 +105,12 @@ pub struct Journey {
     /// it break, saying this.
     pub must_stop: Option<String>,
     pub step: Vec<Step>,
+    /// The defects Bardo is opened with, in a planted run.
+    #[serde(skip_deserializing)]
+    pub plants: Vec<serde_json::Value>,
+    /// The defects of the files it leaves the reviewers.
+    #[serde(skip_deserializing)]
+    pub in_files: Vec<InFile>,
 }
 
 /// One thing a user does, or a wait (no action).
@@ -271,13 +292,24 @@ pub fn read_folder(folder: &Path) -> anyhow::Result<Vec<File>> {
     if folder.is_file() {
         return Ok(vec![read_file(folder)?]);
     }
+    // The calibration set says what it plants beside its journeys.
+    let plants = match folder.join(FILE).is_file() {
+        true => Some(Plants::read(folder)?),
+        false => None,
+    };
     let mut paths: Vec<_> = std::fs::read_dir(folder)
         .with_context(|| format!("reading {}", folder.display()))?
         .map(|entry| entry.map(|entry| entry.path()))
         .collect::<Result<_, _>>()?;
-    paths.retain(|path| path.extension().is_some_and(|kind| kind == "toml"));
+    paths.retain(|path| {
+        path.extension().is_some_and(|kind| kind == "toml") && !path.ends_with(FILE)
+    });
     paths.sort();
-    paths.iter().map(|path| read_file(path)).collect()
+    let files = paths.iter().map(|path| {
+        let plants = plants.clone();
+        read_file(path).map(|file| File { plants, ..file })
+    });
+    files.collect()
 }
 
 fn read_file(path: &Path) -> anyhow::Result<File> {
@@ -359,6 +391,11 @@ pub fn problems(files: &[File]) -> Vec<String> {
                 file.name
             ));
         }
+        if let Some(plants) = &file.plants {
+            found.extend(calibration_problems(file, plants));
+        } else if file.only_look.is_some() {
+            found.push(format!("{}: `only_look` is the calibration's", file.name));
+        }
         for journey in &file.journey {
             let at = format!("{}, {}", file.name, journey.id);
             if !ids.insert(&journey.id) {
@@ -386,7 +423,31 @@ pub fn problems(files: &[File]) -> Vec<String> {
     found
 }
 
+/// A calibration run is one look, twice: right, and planted.
+fn calibration_problems(file: &File, plants: &Plants) -> Vec<String> {
+    let mut found = Vec::new();
+    if file.every_look {
+        found.push(format!("{}: a calibration file has one look", file.name));
+    }
+    for journey in &file.journey {
+        for evidence in journey.evidence() {
+            let at = format!("{}, {}: {}", file.name, journey.id, evidence.check);
+            if plants.of(&evidence.check).is_none() {
+                found.push(format!("{at} is not in {FILE}"));
+            }
+            if evidence.look {
+                found.push(format!("{at} is taken in one look"));
+            }
+        }
+    }
+    found
+}
+
 impl Journey {
+    pub fn evidence(&self) -> impl Iterator<Item = &Evidence> {
+        self.step.iter().flat_map(|step| &step.evidence)
+    }
+
     /// Whether it acts on `wanted`, or waits for it to show.
     pub fn shows(&self, wanted: &Target) -> bool {
         self.step.iter().any(|step| {
