@@ -1,0 +1,279 @@
+about = "A note sent to a writer that refuses, and the note kept until it is written"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["claude-text-refused:1", "claude-script-again:9"]
+every_look = false
+
+[[journey]]
+id = "kept"
+about = "Sends a note, is refused, leaves and comes back, and tries again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Say what should change"
+only_the_picture = "the field holds it"
+fill = { field = { name = "What should change (optional)", role = "edit" }, text = "Open with the dealer" }
+
+[[journey.step]]
+do = "Have it written again"
+within = 30
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'script_generation' AND state = 'failed'", is = "1" }]
+evidence = [{ check = "Q854.02" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “One night over Neptune”"
+type = "One night over Neptune"
+until = [
+    { shows = { name = "One night over Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "One night over Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "See the note still there"
+only_the_picture = "the page is rolled there"
+hover = { name = "What should change (optional)", role = "edit" }
+evidence = [{ check = "Q854.02" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+within = 40
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "See the note still there"
+only_the_picture = "the page is rolled there"
+hover = { name = "What should change (optional)", role = "edit" }
+evidence = [{ check = "Q854.02" }]
+
+[[journey.step]]
+do = "Look at Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Retry", role = "button" } }]
+evidence = [{ check = "Q854.02" }]
+
+[[journey.step]]
+do = "Try again from there"
+within = 30
+click = { name = "Retry", role = "button" }
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+evidence = [
+    { check = "Q854.02", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The cent that should not exist' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Open with the dealer" }] },
+]
+
+[[journey.step]]
+do = "See the note gone"
+only_the_picture = "the page is rolled there"
+hover = { name = "What should change (optional)", role = "edit" }
+evidence = [{ check = "Q854.02" }]
+
+[[journey]]
+id = "long"
+about = "Writes a note too long, one over words not saved, and one past a budget"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste a note of 501 letters"
+fill = { field = { name = "What should change (optional)", role = "edit" }, text = "Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Shorter. Please" }
+until = [{ off = { starts = "Regenerate", pt = "Gerar de novo", role = "button" } }]
+evidence = [{ check = "Q854.02" }]
+
+[[journey.step]]
+do = "Say it in short"
+only_the_picture = "the field holds it"
+fill = { field = { name = "What should change (optional)", role = "edit" }, text = "Shorter" }
+
+[[journey.step]]
+do = "Put the caret in the script in use"
+only_the_picture = "a caret, and the ring of the field"
+click = { name = "Script", role = "edit" }
+
+[[journey.step]]
+do = "Type a letter"
+type = "A"
+until = [{ shows = { name = "Save", role = "button" } }]
+evidence = [
+    { check = "Q854.02", expect = [{ off = { starts = "Regenerate", pt = "Gerar de novo", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Discard it"
+click = { name = "Discard changes", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Claude", role = "group" } }]
+
+[[journey.step]]
+do = "Open the budget of Claude"
+click = { name = "Change", role = "button", within = { name = "Claude", role = "group" } }
+until = [{ shows = { role = "edit", within = { name = "Claude", role = "group" } } }]
+
+[[journey.step]]
+do = "Type 0.01"
+fill = { field = { role = "edit", within = { name = "Claude", role = "group" } }, text = "0.01" }
+until = [{ field = { role = "edit", within = { name = "Claude", role = "group" } }, is = "0.01" }]
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ hides = { role = "edit", within = { name = "Claude", role = "group" } } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [{ shows = { name = "Script", role = "edit" } }, { hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Have it written again"
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q854.02" }]
+
+[[journey.step]]
+do = "Say no"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q854.02" }]

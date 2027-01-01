@@ -1,0 +1,87 @@
+about = "The caret stays in sight under a new version, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["claude-script-again:1"]
+
+[[journey]]
+id = "caret"
+about = "Has a new version waiting over a long script and types at the end of the script in use"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “One night over Neptune”"
+type = "One night over Neptune"
+until = [
+    { shows = { name = "One night over Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "One night over Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for another"
+within = 40
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Accept new script", pt = "Aceitar novo roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Put the caret in the script in use"
+only_the_picture = "a caret, and the ring of the field"
+click = { name = "Script", pt = "Roteiro", role = "edit" }
+
+[[journey.step]]
+do = "Go to its end"
+only_the_picture = "the page follows the caret"
+press = "ctrl+end"
+evidence = [{ check = "Q955.03", look = true }]
+
+[[journey.step]]
+do = "Type a few words"
+type = "One more. "
+until = [{ shows = { name = "Save", pt = "Salvar", role = "button" } }]
+evidence = [{ check = "Q955.03", look = true }]
+
+[[journey.step]]
+do = "Go up with Page Up"
+only_the_picture = "the page follows the caret"
+press = "pageup"
+evidence = [{ check = "Q955.03", look = true }]
+
+[[journey.step]]
+do = "Go down with Page Down"
+only_the_picture = "the page follows the caret"
+press = "pagedown"
+
+[[journey.step]]
+do = "Go up a line"
+only_the_picture = "the page or the caret moves"
+press = "up"
+evidence = [{ check = "Q955.03", look = true }]
+
+[[journey.step]]
+do = "Roll the page away"
+only_the_picture = "the page is rolled"
+wheel = { over = { name = "Script", pt = "Roteiro", role = "edit" }, notches = 60 }
+evidence = [{ check = "Q955.03", look = true }]
+
+[[journey.step]]
+do = "Type a letter"
+only_the_picture = "the page comes back to the caret"
+type = "A"
+evidence = [{ check = "Q955.03", look = true }]

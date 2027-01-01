@@ -1,0 +1,72 @@
+about = "The notes of two checks on a long script, each way, and as the text changes"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["claude-script-check:1", "claude-dossier-check:1"]
+every_look = false
+
+[[journey]]
+id = "notes"
+about = "Goes from a note to its sentence and back, types before the marks and deletes a marked sentence"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “One night over Neptune”"
+type = "One night over Neptune"
+until = [
+    { shows = { name = "One night over Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "One night over Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Show note 1 in the text"
+only_the_picture = "the sentence is marked stronger and in view"
+click = { name = "Show in the text", role = "button", nth = 1 }
+evidence = [{ check = "Q903.02" }]
+
+[[journey.step]]
+do = "Show note 2 in the text"
+only_the_picture = "the sentence is marked stronger and in view"
+click = { name = "Show in the text", role = "button", nth = 2 }
+evidence = [{ check = "Q903.02" }]
+
+[[journey.step]]
+do = "Show note 3 in the text"
+only_the_picture = "the sentence is marked stronger and in view"
+click = { name = "Show in the text", role = "button", nth = 3 }
+evidence = [{ check = "Q903.02" }]
+
+[[journey.step]]
+do = "Show note 4 in the text"
+only_the_picture = "the sentence is marked stronger and in view"
+click = { name = "Show in the text", role = "button", nth = 4 }
+evidence = [{ check = "Q903.02" }]
+
+[[journey.step]]
+do = "Show note 5 in the text"
+only_the_picture = "the sentence is marked stronger and in view"
+click = { name = "Show in the text", role = "button", nth = 5 }
+evidence = [{ check = "Q903.02" }]
+
+[[journey.step]]
+do = "Show note 6 in the text"
+only_the_picture = "the sentence is marked stronger and in view"
+click = { name = "Show in the text", role = "button", nth = 6 }
+evidence = [{ check = "Q903.02" }]
