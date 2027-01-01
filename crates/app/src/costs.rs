@@ -650,6 +650,9 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         // A call of a custom scene's writing (#741): a page, or a verdict
         // on six frames of it. Each call says its own size.
         CostPurpose::CustomScenes => tokens(13_000, 5_000),
+        // The same of a written 3D scene (#736): a script, or a verdict on
+        // three frames of it.
+        CostPurpose::ThreeDScenes => tokens(9_000, 6_000),
         // The guide's excerpts, its map, the places and the situation in,
         // a short answer with a little thought out (Ask Bardo, #421). Its
         // estimate is computed from the request instead: this is only what
@@ -1004,9 +1007,13 @@ impl CostBook {
     }
 
     /// Has *Scene writing*'s model stand for a call that writes or checks
-    /// the page of a custom scene.
+    /// the page of a custom scene, or the script of a 3D one.
     fn scenes_written(&self, call: &PlannedCall) -> Option<crate::text_choice::Writing> {
-        (call.purpose == CostPurpose::CustomScenes).then(|| self.route.choice.writing_scenes())
+        matches!(
+            call.purpose,
+            CostPurpose::CustomScenes | CostPurpose::ThreeDScenes
+        )
+        .then(|| self.route.choice.writing_scenes())
     }
 
     /// Who writes text now.

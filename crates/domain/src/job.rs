@@ -330,6 +330,11 @@ pub enum JobKind {
     /// other. What was paid for is kept on each scene, so a resumed job
     /// goes on from the last answer.
     SceneWriting,
+    /// Writes the scripts of 3D scenes with the *Scene writing* model and
+    /// has the user's Blender draw the three frames each is checked on
+    /// (#736). Kept and taken up again as [`JobKind::SceneWriting`] is;
+    /// drawing the whole scene is another job.
+    ThreeDWriting,
     /// Films the pages of a video's custom scenes that wait for their clip
     /// (#741) with a browser on the computer: free; a stopped clip starts
     /// over.
@@ -347,7 +352,7 @@ pub enum JobKind {
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 74] = [
+    pub const ALL: [JobKind; 75] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -411,6 +416,7 @@ impl JobKind {
         JobKind::MotionGuide,
         JobKind::SceneGuide,
         JobKind::SceneWriting,
+        JobKind::ThreeDWriting,
         JobKind::Filming,
         JobKind::ThreeDDrawing,
         JobKind::ThreeDSetup,
@@ -497,6 +503,7 @@ impl JobKind {
             JobKind::MotionGuide => "motion_guide",
             JobKind::SceneGuide => "scene_guide",
             JobKind::SceneWriting => "scene_writing",
+            JobKind::ThreeDWriting => "three_d_writing",
             JobKind::Filming => "filming",
             JobKind::ThreeDDrawing => "three_d_drawing",
             JobKind::ThreeDSetup => "three_d_setup",

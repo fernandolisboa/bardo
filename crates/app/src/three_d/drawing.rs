@@ -7,15 +7,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
 use bardo_domain::{
-    DrawFinish, DrawnPlate, Job, JobFailure, JobKind, Make, NotDrawnWhy, PlateAsk, PlateOf,
-    Progress, ScenePlanId, THREE_D_FPS, VideoProjectId, WritingMade,
+    DrawFinish, DrawnPlate, Job, JobFailure, JobFailureKind, JobKind, Make, NotDrawnWhy, PlateAsk,
+    PlateOf, Progress, ScenePlanId, THREE_D_FPS, VideoProjectId, WritingMade,
 };
 use bardo_media::blender::{DrawError, Failure, Scene};
 use bardo_media::ffmpeg::Monitor;
-use bardo_media::three_d::{model, relief};
+use bardo_media::three_d::{model, relief, written};
 use serde::{Deserialize, Serialize};
 
-use super::{TURN, ThreeDStage, Wanted, failure_of, files_failed, unexpected};
+use super::{TURN, ThreeDStage, Wanted, failure_of, files_failed, size_of, unexpected};
 use crate::blender_room::Pace;
 use crate::composed_scenes::JobMonitor;
 use crate::jobs::{JobContext, JobHandler};
@@ -180,8 +180,19 @@ impl DrawingHandler {
         };
         let (cx, done, total) = (job.cx, job.done, job.total);
         let ready = stage.ready()?;
-        let size = finish.size(wanted.look.size());
+        // A script was written for one frame, and is drawn for it.
+        let aspect = (scene.script().filter(|_| scene.make() == Make::Written))
+            .map_or(wanted.look.aspect, |script| script.aspect());
+        let size = finish.size(size_of(aspect));
         let frames = ask.frames();
+        // One that came in a package may be longer than any Bardo takes.
+        let refused = (scene.script().filter(|_| scene.make() == Make::Written))
+            .and_then(|script| written::refusal(&script.page));
+        if let Some(why) = refused {
+            let failure = JobFailure::new(JobFailureKind::NotDrawn, why);
+            self.not_drawn(project, plan, index, ask, NotDrawnWhy::Scene, &failure)?;
+            return Ok(Went::NotDrawn(asked(&failure)));
+        }
         let order = match self.order(project, &scene, &wanted, &ask, size) {
             Ok(Some(order)) => order,
             Ok(None) => return Ok(Went::Over),
@@ -337,6 +348,21 @@ impl DrawingHandler {
                     },
                     script: model::SCRIPT,
                     files: model::files(shot, bytes, graphics, size, &moves, false),
+                })
+            }
+            Make::Written => {
+                // One that came from elsewhere runs only once the user asked
+                // for its own scene.
+                let script = (scene.script()).filter(|_| !scene.waits_for_the_users_draw());
+                let (Some(script), Some(record)) = (script, scene.written()) else {
+                    return Ok(None);
+                };
+                Some(Order {
+                    of: PlateOf::Written {
+                        script: script.page.clone(),
+                    },
+                    script: written::SCRIPT,
+                    files: written::files(&script.page, &record.cues(ask), &graphics.colours),
                 })
             }
         })

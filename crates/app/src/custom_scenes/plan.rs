@@ -83,7 +83,12 @@ impl Bardo {
             return Ok(false);
         }
         let _writing = self.writing_for(project.id);
-        let calls = super::writing_calls(None, false, self.scenes_checked_apart());
+        let calls = super::writing_calls(
+            super::CodeKind::Page,
+            None,
+            false,
+            self.scenes_checked_apart(),
+        );
         Ok(self.scene_writing_ready(project.id, &calls.most).is_ok())
     }
 

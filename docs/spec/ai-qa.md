@@ -355,6 +355,7 @@ What came later adds to it:
 | A pose sheet of ten pictures and one more first pose (#823), four scene plans that may stand a character (#827), five characters on each of OpenAI's two models (#828) | `posed-characters` | US$ 3.50–6.00 |
 | AI checks by another model (#787, #788), the script check (#790), the picture check (#791), the clip check (#792), the scene plan check (#793), the check of a dossier's entries (#794), the narration check (#795) and the post texts check (#796), rows off unless approved by name and not in the total below | `ai-checks` | US$ 4.25–9.45 |
 | Twenty custom scenes on each of three models (#741), a row off unless approved by name and not in the total below | `custom-scenes` | US$ 9.00–24.00 |
+| Twelve written 3D scenes on each of three models (#736), a row off unless approved by name and not in the total below | `3d-scenes` | US$ 9.00–24.00 |
 | The music prompt and the thumbnail of a long video, written from its script (#855) | `script` | US$ 0.04–0.10 |
 | The post texts of a Short and of a long video, with three titles each, and the title picked (#861) | `titles` | US$ 0.04–0.10 |
 | The golden video's hook made once more with Kling 2.6, to judge it beside Kling 3.0 (#862) | `short-opening` | US$ 0.60–0.85 |

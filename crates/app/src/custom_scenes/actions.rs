@@ -11,8 +11,10 @@ use bardo_domain::{
 };
 
 use super::cost::{WritingCalls, writing_calls};
+use super::kind::CodeKind;
 use super::writing::{Order, SceneOrder, WritingPayload, change_sent, orders_left};
 use super::{Wanted, next_calls, scene_calls, to_film};
+use crate::blender_room::NotReady;
 use crate::costs::{BudgetConsent, PlannedCall, SpendEstimate};
 use crate::production::StepMakes;
 use crate::scenes::to_json;
@@ -37,6 +39,14 @@ pub enum CustomSceneError {
     /// The model *Scene writing* names is no longer offered.
     #[error("the model of {0} picked for scene writing is no longer offered")]
     WriterGone(TextProvider),
+    /// Its frames are drawn by a Blender, and none that passed its test
+    /// can.
+    #[error("no Blender that passed its test can draw")]
+    NotReady(NotReady),
+    /// Blender draws a clip, for minutes or hours: a writing would wait for
+    /// it with everything else of the scenes held.
+    #[error("Blender is drawing a clip")]
+    Drawing,
     #[error(transparent)]
     Scene(#[from] SceneError),
 }
@@ -129,6 +139,48 @@ pub enum ChangeWent {
     Unused,
 }
 
+/// Where the writing of one scene's code stands.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SceneWritingView {
+    /// Whether the job at work now writes it, or will.
+    pub being_written: bool,
+    /// What *Write it* or *Go on* costs, when one of them is there.
+    pub estimate: Option<WritingEstimate>,
+}
+
+/// What the Scenes stage knows of the writing of one kind of scene code.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct WritingsView {
+    /// What writing one scene from its subject costs, and changing one:
+    /// `None` in an ad, which has none, and with no plan.
+    pub whole: Option<WritingEstimate>,
+    pub change: Option<WritingEstimate>,
+    /// Who checks the frames, when it is another model than the writer.
+    pub checker: Option<TextModelRef>,
+    /// Each scene's, by its place in the plan: empty for those that keep
+    /// nothing of this kind.
+    pub scenes: Vec<SceneWritingView>,
+    /// The scenes *To write* and those that stopped, and what writing them
+    /// all costs, when there is one.
+    pub to_write: Vec<usize>,
+    pub estimate: Option<WritingEstimate>,
+    /// The latest writing job of the video.
+    pub writing: Option<Job>,
+    /// The change `writing` was sent with, when it is of this plan.
+    pub change_sent: Option<ChangeSent>,
+}
+
+impl WritingsView {
+    /// Whether a job writes a scene now, or will.
+    pub fn is_busy(&self) -> bool {
+        (self.writing.as_ref()).is_some_and(|job| job.state().is_active())
+    }
+
+    pub fn scene(&self, index: usize) -> Option<&SceneWritingView> {
+        self.scenes.get(index)
+    }
+}
+
 /// What the Scenes stage knows of its custom scenes.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct CustomScenesView {
@@ -183,10 +235,10 @@ impl CustomScenesView {
 }
 
 /// How many scenes of `scenes` lost an answer.
-fn lost<'a>(scenes: impl IntoIterator<Item = &'a Scene>) -> usize {
+fn lost<'a>(kind: CodeKind, scenes: impl IntoIterator<Item = &'a Scene>) -> usize {
     scenes
         .into_iter()
-        .filter_map(|scene| scene.custom_scene()?.writing())
+        .filter_map(|scene| kind.record(scene)?.writing())
         .filter(|writing| writing.lost_an_answer())
         .count()
 }
@@ -235,51 +287,46 @@ impl Bardo {
             .map_err(Into::into)
     }
 
-    /// What the Scenes stage knows of `plan`'s custom scenes.
-    pub(crate) fn custom_scenes_view(
-        &self,
-        video: &VideoProject,
-        plan: Option<&ScenePlan>,
-    ) -> Result<CustomScenesView, RepositoryError> {
-        let Some(plan) = plan.filter(|_| !video.is_ad()) else {
-            return Ok(CustomScenesView::default());
+    /// The latest job of `kind` of `video`: the one at work, when there is
+    /// one.
+    pub(crate) fn latest_job(&self, kind: JobKind, video: VideoProjectId) -> Option<Job> {
+        let of_video = |job: &&Job| {
+            job.kind() == kind
+                && crate::video_models::video_of_payload(job.payload()) == Some(video)
         };
+        let jobs = self.jobs();
+        jobs.iter()
+            .rev()
+            .filter(of_video)
+            .find(|job| job.state().is_active())
+            .or_else(|| jobs.iter().rev().find(of_video))
+            .cloned()
+    }
+
+    /// What the Scenes stage knows of the writing of `plan`'s scenes of
+    /// `kind`. For a video that may have them.
+    pub(crate) fn writings_view(
+        &self,
+        kind: CodeKind,
+        video: &VideoProject,
+        plan: &ScenePlan,
+    ) -> Result<WritingsView, RepositoryError> {
         let _writing = self.writing_for(video.id);
         let apart = self.scenes_checked_apart();
         let one = |changes| {
-            self.writing_estimate(video.id, &writing_calls(None, changes, apart), 0)
+            self.writing_estimate(video.id, &writing_calls(kind, None, changes, apart), 0)
                 .map(Some)
         };
-        let offered = CustomScenesView {
+        let offered = WritingsView {
             whole: one(false)?,
             change: one(true)?,
             checker: apart.then(|| self.scene_checker()).flatten(),
-            ..CustomScenesView::default()
+            ..WritingsView::default()
         };
-        if !plan.scenes().iter().any(|scene| scene.custom().is_some()) {
+        if !(plan.scenes().iter()).any(|scene| kind.record(scene).is_some()) {
             return Ok(offered);
         }
-        let facts = self.custom.facts_of(video.clone())?;
-        let aspect = self.video_format(video)?.aspect();
-        let narration = self.narrations.narration(video.id)?;
-        let dossier = match video.is_ad() {
-            true => None,
-            false => self.dossiers.dossier(video.id)?,
-        };
-        let job = |kind: JobKind| {
-            let of_video = |job: &&Job| {
-                job.kind() == kind
-                    && crate::video_models::video_of_payload(job.payload()) == Some(video.id)
-            };
-            let jobs = self.jobs();
-            jobs.iter()
-                .rev()
-                .filter(of_video)
-                .find(|job| job.state().is_active())
-                .or_else(|| jobs.iter().rev().find(of_video))
-                .cloned()
-        };
-        let writing = job(JobKind::SceneWriting);
+        let writing = self.latest_job(kind.job(), video.id);
         let being_written: Vec<usize> = writing
             .as_ref()
             .filter(|job| self.at_work(job))
@@ -288,7 +335,7 @@ impl Bardo {
             .into_iter()
             .map(|order| order.scene)
             .collect();
-        let sent = writing.as_ref().and_then(|job| {
+        let change_sent = writing.as_ref().and_then(|job| {
             let payload: WritingPayload = serde_json::from_str(job.payload()).ok()?;
             let ours = payload.plan == plan.id.to_string();
             let (scene, note, used) = change_sent(&payload, job).filter(|_| ours)?;
@@ -309,12 +356,97 @@ impl Bardo {
             .iter()
             .enumerate()
             .map(|(index, scene)| {
+                // A change of it may have stopped while the scene shows
+                // something else.
+                let stopped = || {
+                    let writing = kind.record(scene)?.writing()?;
+                    let changes = writing.change().is_some();
+                    changes.then(|| writing_calls(kind, Some(writing), changes, apart))
+                };
+                let shown = kind.is_shown(scene).then(|| scene_calls(scene, apart));
+                let estimate = shown
+                    .flatten()
+                    .or_else(stopped)
+                    .map(|calls| self.writing_estimate(video.id, &calls, lost(kind, [scene])))
+                    .transpose()?;
+                Ok(SceneWritingView {
+                    being_written: being_written.contains(&index),
+                    estimate,
+                })
+            })
+            .collect::<Result<Vec<_>, RepositoryError>>()?;
+        let to_write = self.scenes_to_write(kind, plan, true);
+        // One that starts over sends no lost call again.
+        let resent = |scenes: &[&Scene]| {
+            let goes_on = |scene: &&Scene| {
+                kind.record(scene)
+                    .is_some_and(|record| !record.starts_over())
+            };
+            lost(kind, scenes.iter().copied().filter(goes_on))
+        };
+        let estimate = match to_write.is_empty() {
+            true => None,
+            false => {
+                let of: Vec<&Scene> = to_write.iter().map(|&i| &plan.scenes()[i]).collect();
+                Some(self.writing_estimate(video.id, &calls_of(&of, apart), resent(&of))?)
+            }
+        };
+        Ok(WritingsView {
+            scenes,
+            to_write,
+            estimate,
+            writing,
+            change_sent,
+            ..offered
+        })
+    }
+
+    /// What the Scenes stage knows of `plan`'s custom scenes.
+    pub(crate) fn custom_scenes_view(
+        &self,
+        video: &VideoProject,
+        plan: Option<&ScenePlan>,
+    ) -> Result<CustomScenesView, RepositoryError> {
+        let Some(plan) = plan.filter(|_| !video.is_ad()) else {
+            return Ok(CustomScenesView::default());
+        };
+        let WritingsView {
+            whole,
+            change,
+            checker,
+            scenes: writings,
+            to_write,
+            estimate,
+            writing,
+            change_sent,
+        } = self.writings_view(CodeKind::Page, video, plan)?;
+        let offered = CustomScenesView {
+            whole,
+            change,
+            checker,
+            to_write,
+            estimate,
+            writing,
+            change_sent,
+            ..CustomScenesView::default()
+        };
+        if !plan.scenes().iter().any(|scene| scene.custom().is_some()) {
+            return Ok(offered);
+        }
+        let facts = self.custom.facts_of(video.clone())?;
+        let aspect = self.video_format(video)?.aspect();
+        let narration = self.narrations.narration(video.id)?;
+        let dossier = self.dossiers.dossier(video.id)?;
+        let mut writings = writings.into_iter();
+        let scenes = plan
+            .scenes()
+            .iter()
+            .map(|scene| {
+                let writing = writings.next().unwrap_or_default();
                 let wanted = Wanted::of(scene, narration.as_ref(), facts.colours);
                 let state = scene.custom_state(&wanted.wants());
                 let aside = scene.custom_scene().and_then(CustomScene::aside);
-                let Some(state) = state.or(aside) else {
-                    return Ok(None);
-                };
+                let state = state.or(aside)?;
                 // What another kind of scene shows is not its page.
                 let used = scene
                     .custom_scene()
@@ -329,73 +461,68 @@ impl Bardo {
                     ),
                     _ => Vec::new(),
                 };
-                let stopped = || {
-                    let writing = scene.custom_scene()?.writing()?;
-                    let changes = writing.change().is_some();
-                    changes.then(|| writing_calls(Some(writing), changes, apart))
-                };
-                let estimate = scene_calls(scene, apart)
-                    .or_else(stopped)
-                    .map(|calls| self.writing_estimate(video.id, &calls, lost([scene])))
-                    .transpose()?;
-                Ok(Some(CustomSceneView {
+                Some(CustomSceneView {
                     state,
                     hold: hold_of(scene, &wanted),
-                    being_written: being_written.contains(&index),
+                    being_written: writing.being_written,
                     flags,
-                    estimate,
+                    estimate: writing.estimate,
                     other_frame: used.is_some_and(|used| used.aspect() != aspect),
                     other_faces: used.is_some_and(|used| used.type_pair() != facts.faces),
                     other_language: used.is_some_and(|used| {
                         used.language()
                             .is_some_and(|language| language != facts.language)
                     }),
-                }))
+                })
             })
-            .collect::<Result<Vec<_>, RepositoryError>>()?;
-        let to_write = self.scenes_to_write(plan, true);
-        // One that starts over sends no lost call again.
-        let resent = |scenes: &[&Scene]| {
-            lost(
-                (scenes.iter().copied())
-                    .filter(|scene| scene.custom_scene().is_some_and(|of| !of.starts_over())),
-            )
-        };
-        let estimate = match to_write.is_empty() {
-            true => None,
-            false => {
-                let of: Vec<&Scene> = to_write.iter().map(|&i| &plan.scenes()[i]).collect();
-                Some(self.writing_estimate(video.id, &calls_of(&of, apart), resent(&of))?)
-            }
-        };
+            .collect();
         Ok(CustomScenesView {
             scenes,
-            to_write,
-            estimate,
-            writing,
-            change_sent: sent,
-            filming: job(JobKind::Filming),
+            filming: self.latest_job(JobKind::Filming, video.id),
             ..offered
         })
     }
 
-    /// The scenes of `plan` a page is written for next: those *To write*,
-    /// and with `stopped` those whose writing stopped.
-    pub(crate) fn scenes_to_write(&self, plan: &ScenePlan, stopped: bool) -> Vec<usize> {
+    /// The scenes of `plan` whose code of `kind` is written next: those *To
+    /// write*, and with `stopped` those whose writing stopped.
+    pub(crate) fn scenes_to_write(
+        &self,
+        kind: CodeKind,
+        plan: &ScenePlan,
+        stopped: bool,
+    ) -> Vec<usize> {
         plan.scenes()
             .iter()
             .enumerate()
+            .filter(|(_, scene)| kind.is_shown(scene))
             .filter(|(_, scene)| {
-                scene.is_custom_scene()
-                    && scene
-                        .custom_scene()
-                        .is_some_and(|custom| match custom.writing() {
-                            Some(_) => stopped,
-                            None => !custom.has_page(),
-                        })
+                (kind.record(scene)).is_some_and(|record| match record.writing() {
+                    Some(_) => stopped,
+                    None => !record.has_page(),
+                })
             })
             .map(|(index, _)| index)
             .collect()
+    }
+
+    /// The scenes of `plan` a run ahead writes next: one kind of code at a
+    /// time, a page first, and a script only with a Blender that draws its
+    /// frames. It never goes on with a writing that stopped.
+    pub(crate) fn written_ahead(&self, plan: &ScenePlan) -> Option<(CodeKind, Vec<usize>)> {
+        self.kinds_ahead()
+            .map(|kind| (kind, self.scenes_to_write(kind, plan, false)))
+            .find(|(_, scenes)| !scenes.is_empty())
+    }
+
+    /// The kinds of code a run ahead can write now.
+    fn kinds_ahead(&self) -> impl Iterator<Item = CodeKind> {
+        let draws = self.blender.may_draw().is_ok();
+        (CodeKind::ALL.into_iter()).filter(move |kind| *kind == CodeKind::Page || draws)
+    }
+
+    /// Whether Blender draws a clip now, of any video, or is about to.
+    pub(crate) fn blender_draws(&self) -> bool {
+        (self.jobs().iter()).any(|job| job.kind() == JobKind::ThreeDDrawing && self.at_work(job))
     }
 
     /// The plan of `project`, while nothing else saves its scenes.
@@ -473,24 +600,41 @@ impl Bardo {
         project: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, CustomSceneError> {
-        let plan = self.own_plan(project)?;
-        let scenes = self.scenes_to_write(&plan, true);
-        self.queue_writing(&plan, orders_of(&plan, &scenes), consent)
+        self.write_every_scene(CodeKind::Page, project, consent)
     }
 
-    /// [`Self::write_custom_scenes`] for the scenes *To write* alone: what
-    /// a run ahead writes, which never goes on with a stopped one.
-    pub(crate) fn write_new_custom_scenes(
+    /// The same for the written 3D scenes.
+    pub fn write_three_d_scenes(
+        &self,
+        project: VideoProjectId,
+        consent: BudgetConsent,
+    ) -> Result<JobId, CustomSceneError> {
+        self.write_every_scene(CodeKind::Script, project, consent)
+    }
+
+    fn write_every_scene(
+        &self,
+        kind: CodeKind,
+        project: VideoProjectId,
+        consent: BudgetConsent,
+    ) -> Result<JobId, CustomSceneError> {
+        let plan = self.own_plan(project)?;
+        let scenes = self.scenes_to_write(kind, &plan, true);
+        self.queue_writing(kind, &plan, orders_of(kind, &plan, &scenes), consent)
+    }
+
+    /// Writes what a run ahead writes next ([`Self::written_ahead`]).
+    pub(crate) fn write_scenes_ahead(
         &self,
         project: VideoProjectId,
         consent: BudgetConsent,
     ) -> Result<JobId, CustomSceneError> {
         let plan = self.own_plan(project)?;
-        let scenes = self.scenes_to_write(&plan, false);
-        self.queue_writing(&plan, orders_of(&plan, &scenes), consent)
+        let (kind, scenes) = self.written_ahead(&plan).ok_or(CustomSceneError::Nothing)?;
+        self.queue_writing(kind, &plan, orders_of(kind, &plan, &scenes), consent)
     }
 
-    /// Does what the user asks of one scene.
+    /// Does what the user asks of one custom scene.
     pub fn write_custom_scene(
         &self,
         project: VideoProjectId,
@@ -498,21 +642,60 @@ impl Bardo {
         order: CustomOrder,
         consent: BudgetConsent,
     ) -> Result<JobId, CustomSceneError> {
-        let plan = self.own_plan(project)?;
-        let order = checked(plan.scene(index)?, order)?;
-        self.queue_writing(
-            &plan,
-            vec![SceneOrder {
-                scene: index,
-                order,
-            }],
-            consent,
-        )
+        self.write_scene(CodeKind::Page, project, index, order, consent)
     }
 
-    /// What `order` on scene `index` costs, before the user says so.
+    /// Does what the user asks of one written 3D scene.
+    pub fn write_three_d_scene(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        order: CustomOrder,
+        consent: BudgetConsent,
+    ) -> Result<JobId, CustomSceneError> {
+        self.write_scene(CodeKind::Script, project, index, order, consent)
+    }
+
+    fn write_scene(
+        &self,
+        kind: CodeKind,
+        project: VideoProjectId,
+        index: usize,
+        order: CustomOrder,
+        consent: BudgetConsent,
+    ) -> Result<JobId, CustomSceneError> {
+        let plan = self.own_plan(project)?;
+        let order = checked(kind, plan.scene(index)?, order)?;
+        let orders = vec![SceneOrder {
+            scene: index,
+            order,
+        }];
+        self.queue_writing(kind, &plan, orders, consent)
+    }
+
+    /// What `order` on custom scene `index` costs, before the user says so.
     pub fn custom_order_estimate(
         &self,
+        project: VideoProjectId,
+        index: usize,
+        order: &CustomOrder,
+    ) -> Result<WritingEstimate, CustomSceneError> {
+        self.order_estimate(CodeKind::Page, project, index, order)
+    }
+
+    /// What `order` on written 3D scene `index` costs.
+    pub fn three_d_order_estimate(
+        &self,
+        project: VideoProjectId,
+        index: usize,
+        order: &CustomOrder,
+    ) -> Result<WritingEstimate, CustomSceneError> {
+        self.order_estimate(CodeKind::Script, project, index, order)
+    }
+
+    fn order_estimate(
+        &self,
+        kind: CodeKind,
         project: VideoProjectId,
         index: usize,
         order: &CustomOrder,
@@ -522,7 +705,7 @@ impl Bardo {
         let scene = plan.scene(index)?;
         let apart = self.scenes_checked_apart();
         let writing = match order {
-            CustomOrder::GoOn => scene.custom_scene().and_then(CustomScene::writing),
+            CustomOrder::GoOn => kind.record(scene).and_then(CustomScene::writing),
             CustomOrder::Write | CustomOrder::Change { .. } => None,
         };
         let changes = match writing {
@@ -530,11 +713,13 @@ impl Bardo {
             None => matches!(order, CustomOrder::Change { .. }),
         };
         let lost = usize::from(writing.is_some_and(|writing| writing.lost_an_answer()));
-        Ok(self.writing_estimate(project, &writing_calls(writing, changes, apart), lost)?)
+        let calls = writing_calls(kind, writing, changes, apart);
+        Ok(self.writing_estimate(project, &calls, lost)?)
     }
 
     fn queue_writing(
         &self,
+        kind: CodeKind,
         plan: &ScenePlan,
         orders: Vec<SceneOrder>,
         consent: BudgetConsent,
@@ -553,7 +738,13 @@ impl Bardo {
             return Err(SceneError::Busy.into());
         }
         self.scenes_current(plan)?;
-        let calls = self.order_calls(plan, &orders);
+        if kind == CodeKind::Script {
+            (self.blender.may_draw()).map_err(CustomSceneError::NotReady)?;
+            if self.blender_draws() {
+                return Err(CustomSceneError::Drawing);
+            }
+        }
+        let calls = self.order_calls(kind, plan, &orders);
         // With its clip alone left to film, nothing is asked of anybody.
         if !calls.is_empty() {
             self.scene_writing_ready(project, &calls)?;
@@ -571,29 +762,34 @@ impl Bardo {
             orders,
             consented: consent == BudgetConsent::Confirmed,
         };
-        let job = Job::new(self.profile.id, JobKind::SceneWriting, to_json(&payload));
+        let job = Job::new(self.profile.id, kind.job(), to_json(&payload));
         Ok(self.jobs.enqueue(job)?)
     }
 
     /// The most `orders` can pay for.
-    fn order_calls(&self, plan: &ScenePlan, orders: &[SceneOrder]) -> Vec<PlannedCall> {
+    fn order_calls(
+        &self,
+        kind: CodeKind,
+        plan: &ScenePlan,
+        orders: &[SceneOrder],
+    ) -> Vec<PlannedCall> {
         let apart = self.scenes_checked_apart();
         orders
             .iter()
             .filter_map(|order| {
                 let scene = plan.scenes().get(order.scene)?;
-                order.stands(scene).then_some((order, scene))
+                order.stands(kind, scene).then_some((order, scene))
             })
             .flat_map(|(order, scene)| {
-                let writing = scene
-                    .custom_scene()
+                let writing = kind
+                    .record(scene)
                     .and_then(CustomScene::writing)
                     .filter(|_| order.order == Order::GoOn);
                 let changes = match writing {
                     Some(writing) => writing.change().is_some(),
                     None => matches!(order.order, Order::Change { .. }),
                 };
-                writing_calls(writing, changes, apart).most
+                writing_calls(kind, writing, changes, apart).most
             })
             .collect()
     }
@@ -603,13 +799,11 @@ impl Bardo {
         &self,
         job: &Job,
     ) -> Option<(VideoProjectId, Vec<PlannedCall>, StepMakes)> {
-        if job.kind() != JobKind::SceneWriting {
-            return None;
-        }
+        let kind = CodeKind::of_job(job.kind())?;
         let project = crate::video_models::video_of_payload(job.payload())?;
         let plan = self.plan_of_writing(job, project)?;
         let orders = orders_left(job.payload(), job.checkpoint())?;
-        let calls = self.order_calls(&plan, &orders);
+        let calls = self.order_calls(kind, &plan, &orders);
         let makes = StepMakes {
             pages: orders.iter().map(|order| order.scene).collect(),
             ..StepMakes::default()
@@ -620,13 +814,16 @@ impl Bardo {
     /// Whether running `job` again would send again a call whose answer
     /// was lost: only the user's *Go on*, which says so, does.
     pub(crate) fn writing_lost_an_answer(&self, job: &Job, project: VideoProjectId) -> bool {
+        let Some(kind) = CodeKind::of_job(job.kind()) else {
+            return false;
+        };
         let plan = self.plan_of_writing(job, project);
         let left = orders_left(job.payload(), job.checkpoint()).unwrap_or_default();
         plan.is_some_and(|plan| {
             left.iter().any(|order| {
                 plan.scenes()
                     .get(order.scene)
-                    .is_some_and(|scene| order.stands(scene) && lost([scene]) > 0)
+                    .is_some_and(|scene| order.stands(kind, scene) && lost(kind, [scene]) > 0)
             })
         })
     }
@@ -644,9 +841,7 @@ impl Bardo {
     /// its highest figure, which the job itself was not started with.
     /// `None` for any other job, and for one that has that yes.
     pub(crate) fn retry_agreed_writing(&self, job: &Job) -> Option<Result<(), RepositoryError>> {
-        if job.kind() != JobKind::SceneWriting {
-            return None;
-        }
+        let kind = CodeKind::of_job(job.kind())?;
         let payload: WritingPayload = serde_json::from_str(job.payload()).ok()?;
         if payload.consented {
             return None;
@@ -656,7 +851,7 @@ impl Bardo {
             consented: true,
             ..payload
         };
-        let again = Job::new(self.profile.id, JobKind::SceneWriting, to_json(&payload));
+        let again = Job::new(self.profile.id, kind.job(), to_json(&payload));
         Some(self.jobs.enqueue(again).map(|_| ()))
     }
 
@@ -875,8 +1070,33 @@ impl Bardo {
         let Some(plan) = self.scene_plans.scene_plan(project)? else {
             return Ok(Vec::new());
         };
-        let scenes = self.scenes_to_write(&plan, false);
-        Ok(self.order_calls(&plan, &orders_of(&plan, &scenes)))
+        // Every kind, though it writes one after the other.
+        Ok(self
+            .kinds_ahead()
+            .flat_map(|kind| {
+                let scenes = self.scenes_to_write(kind, &plan, false);
+                self.order_calls(kind, &plan, &orders_of(kind, &plan, &scenes))
+            })
+            .collect())
+    }
+
+    /// What writing every scene of `plan` that waits for it costs as it
+    /// usually goes, whatever its kind.
+    pub(crate) fn every_writing_estimate(
+        &self,
+        plan: &ScenePlan,
+    ) -> Result<Option<SpendEstimate>, RepositoryError> {
+        let _writing = self.writing_for(plan.project);
+        let scenes: Vec<&Scene> = (CodeKind::ALL.into_iter())
+            .flat_map(|kind| self.scenes_to_write(kind, plan, true))
+            .map(|index| &plan.scenes()[index])
+            .collect();
+        if scenes.is_empty() {
+            return Ok(None);
+        }
+        let calls = calls_of(&scenes, self.scenes_checked_apart());
+        self.estimate_for(self.payer_of(plan.project)?, &calls.usual)
+            .map(Some)
     }
 
     /// The custom scenes of `project` that hold its render, by why.
@@ -1036,21 +1256,29 @@ fn kept(plan: &mut ScenePlan, index: usize) -> Result<&mut CustomScene, CustomSc
 }
 
 /// `order` on `scene`, once the scene has what it needs.
-fn checked(scene: &Scene, order: CustomOrder) -> Result<Order, CustomSceneError> {
-    let stored = scene.custom().ok_or(CustomSceneError::Nothing)?;
-    let custom = stored.scene().ok_or(CustomSceneError::Newer)?;
+fn checked(kind: CodeKind, scene: &Scene, order: CustomOrder) -> Result<Order, CustomSceneError> {
+    if kind.is_newer(scene) {
+        return Err(CustomSceneError::Newer);
+    }
+    let record = kind.record(scene).ok_or(CustomSceneError::Nothing)?;
     match order {
-        CustomOrder::Write if scene.is_custom_scene() => Ok(match custom.has_page() {
+        CustomOrder::Write if kind.is_shown(scene) => Ok(match record.has_page() {
             true => Order::Rewrite,
             false => Order::Write,
         }),
-        CustomOrder::GoOn if custom.writing().is_some() => Ok(Order::GoOn),
-        CustomOrder::Change { of, note } if custom.version(of).is_some() => {
-            let note = ChangeNote::new(&note)?;
-            Ok(Order::Change {
-                of,
-                note: note.as_str().to_owned(),
-            })
+        CustomOrder::GoOn if record.writing().is_some() => Ok(Order::GoOn),
+        CustomOrder::Change { of, note } => {
+            let order = SceneOrder {
+                scene: 0,
+                order: Order::Change {
+                    of,
+                    note: ChangeNote::new(&note)?.as_str().to_owned(),
+                },
+            };
+            match order.stands(kind, scene) {
+                true => Ok(order.order),
+                false => Err(CustomSceneError::Nothing),
+            }
         }
         _ => Err(CustomSceneError::Nothing),
     }
@@ -1058,17 +1286,17 @@ fn checked(scene: &Scene, order: CustomOrder) -> Result<Order, CustomSceneError>
 
 /// The orders that write `scenes`: from the subject, or from where a
 /// writing stopped, unless what the scene must show changed since.
-fn orders_of(plan: &ScenePlan, scenes: &[usize]) -> Vec<SceneOrder> {
+fn orders_of(kind: CodeKind, plan: &ScenePlan, scenes: &[usize]) -> Vec<SceneOrder> {
     scenes
         .iter()
         .map(|&scene| SceneOrder {
             scene,
-            order: match plan.scenes()[scene].custom_scene() {
-                Some(custom) if custom.starts_over() => match custom.has_page() {
+            order: match kind.record(&plan.scenes()[scene]) {
+                Some(record) if record.starts_over() => match record.has_page() {
                     true => Order::Rewrite,
                     false => Order::Write,
                 },
-                Some(custom) if custom.writing().is_some() => Order::GoOn,
+                Some(record) if record.writing().is_some() => Order::GoOn,
                 _ => Order::Write,
             },
         })

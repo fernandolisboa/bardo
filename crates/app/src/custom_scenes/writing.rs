@@ -1,29 +1,32 @@
-//! The job that writes custom scenes (*Custom scenes*): the domain's
-//! writing with the models it asks and the place its record is kept.
+//! The jobs that write scene code (*Custom scenes*, and *3D scenes* for
+//! their scripts): the domain's writing with the models it asks and the place its record is kept.
 
-use std::sync::Arc;
-use std::time::SystemTime;
+use std::sync::{Arc, MutexGuard};
+use std::time::{Duration, SystemTime};
 
 use bardo_domain::{
-    ApiKey, AspectRatio, Attempt, AttemptFrame, ChangeBase, ChangeNote, ChangeOf, CodeAnswer,
-    CodeAuthor, CodeCall, CodeRequest, CodeWriting, CostPurpose, DossierEntry, FilmedClip, Job,
-    JobFailure, JobFailureKind, LeftCode, PAGE_CONTRACT, PageNumber, PageVersion, Progress,
-    Provider, ProviderFailure, ProviderFailureKind, RepositoryError, Scene, SceneCode, SceneModels,
-    ScenePlan, ScenePlanId, SecretStore, SlotMap, TextGenerator, VideoProjectId, WritingEnd,
-    WritingLog, WritingMade, WritingStop,
+    ApiKey, AspectRatio, Attempt, ChangeBase, ChangeNote, ChangeOf, CodeAnswer, CodeAuthor,
+    CodeCall, CodeRequest, CodeWriting, DossierEntry, Job, JobFailure, JobFailureKind, LeftCode,
+    PageVersion, Progress, Provider, ProviderFailure, ProviderFailureKind, RepositoryError, Scene,
+    SceneModels, ScenePlanId, SceneWords, SecretStore, SlotMap, TextGenerator, VideoProjectId,
+    WritingEnd, WritingLog, WritingMade, WritingStop,
 };
 use bardo_media::ffmpeg::Monitor;
 use serde::{Deserialize, Serialize};
 
-use super::contract::PageFacts;
-use super::cost::{FRAME_TOKENS, writing_calls};
-use super::maker::{Camera, PageMaker};
+use super::contract::{Asks, PageFacts};
+use super::cost::writing_calls;
+use super::kind::{CodeKind, Held};
+use super::maker::{Camera, CodeMaker, PageMaker, keep_frames};
+use super::script::ScriptFacts;
+use super::script_maker::ScriptMaker;
 use super::{CustomStage, unexpected};
 use crate::checker::{plan_takes_pictures, start_checking};
 use crate::composed_scenes::{said_words, scene_words};
 use crate::costs::{CostBook, PaidCall, PlannedCall};
 use crate::jobs::{JobContext, JobHandler};
 use crate::scenes::out_of_date;
+use crate::three_d::{TURN, ThreeDStage, locked};
 
 /// What is done to one scene.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -47,20 +50,23 @@ pub(super) struct SceneOrder {
 
 impl SceneOrder {
     /// Whether it is still to do on `scene`, which may have changed since
-    /// its job was started: turned into another kind, given a page, or
+    /// its job was started: turned into another kind, given scene code, or
     /// with nothing left to go on with. Only a change is made on a scene
     /// that is another kind.
-    pub(super) fn stands(&self, scene: &Scene) -> bool {
-        let Some(custom) = scene.custom_scene() else {
+    pub(super) fn stands(&self, kind: CodeKind, scene: &Scene) -> bool {
+        let Some(record) = kind.record(scene) else {
             return false;
         };
+        let shown = kind.is_shown(scene);
         match &self.order {
-            Order::Write => scene.is_custom_scene() && !custom.has_page(),
-            Order::Rewrite => scene.is_custom_scene(),
-            Order::GoOn => custom
+            Order::Write => shown && !record.has_page(),
+            Order::Rewrite => shown,
+            Order::GoOn => record
                 .writing()
-                .is_some_and(|writing| scene.is_custom_scene() || writing.change().is_some()),
-            Order::Change { of, .. } => custom.version(*of).is_some(),
+                .is_some_and(|writing| shown || writing.change().is_some()),
+            Order::Change { of, .. } => {
+                (record.version(*of)).is_some_and(|version| !version.from_outside)
+            }
         }
     }
 }
@@ -137,9 +143,12 @@ impl Place {
     }
 }
 
-/// Runs writing jobs.
+/// Runs the writing jobs of one kind of scene code.
+#[derive(Clone)]
 pub(crate) struct WritingHandler {
+    pub(crate) kind: CodeKind,
     pub(crate) stage: CustomStage,
+    pub(crate) three_d: ThreeDStage,
     pub(crate) text: Arc<dyn TextGenerator>,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) costs: CostBook,
@@ -170,6 +179,16 @@ impl JobHandler for WritingHandler {
         let plan: ScenePlanId = crate::scenes::id(&payload.plan)?;
         let orders = payload.orders.len();
         let mut place = Place::read(cx.checkpoint());
+        let _blender = match self.kind {
+            CodeKind::Page => None,
+            CodeKind::Script => {
+                let Ok(turn) = self.three_d.blender.try_lock() else {
+                    cx.defer(SystemTime::now() + TURN);
+                    return Ok(());
+                };
+                Some(turn)
+            }
+        };
         while let Some(order) = payload.orders.get(place.next) {
             if cx.should_stop() {
                 return Ok(());
@@ -193,7 +212,106 @@ impl JobHandler for WritingHandler {
     }
 }
 
+/// A writing that was just started or taken up, and what its scene gives
+/// it.
+struct Begun {
+    writing: CodeWriting,
+    base: Option<ChangeBase>,
+    said: Vec<String>,
+    words: SceneWords,
+    length: Duration,
+}
+
+/// What came of looking at an order.
+enum Opening {
+    Begun(Box<Begun>),
+    /// There is nothing to write.
+    Over(Written),
+}
+
 impl WritingHandler {
+    /// Held while a scene is read, changed and saved: 3D scenes are saved
+    /// by drawings too, which run beside a writing.
+    fn saving(&self) -> Option<MutexGuard<'_, ()>> {
+        (self.kind == CodeKind::Script).then(|| locked(&self.three_d.saving))
+    }
+
+    /// Starts or takes up one order, saved on its scene.
+    fn begin(
+        &self,
+        payload: &WritingPayload,
+        order: &SceneOrder,
+        at: Spot,
+        place: &Place,
+    ) -> Result<Opening, JobFailure> {
+        let _saving = self.saving();
+        let kind = self.kind;
+        let Some(mut plan) = self.stage.plan(at.project, at.plan).map_err(unexpected)? else {
+            return Ok(Opening::Over(Written::Stopped));
+        };
+        let narration = self
+            .stage
+            .narrations
+            .narration(at.project)
+            .map_err(unexpected)?;
+        if plan.is_stale(narration.as_ref()) {
+            return Err(out_of_date(match kind {
+                CodeKind::Page => "custom scenes",
+                CodeKind::Script => "3D scenes",
+            }));
+        }
+        let done = Ok(Opening::Over(Written::Done));
+        let asked = SceneOrder {
+            order: match place.started {
+                true => Order::GoOn,
+                false => order.order.clone(),
+            },
+            scene: at.scene,
+        };
+        if !asked.stands(kind, plan.scene(at.scene).map_err(unexpected)?) {
+            // Done just before the job was cut, or no longer asked for: the
+            // scene is another kind by now, or a newer Bardo's.
+            return done;
+        }
+        let Some(mut held) = kind.held(&mut plan, at.scene).map_err(unexpected)? else {
+            return done;
+        };
+        match &asked.order {
+            Order::GoOn => match held.writing_mut() {
+                // Nothing was charged for what stopped it: the job run
+                // again is the user's word, or the queue's.
+                Some(writing) if !place.started || !writing.lost_an_answer() => writing.go_on(),
+                Some(_) => {}
+                None => return done,
+            },
+            Order::Write | Order::Rewrite => held.write(),
+            Order::Change { of, note } => {
+                let changed = ChangeNote::new(note)
+                    .ok()
+                    .and_then(|note| held.change(*of, &note));
+                if changed.is_none() {
+                    return done;
+                }
+            }
+        }
+        let record = held.record();
+        let writing = record.writing().cloned().expect("just started");
+        let base = record.base().cloned();
+        // What can be known before the first call is said before it, and
+        // the scene is left as it was.
+        self.may_start(&writing, at.project, payload.consented)?;
+        kind.save(&*self.stage.plans, &plan, at.scene)
+            .map_err(unexpected)?;
+        let scene = plan.scene(at.scene).map_err(unexpected)?;
+        Ok(Opening::Begun(Box::new(Begun {
+            writing,
+            base,
+            said: said_words(narration.as_ref(), scene),
+            words: scene_words(narration.as_ref(), scene),
+            length: scene.duration(),
+        })))
+    }
+
     /// Does one order, from where an earlier run of the job left it.
     fn write(
         &self,
@@ -203,63 +321,15 @@ impl WritingHandler {
         place: &mut Place,
         cx: &mut JobContext,
     ) -> Result<Written, JobFailure> {
-        let Some(mut plan) = self.stage.plan(at.project, at.plan).map_err(unexpected)? else {
-            return Ok(Written::Stopped);
+        // A Blender that cannot run is said before anything is paid for.
+        let ready = match self.kind {
+            CodeKind::Page => None,
+            CodeKind::Script => Some(self.three_d.ready()?),
         };
-        let narration = self
-            .stage
-            .narrations
-            .narration(at.project)
-            .map_err(unexpected)?;
-        if plan.is_stale(narration.as_ref()) {
-            return Err(out_of_date("custom scenes"));
-        }
-        let asked = SceneOrder {
-            order: match place.started {
-                true => Order::GoOn,
-                false => order.order.clone(),
-            },
-            scene: at.scene,
+        let begun = match self.begin(payload, order, at, place)? {
+            Opening::Begun(begun) => *begun,
+            Opening::Over(how) => return Ok(how),
         };
-        if !asked.stands(plan.scene(at.scene).map_err(unexpected)?) {
-            // Done just before the job was cut, or no longer asked for: the
-            // scene is another kind by now, or a newer Bardo's.
-            return Ok(Written::Done);
-        }
-        let Some(custom) = plan
-            .scene_mut(at.scene, SystemTime::now())
-            .map_err(unexpected)?
-            .custom_scene_mut()
-        else {
-            return Ok(Written::Done);
-        };
-        match &asked.order {
-            Order::GoOn => match custom.writing_mut() {
-                // Nothing was charged for what stopped it: the job run
-                // again is the user's word, or the queue's.
-                Some(writing) if !place.started || !writing.lost_an_answer() => writing.go_on(),
-                Some(_) => {}
-                None => return Ok(Written::Done),
-            },
-            Order::Write | Order::Rewrite => custom.write(),
-            Order::Change { of, note } => {
-                let changed = ChangeNote::new(note)
-                    .ok()
-                    .and_then(|note| custom.change(*of, &note));
-                if changed.is_none() {
-                    return Ok(Written::Done);
-                }
-            }
-        }
-        let writing = custom.writing().cloned().expect("just started");
-        let base = custom.base().cloned();
-        // What can be known before the first call is said before it, and
-        // the scene is left as it was.
-        self.may_start(&writing, at.project, payload.consented)?;
-        self.stage
-            .plans
-            .save_custom_scene(&plan, at.scene)
-            .map_err(unexpected)?;
         if !place.started {
             place.started = true;
             place.save(cx, payload.orders.len())?;
@@ -268,58 +338,89 @@ impl WritingHandler {
         let Some(video) = self.stage.facts(at.project).map_err(unexpected)? else {
             return Ok(Written::Stopped);
         };
-        let entries = self.entries(&video.video).map_err(unexpected)?;
-        let scene = plan.scene(at.scene).map_err(unexpected)?;
-        let words = scene_words(narration.as_ref(), scene);
-        // A change keeps the frame its page was laid out for.
-        let aspect = base.as_ref().map_or_else(
+        // A change keeps the frame its code was laid out for.
+        let aspect = begun.base.as_ref().map_or_else(
             || payload.aspect.parse().unwrap_or(AspectRatio::Vertical),
             ChangeBase::aspect,
         );
-        let base = base.map(|base| base.slots);
-        let facts = PageFacts {
-            language: video.language,
-            aspect,
-            faces: video.faces,
-            said: said_words(narration.as_ref(), scene),
-            offered: SlotMap::offered(&words, base.as_ref()),
-            words,
-            length: scene.duration(),
-            entries,
-        };
-        let done = place.next;
+        let base = begun.base.map(|base| base.slots);
+        let offered = SlotMap::offered(&begun.words, base.as_ref());
+        let progress = (place.next, payload.orders.len());
         let monitor = StopMonitor(cx);
-        let mut maker = PageMaker {
-            camera: Camera {
-                room: &self.stage.room,
-                media: self.stage.media.as_ref(),
-                files: self.stage.files.as_ref(),
-                project: at.project,
-                monitor: &monitor,
-            },
+        let Some(ready) = ready else {
+            let facts = PageFacts {
+                language: video.language,
+                aspect,
+                faces: video.faces,
+                said: begun.said,
+                offered,
+                words: begun.words,
+                length: begun.length,
+                entries: self.entries(&video.video).map_err(unexpected)?,
+            };
+            let maker = PageMaker {
+                camera: Camera {
+                    room: &self.stage.room,
+                    media: self.stage.media.as_ref(),
+                    files: self.stage.files.as_ref(),
+                    project: at.project,
+                    monitor: &monitor,
+                },
+                facts: &facts,
+                colours: video.colours,
+                base,
+                failure: None,
+            };
+            return self.go_through(begun.writing, maker, &facts, at, progress, cx);
+        };
+        let facts = ScriptFacts {
+            aspect,
+            said: begun.said,
+            offered,
+            words: begun.words,
+            length: begun.length,
+        };
+        let maker = ScriptMaker {
+            room: &self.three_d.room,
+            ready: &ready,
+            files: self.stage.files.as_ref(),
+            project: at.project,
+            monitor: &monitor,
             facts: &facts,
             colours: video.colours,
             base,
+            drawn: None,
             failure: None,
         };
+        self.go_through(begun.writing, maker, &facts, at, progress, cx)
+    }
+
+    /// Goes through `writing` to its end, and takes in what it left.
+    fn go_through(
+        &self,
+        mut writing: CodeWriting,
+        mut maker: impl CodeMaker,
+        facts: &dyn Asks,
+        at: Spot,
+        (done, orders): (usize, usize),
+        cx: &JobContext,
+    ) -> Result<Written, JobFailure> {
         let mut models = Models {
             handler: self,
-            facts: &facts,
+            facts,
             project: at.project,
             cx,
             failure: None,
         };
         let mut record = Record {
-            stage: &self.stage,
+            handler: self,
             at,
             cx,
             done,
-            orders: payload.orders.len(),
+            orders,
             gone: false,
         };
-        let mut writing = writing;
-        let end = writing.run(&mut maker, &mut models, &mut record);
-        let end = match end {
+        let end = match writing.run(&mut maker, &mut models, &mut record) {
             Ok(end) => end,
             // The plan was replaced or its video removed: nobody waits for
             // the scene any more.
@@ -329,16 +430,14 @@ impl WritingHandler {
         let made = WritingMade::new(cx.id(), SystemTime::now());
         match end {
             WritingEnd::Right { code, clip } => {
-                let slots = maker.slots_of(&code);
-                let (clip, findings) = clip;
-                let version = PageVersion {
-                    slots,
-                    findings,
-                    clip: Some(clip.clone()),
-                    made: Some(made),
-                    ..version(&facts, &writing, &code)
-                };
-                self.came_right(at, version, &clip)
+                let version = maker.accepted(maker.version(&writing, &code), clip)?;
+                self.came_right(
+                    at,
+                    PageVersion {
+                        made: Some(made),
+                        ..version
+                    },
+                )
             }
             WritingEnd::NotRight(left) => self.came_wrong(at, &maker, &writing, left, None, made),
             WritingEnd::Cannot { reason, left } => {
@@ -356,8 +455,8 @@ impl WritingHandler {
                     Err(models.failure.unwrap_or_else(|| unexpected(why)))
                 }
                 WritingStop::MakerCannotRun(why) => Err(maker
-                    .failure
-                    .unwrap_or_else(|| JobFailure::new(JobFailureKind::Browser, why))),
+                    .failure()
+                    .unwrap_or_else(|| JobFailure::new(maker.cannot_run_kind(), why))),
             },
         }
     }
@@ -373,7 +472,7 @@ impl WritingHandler {
     ) -> Result<(), JobFailure> {
         let choice = &self.costs.route.choice;
         let apart = choice.checks_apart();
-        let calls = writing_calls(Some(writing), writing.change().is_some(), apart).most;
+        let calls = writing_calls(self.kind, Some(writing), writing.change().is_some(), apart).most;
         if calls.is_empty() {
             // Its clip alone is left to film, for free.
             return Ok(());
@@ -386,7 +485,7 @@ impl WritingHandler {
             self.stage.owner,
             &calls,
             project,
-            "a custom scene is checked on its frames",
+            "a written scene is checked on its frames",
         )?;
         let settled: Vec<PlannedCall> = calls
             .iter()
@@ -436,48 +535,57 @@ impl WritingHandler {
             .unwrap_or_default())
     }
 
-    /// The plan as it is now, to take a scene's result in.
-    fn plan_now(&self, at: Spot) -> Result<Option<ScenePlan>, JobFailure> {
-        self.stage.plan(at.project, at.plan).map_err(unexpected)
-    }
-
-    fn came_right(
+    /// Changes what the scene keeps, saves it, and removes the files it no
+    /// longer holds. `change` says whether the scene stays what it is.
+    /// What it was given, `new`, goes when it is not taken in.
+    fn take_in(
         &self,
         at: Spot,
-        version: PageVersion,
-        clip: &FilmedClip,
+        new: &[String],
+        change: impl FnOnce(&mut Held<'_>) -> bool,
     ) -> Result<Written, JobFailure> {
-        let drop_clip = || self.stage.remove(at.project, [clip.file.clone()]);
-        let Some(mut plan) = self.plan_now(at)? else {
-            drop_clip();
+        let kind = self.kind;
+        let drop_new = || self.stage.remove(at.project, new.to_vec());
+        let _saving = self.saving();
+        let Some(mut plan) = self.stage.plan(at.project, at.plan).map_err(unexpected)? else {
+            drop_new();
             return Ok(Written::Stopped);
         };
-        let gone = {
-            let scene = plan
-                .scene_mut(at.scene, SystemTime::now())
-                .map_err(unexpected)?;
-            let Some(custom) = scene.custom_scene_mut() else {
-                drop_clip();
-                return Ok(Written::Done);
-            };
-            custom.came_right(version).1
+        let before = kind.files(&plan, at.scene);
+        let Some(mut held) = kind.held(&mut plan, at.scene).map_err(unexpected)? else {
+            drop_new();
+            return Ok(Written::Done);
         };
-        if let Err(error) = self.stage.plans.save_custom_scene(&plan, at.scene) {
-            // The record still says that the clip is next: it is filmed
-            // again for free.
-            drop_clip();
+        if !change(&mut held) {
+            kind.leave(&mut plan, at.scene, SystemTime::now())
+                .map_err(unexpected)?;
+        }
+        if let Err(error) = kind.save(&*self.stage.plans, &plan, at.scene) {
+            // The record still says what comes next: it is made again for
+            // free.
+            drop_new();
             return Err(unexpected(error));
         }
-        self.stage.remove(at.project, gone);
+        let after = kind.files(&plan, at.scene);
+        self.stage
+            .remove(at.project, before.difference(&after).cloned());
         Ok(Written::Done)
     }
 
+    fn came_right(&self, at: Spot, version: PageVersion) -> Result<Written, JobFailure> {
+        let new: Vec<String> = version.files().map(str::to_owned).collect();
+        self.take_in(at, &new, |held| {
+            held.came_right(version);
+            true
+        })
+    }
+
     /// Keeps what a writing that did not come out right left, and sends
-    /// the scene back to what it was unless it has a page of its own.
+    /// the scene back to what it was unless it has scene code of its own.
     fn came_wrong(
         &self,
         at: Spot,
-        maker: &PageMaker<'_>,
+        maker: &impl CodeMaker,
         writing: &CodeWriting,
         left: LeftCode,
         cannot: Option<String>,
@@ -491,71 +599,15 @@ impl WritingHandler {
         };
         if let Some((code, frames)) = left.code {
             attempt.page = Some(Box::new(PageVersion {
-                slots: maker.slots_of(&code),
-                findings: writing.findings().to_vec(),
                 made: Some(made),
-                ..version(maker.facts, writing, &code)
+                ..maker.version(writing, &code)
             }));
-            for frame in frames {
-                let file = format!("attempt-{}.jpg", uuid::Uuid::new_v4());
-                if let Err(error) = self.stage.files.write(at.project, &file, &frame.jpeg) {
-                    self.stage
-                        .remove(at.project, attempt.frames.into_iter().map(|kept| kept.file));
-                    return Err(JobFailure::new(JobFailureKind::Files, error.to_string()));
-                }
-                attempt.frames.push(AttemptFrame {
-                    file,
-                    at_ms: u64::try_from(frame.at.as_millis()).unwrap_or(u64::MAX),
-                });
-            }
+            attempt.frames = keep_frames(&*self.stage.files, at.project, "attempt", &frames)?;
         }
-        let new: Vec<String> = attempt
-            .frames
-            .iter()
+        let new: Vec<String> = (attempt.frames.iter())
             .map(|kept| kept.file.clone())
             .collect();
-        let Some(mut plan) = self.plan_now(at)? else {
-            self.stage.remove(at.project, new);
-            return Ok(Written::Stopped);
-        };
-        let now = SystemTime::now();
-        let scene = plan.scene_mut(at.scene, now).map_err(unexpected)?;
-        let Some(custom) = scene.custom_scene_mut() else {
-            self.stage.remove(at.project, new);
-            return Ok(Written::Done);
-        };
-        let gone = custom.came_wrong(attempt);
-        let stays = custom.has_page();
-        if !stays {
-            plan.leave_custom(at.scene, now).map_err(unexpected)?;
-        }
-        if let Err(error) = self.stage.plans.save_custom_scene(&plan, at.scene) {
-            self.stage.remove(at.project, new);
-            return Err(unexpected(error));
-        }
-        self.stage.remove(at.project, gone);
-        Ok(Written::Done)
-    }
-}
-
-/// The version `code` makes, with no clip, slots or findings yet.
-fn version(facts: &PageFacts, writing: &CodeWriting, code: &SceneCode) -> PageVersion {
-    PageVersion {
-        page: code.text.clone(),
-        contract: PAGE_CONTRACT,
-        shape: facts.aspect.code().to_owned(),
-        faces: facts.faces.code().to_owned(),
-        language: facts.language.code().to_owned(),
-        slots: SlotMap::default(),
-        numbers: PageNumber::read(&code.beside),
-        writer: writing.writer().cloned(),
-        checker: writing.checker().cloned(),
-        corrections: writing.corrections(),
-        findings: Vec::new(),
-        note: writing.change().map(|change| change.note.clone()),
-        clip: None,
-        not_filmed: None,
-        made: None,
+        self.take_in(at, &new, |held| held.came_wrong(attempt))
     }
 }
 
@@ -573,7 +625,7 @@ impl Monitor for StopMonitor<'_> {
 
 /// Keeps the writing on its scene.
 struct Record<'a> {
-    stage: &'a CustomStage,
+    handler: &'a WritingHandler,
     at: Spot,
     cx: &'a JobContext,
     done: usize,
@@ -589,26 +641,19 @@ const CALLS: u64 = 6;
 impl WritingLog for Record<'_> {
     fn save(&mut self, writing: &CodeWriting) -> Result<(), String> {
         let saved = |error: RepositoryError| error.to_string();
-        let plan = self
-            .stage
-            .plan(self.at.project, self.at.plan)
-            .map_err(saved)?;
+        let (kind, stage) = (self.handler.kind, &self.handler.stage);
+        let _saving = self.handler.saving();
+        let plan = (stage.plan(self.at.project, self.at.plan)).map_err(saved)?;
         let Some(mut plan) = plan else {
             self.gone = true;
             return Err("the scene plan is gone".to_owned());
         };
-        let custom = plan
-            .scene_mut(self.at.scene, SystemTime::now())
-            .ok()
-            .and_then(|scene| scene.custom_scene_mut());
-        let Some(custom) = custom else {
+        let Ok(Some(mut held)) = kind.held(&mut plan, self.at.scene) else {
             self.gone = true;
-            return Err("the custom scene is gone".to_owned());
+            return Err("the scene that was written is gone".to_owned());
         };
-        custom.set_writing(writing.clone());
-        self.stage
-            .plans
-            .save_custom_scene(&plan, self.at.scene)
+        held.set_writing(writing.clone());
+        kind.save(&*stage.plans, &plan, self.at.scene)
             .map_err(saved)?;
         let answered = u64::from(writing.answered()).min(CALLS);
         self.cx.report_progress(Progress::of(
@@ -622,7 +667,7 @@ impl WritingLog for Record<'_> {
 /// The models of a writing: *Scene writing*'s, and who does the AI checks.
 struct Models<'a> {
     handler: &'a WritingHandler,
-    facts: &'a PageFacts,
+    facts: &'a dyn Asks,
     project: VideoProjectId,
     cx: &'a JobContext,
     /// Why a call brought no answer, for the job.
@@ -681,13 +726,14 @@ impl SceneModels for Models<'_> {
         asked: &CodeRequest<'_>,
     ) -> Result<(CodeAnswer, CodeAuthor), bardo_domain::AskFailed> {
         let costs = &self.handler.costs;
+        let (kind, purpose) = (self.handler.kind, self.handler.kind.purpose());
         let request = self.facts.request(asked);
         let checks = asked.call == CodeCall::Check;
-        let mut call = PlannedCall::new(Provider::Claude, CostPurpose::CustomScenes, 1)
+        let mut call = PlannedCall::new(Provider::Claude, purpose, 1)
             .with_prompt(&request.instructions, &request.prompt)
             .with_output_tokens(request.answer_tokens.unwrap_or_default());
         if !request.images.is_empty() {
-            call = call.pictured().with_picture_tokens(FRAME_TOKENS);
+            call = call.pictured().with_picture_tokens(kind.frame_tokens());
         }
         // Who checks stands from the key to the answer.
         let (_checking, key) = if checks {
@@ -738,7 +784,7 @@ impl SceneModels for Models<'_> {
             PaidCall {
                 provider: generated.provider,
                 model: &generated.model,
-                purpose: CostPurpose::CustomScenes,
+                purpose,
                 usage: generated.usage.into(),
                 job: Some(self.cx.id()),
                 reported: None,

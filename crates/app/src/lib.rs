@@ -297,9 +297,9 @@ pub use custom_banks::{
     CustomBankAdded, CustomBankError, CustomBankMaker, CustomBankSetting, description_problem,
 };
 pub use custom_scenes::{
-    BrowserStanding, BrowserTested, ChangeSent, ChangeWent, CustomHold, CustomHolds, CustomOrder,
-    CustomSceneError, CustomSceneView, CustomScenesView, FilmRoom, PageFilmer, SceneWriterOption,
-    WritingEstimate,
+    BrowserStanding, BrowserTested, ChangeSent, ChangeWent, CodeKind, CustomHold, CustomHolds,
+    CustomOrder, CustomSceneError, CustomSceneView, CustomScenesView, FilmRoom, PageFilmer,
+    SceneWriterOption, SceneWritingView, WritingEstimate, WritingsView,
 };
 pub use cut_suggestions::{
     CHUNK_LIMITS, CutSuggestionError, SuggestionState, SuggestionView, SuggestionsView,
@@ -2281,6 +2281,18 @@ impl Bardo {
             saving: Arc::default(),
             blender: Arc::default(),
         };
+        let scene_writings = crate::custom_scenes::WritingHandler {
+            kind: crate::custom_scenes::CodeKind::Page,
+            stage: custom.clone(),
+            three_d: three_d.clone(),
+            text: Arc::clone(&providers.text),
+            secrets: Arc::clone(&secrets),
+            costs: cost_book.clone(),
+        };
+        let three_d_writings = crate::custom_scenes::WritingHandler {
+            kind: crate::custom_scenes::CodeKind::Script,
+            ..scene_writings.clone()
+        };
         let runner = match role {
             RunnerRole::App => crate::jobs::Runner::app(),
             RunnerRole::Agent => crate::agent::runner(Arc::clone(&publications), &others),
@@ -2379,12 +2391,8 @@ impl Bardo {
                             renderers: guide_renderers.clone(),
                         },
                     },
-                    scene_writings: crate::custom_scenes::WritingHandler {
-                        stage: custom.clone(),
-                        text: Arc::clone(&providers.text),
-                        secrets: Arc::clone(&secrets),
-                        costs: cost_book.clone(),
-                    },
+                    scene_writings,
+                    three_d_writings,
                     filmings: crate::custom_scenes::FilmingHandler {
                         stage: custom.clone(),
                     },

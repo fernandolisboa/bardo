@@ -276,7 +276,7 @@ impl Bench<'_> {
         started(&ended)?;
         if !ended.went_well() {
             return Err(refused(&ended)
-                .unwrap_or_else(|| SceneFault::Script(ended.tail()))
+                .unwrap_or_else(|| SceneFault::Script(room.without_places(&ended.tail())))
                 .into());
         }
         let saved = Saved { room, ended };
@@ -358,7 +358,10 @@ impl Bench<'_> {
                 if ended.log.lines().any(|line| line.starts_with("NO DEVICE ")) {
                     return Err(Failure::NoDevice(with.device).into());
                 }
-                Err(Broken::At(at, SceneFault::EndsBlender(at, ended.tail())))
+                Err(Broken::At(
+                    at,
+                    SceneFault::EndsBlender(at, room.without_places(&ended.tail())),
+                ))
             }
             (Err(Cut::Stopped), _) => Err(DrawError::Cancelled.into()),
             (Err(Cut::TimeUp), Some(at)) => Err(Broken::At(at, SceneFault::TooSlow(at))),

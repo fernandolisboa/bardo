@@ -8,7 +8,8 @@ use bardo_domain::{
     ChangeOf, Checker, Money, Scene, SubjectError, TextModelRef, TextProvider, VideoProjectId,
 };
 
-use super::{CustomSceneError, FilmRoom, writing_calls};
+use super::{CodeKind, CustomSceneError, FilmRoom, writing_calls};
+use crate::blender_room::NotReady;
 use crate::text_choice::writing_with;
 use crate::{Bardo, SceneError, Text};
 
@@ -36,6 +37,9 @@ impl CustomSceneError {
             CustomSceneError::Nothing => Text::CustomNothing,
             CustomSceneError::Newer => Text::CustomNewer,
             CustomSceneError::WriterGone(_) => Text::CustomWriterGone,
+            CustomSceneError::Drawing => Text::ThreeDWriteLaterDrawing,
+            CustomSceneError::NotReady(NotReady::Test) => Text::ThreeDNeedsTest,
+            CustomSceneError::NotReady(NotReady::Card(_)) => Text::ThreeDCardFailed,
             // The scenes' writer may be another provider than the text's.
             CustomSceneError::Scene(SceneError::MissingKey(provider)) => TextProvider::ALL
                 .into_iter()
@@ -87,7 +91,7 @@ impl Bardo {
             .map(|(model, ready, on_plan)| {
                 let _writing = writing_with(Some(model.clone()));
                 let per_scene = rates.as_ref().filter(|_| !on_plan).and_then(|rates| {
-                    let calls = writing_calls(None, false, false).usual;
+                    let calls = writing_calls(CodeKind::Page, None, false, false).usual;
                     let (amount, partial) = self.cost_book.price_at(rates, &calls).ok()?;
                     (!partial).then_some(amount)
                 });
@@ -112,7 +116,7 @@ impl Bardo {
         let rates = self.cost_book.rates().ok()?;
         let _writing = crate::text_choice::working_with(text, checker);
         let _scenes = self.claude_route.choice.writing_scenes();
-        let calls = writing_calls(None, false, self.scenes_checked_apart()).most;
+        let calls = writing_calls(CodeKind::Page, None, false, self.scenes_checked_apart()).most;
         let (amount, partial) = self.cost_book.price_at(&rates, &calls).ok()?;
         (!partial && amount > Money::default()).then_some(amount)
     }

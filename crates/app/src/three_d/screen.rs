@@ -6,8 +6,9 @@ use std::time::Duration;
 
 use bardo_domain::{
     DrawFinish, GeoPoint, Graphics, HitGrid, Job, JobKind, Make, MapError, MapName, ModelError,
-    NotDrawnWhy, ReliefMap, RepositoryError, Scene, SceneKind, ScenePlan, SceneWords, ThreeDState,
-    UiLanguage, UnseenPlaces, ValueFlag, VideoProject, VideoProjectId, drawn_frames, unseen_places,
+    NotDrawnWhy, ReliefMap, RepositoryError, Scene, SceneKind, ScenePlan, SceneWords, SubjectError,
+    ThreeDScene, ThreeDState, UiLanguage, UnseenPlaces, ValueFlag, VideoProject, VideoProjectId,
+    drawn_frames, unseen_places,
 };
 use bardo_media::three_d::relief;
 
@@ -15,6 +16,7 @@ use super::setup::Setup;
 use super::{ThreeDSceneError, ThreeDStage, Wanted};
 use crate::blender_room::NotReady;
 use crate::composed_scenes::{PreviewFrame, scene_words};
+use crate::custom_scenes::{CodeKind, WritingEstimate, WritingsView};
 use crate::{Bardo, Text};
 
 /// Why a 3D scene holds its video's Scenes stage and the render.
@@ -22,6 +24,10 @@ use crate::{Bardo, Text};
 pub enum ThreeDHold {
     /// A map with no ground, a 3D model with no file or never looked at.
     ToSetUp,
+    /// A written scene with no script.
+    ToWrite,
+    /// Its writing stopped, and it has no script to stay with.
+    Stopped,
     WordsChanged,
     ToDraw,
     /// It was tried, and was not drawn.
@@ -34,6 +40,8 @@ pub enum ThreeDHold {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ThreeDHolds {
     pub to_set_up: usize,
+    pub to_write: usize,
+    pub stopped: usize,
     pub words_changed: usize,
     pub to_draw: usize,
     pub not_drawn: usize,
@@ -46,6 +54,8 @@ impl ThreeDHolds {
         for hold in holds {
             *match hold {
                 ThreeDHold::ToSetUp => &mut all.to_set_up,
+                ThreeDHold::ToWrite => &mut all.to_write,
+                ThreeDHold::Stopped => &mut all.stopped,
                 ThreeDHold::WordsChanged => &mut all.words_changed,
                 ThreeDHold::ToDraw => &mut all.to_draw,
                 ThreeDHold::NotDrawn => &mut all.not_drawn,
@@ -56,7 +66,13 @@ impl ThreeDHolds {
     }
 
     pub fn all(self) -> usize {
-        self.to_set_up + self.words_changed + self.to_draw + self.not_drawn + self.to_name
+        self.to_set_up
+            + self.to_write
+            + self.stopped
+            + self.words_changed
+            + self.to_draw
+            + self.not_drawn
+            + self.to_name
     }
 }
 
@@ -101,6 +117,16 @@ pub struct ThreeDSceneView {
     pub quick: Option<Duration>,
     /// Whether it has all a drawing needs, whatever clip it has.
     pub can_draw: bool,
+    /// Whether the job at work now writes its script, or will.
+    pub being_written: bool,
+    /// What *Write it* or *Go on* costs, when one of them is there.
+    pub estimate: Option<WritingEstimate>,
+    /// Its script was written for another frame than the video's: its clip
+    /// plays whole, with bars.
+    pub other_frame: bool,
+    /// Its script came from another Bardo and never ran on this computer:
+    /// only the user's own *Draw it* runs it.
+    pub from_outside: bool,
 }
 
 /// What the Scenes stage knows of its 3D scenes.
@@ -111,6 +137,8 @@ pub struct ThreeDScenesView {
     /// The scenes *Draw 3D scenes (n)* draws, and how long that takes.
     pub to_draw: Vec<usize>,
     pub time: Option<Duration>,
+    /// The writing of its written scenes.
+    pub written: WritingsView,
     /// Why nothing can be drawn now; `None` when something can.
     pub not_ready: Option<NotReady>,
     /// Whether another scene may be made one: a Blender passed its test,
@@ -131,6 +159,7 @@ impl Default for ThreeDScenesView {
             scenes: Vec::new(),
             to_draw: Vec::new(),
             time: None,
+            written: WritingsView::default(),
             not_ready: Some(NotReady::Test),
             offered: false,
             language: UiLanguage::EnUs,
@@ -155,12 +184,26 @@ impl ThreeDScenesView {
         self.scenes.iter().any(Option::is_some)
     }
 
-    /// Whether a job draws, gets ready or names a scene, or will.
+    /// Whether a job writes, draws, gets ready or names a scene, or will.
     pub fn is_busy(&self) -> bool {
-        [&self.drawing, &self.setup, &self.naming]
-            .into_iter()
-            .flatten()
-            .any(|job| job.state().is_active())
+        [
+            &self.written.writing,
+            &self.drawing,
+            &self.setup,
+            &self.naming,
+        ]
+        .into_iter()
+        .flatten()
+        .any(|job| job.state().is_active())
+    }
+
+    /// How many scenes wait for the user's own *Draw it*, for their script
+    /// came from elsewhere.
+    pub fn to_ask(&self) -> usize {
+        (self.scenes.iter().flatten())
+            .filter(|scene| scene.from_outside && scene.work.is_none())
+            .filter(|scene| matches!(scene.hold, Some(ThreeDHold::ToDraw | ThreeDHold::NotDrawn)))
+            .count()
     }
 
     pub fn flagged(&self) -> usize {
@@ -198,6 +241,8 @@ impl ThreeDSceneError {
                 ModelError::Word => Text::ThreeDWordBad,
                 ModelError::Facts => Text::ThreeDModelBroken,
             },
+            Self::Subject(SubjectError::Empty) => Text::CustomSubjectEmpty,
+            Self::Subject(SubjectError::TooLong(_)) => Text::CustomTooLong,
             Self::Nothing => Text::ThreeDNothing,
             Self::Newer => Text::ThreeDNewer,
             Self::AtWork => Text::ThreeDAtWork,
@@ -211,13 +256,18 @@ fn hold_of(scene: &Scene, wanted: &Wanted) -> Option<ThreeDHold> {
     let state = scene.three_d_state(&wants)?;
     Some(match state {
         ThreeDState::ToSetUp => ThreeDHold::ToSetUp,
+        ThreeDState::ToWrite => ThreeDHold::ToWrite,
+        ThreeDState::Stopped { has_script: false } => ThreeDHold::Stopped,
         ThreeDState::WordsChanged => ThreeDHold::WordsChanged,
         ThreeDState::ToDraw => match scene.three_d_scene()?.not_drawn(&wants) {
             Some(_) => ThreeDHold::NotDrawn,
             None => ThreeDHold::ToDraw,
         },
         ThreeDState::ToName => ThreeDHold::ToName,
-        ThreeDState::Ready { .. } | ThreeDState::Newer => return None,
+        ThreeDState::Stopped { has_script: true }
+        | ThreeDState::Review
+        | ThreeDState::Ready { .. }
+        | ThreeDState::Newer => return None,
     })
 }
 
@@ -335,6 +385,10 @@ impl Bardo {
                 kept.model().map(|shot| shot.file.name.clone()),
                 Text::ThreeDMakeModel,
             ),
+            Make::Written => (
+                (kept.written()).map(|written| written.record().subject().to_owned()),
+                Text::ThreeDMakeWritten,
+            ),
         };
         let what = what.unwrap_or_else(|| self.text(make).into_owned());
         Some(format!("{kind} · {what}"))
@@ -406,9 +460,11 @@ impl Bardo {
 
     /// The scenes (from 0) of `plan` that show a *Quick version*.
     pub(crate) fn quick_three_d(&self, plan: &ScenePlan) -> Result<Vec<usize>, RepositoryError> {
-        let states = self.three_d_states(plan)?;
-        Ok((states.into_iter().enumerate())
-            .filter(|(_, state)| *state == Some(ThreeDState::Ready { quick: true }))
+        let quick = self.three_d_each(plan, |scene, wanted| {
+            Some(scene.three_d_scene()?.plays_quick(&wanted.wants()))
+        })?;
+        Ok((quick.into_iter().enumerate())
+            .filter(|(_, quick)| *quick == Some(true))
             .map(|(index, _)| index)
             .collect())
     }
@@ -461,7 +517,8 @@ impl Bardo {
         };
         let may = self.blender.may_draw();
         let offered = !matches!(may, Err(NotReady::Test));
-        let view = ThreeDScenesView {
+        let mut view = ThreeDScenesView {
+            written: self.writings_view(CodeKind::Script, video, plan)?,
             not_ready: may.err(),
             offered,
             language: super::plan::names_language(
@@ -471,9 +528,15 @@ impl Bardo {
             )?,
             ..ThreeDScenesView::default()
         };
-        if !plan.scenes().iter().any(Scene::is_three_d_scene) {
+        // A change of a script may wait while the scene shows something else.
+        let aside = |scene: &Scene| {
+            (scene.three_d_scene().filter(|_| !scene.is_three_d_scene()))
+                .and_then(ThreeDScene::written_aside)
+        };
+        if !(plan.scenes().iter()).any(|scene| scene.is_three_d_scene() || aside(scene).is_some()) {
             return Ok(view);
         }
+        let mut writings = std::mem::take(&mut view.written.scenes).into_iter();
         let look = self.three_d.look_of(video)?;
         let narration = self.narrations.narration(video.id)?;
         let mut flags = self.flagged_names(video, plan)?;
@@ -510,14 +573,16 @@ impl Bardo {
             .map(|(index, scene)| {
                 let wanted = Wanted::of(scene, narration.as_ref(), &look);
                 let wants = wanted.wants();
-                let state = scene.three_d_state(&wants)?;
+                let writing = writings.next().unwrap_or_default();
+                let state = scene.three_d_state(&wants).or_else(|| aside(scene))?;
                 let kept = scene.three_d_scene();
+                let shown = kept.filter(|_| scene.is_three_d_scene());
                 let make = kept.map(|kept| kept.make()).unwrap_or_default();
                 Some(ThreeDSceneView {
                     state,
                     hold: hold_of(scene, &wanted),
                     work: work(index, scene, make),
-                    not_drawn: kept.and_then(|kept| kept.not_drawn(&wants)).map(|not| {
+                    not_drawn: shown.and_then(|kept| kept.not_drawn(&wants)).map(|not| {
                         ThreeDNotDrawn {
                             why: not.why,
                             detail: not.detail.clone(),
@@ -526,22 +591,19 @@ impl Bardo {
                     flags: std::mem::take(&mut flags[index]),
                     full: time(scene, make, DrawFinish::Full),
                     quick: time(scene, make, DrawFinish::Quick),
-                    can_draw: kept.is_some_and(|kept| kept.plate_ask(&wants).is_some()),
+                    can_draw: shown.is_some_and(|kept| kept.plate_ask(&wants).is_some()),
+                    being_written: writing.being_written,
+                    estimate: writing.estimate,
+                    other_frame: shown
+                        .filter(|kept| kept.make() == Make::Written)
+                        .and_then(ThreeDScene::script)
+                        .is_some_and(|script| script.aspect() != look.aspect),
+                    from_outside: shown.is_some_and(ThreeDScene::waits_for_the_users_draw),
                 })
             })
             .collect();
         let to_draw = self.three_d_to_draw(plan)?;
-        let latest = |kind: JobKind| {
-            let jobs = self.jobs();
-            let of_video = |job: &&Job| {
-                job.kind() == kind
-                    && crate::video_models::video_of_payload(job.payload()) == Some(video.id)
-            };
-            (jobs.iter().rev().filter(of_video))
-                .find(|job| job.state().is_active())
-                .or_else(|| jobs.iter().rev().find(of_video))
-                .cloned()
-        };
+        let latest = |kind: JobKind| self.latest_job(kind, video.id);
         Ok(ThreeDScenesView {
             scenes,
             time: self.drawing_time(plan, &to_draw),

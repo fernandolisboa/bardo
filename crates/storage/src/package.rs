@@ -647,6 +647,9 @@ fn tidy(conn: &Connection, tables: &[Table]) -> rusqlite::Result<()> {
                         external_handle = NULL;
          UPDATE scene SET custom = json_remove(custom, '$.writing', '$.first')
          WHERE json_valid(custom);
+         UPDATE scene SET three_d = json_remove(three_d, '$.written.record.writing',
+                                                '$.written.record.first')
+         WHERE json_valid(three_d);
          UPDATE user_profile SET base_folder = NULL;
          UPDATE take_result SET cost_micros = NULL;",
     )?;
@@ -874,6 +877,7 @@ fn untrusted(conn: &Connection, tables: &[Table]) -> Result<(), PackageError> {
         }
     }
     tidy(conn, tables).map_err(database_error)?;
+    crate::scene::scripts_from_outside(conn).map_err(database_error)?;
     for table in tables {
         for column in table
             .columns

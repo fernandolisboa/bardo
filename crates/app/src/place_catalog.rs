@@ -257,6 +257,12 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     (GuidePlace::Stage(Stage::Scenes), Control::SceneThreeDDraw),
     (GuidePlace::Stage(Stage::Scenes), Control::SceneThreeDMap),
     (GuidePlace::Stage(Stage::Scenes), Control::SceneThreeDModel),
+    (
+        GuidePlace::Stage(Stage::Scenes),
+        Control::SceneThreeDWritten,
+    ),
+    (GuidePlace::Stage(Stage::Scenes), Control::SceneThreeDWrite),
+    (GuidePlace::Stage(Stage::Scenes), Control::ScenesWriteThreeD),
     (GuidePlace::Stage(Stage::Scenes), Control::SceneThreeDGround),
     (GuidePlace::Stage(Stage::Scenes), Control::ScenesDrawThreeD),
     // Nor for the check of the pictures (#791): the step on the list, right
@@ -502,7 +508,7 @@ impl CatalogPlace {
 }
 
 impl Control {
-    pub const ALL: [Control; 324] = [
+    pub const ALL: [Control; 327] = [
         Control::ResearchChannel,
         Control::ResearchFormat,
         Control::ResearchSeeds,
@@ -608,6 +614,9 @@ impl Control {
         Control::SceneThreeDDraw,
         Control::SceneThreeDMap,
         Control::SceneThreeDModel,
+        Control::SceneThreeDWritten,
+        Control::SceneThreeDWrite,
+        Control::ScenesWriteThreeD,
         Control::SceneThreeDGround,
         Control::ScenesDrawThreeD,
         Control::PictureCheck,
@@ -939,6 +948,9 @@ impl Control {
             Control::SceneThreeDDraw => "scene-three-d-draw",
             Control::SceneThreeDMap => "scene-three-d-map",
             Control::SceneThreeDModel => "scene-three-d-model",
+            Control::SceneThreeDWritten => "scene-three-d-written",
+            Control::SceneThreeDWrite => "scene-three-d-write",
+            Control::ScenesWriteThreeD => "scenes-write-three-d",
             Control::SceneThreeDGround => "scene-three-d-ground",
             Control::ScenesDrawThreeD => "scenes-draw-three-d",
             Control::PictureCheck => "picture-check",

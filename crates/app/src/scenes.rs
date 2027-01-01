@@ -651,6 +651,7 @@ impl ScenesView {
         self.stopping
             || self.job.as_ref().is_some_and(|job| job.state().is_active())
             || self.custom.is_busy()
+            || self.three_d.written.is_busy()
     }
 
     /// Whether a clip of some scene is being made.
@@ -1331,11 +1332,15 @@ fn is_scene_job_of(job: &Job, project: &str) -> bool {
 }
 
 /// Whether `job` changes the scenes of `project`: a scene job, or one that
-/// writes or films its custom scenes (#741). One at a time saves them.
+/// writes or films its custom scenes (#741), or writes its 3D ones (#736).
+/// One at a time saves them.
 fn saves_scenes_of(job: &Job, project: &str) -> bool {
     is_scene_job_of(job, project)
-        || (matches!(job.kind(), JobKind::SceneWriting | JobKind::Filming)
-            && serde_json::from_str::<ProjectOf>(job.payload()).is_ok_and(|p| p.project == project))
+        || (matches!(
+            job.kind(),
+            JobKind::SceneWriting | JobKind::ThreeDWriting | JobKind::Filming
+        ) && serde_json::from_str::<ProjectOf>(job.payload())
+            .is_ok_and(|p| p.project == project))
 }
 
 /// Why a job stops paying for scenes the narration left behind.
@@ -3360,6 +3365,7 @@ impl Bardo {
             | JobKind::SceneImages
             | JobKind::SceneClips
             | JobKind::SceneWriting
+            | JobKind::ThreeDWriting
             | JobKind::Filming
                 if self.narration_busy(project) =>
             {
@@ -3390,22 +3396,23 @@ impl Bardo {
                 .then_some(JobActionError::ScenesMovedOn),
             JobKind::SceneImages if self.scenes_busy(project) => Some(JobActionError::ScenesBusy),
             // Each writes over the scenes the others work on (#741).
-            JobKind::SceneWriting | JobKind::Filming if scenes_busy() => {
+            JobKind::SceneWriting | JobKind::ThreeDWriting | JobKind::Filming if scenes_busy() => {
                 Some(JobActionError::ScenesBusy)
             }
             // A newer one may have written its scenes since.
-            JobKind::SceneWriting
+            JobKind::SceneWriting | JobKind::ThreeDWriting
                 if (self.jobs().iter().rev())
                     .find(|other| {
-                        other.kind() == JobKind::SceneWriting
-                            && saves_scenes_of(other, &project.to_string())
+                        other.kind() == job.kind() && saves_scenes_of(other, &project.to_string())
                     })
                     .is_some_and(|latest| latest.id() != job.id()) =>
             {
                 Some(JobActionError::ScenesMovedOn)
             }
             // The call may be charged twice: *Go on* says so first.
-            JobKind::SceneWriting if self.writing_lost_an_answer(&job, project) => {
+            JobKind::SceneWriting | JobKind::ThreeDWriting
+                if self.writing_lost_an_answer(&job, project) =>
+            {
                 Some(JobActionError::AsksFirst)
             }
             JobKind::Narration | JobKind::NarrationImport | JobKind::Capture if scenes_busy() => {

@@ -120,7 +120,9 @@ The words Bardo uses, in plain terms.
 alone, filmed by a browser on your computer and checked on its frames
 ([Custom scenes](scenes.md#custom)).
 
-**3D scene**: a scene Blender draws on your computer, from a relief map or a 3D model ([3D scenes](scenes.md#3d)).
+**3D scene**: a scene Blender draws on your computer, from a relief map, a 3D model or a program a text model writes ([3D scenes](scenes.md#3d)).
+
+**Written scene**: a 3D scene built by a small program a text model writes for it alone, checked on three frames ([Written 3D scenes](scenes.md#3d-written)).
 
 **Relief map**: a map of a real place drawn with its height, from ground heights fetched once ([Relief maps](scenes.md#3d-map)).
 

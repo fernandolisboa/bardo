@@ -89,6 +89,8 @@ impl TourAnchor {
                     | Control::SceneThreeDDraw
                     | Control::SceneThreeDMap
                     | Control::SceneThreeDModel
+                    | Control::SceneThreeDWritten
+                    | Control::SceneThreeDWrite
                     | Control::SceneThreeDGround
                     | Control::SceneChat
                     | Control::ShotLook
@@ -369,6 +371,12 @@ pub enum Control {
     SceneThreeDMap,
     /// Scenes: *3D model* among what a 3D scene is made of (#735).
     SceneThreeDModel,
+    /// Scenes: *Written scene* among what a 3D scene is made of (#736).
+    SceneThreeDWritten,
+    /// Scenes: what a written 3D scene must show, and *Write it* (#736).
+    SceneThreeDWrite,
+    /// Scenes: *Write 3D scenes (n)*, over the list (#736).
+    ScenesWriteThreeD,
     /// Scenes: *Fetch the ground* of a relief map (#735).
     SceneThreeDGround,
     /// Scenes: *Draw 3D scenes (n)*, over the list (#735).

@@ -3,20 +3,26 @@
 //! other.
 
 use bardo_app::bardo_domain::{
-    ChangeOf, CustomScene, Said, Scene, ScenePlanId, SceneText, StoredCustomScene, TypedText,
-    UnsavedText,
+    ChangeOf, CustomScene, Said, Scene, ScenePlanId, SceneText, StoredCustomScene,
+    StoredThreeDScene, TypedText, UnsavedText,
 };
-use bardo_app::{ChangeWent, Stage, Text, scene_states};
+use bardo_app::{ChangeWent, CodeKind, Stage, Text, scene_states};
 use gpui_kit::{App, Context, Window};
 
 use super::super::ProjectsScreen;
 use super::super::unsaved::Stands;
-use super::{Area, Change, CustomForm};
+use super::{Area, Change, CustomForm, Writings};
 
 /// Whether something of `custom` was written, or is: what it must show is
 /// words from then on, and a field again to write it from scratch.
 pub(in super::super) fn is_started(custom: &CustomScene) -> bool {
     custom.has_page() || custom.writing().is_some()
+}
+
+/// The version of `scene` whose code is `page`, wherever it is now.
+fn version_in(scene: &Scene, page: Said) -> Option<(CodeKind, ChangeOf)> {
+    (CodeKind::ALL.into_iter())
+        .find_map(|kind| Some((kind, version_of(kind.record(scene)?, page)?)))
 }
 
 /// The version of `custom` whose page is `page`, wherever it is now.
@@ -38,9 +44,17 @@ impl Change {
     }
 }
 
+/// The field of what a scene written as `kind` must show.
+fn subject_of(kind: CodeKind) -> SceneText {
+    match kind {
+        CodeKind::Page => SceneText::Subject,
+        CodeKind::Script => SceneText::ScriptSubject,
+    }
+}
+
 impl CustomForm {
     pub(super) fn subject_field(&self) -> TypedText {
-        TypedText::Scene(self.plan, self.index, SceneText::Subject)
+        TypedText::Scene(self.plan, self.index, subject_of(self.kind))
     }
 
     pub(super) fn change_field(&self, change: &Change) -> TypedText {
@@ -65,20 +79,20 @@ impl ProjectsScreen {
     /// opens with what was left in it.
     pub(super) fn hold_custom_form(
         &mut self,
-        (plan, index): (ScenePlanId, usize),
+        (plan, index, kind): (ScenePlanId, usize, CodeKind),
         kept: Option<String>,
-        custom: bool,
+        opens: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let stays = (self.custom_form.as_ref())
-            .is_some_and(|form| form.is_of(plan, index) && (kept.is_some() || form.is_new()))
-            // A newer Bardo's has nothing to edit.
-            && (kept.is_some() || !custom);
+        let stays = opens
+            && (self.custom_form.as_ref()).is_some_and(|form| {
+                form.is_of(plan, index) && form.kind == kind && (kept.is_some() || form.is_new())
+            });
         if !stays {
             self.put_custom_away(cx);
-            if kept.is_some() || self.describing(index) {
-                self.open_custom_form(plan, index, kept, window, cx);
+            if opens {
+                self.open_custom_form((plan, index, kind), kept, window, cx);
             }
             return;
         }
@@ -100,13 +114,13 @@ impl ProjectsScreen {
     /// what was typed for one that is gone leaves the form, and is said.
     fn follow_the_version(&mut self, cx: &App) {
         let form = self.custom_form.as_ref();
-        let Some((plan, index, page)) =
-            form.and_then(|form| Some((form.plan, form.index, form.change.as_ref()?.page)))
+        let Some((plan, index, kind, page)) = form
+            .and_then(|form| Some((form.plan, form.index, form.kind, form.change.as_ref()?.page)))
         else {
             return;
         };
-        let now = (self.scene_of(plan, index).and_then(Scene::custom_scene))
-            .and_then(|custom| version_of(custom, page));
+        let now =
+            (self.scene_of(plan, index)).and_then(|scene| version_of(kind.record(scene)?, page));
         if now.is_none() {
             self.keep_unsaved(cx);
         }
@@ -125,20 +139,19 @@ impl ProjectsScreen {
     /// Opens the form of scene `index` with what was left in it.
     fn open_custom_form(
         &mut self,
-        plan: ScenePlanId,
-        index: usize,
+        (plan, index, kind): (ScenePlanId, usize, CodeKind),
         kept: Option<String>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let saved = kept.clone().unwrap_or_default();
-        let field = TypedText::Scene(plan, index, SceneText::Subject);
+        let field = TypedText::Scene(plan, index, subject_of(kind));
         let subject = self.text_to_edit(field, saved);
-        let started = self.custom_started_on(index);
+        let started = self.code_started_on(kind, index);
         // A change left open comes first: a notice says the other.
         let page = self.unsaved.fields().find_map(|field| match field {
             TypedText::Scene(of, at, SceneText::Change(page)) if (of, at) == (plan, index) => {
-                let custom = self.scene_of(plan, index)?.custom_scene()?;
+                let custom = kind.record(self.scene_of(plan, index)?)?;
                 version_of(custom, page).map(|of| (page, of))
             }
             _ => None,
@@ -146,6 +159,7 @@ impl ProjectsScreen {
         let change = page
             .map(|(page, of)| self.change_of((plan, index), (page, of), String::new(), window, cx));
         let mut form = CustomForm {
+            kind,
             index,
             plan,
             kept,
@@ -218,10 +232,10 @@ impl ProjectsScreen {
         Some(self.scenes.as_ref()?.plan.as_ref()?.id)
     }
 
-    /// Whether something was ever written of custom scene `index`.
-    pub(in super::super) fn custom_started_on(&self, index: usize) -> bool {
+    /// Whether something was ever written of scene `index` as `kind`.
+    pub(in super::super) fn code_started_on(&self, kind: CodeKind, index: usize) -> bool {
         (self.plan_now())
-            .and_then(|plan| self.scene_of(plan, index)?.custom_scene())
+            .and_then(|plan| kind.record(self.scene_of(plan, index)?))
             .is_some_and(is_started)
     }
 
@@ -255,7 +269,7 @@ impl ProjectsScreen {
                 let field = TypedText::Scene(plan, index, SceneText::Subject);
                 self.keep_text(field, Some(typed));
             }
-            self.open_custom_form(plan, index, None, window, cx);
+            self.open_custom_form((plan, index, CodeKind::Page), None, window, cx);
         }
         if let Some(form) = &self.custom_form {
             form.reveal.set(true);
@@ -291,16 +305,20 @@ impl ProjectsScreen {
         let Some(scene) = self.scene_of(plan, index) else {
             return Some(Stands::Gone);
         };
-        let custom = scene.custom_scene();
-        let has_place = match text {
-            SceneText::Subject => match scene.is_custom_scene() {
-                true => custom.is_some(),
-                false => scene.custom().is_none(),
+        let (kind, has_place) = match text {
+            SceneText::Subject => (
+                CodeKind::Page,
+                match scene.is_custom_scene() {
+                    true => scene.custom_scene().is_some(),
+                    false => scene.custom().is_none(),
+                },
+            ),
+            SceneText::ScriptSubject => (CodeKind::Script, CodeKind::Script.is_shown(scene)),
+            SceneText::Change(page) => match version_in(scene, page) {
+                Some((kind, _)) => (kind, true),
+                None => return Some(Stands::Gone),
             },
-            SceneText::Change(page) => {
-                custom.is_some_and(|custom| version_of(custom, page).is_some())
-            }
-            _ => false,
+            _ => return Some(Stands::Gone),
         };
         if !has_place {
             return Some(Stands::Gone);
@@ -308,14 +326,17 @@ impl ProjectsScreen {
         let shown = self.is_shown(index);
         // A new composed form lies over a custom scene, and one being
         // written shows none of its fields.
-        let covered =
-            (scene.is_custom_scene() && self.composing(index)) || self.is_being_written(index);
+        let covered = (kind.is_shown(scene) && self.composing(index))
+            || (kind == CodeKind::Script && self.describing(index))
+            || self.is_being_written(kind, index);
         let open = (self
             .custom_form
             .as_ref()
-            .filter(|form| form.is_of(plan, index)))
+            .filter(|form| form.is_of(plan, index) && form.kind == kind))
         .is_some_and(|form| match text {
-            SceneText::Subject => form.rewriting || !self.custom_started_on(index),
+            SceneText::Subject | SceneText::ScriptSubject => {
+                form.rewriting || !self.code_started_on(kind, index)
+            }
             _ => true,
         });
         Some(match in_field && shown && open && !covered {
@@ -331,22 +352,39 @@ impl ProjectsScreen {
         })
     }
 
-    /// Whether a job writes custom scene `index`, which has no fields until
-    /// it ends.
-    pub(in super::super) fn is_being_written(&self, index: usize) -> bool {
-        (self.scenes.as_ref())
-            .and_then(|view| view.custom.scene(index))
-            .is_some_and(|state| state.being_written)
+    /// Whether a job writes scene `index` as `kind`, which has no fields
+    /// until it ends.
+    pub(in super::super) fn is_being_written(&self, kind: CodeKind, index: usize) -> bool {
+        (self.scenes.as_ref()).is_some_and(|view| super::being_written(view, kind, index))
     }
 
-    /// Whether `field` waits for *Custom* to be picked on its scene, which
-    /// shows another kind now.
+    /// The kind of code `field` is typed for.
+    pub(in super::super) fn code_of(&self, field: TypedText) -> Option<CodeKind> {
+        let TypedText::Scene(plan, index, text) = field else {
+            return None;
+        };
+        match text {
+            SceneText::Subject | SceneText::SubjectAside => Some(CodeKind::Page),
+            SceneText::ScriptSubject => Some(CodeKind::Script),
+            SceneText::Change(page) | SceneText::ChangeSent(page) => {
+                Some(version_in(self.scene_of(plan, index)?, page)?.0)
+            }
+            _ => None,
+        }
+    }
+
+    /// Whether `field` waits for *Custom*, or *3D* and *Written scene*, to
+    /// be picked on its scene, which shows something else now.
     pub(in super::super) fn waits_for_custom(&self, field: TypedText) -> bool {
         let TypedText::Scene(plan, index, text) = field else {
             return false;
         };
         (self.scene_of(plan, index)).is_some_and(|scene| match text {
             SceneText::SubjectAside => true,
+            SceneText::ScriptSubject => {
+                !CodeKind::Script.is_shown(scene)
+                    && !matches!(scene.three_d(), Some(StoredThreeDScene::Newer { .. }))
+            }
             SceneText::Subject => {
                 !scene.is_custom_scene()
                     && matches!(scene.custom(), Some(StoredCustomScene::Readable(_)))
@@ -361,7 +399,7 @@ impl ProjectsScreen {
         let TypedText::Scene(plan, index, SceneText::Change(page)) = field else {
             return None;
         };
-        match version_of(self.scene_of(plan, index)?.custom_scene()?, page)? {
+        match version_in(self.scene_of(plan, index)?, page)?.1 {
             ChangeOf::InUse => None,
             ChangeOf::Waiting => Some(Text::SceneNewImage),
             ChangeOf::Attempt => Some(Text::CustomAttemptTitle),
@@ -382,22 +420,31 @@ impl ProjectsScreen {
         let Some(scene) = self.scene_of(plan, index) else {
             return;
         };
-        let kept = scene.custom_scene().map(|kept| kept.subject().to_owned());
-        if scene.is_custom_scene() {
+        let Some(kind) = self.code_of(TypedText::Scene(plan, index, text)) else {
+            return;
+        };
+        let kept = kind.record(scene).map(|kept| kept.subject().to_owned());
+        let shown = kind.is_shown(scene);
+        if shown {
             self.put_new_form_aside(plan, index, cx);
         }
-        if (self.custom_form.as_ref()).is_none_or(|form| !form.is_of(plan, index)) {
+        if shown && kind == CodeKind::Script {
+            self.put_new_custom_aside(index, cx);
+        }
+        if (self.custom_form.as_ref())
+            .is_none_or(|form| !form.is_of(plan, index) || form.kind != kind)
+        {
             self.put_custom_away(cx);
-            self.open_custom_form(plan, index, kept, window, cx);
+            self.open_custom_form((plan, index, kind), kept, window, cx);
         }
         match text {
             SceneText::Change(page) => {
-                let custom = self.scene_of(plan, index).and_then(Scene::custom_scene);
-                if let Some(of) = custom.and_then(|custom| version_of(custom, page)) {
+                let scene = self.scene_of(plan, index);
+                if let Some((_, of)) = scene.and_then(|scene| version_in(scene, page)) {
                     self.open_change((page, of), String::new(), window, cx);
                 }
             }
-            _ if self.custom_started_on(index) => self.rewrite(window, cx),
+            _ if self.code_started_on(kind, index) => self.rewrite(window, cx),
             _ => {}
         }
     }
@@ -409,20 +456,21 @@ impl ProjectsScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some((plan, index)) = self
+        let Some((plan, index, kind)) = self
             .custom_form
             .as_ref()
-            .map(|form| (form.plan, form.index))
+            .map(|form| (form.plan, form.index, form.kind))
         else {
             return;
         };
-        let custom = self.scene_of(plan, index).and_then(Scene::custom_scene);
+        let custom = (self.scene_of(plan, index)).and_then(|scene| kind.record(scene));
         let Some(page) = custom.and_then(|custom| page_of(custom, of)) else {
             return;
         };
         // The texts of a version in another language are what it is asked
         // for, most of the time.
-        let language = (of == ChangeOf::InUse).then_some(()).and_then(|()| {
+        let speaks = of == ChangeOf::InUse && kind == CodeKind::Page;
+        let language = speaks.then_some(()).and_then(|()| {
             let view = self.scenes.as_ref()?;
             view.custom.scene(index)?.other_language.then_some(())?;
             let bardo = self.bardo.read(cx);
@@ -502,20 +550,20 @@ impl ProjectsScreen {
     /// What was typed as the change of version `of` of scene `index`.
     pub(in super::super) fn change_asked(
         &self,
-        index: usize,
+        scene: (CodeKind, usize),
         of: ChangeOf,
         cx: &App,
     ) -> Option<String> {
-        let field = self.change_named(index, of)?;
+        let field = self.change_named(scene, of)?;
         let fields = self.custom_fields(cx);
         let open = fields.into_iter().find(|(open, ..)| *open == field);
         open.map(|(_, typed, _)| typed)
             .or_else(|| Some(self.unsaved.kept(field)?.text.clone()))
     }
 
-    fn change_named(&self, index: usize, of: ChangeOf) -> Option<TypedText> {
+    fn change_named(&self, (kind, index): (CodeKind, usize), of: ChangeOf) -> Option<TypedText> {
         let plan = self.plan_now()?;
-        let page = page_of(self.scene_of(plan, index)?.custom_scene()?, of)?;
+        let page = page_of(kind.record(self.scene_of(plan, index)?)?, of)?;
         Some(TypedText::Scene(plan, index, SceneText::Change(page)))
     }
 
@@ -523,11 +571,16 @@ impl ProjectsScreen {
     /// on: its field closes. Its words stay until the scene has them, for
     /// the job may stop before that, under a name of their own: the same
     /// words typed again are another change.
-    pub(in super::super) fn custom_change_sent(&mut self, index: usize, of: ChangeOf, cx: &App) {
+    pub(in super::super) fn custom_change_sent(
+        &mut self,
+        scene: (CodeKind, usize),
+        of: ChangeOf,
+        cx: &App,
+    ) {
         self.keep_unsaved(cx);
         let (Some(field), Some(text)) = (
-            self.change_named(index, of),
-            self.change_asked(index, of, cx),
+            self.change_named(scene, of),
+            self.change_asked(scene, of, cx),
         ) else {
             return;
         };
@@ -553,7 +606,7 @@ impl ProjectsScreen {
         let Some(view) = self.scenes.as_ref() else {
             return;
         };
-        let last = view.custom.change_sent.clone();
+        let last = CodeKind::ALL.map(|kind| Writings::of(view, kind).change_sent.cloned());
         let kept: Vec<TypedText> = self.unsaved.fields().collect();
         for field in kept {
             let TypedText::Scene(plan, index, SceneText::ChangeSent(page)) = field else {
@@ -562,8 +615,8 @@ impl ProjectsScreen {
             let Some(sent) = self.unsaved.kept(field).cloned() else {
                 continue;
             };
-            let went = (last.as_ref())
-                .filter(|last| last.scene == index && last.note.trim() == sent.text.trim())
+            let went = (last.iter().flatten())
+                .find(|last| last.scene == index && last.note.trim() == sent.text.trim())
                 .map(|last| last.went);
             match went {
                 Some(ChangeWent::Waiting) => {}
@@ -589,7 +642,8 @@ impl ProjectsScreen {
 
     /// The version the change on screen is of, when the scene has others.
     pub(super) fn change_version(&self, change: &Change, index: usize) -> Option<Text> {
-        let custom = self.scene_of(self.plan_now()?, index)?.custom_scene()?;
+        let kind = self.custom_form.as_ref()?.kind;
+        let custom = kind.record(self.scene_of(self.plan_now()?, index)?)?;
         let versions = [ChangeOf::InUse, ChangeOf::Waiting, ChangeOf::Attempt];
         let others =
             (versions.into_iter()).any(|of| of != change.of && custom.version(of).is_some());

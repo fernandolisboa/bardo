@@ -297,7 +297,7 @@ fn a_record_is_read_whole_or_kept_to_the_byte() {
     );
     for newer in [
         text.replacen("\"format\":1", "\"format\":2", 1),
-        text.replacen("\"make\":\"map\"", "\"make\":\"written\"", 1),
+        text.replacen("\"make\":\"map\"", "\"make\":\"sculpted\"", 1),
         text.replace("\"width_km\":60", "\"width_km\":2000"),
         text.replacen('{', "{\"script\":\"import os\",", 1),
     ] {

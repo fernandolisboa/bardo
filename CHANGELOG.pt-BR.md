@@ -1444,12 +1444,26 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **Desenhar cenas 3D** desenha todas as que esperam, e um desenho
   interrompido continua do último quadro bom. Mudar um nome leva segundos
   e não desenha nada de novo.
+- **Cenas 3D que um modelo de texto escreve** (#736): escolha **Cena
+  escrita** e diga o que ela deve mostrar, para objetos e movimentos de que
+  você não tem um arquivo. O Blender desenha três quadros, que são
+  conferidos e corrigidos no máximo duas vezes; o clipe é desenhado de graça
+  quando você pede. Peça uma mudança com as suas palavras, use a nova versão
+  ou volte à anterior com o clipe dela. O programa roda isolado dos seus
+  arquivos e da rede, e um que veio em um pacote ou em um backup só roda
+  quando você desenha aquela cena.
+- **Escrever cenas 3D** (#736) escreve todas as que esperam, depois dos dois
+  valores de custo. Um adiantamento também as escreve, e **Escrita de
+  cenas** escolhe o modelo.
 - **Propor mapas em relevo** (#735), no grafismo de um canal ou nas
   configurações de um vídeo avulso, deixa o planejador de cenas propor
   alguns. Vem desligado até você ligar.
 - **A política de privacidade diz o que buscar o terreno mostra** (#735): a
   Amazon vê o seu endereço e mais ou menos onde fica o mapa. O Bardo pede
   que você aceite a nova versão.
+- **A política de privacidade diz o que mandar escrever uma cena 3D envia**
+  (#736): o texto dela, a narração, o programa e três quadros vão para o
+  provedor que escreve. O Bardo pede que você aceite a nova versão.
 - **Teste do Blender em Configurações › Cenas 3D** (#734), a primeira
   parte das cenas desenhadas em 3D pelo Blender do seu computador. A aba
   o encontra, roda ele isolado dos seus arquivos, das suas senhas, da sua
