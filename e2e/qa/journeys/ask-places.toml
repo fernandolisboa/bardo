@@ -1,6 +1,6 @@
 about = "Ask Bardo from every kind of place, and with no key"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1500, height = 780 }
 
 [[journey]]
 id = "ask-from-places"

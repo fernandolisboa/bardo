@@ -175,6 +175,8 @@ pub struct Element {
     pub name: Option<String>,
     /// The name's start.
     pub starts: Option<String>,
+    /// A part of the name, where what it starts with moves (`8 more: …`).
+    pub contains: Option<String>,
     /// The name in pt-BR, where the interface's own texts do not tell.
     pub pt: Option<String>,
     /// UI Automation's control type, in lower case (`button`, `edit`).
@@ -627,10 +629,12 @@ impl Condition {
 
 impl Element {
     fn problem(&self) -> Option<String> {
-        if self.name.is_some() && self.starts.is_some() {
-            return Some("`name` or `starts`, not both".to_owned());
+        let names = [&self.name, &self.starts, &self.contains];
+        let named = names.iter().filter(|name| name.is_some()).count();
+        if named > 1 {
+            return Some("one of `name`, `starts` and `contains`".to_owned());
         }
-        if self.name.is_none() && self.starts.is_none() && self.role.is_none() {
+        if named == 0 && self.role.is_none() {
             return Some("a target needs a name or a role".to_owned());
         }
         if self.nth == Some(0) {

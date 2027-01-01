@@ -30,6 +30,12 @@ until = [{ shows = { name = "Density", role = "group" } }]
 evidence = [{ check = "G01.03" }]
 
 [[journey.step]]
+do = "Pick Bancada, to have Caderno to pick"
+click = { name = "Bancada", role = "radiobutton" }
+until = [{ chosen = { name = "Bancada", role = "radiobutton" } }]
+only_in = ["caderno"]
+
+[[journey.step]]
 do = "Pick Caderno"
 click = { name = "Caderno", role = "radiobutton" }
 until = [{ chosen = { name = "Caderno", role = "radiobutton" } }]

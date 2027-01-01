@@ -302,16 +302,19 @@ jobs:
             echo "\`Bardo-Setup\` instead."
             echo
             echo "1. Download \`bardo-hardware-kit.zip\` and extract the whole of it."
-            echo "2. Close Bardo and what uses the graphics card, and double-click \`run.cmd\`"
-            echo "   (**More info › Run anyway** if Windows asks)."
+            echo "2. Close what uses the graphics card, leave Bardo open on **Overview** with no"
+            echo "   job running, and double-click \`run.cmd\` (**More info › Run anyway** if"
+            echo "   Windows asks)."
             echo "3. When it says *Finished*, attach \`report.zip\`, from the desktop, to #226."
             echo
             echo "It sends nothing. \`README.txt\` (\`LEIA-ME.txt\` in Portuguese) has the rest."
             echo "Built from $GITHUB_SHA."
           } > NOTES.md
+          # On main as it is now, with no --target: GitHub answered 403 for the
+          # commit the kit was built from once main's workflows had changed, and
+          # the kit takes an hour to build. The notes name that commit.
           gh release create "$TAG" bardo-hardware-kit.zip bardo-hardware-kit.zip.sha256 \
             --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
             --title "Hardware kit ${TAG#hardware-kit-}" \
             --notes-file NOTES.md \
             --prerelease \

@@ -1089,6 +1089,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **As setas e o Esc funcionam em toda a resposta** (#533): depois que o Tab
   estava num botão de uma resposta do Pergunte ao Bardo, ↑ ↓ e Esc não
   faziam nada. Agora seguem dali e voltam ao campo.
+- **Configurações diz o que a Barra lateral faz no Caderno** (#533):
+  recolhida, ela é um menu ali. O texto prometia ícones em todo estilo da
+  interface.
 - **A linha acesa do Buscar ou ir para é fácil de ver** (#940): ela tem uma
   barra no começo, na cor do foco, em todo tema. Só o fundo dela mal se
   distinguia do da lista, menos ainda no Alto contraste e no Grafite. E, num
