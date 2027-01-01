@@ -12,8 +12,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    JobState, Look, MAX_POSES, Mouth, PoseKey, PosePictureId, PoseSheetId, PoseSlot, PoseState,
-    WorldItemId,
+    Figures, ImageModelRef, JobState, Look, MAX_POSES, Mouth, PoseKey, PosePictureId, PoseSheetId,
+    PoseSlot, PoseState, WorldItemId,
 };
 use bardo_app::{
     Bardo, BudgetConsent, PoseCard, PoseDrawError, PoseFaces, PoseFrame, PosePlace, PoseScreen,
@@ -188,6 +188,9 @@ pub struct PoseSheetPanel {
     look: Entity<SelectState<SearchableVec<LookChoice>>>,
     /// The form above has changes the drawing would not see.
     unsaved: bool,
+    /// The model picked for the first pose (#828); `None` takes the one a
+    /// sheet starts with.
+    model: Option<ImageModelRef>,
     screen: Option<Rc<PoseScreen>>,
     prices: Prices,
     /// How many composed scenes keeping a waiting picture of the picked
@@ -297,6 +300,7 @@ impl PoseSheetPanel {
             choices: Vec::new(),
             look,
             unsaved: false,
+            model: None,
             screen: None,
             prices: Prices::default(),
             scenes_again: HashMap::new(),
@@ -511,6 +515,7 @@ impl PoseSheetPanel {
         self.keep_focus.set(false);
         self.next_focus.set(false);
         self.arriving = false;
+        self.model = None;
         self.ticks.clear();
         self.ask = None;
         self.confirm_sheet = false;
@@ -616,7 +621,11 @@ impl PoseSheetPanel {
         let screen = self
             .character
             .zip(self.chosen_look(cx))
-            .and_then(|(character, look)| bardo.pose_screen(character, &look).ok());
+            .and_then(|(character, look)| {
+                bardo
+                    .pose_screen(character, &look, self.model.as_ref())
+                    .ok()
+            });
         if let Some(screen) = &screen
             && screen.card(self.picked).is_none()
         {
@@ -691,7 +700,7 @@ impl PoseSheetPanel {
             if slots.is_empty() {
                 return None;
             }
-            let step = bardo.pose_step(character, &look, slots, again);
+            let step = bardo.pose_step_with(character, &look, slots, again, self.model.as_ref());
             step.ok().map(|step| step.estimate)
         };
         let card = screen.card(self.picked);
@@ -941,10 +950,14 @@ impl PoseSheetPanel {
             Place::Retry(slot) => Place::Picked(slot),
             place => place,
         });
-        let started =
-            self.bardo
-                .read(cx)
-                .draw_poses(character, &look, &draw.slots, draw.again, consent);
+        let started = self.bardo.read(cx).draw_poses_with(
+            character,
+            &look,
+            &draw.slots,
+            draw.again,
+            self.model.as_ref(),
+            consent,
+        );
         match started {
             Err(PoseDrawError::World(WorldError::OverBudget(estimate))) => {
                 self.notice = None;
@@ -2288,6 +2301,60 @@ impl PoseSheetPanel {
             .into_any_element()
     }
 
+    /// The models the first pose can be drawn with, and what to know of the
+    /// one in force; nothing once a kept pose settled it.
+    fn render_models(&self, screen: &PoseScreen, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if screen.models.is_empty() {
+            return None;
+        }
+        let held = screen.work.is_some() || self.over.is_some();
+        let bardo = self.bardo.read(cx);
+        let segments = screen.models.iter().map(|model| {
+            let name = model.name.to_string();
+            let label = match model.figures {
+                Some(Figures::NotCompared) => {
+                    bardo.text_with(Text::PoseModelNotCompared, &[("model", &name)])
+                }
+                _ => name,
+            };
+            kit::Segment::from(label).disabled(held)
+        });
+        let in_force =
+            (screen.models.iter()).position(|model| screen.model.as_ref() == Some(&model.id));
+        let ids: Vec<ImageModelRef> = screen.models.iter().map(|m| m.id.clone()).collect();
+        let choices = kit::choices_in_columns(
+            "pose-model",
+            segments,
+            in_force,
+            1,
+            cx.listener(move |this, picked: &usize, _, cx| {
+                this.model = ids.get(*picked).cloned();
+                this.notice = None;
+                this.load(cx);
+                cx.notify();
+            }),
+            cx,
+        );
+        let warning = screen.not_compared().map(|model| {
+            let text =
+                bardo.text_with(Text::PoseNotCompared, &[("model", &model.name.to_string())]);
+            kit::notice(Tone::Warning, text, cx)
+        });
+        let hint = Self::muted(tr(bardo, Text::PoseModelHint), cx);
+        Some(
+            v_flex()
+                .gap_2()
+                .child(kit::field(
+                    tr(bardo, Text::PoseModel),
+                    None,
+                    choices.into_any_element(),
+                    Some(hint.into_any_element()),
+                ))
+                .children(warning)
+                .into_any_element(),
+        )
+    }
+
     fn render_first_step(&self, screen: &PoseScreen, cx: &mut Context<Self>) -> AnyElement {
         let draw = Draw {
             place: Place::First,
@@ -2638,6 +2705,7 @@ impl Render for PoseSheetPanel {
         let Some(screen) = self.screen.clone() else {
             return div().into_any_element();
         };
+        let models = self.render_models(&screen, cx);
         let mut body = self.render_notices(&screen, cx);
         body.extend(self.render_answer(None, &screen, cx));
         if !screen.poses.is_empty() {
@@ -2702,6 +2770,7 @@ impl Render for PoseSheetPanel {
                     .into_any_element(),
                 drawn_with.map(IntoElement::into_any_element),
             ))
+            .children(models)
             .children(body)
             .into_any_element()
     }

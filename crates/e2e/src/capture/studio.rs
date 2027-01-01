@@ -15,15 +15,15 @@ use bardo_domain::{
     AngleTarget, ApiKey, CaptionLanguage, CaptionTranslationRepository, ChannelDraft, ClaimKind,
     ClipModelRef, ContentLanguage, CostRepository, Country, CreditField, EntryDraft, EntryKind,
     FoundIn, GenerationPresets, GuideRendererId, Highlight, HighlightId, HighlightLength,
-    HighlightState, JobId, JobState, LearnedStyleDraft, Look, LooseAudienceDraft, MakingGoal, Mark,
-    Marks, Metered, Mouth, MusicGenerator as _, MusicRequest, NarrationModel, NarrationSource,
-    Network, NetworkAccountDraft, PartKind, PartPlace, PersonaDraft, PersonaId, PoseKey, PoseSlot,
-    PoseState, ProductDraft, ProductKind, ProductOwnership, ProductionMode, ProjectFiles, Provider,
-    ProviderFailureKind, RISK_STATEMENT, RunAheadChoices, RunState, SceneKind, SourceVideoId,
-    SpeechRequest, SpeechTranscriber as _, Stage, StyleInUse, TemplateKind, TextProvider,
-    TranscriptionProvider, TranscriptionRequest, TranslationShown, VideoFormat, VideoLength,
-    VideoLook, VideoProjectId, VideoStyle, VoiceChoice, VoiceReader as _, VoiceRef, VoiceTreatment,
-    WorldItemDraft, WorldItemId, WorldKind, WorldPick,
+    HighlightState, ImageModelRef, JobId, JobState, LearnedStyleDraft, Look, LooseAudienceDraft,
+    MakingGoal, Mark, Marks, Metered, Mouth, MusicGenerator as _, MusicRequest, NarrationModel,
+    NarrationSource, Network, NetworkAccountDraft, PartKind, PartPlace, PersonaDraft, PersonaId,
+    PoseKey, PoseSlot, PoseState, ProductDraft, ProductKind, ProductOwnership, ProductionMode,
+    ProjectFiles, Provider, ProviderFailureKind, RISK_STATEMENT, RunAheadChoices, RunState,
+    SceneKind, SourceVideoId, SpeechRequest, SpeechTranscriber as _, Stage, StyleInUse,
+    TemplateKind, TextProvider, TranscriptionProvider, TranscriptionRequest, TranslationShown,
+    VideoFormat, VideoLength, VideoLook, VideoProjectId, VideoStyle, VisualStyle, VoiceChoice,
+    VoiceReader as _, VoiceRef, VoiceTreatment, WorldItemDraft, WorldItemId, WorldKind, WorldPick,
 };
 use bardo_storage::{DataPaths, Database, MemorySecretStore};
 
@@ -953,17 +953,27 @@ fn pose(
     name: &str,
     look: &Look,
     slots: &[PoseSlot],
+    model: Option<&ImageModelRef>,
 ) -> anyhow::Result<()> {
     let app = &studio.app;
-    let step = app.pose_step(character, look, slots, false).why()?;
+    let step = app
+        .pose_step_with(character, look, slots, false, model)
+        .why()?;
     studio.run.note(&format!(
         "{name}: {} poses, estimated {:?}",
         slots.len(),
         step.estimate
     ));
     studio.job(
-        app.draw_poses(character, look, slots, false, BudgetConsent::Confirmed)
-            .why()?,
+        app.draw_poses_with(
+            character,
+            look,
+            slots,
+            false,
+            model,
+            BudgetConsent::Confirmed,
+        )
+        .why()?,
     )?;
     let item = app
         .world(None, false)
@@ -992,6 +1002,114 @@ fn pose(
     Ok(())
 }
 
+/// The characters of the pose sheets' spike (docs/spikes/pose-sheets.md),
+/// word for word, so that what Nano Banana 3 drew there stands beside what
+/// another model draws here.
+const SPIKE: [(&str, VisualStyle, &str); 5] = [
+    (
+        "teacher",
+        VisualStyle::Cartoon2d,
+        "A history teacher in his fifties: short gray beard, round glasses, bald on top with gray \
+         hair at the sides, a mustard yellow cardigan over a white shirt with a dark red bow tie, \
+         brown trousers.",
+    ),
+    (
+        "fox",
+        VisualStyle::Cartoon2d,
+        "A friendly orange fox who stands upright like a person: white muzzle and chest, \
+         black-tipped ears, a big bushy tail with a white tip, a blue scarf with white dots around \
+         the neck, no other clothes.",
+    ),
+    (
+        "scientist",
+        VisualStyle::Animation3d,
+        "A scientist in her thirties: dark brown skin, big curly black hair held back by a yellow \
+         headband, freckles, a teal lab coat over a white turtleneck, a pen in the coat's breast \
+         pocket, dark gray trousers.",
+    ),
+    (
+        "sailor",
+        VisualStyle::Animation3d,
+        "An old sailor: a full white beard, weathered tan skin, bushy white eyebrows, a navy blue \
+         knitted cap, a bright yellow raincoat buttoned to the neck with large black buttons, dark \
+         blue trousers.",
+    ),
+    (
+        "detective",
+        VisualStyle::Storybook,
+        "A girl detective about twelve years old: two long red braids, pale skin with rosy cheeks, \
+         a dark green trench coat with the belt tied, a striped red and cream scarf, a small brown \
+         satchel worn across the body.",
+    ),
+];
+
+/// The comparison of #828: each of OpenAI's models offered for poses draws
+/// the characters of the spike, every pose from its first one. A character
+/// that stops halfway, for a picture refused or lost, says so and leaves
+/// the rest to the others.
+pub fn pose_models(run: &Run) -> anyhow::Result<()> {
+    at_work(run, "pose-models", |studio| {
+        let models: Vec<ImageModelRef> = studio
+            .app
+            .picture_options()
+            .into_iter()
+            .filter(|option| {
+                option.model.figures.is_some() && option.model.id.provider() == Provider::OpenAi
+            })
+            .map(|option| option.model.id)
+            .collect();
+        ensure!(!models.is_empty(), "no model of OpenAI's is offered");
+        for model in models {
+            let of = model.model().replace(['/', '.'], "-");
+            let mut whole = 0;
+            for (name, style, appearance) in SPIKE {
+                let name = format!("{of}-{name}");
+                match compared_sheet(studio, &name, style, appearance, &model) {
+                    Ok(()) => whole += 1,
+                    Err(error) => run.note(&format!("{name}: stopped: {error:#}")),
+                }
+            }
+            ensure!(whole > 0, "{} finished no character", model.model());
+        }
+        Ok(())
+    })
+}
+
+/// A character of [`SPIKE`] on `model`: four poses and two mouths at rest;
+/// for the teacher, the mouths of the two other poses that speak too.
+fn compared_sheet(
+    studio: &Studio<'_>,
+    name: &str,
+    style: VisualStyle,
+    appearance: &str,
+    model: &ImageModelRef,
+) -> anyhow::Result<()> {
+    let look = Look::Style(style);
+    let id = character(studio, name, appearance, &look, false)?;
+    let mut mouths = PoseSlot::third_step();
+    if !name.ends_with("teacher") {
+        mouths.retain(|slot| slot.pose == PoseKey::Rest);
+    }
+    for slots in [vec![PoseSlot::FIRST], PoseSlot::second_step(), mouths] {
+        pose(studio, id, name, &look, &slots, Some(model))?;
+    }
+    let screen = studio.app.pose_screen(id, &look, None).why()?;
+    for card in &screen.poses {
+        let places = std::iter::once((None, &card.place)).chain(
+            card.mouths
+                .iter()
+                .map(|(mouth, place)| (Some(*mouth), place)),
+        );
+        for (mouth, place) in places {
+            let marks: Vec<_> = place.views().flat_map(|view| &view.marks).collect();
+            if !marks.is_empty() {
+                (studio.run).note(&format!("{name}: {:?} {mouth:?}: {marks:?}", card.key));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// The names of the two, which a plan must use.
 pub const PEOPLE: [&str; 2] = ["The keeper", "The nephew"];
 const KEEPER: &str = "A woman of about sixty with short grey curls, round glasses and a mustard \
@@ -1009,18 +1127,18 @@ pub fn characters(run: &Run) -> anyhow::Result<()> {
             &studio.channel_draft().aesthetic_notes,
         );
         let keeper = character(studio, PEOPLE[0], KEEPER, &look, true)?;
-        pose(studio, keeper, "keeper", &look, &[PoseSlot::FIRST])?;
+        pose(studio, keeper, "keeper", &look, &[PoseSlot::FIRST], None)?;
         let poses: Vec<PoseSlot> = [PoseKey::Explain, PoseKey::Point, PoseKey::Think]
             .into_iter()
             .map(PoseSlot::pose)
             .collect();
-        pose(studio, keeper, "keeper", &look, &poses)?;
+        pose(studio, keeper, "keeper", &look, &poses, None)?;
         // Each from its pose; thinking stays silent.
         let mouths: Vec<PoseSlot> = PoseKey::SPEAKING
             .into_iter()
             .flat_map(|key| [Mouth::Small, Mouth::Wide].map(|mouth| PoseSlot::mouth(key, mouth)))
             .collect();
-        pose(studio, keeper, "keeper", &look, &mouths)?;
+        pose(studio, keeper, "keeper", &look, &mouths, None)?;
         let undrawn = character(studio, "The undrawn", KEEPER, &look, false)?;
         pose(
             studio,
@@ -1028,6 +1146,7 @@ pub fn characters(run: &Run) -> anyhow::Result<()> {
             "keeper-without-portrait",
             &look,
             &[PoseSlot::FIRST],
+            None,
         )?;
         let nephew = character(studio, PEOPLE[1], NEPHEW, &look, true)?;
 

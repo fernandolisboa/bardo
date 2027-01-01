@@ -331,6 +331,20 @@ steps = [
 expect = "Write how many you would post as they are, and for the others what was wrong: the moment, the start, the end or the framing."
 covers = ["Q711.09"]
 
+[[item]]
+id = "M39"
+session = "C"
+title = "Compare the picture models of the characters"
+kind = "double"
+why = "The character is the face of your channel. A model can measure that a picture moved; whether it is still the same person, and which drawing you prefer, is yours to say."
+ai = "Face, clothes, size and ground compared from pose to pose, mouths laid over their pose, what was refused; a verdict for each model."
+steps = [
+  "Open the sheet of pictures the AI pass made for this item: five characters, one row for each model, with Nano Banana 3 (`docs/spikes/pose-sheets/`) beside the two of OpenAI.",
+  "In each row, look at the face first, then at the clothes and the size, and last at the mouths.",
+]
+expect = "For each of the two OpenAI models write one line: keep it, or take it out. One taken out is removed from the choice; what it drew stays."
+covers = ["Q828.04"]
+
 # --- D. A video of your own -------------------------------------------
 
 [[item]]

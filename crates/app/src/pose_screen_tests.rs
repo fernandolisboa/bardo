@@ -10,6 +10,7 @@ use crate::{BudgetConsent, UiLanguage};
 
 const ROSA: &str = "A woman in her seventies, white hair in a bun, green wool shawl";
 const LOOK: Look = Look::Style(VisualStyle::InkDrawing);
+const OPENAI_KEY: &str = "sk-proj-test-picture-key-0001";
 
 fn start() -> (Harness, Bardo, WorldItem) {
     let h = Harness::new();
@@ -20,7 +21,7 @@ fn start() -> (Harness, Bardo, WorldItem) {
 }
 
 fn screen(app: &Bardo, rosa: &WorldItem) -> PoseScreen {
-    app.pose_screen(rosa.id, &LOOK).unwrap()
+    app.pose_screen(rosa.id, &LOOK, None).unwrap()
 }
 
 fn draw(app: &Bardo, rosa: &WorldItem, slots: &[PoseSlot], again: bool) {
@@ -231,7 +232,7 @@ fn a_step_cancelled_midway_says_so_until_the_next_one() {
             .all(|slot| !at_work.offered_poses().contains(slot))
     );
     let other = Look::Style(VisualStyle::Watercolor);
-    let elsewhere = app.pose_screen(rosa.id, &other).unwrap();
+    let elsewhere = app.pose_screen(rosa.id, &other, None).unwrap();
     assert!(!elsewhere.work.unwrap().here);
     app.cancel_job(job).unwrap();
     *h.images.hold_figure.lock().unwrap() = None;
@@ -325,4 +326,161 @@ fn every_error_names_what_it_is_about() {
     let videos = vec!["Tides".to_owned(), "Moons".to_owned()];
     let shown = said(PoseDrawError::World(WorldError::InUse(videos)));
     assert!(shown.contains("Tides, Moons"), "{shown}");
+}
+
+fn flare() -> ImageModelRef {
+    ImageModelRef::new(Provider::OpenAi, "gpt-image-2.6-flare/medium").unwrap()
+}
+
+fn pick(app: &Bardo, rosa: &WorldItem, model: &ImageModelRef) -> PoseScreen {
+    app.pose_screen(rosa.id, &LOOK, Some(model)).unwrap()
+}
+
+/// The first pose, asked for from `model`.
+fn first_with(app: &Bardo, rosa: &WorldItem, model: &ImageModelRef) {
+    let job = app.draw_poses_with(
+        rosa.id,
+        &LOOK,
+        &[PoseSlot::FIRST],
+        true,
+        Some(model),
+        BudgetConsent::Ask,
+    );
+    done(app, job.unwrap());
+}
+
+#[test]
+fn the_first_pose_offers_the_models_and_says_which_were_not_compared() {
+    let (h, app, rosa) = start();
+    let blank = screen(&app, &rosa);
+    let names: Vec<_> = blank.models.iter().map(|m| m.id.model()).collect();
+    assert_eq!(
+        names,
+        [
+            bardo_ai::gemini::IMAGE_MODEL,
+            "gpt-image-2.6-sunburst/medium",
+            "gpt-image-2.6-flare/medium"
+        ]
+    );
+    assert_eq!(blank.model.as_ref(), Some(&blank.models[0].id));
+    assert!(blank.not_compared().is_none());
+
+    // Another asks for its own key, and says that nobody compared it.
+    let picked = pick(&app, &rosa, &flare());
+    assert_eq!(picked.model, Some(flare()));
+    assert_eq!(picked.missing_key, Some(Provider::OpenAi));
+    assert_eq!(picked.not_compared().unwrap().id, flare());
+    let refused = app.draw_poses_with(
+        rosa.id,
+        &LOOK,
+        &[PoseSlot::FIRST],
+        false,
+        Some(&flare()),
+        BudgetConsent::Ask,
+    );
+    assert!(matches!(
+        refused,
+        Err(PoseDrawError::World(WorldError::MissingKey(
+            Provider::OpenAi
+        )))
+    ));
+    assert!(h.images.figures().is_empty());
+}
+
+#[test]
+fn the_kept_first_pose_settles_the_model_of_the_sheet() {
+    let (h, mut app, rosa) = start();
+    app.save_provider_key(Provider::OpenAi, OPENAI_KEY).unwrap();
+    first_with(&app, &rosa, &flare());
+    // Waiting, the choice is still open and stands where it was drawn.
+    let waiting = screen(&app, &rosa);
+    assert_eq!((waiting.models.len(), &waiting.model), (3, &Some(flare())));
+    // A model the user turned to draws it again.
+    let default = waiting.models[0].id.clone();
+    first_with(&app, &rosa, &default);
+    first_with(&app, &rosa, &flare());
+    keep_plain(&app, &rosa);
+
+    let kept = screen(&app, &rosa);
+    assert!(kept.models.is_empty());
+    assert_eq!(pick(&app, &rosa, &default).model, Some(flare()));
+    let step = app
+        .pose_step_with(
+            rosa.id,
+            &LOOK,
+            &PoseSlot::second_step(),
+            false,
+            Some(&default),
+        )
+        .unwrap();
+    assert_eq!(step.model, flare());
+    draw(&app, &rosa, &PoseSlot::second_step(), false);
+    let models: Vec<_> = h.images.figures().into_iter().map(|f| f.model).collect();
+    assert_eq!(models[1], default.model());
+    assert!(models[2..].iter().all(|model| model == flare().model()));
+}
+
+#[test]
+fn each_model_has_its_own_first_estimate() {
+    let (_h, app, rosa) = start();
+    let price = |model: Option<&ImageModelRef>| {
+        let step = app.pose_step_with(rosa.id, &LOOK, &[PoseSlot::FIRST], false, model);
+        step.unwrap().estimate.providers[0].amount.unwrap()
+    };
+    let (default, other) = (price(None), price(Some(&flare())));
+    assert!(default != other && other > bardo_domain::Money::default());
+}
+
+#[test]
+fn a_model_that_is_not_offered_for_poses_is_refused() {
+    let (_h, app, rosa) = start();
+    let fine = ImageModelRef::new(Provider::OpenAi, "gpt-image-2.6-flare/high").unwrap();
+    let step = app.pose_step_with(rosa.id, &LOOK, &[PoseSlot::FIRST], false, Some(&fine));
+    assert!(matches!(step, Err(PoseDrawError::ModelNotOffered(model)) if model == fine));
+    assert_eq!(pick(&app, &rosa, &fine).model, screen(&app, &rosa).model);
+}
+
+/// Only a picture model Bardo does not offer for poses is worth saying.
+#[test]
+fn the_users_own_picture_model_is_named_only_when_poses_cannot_use_it() {
+    let (_h, mut app, rosa) = start();
+    app.save_provider_key(Provider::OpenAi, OPENAI_KEY).unwrap();
+    app.set_picture_model(&flare()).unwrap();
+    assert_eq!(screen(&app, &rosa).chosen_model, None);
+    let fine = ImageModelRef::new(Provider::OpenAi, "gpt-image-2.6-flare/high").unwrap();
+    app.set_picture_model(&fine).unwrap();
+    assert_eq!(screen(&app, &rosa).chosen_model, Some(fine));
+}
+
+/// A model taken out of the catalog's choice: its sheets stay as they are,
+/// and grow again from a new first pose.
+#[test]
+fn a_model_taken_out_leaves_its_sheets_in_use() {
+    let (h, mut app, rosa) = start();
+    app.save_provider_key(Provider::OpenAi, OPENAI_KEY).unwrap();
+    first_with(&app, &rosa, &flare());
+    keep_plain(&app, &rosa);
+    *h.images.no_figures.lock().unwrap() = Some(flare());
+
+    let out = screen(&app, &rosa);
+    assert_eq!(out.retired, Some(flare()));
+    assert!(card(&out, PoseKey::Rest).place.kept.is_some() && !out.grows());
+    let models: Vec<_> = out.models.iter().map(|m| &m.id).collect();
+    assert_eq!(models.len(), 2);
+    assert!(!models.contains(&&flare()));
+    let more = app.pose_step(rosa.id, &LOOK, &PoseSlot::second_step(), false);
+    assert!(matches!(more, Err(PoseDrawError::ModelNotOffered(model)) if model == flare()));
+
+    let other = models[1].clone();
+    first_with(&app, &rosa, &other);
+    let waiting = screen(&app, &rosa);
+    let new = card(&waiting, PoseKey::Rest)
+        .place
+        .waiting
+        .as_ref()
+        .unwrap();
+    app.keep_pose(rosa.id, waiting.sheet.as_ref().unwrap().id, new.picture.id)
+        .unwrap();
+    assert!(screen(&app, &rosa).grows());
+    assert_eq!(screen(&app, &rosa).model, Some(other));
 }

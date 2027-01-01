@@ -4001,6 +4001,8 @@ pub(crate) mod testing {
         /// there is none left.
         pub(crate) figure_answers: Mutex<std::collections::VecDeque<FigureAnswer>>,
         /// The figure asked for after this many waits while it is set.
+        /// A model its catalog no longer offers for figures.
+        pub(crate) no_figures: Mutex<Option<bardo_domain::ImageModelRef>>,
         pub(crate) hold_figure: Mutex<Option<usize>>,
     }
 
@@ -4048,6 +4050,12 @@ pub(crate) mod testing {
         fn models(&self) -> Vec<bardo_domain::ImageModel> {
             let mut models = bardo_ai::gemini::image_models();
             models.extend(bardo_ai::openai_images::image_models());
+            let out = self.no_figures.lock().unwrap();
+            for model in &mut models {
+                if out.as_ref() == Some(&model.id) {
+                    model.figures = None;
+                }
+            }
             models
         }
 

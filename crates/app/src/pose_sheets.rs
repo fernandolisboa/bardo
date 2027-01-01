@@ -624,7 +624,20 @@ impl Bardo {
         slots: &[PoseSlot],
         again: bool,
     ) -> Result<PoseStep, PoseDrawError> {
-        Ok(self.plan_poses(character, look, slots, again)?.step)
+        self.pose_step_with(character, look, slots, again, None)
+    }
+
+    /// [`Self::pose_step`] with the model the user `picked`, which counts
+    /// for a first pose while the sheet takes another model (#828).
+    pub fn pose_step_with(
+        &self,
+        character: WorldItemId,
+        look: &Look,
+        slots: &[PoseSlot],
+        again: bool,
+        picked: Option<&ImageModelRef>,
+    ) -> Result<PoseStep, PoseDrawError> {
+        Ok(self.plan_poses(character, look, slots, again, picked)?.step)
     }
 
     fn plan_poses(
@@ -633,6 +646,7 @@ impl Bardo {
         look: &Look,
         slots: &[PoseSlot],
         again: bool,
+        picked: Option<&ImageModelRef>,
     ) -> Result<Planned, PoseDrawError> {
         let character = self.item_to_change(character)?;
         if character.kind != WorldKind::Character {
@@ -667,7 +681,7 @@ impl Bardo {
         if draws.is_empty() {
             return Err(PoseDrawError::NothingToDraw);
         }
-        let model = self.pose_model(&sheet.0, draws == [PoseSlot::FIRST])?;
+        let model = self.pose_model(&sheet.0, draws == [PoseSlot::FIRST], picked)?;
         let estimate =
             self.estimate_for(character.owner_project, &[sheet_call(&model, draws.len())])?;
         let there = asked
@@ -687,15 +701,36 @@ impl Bardo {
     }
 
     /// The model `sheet` is drawn with: its own, or for a first pose, when
-    /// it has none that is still offered, the catalog's first that draws
-    /// poses.
-    fn pose_model(&self, sheet: &PoseSheet, first: bool) -> Result<ImageModelRef, PoseDrawError> {
-        let own = sheet.model();
-        match own {
+    /// it has none that is still offered, the one `picked`, else the one
+    /// [`Self::first_pose_model`] starts with.
+    fn pose_model(
+        &self,
+        sheet: &PoseSheet,
+        first: bool,
+        picked: Option<&ImageModelRef>,
+    ) -> Result<ImageModelRef, PoseDrawError> {
+        match sheet.model() {
             Some(own) if self.pictures.draws_figures(&own) => Ok(own),
             Some(own) if !first => Err(PoseDrawError::ModelNotOffered(own)),
-            _ => self.pictures.figure_model().ok_or(PoseDrawError::NoModel),
+            _ => match picked {
+                Some(picked) if self.pictures.draws_figures(picked) => Ok(picked.clone()),
+                Some(picked) => Err(PoseDrawError::ModelNotOffered(picked.clone())),
+                None => self
+                    .first_pose_model(Some(sheet))
+                    .ok_or(PoseDrawError::NoModel),
+            },
         }
+    }
+
+    /// The model a first pose is drawn with unless the user picks another:
+    /// the one that drew the first pose waiting, while it is offered, else
+    /// the first of [`PictureChoice::figure_models`].
+    pub(crate) fn first_pose_model(&self, sheet: Option<&PoseSheet>) -> Option<ImageModelRef> {
+        let waiting = sheet
+            .and_then(|sheet| sheet.waiting(PoseSlot::FIRST)?.drawing())
+            .and_then(|drawn| ImageModelRef::new(drawn.provider, &drawn.model).ok())
+            .filter(|model| self.pictures.draws_figures(model));
+        waiting.or_else(|| Some(self.pictures.figure_models().first()?.id.clone()))
     }
 
     /// Starts the job that draws `slots` of the character's sheet in
@@ -709,6 +744,20 @@ impl Bardo {
         again: bool,
         consent: BudgetConsent,
     ) -> Result<JobId, PoseDrawError> {
+        self.draw_poses_with(character, look, slots, again, None, consent)
+    }
+
+    /// [`Self::draw_poses`] with the model the user `picked`, as
+    /// [`Self::pose_step_with`] says.
+    pub fn draw_poses_with(
+        &self,
+        character: WorldItemId,
+        look: &Look,
+        slots: &[PoseSlot],
+        again: bool,
+        picked: Option<&ImageModelRef>,
+        consent: BudgetConsent,
+    ) -> Result<JobId, PoseDrawError> {
         // Before anything else is said of it: what is being drawn would
         // read as missing.
         if self.drawing_poses(character) {
@@ -718,7 +767,7 @@ impl Bardo {
             character,
             sheet: (sheet, new),
             step,
-        } = self.plan_poses(character, look, slots, again)?;
+        } = self.plan_poses(character, look, slots, again, picked)?;
         let project = character.owner_project;
         let provider = step.model.provider();
         if self.key_state_for(project, provider) == crate::KeyState::NotSet {
