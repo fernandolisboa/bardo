@@ -72,7 +72,7 @@ body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/prope
 answer = "e2e/qa/cassettes/answers/products/concept-prompt.http"
 
 [[cassette]]
-id = "gemini-picture-slow"
+id = "gemini-picture-product-slow"
 call = "A picture that takes long enough to try something meanwhile"
 origin = "written"
 capture = false

@@ -2,7 +2,7 @@ about = "An idea's concept image, and the ad that carries its mark"
 seed = "showcase"
 window = { width = 1260, height = 1040 }
 prepare = [["save-keys"]]
-cassettes = ["claude-concept-prompt", "gemini-picture-slow:1", "gemini-picture-product", "claude-ad-angles", "jev-ad-angles"]
+cassettes = ["claude-concept-prompt", "gemini-picture-product-slow:1", "gemini-picture-product", "claude-ad-angles", "jev-ad-angles"]
 every_look = false
 
 [[journey]]
