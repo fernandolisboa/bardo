@@ -9,9 +9,10 @@ id = "settings-update-popup"
 about = "Reads what is new from the bar, closes it both ways and puts the bar away"
 
 [[journey.step]]
-do = "Open the search"
+do = "Open the search, with the bar there"
 press = "ctrl+k"
-until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+within = 40
+until = [{ shows = { name = "Search or go to…", role = "edit" } }, { shows = { name = "See what's new", role = "button" } }]
 
 [[journey.step]]
 do = "Write “Videos”"
