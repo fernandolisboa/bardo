@@ -1,0 +1,88 @@
+# Answers of a rehearsal that no cassette of `e2e/qa/cassettes` has: calls only
+# the capture run makes. Same format; the capture never records them, and no
+# journey plays them.
+
+[[cassette]]
+id = "rehearsal-higgsfield-estimate"
+call = "Higgsfield price of any clip"
+origin = "written"
+capture = false
+why_not_captured = "a rehearsal's stand-in"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/estimate/{model...}"
+answer = "crates/ai/tests/fixtures/higgsfield/estimate.http"
+
+[[cassette]]
+id = "rehearsal-higgsfield-clip"
+call = "Higgsfield clip or take on any model: started, waited for, downloaded"
+origin = "written"
+capture = false
+why_not_captured = "a rehearsal's stand-in"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/{kling-video|bytedance}/{model...}"
+answer = "crates/ai/tests/fixtures/higgsfield/submit-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.higgsfield.example"
+path = "/output/d7e6c0f3.mp4"
+answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "rehearsal-omni-edit"
+call = "Gemini Omni clip changed or extended: started, waited for, finished"
+origin = "written"
+capture = false
+why_not_captured = "a rehearsal's stand-in"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+answer = "crates/ai/tests/fixtures/google-clips/omni-submit.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions/v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAx"
+answer = "crates/ai/tests/fixtures/google-clips/omni-completed.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4", at = "/steps/2/content/0/data" }
+many = true
+
+[[cassette]]
+id = "rehearsal-gemini-upload"
+call = "Gemini Files API: a clip uploaded and ready"
+origin = "written"
+capture = false
+why_not_captured = "a rehearsal's stand-in"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+answer = "crates/ai/tests/fixtures/google-clips/files-upload-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+answer = "crates/ai/tests/fixtures/google-clips/files-upload-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q8w2bardoclip"
+answer = "crates/ai/tests/fixtures/google-clips/files-get-active.http"

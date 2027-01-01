@@ -1,0 +1,15 @@
+# The real interview the golden highlights are cut from
+# (docs/spec/ai-qa.md, *Highlights*). It stays the same from run to run.
+#
+# A host and an astronaut in a studio, a second astronaut by link from the
+# space station: three people take turns, two of them on camera together.
+title = "Expedition 59 interview with Jessica Meir and Christina Koch"
+author = "NASA"
+page = "https://images.nasa.gov/details/NHQ_2019_0416_Expedition%2059%20interview%20with%20Jessica%20Meir%20and%20Christina%20Koch"
+address = "https://images-assets.nasa.gov/video/NHQ_2019_0416_Expedition%2059%20interview%20with%20Jessica%20Meir%20and%20Christina%20Koch/NHQ_2019_0416_Expedition%2059%20interview%20with%20Jessica%20Meir%20and%20Christina%20Koch~medium.mp4"
+license = "Public domain in the United States: a work of a US government agency"
+license_page = "https://www.nasa.gov/nasa-brand-center/images-and-media/"
+sha256 = "cdb4d225a6f3b89525890b7f4b46ffbcc4e29347cc89c7ac7c577edf423ca083"
+bytes = 208708991
+seconds = 708
+make = 3
