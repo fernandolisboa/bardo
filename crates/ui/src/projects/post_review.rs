@@ -42,8 +42,19 @@ pub(super) struct PostReviewPanel {
     /// The part whose folded notes are on show.
     unfolded: Option<PostPart>,
     /// The field *Edit* went to, brought into view once.
-    edited: Option<PostField>,
+    edited: Option<NotedField>,
     reveal: Rc<Cell<bool>>,
+}
+
+/// A field a note's *Edit* goes to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum NotedField {
+    /// One of the network's post.
+    Post(PostField),
+    /// The thumbnail's text.
+    Thumbnail,
+    /// The name of the chapter being edited.
+    Chapter,
 }
 
 /// The name of a field of `network`'s post, as its form has it.
@@ -137,32 +148,31 @@ impl ProjectsScreen {
     }
 
     /// Goes to the field a note is about.
-    fn edit_noted(
+    pub(super) fn edit_noted(
         &mut self,
         part: PostPart,
         place: Option<usize>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let input = match part {
+        self.post_review.edited = match part {
             PostPart::Whole => return,
-            PostPart::Network(_) => {
-                let field = place.and_then(PostField::at);
-                self.post_review.edited = field;
-                self.post_review.reveal.set(true);
-                cx.notify();
-                match field {
-                    Some(PostField::Description) => {
-                        self.metadata_description
-                            .update(cx, |text, cx| text.focus(window, cx));
-                        return;
-                    }
-                    Some(PostField::Tags) => &self.metadata_tags,
-                    Some(PostField::Title) | None => &self.metadata_title,
-                }
+            PostPart::Network(_) => place.and_then(PostField::at).map(NotedField::Post),
+            PostPart::Thumbnail => Some(NotedField::Thumbnail),
+            PostPart::Chapters => Some(NotedField::Chapter),
+        };
+        self.post_review.reveal.set(true);
+        cx.notify();
+        let input = match self.post_review.edited {
+            Some(NotedField::Post(PostField::Description)) => {
+                self.metadata_description
+                    .update(cx, |text, cx| text.focus(window, cx));
+                return;
             }
-            PostPart::Thumbnail => &self.thumbnail_text,
-            PostPart::Chapters => {
+            Some(NotedField::Post(PostField::Tags)) => &self.metadata_tags,
+            Some(NotedField::Post(PostField::Title)) | None => &self.metadata_title,
+            Some(NotedField::Thumbnail) => &self.thumbnail_text,
+            Some(NotedField::Chapter) => {
                 let rows = self.chapters.as_ref().map(|view| &view.rows);
                 let row = rows.and_then(|rows| rows.get(place.unwrap_or_default()));
                 if let Some(start) = row.map(|row| row.start) {
@@ -174,17 +184,17 @@ impl ProjectsScreen {
         input
             .clone()
             .update(cx, |input, cx| input.focus(window, cx));
-        cx.notify();
     }
 
-    /// A field of the network's post, scrolled into view when a note's
+    /// A field of Publish, scrolled into view when a note's
     /// *Edit* went to it.
-    pub(super) fn edited_in_view(&self, field: PostField, drawn: AnyElement) -> AnyElement {
+    pub(super) fn edited_in_view(&self, field: NotedField, drawn: AnyElement) -> AnyElement {
         if self.post_review.edited != Some(field) {
             return drawn;
         }
         div()
             .relative()
+            .debug_selector(|| "edited-field".into())
             .child(drawn)
             .child(kit::reveal_once(
                 Rc::clone(&self.post_review.reveal),

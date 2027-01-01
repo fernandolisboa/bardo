@@ -324,6 +324,36 @@ fn the_picture_keeps_its_shape_and_fits(cx: &mut TestAppContext) {
     }
 }
 
+/// A file deleted while another stage was on screen is said to be gone as
+/// Publish opens, by its row as by the player.
+#[gpui_kit::test]
+fn publish_looks_for_its_files_as_it_opens(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Publish, cx);
+    let render = rendered(folder.path(), &screen, cx);
+    let file = screen.update(cx, |screen, cx| {
+        screen.pick_stage(Stage::Script, cx);
+        screen.bardo.read(cx).render_path(&render)
+    });
+    let mut removed = Ok(());
+    for _ in 0..200 {
+        cx.run_until_parked();
+        removed = std::fs::remove_file(&file);
+        if removed.is_ok() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    removed.expect("nothing holds the file once another stage is open");
+    screen.update(cx, |screen, cx| {
+        screen.pick_stage(Stage::Publish, cx);
+        let view = screen.export_view.as_ref().unwrap();
+        let mut targets = view.targets.iter();
+        let target = targets.find(|target| target.network == render.network);
+        assert!(target.unwrap().file_gone);
+    });
+}
+
 /// A rendered file moved or deleted is not ready to publish: its row, its
 /// box and the way back to Render say so (issue #962).
 #[gpui_kit::test]
