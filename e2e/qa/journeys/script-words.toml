@@ -181,12 +181,7 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "Leave the text with Tab"
-only_the_picture = "a caret, and the ring of the field"
-click = { role = "edit", name = "Script", at = [0.018, 0.04] }
-
-[[journey.step]]
-do = "Press Tab"
+do = "Leave the text, which kept the keyboard, with Tab"
 only_the_picture = "the ring is on the next control"
 press = "tab"
 evidence = [{ check = "Q903.03" }]
