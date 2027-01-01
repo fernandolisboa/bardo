@@ -7,7 +7,7 @@ prepare = [
 ]
 every_look = false
 window = { width = 1260, height = 780 }
-cassettes = ["claude-script:1"]
+cassettes = ["claude-script:1", "elevenlabs-moon:1"]
 
 [[journey]]
 id = "approve-and-run"
@@ -75,6 +75,85 @@ hover = { name = "More actions", role = "button" }
 only_the_picture = "The script shows"
 evidence = [{ check = "Q511.01" }]
 
+[[journey.step]]
+do = "Open the form again"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Pick Narration"
+click = { name = "Narration", role = "button" }
+until = [{ chosen = { name = "Narration", role = "button" } }]
+
+[[journey.step]]
+do = "Show the end of the form again"
+wheel = { over = { role = "window", at = [0.58, 0.5] }, notches = -40 }
+only_the_picture = "The form rolls to what may happen"
+
+[[journey.step]]
+do = "Accept the risks again"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it again"
+click = { name = "Start", role = "button", pt = "Começar" }
+until = [{ asked = "elevenlabs-moon" }, { query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is = "reached" }]
+within = 60
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the form once more"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Pick Scenes with nobody picked"
+click = { name = "Scenes", role = "button" }
+until = [{ chosen = { name = "Scenes", role = "button" } }]
+evidence = [{ check = "Q511.03" }]
+
+[[journey.step]]
+do = "Close the form"
+press = "escape"
+until = [{ hides = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open who appears"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Pick Captain Vega"
+click = { name = "+ Captain Vega", role = "button" }
+until = [{ hides = { name = "+ Captain Vega", role = "button" } }]
+evidence = [{ check = "Q511.03" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the form with someone picked"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Pick Scenes with someone picked"
+click = { name = "Scenes", role = "button" }
+until = [{ chosen = { name = "Scenes", role = "button" } }]
+evidence = [{ check = "Q511.03", expect = [{ query = "SELECT count(*) FROM video_cast_pick WHERE project_id = (SELECT id FROM video_project ORDER BY rowid DESC LIMIT 1)", is = "1" }] }]
+
+[[journey.step]]
+do = "Close that form"
+press = "escape"
+until = [{ hides = { name = "I accept these risks", role = "checkbox" } }]
+
 [[journey]]
 id = "run-ahead-who-appears"
 about = "The form names who appears only for a run that draws scenes, until somebody is picked"
@@ -91,18 +170,46 @@ until = [{ shows = { name = "Start", role = "button", pt = "Começar" } }]
 evidence = [{ check = "Q511.03" }]
 
 [[journey.step]]
-do = "Pick Narration as the last stage"
-click = { name = "Narration", role = "button" }
-until = [{ chosen = { name = "Narration", role = "button" } }]
-evidence = [{ check = "Q511.03" }]
-
-[[journey.step]]
 do = "Pick Scenes"
 click = { name = "Scenes", role = "button" }
 until = [{ chosen = { name = "Scenes", role = "button" } }]
 evidence = [{ check = "Q511.03" }]
 
 [[journey.step]]
+do = "Pick Narration as the last stage"
+click = { name = "Narration", role = "button" }
+until = [{ chosen = { name = "Narration", role = "button" } }]
+evidence = [{ check = "Q511.03" }]
+
+[[journey.step]]
 do = "Close the form"
 press = "escape"
 until = [{ hides = { name = "Start", role = "button", pt = "Começar" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Empty the World of the project and of the library"
+harness = ["change", "DELETE FROM character"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Ideas again"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Approve another and open its form"
+click = { name = "Approve and run ahead…", role = "button", within = { name = "Why Skylab came down early", role = "group" } }
+until = [{ shows = { name = "Start", role = "button", pt = "Começar" } }]
+
+[[journey.step]]
+do = "Pick Scenes with nobody in the World"
+click = { name = "Scenes", role = "button" }
+until = [{ chosen = { name = "Scenes", role = "button" } }]
+evidence = [{ check = "Q511.03" }]

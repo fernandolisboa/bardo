@@ -1913,8 +1913,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   tela, os passos sobre as marcas e a pesquisa acendiam a página inteira. O
   aviso do que foi feito em uma aba também some quando você abre outra, e
   *Fatos e ficção juntos* não ocupa mais a largura do cartão.
-- **Desempenho só diz que todas as publicações estão sincronizadas depois
-  de uma sincronização** (#534).
+- **Desempenho só diz que todas as publicações estão sincronizadas quando
+  uma sincronização já leu cada uma** (#534).
 - **Uma chave que falta só é pedida onde falta** (#534): depois que Cenas
   pedia a chave de quem planeja as cenas, as outras etapas do vídeo
   continuavam pedindo. Em inglês, com a OpenAI escrevendo, o texto do

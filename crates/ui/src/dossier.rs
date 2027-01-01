@@ -358,10 +358,10 @@ impl DossierPanel {
         self.reload(other, cx);
         self.media
             .update(cx, |media, cx| media.show(video, window, cx));
-        // A key asked for may have been saved since: pressing again says it
-        // if it was not.
+        // A key asked for may have been saved since. This also runs while
+        // any job moves, so what is still missing stays said.
         let bardo = self.bardo.read(cx);
-        let stands = |why: &Text| bardo.ways_out(*why).is_empty();
+        let stands = |why: &Text| !bardo.is_over(*why);
         self.refused = self.refused.filter(stands);
         self.bible_refused = self.bible_refused.filter(stands);
         if other {
@@ -3236,8 +3236,6 @@ fn no_entry(mark: Mark) -> EntryDraft {
     }
 }
 
-/// What the bar opens stands at the top of the page, which may be scrolled
-/// away under it.
 /// Why what was asked in a card did not start, in that card, found by
 /// `name` in the tests.
 fn refusal(name: &'static str, bardo: &Bardo, why: Text, cx: &App) -> AnyElement {
@@ -3247,6 +3245,8 @@ fn refusal(name: &'static str, bardo: &Bardo, why: Text, cx: &App) -> AnyElement
         .into_any_element()
 }
 
+/// What the bar opens stands at the top of the page, which may be scrolled
+/// away under it.
 fn to_top(page: &ScrollHandle) {
     page.set_offset(Point::default());
 }

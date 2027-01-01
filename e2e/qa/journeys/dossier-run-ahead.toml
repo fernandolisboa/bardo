@@ -14,27 +14,21 @@ cassettes = [
     "claude-research-skylab",
     "claude-plan-skylab",
     "claude-entries-skylab",
-    "claude-script-slow:1",
+    "claude-script-slower:1",
     "claude-script",
     "claude-dossier-check-none",
     "firecrawl-papers-lookup",
     "firecrawl-government-lookup",
-    "commons-pictures:2",
-    "commons-footage:2",
-    "nasa-search:2",
-    "nasa-search-footage:2",
-    "openverse-search:2",
-    "commons-none-pictures",
-    "commons-none-footage",
-    "nasa-none",
-    "openverse-none",
+    "commons-pictures",
+    "commons-footage",
+    "nasa-search",
+    "openverse-search",
     "commons-thumbnail",
     "openverse-thumbnail",
     "nasa-picture-file",
     "claude-media-review-run:1",
     "claude-media-review-none",
     "openverse-picture-gone",
-    "commons-look-up-footage",
     "commons-footage-file",
 ]
 
@@ -123,7 +117,7 @@ evidence = [{ check = "Q506.02", expect = [{ query = "SELECT state FROM run_ahea
 [[journey.step]]
 do = "Wait for the end"
 until = [{ query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is = "reached" }]
-within = 60
+within = 120
 evidence = [{ check = "Q506.02", expect = [{ query = "SELECT count(*) FROM unseen WHERE project_id = (SELECT id FROM video_project ORDER BY created_at DESC, rowid DESC LIMIT 1) AND seen_at IS NULL", is = "7" }] }]
 
 [[journey.step]]
@@ -384,50 +378,8 @@ until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 [[journey.step]]
 do = "Start"
 click = { name = "Start", role = "button", pt = "Começar" }
-until = [{ hides = { name = "I accept these risks", role = "checkbox" } }]
-within = 20
-
-[[journey.step]]
-do = "Wait for the end"
-until = [{ query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is = "reached" }]
+until = [{ hides = { name = "I accept these risks", role = "checkbox" } }, { asked = "claude-media-review-none" }]
 within = 60
-evidence = [{ check = "Q512.02" }]
-
-[[journey.step]]
-do = "Show what it says"
-click = { name = "Details", role = "button", nth = 1 }
-only_the_picture = "The strip opens"
-evidence = [{ check = "Q512.02" }]
-
-[[journey]]
-id = "found-media-none-found"
-about = "Runs ahead with found media when the banks have nothing"
-
-[[journey.step]]
-do = "Open Ideas"
-click = { name = "Ideas", role = "tabitem" }
-until = [{ shows = { name = "Niche", role = "combobox" } }]
-
-[[journey.step]]
-do = "Approve it and open the form"
-click = { name = "Approve and run ahead…", role = "button", within = { name = "The thirteen who never flew", role = "group" } }
-until = [{ shows = { name = "Start", role = "button", pt = "Começar" } }]
-
-[[journey.step]]
-do = "Show the end of the form"
-wheel = { over = { role = "window", at = [0.58, 0.5] }, notches = -40 }
-only_the_picture = "The form rolls to what may happen"
-
-[[journey.step]]
-do = "Accept the risks"
-click = { name = "I accept these risks", role = "checkbox" }
-until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
-
-[[journey.step]]
-do = "Start"
-click = { name = "Start", role = "button", pt = "Começar" }
-until = [{ hides = { name = "I accept these risks", role = "checkbox" } }]
-within = 20
 
 [[journey.step]]
 do = "Wait for the end"

@@ -12311,7 +12311,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.506"
 group = "S12-54"
-text = "Declare an MP4 with **Press kit**: it is listed with its credit and the line *In the editor's Media tab*, while a declared picture says it waits for a later version of Bardo. Open the editor: the film is in its Media tab and the picture is not. A PNG and a WebP picture are accepted too. A TIFF, a PDF, an MP3 and a picture wider than 12,000 pixels are refused with a reason, and none joins the list."
+text = "Declare an MP4 with **Press kit**: it is listed with its credit and the line *In the editor's Media tab*, while a declared picture says it waits for a later version of Bardo. Open the editor: the film is in its Media tab and the picture is not. A PNG and a WebP picture are accepted too. A TIFF, a PDF, an MP3 and a picture wider than 12,000 pixels are refused with a reason, and nothing is left in the project folder."
 place = "Dossier, Editor"
 route = "journey"
 ticket = 534
@@ -12488,7 +12488,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.525"
 group = "S12-55"
-text = "Tours: the **Dossier media tour** has seven steps, three of them on the search, the review and the candidates. Settings › Media banks has its own tour, **Media banks tour** (pt-BR: *Tour dos acervos de mídia*), with four steps. The Guide has a **Media banks** page. Ask Bardo answers \"how do I find open-licensed pictures for my video\" with a pointer that opens the Media tab."
+text = "Tours: the **Dossier media tour** has seven steps, three of them on the search, the review and the candidates. Settings › Media banks has its own tour, **Media banks tour** (pt-BR: *Tour dos acervos de mídia*), with four steps. The Guide has a **Media banks** page; the privacy page names the media banks. Ask Bardo answers \"how do I find open-licensed pictures for my video\" with a pointer that opens the Media tab."
 place = "Dossier, Settings › Media banks, Guide"
 route = "journey"
 ticket = 534
@@ -12575,7 +12575,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.534"
 group = "S12-56"
-text = "Tours: the **Dossier media tour** has a *Review the candidates* step lighting the new card; the **Dossier settings tour** ends on *Media review model*. The Guide's Dossier page has *Reviewing the candidates*."
+text = "Tours: the **Dossier media tour** has a *Review the candidates* step lighting the new card; the **Dossier settings tour** ends on *Media review model*. The Guide's Dossier page has *Reviewing the candidates*; the privacy page has a *Media review* bullet and asks to be accepted again."
 place = "Dossier, Guide"
 route = "journey"
 ticket = 534
@@ -15000,7 +15000,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.786"
 group = "S12-84"
-text = "Repeat S12.776 in Português (Brasil), in a dark theme, in High contrast, and at 125% interface size: nothing is cut or overlaps, and no sentence is left in the other language."
+text = "Repeat S12.776, S12.779 and S12.784 in Português (Brasil), in a dark theme, in High contrast, and at 125% interface size: nothing is cut or overlaps, and no sentence is left in the other language."
 place = "Performance"
 route = "journey"
 ticket = 534
@@ -25897,7 +25897,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q511.03"
-text = "In a project whose World has a character, the form of a new video with **Scenes** or later as last stage says that nothing is picked under **Who appears**; with **Narration** or before it does not."
+text = "In a project whose World has a character, the form of a new video with **Scenes** or later as last stage says that nothing is picked under **Who appears**; with **Narration** or before it does not. Pick a character in the video's settings: the line leaves its form. A project and library with nothing in the World never show the line."
 place = "Ideas, Videos, Scenes"
 route = "journey"
 ticket = 534

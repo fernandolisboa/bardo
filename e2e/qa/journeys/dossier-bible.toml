@@ -121,7 +121,7 @@ until = [{ hides = { name = "Save and confirm", role = "button" } }]
 [[journey.step]]
 do = "Wait for the end"
 until = [{ shows = { name = "Confirm all waiting", role = "button" } }]
-within = 40
+within = 70
 evidence = [
     { check = "S12.488", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'Why the Moon%')", is = "9" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'story_bible'", is = "1" }] },
     { check = "S7.245", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'Why the Moon%')", is = "9" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'story_bible'", is = "1" }] },

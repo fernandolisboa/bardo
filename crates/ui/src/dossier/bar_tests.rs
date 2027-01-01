@@ -2,9 +2,9 @@
 //! list starts high, confirming leads, and the AI review is a button of
 //! the bar.
 
-use bardo_app::bardo_domain::{EntryState, Mark, Stage, UiLanguage, UiStyle};
+use bardo_app::bardo_domain::{EntryState, Mark, Provider, Stage, UiLanguage, UiStyle};
 use bardo_app::{BudgetConsent, Control, GuidePlace, Text, TourAnchor};
-use gpui_kit::{Bounds, Entity, Modifiers, Pixels, TestAppContext, point};
+use gpui_kit::{Bounds, Entity, Modifiers, Pixels, TestAppContext, VisualTestContext, point};
 
 use super::{DossierPanel, DossierTab, Notice};
 use crate::attention_tests::shell_on;
@@ -275,14 +275,29 @@ fn a_research_that_cannot_start_says_why_beside_its_button(cx: &mut TestAppConte
     for said in ["dossier-research-refused", "dossier-bible-refused"] {
         assert!(screen.cx.debug_bounds(said).is_some(), "{said}");
     }
-    // Back from Settings, where the key may have been saved.
-    screen.cx.update(|window, cx| {
-        panel.update(cx, |panel, cx| {
-            let video = panel.video;
-            panel.show(video, window, cx);
-            assert!(panel.refused.is_none() && panel.bible_refused.is_none());
+    // Any job that moves shows the video again: what is missing stays said.
+    let show = |cx: &mut VisualTestContext| {
+        cx.update(|window, cx| {
+            panel.update(cx, |panel, cx| {
+                let video = panel.video;
+                panel.show(video, window, cx);
+                (panel.refused.is_some(), panel.bible_refused.is_some())
+            })
+        })
+    };
+    assert_eq!(show(screen.cx), (true, true));
+    // Back from Settings, with the keys saved.
+    screen.cx.update(|_, cx| {
+        panel.read(cx).bardo.clone().update(cx, |bardo, _| {
+            for (provider, key) in [
+                (Provider::Claude, "sk-ant-api03-bar-tests-0001"),
+                (Provider::Firecrawl, "fc-bar-tests-0123456789"),
+            ] {
+                bardo.save_provider_key(provider, key).unwrap();
+            }
         })
     });
+    assert_eq!(show(screen.cx), (false, false));
 }
 
 #[gpui_kit::test]

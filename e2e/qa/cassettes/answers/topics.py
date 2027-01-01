@@ -317,7 +317,7 @@ ANSWERS = [
     ("claude-entries-skylab-many", "claude", "dossier entries", {"entries": SKYLAB_MANY}, 0),
     ("openai-entries-skylab", "openai", "dossier entries", {"entries": SKYLAB_ENTRIES[3:]}, 0),
     ("gemini-entries-skylab", "gemini", "dossier entries", {"entries": SKYLAB_ENTRIES}, 0),
-    ("claude-bible-moon-slow", "claude", "story bible", {"entries": MOON_BIBLE}, 30_000),
+    ("claude-bible-moon-slow", "claude", "story bible", {"entries": MOON_BIBLE}, 45_000),
     ("claude-bible-moon-more", "claude", "story bible", {"entries": MOON_BIBLE_MORE}, 0),
     ("claude-bible-probe", "claude", "story bible", {"entries": PROBE_BIBLE}, 0),
     ("claude-script-probe-story", "claude", "script", PROBE_STORY, 0),

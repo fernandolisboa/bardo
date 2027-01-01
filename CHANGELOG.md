@@ -1816,7 +1816,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   entries on screen, the steps about the marks and the research lit the
   whole page. What was said on a tab also goes when you open another, and
   *Facts and fiction together* is no longer as wide as the card.
-- **Performance says all posts are synced only after a sync** (#534).
+- **Performance says all posts are synced only when a sync has read each
+  one** (#534).
 - **A missing key is asked for only where it is missing** (#534): after
   Scenes asked for the key that plans them, the other stages of the video
   went on asking for it. And with OpenAI writing, Bardo now says "Save your

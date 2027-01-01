@@ -80,9 +80,14 @@ evidence = [{ check = "S12.452", expect = [{ query = "SELECT count(*) FROM job W
 
 [[journey.step]]
 do = "Show why it failed"
-wheel = { over = { name = "Drawn", role = "button" }, notches = -40 }
-only_the_picture = "The panel rolls"
+click = { name = "See all", role = "button" }
+only_the_picture = "The strip opens"
 evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
+do = "Close the strip"
+click = { name = "Collapse", role = "button" }
+only_the_picture = "The strip closes"
 
 [[journey.step]]
 do = "Edit it again"

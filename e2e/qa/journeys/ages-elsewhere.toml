@@ -22,7 +22,7 @@ until = [{ chosen = { name = "Templates", role = "tabitem", pt = "Modelos de pro
 [[journey.step]]
 do = "Rest on the age of a template's version"
 hover = { name = "Version 1", pt = "Versão 1", role = "listitem", at = [0.16, 0.5] }
-only_the_picture = "The exact time shows"
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q879.22" }]
 
 [[journey.step]]
@@ -33,14 +33,27 @@ until = [{ chosen = { name = "Performance", role = "tabitem" } }]
 [[journey.step]]
 do = "Rest on the age of a post"
 hover = { name = "Voices from Apollo 13", at = [0.5, 0.45] }
-only_the_picture = "The exact time shows"
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q879.22" }]
+
+[[journey.step]]
+do = "Point elsewhere"
+hover = { role = "window", at = [0.5, 0.075] }
+until = [{ hides = { role = "tooltip" } }]
 
 [[journey.step]]
 do = "Rest on the age of an older post"
 hover = { name = "The station that fell on Australia", at = [0.5, 0.45] }
-only_the_picture = "The exact time shows"
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q879.22" }]
+not_in = ["caderno"]
+
+[[journey.step]]
+do = "Rest on the age under a title of two lines"
+hover = { name = "The station that fell on Australia", at = [0.5, 0.6] }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q879.22" }]
+only_in = ["caderno"]
 
 [[journey.step]]
 do = "Open the search"
@@ -74,7 +87,7 @@ until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem
 [[journey.step]]
 do = "Rest on the age of the dossier check"
 hover = { starts = "Check again · ", role = "button", nth = 1, at = [0.15, -0.45] }
-only_the_picture = "The exact time shows"
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q879.22" }]
 
 [[journey.step]]
@@ -136,5 +149,5 @@ only_the_picture = "Its post shows"
 [[journey.step]]
 do = "Rest on the age of the export"
 hover = { name = "Paste the post's link", role = "edit", at = [0.05, -0.6] }
-only_the_picture = "The exact time shows"
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q879.22" }]

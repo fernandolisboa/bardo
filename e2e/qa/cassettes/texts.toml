@@ -45,6 +45,21 @@ answer = "e2e/qa/cassettes/answers/text/claude-script-slow.http"
 wait_ms = 15000
 
 [[cassette]]
+id = "claude-script-slower"
+call = "Claude script, slowly enough to be closed on"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write narration scripts" } }
+answer = "e2e/qa/cassettes/answers/text/claude-script-slower.http"
+wait_ms = 75000
+
+[[cassette]]
 id = "openai-script"
 call = "OpenAI script"
 origin = "written"
@@ -595,7 +610,7 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the story bible of a narrated video" }, "/output_config/format/schema/properties/entries" = { present = true } }
 answer = "e2e/qa/cassettes/answers/text/claude-bible-moon-slow.http"
-wait_ms = 30000
+wait_ms = 45000
 
 [[cassette]]
 id = "claude-bible-moon-more"

@@ -128,6 +128,11 @@ only_the_picture = "The page rolls"
 evidence = [{ check = "S12.506" }]
 
 [[journey.step]]
+do = "List the project's folder before the refused files"
+harness = ["machine", "list", "{exports}/before-the-refused.txt", "{projects}/Archives"]
+until = [{ file = "{exports}/before-the-refused.txt", holds = "bytes" }]
+
+[[journey.step]]
 do = "Go back to the head"
 hover = { name = "Declared imports", role = "button" }
 only_the_picture = "The page rolls back"
@@ -157,7 +162,7 @@ only_the_picture = "The box is ticked"
 do = "Declare picture.tiff"
 click = { name = "Declare", role = "button" }
 only_the_picture = "The reason shows"
-evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "4" }] }]
+evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "4" }, { no_file = "{projects}/**/*.tiff*" }] }]
 
 [[journey.step]]
 do = "Close the form"
@@ -189,7 +194,7 @@ only_the_picture = "The box is ticked"
 do = "Declare page.pdf"
 click = { name = "Declare", role = "button" }
 only_the_picture = "The reason shows"
-evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "4" }] }]
+evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "4" }, { no_file = "{projects}/**/*.pdf*" }] }]
 
 [[journey.step]]
 do = "Close the form"
@@ -259,6 +264,12 @@ evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM decla
 do = "Close the form"
 click = { name = "Cancel", role = "button" }
 until = [{ hides = { name = "Declare", role = "button" } }]
+
+[[journey.step]]
+do = "List it after them"
+harness = ["machine", "list", "{exports}/after-the-refused.txt", "{projects}/Archives"]
+until = [{ file = "{exports}/after-the-refused.txt", holds = "bytes" }]
+evidence = [{ check = "S12.506", files = ["{exports}/before-the-refused.txt", "{exports}/after-the-refused.txt"] }]
 
 [[journey.step]]
 do = "Add a declared import"

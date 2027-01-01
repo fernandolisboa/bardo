@@ -217,6 +217,7 @@ ANSWERS = [
     ("claude-script", "claude", "script", MOON, 0),
     ("claude-script-again", "claude", "script", MOON_AGAIN, 0),
     ("claude-script-slow", "claude", "script", MOON_AGAIN, 15_000),
+    ("claude-script-slower", "claude", "script", MOON_AGAIN, 75_000),
     ("openai-script", "openai", "script", MOON_SOL, 0),
     ("gemini-script", "gemini", "script", MOON_NEON, 0),
     ("claude-ad-script", "claude", "ad script", LAMP, 0),

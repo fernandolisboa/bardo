@@ -405,7 +405,7 @@ bardo = "close"
 do = "Open it again"
 bardo = "open"
 until = [{ shows = { name = "Review", role = "button" } }]
-evidence = [{ check = "S12.456" }]
+evidence = [{ check = "S12.456" }, { check = "S12.534" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -520,6 +520,23 @@ do = "Show Dossier check"
 wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = 66 }
 only_the_picture = "The page rolls"
 evidence = [{ check = "S12.494" }]
+
+[[journey.step]]
+do = "Show Media banks"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -8 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.525" }]
+
+[[journey.step]]
+do = "Show Media review"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -43 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.534" }]
+
+[[journey.step]]
+do = "Go back to Dossier check"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = 51 }
+only_the_picture = "The page rolls back"
 
 [[journey.step]]
 do = "Open the link of the Script stage"

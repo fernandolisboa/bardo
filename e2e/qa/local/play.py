@@ -20,6 +20,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections import Counter
 from pathlib import Path
 
 import gi
@@ -484,7 +485,8 @@ class Player:
             before = now
 
     def standing(self):
-        return {f"{node.type} “{AGE.sub('…', node.name or '')}” {node.state}" for node in self.nodes() if node.type != "ToolTip"}
+        alike = Counter(f"{node.type} “{AGE.sub('…', node.name or '')}” {node.state}" for node in self.nodes() if node.type != "ToolTip")
+        return {f"{said} ({n + 1})" for said, times in alike.items() for n in range(times)}
 
     # Acting
 
@@ -531,7 +533,7 @@ class Player:
         under = pane and pane.w < width // 2 and node.type != "Button" and y >= pane.y + pane.h - 95
         if under:
             top, bottom = 50, pane.y + pane.h - 95
-        elif top <= y < bottom or node.type == "MenuItem" or (node.type == "TabItem" and y >= 32) or on_it or hangs:
+        elif top <= y < bottom or node.type == "MenuItem" or (node.type == "TabItem" and 32 <= y < height) or on_it or hangs:
             return x, y
         # Lower down and at the window's right edge next: a box that rolls by
         # itself keeps the wheel over it, and the page around it goes on beyond.

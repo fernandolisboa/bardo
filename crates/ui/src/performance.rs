@@ -335,19 +335,19 @@ impl PerformanceScreen {
             tr(bardo, Text::PerformancePosts),
             view.posts.len().to_string(),
         );
-        // The count of synced posts, unless it would repeat the figure.
-        // Nothing was before the first sync.
+        // The count of posts a sync has read, unless it would repeat the
+        // figure. None was before the first sync.
         posts.beside = view.status.last_checked.is_some().then(|| {
-            if !view.posts.is_empty() && view.status.tracked == view.posts.len() {
+            if !view.posts.is_empty() && view.status.read == view.posts.len() {
                 tr(bardo, Text::PerformanceTrackedAll)
             } else {
                 SharedString::from(bardo.text_with(
                     Text::counted(
-                        view.status.tracked,
+                        view.status.read,
                         Text::PerformanceTrackedOne,
                         Text::PerformanceTracked,
                     ),
-                    &[("n", &view.status.tracked.to_string())],
+                    &[("n", &view.status.read.to_string())],
                 ))
             }
         });
