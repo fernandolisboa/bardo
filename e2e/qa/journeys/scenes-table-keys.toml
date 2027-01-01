@@ -1,0 +1,193 @@
+about = "The scenes walked by key, and reviewed from the table and the gallery"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "table-counts"
+about = "Counts what waits, and reviews a picture and a clip from beside the scenes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show what waits"
+click = { name = "Pending 1", pt = "Pendentes 1", role = "button" }
+until = [
+    { chosen = { name = "Pending 1", pt = "Pendentes 1", role = "button" } },
+    { hides = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } },
+]
+evidence = [
+    { check = "S12.22", expect = [{ shows = { name = "All 5", pt = "Todas 5", role = "button" } }, { shows = { name = "Pending 1", pt = "Pendentes 1", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Show all"
+click = { name = "All 5", pt = "Todas 5", role = "button" }
+until = [
+    { chosen = { name = "All 5", pt = "Todas 5", role = "button" } },
+    { shows = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Show the gallery"
+click = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }]
+evidence = [
+    { check = "S12.22", expect = [{ shows = { name = "All 5", pt = "Todas 5", role = "button" } }, { shows = { name = "Pending 1", pt = "Pendentes 1", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Pick another scene"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+evidence = [{ check = "S12.22", expect = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Pick the one that waits"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+until = [
+    { chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } },
+    { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+]
+evidence = [{ check = "S12.22", expect = [{ shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }] }]
+
+[[journey.step]]
+do = "Use the new image"
+click = { name = "Use new image", pt = "Usar a nova imagem", role = "button" }
+until = [
+    { hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+    { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.pending_file IS NOT NULL", is = "0" },
+    { shows = { name = "Pending 0", pt = "Pendentes 0", role = "button" } },
+]
+evidence = [
+    { check = "S12.22", expect = [{ query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.pending_file IS NOT NULL", is = "0" }, { shows = { name = "Pending 0", pt = "Pendentes 0", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+evidence = [{ check = "S12.22", expect = [{ shows = { name = "Pending 2", pt = "Pendentes 2", role = "button" } }] }]
+
+[[journey.step]]
+do = "Use the new clip"
+click = { name = "Use new clip", pt = "Usar o novo clipe", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.pending_clip_file IS NOT NULL", is = "1" },
+    { shows = { name = "Pending 1", pt = "Pendentes 1", role = "button" } },
+]
+evidence = [
+    { check = "S12.22", expect = [{ query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.pending_clip_file IS NOT NULL", is = "1" }, { shows = { name = "Pending 1", pt = "Pendentes 1", role = "button" } }] },
+]
+
+[[journey]]
+id = "table-keys"
+about = "Walks the table by key"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick the first"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go down"
+press = "down"
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+evidence = [{ check = "S12.26", expect = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Go back up"
+press = "up"
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+evidence = [{ check = "S12.26", expect = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Go up from the first"
+nothing_happens = "the first row has none over it"
+press = "up"
+evidence = [{ check = "S12.26", expect = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Go down"
+press = "down"
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go down"
+press = "down"
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go down"
+press = "down"
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go down"
+press = "down"
+until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go down from the last"
+nothing_happens = "the last row has none under it"
+press = "down"
+evidence = [{ check = "S12.26", expect = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Go up"
+press = "up"
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Enter on a scene with nothing to review"
+nothing_happens = "nothing waits on this scene"
+press = "enter"
+evidence = [{ check = "S12.26", expect = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }] }]

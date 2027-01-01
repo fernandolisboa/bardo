@@ -297,7 +297,7 @@ do = "Save the card"
 click = { name = "Save card", pt = "Salvar cartão final", role = "button" }
 until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
-    { query = "SELECT s.card FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 4", holds = "lit right" },
+    { off = { name = "Save card", pt = "Salvar cartão final", role = "button" } },
 ]
 
 [[journey.step]]

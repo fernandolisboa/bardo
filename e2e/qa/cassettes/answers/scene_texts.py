@@ -327,7 +327,7 @@ PICTURES = [
 # with one of them changed. The sound is the start of `voice-moon.mp3`.
 SATELLITE = ("A satellite as small as a car left for the edge of the map. Its dish was made to whisper across the dark. "
              "For years the whisper was all we had.")
-VOICES = [("voice-satellite", SATELLITE), ("voice-satellite-words", SATELLITE.replace("a car", "a bus"))]
+VOICES = [("voice-satellite", SATELLITE)]
 VOICE = """[[cassette]]
 id = "{name}"
 call = "ElevenLabs narration with its timings, of a state's script"

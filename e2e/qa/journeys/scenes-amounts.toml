@@ -1,0 +1,845 @@
+about = "Amounts of money typed with a comma and with a point"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+every_look = false
+minutes = 25
+
+[[journey]]
+id = "amounts-video-en"
+about = "Gives a video a cap, in English"
+
+[[journey.step]]
+do = "Search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for the video"
+type = "the probe that"
+until = [{ shows = { name = "The probe that never came back", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Cap", pt = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the cap"
+only_the_picture = "it comes into view"
+hover = { name = "Cap", pt = "Teto", role = "edit" }
+
+[[journey.step]]
+do = "Type 7,50"
+fill = { field = { name = "Cap", pt = "Teto", role = "edit" }, text = "7,50" }
+until = [{ field = { name = "Cap", pt = "Teto", role = "edit" }, is = "7,50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "7500000" }]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "7500000" }] }]
+
+[[journey.step]]
+do = "Type 1.000"
+fill = { field = { name = "Cap", pt = "Teto", role = "edit" }, text = "1.000" }
+until = [{ field = { name = "Cap", pt = "Teto", role = "edit" }, is = "1.000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "7500000" }, { field = { name = "Cap", pt = "Teto", role = "edit" }, is = "1.000" }] },
+]
+
+[[journey.step]]
+do = "Type 1000"
+fill = { field = { name = "Cap", pt = "Teto", role = "edit" }, text = "1000" }
+until = [{ field = { name = "Cap", pt = "Teto", role = "edit" }, is = "1000" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "1000000000" }]
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "1000000000" }] },
+]
+
+[[journey.step]]
+do = "Type 1,000"
+fill = { field = { name = "Cap", pt = "Teto", role = "edit" }, text = "1,000" }
+until = [{ field = { name = "Cap", pt = "Teto", role = "edit" }, is = "1,000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "1000000000" }, { field = { name = "Cap", pt = "Teto", role = "edit" }, is = "1,000" }] },
+]
+
+[[journey.step]]
+do = "Type 7.50"
+fill = { field = { name = "Cap", pt = "Teto", role = "edit" }, text = "7.50" }
+until = [{ field = { name = "Cap", pt = "Teto", role = "edit" }, is = "7.50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "7500000" }]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "7500000" }] }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Cap", pt = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Open them again"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Cap", pt = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the cap it kept"
+only_the_picture = "it comes into view"
+hover = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [{ check = "Q782.02", expect = [{ field = { name = "Cap", pt = "Teto", role = "edit" }, is = "7.50" }] }]
+
+[[journey]]
+id = "amounts-costs-en"
+about = "Sets a budget, a project's own budget and a rate, in English"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Change the budget of Gemini"
+click = { name = "Change", pt = "Alterar", role = "button", nth = 2 }
+until = [{ shows = { name = "Budget", pt = "Orçamento", role = "edit" } }]
+evidence = [{ check = "Q782.02", expect = [{ shows = { name = "Budget", pt = "Orçamento", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Type 7,50"
+fill = { field = { name = "Budget", pt = "Orçamento", role = "edit" }, text = "7,50" }
+until = [{ field = { name = "Budget", pt = "Orçamento", role = "edit" }, is = "7,50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "7500000" },
+    { hides = { name = "Budget", pt = "Orçamento", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "7500000" }] }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Change", pt = "Alterar", role = "button", nth = 2 }
+until = [{ shows = { name = "Budget", pt = "Orçamento", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the amount it fills"
+only_the_picture = "the field is a picture"
+hover = { name = "Budget", pt = "Orçamento", role = "edit" }
+evidence = [{ check = "Q782.02", expect = [{ field = { name = "Budget", pt = "Orçamento", role = "edit" }, is = "7.50" }] }]
+
+[[journey.step]]
+do = "Type 1.000"
+fill = { field = { name = "Budget", pt = "Orçamento", role = "edit" }, text = "1.000" }
+until = [{ field = { name = "Budget", pt = "Orçamento", role = "edit" }, is = "1.000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "7500000" }, { field = { name = "Budget", pt = "Orçamento", role = "edit" }, is = "1.000" }] },
+]
+
+[[journey.step]]
+do = "Type 1000"
+fill = { field = { name = "Budget", pt = "Orçamento", role = "edit" }, text = "1000" }
+until = [{ field = { name = "Budget", pt = "Orçamento", role = "edit" }, is = "1000" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "1000000000" },
+    { hides = { name = "Budget", pt = "Orçamento", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "1000000000" }] }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Change", pt = "Alterar", role = "button", nth = 2 }
+until = [{ shows = { name = "Budget", pt = "Orçamento", role = "edit" } }]
+
+[[journey.step]]
+do = "Type 1,000"
+fill = { field = { name = "Budget", pt = "Orçamento", role = "edit" }, text = "1,000" }
+until = [{ field = { name = "Budget", pt = "Orçamento", role = "edit" }, is = "1,000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "1000000000" }, { field = { name = "Budget", pt = "Orçamento", role = "edit" }, is = "1,000" }] },
+]
+
+[[journey.step]]
+do = "Type 7.50"
+fill = { field = { name = "Budget", pt = "Orçamento", role = "edit" }, text = "7.50" }
+until = [{ field = { name = "Budget", pt = "Orçamento", role = "edit" }, is = "7.50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "7500000" },
+    { hides = { name = "Budget", pt = "Orçamento", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "7500000" }] }]
+
+[[journey.step]]
+do = "Open the rates"
+click = { name = "Rates", role = "tabitem" }
+until = [{ chosen = { name = "Rates", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Edit the first"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" } }]
+evidence = [{ check = "Q782.02", expect = [{ shows = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Type 7,50"
+fill = { field = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" }, text = "7,50" }
+until = [{ field = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" }, is = "7,50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "7500000" },
+    { hides = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" } },
+]
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "7500000" }] },
+]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the amount it fills"
+only_the_picture = "the field is a picture"
+hover = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" }
+evidence = [{ check = "Q782.02", expect = [{ field = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" }, is = "7.50" }] }]
+
+[[journey.step]]
+do = "Type 1.000"
+fill = { field = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" }, text = "1.000" }
+until = [{ field = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" }, is = "1.000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "7500000" }, { field = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" }, is = "1.000" }] },
+]
+
+[[journey.step]]
+do = "Type 1000"
+fill = { field = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" }, text = "1000" }
+until = [{ field = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" }, is = "1000" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "1000000000" },
+    { hides = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" } },
+]
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "1000000000" }] },
+]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" } }]
+
+[[journey.step]]
+do = "Type 1,000"
+fill = { field = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" }, text = "1,000" }
+until = [{ field = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" }, is = "1,000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "1000000000" }, { field = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" }, is = "1,000" }] },
+]
+
+[[journey.step]]
+do = "Type 7.50"
+fill = { field = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" }, text = "7.50" }
+until = [{ field = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" }, is = "7.50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "7500000" },
+    { hides = { name = "Price (US$)", pt = "Preço (US$)", role = "edit" } },
+]
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "7500000" }] },
+]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open this project"
+click = { name = "This project", role = "listitem" }
+until = [{ chosen = { name = "This project", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the key of Claude"
+click = { starts = "Change: ", pt = "Change: ", role = "button" }
+until = [{ shows = { name = "Change", pt = "Alterar", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Change the project's own budget"
+click = { name = "Change", pt = "Alterar", role = "button", nth = 1 }
+until = [{ shows = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" } }]
+evidence = [{ check = "Q782.02", expect = [{ shows = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Type 7,50"
+fill = { field = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" }, text = "7,50" }
+until = [{ field = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" }, is = "7,50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT monthly_micros FROM project_budget", is = "7500000" },
+    { hides = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM project_budget", is = "7500000" }] }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Change", pt = "Alterar", role = "button", nth = 1 }
+until = [{ shows = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the amount it fills"
+only_the_picture = "the field is a picture"
+hover = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" }
+evidence = [
+    { check = "Q782.02", expect = [{ field = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" }, is = "7.50" }] },
+]
+
+[[journey.step]]
+do = "Type 1.000"
+fill = { field = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" }, text = "1.000" }
+until = [{ field = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" }, is = "1.000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM project_budget", is = "7500000" }, { field = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" }, is = "1.000" }] },
+]
+
+[[journey.step]]
+do = "Type 1000"
+fill = { field = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" }, text = "1000" }
+until = [{ field = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" }, is = "1000" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT monthly_micros FROM project_budget", is = "1000000000" },
+    { hides = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM project_budget", is = "1000000000" }] }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Change", pt = "Alterar", role = "button", nth = 1 }
+until = [{ shows = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" } }]
+
+[[journey.step]]
+do = "Type 1,000"
+fill = { field = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" }, text = "1,000" }
+until = [{ field = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" }, is = "1,000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM project_budget", is = "1000000000" }, { field = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" }, is = "1,000" }] },
+]
+
+[[journey.step]]
+do = "Type 7.50"
+fill = { field = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" }, text = "7.50" }
+until = [{ field = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" }, is = "7.50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT monthly_micros FROM project_budget", is = "7500000" },
+    { hides = { name = "Monthly budget for this key", pt = "Orçamento mensal desta chave", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM project_budget", is = "7500000" }] }]
+
+[[journey]]
+id = "amounts-video-pt"
+about = "Gives a video a cap, in Portuguese"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ chosen = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Português (Brasil)"
+click = { name = "Português (Brasil)", role = "button" }
+until = [{ hides = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for the video"
+type = "the probe that"
+until = [{ shows = { name = "The probe that never came back", role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the cap"
+only_the_picture = "it comes into view"
+hover = { name = "Teto", role = "edit" }
+
+[[journey.step]]
+do = "Type 7,50"
+fill = { field = { name = "Teto", role = "edit" }, text = "7,50" }
+until = [{ field = { name = "Teto", role = "edit" }, is = "7,50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar", role = "button" }
+until = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "7500000" }]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "7500000" }] }]
+
+[[journey.step]]
+do = "Type 1.000"
+fill = { field = { name = "Teto", role = "edit" }, text = "1.000" }
+until = [{ field = { name = "Teto", role = "edit" }, is = "1.000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "7500000" }, { field = { name = "Teto", role = "edit" }, is = "1.000" }] },
+]
+
+[[journey.step]]
+do = "Type 1000"
+fill = { field = { name = "Teto", role = "edit" }, text = "1000" }
+until = [{ field = { name = "Teto", role = "edit" }, is = "1000" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar", role = "button" }
+until = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "1000000000" }]
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "1000000000" }] },
+]
+
+[[journey.step]]
+do = "Type 1,000"
+fill = { field = { name = "Teto", role = "edit" }, text = "1,000" }
+until = [{ field = { name = "Teto", role = "edit" }, is = "1,000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "1000000000" }, { field = { name = "Teto", role = "edit" }, is = "1,000" }] },
+]
+
+[[journey.step]]
+do = "Type 7.50"
+fill = { field = { name = "Teto", role = "edit" }, text = "7.50" }
+until = [{ field = { name = "Teto", role = "edit" }, is = "7.50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar", role = "button" }
+until = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "7500000" }]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "7500000" }] }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Open them again"
+click = { name = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the cap it kept"
+only_the_picture = "it comes into view"
+hover = { name = "Salvar", role = "button" }
+evidence = [{ check = "Q782.02", expect = [{ field = { name = "Teto", role = "edit" }, is = "7,50" }] }]
+
+[[journey]]
+id = "amounts-costs-pt"
+about = "Sets a budget, a project's own budget and a rate, in Portuguese"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Custos", role = "tabitem" }
+until = [{ chosen = { name = "Custos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Change the budget of Gemini"
+click = { name = "Alterar", role = "button", nth = 2 }
+until = [{ shows = { name = "Orçamento", role = "edit" } }]
+evidence = [{ check = "Q782.02", expect = [{ shows = { name = "Orçamento", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Type 7,50"
+fill = { field = { name = "Orçamento", role = "edit" }, text = "7,50" }
+until = [{ field = { name = "Orçamento", role = "edit" }, is = "7,50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar", role = "button" }
+until = [
+    { query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "7500000" },
+    { hides = { name = "Orçamento", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "7500000" }] }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Alterar", role = "button", nth = 2 }
+until = [{ shows = { name = "Orçamento", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the amount it fills"
+only_the_picture = "the field is a picture"
+hover = { name = "Orçamento", role = "edit" }
+evidence = [{ check = "Q782.02", expect = [{ field = { name = "Orçamento", role = "edit" }, is = "7,50" }] }]
+
+[[journey.step]]
+do = "Type 1.000"
+fill = { field = { name = "Orçamento", role = "edit" }, text = "1.000" }
+until = [{ field = { name = "Orçamento", role = "edit" }, is = "1.000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "7500000" }, { field = { name = "Orçamento", role = "edit" }, is = "1.000" }] },
+]
+
+[[journey.step]]
+do = "Type 1000"
+fill = { field = { name = "Orçamento", role = "edit" }, text = "1000" }
+until = [{ field = { name = "Orçamento", role = "edit" }, is = "1000" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar", role = "button" }
+until = [
+    { query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "1000000000" },
+    { hides = { name = "Orçamento", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "1000000000" }] }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Alterar", role = "button", nth = 2 }
+until = [{ shows = { name = "Orçamento", role = "edit" } }]
+
+[[journey.step]]
+do = "Type 1,000"
+fill = { field = { name = "Orçamento", role = "edit" }, text = "1,000" }
+until = [{ field = { name = "Orçamento", role = "edit" }, is = "1,000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "1000000000" }, { field = { name = "Orçamento", role = "edit" }, is = "1,000" }] },
+]
+
+[[journey.step]]
+do = "Type 7.50"
+fill = { field = { name = "Orçamento", role = "edit" }, text = "7.50" }
+until = [{ field = { name = "Orçamento", role = "edit" }, is = "7.50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar", role = "button" }
+until = [
+    { query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "7500000" },
+    { hides = { name = "Orçamento", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM budget WHERE provider = 'gemini'", is = "7500000" }] }]
+
+[[journey.step]]
+do = "Open the rates"
+click = { name = "Tarifas", role = "tabitem" }
+until = [{ chosen = { name = "Tarifas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Edit the first"
+click = { name = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Preço (US$)", role = "edit" } }]
+evidence = [{ check = "Q782.02", expect = [{ shows = { name = "Preço (US$)", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Type 7,50"
+fill = { field = { name = "Preço (US$)", role = "edit" }, text = "7,50" }
+until = [{ field = { name = "Preço (US$)", role = "edit" }, is = "7,50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar", role = "button" }
+until = [
+    { query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "7500000" },
+    { hides = { name = "Preço (US$)", role = "edit" } },
+]
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "7500000" }] },
+]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Preço (US$)", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the amount it fills"
+only_the_picture = "the field is a picture"
+hover = { name = "Preço (US$)", role = "edit" }
+evidence = [{ check = "Q782.02", expect = [{ field = { name = "Preço (US$)", role = "edit" }, is = "7,50" }] }]
+
+[[journey.step]]
+do = "Type 1.000"
+fill = { field = { name = "Preço (US$)", role = "edit" }, text = "1.000" }
+until = [{ field = { name = "Preço (US$)", role = "edit" }, is = "1.000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "7500000" }, { field = { name = "Preço (US$)", role = "edit" }, is = "1.000" }] },
+]
+
+[[journey.step]]
+do = "Type 1000"
+fill = { field = { name = "Preço (US$)", role = "edit" }, text = "1000" }
+until = [{ field = { name = "Preço (US$)", role = "edit" }, is = "1000" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar", role = "button" }
+until = [
+    { query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "1000000000" },
+    { hides = { name = "Preço (US$)", role = "edit" } },
+]
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "1000000000" }] },
+]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Preço (US$)", role = "edit" } }]
+
+[[journey.step]]
+do = "Type 1,000"
+fill = { field = { name = "Preço (US$)", role = "edit" }, text = "1,000" }
+until = [{ field = { name = "Preço (US$)", role = "edit" }, is = "1,000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "1000000000" }, { field = { name = "Preço (US$)", role = "edit" }, is = "1,000" }] },
+]
+
+[[journey.step]]
+do = "Type 7.50"
+fill = { field = { name = "Preço (US$)", role = "edit" }, text = "7.50" }
+until = [{ field = { name = "Preço (US$)", role = "edit" }, is = "7.50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar", role = "button" }
+until = [
+    { query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "7500000" },
+    { hides = { name = "Preço (US$)", role = "edit" } },
+]
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT price_micros FROM rate WHERE model = 'claude-haiku-5-5' AND meter LIKE 'input%'", is = "7500000" }] },
+]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Configurações", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Configurações", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open this project"
+click = { name = "Este projeto", role = "listitem" }
+until = [{ chosen = { name = "Este projeto", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the key of Claude"
+click = { starts = "Alterar: ", pt = "Alterar: ", role = "button" }
+until = [{ shows = { name = "Alterar", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Change the project's own budget"
+click = { name = "Alterar", role = "button", nth = 1 }
+until = [{ shows = { name = "Orçamento mensal desta chave", role = "edit" } }]
+evidence = [{ check = "Q782.02", expect = [{ shows = { name = "Orçamento mensal desta chave", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Type 7,50"
+fill = { field = { name = "Orçamento mensal desta chave", role = "edit" }, text = "7,50" }
+until = [{ field = { name = "Orçamento mensal desta chave", role = "edit" }, is = "7,50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar", role = "button" }
+until = [
+    { query = "SELECT monthly_micros FROM project_budget", is = "7500000" },
+    { hides = { name = "Orçamento mensal desta chave", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM project_budget", is = "7500000" }] }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Alterar", role = "button", nth = 1 }
+until = [{ shows = { name = "Orçamento mensal desta chave", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the amount it fills"
+only_the_picture = "the field is a picture"
+hover = { name = "Orçamento mensal desta chave", role = "edit" }
+evidence = [{ check = "Q782.02", expect = [{ field = { name = "Orçamento mensal desta chave", role = "edit" }, is = "7,50" }] }]
+
+[[journey.step]]
+do = "Type 1.000"
+fill = { field = { name = "Orçamento mensal desta chave", role = "edit" }, text = "1.000" }
+until = [{ field = { name = "Orçamento mensal desta chave", role = "edit" }, is = "1.000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM project_budget", is = "7500000" }, { field = { name = "Orçamento mensal desta chave", role = "edit" }, is = "1.000" }] },
+]
+
+[[journey.step]]
+do = "Type 1000"
+fill = { field = { name = "Orçamento mensal desta chave", role = "edit" }, text = "1000" }
+until = [{ field = { name = "Orçamento mensal desta chave", role = "edit" }, is = "1000" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar", role = "button" }
+until = [
+    { query = "SELECT monthly_micros FROM project_budget", is = "1000000000" },
+    { hides = { name = "Orçamento mensal desta chave", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM project_budget", is = "1000000000" }] }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Alterar", role = "button", nth = 1 }
+until = [{ shows = { name = "Orçamento mensal desta chave", role = "edit" } }]
+
+[[journey.step]]
+do = "Type 1,000"
+fill = { field = { name = "Orçamento mensal desta chave", role = "edit" }, text = "1,000" }
+until = [{ field = { name = "Orçamento mensal desta chave", role = "edit" }, is = "1,000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Salvar", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM project_budget", is = "1000000000" }, { field = { name = "Orçamento mensal desta chave", role = "edit" }, is = "1,000" }] },
+]
+
+[[journey.step]]
+do = "Type 7.50"
+fill = { field = { name = "Orçamento mensal desta chave", role = "edit" }, text = "7.50" }
+until = [{ field = { name = "Orçamento mensal desta chave", role = "edit" }, is = "7.50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar", role = "button" }
+until = [
+    { query = "SELECT monthly_micros FROM project_budget", is = "7500000" },
+    { hides = { name = "Orçamento mensal desta chave", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM project_budget", is = "7500000" }] }]

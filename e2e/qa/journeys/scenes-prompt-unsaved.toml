@@ -1,0 +1,77 @@
+about = "A prompt edited and not saved, and the scenes planned again"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-plan-again:1"]
+every_look = false
+
+[[journey]]
+id = "prompt-replanned"
+about = "Edits a prompt, and plans the scenes again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Edit its prompt"
+click = { name = "Edit prompt", pt = "Editar prompt", role = "button", nth = 2 }
+until = [{ shows = { name = "Save prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Type “The red planet passing below, seen from behind the dish”"
+fill = { field = { name = "Image prompt", role = "edit" }, text = "The red planet passing below, seen from behind the dish" }
+until = [{ field = { name = "Image prompt", role = "edit" }, is = "The red planet passing below, seen from behind the dish" }]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
+until = [
+    { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+]
+
+[[journey.step]]
+do = "Say yes"
+within = 30
+click = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" }
+until = [
+    { asked = "scenes-plan-again", times = 1 },
+    { hides = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "See all notices"
+click = { name = "See all", role = "button" }
+until = [
+    { shows = { name = "Discard changes", pt = "Descartar alterações", role = "button" } },
+    { shows = { name = "Copy", pt = "Copiar", role = "button" } },
+]
+evidence = [
+    { check = "Q953.03", expect = [{ shows = { name = "Discard changes", pt = "Descartar alterações", role = "button" } }, { shows = { name = "Copy", pt = "Copiar", role = "button" } }, { query = "SELECT COUNT(*) FROM scene WHERE prompt LIKE '%from behind the dish%'", is = "0" }] },
+]

@@ -1,0 +1,73 @@
+about = "Enter on a scene with a new picture or clip"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "pictures-eight", "scenes-table", "no-caps"]]
+every_look = false
+
+[[journey]]
+id = "table-enter"
+about = "Uses a new picture by key"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick the third"
+click = { starts = "3 · ", pt = "3 · ", role = "listitem" }
+until = [{ chosen = { starts = "3 · ", pt = "3 · ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go up to the one that waits"
+press = "up"
+until = [
+    { chosen = { starts = "2 · ", pt = "2 · ", role = "listitem" } },
+    { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+]
+evidence = [{ check = "S12.645", expect = [{ chosen = { starts = "2 · ", pt = "2 · ", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }]
+evidence = [
+    { check = "S12.26", expect = [{ hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }] },
+    { check = "S12.645", expect = [{ hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Show the gallery"
+click = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the fourth"
+click = { starts = "4 · ", pt = "4 · ", role = "listitem" }
+until = [{ chosen = { starts = "4 · ", pt = "4 · ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go down"
+press = "down"
+until = [{ chosen = { starts = "5 · ", pt = "5 · ", role = "listitem" } }]
+evidence = [{ check = "S12.645", expect = [{ chosen = { starts = "5 · ", pt = "5 · ", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Go up"
+press = "up"
+until = [{ chosen = { starts = "4 · ", pt = "4 · ", role = "listitem" } }]
+evidence = [{ check = "S12.645", expect = [{ chosen = { starts = "4 · ", pt = "4 · ", role = "listitem" } }] }]

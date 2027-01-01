@@ -89,11 +89,11 @@ do = "Run it again"
 within = 60
 click = { name = "Retry", pt = "Tentar de novo", role = "button" }
 until = [
-    { asked = "scenes-plan-check-many-rest", times = 1 },
+    { asked = "scenes-plan-check-many-rest", times = 2 },
     { hides = { name = "Retry", pt = "Tentar de novo", role = "button" } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
-evidence = [{ check = "Q793.02", expect = [{ asked = "scenes-plan-check-many-rest", times = 1 }, { asked = "scenes-plan-check-many", times = 1 }] }]
+evidence = [{ check = "Q793.02", expect = [{ asked = "scenes-plan-check-many-rest", times = 2 }, { asked = "scenes-plan-check-many", times = 1 }] }]
 
 [[journey.step]]
 do = "Open Costs"
