@@ -105,11 +105,20 @@ sealed class Tree : IDisposable
     public List<Node> Settled(int seconds = 15)
     {
         var until = DateTime.UtcNow.AddSeconds(seconds);
-        var before = All();
+        // A Bardo that only just opened may be too busy to answer at once.
+        List<Node> Answer()
+        {
+            while (true)
+            {
+                try { return All(); }
+                catch (TimeoutException) when (DateTime.UtcNow < until) { }
+            }
+        }
+        var before = Answer();
         while (DateTime.UtcNow < until)
         {
             Thread.Sleep(150);
-            var now = All();
+            var now = Answer();
             if (now.Count > 1 && now.SequenceEqual(before, Alike.One)) return now;
             before = now;
         }

@@ -237,6 +237,14 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - What a `real-account` check asks of Bardo itself is a journey as well: a post linked by hand, a channel outside the Partner Program, the curve over the cut. What only the network's own page can say stays with a person.
 - `harness = ["start-over"]` takes Bardo's data away, as on a computer it was never on, so that a package or a settings file is brought into an empty Bardo.
 
+**As built (#539), the capture journeys.**
+
+- `e2e/qa/recordings` holds what a journey puts in front of the analysis: real people, cut from films NASA publishes. Its README says where each comes from, and `make.py` makes them again with the ElevenLabs answers that fit them.
+- `bardo-e2e seed-capture` adds the channels and videos these journeys start from; `capture-scenes`, `expire-staged` and `large-picture` change what a journey cannot reach between two starts of Bardo.
+- The runner has no graphics card, so every analysis runs on the processor, with the real models. The journeys wait for it; its speed on a graphics card is for the manual checks.
+- A condition `no_file` tells that a file is gone.
+- The answers of BytePlus and of the Higgsfield plan are written from their documentation: the journeys prove what Bardo sends, shows, counts and deletes, not what the real provider accepts, draws or charges.
+
 ### Computer use beside the driver
 
 A computer-use agent (a model that looks at screenshots and answers with mouse and keyboard actions) needs no accessibility tree, which is the driver's main risk. It does not replace the scripted driver for the whole pass:
@@ -530,6 +538,6 @@ In order; each is one pull request unless it says otherwise.
 15. **The pass:** run, review, file bugs, write the verdict table, close the regression issues.
 16. **The manual regression's kit:** `bardo-hardware-kit.zip` and its workflow (`e2e/kit/`), and #226 printed again from `manual.toml` just before the pass.
 17. *(Optional, after the pass)* **Exploratory agent** on the runner.
-18. **Journeys: clips and Highlights** (#1036), **19. styles, products and the brief** (#1037), **20. world, narrators, script and narration** (#1038), **21. settings, Jobs, Costs and the shared places** (#1039).
+18. **Journeys: clips and Highlights** (#1036), **19. styles, products and the brief** (#1037), **20. world, narrators, script and narration** (#1038), **21. settings, Jobs, Costs and the shared places** (#1039), **22. what is left of Capture** (#1073).
 
-Items 6 and 8 had two thirds of the checks between them, over every screen. Item 6 keeps what its line names; the rest went by place to the journey items above and to items 18 to 21, so that two groups never write journeys for the same screen. The dossier went to item 7, item 8 keeps the scenes. The `ticket` of each check in the catalog is what counts.
+Items 6 and 8 had two thirds of the checks between them, over every screen. Item 6 keeps what its line names; the rest went by place to the journey items above and to items 18 to 22, so that two groups never write journeys for the same screen. The dossier went to item 7, item 8 keeps the scenes. The `ticket` of each check in the catalog is what counts.

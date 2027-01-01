@@ -66,6 +66,7 @@ At most one action, then what it brings about:
 | `field` with `is` or `holds` | the field has that text |
 | `query` with `is` or `holds` | that SQL's first value is that (Bardo's own database, read only) |
 | `file`, with `holds` if its text matters | the file is there |
+| `no_file` | no such file is there (any more: a step before it, or its own, must have seen or made one) |
 | `asked`, with `times` | that recording was started since the journey began, so many times |
 | `closed = true` | Bardo ended by itself, with no error |
 | `opened` | Windows opened that for Bardo: part of the title, or of the address, of a browser's or Explorer's window. The runner moves it beside Bardo, so its evidence takes `screen = true`; the journey's end closes it |
@@ -104,6 +105,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 
 - Esc in a search with text empties it; a second one closes it.
 - High contrast draws in Windows' own font, which the local player does not have: how many facts a header puts away, or whether a button keeps its label, may differ there. Name the part that stays, or give the window more room.
+- A video of a few seconds can end before the next step looks at it: put the evidence on the click that plays it, with `only_the_picture`. A step like that with `video = true` goes on three seconds into what plays.
 - A picture shows what is on screen, not all that is in the tree: `hover` what it has to show, which rolls it into view.
 - "Save changes" on a product already used asks again ("Save anyway").
 - The search's button and its field have the same name: tell them apart by `role`.
