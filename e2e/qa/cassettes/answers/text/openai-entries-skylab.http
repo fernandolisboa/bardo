@@ -1,0 +1,51 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_openaientriesskylab","object":"response","created_at":1765600000,"status":"in_progress","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[],"store":false,"usage":null},"sequence_number":0}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"id":"msg_openaientriesskylab","type":"message","status":"in_progress","role":"assistant","content":[]},"sequence_number":1}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriesskylab","output_index":0,"content_index":0,"delta":"{\"entries\": [{\"mark\": \"fact\", \"kind\": \"event\", \"name\": \"The ","logprobs":[],"sequence_number":2}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriesskylab","output_index":0,"content_index":0,"delta":"fall\", \"when\": \"July 1979\", \"text\": \"The station broke up at","logprobs":[],"sequence_number":3}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriesskylab","output_index":0,"content_index":0,"delta":" night, and its pieces came down around Esperance.\", \"source","logprobs":[],"sequence_number":4}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriesskylab","output_index":0,"content_index":0,"delta":"s\": [\"https://en.wikipedia.org/wiki/Skylab\"]}, {\"mark\": \"fac","logprobs":[],"sequence_number":5}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriesskylab","output_index":0,"content_index":0,"delta":"t\", \"kind\": \"point\", \"name\": \"\", \"when\": \"\", \"text\": \"The Sh","logprobs":[],"sequence_number":6}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriesskylab","output_index":0,"content_index":0,"delta":"ire of Esperance sent NASA a fine of 400 Australian dollars ","logprobs":[],"sequence_number":7}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriesskylab","output_index":0,"content_index":0,"delta":"for littering.\", \"sources\": [\"https://en.wikipedia.org/wiki/","logprobs":[],"sequence_number":8}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriesskylab","output_index":0,"content_index":0,"delta":"Esperance,_Western_Australia\"]}, {\"mark\": \"fact\", \"kind\": \"p","logprobs":[],"sequence_number":9}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriesskylab","output_index":0,"content_index":0,"delta":"lace\", \"name\": \"Esperance\", \"when\": \"\", \"text\": \"A port on t","logprobs":[],"sequence_number":10}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriesskylab","output_index":0,"content_index":0,"delta":"he south coast of Western Australia, where most of the piece","logprobs":[],"sequence_number":11}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriesskylab","output_index":0,"content_index":0,"delta":"s were found.\", \"sources\": [\"https://en.wikipedia.org/wiki/E","logprobs":[],"sequence_number":12}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriesskylab","output_index":0,"content_index":0,"delta":"sperance,_Western_Australia\"]}]}","logprobs":[],"sequence_number":13}
+
+event: response.output_text.done
+data: {"type":"response.output_text.done","item_id":"msg_openaientriesskylab","output_index":0,"content_index":0,"text":"{\"entries\": [{\"mark\": \"fact\", \"kind\": \"event\", \"name\": \"The fall\", \"when\": \"July 1979\", \"text\": \"The station broke up at night, and its pieces came down around Esperance.\", \"sources\": [\"https://en.wikipedia.org/wiki/Skylab\"]}, {\"mark\": \"fact\", \"kind\": \"point\", \"name\": \"\", \"when\": \"\", \"text\": \"The Shire of Esperance sent NASA a fine of 400 Australian dollars for littering.\", \"sources\": [\"https://en.wikipedia.org/wiki/Esperance,_Western_Australia\"]}, {\"mark\": \"fact\", \"kind\": \"place\", \"name\": \"Esperance\", \"when\": \"\", \"text\": \"A port on the south coast of Western Australia, where most of the pieces were found.\", \"sources\": [\"https://en.wikipedia.org/wiki/Esperance,_Western_Australia\"]}]}","logprobs":[],"sequence_number":14}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_openaientriesskylab","object":"response","created_at":1765600000,"status":"completed","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[{"id":"msg_openaientriesskylab","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"{\"entries\": [{\"mark\": \"fact\", \"kind\": \"event\", \"name\": \"The fall\", \"when\": \"July 1979\", \"text\": \"The station broke up at night, and its pieces came down around Esperance.\", \"sources\": [\"https://en.wikipedia.org/wiki/Skylab\"]}, {\"mark\": \"fact\", \"kind\": \"point\", \"name\": \"\", \"when\": \"\", \"text\": \"The Shire of Esperance sent NASA a fine of 400 Australian dollars for littering.\", \"sources\": [\"https://en.wikipedia.org/wiki/Esperance,_Western_Australia\"]}, {\"mark\": \"fact\", \"kind\": \"place\", \"name\": \"Esperance\", \"when\": \"\", \"text\": \"A port on the south coast of Western Australia, where most of the pieces were found.\", \"sources\": [\"https://en.wikipedia.org/wiki/Esperance,_Western_Australia\"]}]}","annotations":[],"logprobs":[]}]}],"store":false,"usage":{"input_tokens":1380,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0},"output_tokens":453,"output_tokens_details":{"reasoning_tokens":280},"total_tokens":1833}},"sequence_number":15}
+

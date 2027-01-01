@@ -1,0 +1,59 @@
+# What the decision engine and the networks answer about the ideas, the niches
+# and the posts of the showcase. Written by `answers/numbers.py`: change it there.
+
+[[cassette]]
+id = "jev-ideas"
+call = "JEV ranking of ten ideas, each with its first line"
+origin = "written"
+capture = false
+why_not_captured = "the numbers of a journey: the call itself is captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/t0_fit" = { present = true }, "/questions/t2_hook" = { present = true } }
+answer = "e2e/qa/cassettes/answers/numbers/jev-ideas.http"
+
+[[cassette]]
+id = "jev-ideas-one-mute"
+call = "JEV ranking of ten ideas, the third with no first line"
+origin = "written"
+capture = false
+why_not_captured = "the numbers of a journey: the call itself is captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/t0_fit" = { present = true }, "/questions/t2_hook" = { present = false } }
+answer = "e2e/qa/cassettes/answers/numbers/jev-ideas-one-mute.http"
+
+[[cassette]]
+id = "jev-ideas-few"
+call = "JEV ranking of one or two ideas"
+origin = "written"
+capture = false
+why_not_captured = "the numbers of a journey: the call itself is captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/t0_fit" = { present = true }, "/questions/t2_hook" = { present = false } }
+answer = "e2e/qa/cassettes/answers/numbers/jev-ideas-few.http"
+
+[[cassette]]
+id = "jev-ideas-slow"
+call = "JEV ranking of ten ideas, slowly enough to be looked at"
+origin = "written"
+capture = false
+why_not_captured = "the numbers of a journey: the call itself is captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/t0_fit" = { present = true }, "/questions/t2_hook" = { present = true } }
+answer = "e2e/qa/cassettes/answers/numbers/jev-ideas-slow.http"
+wait_ms = 8000
