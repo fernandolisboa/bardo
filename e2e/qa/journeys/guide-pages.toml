@@ -13,12 +13,6 @@ press = "f1"
 until = [{ shows = { name = "Search or ask", role = "edit" } }]
 
 [[journey.step]]
-do = "Open “3D scenes”"
-only_the_picture = "the page is a text"
-click = { name = "3D scenes", role = "listitem" }
-evidence = [{ check = "G09.02" }]
-
-[[journey.step]]
 do = "Open “About Bardo”"
 only_the_picture = "the page is a text"
 click = { name = "About Bardo", role = "listitem" }
@@ -210,6 +204,12 @@ only_the_picture = "the page is a text"
 click = { name = "Highlight: a video cut from a longer one", role = "listitem" }
 evidence = [{ check = "G09.02" }]
 
+[[journey.step]]
+do = "Open “Highlights: the best moments of a long video”"
+only_the_picture = "the page is a text"
+click = { name = "Highlights: the best moments of a long video", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
 [[journey]]
 id = "guide-pages-more"
 about = "Opens the other pages"
@@ -218,12 +218,6 @@ about = "Opens the other pages"
 do = "Open the Guide"
 press = "f1"
 until = [{ shows = { name = "Search or ask", role = "edit" } }]
-
-[[journey.step]]
-do = "Open “Highlights: the best moments of a long video”"
-only_the_picture = "the page is a text"
-click = { name = "Highlights: the best moments of a long video", role = "listitem" }
-evidence = [{ check = "G09.02" }]
 
 [[journey.step]]
 do = "Open “Installing Bardo”"

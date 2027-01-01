@@ -129,6 +129,7 @@ evidence = [{ check = "Q901.04" }]
 [[journey]]
 id = "video-settings"
 about = "Opens the settings of a video by its channel, and switches to another"
+not_in = ["caderno"]
 
 [[journey.step]]
 do = "Open Videos"

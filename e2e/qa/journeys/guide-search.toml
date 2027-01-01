@@ -26,7 +26,7 @@ evidence = [
 do = "Open the first result"
 press = "enter"
 until = [{ shows = { name = "Go to Products", role = "button" } }]
-evidence = [{ check = "S12.400" }, { check = "S12.61" }]
+evidence = [{ check = "S12.400" }, { check = "S12.61", video = true, since = 1 }]
 
 [[journey.step]]
 do = "Ask “budget zzzz”"

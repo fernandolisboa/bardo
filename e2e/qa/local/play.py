@@ -426,11 +426,25 @@ class Player:
         parts = [part for part in (keys[:-1] if plus else keys).split("+") if part] + (["+"] if plus else [])
         self.x("key", "--clearmodifiers", "+".join(KEYS.get(part, part.upper() if re.fullmatch(r"f\d+", part) else part) for part in parts))
 
+    def busy(self, seconds):
+        """The share of a processor Bardo's window takes, over that long."""
+        def spent():
+            fields = open(f"/proc/{self.bardo.pid}/task/{self.bardo.pid}/stat").read().rsplit(")", 1)[1].split()
+            return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+        was = spent()
+        time.sleep(seconds)
+        return (spent() - was) / seconds
+
     def write(self, text):
         self.x("type", "--delay", 12, "--", self.fill(text))
         # What a field holds cannot be read here, so its list gets the time
         # the journey gives it with a `field` condition.
         time.sleep(0.5)
+        # A debug build may take seconds to draw a long text: until the thread
+        # of its window rests, none of it is on screen.
+        until = time.time() + 45
+        while self.busy(0.4) > 0.5 and time.time() < until:
+            pass
 
     def act(self, step):
         if step.get("click"):

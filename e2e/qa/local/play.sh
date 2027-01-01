@@ -5,6 +5,21 @@ screen=${BARDO_QA_SCREEN:-90}
 [ -e "/tmp/.X$screen-lock" ] || { Xvfb ":$screen" -screen 0 1920x1080x24 >/dev/null 2>&1 & sleep 1; }
 export DISPLAY=":$screen" NO_AT_BRIDGE=0 PYTHONUNBUFFERED=1
 unset WAYLAND_DISPLAY
+# A key for each letter of Portuguese: xdotool lends one to a letter that has none, and takes it back before Bardo reads it.
+xkbcomp -w 0 - "$DISPLAY" 2>/dev/null <<'END'
+xkb_keymap {
+xkb_keycodes { include "evdev+aliases(qwerty)" };
+xkb_types { include "complete" };
+xkb_compat { include "complete" };
+xkb_symbols { include "pc+us+inet(evdev)"
+key <FK13> { [ aacute, Aacute ] }; key <FK14> { [ agrave, Agrave ] }; key <FK15> { [ acircumflex, Acircumflex ] };
+key <FK16> { [ atilde, Atilde ] }; key <FK17> { [ eacute, Eacute ] }; key <FK18> { [ ecircumflex, Ecircumflex ] };
+key <FK19> { [ iacute, Iacute ] }; key <FK20> { [ oacute, Oacute ] }; key <FK21> { [ ocircumflex, Ocircumflex ] };
+key <FK22> { [ otilde, Otilde ] }; key <FK23> { [ uacute, Uacute ] }; key <FK24> { [ ccedilla, Ccedilla ] };
+};
+xkb_geometry { include "pc(pc105)" };
+};
+END
 # The window at the screen's corner with no frame, as its pixels are counted.
 cat > "/tmp/bardo-qa-openbox-$screen.xml" <<'END'
 <openbox_config xmlns="http://openbox.org/3.4/rc">

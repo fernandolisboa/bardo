@@ -126,7 +126,7 @@ fn every_option_of_a_select_says_its_name() {
         }
         let code = std::fs::read_to_string(path).unwrap();
         // Tests at a file's end make options of their own.
-        let code = code.split("#[cfg(test)]\nmod tests {").next().unwrap();
+        let code = code.split("mod tests {").next().unwrap();
         for option in code.split("SearchableListItem for").skip(1) {
             let option = option.split("\n}\n").next().unwrap();
             assert!(

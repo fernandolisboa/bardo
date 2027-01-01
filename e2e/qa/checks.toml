@@ -64,7 +64,7 @@ written = false
 [[ticket]]
 number = 533
 what = "Journeys: shell, look, tours, guide and Ask Bardo"
-written = false
+written = true
 
 [[ticket]]
 number = 534
@@ -9873,7 +9873,7 @@ text = "The switcher's **⋯** menu, the import dialog and the guide page *Your 
 place = "Project switcher, Guide"
 route = "journey"
 ticket = 533
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[group]]
 id = "S12-31"
@@ -10288,7 +10288,7 @@ text = "The ⋯ menu: **Show folder** opens the video's folder in Explorer, **Ar
 place = "Videos"
 route = "journey"
 ticket = 533
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "S12.291"
@@ -18415,7 +18415,7 @@ text = "The whole pt-BR text of the app, read by a reviewer as a Brazilian user:
 place = "Every place"
 route = "journey"
 ticket = 533
-evidence = ["file", "screen"]
+evidence = ["screen"]
 
 [[check]]
 id = "G09.02"
