@@ -261,3 +261,25 @@ fn a_research_that_cannot_start_says_why_beside_its_button(cx: &mut TestAppConte
         })
     });
 }
+
+#[gpui_kit::test]
+fn a_question_refused_says_why_in_its_card(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    let mut screen = Screen { shell, cx };
+    screen.open(UiStyle::Bancada, DOSSIER, 1260., 780.);
+    let panel = panel(&mut screen);
+    // Nothing is typed. At the top of the page, what it says would be out
+    // of sight.
+    screen.cx.update(|window, cx| {
+        panel.update(cx, |panel, cx| {
+            panel.add_question(window, cx);
+            assert!(panel.question_refused.is_some() && panel.notice.is_none());
+            panel.new_question.update(cx, |input, cx| {
+                input.set_value("Who kept the tapes?", window, cx)
+            });
+            panel.add_question(window, cx);
+            assert!(panel.question_refused.is_none() && panel.notice.is_none());
+        })
+    });
+}

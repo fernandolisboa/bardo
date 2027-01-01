@@ -66,4 +66,12 @@ evidence = [{ check = "Q857.04", look = true }, { check = "Q892.02", look = true
 do = "Open the ideas"
 click = { name = "Ideas", role = "tabitem", nth = 2 }
 only_the_picture = "The ideas show"
+not_in = ["caderno"]
+evidence = [{ check = "Q857.04", look = true }]
+
+[[journey.step]]
+do = "Open the ideas, their tab alone on screen"
+click = { name = "Ideas", role = "tabitem" }
+only_the_picture = "The ideas show"
+only_in = ["caderno"]
 evidence = [{ check = "Q857.04", look = true }]

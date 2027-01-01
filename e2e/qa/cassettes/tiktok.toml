@@ -81,6 +81,33 @@ answer = "crates/publish/tests/fixtures/tiktok-upload/status-inbox.http"
 many = true
 
 [[cassette]]
+id = "tiktok-upload-processing"
+call = "TikTok upload to the inbox, which goes on processing it"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/inbox/video/init/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/init-ok.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "open-upload.tiktokapis.com"
+path = "/video/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/chunk-complete.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/status/fetch/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/status-processing.http"
+many = true
+
+[[cassette]]
 id = "tiktok-upload-pending"
 call = "TikTok upload refused for too many waiting in the inbox"
 origin = "written"

@@ -1,4 +1,4 @@
-about = "A post that is uploading, and the guide its line opens"
+about = "A post the network is processing, and the guide its line opens"
 seed = "showcase"
 every_look = false
 window = { width = 1260, height = 780 }
@@ -6,14 +6,14 @@ prepare = [
     ["save-keys"],
     ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
     ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
-    ["render", "instagram_reels"],
-    ["connect", "instagram_reels"],
-    ["change", "INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, upload_status, upload_failure, upload_visibility, upload_publish_at, upload_job, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'uploaded', 'uploading', NULL, 'public', NULL, lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), unixepoch() * 1000, unixepoch() * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The probe%' AND a.network = 'instagram_reels'"],
+    ["render", "tiktok"],
+    ["connect", "tiktok"],
 ]
+cassettes = ["tiktok-upload-processing"]
 
 [[journey]]
-id = "post-uploading"
-about = "Opens the guide from a post that is uploading"
+id = "post-processing"
+about = "Sends a draft to TikTok and opens the guide while TikTok processes it"
 
 [[journey.step]]
 do = "Open the search"
@@ -39,9 +39,25 @@ click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Open Instagram Reels"
-click = { name = "Instagram Reels", role = "listitem" }
+do = "Open TikTok"
+click = { name = "TikTok", role = "listitem" }
 only_the_picture = "Its post shows"
+
+[[journey.step]]
+do = "Review the upload"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Send to TikTok inbox", role = "button" } }]
+
+[[journey.step]]
+do = "Send it"
+click = { name = "Send to TikTok inbox", role = "button" }
+until = [{ query = "SELECT upload_status FROM publication WHERE upload_status IS NOT NULL", is = "processing" }]
+within = 30
+
+[[journey.step]]
+do = "Go back to the top"
+wheel = { over = { name = "Caption", role = "edit" }, notches = 60 }
+only_the_picture = "The state shows"
 evidence = [{ check = "S12.779" }]
 
 [[journey.step]]

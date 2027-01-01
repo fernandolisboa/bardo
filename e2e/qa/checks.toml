@@ -14950,7 +14950,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.779"
 group = "S12-84"
-text = "A post that is uploading, and one marked Not found: the line under the state chip says what the state means and ends with **More in the guide**, which opens the right guide section."
+text = "A post the network is processing, and one marked Not found: the line under the state chip says what the state means and ends with **More in the guide**, which opens the right guide section."
 place = "Performance, Publish, Guide"
 route = "journey"
 ticket = 534

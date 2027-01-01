@@ -28,8 +28,8 @@ use gpui_kit::component::{Disableable as _, Icon, IconName, IndexPath, h_flex, v
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Context, Entity, EventEmitter, FocusHandle, KeyBinding,
-    KeyDownEvent, MouseButton, SharedString, Subscription, Window, actions, canvas, deferred, div,
-    fill, relative,
+    KeyDownEvent, MouseButton, Pixels, Point, SharedString, Subscription, Window, actions, canvas,
+    deferred, div, fill, relative,
 };
 
 use crate::appearance::{self, look};
@@ -218,11 +218,15 @@ pub struct CommandPalette {
     /// was, so an older lighting does not answer for a newer list.
     settling: Option<usize>,
     typings: usize,
+    /// Where the pointer was when the first row was last lit, until a key
+    /// moves the light: a row drawn under a pointer at rest is not picked.
+    resting: Option<Point<Pixels>>,
     /// Holds the list and its field: the keyboard gone out of it (to a
     /// panel of the title bar, by Tab) closes the list, which has
     /// nothing left to listen with.
     within: FocusHandle,
     _left: Subscription,
+    _keys: Subscription,
 }
 
 impl EventEmitter<PaletteEvent> for CommandPalette {}
@@ -232,6 +236,13 @@ impl CommandPalette {
         let state = cx.new(|cx| CommandState::new(window, cx));
         let within = cx.focus_handle();
         let left = cx.on_focus_out(&within, window, |this, _, _, cx| this.dismiss(cx));
+        // Before the list's own keys, which no listener here hears.
+        let this = cx.entity().downgrade();
+        let keys = cx.intercept_keystrokes(move |event, _, cx| {
+            if matches!(event.keystroke.key.as_str(), "up" | "down") {
+                let _ = this.update(cx, |this, _| this.resting = None);
+            }
+        });
         Self {
             bardo,
             state,
@@ -244,8 +255,10 @@ impl CommandPalette {
             over_editor: false,
             settling: None,
             typings: 0,
+            resting: None,
             within,
             _left: left,
+            _keys: keys,
         }
     }
 
@@ -279,6 +292,7 @@ impl CommandPalette {
         self.open = true;
         self.problem = None;
         self.settling = None;
+        self.resting = Some(window.mouse_position());
         // A list of its own each time: nothing typed, the first row lit,
         // scrolled to the top.
         self.state = cx.new(|cx| CommandState::new(window, cx));
@@ -308,6 +322,7 @@ impl CommandPalette {
         self.typings += 1;
         let typing = self.typings;
         self.settling = Some(typing);
+        self.resting = Some(window.mouse_position());
         let this = cx.entity().downgrade();
         after_draw(window, move |window, cx| {
             let _ = this.update(cx, |this, cx| {
@@ -321,6 +336,18 @@ impl CommandPalette {
                 });
             });
         });
+    }
+
+    /// Puts the light back on the first row when the one just lit only
+    /// came to be under a pointer at rest: Enter would run it instead of
+    /// what was typed for.
+    fn keep_first(&mut self, lit: IndexPath, window: &mut Window, cx: &mut Context<Self>) {
+        let first = self.first();
+        if self.resting == Some(window.mouse_position()) && first != Some(lit) {
+            self.state.update(cx, |state, cx| {
+                state.set_selected_index(first, window, cx);
+            });
+        }
     }
 
     /// Where the row Enter runs until another is picked is.
@@ -626,6 +653,7 @@ impl CommandPalette {
         let bardo = self.bardo.read(cx);
         let this = cx.entity().downgrade();
         let on_query = this.clone();
+        let on_select = this.clone();
         let on_confirm = this.clone();
         let on_cancel = this.clone();
         let empty = tr(bardo, Text::CommandEmpty);
@@ -640,6 +668,9 @@ impl CommandPalette {
                     this.refresh(window, cx);
                     this.light_first(window, cx);
                 });
+            })
+            .on_select(move |path, window, cx| {
+                let _ = on_select.update(cx, |this, cx| this.keep_first(path, window, cx));
             })
             .on_confirm(move |path, window, cx| {
                 let _ = on_confirm.update(cx, |this, cx| this.confirm(path, window, cx));

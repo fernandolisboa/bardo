@@ -213,6 +213,8 @@ pub struct DossierPanel {
     bible_ask: Option<SpendEstimate>,
     /// Why the story bible asked for did not start.
     bible_refused: Option<Text>,
+    /// Why the last change of the open questions was refused.
+    question_refused: Option<Text>,
     /// A question typed to add.
     new_question: Entity<InputState>,
     /// The question being edited, as it is saved: a run may move it.
@@ -319,6 +321,7 @@ impl DossierPanel {
             bible_ask: None,
             refused: None,
             bible_refused: None,
+            question_refused: None,
             new_question,
             editing_question: None,
             question_edit,
@@ -371,6 +374,7 @@ impl DossierPanel {
             self.bible_ask = None;
             self.refused = None;
             self.bible_refused = None;
+            self.question_refused = None;
             self.review_open = false;
             self.review_ask = None;
             self.review_refused = None;
@@ -589,17 +593,32 @@ impl DossierPanel {
         cx.notify();
     }
 
+    /// Takes a change of the open questions. They stand far down the page,
+    /// so why one was refused shows in their card.
+    fn question_changed<T>(
+        &mut self,
+        changed: Result<T, DossierError>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let taken = self
+            .changed(changed, |_| Notice::Done(Text::DossierSaved), window, cx)
+            .is_some();
+        self.question_refused = match self.notice.take() {
+            // The card says it by itself for as long as the run goes.
+            Some(Notice::Error(why)) if why != Text::DossierBusy => Some(why),
+            _ => None,
+        };
+        taken
+    }
+
     fn add_question(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(video) = self.video else {
             return;
         };
         let text = self.new_question.read(cx).value().to_string();
         let added = self.bardo.read(cx).add_dossier_question(video, &text);
-        if self
-            .changed(added, |_| Notice::Done(Text::DossierSaved), window, cx)
-            .is_some()
-        {
-            self.notice = None;
+        if self.question_changed(added, window, cx) {
             self.new_question
                 .update(cx, |input, cx| input.set_value("", window, cx));
         }
@@ -616,6 +635,7 @@ impl DossierPanel {
         self.question_edit
             .update(cx, |input, cx| input.set_value(text, window, cx));
         self.notice = None;
+        self.question_refused = None;
         cx.notify();
     }
 
@@ -633,12 +653,7 @@ impl DossierPanel {
         {
             self.aside.forget(kept::question(&was));
         }
-        if self
-            .changed(edited, |_| Notice::Done(Text::DossierSaved), window, cx)
-            .is_some()
-        {
-            self.notice = None;
-        }
+        self.question_changed(edited, window, cx);
     }
 
     fn move_question(
@@ -652,12 +667,7 @@ impl DossierPanel {
             return;
         };
         let moved = self.bardo.read(cx).move_dossier_question(video, index, to);
-        if self
-            .changed(moved, |_| Notice::Done(Text::DossierSaved), window, cx)
-            .is_some()
-        {
-            self.notice = None;
-        }
+        self.question_changed(moved, window, cx);
     }
 
     fn remove_question(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
@@ -670,12 +680,7 @@ impl DossierPanel {
         if let Some(gone) = gone.filter(|_| removed.is_ok()) {
             self.discard(gone, window, cx);
         }
-        if self
-            .changed(removed, |_| Notice::Done(Text::DossierSaved), window, cx)
-            .is_some()
-        {
-            self.notice = None;
-        }
+        self.question_changed(removed, window, cx);
     }
 
     fn review(&self) -> Option<&DossierReview> {
@@ -1798,7 +1803,14 @@ impl DossierPanel {
                 card.child(muted(cx, tr(bardo, Text::DossierQuestionsNone)))
             })
             .child(v_flex().children(rows))
-            .child(add);
+            .child(add)
+            .when(full && !busy, |card| {
+                card.child(muted(cx, tr(bardo, Text::DossierQuestionsFull)))
+            })
+            .children(
+                self.question_refused
+                    .map(|why| check_refusal(bardo, why, cx)),
+            );
         kit::anchor(TourAnchor::Control(Control::DossierQuestions), card).into_any_element()
     }
 

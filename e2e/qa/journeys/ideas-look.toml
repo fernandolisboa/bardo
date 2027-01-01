@@ -96,6 +96,13 @@ until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q511.02", look = true }]
 
 [[journey.step]]
+do = "Go back to the top"
+wheel = { over = { role = "window", at = [0.4, 0.6] }, notches = 40 }
+only_the_picture = "The ideas roll back, where they had rolled"
+only_in = ["palco"]
+not_in = ["narrow"]
+
+[[journey.step]]
 do = "Approve an idea"
 click = { name = "Approve", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } }
 until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } } }]

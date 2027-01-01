@@ -276,3 +276,40 @@ fn a_click_runs_its_own_row_however_soon_it_comes(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(size_now(cx), InterfaceSize::Largest);
 }
+
+/// Issue #534: a pointer left where a row of the results came to be lit
+/// that row, and Enter ran it in place of the first.
+#[gpui_kit::test]
+fn a_row_under_a_pointer_at_rest_is_not_the_one_enter_runs(cx: &mut TestAppContext) {
+    let (shell, cx) = shell_over(headless::bardo(), cx);
+    let mark = |cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        take_lit_marks();
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx);
+        });
+        take_lit_marks()[0].center()
+    };
+    cx.simulate_keystrokes("ctrl-k");
+    let first = mark(cx);
+    cx.simulate_keystrokes("down");
+    let second = mark(cx);
+    cx.simulate_keystrokes("escape");
+    let rest = point(second.x + kit::fixed(60.), second.y);
+    cx.simulate_mouse_move(rest, None, Modifiers::none());
+    cx.simulate_keystrokes("ctrl-k");
+    cx.simulate_input("interface size");
+    // The list is drawn under the pointer, which did not move.
+    mark(cx);
+    cx.simulate_mouse_move(rest, None, Modifiers::none());
+    assert_eq!(mark(cx).y, first.y);
+    // The keys move from there, and a pointer that moves picks its row.
+    cx.simulate_keystrokes("down");
+    assert_eq!(mark(cx).y, second.y);
+    cx.simulate_keystrokes("up");
+    let third = point(rest.x, second.y + (second.y - first.y));
+    cx.simulate_mouse_move(third, None, Modifiers::none());
+    assert_eq!(mark(cx).y, third.y);
+    drop(shell);
+}

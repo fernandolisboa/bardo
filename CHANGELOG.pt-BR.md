@@ -1817,7 +1817,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Uma pesquisa que não pode começar diz o motivo ao lado do botão**
   (#534): sem chave salva, **Pesquisar** e a bíblia da história do dossiê
   escreviam o motivo no topo da página, fora da vista, e pareciam não
-  fazer nada.
+  fazer nada. Uma pergunta em aberto recusada também diz o motivo no cartão
+  dela, e o cartão avisa quando está cheio.
+- **O Ctrl+K abre a linha acesa pelo que você digitou** (#534): com o
+  ponteiro parado onde uma linha dos resultados aparecia, Enter abria essa
+  linha em vez da primeira.
 - **Uma chave que falta só é pedida onde falta** (#534): depois que Cenas
   pedia a chave de quem planeja as cenas, as outras etapas do vídeo
   continuavam pedindo. Em inglês, com a OpenAI escrevendo, o texto do

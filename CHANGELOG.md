@@ -1730,6 +1730,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A research that cannot start says why beside its button** (#534): with
   no key saved, **Research** and the story bible of the dossier wrote the
   reason at the top of the page, out of view, and seemed to do nothing.
+  An open question that is refused says why in its card, too, and the card
+  says when it is full.
+- **Ctrl+K opens the row lit for what you typed** (#534): with the pointer
+  left where a row of the results came to be, Enter opened that row in
+  place of the first.
 - **A missing key is asked for only where it is missing** (#534): after
   Scenes asked for the key that plans them, the other stages of the video
   went on asking for it. And with OpenAI writing, Bardo now says "Save your

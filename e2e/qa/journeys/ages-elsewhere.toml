@@ -62,14 +62,9 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open the rest of its header"
-click = { starts = "7 more: ", pt = "Mais 7: ", role = "button" }
-only_the_picture = "The menu opens"
+hover = { starts = "7 more: ", pt = "Mais 7: ", role = "button" }
+only_the_picture = "Its card shows"
 evidence = [{ check = "Q879.22" }]
-
-[[journey.step]]
-do = "Close it"
-press = "escape"
-only_the_picture = "It closes"
 
 [[journey.step]]
 do = "Open Script"
