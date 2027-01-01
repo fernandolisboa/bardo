@@ -1,0 +1,250 @@
+about = "Dossier: started by hand, its marks and its entry form"
+seed = "showcase"
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"]]
+
+[[journey]]
+id = "dossier-start"
+about = "Starts the dossier of a video made from an idea, and goes through its marks"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+evidence = [
+    { check = "S12.444", look = true },
+    { check = "S12.565", look = true },
+    { check = "S12.455", look = true },
+    { check = "S12.566", look = true },
+]
+
+[[journey.step]]
+do = "Open the help of the stage"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.782", look = true }]
+
+[[journey.step]]
+do = "Close the help"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Real facts"
+click = { name = "Real facts", role = "checkbox" }
+until = [{ off = { name = "Start the dossier", role = "button" } }]
+evidence = [{ check = "S12.566", look = true }, { check = "S12.445", look = true }]
+
+[[journey.step]]
+do = "Tick it again"
+click = { name = "Real facts", role = "checkbox" }
+until = [{ shows = { name = "Start and research", role = "button" } }]
+evidence = [{ check = "S12.566" }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [
+    { shows = { name = "Add an entry", role = "button" } },
+    { shows = { name = "Dossier · 0 entries", role = "tabitem" } },
+]
+evidence = [{ check = "S12.445", expect = [{ query = "SELECT marks FROM dossier WHERE marks = 'fact'", is = "fact" }] }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+evidence = [{ check = "S12.446", look = true }, { check = "S12.567", look = true }, { check = "S12.455", look = true }]
+
+[[journey.step]]
+do = "Tick Fiction"
+click = { name = "Fiction", role = "checkbox" }
+until = [{ shows = { name = "What the story should be (optional)", role = "edit" } }]
+evidence = [{ check = "S12.446", look = true }, { check = "S12.487", look = true }]
+
+[[journey.step]]
+do = "Show the story bible"
+hover = { starts = "Write the story bible · ", pt = "Escrever a bíblia da história · ", role = "button" }
+only_the_picture = "The page rolls to the card"
+evidence = [
+    { check = "S12.487", look = true },
+    { check = "S12.465", look = true },
+    { check = "S12.558", look = true },
+    { check = "S12.467", look = true },
+    { check = "S12.493", look = true },
+]
+
+[[journey.step]]
+do = "Untick Real facts"
+click = { name = "Real facts", role = "checkbox" }
+until = [{ hides = { starts = "Research · ", pt = "Pesquisar · ", role = "button" } }]
+evidence = [{ check = "S12.462", look = true }, { check = "S12.487", look = true }]
+
+[[journey.step]]
+do = "Tick Real facts again"
+click = { name = "Real facts", role = "checkbox" }
+until = [{ shows = { starts = "Research · ", pt = "Pesquisar · ", role = "button" } }]
+evidence = [{ check = "S12.462" }]
+
+[[journey.step]]
+do = "Untick Fiction"
+click = { name = "Fiction", role = "checkbox" }
+until = [{ hides = { name = "What the story should be (optional)", role = "edit" } }]
+evidence = [{ check = "S12.487" }]
+
+[[journey]]
+id = "dossier-entry"
+about = "Types entries: what each kind asks for, what is refused, and a mark the video did not have"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Entries tab"
+click = { name = "Entries", role = "button" }
+until = [{ chosen = { name = "Entries", role = "button" } }]
+
+[[journey.step]]
+do = "Add an entry"
+click = { name = "Add an entry", role = "button" }
+until = [
+    { shows = { name = "Save and confirm", role = "button" } },
+    { shows = { name = "When", role = "edit" } },
+    { shows = { name = "Name", role = "edit" } },
+]
+evidence = [
+    { check = "S12.447", look = true },
+    { check = "S12.784", look = true },
+    { check = "S12.455", look = true },
+    { check = "S12.573", look = true },
+]
+
+[[journey.step]]
+do = "Pick Point"
+click = { name = "Point", role = "button", within = { name = "Kind", role = "group" } }
+until = [{ hides = { name = "Name", role = "edit" } }, { hides = { name = "When", role = "edit" } }]
+evidence = [{ check = "S12.447" }]
+
+[[journey.step]]
+do = "Pick Person"
+click = { name = "Person", role = "button", within = { name = "Kind", role = "group" } }
+until = [{ shows = { name = "Name", role = "edit" } }, { hides = { name = "When", role = "edit" } }]
+evidence = [{ check = "S12.447" }]
+
+[[journey.step]]
+do = "Fill What it says"
+fill = { field = { name = "What it says", role = "edit", pt = "O que diz" }, text = "The engineer who read the last orbit of the station." }
+until = [{ field = { name = "What it says", role = "edit", pt = "O que diz" }, is = "The engineer who read the last orbit of the station." }]
+
+[[journey.step]]
+do = "Save with no name"
+click = { name = "Save and confirm", role = "button" }
+only_the_picture = "The reason shows under the field"
+evidence = [
+    { check = "S12.447", expect = [{ query = "SELECT count(*) FROM dossier_entry e JOIN video_project p ON p.id = e.video_project_id WHERE p.title LIKE 'The station%'", is = "0" }] },
+    { check = "S12.784", expect = [{ query = "SELECT count(*) FROM dossier_entry e JOIN video_project p ON p.id = e.video_project_id WHERE p.title LIKE 'The station%'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Fill Name"
+fill = { field = { name = "Name", role = "edit" }, text = "Mara Quill" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Mara Quill" }]
+
+[[journey.step]]
+do = "Fill What it says"
+fill = { field = { name = "What it says", role = "edit", pt = "O que diz" }, text = "The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. " }
+until = [{ field = { name = "What it says", role = "edit", pt = "O que diz" }, is = "The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. The station came down over the desert. " }]
+
+[[journey.step]]
+do = "Save a text too long"
+click = { name = "Save and confirm", role = "button" }
+only_the_picture = "The reason shows under the field"
+evidence = [{ check = "S12.447" }]
+
+[[journey.step]]
+do = "Fill What it says"
+fill = { field = { name = "What it says", role = "edit", pt = "O que diz" }, text = "The engineer who read the last orbit of the station." }
+until = [{ field = { name = "What it says", role = "edit", pt = "O que diz" }, is = "The engineer who read the last orbit of the station." }]
+
+[[journey.step]]
+do = "Fill Source address"
+fill = { field = { name = "Source address", role = "edit" }, text = "file:///C:/x" }
+until = [{ field = { name = "Source address", role = "edit" }, is = "file:///C:/x" }]
+
+[[journey.step]]
+do = "Save with the address of a file"
+click = { name = "Save and confirm", role = "button" }
+only_the_picture = "The reason shows under the field"
+evidence = [{ check = "S12.447" }]
+
+[[journey.step]]
+do = "Fill Source address"
+fill = { field = { name = "Source address", role = "edit" }, text = "javascript:alert(1)" }
+until = [{ field = { name = "Source address", role = "edit" }, is = "javascript:alert(1)" }]
+
+[[journey.step]]
+do = "Save with a script for an address"
+click = { name = "Save and confirm", role = "button" }
+only_the_picture = "The reason shows under the field"
+not_in = []
+evidence = [{ check = "S12.447" }]
+
+[[journey.step]]
+do = "Fill Source address"
+fill = { field = { name = "Source address", role = "edit" }, text = "https://example.org/archive/station" }
+until = [{ field = { name = "Source address", role = "edit" }, is = "https://example.org/archive/station" }]
+
+[[journey.step]]
+do = "Mark it as fiction"
+click = { name = "Fiction", role = "button", within = { name = "Mark", role = "group", pt = "Marca" } }
+until = [{ chosen = { name = "Fiction", role = "button", within = { name = "Mark", role = "group", pt = "Marca" } } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save and confirm", role = "button" }
+until = [
+    { hides = { name = "Save and confirm", role = "button" } },
+    { shows = { name = "https://example.org/archive/station", role = "hyperlink" } },
+]
+evidence = [
+    { check = "S12.447", expect = [{ query = "SELECT marks FROM dossier d JOIN video_project p ON p.id = d.video_project_id WHERE p.title LIKE 'The station%'", holds = "fiction" }] },
+    { check = "S12.569", expect = [{ query = "SELECT marks FROM dossier d JOIN video_project p ON p.id = d.video_project_id WHERE p.title LIKE 'The station%'", holds = "fiction" }] },
+]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+evidence = [{ check = "S12.447" }]

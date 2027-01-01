@@ -174,6 +174,25 @@ def said(sentence, says, framed, entry_number):
     return {"sentence": sentence, "says": says, "framed": framed, "entry": entry_number}
 
 
+# "The probe that never came back", typed again as three statements: a fact,
+# a legend told as true and a detail nothing backs. Its confirmed entries are
+# the silence (1), the flight director (2) and the last picture (3, a myth).
+PROBE_TOLD = {
+    "statements": [
+        said(1, "the probe went silent in August 1993", "true", 1),
+        said(2, "one last picture was sent and kept secret", "true", 3),
+        said(3, "an engineer painted the antenna red", "true", 0),
+    ]
+}
+# The same with the legend told as one.
+PROBE_MENDED = {
+    "statements": [
+        said(1, "the probe went silent in August 1993", "true", 1),
+        said(2, "one last picture was sent and kept secret", "legend", 3),
+    ]
+}
+
+
 # The checks of the entries a research wrote, by their place in the list.
 
 
@@ -280,16 +299,12 @@ LONG_IDEAS = [
 ONE_MUTE = [dict(one, first_line="") if at == 2 else one for at, one in enumerate(SHORT_IDEAS)]
 # Two that are no ideas: one of the channel's own videos, and one it had.
 WITH_A_COPY = [dict(SHORT_IDEAS[0], title="Voices from Apollo 13")] + LONG_IDEAS[:4]
-SEA_IDEAS = [
-    idea("O farol que se apagou sozinho", "Três faroleiros somem numa noite de calma, e a mesa fica posta.", "A mesa estava posta para três, e não havia ninguém."),
-    idea("O navio de mármore", "Um casco cheio de estátuas no fundo do mar, e quem as encomendou.", "No fundo do mar há um exército de pedra."),
-]
 
 ANSWERS = [
     ("claude-research-skylab", "claude", "research", SKYLAB_OVERVIEW, 0),
     ("claude-research-skylab-slow", "claude", "research", SKYLAB_OVERVIEW, 6_000),
     ("claude-research-skylab-question", "claude", "research", SKYLAB_QUESTION, 0),
-    ("claude-research-skylab-question-slow", "claude", "research", SKYLAB_QUESTION, 20_000),
+    ("claude-research-skylab-question-slow", "claude", "research", SKYLAB_QUESTION, 60_000),
     ("claude-research-skylab-after", "claude", "research", SKYLAB_AFTER, 0),
     ("claude-research-skylab-legends", "claude", "research", SKYLAB_LEGENDS, 0),
     ("openai-research-skylab", "openai", "research", OPENAI_SKYLAB, 0),
@@ -308,10 +323,15 @@ ANSWERS = [
     ("gemini-entries-skylab", "gemini", "dossier entries", {"entries": SKYLAB_ENTRIES}, 0),
     ("claude-entries-ship", "claude", "dossier entries", {"entries": SHIP_ENTRIES}, 0),
     ("claude-bible-moon", "claude", "story bible", {"entries": MOON_BIBLE}, 0),
-    ("claude-bible-moon-slow", "claude", "story bible", {"entries": MOON_BIBLE}, 8_000),
+    ("claude-bible-moon-slow", "claude", "story bible", {"entries": MOON_BIBLE}, 30_000),
     ("claude-bible-moon-more", "claude", "story bible", {"entries": MOON_BIBLE_MORE}, 0),
     ("claude-bible-ship", "claude", "story bible", {"entries": SHIP_BIBLE}, 0),
     ("claude-bible-probe", "claude", "story bible", {"entries": PROBE_BIBLE}, 0),
+    ("claude-dossier-check-told", "claude", "dossier check", PROBE_TOLD, 0),
+    ("claude-dossier-check-mended", "claude", "dossier check", PROBE_MENDED, 0),
+    ("openai-dossier-check-told", "openai", "dossier check", PROBE_TOLD, 0),
+    ("openai-dossier-check-told-slow", "openai", "dossier check", PROBE_TOLD, 5_000),
+    ("openai-dossier-check-mended", "openai", "dossier check", PROBE_MENDED, 0),
     ("openai-entries-check", "openai", "entries check", SKYLAB_NOTES, 0),
     ("openai-entries-check-contradiction", "openai", "entries check", SKYLAB_CONTRADICTION, 0),
     ("openai-entries-check-held", "openai", "entries check", ALL_HELD, 0),

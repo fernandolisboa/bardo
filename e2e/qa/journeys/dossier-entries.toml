@@ -1,0 +1,301 @@
+about = "Dossier: the entries, their filters and their menu"
+seed = "showcase"
+prepare = [["save-keys"]]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "dossier-entries"
+about = "Narrows the entries, and edits, rejects, confirms and deletes one"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Show only what waits"
+click = { name = "Waiting only", role = "button" }
+until = [{ hides = { name = "The probe went silent three days before it was due to enter orbit, and was never heard from again.", role = "group" } }]
+evidence = [
+    { check = "S12.450", look = true },
+    { check = "S12.568", look = true },
+    { check = "S12.569", look = true },
+    { check = "Q779.04", look = true },
+    { check = "Q868.03", look = true },
+]
+
+[[journey.step]]
+do = "Show all again"
+click = { name = "Waiting only", role = "button" }
+until = [{ shows = { name = "The probe went silent three days before it was due to enter orbit, and was never heard from again.", role = "group" } }]
+evidence = [
+    { check = "Q868.03", look = true },
+    { check = "S12.569", look = true },
+    { check = "S12.570", look = true },
+    { check = "S12.575", look = true },
+    { check = "S12.455", look = true },
+]
+
+[[journey.step]]
+do = "Open the kinds"
+click = { name = "All kinds", role = "button" }
+until = [{ shows = { name = "Person", role = "menuitem" } }]
+evidence = [{ check = "Q868.03", look = true }, { check = "S12.568", look = true }]
+
+[[journey.step]]
+do = "Show only persons"
+click = { name = "Person", role = "menuitem" }
+until = [
+    { hides = { name = "The probe went silent three days before it was due to enter orbit, and was never heard from again.", role = "group" } },
+    { shows = { name = "Person", role = "button" } },
+]
+evidence = [{ check = "S12.450", look = true }, { check = "Q868.03", look = true }, { check = "S12.568", look = true }]
+
+[[journey.step]]
+do = "Show only what waits, too"
+click = { name = "Waiting only", role = "button" }
+until = [{ hides = { name = "The flight director who read the last telemetry aloud to the room.", role = "group" } }]
+evidence = [{ check = "S12.450" }]
+
+[[journey.step]]
+do = "Show what does not wait, too"
+click = { name = "Waiting only", role = "button" }
+until = [{ shows = { name = "The flight director who read the last telemetry aloud to the room.", role = "group" } }]
+
+[[journey.step]]
+do = "Open the kinds again"
+click = { name = "Person", role = "button" }
+until = [{ shows = { name = "All kinds", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Show every kind"
+click = { name = "All kinds", role = "menuitem" }
+until = [{ shows = { name = "The probe went silent three days before it was due to enter orbit, and was never heard from again.", role = "group" } }]
+
+[[journey.step]]
+do = "Open the marks"
+click = { name = "All marks", role = "button" }
+until = [{ shows = { name = "Myths and legends", role = "menuitem" } }]
+evidence = [{ check = "S12.568", look = true }, { check = "S12.450", look = true }]
+
+[[journey.step]]
+do = "Show only the myths"
+click = { name = "Myths and legends", role = "menuitem" }
+until = [{ hides = { name = "The probe went silent three days before it was due to enter orbit, and was never heard from again.", role = "group" } }]
+evidence = [{ check = "S12.450" }]
+
+[[journey.step]]
+do = "Open the marks again"
+click = { name = "Myths and legends", role = "button" }
+until = [{ shows = { name = "All marks", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Show every mark"
+click = { name = "All marks", role = "menuitem" }
+until = [{ shows = { name = "The probe went silent three days before it was due to enter orbit, and was never heard from again.", role = "group" } }]
+
+[[journey]]
+id = "dossier-entry-menu"
+about = "Edits, rejects, confirms and deletes one entry, and switches a mark off and on"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the menu of entry 1"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+evidence = [{ check = "S12.570", look = true }, { check = "S12.450", look = true }]
+
+[[journey.step]]
+do = "Edit it"
+click = { name = "Edit", pt = "Editar", role = "menuitem" }
+until = [{ shows = { name = "Save and confirm", role = "button" } }]
+evidence = [{ check = "S12.573", look = true }, { check = "S12.450", look = true }]
+
+[[journey.step]]
+do = "Fill When"
+fill = { field = { name = "When", role = "edit" }, text = "21 August 1993" }
+until = [{ field = { name = "When", role = "edit" }, is = "21 August 1993" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save and confirm", role = "button" }
+until = [{ hides = { name = "Save and confirm", role = "button" } }]
+evidence = [
+    { check = "S12.450", expect = [{ query = "SELECT state FROM dossier_entry WHERE text = 'The probe went silent three days before it was due to enter orbit, and was never heard from again.'", is = "confirmed" }, { query = "SELECT when_text FROM dossier_entry WHERE text = 'The probe went silent three days before it was due to enter orbit, and was never heard from again.'", is = "21 August 1993" }] },
+    { check = "S12.573", expect = [{ query = "SELECT state FROM dossier_entry WHERE text = 'The probe went silent three days before it was due to enter orbit, and was never heard from again.'", is = "confirmed" }, { query = "SELECT when_text FROM dossier_entry WHERE text = 'The probe went silent three days before it was due to enter orbit, and was never heard from again.'", is = "21 August 1993" }] },
+]
+
+[[journey.step]]
+do = "Open the menu of entry 2"
+click = { name = "More actions", role = "button", nth = 3 }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Reject the person"
+click = { name = "Reject", role = "menuitem" }
+until = [{ query = "SELECT state FROM dossier_entry WHERE name = 'Ada Harwick'", is = "rejected" }]
+evidence = [{ check = "S12.450" }, { check = "S12.569" }]
+
+[[journey.step]]
+do = "Show the rejected person"
+hover = { name = "The flight director who read the last telemetry aloud to the room.", role = "group" }
+only_the_picture = "The row under the pointer shows"
+evidence = [{ check = "S12.569", look = true }, { check = "S12.570", look = true }]
+
+[[journey.step]]
+do = "Confirm the person again"
+click = { name = "Confirm", role = "button", within = { name = "The flight director who read the last telemetry aloud to the room.", role = "group" } }
+until = [{ query = "SELECT state FROM dossier_entry WHERE name = 'Ada Harwick'", is = "confirmed" }]
+evidence = [{ check = "S12.570" }]
+
+[[journey.step]]
+do = "Open the menu of entry 2"
+click = { name = "More actions", role = "button", nth = 3 }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to delete the person"
+click = { name = "Delete", role = "menuitem" }
+until = [
+    { shows = { name = "Delete it", role = "button", pt = "Excluir" } },
+    { shows = { name = "Keep it", role = "button" } },
+]
+evidence = [{ check = "S12.572", look = true }, { check = "S12.450", look = true }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep it", role = "button" }
+until = [{ hides = { name = "Delete it", role = "button", pt = "Excluir" } }]
+evidence = [
+    { check = "S12.572", expect = [{ query = "SELECT count(*) FROM dossier_entry", is = "5" }] },
+    { check = "S12.450", expect = [{ query = "SELECT count(*) FROM dossier_entry", is = "5" }] },
+]
+
+[[journey.step]]
+do = "Open the menu of entry 2"
+click = { name = "More actions", role = "button", nth = 3 }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask again"
+click = { name = "Delete", role = "menuitem" }
+until = [{ shows = { name = "Delete it", role = "button", pt = "Excluir" } }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete it", role = "button", pt = "Excluir" }
+until = [{ hides = { name = "The flight director who read the last telemetry aloud to the room.", role = "group" } }]
+evidence = [
+    { check = "S12.572", expect = [{ query = "SELECT count(*) FROM dossier_entry", is = "4" }] },
+    { check = "S12.450", expect = [{ query = "SELECT count(*) FROM dossier_entry", is = "4" }] },
+]
+
+[[journey]]
+id = "dossier-mark"
+about = "Switches off a mark that an entry holds"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Myths and legends"
+click = { name = "Myths and legends", role = "checkbox" }
+only_the_picture = "A line says which entries hold it"
+evidence = [{ check = "S12.449", expect = [{ query = "SELECT marks FROM dossier WHERE marks LIKE '%myth%'", holds = "myth" }] }]
+
+[[journey.step]]
+do = "Open the entries"
+click = { starts = "Entries", pt = "Entradas", role = "button" }
+until = [{ chosen = { starts = "Entries", pt = "Entradas", role = "button" } }]
+
+[[journey.step]]
+do = "Reject the myth"
+click = { name = "More actions", role = "button", within = { name = "Some say the probe sent one last picture that was kept secret; no record of it exists.", role = "group" } }
+until = [{ shows = { name = "Reject", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Reject it"
+click = { name = "Reject", role = "menuitem" }
+until = [{ query = "SELECT state FROM dossier_entry WHERE text = 'Some say the probe sent one last picture that was kept secret; no record of it exists.'", is = "rejected" }]
+evidence = [{ check = "S12.449" }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Myths and legends again"
+click = { name = "Myths and legends", role = "checkbox" }
+until = [{ query = "SELECT count(*) FROM dossier WHERE marks LIKE '%myth%'", is = "0" }]
+evidence = [{ check = "S12.449" }]
+
+[[journey.step]]
+do = "Open the entries again"
+click = { starts = "Entries", pt = "Entradas", role = "button" }
+until = [{ chosen = { starts = "Entries", pt = "Entradas", role = "button" } }]
+
+[[journey.step]]
+do = "Confirm the myth"
+click = { name = "Confirm", role = "button", within = { name = "Some say the probe sent one last picture that was kept secret; no record of it exists.", role = "group" } }
+until = [
+    { query = "SELECT state FROM dossier_entry WHERE text = 'Some say the probe sent one last picture that was kept secret; no record of it exists.'", is = "confirmed" },
+    { query = "SELECT count(*) FROM dossier WHERE marks LIKE '%myth%'", is = "1" },
+]
+evidence = [{ check = "S12.449" }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+evidence = [{ check = "S12.449" }]

@@ -339,7 +339,7 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You research the topic of a narrated video" }, "/tools" = { contains = "web_search" } }
 answer = "e2e/qa/cassettes/answers/text/claude-research-skylab-question-slow.http"
-wait_ms = 20000
+wait_ms = 60000
 
 [[cassette]]
 id = "claude-research-skylab-after"
@@ -608,7 +608,7 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the story bible of a narrated video" }, "/output_config/format/schema/properties/entries" = { present = true } }
 answer = "e2e/qa/cassettes/answers/text/claude-bible-moon-slow.http"
-wait_ms = 8000
+wait_ms = 30000
 
 [[cassette]]
 id = "claude-bible-moon-more"
@@ -651,6 +651,77 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the story bible of a narrated video" }, "/output_config/format/schema/properties/entries" = { present = true } }
 answer = "e2e/qa/cassettes/answers/text/claude-bible-probe.http"
+
+[[cassette]]
+id = "claude-dossier-check-told"
+call = "Claude dossier check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the narration of a video against its dossier" }, "/output_config/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-dossier-check-told.http"
+
+[[cassette]]
+id = "claude-dossier-check-mended"
+call = "Claude dossier check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the narration of a video against its dossier" }, "/output_config/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-dossier-check-mended.http"
+
+[[cassette]]
+id = "openai-dossier-check-told"
+call = "OpenAI dossier check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You check the narration of a video against its dossier" }, "/text/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/openai-dossier-check-told.http"
+
+[[cassette]]
+id = "openai-dossier-check-told-slow"
+call = "OpenAI dossier check, slowly enough to be closed on"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You check the narration of a video against its dossier" }, "/text/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/openai-dossier-check-told-slow.http"
+wait_ms = 5000
+
+[[cassette]]
+id = "openai-dossier-check-mended"
+call = "OpenAI dossier check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You check the narration of a video against its dossier" }, "/text/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/openai-dossier-check-mended.http"
 
 [[cassette]]
 id = "openai-entries-check"

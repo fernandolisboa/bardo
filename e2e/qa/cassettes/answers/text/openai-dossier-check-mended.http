@@ -1,0 +1,27 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_openaidossiercheckmended","object":"response","created_at":1765600000,"status":"in_progress","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[],"store":false,"usage":null},"sequence_number":0}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"id":"msg_openaidossiercheckmended","type":"message","status":"in_progress","role":"assistant","content":[]},"sequence_number":1}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaidossiercheckmended","output_index":0,"content_index":0,"delta":"{\"statements\": [{\"sentence\": 1, \"says\": \"the probe went sile","logprobs":[],"sequence_number":2}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaidossiercheckmended","output_index":0,"content_index":0,"delta":"nt in August 1993\", \"framed\": \"true\", \"entry\": 1}, {\"sentenc","logprobs":[],"sequence_number":3}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaidossiercheckmended","output_index":0,"content_index":0,"delta":"e\": 2, \"says\": \"one last picture was sent and kept secret\", ","logprobs":[],"sequence_number":4}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaidossiercheckmended","output_index":0,"content_index":0,"delta":"\"framed\": \"legend\", \"entry\": 3}]}","logprobs":[],"sequence_number":5}
+
+event: response.output_text.done
+data: {"type":"response.output_text.done","item_id":"msg_openaidossiercheckmended","output_index":0,"content_index":0,"text":"{\"statements\": [{\"sentence\": 1, \"says\": \"the probe went silent in August 1993\", \"framed\": \"true\", \"entry\": 1}, {\"sentence\": 2, \"says\": \"one last picture was sent and kept secret\", \"framed\": \"legend\", \"entry\": 3}]}","logprobs":[],"sequence_number":6}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_openaidossiercheckmended","object":"response","created_at":1765600000,"status":"completed","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[{"id":"msg_openaidossiercheckmended","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"{\"statements\": [{\"sentence\": 1, \"says\": \"the probe went silent in August 1993\", \"framed\": \"true\", \"entry\": 1}, {\"sentence\": 2, \"says\": \"one last picture was sent and kept secret\", \"framed\": \"legend\", \"entry\": 3}]}","annotations":[],"logprobs":[]}]}],"store":false,"usage":{"input_tokens":1380,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0},"output_tokens":333,"output_tokens_details":{"reasoning_tokens":280},"total_tokens":1713}},"sequence_number":7}
+
