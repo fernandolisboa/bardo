@@ -9,7 +9,7 @@ cassettes = [
     "gemini-look-again:1",
     "gemini-place:1",
     "gemini-pictures-nano-banana-3:10",
-    "gemini-picture-slow:1",
+    "gemini-picture-scene-slow:1",
 ]
 every_look = false
 
