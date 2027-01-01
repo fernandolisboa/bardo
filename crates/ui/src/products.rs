@@ -1430,29 +1430,10 @@ impl ProductsScreen {
             PictureNotice::Error(text, reason) => (Tone::Danger, text, reason),
         };
         let reason = reason.map(|reason| {
-            let (width, height) = match reason {
-                ProductImageError::TooSmall { width, height }
-                | ProductImageError::TooLarge { width, height }
-                | ProductImageError::Shape { width, height } => (width, height),
-                ProductImageError::NotAnImage
-                | ProductImageError::LogoNotPng
-                | ProductImageError::FileTooLarge(_) => (0, 0),
-            };
-            let megabytes = match reason {
-                ProductImageError::FileTooLarge(bytes) => bytes.div_ceil(1_000_000),
-                _ => 0,
-            };
             div()
                 .text_caption()
                 .text_color(theme.muted_foreground)
-                .child(SharedString::from(bardo.text_with(
-                    Text::ProductImageReason(reason),
-                    &[
-                        ("width", &width.to_string()),
-                        ("height", &height.to_string()),
-                        ("mb", &megabytes.to_string()),
-                    ],
-                )))
+                .child(SharedString::from(bardo.product_image_reason(reason)))
         });
         Some(
             v_flex()

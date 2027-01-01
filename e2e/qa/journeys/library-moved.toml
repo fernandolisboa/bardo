@@ -1,0 +1,124 @@
+about = "A channel that cannot leave its project, and a project deleted with what is its own"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["elevenlabs-voices:9"]
+every_look = false
+
+[[journey]]
+id = "moved"
+about = "Tries to move a channel whose narrator is its project's own"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Narrators", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the menu of the item"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Bring into the project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Bring into the project"
+click = { name = "Bring into the project", role = "menuitem" }
+until = [{ shows = { name = "Bring it", role = "button" } }]
+
+[[journey.step]]
+do = "Name the copy"
+fill = { field = { name = "Name in this project", role = "edit" }, text = "Kitchen voice" }
+until = [{ field = { name = "Name in this project", role = "edit" }, is = "Kitchen voice" }]
+
+[[journey.step]]
+do = "Bring it"
+click = { name = "Bring it", role = "button" }
+until = [{ shows = { name = "Kitchen voice", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the list of its narrator"
+click = { name = "Default narrator", role = "combobox" }
+until = [{ shows = { name = "Narrators", role = "edit" } }]
+
+[[journey.step]]
+do = "Choose the one of the project"
+click = { name = "Kitchen voice", role = "text" }
+until = [{ hides = { name = "Narrators", role = "edit" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the item"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Move to another project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Move to another project…"
+click = { name = "Move to another project…", role = "menuitem" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.211" }]
+
+[[journey]]
+id = "deleted"
+about = "Deletes the project, its narrator and its template with it"
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Templates", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Make the template the project's own"
+click = { name = "Make it this project's own", role = "button" }
+until = [{ hides = { name = "Make it this project's own", role = "button" } }]
+evidence = [{ check = "S12.211" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "More actions", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Delete project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete project…", role = "menuitem" }
+until = [{ shows = { name = "Delete permanently", role = "checkbox" } }]
+evidence = [{ check = "S12.211" }]
+
+[[journey.step]]
+do = "Type its name"
+only_the_picture = "the field holds it"
+type = "Kitchen Lab"
+
+[[journey.step]]
+do = "Delete it"
+within = 40
+click = { name = "Delete", role = "button" }
+until = [{ hides = { name = "Delete permanently", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open the global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+evidence = [{ check = "S12.211" }]

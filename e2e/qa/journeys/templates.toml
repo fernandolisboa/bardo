@@ -1,0 +1,235 @@
+about = "Templates with no project open, one made a project's own, and the global one changed for all"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["claude-script:1", "claude-script-again:1"]
+every_look = false
+
+[[journey]]
+id = "no-project"
+about = "Looks at the templates with no project open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose No project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Prompt", role = "edit" } }]
+evidence = [{ check = "S12.210" }]
+
+[[journey.step]]
+do = "Put the caret in the prompt"
+only_the_picture = "the ring of the field"
+click = { name = "Prompt", role = "edit" }
+
+[[journey.step]]
+do = "Go to its end"
+only_the_picture = "the field is rolled to its end"
+press = "ctrl+end"
+
+[[journey.step]]
+do = "Write one more rule"
+type = " End on a question."
+until = [{ field = { name = "Prompt", role = "edit" }, holds = "End on a question." }]
+
+[[journey.step]]
+do = "See that it cannot be saved"
+only_the_picture = "the page is rolled there"
+hover = { name = "Save as new version", role = "button" }
+evidence = [{ check = "S12.210", expect = [{ off = { name = "Save as new version", role = "button" } }] }]
+
+[[journey]]
+id = "own"
+about = "Makes the template of a project its own, and has a script written by each"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Make it this project's own", role = "button" } }]
+evidence = [{ check = "S12.209" }]
+
+[[journey.step]]
+do = "Make it the project's own"
+click = { name = "Make it this project's own", role = "button" }
+until = [{ hides = { name = "Make it this project's own", role = "button" } }]
+evidence = [{ check = "S12.209" }]
+
+[[journey.step]]
+do = "Put the caret in the prompt"
+only_the_picture = "the ring of the field"
+click = { name = "Prompt", role = "edit" }
+
+[[journey.step]]
+do = "Go to its end"
+only_the_picture = "the field is rolled to its end"
+press = "ctrl+end"
+
+[[journey.step]]
+do = "Write one more rule"
+type = " End on a question."
+until = [{ field = { name = "Prompt", role = "edit" }, holds = "End on a question." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save as new version", role = "button" }
+until = [{ off = { name = "Save as new version", role = "button" } }]
+evidence = [{ check = "S12.209" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Suggest ideas", role = "button" } }]
+
+[[journey.step]]
+do = "Approve the second idea"
+click = { name = "Approve", role = "button", nth = 2 }
+until = [{ shows = { name = "The last message from Mars 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button", nth = 1 }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Write the script"
+within = 30
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [
+    { check = "S12.209", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "End on a question." }] },
+]
+
+[[journey.step]]
+do = "Show its prompt"
+click = { name = "Show prompt", role = "button", nth = 1 }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to what it asks for"
+only_the_picture = "the page and the two boxes are rolled"
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -40 }
+evidence = [
+    { check = "S12.209", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "End on a question." }] },
+]
+
+[[journey.step]]
+do = "Hide it"
+click = { name = "Hide prompt", role = "button" }
+until = [{ hides = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The knife you are ruining”"
+type = "The knife you are ruining"
+until = [
+    { shows = { name = "The knife you are ruining", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The knife you are ruining" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The knife you are ruining", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Write the script"
+within = 30
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [
+    { check = "S12.209", expect = [{ query = "SELECT COUNT(*) FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE prompt LIKE '%End on a question.%' AND title = 'The knife you are ruining'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Show its prompt"
+click = { name = "Show prompt", role = "button", nth = 1 }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to what it asks for"
+only_the_picture = "the page and the two boxes are rolled"
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -40 }
+evidence = [
+    { check = "S12.209", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The knife you are ruining' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "It delivers what the title promises" }, { query = "SELECT instr((SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The knife you are ruining' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1), 'End on a question.')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Hide it"
+click = { name = "Hide prompt", role = "button" }
+until = [{ hides = { name = "Hide prompt", role = "button" } }]
+
+[[journey]]
+id = "global"
+about = "Changes the global template, which says who uses it first"
+
+[[journey.step]]
+do = "Open the global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ shows = { name = "Templates", role = "tabitem", nth = 2 } }]
+
+[[journey.step]]
+do = "Open its templates"
+click = { name = "Templates", role = "tabitem", nth = 2 }
+until = [{ shows = { name = "Prompt", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the caret in the prompt"
+only_the_picture = "the ring of the field"
+click = { name = "Prompt", role = "edit" }
+
+[[journey.step]]
+do = "Go to its end"
+only_the_picture = "the field is rolled to its end"
+press = "ctrl+end"
+
+[[journey.step]]
+do = "Write one more rule"
+type = " Name the year first."
+until = [{ field = { name = "Prompt", role = "edit" }, holds = "Name the year first." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save as new version", role = "button" }
+until = [{ shows = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "S12.209" }]
+
+[[journey.step]]
+do = "Save it for them all"
+click = { name = "Save anyway", role = "button" }
+until = [{ hides = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "S12.209" }]

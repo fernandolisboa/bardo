@@ -626,6 +626,32 @@ impl Bardo {
     }
 }
 
+impl Bardo {
+    /// Why a picture was refused, with its size in the sentence.
+    pub fn product_image_reason(&self, reason: ProductImageError) -> String {
+        let (width, height) = match reason {
+            ProductImageError::TooSmall { width, height }
+            | ProductImageError::TooLarge { width, height }
+            | ProductImageError::Shape { width, height } => (width, height),
+            ProductImageError::NotAnImage
+            | ProductImageError::LogoNotPng
+            | ProductImageError::FileTooLarge(_) => (0, 0),
+        };
+        let megabytes = match reason {
+            ProductImageError::FileTooLarge(bytes) => bytes.div_ceil(1_000_000),
+            _ => 0,
+        };
+        self.text_with(
+            Text::ProductImageReason(reason),
+            &[
+                ("width", &width.to_string()),
+                ("height", &height.to_string()),
+                ("mb", &megabytes.to_string()),
+            ],
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
@@ -897,6 +923,8 @@ mod tests {
             })
         );
         assert_eq!(small.form_message(), Some(Text::ProductImageRefused));
+        let said = app.product_image_reason(small.image_reason().unwrap());
+        assert!(said.contains("599×900 px"), "{said}");
         assert_eq!(
             refused("wide.jpg", &jpeg(3000, 900)).image_reason(),
             Some(ProductImageError::Shape {
