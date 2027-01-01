@@ -126,6 +126,16 @@ number = 1039
 what = "Journeys: settings, Jobs, Costs and the shared places"
 written = false
 
+[[ticket]]
+number = 1053
+what = "Journeys: channels"
+written = false
+
+[[ticket]]
+number = 1054
+what = "Journeys: run ahead to the post, a batch of highlights and the loose ad"
+written = false
+
 # ==== S1: installing and updating
 
 [[group]]
@@ -9809,7 +9819,7 @@ group = "S12-30"
 text = "Import the same package into the profile it came from. It comes in as \"Name (2)\" with its own folder, a clashing channel is renamed \"Channel (Name (2))\", and Performance does not count a post twice."
 place = "Channels, Performance"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -12039,7 +12049,7 @@ group = "S12-51"
 text = "Channels › a channel › **Default style**, with a learned style that has a render line: **Visual** (pt-BR: *Visual*) is the first section, with its hint, a **Render line** well and, when the style has them, **Framing notes**. A style with no render line shows *This style has no render line, so Visual has nothing to draw with…* and no checkbox."
 place = "Channels, Styles"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -13229,7 +13239,7 @@ group = "S12-64"
 text = "Channels: set **Finish** to *Cinematic*, start a new video and open Edit: the cut starts in *Cinematic*. Export the settings file and import it on a fresh profile: the channel keeps *Cinematic*."
 place = "Channels, Editor"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state", "file"]
 
 [[check]]
@@ -16112,7 +16122,7 @@ group = "S12-98"
 text = "Channels › a channel › *Production*: **Picture model** sits beside the video model, starts on *… (the default in Settings)*, and picking a model then **Save** keeps it after reopening."
 place = "Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -16474,7 +16484,7 @@ group = "S12-103"
 text = "Channels › a channel: *Scene clips* (*Final clips straight away* / *A 480p draft first*) shows above *Clip length* with its ⓘ in every interface style (Bancada, Palco, Caderno) and a light and a dark theme, nothing clipped at 640 × 600; it saves and survives a restart and a settings export/import."
 place = "Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -16921,7 +16931,7 @@ group = "S12-114"
 text = "With **No project** open, Videos shows **New ad…** beside **New loose video**; it lists only the global products that are not archived and have a confirmed claim (none: it says why), and picking one opens Global library › Products › that product on **Ad angles**, on its first audience, or on **New audience…** when it has none. The loose ad is marked **Ad** in the list. Every interface style (Bancada, Palco, Caderno), a light and a dark theme, and the narrow window (640 × 600): nothing overlaps."
 place = "Publish, Videos, Global library"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -16930,7 +16940,7 @@ group = "S12-114"
 text = "The loose ad goes through Brief, Script (with its claims check), Narration, Scenes (a product shot, a product in use checked by eye, the end card), Edit and Render; on Publish every network is a **File** target, the export waits for the ad review, and each network's folder holds the metadata file with its commercial disclosure reminder. **Export for ads** writes every shape. Nothing offers an upload or a schedule."
 place = "Publish, Brief, Script"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "file"]
 
 [[check]]
@@ -16939,7 +16949,7 @@ group = "S12-114"
 text = "**Move to a project…** on the loose ad moves it: in the project it is still an ad, with its brief, claims and angle, and the Brief is not reopened. On the product's **Ad angles**, under its audience, the angle says **Moved to Project › Channel** and **Open the video** opens that project on the video; with that project archived, the line says it is archived and the button is off."
 place = "Publish, Brief, Products"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -16948,7 +16958,7 @@ group = "S12-114"
 text = "Export that project as a package and import it on a clean profile (or another computer): the video is still an ad with its brief and claims; the product, now the project's own, shows the carried audience on **Ad angles** read only (no New audience…, no Edit/Delete, no Propose)."
 place = "Publish, Products, Editor"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "file"]
 
 [[check]]
@@ -16957,7 +16967,7 @@ group = "S12-114"
 text = "Delete that project and open its folder again from the Recycle Bin: the moved loose ad is still an ad with its brief."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "file"]
 
 [[group]]
@@ -18702,7 +18712,7 @@ id = "Q790.03"
 text = "*Check each new script* on, on a channel: the estimate of a script holds both, the check starts by itself once the script is written and its notes appear without a click. A video of that channel set to *Off* is not checked, and a loose video set to *On* is. Editing and saving a script starts nothing."
 place = "Channels, Videos, Script"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18825,7 +18835,7 @@ id = "Q791.05"
 text = "*Check each new picture* on, on a channel: the estimates of drawing, of *Draw again* and of an edit in the chat hold the check, it starts by itself when each ends and reads only what that job drew. The checker's key removed, or its budget reached meanwhile: the pictures are drawn, no dialog opens, and the line over the scenes says why it did not start. With the switch off, every estimate is what it was."
 place = "Channels, Scenes, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18948,7 +18958,7 @@ id = "Q792.07"
 text = "*Check each new clip* on, on a channel: the estimate of *Animate scenes without a clip* and the chat's options hold the check, a scene and the bridge panel say what it adds, it starts by itself when each job ends and reads only what that job made. The checker's key removed, or its budget reached meanwhile: the clips are made, no dialog opens, and the line over the scenes says why it did not start. With the switch off, every price is what it was."
 place = "Channels, Clips, Edit, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -19055,7 +19065,7 @@ id = "Q793.07"
 text = "*Check each new scene plan* on, on a channel: the estimate of *Plan scenes* holds the check and says so, it starts by itself when the plan is made, and the estimate of *Generate images* does not hold it. The checker's key removed, or its budget reached meanwhile: the plan is made, no dialog opens, and the line over the scenes says why it did not start. With the switch off, every price is what it was."
 place = "Channels, Scenes, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -19145,7 +19155,7 @@ id = "Q794.05"
 text = "The switch on for a channel: the estimate of the research says it includes the check, the check starts once the research ends and reads only what it wrote. With a cap that the check no longer fits, it does not start, the card says why, and the entries wait as usual. A video run ahead goes on to the script without waiting, and its unseen list counts the open notes."
 place = "Channels, Dossier, Videos"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -19227,7 +19237,7 @@ id = "Q795.04"
 text = "*Compare each new narration with its script* on, one narration each generated by ElevenLabs, imported and taken from a capture: each estimate says *with the narration check* and is the two together; the check starts when the narration ends. With a Google voice the estimate is the narration's alone. With a cap that the narration all but fills, the check does not start and the card says why."
 place = "Channels, Narration, Capture, Costs"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -19781,7 +19791,7 @@ id = "Q504.01"
 text = "On a channel, **Graphics** shows a sample scene in the channel's language and format. Each change (a colour, **Start from**, **Type**, **Corners**, **Line weight**, and the channel's language or format) draws it again within a second, and typing stays smooth meanwhile."
 place = "Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -19789,7 +19799,7 @@ id = "Q504.02"
 text = "Text of `#777777` on a background of `#888888` warns under **Text** that contrast is under 4.5 to 1, and an accent or a secondary text too close to the background warns under its own field; the channel still saves. A colour written as `gold` is refused at its field, and **Save changes** saves nothing until it is written as `#` and six digits."
 place = "Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -19797,7 +19807,7 @@ id = "Q504.03"
 text = "A channel has three videos with composed scenes: one in progress, one exported and one archived. With a colour changed, the form says how many scenes are composed again, counting only the first; saving composes those in the background with no cost, and the exported video's scenes and render stay up to date and as they were."
 place = "Channels, Scenes, Costs"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state", "file"]
 
 [[check]]
@@ -19829,7 +19839,7 @@ id = "Q504.07"
 text = "Bardo is closed while the scenes of a channel are being composed again: after reopening, the rest are composed without a click and the render is held until they are."
 place = "Channels, Scenes, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -19837,7 +19847,7 @@ id = "Q504.08"
 text = "The Graphics group and its sample, on a channel's form and in a loose video's settings, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, and at 640 x 600: every field can be reached, nothing overlaps or is cut, and the swatches are square and outlined."
 place = "Channels, Videos"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[line]]
@@ -19876,7 +19886,7 @@ id = "Q474.04"
 text = "With **Propose composed scenes** off, and in an ad, the plan's request holds no word about composed scenes. The estimate beside **Plan scenes** is a little higher with it on."
 place = "Channels, Scenes"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["state"]
 
 [[check]]
@@ -20095,7 +20105,7 @@ id = "Q741.06"
 text = "*Propose custom scenes* switched on in a channel: on recordings, the plan of a video proposes one with what it shows, and the plan's estimate and the video's count its writing. Switched off, or in an ad, the plan proposes none."
 place = "Channels, Scenes"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -20193,7 +20203,7 @@ id = "Q742.07"
 text = "*Propose custom scenes* is off on a new channel and on one from before; its line says the most one costs, and the figure changes with the text model and the checker picked in the form. A loose video's settings have the same, and an ad's have none."
 place = "Channels, Videos"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -20293,7 +20303,7 @@ id = "Q480.04"
 text = "A channel and a cut from before this version, and a settings file from before it: **Depth** is off, no depth job starts, and files already rendered still read as current."
 place = "Channels, Editor, Render"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -20309,7 +20319,7 @@ id = "Q480.06"
 text = "A render of two frame shapes with the depths missing (their files deleted) reads each once and draws both files with depth. With one still that cannot be read, the render ends, the still moves without depth and **Last render** says how many did."
 place = "Render"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -20317,7 +20327,7 @@ id = "Q480.07"
 text = "On Windows, a 5 second 1080p still with depth rendered with the software encoder and with the graphics card's: no torn or doubled edge along the subject, and the time each took beside the same still without depth."
 place = "Render"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "file"]
 
 [[check]]
@@ -20325,7 +20335,7 @@ id = "Q480.08"
 text = "On Windows, the depth of ten stills read on the graphics card, and with the graphics card refused, on the processor: the same pictures move the same way, and the time per still is written down."
 place = "Editor, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["state", "file"]
 
 [[check]]
@@ -21029,7 +21039,7 @@ id = "Q709.03"
 text = "The posts of every network carry author, title and address where they fit; TikTok and Kick rest on the credit on screen with no closing card and no refusal. A found picture in another video keeps its own rules."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21259,7 +21269,7 @@ id = "Q712.01"
 text = "Schedule… lays ten highlights over two accounts at three a day from the day picked, best first; one is moved to another day, one loses an account, one is removed and put back; a time typed twice and a first day in the past are refused beside their field."
 place = "Highlights"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21267,7 +21277,7 @@ id = "Q712.02"
 text = "One review shows of each post what the review of a single one shows (title, text, tags, credit, file, account, moment, disclosure); closed or sent back to the list, no post and no job exists; confirmed, there is one of each per post. A post that failed after its file or its request reached the network is not offered by Schedule… again; one that failed or was cancelled before is."
 place = "Highlights"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21275,7 +21285,7 @@ id = "Q712.03"
 text = "A post with no text, one whose file is gone and one over the network's length are left out with the reason; the others go. Those nobody watched are named and go. Afterwards each video shows where its posts are, and Schedule… offers only what is left."
 place = "Highlights"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21283,7 +21293,7 @@ id = "Q712.04"
 text = "YouTube's uploads a day, Instagram's window and TikTok's five pending drafts are shown before confirming and kept; TikTok's are sent as drafts, never with a time, and the sixth waits in Jobs until the first is 24 hours old. X's total is shown and asks once over the budget."
 place = "Highlights"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21291,7 +21301,7 @@ id = "Q712.05"
 text = "Bardo closed, the agent on, the clock moved over three days: every Instagram and X post goes once at its local time, over a clock change too, and a YouTube video already up is public at its own. TikTok drafts still held go when Bardo opens."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["state", "file"]
 
 [[check]]
@@ -21299,7 +21309,7 @@ id = "Q712.06"
 text = "Under No project Schedule… is not offered, and the place says why."
 place = "Highlights"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 [[check]]
@@ -21391,7 +21401,7 @@ id = "Q714.03"
 text = "A changed voice turns the disclosure of synthetic content on in the review, with the reason; it can be turned off. A cleaned voice does not. No control changes pitch or speed."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 [[check]]
@@ -21473,7 +21483,7 @@ id = "Q715.06"
 text = "A narrator with a realistic voice turns the disclosure of synthetic content on in the review, with the reason; another does not, and neither does a part taken out of the cut."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 [[check]]
@@ -22137,7 +22147,7 @@ id = "Q868.04"
 text = "In each interface style, with **Interface size** at 90, 100 and 125%: the options of an open select, and what is typed to search them, have the size of the text in its field. Seen on the project filter of **Jobs** and on a channel's visual style."
 place = "Jobs, Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[line]]
@@ -22370,7 +22380,7 @@ id = "Q909.01"
 text = "A highlight in the long format, rendered: on **Publish**, YouTube's **Chapters** says a highlight has no narrated script to write them from and how to type the times in the description once the metadata is written; times typed there reach the export's text, each on its line; and **Background** offers only a drawn one. Neither names scenes or a narration to make first. A background prompt typed by hand and applied draws a background, and the thumbnail is saved on it. Another long video with no narration still asks for it."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "file"]
 
 [[line]]
@@ -22486,7 +22496,7 @@ id = "Q988.01"
 text = "With the keyboard alone, in the three interface styles, at 1260 x 780 and at 640 x 600, on Channels, Accounts, World, Narrators, Products, Styles (both parts), Templates, Highlights and Performance: Tab stops once on the list, on the open item. ↑ and ↓ open the item before or after, Home and End the first or the last, and what is beside the list follows. The ring stays whole, inside the row, and the list scrolls to keep it in sight. The help menu says the keys."
 place = "Channels, Accounts, World, Narrators, Products, Styles, Templates, Highlights, Performance"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -22510,7 +22520,7 @@ id = "Q988.04"
 text = "On Channels, World, Narrators, Products, Styles (learned), Templates and Highlights, type in the open item without saving and open another one, once with ↑ or ↓ and once with a click: a question names the item to open. Keep editing and Esc leave the words and the list as they were, Open without saving drops them, Save and open saves them first. With the name emptied, the question says why it cannot be saved. The same over a new channel half typed. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
 place = "Channels, World, Narrators, Products, Styles, Templates, Highlights"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -22526,7 +22536,7 @@ id = "Q988.06"
 text = "On Channels, World, Narrators, Products, Styles (learned) and Highlights, type in the open item without saving and press the button for a new one: a question says that starting a new one drops the words. Save and start new saves them and opens the empty form, Start new without saving drops them, Keep editing and Esc leave everything as it was. The same question comes for another tab of World and names it, and for an older version of a template and names the version. On Accounts, with an account's form changed, it comes for another channel and for the Edit of another account. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
 place = "Channels, World, Narrators, Products, Styles, Highlights, Templates"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -22550,7 +22560,7 @@ id = "Q988.09"
 text = "With the keyboard alone, Tab stops once on the tabs under the header of Channels and of the Global library: ← → Home and End move the ring and open nothing, Enter and Space open the tab with the ring and keep the ring there."
 place = "Channels, Accounts, Global library"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -22558,7 +22568,7 @@ id = "Q988.10"
 text = "With more channels than the window shows and the open one near the end, open Channels with the mouse: the open row is in sight. Make the window shorter and narrower: it stays in sight. Scroll the list by hand: it stays where it was put. Ctrl+K to a page near the end of Settings: its row in the list is whole in sight. The accounts of a channel show under its name."
 place = "Channels, Settings, Accounts"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[line]]
@@ -22573,7 +22583,7 @@ id = "Q1004.01"
 text = "With words typed and not saved on Channels and on World, change the open project from the switcher, with Ctrl+K, by creating a project, with **No project**, by opening a project's folder, with an ad's video that is in another project, and by archiving the open one: each time one question names both places, with the keyboard on its first answer. **Keep editing** and Esc leave the project and the words as they were. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages. With nothing typed, the project changes at once."
 place = "Channels, World, project switcher"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -22581,7 +22591,7 @@ id = "Q1004.02"
 text = "The same two places: **Save and open** saves both and opens the project, and **Open without saving** drops both; back in the first project, the records show which. A new character with a name and no look: the question says why it cannot be saved and offers no save, and **Keep editing** goes to World. A narrator in use with a change that its save asks about: its place opens with the question in view, the project has not changed, and **Save anyway** opens it. The same with a global template's Instructions typed and the project changed without leaving Templates."
 place = "Channels, World, Narrators, project switcher"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -22674,7 +22684,7 @@ id = "Q1012.01"
 text = "Type something that cannot be saved, scroll away from the field to fix, open another project and answer **Keep editing**: the screen comes up with the keyboard in that field, its name in view over it, and typing goes there. Do it on Channels, World, Narrators (no name, and no voice), Products, Styles, Templates, Accounts, Ideas (no title), a new loose video, and a BytePlus key with one field empty in Settings, This project. The same with Esc, and when opening another item of the same list. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
 place = "Channels, World, Narrators, Products, Styles, Templates, Accounts, Ideas, Videos, Settings"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -23046,7 +23056,7 @@ id = "Q871.01"
 text = "With two channels and a video in each: open a video of one, then **Channels**: that channel is on the form. Pick the other, leave and come back: it stays. **New channel** shows name, niche, language, country and narrator, then five closed groups, each with its values on one line. Each opens and closes by its name, with the mouse and with Tab and Enter. In the three interface styles, at 1260 and at 640 px."
 place = "Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -23054,7 +23064,7 @@ id = "Q871.02"
 text = "In Channels, World, Narrators, Products and Styles: **Save** is off with **No changes to save.** on an item just picked, is in the accent color after an edit, and is off naming the field after a required field is emptied; over either edit the **New** button at the top is not in the accent color. In Channels with **No project** open, **Create channel** is off saying so, whatever is typed. On the form of a new item it is off naming what is missing, and the **New** button at the top is not in the accent color. Never two buttons in the accent color, light, dark and high contrast."
 place = "Channels, World, Narrators, Products, Styles"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -23406,7 +23416,7 @@ id = "Q944.01"
 text = "In Channels, in World with a character open and in **Settings › Appearance**: ten letters typed fast in a field show as they are typed, and Ctrl+K right after opens at once, as in Narrators. In the three interface styles."
 place = "Channels, World, Narrators, Settings"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -23414,7 +23424,7 @@ id = "Q944.02"
 text = "**New channel**, at 1260 and at 640 px, in the three interface styles: a press on the line of values under a closed group's name opens it. With *zz* typed as a graphics color, **Create channel** scrolls to the field and the red line under it, both whole over the bar. The tour of Channels, at **Ideas and look**, opens that group and lights it; on a saved channel it lights the group that has them."
 place = "Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[line]]
@@ -23799,7 +23809,7 @@ id = "Q975.04"
 text = "In both languages: the names in the guide's index and the values of a new channel's closed groups take more lines (two, and three) before they are cut, at 1260 px. On the Overview in Bancada no video in progress has a dash under **Stage**. At 1260 x 600 in the three interface styles, light, dark and high contrast, the navigation has a chevron on a short fade at its lower end where there are more places, at its upper end once scrolled, and nothing when all of them fit; the open place's row is whole and clear of both, also after the window is made lower."
 place = "Guide, Channels, Overview, Navigation"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -24341,7 +24351,7 @@ id = "Q607.04"
 text = "A text, a picture and a clip model on the channel: a new video follows all three, shows none beside its name, and names each as **(default)** in its settings. One picked for the video joins the facts beside its name, and going back to the default takes it out."
 place = "Channels, Videos"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24373,7 +24383,7 @@ id = "Q607.08"
 text = "A profile from before the change, with a channel on its own picture and clip models: every video estimates, writes, draws and animates as before, and no model shows beside any name."
 place = "Videos, Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24565,7 +24575,7 @@ id = "Q730.01"
 text = "**Video model** on a scene, and the clip model on Channels: BytePlus ModelArk and Higgsfield plan both list Seedance **2.6** and **2.6 Flash**, each in 720p and 1080p, and Higgsfield (the API) lists neither. The price under a scene follows each choice: on BytePlus the clip's seconds times US$ 0.2527, 0.6221, 0.1015 and 0.2041. The picker reads whole in the three styles, in both languages."
 place = "Channels, Clips"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24589,7 +24599,7 @@ id = "Q730.04"
 text = "A profile saved before the change with Seedance 2.5 Flash on a channel and Seedance 2.5 on a scene: both keep their model and price, with no notice of a change."
 place = "Channels, Clips"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24638,7 +24648,7 @@ id = "Q731.01"
 text = "**Video model** on a scene, and the clip model on Channels: Kling, Higgsfield and Higgsfield plan each list Kling **4.0** in 720p and 1080p and **4.0 Flash** in 720p, and Kling's default is still 3.0 720p. The price under a scene follows each choice: on Kling the clip's seconds times US$ 0.157, 0.235 and 0.094. The picker reads whole in the three styles, in both languages."
 place = "Channels, Clips"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24662,7 +24672,7 @@ id = "Q731.04"
 text = "A profile saved before the change with Kling 3.0 on a channel and Kling 3.0 Omni on a scene: both keep their model and price, with no notice of a change, and the saved Kling key still passes **Test key**."
 place = "Channels, Clips, Settings"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24825,7 +24835,7 @@ id = "Q475.04"
 text = "The render review of the same video lists the stretches under its warning, and a click on the second one opens the editor with the playhead there and the list in the inspector. The render is offered as before, runs, and its file keeps the warning."
 place = "Render, Editor"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25259,7 +25269,7 @@ id = "Q827.04"
 text = "The hint under Propose composed scenes reads whole in the channel's form and in a loose video's settings, in the three interface styles and at 640 x 600, in both languages."
 place = "Channels, Videos"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -25680,7 +25690,7 @@ id = "Q509.01"
 text = "A video with a YouTube and a TikTok account, **Run ahead…** with **Publish** as last stage, and **Compose the music** and **Make the thumbnail** off, started at the script: after the render the line says it is writing the post texts, then exporting, each a job marked **Run ahead** in Jobs. It ends as reached with a folder for each network holding its file and its text, nothing is posted or scheduled, and the video's next step is to post it."
 place = "Videos, Publish, Jobs, Costs"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25688,7 +25698,7 @@ id = "Q509.02"
 text = "A rendered video that has post texts, one of them edited by hand, with **Make the thumbnail** off: the form says **Free**, no text is written again, and the export holds the texts as they were."
 place = "Videos, Publish, Costs"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25696,7 +25706,7 @@ id = "Q509.03"
 text = "The recorded answer gives one network a text over its limit, and in another video leaves a network out: the other networks are exported, the run halts and names that one. With the text shortened, **Continue** exports only that network and asks for no text."
 place = "Videos, Publish, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25704,7 +25714,7 @@ id = "Q509.04"
 text = "An ad with a statement no claim backs in its post texts: the texts are written and checked, the run halts at the ad's review, no box of it is ticked and no folder is written, however often **Continue** is pressed. Reviewed and exported by hand, **Continue** ends it as reached."
 place = "Videos, Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25712,7 +25722,7 @@ id = "Q509.05"
 text = "The export is cancelled in Jobs after its first network: the run halts, and nothing is exported however long Bardo stays open or after it is opened again. **Continue** exports the networks left."
 place = "Videos, Publish, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25728,7 +25738,7 @@ id = "Q509.07"
 text = "After Q509.01 each post text is **Unseen**: the eye at its network's row, the mark beside its name and the list agree, and a click in the list opens that network. Saving a change to one text takes only that one off. The line above the networks and the one in the upload review of a connected account (a stand-in) give the same number, **See the list** opens it, and the upload can be confirmed all the same. With the post texts check on, the list says under Publish how many of its notes are open."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25736,7 +25746,7 @@ id = "Q509.08"
 text = "The form with **Publish** chosen, the line halted at a text over a limit and at an ad's review, the list with five post texts, and the Publish stage and the upload review with their lines, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
 place = "Videos, Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 [[line]]
@@ -25752,7 +25762,7 @@ id = "Q510.01"
 text = "A channel with YouTube, Instagram, TikTok, X and Kick accounts, the first three connected (stand-ins), **Run ahead…** with **Publish**: no account is ticked, X and Kick say why they stay with you, and **Start** works on the risks alone, which ends with everything exported and no request to any network. Opened again after posting, the settings are as they were left and no account is ticked."
 place = "Videos, Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25760,7 +25770,7 @@ id = "Q510.02"
 text = "YouTube private and made for kids, a Reel at a time with a cover at 2 s and out of the feed, and TikTok ticked: **What gets posted** has a line for each with its channel and how it goes out, and **Start** waits for the second tick. Changing any of the settings takes that tick off. The stand-ins get one upload each with exactly those settings, the synthetic-content label is on where the upload review would set it, and the end tells what was posted, what waits for its time and the draft to finish in TikTok."
 place = "Videos, Publish, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25768,7 +25778,7 @@ id = "Q510.03"
 text = "Started with three accounts ticked, one is disconnected, one gets a publication added by hand and the time of the third goes by before the render ends: each in turn is left out and named with its reason while the others go. With all three left out the run halts; the first connected again, **Continue** posts to it alone. An account whose channel was changed for another is left out too."
 place = "Videos, Publish, Accounts"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25776,7 +25786,7 @@ id = "Q510.04"
 text = "A stand-in refuses the YouTube upload half-way: the run halts, the other posts stand, and no second upload is asked for however often **Continue** is pressed. **Stop** while an upload waits for its turn takes it back, and **Continue** makes it once."
 place = "Videos, Publish, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25792,7 +25802,7 @@ id = "Q510.06"
 text = "After Q510.02 each post is **Unseen** in the list under Publish with where it stands; the one with a link opens it in the browser, a click on its row opens its network on the stage, and only **Mark seen** takes it off."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25800,7 +25810,7 @@ id = "Q510.07"
 text = "The form with three accounts ticked and their settings open, one blocked, a wrong date and a wrong cover; the line at the end with posts, a time to come and an account left out; and the list with three posts, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
 place = "Videos, Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 [[check]]
@@ -26624,7 +26634,7 @@ id = "Q476.03"
 text = "The same video rendered: the export stage and the upload review show the notice under someone else's material, what is changed on that stage says so and is no link, and both the export and the upload to the test account go on as before."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -26640,7 +26650,7 @@ id = "Q476.05"
 text = "No notice shows for: a channel with four other made videos; a channel of six videos of which only four are rendered; an ad; a highlight; a loose video. An archived video never posted stops counting, and one posted still counts."
 place = "Overview, Publish"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -26656,7 +26666,7 @@ id = "Q476.07"
 text = "The notice with nine names, for two channels at once on the Overview and in the upload review, and its group in Settings, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: every name reads whole or wraps to the next line, and the keyboard reaches each link."
 place = "Overview, Publish, Settings"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 # ==== capture run
