@@ -1,0 +1,205 @@
+about = "Loose videos: the switcher with no project, a new one from a channel's settings and from none, and the Overview"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"]]
+
+[[journey]]
+id = "loose-start"
+about = "Opens No project, starts two loose videos and comes back to a project"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+evidence = [{ check = "S12.224", look = true }, { check = "S12.234", look = true }]
+
+[[journey.step]]
+do = "Open No project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+evidence = [{ check = "S12.232", look = true }, { check = "S12.234", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Videos"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "New loose video", role = "button" } },
+]
+evidence = [{ check = "S12.224", look = true }, { check = "S12.234", look = true }]
+
+[[journey.step]]
+do = "Press New loose video"
+click = { name = "New loose video", role = "button" }
+until = [{ shows = { name = "Start the video", role = "button" } }]
+
+[[journey.step]]
+do = "Fill Title"
+fill = { field = { name = "Title", role = "edit" }, text = "The lighthouse that moved" }
+until = [{ field = { name = "Title", role = "edit" }, is = "The lighthouse that moved" }]
+
+[[journey.step]]
+do = "Fill Angle"
+fill = { field = { name = "Angle", role = "edit" }, text = "Who carried it, and why" }
+until = [{ field = { name = "Angle", role = "edit" }, is = "Who carried it, and why" }]
+
+[[journey.step]]
+do = "Open “Settings from”"
+click = { name = "Settings from", role = "combobox" }
+until = [{ shows = { name = "Archives › Vozes do Mar", role = "text" } }]
+
+[[journey.step]]
+do = "Pick “Archives › Vozes do Mar”"
+click = { name = "Archives › Vozes do Mar", role = "text" }
+until = [
+    { hides = { name = "Archives › Vozes do Mar", role = "text" } },
+    { shows = { name = "Start the video", role = "button" } },
+]
+evidence = [{ check = "S12.226", look = true }, { check = "S12.234", look = true }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start the video", role = "button" }
+until = [{ shows = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+evidence = [{ check = "S12.226", look = true }, { check = "S12.234", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Videos"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "New loose video", role = "button" } },
+]
+
+[[journey.step]]
+do = "Press New loose video"
+click = { name = "New loose video", role = "button" }
+until = [{ shows = { name = "Start the video", role = "button" } }]
+
+[[journey.step]]
+do = "Fill Title"
+fill = { field = { name = "Title", role = "edit" }, text = "A clock that runs backwards" }
+until = [{ field = { name = "Title", role = "edit" }, is = "A clock that runs backwards" }]
+
+[[journey.step]]
+do = "Start it with a new channel's defaults"
+click = { name = "Start the video", role = "button" }
+until = [{ shows = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+evidence = [{ check = "S12.226", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Overview”"
+type = "Overview"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Overview" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Visão geral”"
+type = "Visão geral"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Visão geral" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Overview"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Show the loose videos", role = "button" } },
+]
+evidence = [{ check = "S12.232", look = true }]
+
+[[journey.step]]
+do = "Press Show the loose videos"
+click = { name = "Show the loose videos", role = "button" }
+until = [{ shows = { name = "New loose video", role = "button" } }]
+evidence = [{ check = "S12.232", look = true }, { check = "S12.224" }]
+
+[[journey]]
+id = "loose-kept"
+about = "Closes Bardo with no project open, and with one"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open No project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+within = 30
+evidence = [{ check = "S12.225" }]
+
+[[journey.step]]
+do = "See what is open"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+evidence = [{ check = "S12.225", expect = [{ chosen = { name = "No project", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Open a project from there"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+evidence = [{ check = "S12.225" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+within = 30
+
+[[journey.step]]
+do = "See what is open"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+evidence = [{ check = "S12.225" }]

@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [
     ["render", "youtube"],
-    ["change", "INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, upload_status, upload_failure, upload_visibility, upload_publish_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'upload', 'failed', 'schedule_missed', 'public', (unixepoch() - 3 * 3600) * 1000, (unixepoch() - 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'Who%' AND a.network = 'x' AND a.handle = 'space_archives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, upload_status, upload_failure, upload_visibility, upload_publish_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'upload', 'failed', 'schedule_missed', 'public', (unixepoch() - 5 * 3600) * 1000, (unixepoch() - 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The cos%' AND a.network = 'instagram_reels' AND a.handle = 'spacearchives'"],
+    ["change", "INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, upload_status, upload_failure, upload_visibility, upload_publish_at, upload_job, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'uploaded', 'failed', 'schedule_missed', 'public', (unixepoch() - 3 * 3600) * 1000, lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (unixepoch() - 86400) * 1000, (unixepoch() - 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'Who%' AND a.network = 'x'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, upload_status, upload_failure, upload_visibility, upload_publish_at, upload_job, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'uploaded', 'failed', 'schedule_missed', 'public', (unixepoch() - 5 * 3600) * 1000, lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (unixepoch() - 86400) * 1000, (unixepoch() - 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The cos%' AND a.network = 'instagram_reels'"],
 ]
 
 [[journey]]
@@ -11,9 +11,45 @@ id = "tour-missed-publish"
 about = "The tour of the missed posts, then the one of Publish"
 
 [[journey.step]]
-do = "See the missed posts"
-hover = { name = "Help", role = "button" }
-only_the_picture = "x"
+do = "Press Tour this list"
+click = { name = "Tour this list", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go on: “Post now”"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “New time”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Cancel post”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Decide later”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey.step]]
+do = "Decide later"
+click = { name = "Decide later", role = "button" }
+until = [{ hides = { name = "Decide later", role = "button" } }]
 
 [[journey.step]]
 do = "Open the search"

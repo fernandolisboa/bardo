@@ -64,7 +64,7 @@ evidence = [{ check = "Q859.01", expect = [{ query = "SELECT count(*) FROM theme
 [[journey.step]]
 do = "Approve a long idea"
 click = { name = "Approve", role = "button", within = { name = "The station nobody wanted to save", role = "group" } }
-until = [{ shows = { name = "Open video", role = "button", within = { name = "The station nobody wanted to save", role = "group" } } }]
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The station nobody wanted to save", role = "group" } } }]
 evidence = [
     { check = "Q859.01", expect = [{ query = "SELECT video_format FROM channel WHERE name = 'Space Archives'", is = "short" }] },
     { check = "Q964.01", expect = [{ query = "SELECT video_format FROM channel WHERE name = 'Space Archives'", is = "short" }] },
@@ -72,7 +72,7 @@ evidence = [
 
 [[journey.step]]
 do = "Open the video"
-click = { name = "Open video", role = "button", nth = 1 }
+click = { name = "Open video", pt = "Abrir vídeo", role = "button", nth = 1 }
 until = [{ shows = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
 evidence = [
     { check = "Q964.01", expect = [{ query = "SELECT video_format FROM video_project ORDER BY rowid DESC LIMIT 1", is = "long" }] },

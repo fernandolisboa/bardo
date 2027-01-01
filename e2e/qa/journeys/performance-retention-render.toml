@@ -68,29 +68,43 @@ click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
 until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
 
 [[journey.step]]
+do = "Choose YouTube again"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ chosen = { name = "YouTube · spacearchives", role = "checkbox" } }]
+
+[[journey.step]]
 do = "Leave TikTok out"
 click = { name = "TikTok · spacearchives", role = "checkbox" }
-only_the_picture = "The box empties"
+until = [{ shows = { name = "Render (3)", pt = "Renderizar (3)", role = "button" } }]
 
 [[journey.step]]
 do = "Leave Instagram out"
 click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
-only_the_picture = "The box empties"
+until = [{ shows = { name = "Render (2)", pt = "Renderizar (2)", role = "button" } }]
 
 [[journey.step]]
 do = "Leave X out"
 click = { name = "X · space_archives", role = "checkbox" }
-only_the_picture = "The box empties"
+until = [{ shows = { name = "Render (1)", pt = "Renderizar (1)", role = "button" } }]
 
 [[journey.step]]
-do = "Render for YouTube again"
-click = { starts = "Render again", pt = "Renderizar de novo", role = "button" }
-only_the_picture = "The render starts"
+do = "Press Render"
+click = { name = "Render (1)", pt = "Renderizar (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+evidence = [{ check = "S11.41" }]
 
 [[journey.step]]
-do = "Wait for the render"
-hover = { name = "Help", role = "button" }
-only_the_picture = "It runs"
+do = "Render it again"
+click = { name = "Render now", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render'", is = "2" }]
+within = 20
+evidence = [{ check = "S11.41", video = true }]
+
+[[journey.step]]
+do = "Wait for the file"
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "2" }]
+within = 120
+evidence = [{ check = "S11.41" }]
 
 [[journey.step]]
 do = "Open Performance"
@@ -106,7 +120,7 @@ until = [{ chosen = { name = "The probe that never came back", role = "listitem"
 do = "Show where viewers leave"
 hover = { name = "Show in editor", role = "button" }
 only_the_picture = "The page rolls to it"
-evidence = [{ check = "S11.41" }]
+evidence = [{ check = "S11.41", video = true }]
 
 [[journey]]
 id = "post-from-before"
@@ -148,6 +162,26 @@ id = "curve-disconnected"
 about = "Disconnects YouTube: the curve and its drops go, and Retention is off"
 
 [[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ chosen = { name = "Performance", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick “Who really built the first rocket”"
+click = { name = "Who really built the first rocket", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Who really built the first rocket", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Pick “The probe that never came back”"
+click = { name = "The probe that never came back", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "The probe that never came back", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Show where viewers leave"
+hover = { name = "Show in editor", role = "button" }
+only_the_picture = "The page rolls to it"
+
+[[journey.step]]
 do = "Open Channels and accounts"
 click = { name = "Channels and accounts", role = "tabitem" }
 until = [{ shows = { name = "Accounts", role = "tabitem" } }]
@@ -169,13 +203,18 @@ click = { name = "Performance", role = "tabitem" }
 until = [{ chosen = { name = "Performance", role = "tabitem" } }]
 
 [[journey.step]]
+do = "Pick “Who really built the first rocket”"
+click = { name = "Who really built the first rocket", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Who really built the first rocket", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
 do = "Pick “The probe that never came back”"
 click = { name = "The probe that never came back", role = "listitem", nth = 1 }
 until = [{ chosen = { name = "The probe that never came back", role = "listitem", nth = 1 } }]
 
 [[journey.step]]
-do = "Show its figures"
-hover = { name = "Open post", role = "button" }
+do = "Show its figures to the end"
+wheel = { over = { name = "Open post", role = "button" }, notches = -40 }
 only_the_picture = "No curve is left"
 evidence = [{ check = "S11.43", expect = [{ hides = { name = "Show in editor", role = "button" } }] }]
 

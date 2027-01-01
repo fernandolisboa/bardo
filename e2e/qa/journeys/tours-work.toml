@@ -476,16 +476,15 @@ press = "escape"
 until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
 
 [[journey.step]]
-do = "Open Jobs"
+do = "Open the jobs"
 click = { name = "Jobs", role = "tabitem" }
-until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
 
 [[journey.step]]
-do = "Start the tour of the screen"
-press = "shift+f1"
+do = "Start the tour of the panel"
+click = { name = "Tour this panel", role = "button" }
 until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
-within = 20
-evidence = [{ check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+evidence = [{ check = "S12.50", look = true }]
 
 [[journey.step]]
 do = "Go on: “Project filter”"

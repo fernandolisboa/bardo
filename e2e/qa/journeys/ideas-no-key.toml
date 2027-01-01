@@ -9,7 +9,7 @@ prepare = [
 ]
 
 [[journey]]
-id = "no-key"
+id = "ideas-with-no-key"
 about = "Presses each paid button, and opens the row of the key it asks for"
 
 [[journey.step]]

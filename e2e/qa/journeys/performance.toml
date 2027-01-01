@@ -72,11 +72,6 @@ press = "escape"
 until = [{ hides = { name = "User guide", role = "button" } }]
 
 [[journey.step]]
-do = "Go back to the top"
-wheel = { over = { name = "Open post", role = "button" }, notches = 40 }
-only_the_picture = "The page rolls back"
-
-[[journey.step]]
 do = "Pick “The station that fell on Australia”"
 click = { name = "The station that fell on Australia", role = "listitem", nth = 1 }
 until = [{ chosen = { name = "The station that fell on Australia", role = "listitem", nth = 1 } }]

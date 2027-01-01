@@ -29,6 +29,11 @@ until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q879.03" }]
 
 [[journey.step]]
+do = "Point elsewhere"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
 do = "Rest on the age of “The probe that never came back”"
 hover = { role = "radiobutton", name = "The probe that never came back", at = [0.93, 0.5] }
 until = [{ shows = { role = "tooltip" } }]

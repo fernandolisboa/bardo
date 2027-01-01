@@ -129,7 +129,7 @@ until = [{ shows = { name = "Add the idea", role = "button" } }]
 [[journey.step]]
 do = "Approve an idea"
 click = { name = "Approve", role = "button", within = { name = "The thirteen who never flew", role = "group" } }
-until = [{ shows = { name = "Open video", role = "button", within = { name = "The thirteen who never flew", role = "group" } } }]
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The thirteen who never flew", role = "group" } } }]
 evidence = [{ check = "Q964.01" }]
 
 [[journey.step]]
@@ -146,13 +146,13 @@ evidence = [{ check = "Q964.01" }]
 
 [[journey.step]]
 do = "Show the card"
-hover = { name = "Open video", role = "button", within = { name = "The thirteen who never flew", role = "group" } }
+hover = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The thirteen who never flew", role = "group" } }
 only_the_picture = "The page rolls to it"
 evidence = [{ check = "Q964.01" }, { check = "Q964.04" }]
 
 [[journey.step]]
 do = "Open its video"
-click = { name = "Open video", role = "button", within = { name = "The thirteen who never flew", role = "group" } }
+click = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The thirteen who never flew", role = "group" } }
 until = [{ shows = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
 evidence = [{ check = "Q964.01" }]
 
