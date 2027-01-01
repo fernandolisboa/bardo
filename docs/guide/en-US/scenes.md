@@ -195,7 +195,7 @@ Nothing that takes minutes starts until you ask, or until a [run ahead](run-ahea
 | **Not drawn** | Blender stopped: the scene says whether the scene or Blender is at fault |
 | **Writing names** | Nothing: Bardo writes them in seconds, without Blender |
 | **Words changed** | The narration changed, and a word the scene waits for is another one. **Use these words**, or pick them again |
-| **Quick version** | It plays. Draw it in full before you publish |
+| **Quick** | It plays. Draw it in full before you publish |
 
 A clip is out of date when something it draws changes. **Keep this clip** keeps the one it has all the same. Words that move by up to 0.2 seconds in a new narration change nothing. Names, their words and their typeface are written over the drawing, so changing them never draws it again.
 

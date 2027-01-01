@@ -291,6 +291,10 @@ pub fn point_on_map(map: &ReliefMap, x: f64, y: f64) -> Option<GeoPoint> {
         .filter(|_| (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y))
 }
 
+/// The names of a scene the value check flags, by their place: `None` for the
+/// metres of a rise.
+pub(crate) type FlaggedNames = Vec<(Option<usize>, ValueFlag)>;
+
 impl Bardo {
     /// What a 3D scene shows, for a row: *3D · Grand Canyon*. None for any
     /// other scene.
@@ -407,7 +411,7 @@ impl Bardo {
         &self,
         video: &VideoProject,
         plan: &ScenePlan,
-    ) -> Result<Vec<Vec<(Option<usize>, ValueFlag)>>, RepositoryError> {
+    ) -> Result<Vec<FlaggedNames>, RepositoryError> {
         let none = || plan.scenes().iter().map(|_| Vec::new()).collect();
         if video.is_ad() || !plan.scenes().iter().any(Scene::is_three_d_scene) {
             return Ok(none());

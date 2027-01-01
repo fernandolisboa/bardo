@@ -11224,6 +11224,7 @@ only_processor = "Nenhuma placa de vídeo passou, então as cenas seriam desenha
 no_card = "O Blender não encontrou nenhuma placa de vídeo em que consiga desenhar, então as cenas seriam desenhadas no processador: um clipe de poucos segundos pode levar horas."
 cards_failed = "Não desenhou o mapa de teste direito: {names}. Atualize o driver da placa de vídeo e teste de novo. Se continuar, copie o relatório."
 processor_failed = "Não desenhou o mapa de teste direito: {names}. Teste de novo e, se continuar, copie o relatório."
+ready = "Pronto. Nas Cenas de um vídeo, qualquer cena agora pode ser um mapa em relevo ou um modelo 3D."
 
 [blender.now]
 version = "Etapa 1 de 3: iniciando o Blender isolado"
@@ -11348,7 +11349,7 @@ to_draw = "A desenhar"
 not_drawn = "Não desenhada"
 words = "Palavras mudaram"
 to_name = "Escrevendo"
-quick = "Versão rápida"
+quick = "Rápida"
 waits = "Na fila"
 drawing = "Desenhando"
 fetching = "Buscando"

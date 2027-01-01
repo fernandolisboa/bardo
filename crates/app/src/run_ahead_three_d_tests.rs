@@ -5,7 +5,7 @@ use std::sync::atomic::Ordering;
 
 use bardo_domain::{GeoPoint, MapCentre, ReliefMap};
 
-use super::tests::{halted_at, of_run, order, priced, to_the_end};
+use super::tests::{of_run, order, priced, to_the_end};
 use super::*;
 use crate::scenes::tests::{Harness, done};
 use crate::three_d::tests::pass;
@@ -109,9 +109,5 @@ fn one_that_is_not_drawn_halts_it() {
     let RunState::Halted(halt) = &state else {
         panic!("it halts: {state:?}");
     };
-    assert!(
-        matches!(halt.reason, HaltReason::JobFailed { .. }),
-        "{halt:?}"
-    );
-    let _ = halted_at;
+    assert!(matches!(halt.reason, HaltReason::JobFailed), "{halt:?}");
 }

@@ -195,7 +195,7 @@ Nada que leve minutos começa sem você pedir, ou sem chegar a vez dela em um [a
 | **Não desenhada** | O Blender parou: a cena diz se a falha é dela ou do Blender |
 | **Escrevendo** | Nada: o Bardo escreve os nomes em segundos, sem o Blender |
 | **Palavras mudaram** | A narração mudou, e uma palavra que a cena espera agora é outra. **Usar estas palavras**, ou escolha de novo |
-| **Versão rápida** | Ela toca. Desenhe em tamanho cheio antes de publicar |
+| **Rápida** | Ela toca. Desenhe em tamanho cheio antes de publicar |
 
 Um clipe fica desatualizado quando muda algo que ele desenha. **Manter este clipe** fica com o que ela tem mesmo assim. Palavras que mudam até 0,2 segundo de lugar em uma nova narração não mudam nada. Os nomes, as palavras deles e a fonte são escritos sobre o desenho, então mudá-los nunca desenha a cena de novo.
 

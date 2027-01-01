@@ -33,6 +33,10 @@ pub enum ModelRefusal {
     Empty,
 }
 
+/// The most bytes of a file's JSON. It takes many times as much memory once
+/// read, and what fills a real file is in its part of bytes.
+const MOST_JSON: usize = 32 * 1024 * 1024;
+
 /// The formats people try that Bardo does not take, by their endings.
 const OTHERS: [&str; 12] = [
     "gltf", "obj", "fbx", "stl", "ply", "blend", "dae", "3ds", "usd", "usda", "usdc", "zip",
@@ -92,7 +96,7 @@ fn glb(bytes: &[u8]) -> Result<(), ModelRefusal> {
         return Err(Broken);
     }
     let long = four(bytes, 12).ok_or(Broken)?;
-    if bytes.get(16..20) != Some(b"JSON") {
+    if bytes.get(16..20) != Some(b"JSON") || long > MOST_JSON {
         return Err(Broken);
     }
     let end = 20_usize.checked_add(long).ok_or(Broken)?;
@@ -376,6 +380,14 @@ pub(crate) mod tests {
         assert_eq!(check("chair.glb", &cut), Err(ModelRefusal::Broken));
         assert_eq!(check("chair.glb", b"solid"), Err(ModelRefusal::Broken));
         assert_eq!(check("chair.glb", b"glTF"), Err(ModelRefusal::Broken));
+        // Nothing makes Bardo read text without an end.
+        let long = serde_json::json!({
+            "meshes": [{"primitives": [{}]}], "extras": " ".repeat(MOST_JSON),
+        });
+        assert_eq!(
+            check("a.glb", &glb_of(&long, &[])),
+            Err(ModelRefusal::Broken)
+        );
         let far = serde_json::json!({
             "meshes": [{"primitives": [{}]}],
             "buffers": [{"byteLength": 4}],

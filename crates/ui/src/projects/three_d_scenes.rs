@@ -1583,7 +1583,7 @@ impl ProjectsScreen {
                 .size_full()
                 .object_fit(ObjectFit::Contain)
                 .into_any_element();
-            let pins = map.as_ref().map(|map| pins_of(map)).unwrap_or_default();
+            let pins = map.as_ref().map(pins_of).unwrap_or_default();
             place = place.body(self.marked_picture(form, picture, pins, 1., cx));
         } else if form.preview.failed {
             place = place.body(kit::said(

@@ -11225,6 +11225,7 @@ only_processor = "No graphics card passed, so scenes would be drawn on the proce
 no_card = "Blender found no graphics card it can draw on, so scenes would be drawn on the processor: that can take hours for a clip of a few seconds."
 cards_failed = "Did not draw the test map right: {names}. Update the driver of the graphics card and test again. If it goes on, copy the report."
 processor_failed = "Did not draw the test map right: {names}. Test again and, if it goes on, copy the report."
+ready = "Ready. In a video's Scenes, any scene can now be a relief map or a 3D model."
 
 [blender.now]
 version = "Step 1 of 3: starting Blender isolated"
@@ -11349,7 +11350,7 @@ to_draw = "To draw"
 not_drawn = "Not drawn"
 words = "Words changed"
 to_name = "Writing names"
-quick = "Quick version"
+quick = "Quick"
 waits = "In line"
 drawing = "Drawing"
 fetching = "Fetching"
