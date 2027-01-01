@@ -395,7 +395,7 @@ do = "Pick it"
 press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 evidence = [
-    { check = "S12.847", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND state IN ('queued', 'running')", is = "0" }] },
+    { check = "S12.847", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind IN ('scene_plan', 'scene_images') AND state IN ('queued', 'running')", is = "0" }] },
 ]
 
 [[journey]]
