@@ -181,9 +181,7 @@ until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running'
 do = "Play the cut"
 click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", role = "button" } }]
-evidence = [
-    { check = "Q741.08", video = true, expect = [{ shows = { name = "Pause", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
-]
+evidence = [{ check = "Q741.08", video = true, expect = [{ query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] }]
 
 [[journey.step]]
 do = "Go back to the video"
@@ -321,9 +319,7 @@ until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running'
 do = "Play the cut"
 click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", role = "button" } }]
-evidence = [
-    { check = "Q741.08", video = true, expect = [{ shows = { name = "Pause", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
-]
+evidence = [{ check = "Q741.08", video = true, expect = [{ query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] }]
 
 [[journey]]
 id = "package-backup"
@@ -452,9 +448,7 @@ until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running'
 do = "Play the cut"
 click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", role = "button" } }]
-evidence = [
-    { check = "Q741.08", video = true, expect = [{ shows = { name = "Pause", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
-]
+evidence = [{ check = "Q741.08", video = true, expect = [{ query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] }]
 
 [[journey.step]]
 do = "Go back to the video"

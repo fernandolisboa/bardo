@@ -41,8 +41,8 @@ until = [{ asked = "scenes-pictures-check-rest-slow", times = 1 }]
 
 [[journey.step]]
 do = "Put the card away while it runs"
+only_the_picture = "the card goes"
 click = { name = "AI", role = "button" }
-until = [{ hides = { starts = "Check the pictures · about", pt = "Pedir revisão da IA · cerca de", role = "button" } }]
 evidence = [{ check = "Q899.02" }]
 
 [[journey.step]]

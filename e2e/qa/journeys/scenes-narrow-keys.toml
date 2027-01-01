@@ -347,6 +347,14 @@ id = "keys-ideas"
 about = "Goes round the forms over Research and over Ideas"
 
 [[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
 do = "Open the navigation, a menu in this style"
 click = { name = "Open the navigation", role = "button" }
 only_in = ["caderno"]
