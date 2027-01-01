@@ -35,8 +35,13 @@ until = [{ shows = { starts = "Write chapters", pt = "Escrever capítulos", role
 
 [[journey.step]]
 do = "Press Write chapters"
-only_the_picture = "the reason shows under it"
 click = { starts = "Write chapters", pt = "Escrever capítulos", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+
+[[journey.step]]
+do = "See why it did nothing"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Open Keys and plans", role = "button" }
 evidence = [{ check = "Q871.04", look = true }]
 
 [[journey.step]]
@@ -48,6 +53,11 @@ fill = { field = { name = "Text", role = "edit" }, text = "THE SIGNAL CAME HOME"
 do = "Press Write with Claude"
 only_the_picture = "the reason shows under it"
 click = { starts = "Write with Claude", pt = "Escrever com o Claude", role = "button" }
+
+[[journey.step]]
+do = "See why it did nothing"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Open Keys and plans", role = "button" }
 evidence = [{ check = "Q871.04", look = true }]
 
 [[journey.step]]
@@ -59,6 +69,11 @@ fill = { field = { name = "Background prompt", role = "edit" }, text = "A small 
 do = "Press Draw a background"
 only_the_picture = "the reason shows under it"
 click = { starts = "Draw a background", pt = "Desenhar um fundo", role = "button" }
+
+[[journey.step]]
+do = "See why it did nothing"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Open Keys and plans", role = "button" }
 evidence = [
     { check = "Q871.04", expect = [{ query = "SELECT prompt FROM thumbnail WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "A small probe adrift in deep space" }], look = true },
 ]
@@ -66,5 +81,5 @@ evidence = [
 [[journey.step]]
 do = "See the text typed still there"
 only_the_picture = "hovering changes nothing but the view"
-hover = { name = "Text", role = "edit" }
+hover = { starts = "Write with Claude", pt = "Escrever com o Claude", role = "button" }
 evidence = [{ check = "Q871.04", look = true }]

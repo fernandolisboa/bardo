@@ -66,10 +66,22 @@ click = { name = "TikTok", role = "listitem" }
 until = [{ chosen = { name = "TikTok", role = "listitem" } }]
 
 [[journey.step]]
+do = "See the post on TikTok"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Review upload", role = "button" }
+evidence = [{ check = "Q874.04", look = true }]
+
+[[journey.step]]
 do = "See the texts of TikTok"
 only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Copy", role = "button" }
+evidence = [{ check = "Q994.01", look = true }]
+
+[[journey.step]]
+do = "See the end of them"
+only_the_picture = "hovering changes nothing but the view"
 hover = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
-evidence = [{ check = "Q994.01", look = true }, { check = "Q874.04", look = true }]
+evidence = [{ check = "Q994.01", look = true }]
 
 [[journey.step]]
 do = "Pick Instagram Reels"
@@ -77,10 +89,22 @@ click = { name = "Instagram Reels", role = "listitem" }
 until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
 
 [[journey.step]]
+do = "See the post on Instagram Reels"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Review upload", role = "button" }
+evidence = [{ check = "Q874.04", look = true }]
+
+[[journey.step]]
 do = "See the texts of Instagram Reels"
 only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Copy", role = "button" }
+evidence = [{ check = "Q994.01", look = true }]
+
+[[journey.step]]
+do = "See the end of them"
+only_the_picture = "hovering changes nothing but the view"
 hover = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
-evidence = [{ check = "Q994.01", look = true }, { check = "Q874.04", look = true }]
+evidence = [{ check = "Q994.01", look = true }]
 
 [[journey.step]]
 do = "Pick X"
