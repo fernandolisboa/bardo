@@ -100,7 +100,7 @@ Por enquanto há um motor, o **JEV (TypeSafe)**, que usa a sua chave da TypeSafe
 <a id="pictures"></a>
 ## Modelo de imagem
 
-**Modelo de imagem** ([mostrar](bardo:show/settings/work#picture-model)) escolhe o modelo que desenha todas as imagens: imagens das cenas e retratos do elenco, imagens do mundo, fundos de miniatura, fundos e conceitos de produto e os visuais dos narradores.
+**Modelo de imagem** ([mostrar](bardo:show/settings/work#picture-model)) escolhe o modelo que desenha todas as imagens: imagens das cenas e retratos do elenco, imagens do mundo, fundos de miniatura, fundos e conceitos de produto e os visuais dos narradores. A [folha de poses](world.md#poses-model) de um personagem tem um modelo próprio, escolhido na folha.
 
 - O **Nano Banana 3**, do Google, é o padrão, pago pela sua [chave do Gemini](get-api-keys.md#gemini).
 - O **Nano Banana Pro**, também do Google, é o que mais pensa antes de desenhar e o mais caro; ele é pago pela mesma chave. O Google marcou o Nano Banana 2 como obsoleto e indica o Nano Banana 3 no lugar, então quem o tinha escolhido desenha com o Nano Banana 3.

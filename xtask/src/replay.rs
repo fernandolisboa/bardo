@@ -1,6 +1,7 @@
-//! The recorded answers of the AI QA (`bardo-replay`, ADR-0059) stay out of
-//! every build a user gets, and every request a QA build makes passes the
-//! choice between them and the network.
+//! What only a QA build has stays out of every build a user gets: the
+//! recorded answers (`bardo-replay`, ADR-0059) and the defects put in on
+//! purpose (`bardo_app::plant`, issue #541). Every request a QA build makes passes the
+//! choice between the recordings and the network.
 
 use std::fs;
 use std::path::Path;
@@ -9,13 +10,15 @@ use anyhow::{Context as _, bail};
 use cargo_metadata::{DependencyKind, Metadata, Package};
 
 const CRATE: &str = "bardo-replay";
-const FEATURE: &str = "qa-replay";
+/// The features of a QA build: recorded answers, and planted defects.
+const FEATURES: [&str; 2] = ["qa-replay", "qa-plant"];
 /// The end-to-end harness, never shipped, packs and checks recordings.
 const HARNESS: &str = "bardo-e2e";
 
-/// What only a program with the player in it holds: the variable that names
-/// the folder, and the start of what it says of a request.
-const MARKS: [&str; 2] = ["BARDO_QA_CASSETTES", "qa-replay: "];
+/// What only a QA build holds: the variable that names the recordings'
+/// folder, the start of what the player says of a request, and the variable
+/// that names the defects.
+const MARKS: [&str; 3] = ["BARDO_QA_CASSETTES", "qa-replay: ", "BARDO_QA_PLANT"];
 
 /// The crates that may speak HTTP, each with the one file that does. It
 /// makes the choice; another door would reach the network in a QA run.
@@ -35,8 +38,8 @@ const HTTP_CLIENTS: [&str; 9] = [
     "surf",
 ];
 
-/// Everything that lets the player into an ordinary build, or a request
-/// around it.
+/// Everything that lets a QA build's own code into an ordinary build, or a
+/// request around the player.
 pub fn violations(metadata: &Metadata, workspace: &Path) -> anyhow::Result<Vec<String>> {
     let mut found = Vec::new();
     for package in metadata.workspace_packages() {
@@ -60,7 +63,7 @@ pub fn violations(metadata: &Metadata, workspace: &Path) -> anyhow::Result<Vec<S
     Ok(found)
 }
 
-/// Ways `package` holds the player without being asked for `qa-replay`.
+/// Ways `package` holds the code of a QA build without being asked for it.
 fn reached(package: &Package) -> Vec<String> {
     let name = package.name.as_str();
     if [CRATE, HARNESS].contains(&name) {
@@ -74,21 +77,23 @@ fn reached(package: &Package) -> Vec<String> {
         if dependency.name == CRATE && !dependency.optional {
             found.push(format!("{name} always depends on {CRATE}"));
         }
-        if dependency.features.iter().any(|feature| feature == FEATURE) {
-            found.push(format!(
-                "{name} turns on {FEATURE} of {} by depending on it",
-                dependency.name
-            ));
+        for feature in &dependency.features {
+            if FEATURES.contains(&feature.as_str()) {
+                found.push(format!(
+                    "{name} turns on {feature} of {} by depending on it",
+                    dependency.name
+                ));
+            }
         }
     }
     for (feature, turns_on) in &package.features {
-        if feature == FEATURE {
-            continue;
-        }
         for other in turns_on {
-            let reaches = other == FEATURE
-                || other.ends_with(&format!("/{FEATURE}"))
-                || other.trim_start_matches("dep:").split(['/', '?']).next() == Some(CRATE);
+            let asked = FEATURES
+                .iter()
+                .any(|qa| feature != qa && (other == qa || other.ends_with(&format!("/{qa}"))));
+            let reaches = asked
+                || feature != FEATURES[0]
+                    && other.trim_start_matches("dep:").split(['/', '?']).next() == Some(CRATE);
             if reaches {
                 found.push(format!("{name}'s feature {feature} turns on {other}"));
             }
@@ -153,7 +158,7 @@ fn stray_requests(workspace: &Path, folder: &Path, found: &mut Vec<String>) -> a
     Ok(())
 }
 
-/// Refuses to package a program with the player in it.
+/// Refuses to package a QA build.
 pub fn refuse_in(program: &Path) -> anyhow::Result<()> {
     let bytes = fs::read(program).with_context(|| format!("reading {}", program.display()))?;
     for mark in MARKS {
@@ -162,9 +167,9 @@ pub fn refuse_in(program: &Path) -> anyhow::Result<()> {
             .any(|piece| piece == mark.as_bytes())
         {
             bail!(
-                "{} can answer from recordings ({mark:?} is in it): it was built with {FEATURE}, \
-                 which only a QA build has",
-                program.display()
+                "{} is a QA build ({mark:?} is in it): it was built with {}",
+                program.display(),
+                FEATURES.join(" or ")
             );
         }
     }
@@ -200,7 +205,10 @@ mod tests {
     fn the_player_behind_its_feature_is_fine() {
         let ok = package(serde_json::json!({
             "dependencies": [dependency(CRATE, true, &[]), dependency("ureq", false, &[])],
-            "features": { "default": [], "qa-replay": ["dep:bardo-replay"] },
+            "features": {
+                "default": [], "qa-replay": ["dep:bardo-replay"],
+                "qa-plant": ["bardo-app/qa-plant"],
+            },
         }));
         assert!(reached(&ok).is_empty());
         assert!(doors(&ok).is_empty());
@@ -214,11 +222,11 @@ mod tests {
                 "always depends",
             ),
             (
-                serde_json::json!({ "dependencies": [dependency("bardo-app", false, &[FEATURE])] }),
+                serde_json::json!({ "dependencies": [dependency("bardo-app", false, &["qa-replay"])] }),
                 "by depending on it",
             ),
             (
-                serde_json::json!({ "features": { "default": [FEATURE], "qa-replay": [] } }),
+                serde_json::json!({ "features": { "default": ["qa-replay"], "qa-replay": [] } }),
                 "default turns on qa-replay",
             ),
             (
@@ -228,6 +236,10 @@ mod tests {
             (
                 serde_json::json!({ "features": { "default": ["dep:bardo-replay"] } }),
                 "default turns on dep:bardo-replay",
+            ),
+            (
+                serde_json::json!({ "features": { "qa-replay": ["bardo-app/qa-plant"] } }),
+                "qa-replay turns on bardo-app/qa-plant",
             ),
         ] {
             let found = reached(&package(what));
@@ -270,7 +282,7 @@ mod tests {
     }
 
     #[test]
-    fn a_program_with_the_player_is_not_packaged() {
+    fn a_qa_build_is_not_packaged() {
         let folder = tempfile::tempdir().unwrap();
         let program = folder.path().join("bardo.exe");
         fs::write(&program, b"MZ an ordinary program").unwrap();
@@ -278,7 +290,7 @@ mod tests {
         for mark in MARKS {
             fs::write(&program, format!("MZ\0\0{mark}\0rest")).unwrap();
             let error = refuse_in(&program).unwrap_err().to_string();
-            assert!(error.contains("qa-replay"), "{error}");
+            assert!(error.contains("QA build"), "{error}");
         }
     }
 
@@ -298,5 +310,7 @@ mod tests {
         assert!(player.contains(&format!("{:?}", MARKS[0])));
         let player = fs::read_to_string(workspace.join("crates/replay/src/player.rs")).unwrap();
         assert!(player.contains(MARKS[1]));
+        let plants = fs::read_to_string(workspace.join("crates/app/src/plant.rs")).unwrap();
+        assert!(plants.contains(&format!("{:?}", MARKS[2])));
     }
 }

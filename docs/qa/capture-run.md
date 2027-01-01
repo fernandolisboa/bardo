@@ -1,6 +1,6 @@
 # Running the capture (#540)
 
-What it is and why it is safe: `docs/spec/ai-qa.md`, *The capture run*. This page is what to do. **It pays real providers**: up to about US$ 52 for everything, never more than the ceiling of US$ 67 over all its runs.
+What it is and why it is safe: `docs/spec/ai-qa.md`, *The capture run*. This page is what to do. **It pays real providers**: up to about US$ 59 for everything, never more than the ceiling of US$ 67 over all its runs.
 
 ## Before
 
