@@ -45,3 +45,48 @@ click = { name = "Try again", role = "button" }
 within = 40
 until = [{ shows = { name = "Show me", role = "button" } }]
 evidence = [{ check = "S12.440" }]
+
+[[journey]]
+id = "ask-over-budget"
+about = "Asks with the budget of Claude reached, which is a question before anything is sent"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its budget"
+click = { name = "Change", within = { name = "Claude", role = "group" }, role = "button" }
+until = [{ shows = { within = { name = "Claude", role = "group" }, role = "edit" } }]
+
+[[journey.step]]
+do = "Type 7.90"
+fill = { field = { within = { name = "Claude", role = "group" }, role = "edit" }, text = "7.90" }
+until = [{ field = { within = { name = "Claude", role = "group" }, role = "edit" }, is = "7.90" }]
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ hides = { within = { name = "Claude", role = "group" }, role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “what is a channel?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "what is a channel?" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "what is a channel?" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [
+    { check = "S12.440", expect = [{ shows = { name = "Continue anyway", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'help_question'", is = "1" }] },
+]
