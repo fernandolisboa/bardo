@@ -1,0 +1,25 @@
+about = "The calibration set: a file Bardo wrote"
+seed = "showcase"
+look = "light"
+prepare = [["render", "youtube"], ["export", "youtube"]]
+minutes = 6
+
+[[journey]]
+id = "k-34"
+about = "The video whose package is exported"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Publish · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", role = "tabitem" } }]
+evidence = [{ check = "K.34", files = ["{exports}/**/metadata.txt"] }]

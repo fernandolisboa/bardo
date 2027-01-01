@@ -1,0 +1,214 @@
+about = "An ad's length, and its claims check as the script changes"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["claude-ad-script:1", "claude-claims-check:1", "claude-ad-script-again:9", "claude-claims-check-backed:9"]
+every_look = false
+
+[[journey]]
+id = "ad-length"
+about = "Gives an ad 15 seconds in its settings and on its brief"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes your desk a set”"
+type = "The lamp that makes your desk a set"
+until = [
+    { shows = { name = "The lamp that makes your desk a set", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes your desk a set" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The lamp that makes your desk a set", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "See the lengths of the brief"
+only_the_picture = "the page is rolled there"
+hover = { name = "15 seconds", role = "button" }
+evidence = [{ check = "S12.91" }]
+
+[[journey.step]]
+do = "Open the settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "See what the whole video comes to"
+only_the_picture = "the form is rolled there"
+hover = { name = "Cap", role = "edit" }
+evidence = [{ check = "S12.91" }]
+
+[[journey.step]]
+do = "Open the lengths"
+click = { name = "Length", role = "combobox" }
+until = [{ shows = { name = "15 seconds", role = "text" } }]
+evidence = [{ check = "S12.91" }]
+
+[[journey.step]]
+do = "Choose 15 seconds"
+click = { name = "15 seconds", role = "text" }
+until = [{ hides = { name = "15 seconds", role = "text" } }]
+evidence = [{ check = "S12.91" }]
+
+[[journey.step]]
+do = "See what it comes to now"
+only_the_picture = "the form is rolled there"
+hover = { name = "Cap", role = "edit" }
+evidence = [{ check = "S12.91" }]
+
+[[journey.step]]
+do = "Close them"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "See the brief follow"
+only_the_picture = "the page is rolled there, or the button is lit"
+hover = { name = "15 seconds", role = "button" }
+evidence = [{ check = "S12.91", expect = [{ chosen = { name = "15 seconds", role = "button" } }] }]
+
+[[journey.step]]
+do = "Choose 30 seconds on the brief"
+click = { name = "30 seconds", role = "button" }
+until = [{ chosen = { name = "30 seconds", role = "button" } }]
+evidence = [{ check = "S12.91" }]
+
+[[journey.step]]
+do = "See the settings follow"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Length", role = "combobox" } }]
+evidence = [{ check = "S12.91" }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey]]
+id = "changes"
+about = "Edits a checked script, checks it again and has another written"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes your desk a set”"
+type = "The lamp that makes your desk a set"
+until = [
+    { shows = { name = "The lamp that makes your desk a set", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes your desk a set" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The lamp that makes your desk a set", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Confirm the brief"
+click = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" }
+until = [{ shows = { name = "Go to the script", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the script"
+click = { name = "Go to the script", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Write the script"
+within = 40
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Type a few words"
+type = "Look. "
+until = [{ shows = { name = "Save", role = "button" } }]
+evidence = [{ check = "S12.93", expect = [{ off = { name = "Check again", role = "button" } }] }]
+
+[[journey.step]]
+do = "Save them"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Save", role = "button" } }]
+evidence = [{ check = "S12.93" }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ chosen = { starts = "Narration", pt = "Narração", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "S12.93" }]
+
+[[journey.step]]
+do = "Check its claims again"
+only_the_picture = "the button gives way to the line that it runs"
+click = { starts = "Check again", role = "button" }
+evidence = [{ check = "S12.93", video = true }]
+
+[[journey.step]]
+do = "See everything backed"
+within = 30
+until = [
+    { shows = { starts = "Check again", role = "button" } },
+    { hides = { name = "Show in the text", role = "button" } },
+]
+evidence = [{ check = "S12.92", expect = [{ asked = "claude-claims-check-backed" }] }]
+
+[[journey.step]]
+do = "Have another script written"
+only_the_picture = "the button goes as the script is written"
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+evidence = [{ check = "S12.93", video = true }]
+
+[[journey.step]]
+do = "See the new one"
+within = 40
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+evidence = [{ check = "S12.94" }]
+
+[[journey.step]]
+do = "See its own check"
+only_the_picture = "the page is rolled there"
+hover = { name = "Keep current", role = "button" }
+evidence = [{ check = "S12.94" }]
+
+[[journey.step]]
+do = "Keep the current one"
+click = { name = "Keep current", role = "button" }
+until = [{ hides = { name = "Keep current", role = "button" } }]
+evidence = [{ check = "S12.94" }]
+
+[[journey.step]]
+do = "Have another written"
+within = 40
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+
+[[journey.step]]
+do = "Accept it"
+click = { name = "Accept new script", role = "button" }
+until = [{ hides = { name = "Accept new script", role = "button" } }]
+evidence = [{ check = "S12.94" }]

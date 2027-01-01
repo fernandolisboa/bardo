@@ -1,0 +1,378 @@
+about = "The check of a script: asked for, its notes, and what an edit does to it"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["claude-script:1", "claude-script-again:9", "openai-script-check:9"]
+every_look = false
+
+[[journey]]
+id = "off"
+about = "Has a script written with every AI check off"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Suggest ideas", role = "button" } }]
+
+[[journey.step]]
+do = "Approve the second idea"
+click = { name = "Approve", role = "button", nth = 2 }
+until = [{ shows = { name = "The last message from Mars 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button", nth = 1 }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+evidence = [{ check = "Q790.02" }]
+
+[[journey.step]]
+do = "Write the script"
+within = 30
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "Q790.02" }]
+
+[[journey.step]]
+do = "Look at Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [
+    { check = "Q790.02", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The last message from Mars 3'", is = "0" }, { query = "SELECT group_concat(provider || ' ' || purpose, ', ') FROM (SELECT provider, purpose FROM cost_record WHERE project_id = (SELECT id FROM video_project WHERE title = 'The last message from Mars 3') ORDER BY at, rowid)", is = "claude script" }] },
+]
+
+[[journey]]
+id = "notes"
+about = "Has the script checked by another provider, puts notes aside and has it written again with the rest"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The last message from Mars 3”"
+type = "The last message from Mars 3"
+until = [
+    { shows = { name = "The last message from Mars 3", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The last message from Mars 3" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The last message from Mars 3", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "AI checks", role = "button" } }]
+
+[[journey.step]]
+do = "Open who does its AI checks"
+click = { starts = "AI checks", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol · OpenAI", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose GPT-6.2 Sol"
+click = { starts = "GPT-6.2 Sol · OpenAI", role = "menuitem" }
+until = [{ shows = { starts = "AI checks: GPT-6.2 Sol", role = "button" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "See the price and who checks"
+only_the_picture = "the page is rolled there, or the button is lit"
+hover = { starts = "Check the script", role = "button" }
+evidence = [{ check = "Q790.01" }]
+
+[[journey.step]]
+do = "Check the script"
+within = 30
+click = { starts = "Check the script", role = "button" }
+until = [{ shows = { starts = "Write again with these notes", role = "button" } }]
+evidence = [
+    { check = "Q790.01", expect = [{ query = "SELECT group_concat(provider || ' ' || purpose, ', ') FROM (SELECT provider, purpose FROM cost_record WHERE project_id = (SELECT id FROM video_project WHERE title = 'The last message from Mars 3') ORDER BY at, rowid)", is = "claude script, openai script_review" }, { asked = "openai-script-check" }] },
+]
+
+[[journey.step]]
+do = "See the rest of the notes and the two prices"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Write again with these notes", role = "button" }
+evidence = [{ check = "Q790.01" }]
+
+[[journey.step]]
+do = "See what it cost"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "OpenAI", role = "group" } }]
+evidence = [{ check = "Q790.01" }]
+
+[[journey.step]]
+do = "Look at Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "Q790.01" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The last message from Mars 3”"
+type = "The last message from Mars 3"
+until = [
+    { shows = { name = "The last message from Mars 3", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The last message from Mars 3" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The last message from Mars 3", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Write again with these notes", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Roll the checks back to the top"
+only_the_picture = "the checks are rolled"
+wheel = { over = { starts = "Write again with these notes", role = "button" }, notches = 30 }
+
+[[journey.step]]
+do = "Put the first note aside"
+click = { name = "Dismiss", role = "button", nth = 1 }
+until = [{ shows = { name = "1 dismissed", role = "button" } }]
+
+[[journey.step]]
+do = "And the next one"
+click = { name = "Dismiss", role = "button", nth = 1 }
+until = [{ shows = { name = "2 dismissed", role = "button" } }]
+evidence = [{ check = "Q790.05" }]
+
+[[journey.step]]
+do = "Show the two"
+click = { name = "2 dismissed", role = "button" }
+until = [{ shows = { name = "Bring back", role = "button", nth = 2 } }]
+evidence = [{ check = "Q790.05" }]
+
+[[journey.step]]
+do = "Bring the first back"
+click = { name = "Bring back", role = "button", nth = 1 }
+until = [{ shows = { name = "1 dismissed", role = "button" } }]
+evidence = [{ check = "Q790.05" }]
+
+[[journey]]
+id = "reopened"
+about = "Opens Bardo again on the same notes, and has the script written again with the open ones"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The last message from Mars 3”"
+type = "The last message from Mars 3"
+until = [
+    { shows = { name = "The last message from Mars 3", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The last message from Mars 3" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The last message from Mars 3", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "1 dismissed", role = "button" } }]
+evidence = [{ check = "Q790.05" }]
+
+[[journey.step]]
+do = "Show the one put aside"
+click = { name = "1 dismissed", role = "button" }
+until = [{ shows = { name = "Bring back", role = "button" } }]
+evidence = [{ check = "Q790.05" }]
+
+[[journey.step]]
+do = "Write again with the open notes"
+within = 30
+click = { starts = "Write again with these notes", role = "button" }
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+evidence = [
+    { check = "Q790.01", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "One sentence carries the place" }, { query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "The ending says again" }, { query = "SELECT instr((SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1), 'The sea comes in before')", is = "0" }, { asked = "claude-script-again" }] },
+]
+
+[[journey.step]]
+do = "See its prompt"
+click = { name = "Show prompt", role = "button", nth = 1 }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the notes in the prompt"
+only_the_picture = "the page and the two boxes are rolled"
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -40 }
+evidence = [{ check = "Q790.05" }]
+
+[[journey.step]]
+do = "Hide the prompt"
+click = { name = "Hide prompt", role = "button" }
+until = [{ hides = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Keep the script in use"
+click = { name = "Keep current", role = "button" }
+until = [{ hides = { name = "Keep current", role = "button" } }]
+evidence = [{ check = "Q790.06" }]
+
+[[journey.step]]
+do = "Put a note aside"
+click = { name = "Dismiss", role = "button", nth = 1 }
+until = [{ shows = { name = "2 dismissed", role = "button" } }]
+
+[[journey.step]]
+do = "And the last one"
+click = { name = "Dismiss", role = "button", nth = 1 }
+until = [
+    { shows = { name = "3 dismissed", role = "button" } },
+    { hides = { starts = "Write again with these notes", role = "button" } },
+]
+evidence = [{ check = "Q790.05" }]
+
+[[journey]]
+id = "edited"
+about = "Edits a checked sentence, and has each new script checked as it comes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The last message from Mars 3”"
+type = "The last message from Mars 3"
+until = [
+    { shows = { name = "The last message from Mars 3", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The last message from Mars 3" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The last message from Mars 3", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "3 dismissed", role = "button" } }]
+
+[[journey.step]]
+do = "Show the three"
+click = { name = "3 dismissed", role = "button" }
+until = [{ shows = { name = "Bring back", role = "button", nth = 3 } }]
+
+[[journey.step]]
+do = "Bring the first back"
+click = { name = "Bring back", role = "button", nth = 1 }
+until = [
+    { shows = { starts = "Write again with these notes", role = "button" } },
+    { shows = { name = "2 dismissed", role = "button" } },
+]
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Type a few words"
+type = "Look up. "
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Save them"
+click = { name = "Save", role = "button" }
+until = [
+    { shows = { name = "Show in the text", role = "button" } },
+    { hides = { name = "Save", role = "button" } },
+    { hides = { starts = "Write again with these notes", role = "button" } },
+]
+evidence = [{ check = "Q790.06", expect = [{ asked = "openai-script-check", times = 0 }] }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "Each new script", role = "button" } }]
+
+[[journey.step]]
+do = "Open when a script is checked"
+click = { starts = "Each new script", role = "button" }
+until = [{ shows = { name = "On", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose On"
+click = { name = "On", role = "menuitem" }
+until = [{ shows = { name = "Each new script: On", role = "button" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Ask for another script, and wait for its check"
+within = 40
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [
+    { shows = { name = "Accept new script", role = "button" } },
+    { query = "SELECT COUNT(*) FROM content_review WHERE kind = 'script' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The last message from Mars 3')", is = "2" },
+]
+evidence = [{ check = "Q790.06" }]
+
+[[journey.step]]
+do = "Put the new one aside"
+click = { name = "Keep current", role = "button" }
+until = [{ hides = { name = "Keep current", role = "button" } }]
+evidence = [
+    { check = "Q790.06", expect = [{ query = "SELECT COUNT(*) FROM content_review WHERE kind = 'script' AND thing = 'current' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The last message from Mars 3')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Ask for another"
+within = 40
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM content_review WHERE kind = 'script' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The last message from Mars 3')", is = "2" },
+]
+
+[[journey.step]]
+do = "Accept it"
+click = { name = "Accept new script", role = "button" }
+until = [
+    { shows = { starts = "Write again with these notes", role = "button" } },
+    { hides = { name = "Accept new script", role = "button" } },
+]
+evidence = [{ check = "Q790.06" }]

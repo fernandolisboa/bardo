@@ -1,0 +1,55 @@
+about = "A learned style at 1000 pixels: its three tabs and its buttons"
+seed = "showcase"
+window = { width = 1000, height = 700 }
+every_look = false
+
+[[journey]]
+id = "styles-at-1000"
+about = "Goes through the three tabs"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+evidence = [{ check = "S12.752" }]
+
+[[journey.step]]
+do = "Jump to the script's text"
+only_the_picture = "the form rolls"
+click = { name = "Script", role = "button" }
+evidence = [{ check = "S12.752" }]
+
+[[journey.step]]
+do = "Write in it"
+fill = { field = { name = "Pacing", role = "edit" }, text = "Scenes of nine seconds." }
+until = [{ field = { name = "Pacing", role = "edit" }, is = "Scenes of nine seconds." }]
+evidence = [{ check = "S12.752" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [{ off = { name = "Save style", role = "button" } }]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+evidence = [{ check = "S12.752" }]
+
+[[journey.step]]
+do = "Open the first video"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Hide details", role = "button" } }]
+evidence = [{ check = "S12.752" }]
+
+[[journey.step]]
+do = "Roll to its end"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Hide details", role = "button" }, notches = -60 }
+evidence = [{ check = "S12.752" }]
+
+[[journey.step]]
+do = "Open Use and sharing"
+click = { name = "Use and sharing", role = "tabitem" }
+until = [{ chosen = { name = "Use and sharing", role = "tabitem" } }]
+evidence = [{ check = "S12.752" }]

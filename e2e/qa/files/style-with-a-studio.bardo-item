@@ -1,0 +1,13 @@
+{
+  "format": "bardo-item",
+  "version": 2,
+  "kind": "style",
+  "style": {
+    "name": "Fairy tale",
+    "render_line": "Soft painted light, rounded shapes, warm pastel palette",
+    "sections": {
+      "pacing": "Scenes of six seconds, cut the way a Disney film cuts.",
+      "music": "Strings and harp."
+    }
+  }
+}

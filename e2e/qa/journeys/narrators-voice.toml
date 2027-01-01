@@ -1,0 +1,229 @@
+about = "A narrator's voice: the lists of both providers, what is heard and what it costs"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = [
+    "elevenlabs-sample-pt",
+    "elevenlabs-sample",
+    "gemini-sample",
+    "elevenlabs-voices:9",
+    "elevenlabs-preview-long",
+]
+every_look = false
+
+[[journey]]
+id = "voice-list"
+about = "Lists the voices of both providers and hears a ready-made one"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the voices"
+within = 20
+click = { name = "Choose a voice", role = "button" }
+until = [{ shows = { name = "Florence", role = "listitem" } }]
+evidence = [{ check = "S12.917" }, { check = "S12.728" }, { check = "S7.01" }]
+
+[[journey.step]]
+do = "Hear a ready-made one"
+click = { name = "Play the voice's preview", role = "button", nth = 1 }
+until = [{ shows = { name = "Stop the preview", role = "button" } }]
+evidence = [{ check = "S7.01", expect = [{ asked = "elevenlabs-preview-long" }], video = true }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Stop the preview", role = "button" }
+until = [{ hides = { name = "Stop the preview", role = "button" } }]
+evidence = [{ check = "S7.01", video = true }]
+
+[[journey.step]]
+do = "Hear it again"
+click = { name = "Play the voice's preview", role = "button", nth = 1 }
+until = [{ shows = { name = "Stop the preview", role = "button" } }]
+
+[[journey.step]]
+do = "Close the list as it plays"
+click = { name = "Hide voices", role = "button" }
+until = [{ shows = { name = "Choose a voice", role = "button" } }]
+evidence = [{ check = "S7.01", video = true }]
+
+[[journey.step]]
+do = "Open the voices again"
+within = 20
+click = { name = "Choose a voice", role = "button" }
+until = [{ shows = { name = "Florence", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll the list down to Google's voices"
+only_the_picture = "the list is rolled inside its box"
+wheel = { over = { role = "group", name = "Voice", at = [0.5, 0.65] }, notches = -4 }
+evidence = [{ check = "S12.917", video = true }]
+
+[[journey.step]]
+do = "Roll it on, 2"
+only_the_picture = "the list is rolled inside its box"
+wheel = { over = { role = "group", name = "Voice", at = [0.5, 0.65] }, notches = -4 }
+evidence = [{ check = "S12.917" }]
+
+[[journey.step]]
+do = "Roll it on, 3"
+only_the_picture = "the list is rolled inside its box"
+wheel = { over = { role = "group", name = "Voice", at = [0.5, 0.65] }, notches = -4 }
+evidence = [{ check = "S12.917" }]
+
+[[journey.step]]
+do = "Roll it on, 4"
+only_the_picture = "the list is rolled inside its box"
+wheel = { over = { role = "group", name = "Voice", at = [0.5, 0.65] }, notches = -4 }
+evidence = [{ check = "S12.917" }]
+
+[[journey.step]]
+do = "Roll it on, 5"
+only_the_picture = "the list is rolled inside its box"
+wheel = { over = { role = "group", name = "Voice", at = [0.5, 0.65] }, notches = -4 }
+evidence = [{ check = "S12.917" }]
+
+[[journey.step]]
+do = "Roll it on, 6"
+only_the_picture = "the list is rolled inside its box"
+wheel = { over = { role = "group", name = "Voice", at = [0.5, 0.65] }, notches = -4 }
+evidence = [{ check = "S12.917" }]
+
+[[journey.step]]
+do = "Roll it on, 7"
+only_the_picture = "the list is rolled inside its box"
+wheel = { over = { role = "group", name = "Voice", at = [0.5, 0.65] }, notches = -4 }
+evidence = [{ check = "S12.917" }]
+
+[[journey.step]]
+do = "Roll it on, 8"
+only_the_picture = "the list is rolled inside its box"
+wheel = { over = { role = "group", name = "Voice", at = [0.5, 0.65] }, notches = -4 }
+evidence = [{ check = "S12.917" }]
+
+[[journey.step]]
+do = "Close the list"
+click = { name = "Hide voices", role = "button" }
+until = [{ shows = { name = "Choose a voice", role = "button" } }]
+
+[[journey]]
+id = "voice-sample"
+about = "Hears a narrator with its own settings in a voice of each provider, and what each cost"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the voices"
+within = 20
+click = { name = "Choose a voice", role = "button" }
+until = [{ shows = { name = "Florence", role = "listitem" } }]
+
+[[journey.step]]
+do = "Choose a ready-made one of ElevenLabs"
+click = { name = "Florence", role = "listitem" }
+until = [{ chosen = { name = "Florence", role = "listitem" } }]
+
+[[journey.step]]
+do = "Close the list"
+click = { name = "Hide voices", role = "button" }
+until = [{ shows = { name = "Choose a voice", role = "button" } }]
+
+[[journey.step]]
+do = "Hear it with the settings as they are"
+click = { name = "Play sample", role = "button" }
+until = [{ shows = { name = "Stop", role = "button" } }]
+evidence = [
+    { check = "S7.05", expect = [{ file = "{data}/voice-samples/*.mp3" }, { asked = "elevenlabs-sample" }], video = true, files = ["{data}/voice-samples/*.mp3"] },
+]
+
+[[journey.step]]
+do = "Hear the sample to its end"
+within = 20
+until = [{ shows = { name = "Play sample", role = "button" } }]
+
+[[journey.step]]
+do = "Open the voices"
+within = 20
+click = { name = "Choose a voice", role = "button" }
+until = [{ shows = { name = "Florence", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll the list down to Google's voices"
+only_the_picture = "the list is rolled inside its box"
+wheel = { over = { role = "group", name = "Voice", at = [0.5, 0.65] }, notches = -8 }
+
+[[journey.step]]
+do = "Choose Kore"
+click = { name = "Kore", role = "listitem" }
+until = [{ chosen = { name = "Kore", role = "listitem" } }]
+evidence = [{ check = "S12.920" }]
+
+[[journey.step]]
+do = "Close the list"
+click = { name = "Hide voices", role = "button" }
+until = [{ shows = { name = "Choose a voice", role = "button" } }]
+
+[[journey.step]]
+do = "Hear Kore with the settings"
+click = { name = "Play sample", role = "button" }
+until = [{ shows = { name = "Stop", role = "button" } }]
+evidence = [{ check = "S12.920", expect = [{ asked = "gemini-sample" }], video = true }]
+
+[[journey.step]]
+do = "Hear it to its end"
+within = 20
+until = [{ shows = { name = "Play sample", role = "button" } }]
+
+[[journey.step]]
+do = "Hear the same again"
+click = { name = "Play sample", role = "button" }
+until = [{ shows = { name = "Stop", role = "button" } }]
+evidence = [
+    { check = "S12.920", expect = [{ query = "SELECT group_concat(model) FROM cost_record WHERE provider = 'gemini' AND purpose = 'voice_sample'", is = "gemini-3.8-flash-tts" }, { asked = "gemini-sample", times = 1 }], video = true },
+]
+
+[[journey.step]]
+do = "Hear that to its end"
+within = 20
+until = [{ shows = { name = "Play sample", role = "button" } }]
+
+[[journey.step]]
+do = "Save the narrator"
+click = { name = "Save changes", role = "button" }
+until = [{ shows = { name = "Save anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Save it for every place that uses it"
+click = { name = "Save anyway", role = "button" }
+until = [{ hides = { name = "Save anyway", role = "button" } }]
+evidence = [
+    { check = "S3.15", expect = [{ query = "SELECT voice_name FROM persona WHERE name = 'Archivist'", is = "Kore" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Narrators", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the voices"
+within = 20
+click = { name = "Choose a voice", role = "button" }
+until = [{ chosen = { name = "Kore", role = "listitem" } }]
+evidence = [{ check = "S3.15" }]

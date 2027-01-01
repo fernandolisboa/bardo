@@ -1,0 +1,21 @@
+{
+  "format": "bardo-persona",
+  "version": 3,
+  "persona": {
+    "name": "Archivist from tomorrow",
+    "voice": {
+      "provider": "elevenlabs",
+      "id": "e2eVoiceArchivist01",
+      "name": "Archivist (made up)"
+    },
+    "tone": "Calm, curious, a little wry.",
+    "script_style": "Short sentences, one surprising fact per scene.",
+    "presets": {
+      "stability": 50,
+      "similarity": 75,
+      "style": 0,
+      "speed": 100
+    },
+    "realistic_voice": true
+  }
+}

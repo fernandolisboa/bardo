@@ -1,0 +1,260 @@
+about = "Narrators, products, channels and templates: the lists, the forms and their groups"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "narrators"
+about = "Looks at the narrators of a project and at one of them"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Narrators”"
+not_in = ["pt-BR"]
+type = "Narrators"
+until = [
+    { shows = { name = "Narrators", pt = "Narradores", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Narrators" },
+]
+
+[[journey.step]]
+do = "Write “Narradores”"
+only_in = ["pt-BR"]
+type = "Narradores"
+until = [
+    { shows = { name = "Narrators", pt = "Narradores", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Narradores" },
+]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", pt = "Narradores", role = "text", nth = 1 }
+until = [
+    { shows = { name = "New narrator", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [
+    { check = "S12.724", look = true },
+    { check = "Q866.01", look = true },
+    { check = "Q971.02", look = true },
+    { check = "Q1021.01", look = true },
+    { check = "S12.213", look = true },
+    { check = "S12.204" },
+]
+
+[[journey.step]]
+do = "See its voice's presets"
+only_the_picture = "the form is rolled there"
+hover = { name = "Play sample", role = "button" }
+evidence = [
+    { check = "S12.724", look = true },
+    { check = "Q867.02", look = true },
+    { check = "Q875.02", look = true },
+    { check = "S12.925", look = true },
+    { check = "S12.728", look = true },
+]
+
+[[journey.step]]
+do = "See its look"
+only_the_picture = "the form is rolled there"
+hover = { name = "Import a photo of me…", role = "button" }
+evidence = [{ check = "S12.724", look = true }, { check = "Q867.02", look = true }, { check = "Q875.02", look = true }]
+
+[[journey]]
+id = "products"
+about = "Looks at the products"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Products”"
+not_in = ["pt-BR"]
+type = "Products"
+until = [
+    { shows = { name = "Products", pt = "Produtos", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Products" },
+]
+
+[[journey.step]]
+do = "Write “Produtos”"
+only_in = ["pt-BR"]
+type = "Produtos"
+until = [
+    { shows = { name = "Products", pt = "Produtos", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Produtos" },
+]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", pt = "Produtos", role = "text", nth = 1 }
+until = [
+    { shows = { name = "New product", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [
+    { check = "S12.731", look = true },
+    { check = "S12.213", look = true },
+    { check = "S12.208", look = true },
+    { check = "Q866.01", look = true },
+    { check = "Q971.02", look = true },
+    { check = "Q1021.01", look = true },
+]
+
+[[journey.step]]
+do = "See the facts and the rules"
+only_the_picture = "the form is rolled there"
+hover = { name = "An ad must never say", role = "edit" }
+evidence = [{ check = "Q867.02", look = true }]
+
+[[journey]]
+id = "channels"
+about = "Looks at the channels and the accounts"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and accounts”"
+not_in = ["pt-BR"]
+type = "Channels and accounts"
+until = [
+    { shows = { name = "Channels and accounts", pt = "Canais e contas", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Channels and accounts" },
+]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+only_in = ["pt-BR"]
+type = "Canais e contas"
+until = [
+    { shows = { name = "Channels and accounts", pt = "Canais e contas", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Canais e contas" },
+]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", pt = "Canais e contas", role = "text", nth = 1 }
+until = [
+    { shows = { name = "New channel", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [{ check = "S12.732", look = true }, { check = "Q866.01", look = true }, { check = "Q971.02", look = true }]
+
+[[journey.step]]
+do = "Open the visual styles"
+only_the_picture = "the list of styles opened"
+click = { name = "Visual style", role = "combobox" }
+evidence = [{ check = "S12.732", look = true }]
+
+[[journey.step]]
+do = "Close the list"
+only_the_picture = "the list closed and the hint stayed"
+press = "escape"
+evidence = [{ check = "S12.732", look = true }]
+
+[[journey.step]]
+do = "See the market and the narrator"
+only_the_picture = "the form is rolled there"
+hover = { name = "Default narrator", role = "combobox" }
+evidence = [{ check = "S12.732", look = true }, { check = "Q867.02", look = true }]
+
+[[journey.step]]
+do = "See how its videos are made"
+only_the_picture = "the form is rolled there"
+hover = { name = "Clip length", role = "combobox" }
+evidence = [{ check = "S12.732", look = true }]
+
+[[journey.step]]
+do = "Open the channel's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Move to another project…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to move it"
+click = { name = "Move to another project…", role = "text" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.733", look = true }]
+
+[[journey.step]]
+do = "Leave it where it is"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.733", look = true }]
+
+[[journey.step]]
+do = "Open the channel's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Move to another project…", role = "text" } }]
+evidence = [{ check = "S12.733", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Move to another project…", role = "text" } }]
+
+[[journey.step]]
+do = "Show the accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "Edit", pt = "Editar", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Edit the second"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 2 }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.734", look = true }]
+
+[[journey.step]]
+do = "See its groups"
+only_the_picture = "the form is rolled there"
+hover = { name = "Resolution", role = "combobox" }
+evidence = [{ check = "S12.734", look = true }]
+
+[[journey.step]]
+do = "See the preset's end"
+only_the_picture = "the form is rolled there"
+hover = { name = "Cancel", role = "button" }
+evidence = [{ check = "S12.734", look = true }]
+
+[[journey]]
+id = "templates"
+about = "Looks at the templates of a project"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Templates”"
+not_in = ["pt-BR"]
+type = "Templates"
+until = [
+    { shows = { name = "Templates", pt = "Modelos de prompt", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Templates" },
+]
+
+[[journey.step]]
+do = "Write “Modelos de prompt”"
+only_in = ["pt-BR"]
+type = "Modelos de prompt"
+until = [
+    { shows = { name = "Templates", pt = "Modelos de prompt", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Modelos de prompt" },
+]
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", pt = "Modelos de prompt", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Image prompts", role = "listitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [{ check = "Q866.01", look = true }, { check = "S12.213", look = true }, { check = "S12.209" }]

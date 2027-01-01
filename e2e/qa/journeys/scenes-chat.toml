@@ -1,0 +1,67 @@
+about = "A change to a scene asked for in words, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "no-caps"]]
+cassettes = ["bardo-release-none", "scene-chat-edit", "gemini-pictures-nano-banana-3:3"]
+
+[[journey]]
+id = "scene-chat-edit"
+about = "Opens the chat of a scene, sends a request and reads the answer"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the chat of the scene"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+evidence = [{ check = "S12.308", look = true }, { check = "S12.353", look = true }, { check = "S12.320", look = true }]
+
+[[journey.step]]
+do = "Ask for a visible change"
+fill = { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, text = "Make the mug on the table white" }
+until = [
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "Make the mug on the table white" },
+]
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
+until = [{ shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }, { asked = "scene-chat-edit", times = 1 }]
+evidence = [
+    { check = "S12.309", look = true, expect = [{ shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }, { asked = "scene-chat-edit", times = 1 }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.pending_file IS NOT NULL", is = "1" }], video = true },
+    { check = "S12.320", look = true, expect = [{ shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }] },
+]

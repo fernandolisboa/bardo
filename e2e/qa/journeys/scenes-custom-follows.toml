@@ -1,0 +1,131 @@
+about = "A custom scene whose colors, narration and words change"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "custom-in-cut", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "voice-satellite"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "custom-follows"
+about = "Changes the colors, the narration and a word under a custom scene"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Film it"
+within = 60
+click = { name = "Film now", pt = "Filmar agora", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" },
+    { hides = { name = "Film now", pt = "Filmar agora", role = "button" } },
+    { query = "SELECT instr(s.custom, 'custom-used.mp4') FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.position = 0", is = "0" },
+]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write another accent"
+fill = { field = { name = "Accent", role = "edit" }, text = "#e0563b" }
+until = [{ field = { name = "Accent", role = "edit" }, is = "#e0563b" }]
+
+[[journey.step]]
+do = "Save the channel"
+within = 60
+click = { name = "Save changes", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "2" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the clip"
+only_the_picture = "the pointer leaves the strip"
+hover = { name = "Play", role = "button" }
+evidence = [
+    { check = "Q741.05", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "2" }, { hides = { name = "Film now", pt = "Filmar agora", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", pt = "Narration · ", role = "tabitem" }
+until = [{ shows = { starts = "Generate again · ", pt = "Gerar de novo · ", role = "button" } }]
+
+[[journey.step]]
+do = "Generate it again"
+click = { starts = "Generate again · ", pt = "Gerar de novo · ", role = "button" }
+until = [{ shows = { starts = "Replace the narration · ", pt = "Trocar a narração · ", role = "button" } }]
+
+[[journey.step]]
+do = "Replace it"
+within = 90
+click = { starts = "Replace the narration · ", pt = "Trocar a narração · ", role = "button" }
+until = [
+    { asked = "voice-satellite", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Replace the narration · ", pt = "Trocar a narração · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" }
+until = [{ shows = { name = "Fit to the narration", pt = "Ajustar à narração", role = "button" } }]
+
+[[journey.step]]
+do = "Fit the scenes to it"
+within = 60
+click = { name = "Fit to the narration", pt = "Ajustar à narração", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "3" },
+    { hides = { name = "Fit to the narration", pt = "Ajustar à narração", role = "button" } },
+    { hides = { name = "Film now", pt = "Filmar agora", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q741.05", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "3" }, { hides = { name = "Film now", pt = "Filmar agora", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q741.05", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_writing'", is = "0" }] }]

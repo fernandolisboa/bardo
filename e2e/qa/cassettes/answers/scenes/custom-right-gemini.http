@@ -1,0 +1,5 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+data: {"candidates":[{"content":{"parts":[{"text":"{\"faults\": [], \"right\": true}"}],"role":"model"},"index":0,"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1510,"candidatesTokenCount":7,"thoughtsTokenCount":300,"totalTokenCount":1817},"modelVersion":"gemini-4-neon","responseId":"custom-right-gemini"}
+

@@ -1,0 +1,107 @@
+about = "A narration made again, and another visual style"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "pictures-eight", "plan-out-of-date", "scenes-table", "no-caps"]]
+every_look = false
+
+[[journey]]
+id = "fit-line"
+about = "Reads what a new narration does to the scenes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [{ chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } }]
+
+[[journey.step]]
+do = "Point at an action that is paid"
+hover = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [
+    { check = "S12.717", expect = [{ shows = { name = "Fit to the narration", pt = "Ajustar à narração", role = "button" } }, { off = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Fit the scenes to it"
+click = { name = "Fit to the narration", pt = "Ajustar à narração", role = "button" }
+until = [{ hides = { name = "Fit to the narration", pt = "Ajustar à narração", role = "button" } }]
+evidence = [{ check = "S12.717" }]
+
+[[journey]]
+id = "style-line"
+about = "Draws the video in another style"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the styles"
+only_the_picture = "the list is a picture"
+click = { name = "Visual style", role = "combobox" }
+
+[[journey.step]]
+do = "Go down"
+only_the_picture = "the list is a picture"
+press = "down"
+
+[[journey.step]]
+do = "Go down again"
+only_the_picture = "the list is a picture"
+press = "down"
+
+[[journey.step]]
+do = "Pick one"
+only_the_picture = "the style is a picture"
+press = "enter"
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+evidence = [{ check = "S12.717" }]
+
+[[journey.step]]
+do = "Read the notice"
+click = { name = "See all", role = "button" }
+until = [{ shows = { starts = "Draw them again", pt = "Draw them again", role = "button" } }]
+evidence = [{ check = "S12.717", expect = [{ shows = { starts = "Draw them again", pt = "Draw them again", role = "button" } }] }]

@@ -1,0 +1,132 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_scenesplanopenai","object":"response","created_at":1765600000,"status":"in_progress","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[],"store":false,"usage":null},"sequence_number":0}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"id":"msg_scenesplanopenai","type":"message","status":"in_progress","role":"assistant","content":[]},"sequence_number":1}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"{\"story\": \"A probe leaves Earth, falls silent, and an engine","logprobs":[],"sequence_number":2}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"er who never stops listening hears it again beside her blue ","logprobs":[],"sequence_number":3}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"mug.\", \"cast\": [{\"name\": \"the engineer\", \"description\": \"a w","logprobs":[],"sequence_number":4}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"oman of about fifty with grey hair in a bun, round glasses, ","logprobs":[],"sequence_number":5}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"a thin face, a beige cardigan over a white blouse\"}], \"place","logprobs":[],"sequence_number":6}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"s\": [{\"name\": \"the control room\", \"description\": \"a low cont","logprobs":[],"sequence_number":7}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"rol room of 1977 at night: two rows of consoles with round g","logprobs":[],"sequence_number":8}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"reen screens, a wall clock, one desk lamp\"}], \"props\": [{\"na","logprobs":[],"sequence_number":9}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"me\": \"the blue mug\", \"description\": \"a squat enamel mug, 9 c","logprobs":[],"sequence_number":10}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"m tall, cobalt blue with a white rim and a chip on the handl","logprobs":[],"sequence_number":11}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"e\"}], \"scenes\": [{\"first_sentence\": 0, \"place\": -1, \"prompt\"","logprobs":[],"sequence_number":12}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":": \"A small probe rising over a dark launch pad, wide, from t","logprobs":[],"sequence_number":13}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"he ground\", \"cast\": [], \"motion\": \"The camera tilts up slowl","logprobs":[],"sequence_number":14}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"y\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\"","logprobs":[],"sequence_number":15}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":": {\"position\": \"low, on the pad\", \"lens\": \"24 mm\", \"move\": \"","logprobs":[],"sequence_number":16}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"tilt up\", \"learns\": \"how small the probe is\"}}, {\"first_sent","logprobs":[],"sequence_number":17}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"ence\": 1, \"place\": -1, \"prompt\": \"The probe seen from behind","logprobs":[],"sequence_number":18}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":" with Mars small beyond its antenna\", \"cast\": [], \"motion\": ","logprobs":[],"sequence_number":19}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"\"Slow push in\", \"objects\": [], \"props\": [], \"continues\": fal","logprobs":[],"sequence_number":20}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"se, \"camera\": {\"position\": \"behind the probe\", \"lens\": \"50 m","logprobs":[],"sequence_number":21}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"m\", \"move\": \"slow push in\", \"learns\": \"how far it has come\"}","logprobs":[],"sequence_number":22}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"}, {\"first_sentence\": 2, \"place\": 0, \"prompt\": \"the engineer","logprobs":[],"sequence_number":23}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":" leans over a round green screen that goes flat, the blue mu","logprobs":[],"sequence_number":24}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"g by her hand\", \"cast\": [0], \"motion\": \"She leans closer\", \"","logprobs":[],"sequence_number":25}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"objects\": [], \"props\": [0], \"continues\": false, \"camera\": {\"","logprobs":[],"sequence_number":26}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"position\": \"at her shoulder\", \"lens\": \"35 mm\", \"move\": \"stat","logprobs":[],"sequence_number":27}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"ic\", \"learns\": \"the signal is gone\"}}, {\"first_sentence\": 3,","logprobs":[],"sequence_number":28}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":" \"place\": 0, \"prompt\": \"the engineer alone at the consoles w","logprobs":[],"sequence_number":29}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"ith headphones on, the blue mug steaming beside her\", \"cast\"","logprobs":[],"sequence_number":30}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":": [0], \"motion\": \"Steam rises from the mug\", \"objects\": [], ","logprobs":[],"sequence_number":31}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"\"props\": [0], \"continues\": true, \"camera\": {\"position\": \"acr","logprobs":[],"sequence_number":32}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"oss the room\", \"lens\": \"35 mm\", \"move\": \"slow push in\", \"lea","logprobs":[],"sequence_number":33}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"rns\": \"she has not given up\"}}, {\"first_sentence\": 4, \"place","logprobs":[],"sequence_number":34}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"\": 0, \"prompt\": \"the engineer turns to the window at dawn, t","logprobs":[],"sequence_number":35}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"he blue mug in both hands, a thin line moving on the screen\"","logprobs":[],"sequence_number":36}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":", \"cast\": [0], \"motion\": \"She lifts her head\", \"objects\": []","logprobs":[],"sequence_number":37}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":", \"props\": [0], \"continues\": false, \"camera\": {\"position\": \"","logprobs":[],"sequence_number":38}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":"at the window\", \"lens\": \"50 mm\", \"move\": \"static\", \"learns\":","logprobs":[],"sequence_number":39}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"delta":" \"the voice is back\"}}]}","logprobs":[],"sequence_number":40}
+
+event: response.output_text.done
+data: {"type":"response.output_text.done","item_id":"msg_scenesplanopenai","output_index":0,"content_index":0,"text":"{\"story\": \"A probe leaves Earth, falls silent, and an engineer who never stops listening hears it again beside her blue mug.\", \"cast\": [{\"name\": \"the engineer\", \"description\": \"a woman of about fifty with grey hair in a bun, round glasses, a thin face, a beige cardigan over a white blouse\"}], \"places\": [{\"name\": \"the control room\", \"description\": \"a low control room of 1977 at night: two rows of consoles with round green screens, a wall clock, one desk lamp\"}], \"props\": [{\"name\": \"the blue mug\", \"description\": \"a squat enamel mug, 9 cm tall, cobalt blue with a white rim and a chip on the handle\"}], \"scenes\": [{\"first_sentence\": 0, \"place\": -1, \"prompt\": \"A small probe rising over a dark launch pad, wide, from the ground\", \"cast\": [], \"motion\": \"The camera tilts up slowly\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"low, on the pad\", \"lens\": \"24 mm\", \"move\": \"tilt up\", \"learns\": \"how small the probe is\"}}, {\"first_sentence\": 1, \"place\": -1, \"prompt\": \"The probe seen from behind with Mars small beyond its antenna\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"behind the probe\", \"lens\": \"50 mm\", \"move\": \"slow push in\", \"learns\": \"how far it has come\"}}, {\"first_sentence\": 2, \"place\": 0, \"prompt\": \"the engineer leans over a round green screen that goes flat, the blue mug by her hand\", \"cast\": [0], \"motion\": \"She leans closer\", \"objects\": [], \"props\": [0], \"continues\": false, \"camera\": {\"position\": \"at her shoulder\", \"lens\": \"35 mm\", \"move\": \"static\", \"learns\": \"the signal is gone\"}}, {\"first_sentence\": 3, \"place\": 0, \"prompt\": \"the engineer alone at the consoles with headphones on, the blue mug steaming beside her\", \"cast\": [0], \"motion\": \"Steam rises from the mug\", \"objects\": [], \"props\": [0], \"continues\": true, \"camera\": {\"position\": \"across the room\", \"lens\": \"35 mm\", \"move\": \"slow push in\", \"learns\": \"she has not given up\"}}, {\"first_sentence\": 4, \"place\": 0, \"prompt\": \"the engineer turns to the window at dawn, the blue mug in both hands, a thin line moving on the screen\", \"cast\": [0], \"motion\": \"She lifts her head\", \"objects\": [], \"props\": [0], \"continues\": false, \"camera\": {\"position\": \"at the window\", \"lens\": \"50 mm\", \"move\": \"static\", \"learns\": \"the voice is back\"}}]}","logprobs":[],"sequence_number":41}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_scenesplanopenai","object":"response","created_at":1765600000,"status":"completed","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[{"id":"msg_scenesplanopenai","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"{\"story\": \"A probe leaves Earth, falls silent, and an engineer who never stops listening hears it again beside her blue mug.\", \"cast\": [{\"name\": \"the engineer\", \"description\": \"a woman of about fifty with grey hair in a bun, round glasses, a thin face, a beige cardigan over a white blouse\"}], \"places\": [{\"name\": \"the control room\", \"description\": \"a low control room of 1977 at night: two rows of consoles with round green screens, a wall clock, one desk lamp\"}], \"props\": [{\"name\": \"the blue mug\", \"description\": \"a squat enamel mug, 9 cm tall, cobalt blue with a white rim and a chip on the handle\"}], \"scenes\": [{\"first_sentence\": 0, \"place\": -1, \"prompt\": \"A small probe rising over a dark launch pad, wide, from the ground\", \"cast\": [], \"motion\": \"The camera tilts up slowly\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"low, on the pad\", \"lens\": \"24 mm\", \"move\": \"tilt up\", \"learns\": \"how small the probe is\"}}, {\"first_sentence\": 1, \"place\": -1, \"prompt\": \"The probe seen from behind with Mars small beyond its antenna\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"behind the probe\", \"lens\": \"50 mm\", \"move\": \"slow push in\", \"learns\": \"how far it has come\"}}, {\"first_sentence\": 2, \"place\": 0, \"prompt\": \"the engineer leans over a round green screen that goes flat, the blue mug by her hand\", \"cast\": [0], \"motion\": \"She leans closer\", \"objects\": [], \"props\": [0], \"continues\": false, \"camera\": {\"position\": \"at her shoulder\", \"lens\": \"35 mm\", \"move\": \"static\", \"learns\": \"the signal is gone\"}}, {\"first_sentence\": 3, \"place\": 0, \"prompt\": \"the engineer alone at the consoles with headphones on, the blue mug steaming beside her\", \"cast\": [0], \"motion\": \"Steam rises from the mug\", \"objects\": [], \"props\": [0], \"continues\": true, \"camera\": {\"position\": \"across the room\", \"lens\": \"35 mm\", \"move\": \"slow push in\", \"learns\": \"she has not given up\"}}, {\"first_sentence\": 4, \"place\": 0, \"prompt\": \"the engineer turns to the window at dawn, the blue mug in both hands, a thin line moving on the screen\", \"cast\": [0], \"motion\": \"She lifts her head\", \"objects\": [], \"props\": [0], \"continues\": false, \"camera\": {\"position\": \"at the window\", \"lens\": \"50 mm\", \"move\": \"static\", \"learns\": \"the voice is back\"}}]}","annotations":[],"logprobs":[]}]}],"store":false,"usage":{"input_tokens":1380,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0},"output_tokens":856,"output_tokens_details":{"reasoning_tokens":280},"total_tokens":2236}},"sequence_number":42}
+

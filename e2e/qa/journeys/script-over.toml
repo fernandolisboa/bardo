@@ -1,0 +1,136 @@
+about = "A note, and a new script over words that are not saved, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["claude-script-again:1", "claude-music-prompt:1"]
+
+[[journey]]
+id = "over-script"
+about = "Asks for a change, types over the script and accepts the new one"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for a change in five hundred letters"
+within = 40
+only_the_picture = "the field is filled"
+fill = { field = { name = "What should change (optional)", role = "edit" }, text = "Open with the storm and name the year in the first line. Cut the part about the insurance, which nobody asked for. Say where the coin is today and who can see it. Keep every number out of the last sentence, and end on the doctor and her box. Use short sentences. Do not say that the coin is priceless: it has a price, and the dealer paid it. If a name is hard to say aloud, leave it out. The turn should come halfway, when the letter is read twice. Make the listener wait for it. Thank you." }
+evidence = [{ check = "Q854.04", look = true }]
+
+[[journey.step]]
+do = "Have it written again"
+within = 40
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Accept new script", pt = "Aceitar novo roteiro", role = "button" } }]
+evidence = [{ check = "Q854.04", look = true }]
+
+[[journey.step]]
+do = "Put the caret in the script in use"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", pt = "Roteiro", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Type a few words"
+type = "Nobody knows why. "
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Accept the new script"
+click = { name = "Accept new script", pt = "Aceitar novo roteiro", role = "button" }
+until = [{ shows = { name = "See the new script", pt = "Ver o novo roteiro", role = "button" } }]
+evidence = [{ check = "Q951.03", look = true }]
+
+[[journey.step]]
+do = "See it"
+click = { name = "See the new script", pt = "Ver o novo roteiro", role = "button" }
+until = [{ shows = { name = "Hide the new script", pt = "Ocultar o novo roteiro", role = "button" } }]
+evidence = [{ check = "Q951.03", look = true }]
+
+[[journey.step]]
+do = "Widen the window"
+not_in = ["narrow"]
+resize = [1600, 900]
+until = [{ window = "1600x900" }]
+evidence = [{ check = "Q951.03", look = true }]
+
+[[journey]]
+id = "over-music"
+about = "Edits the prompt of the music and leaves it unsaved"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the music"
+click = { starts = "Music", pt = "Música", role = "button" }
+until = [{ shows = { starts = "Generate music prompt", pt = "Gerar prompt de música", role = "button" } }]
+
+[[journey.step]]
+do = "Have its prompt written"
+within = 40
+click = { starts = "Generate music prompt", pt = "Gerar prompt de música", role = "button" }
+until = [{ shows = { name = "Music prompt", pt = "Prompt de música", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the caret in the prompt"
+only_the_picture = "the ring of the field"
+click = { name = "Music prompt", pt = "Prompt de música", role = "edit" }
+
+[[journey.step]]
+do = "Type a word"
+type = "Brass. "
+until = [{ query = "SELECT count(*) FROM unsaved_text WHERE field = 'music_prompt'", is = "1" }]
+evidence = [{ check = "Q951.04", look = true }]
+
+[[journey.step]]
+do = "See it from the other tab"
+click = { starts = "Script", pt = "Roteiro", role = "button" }
+until = [{ shows = { name = "Script", pt = "Roteiro", role = "edit" } }]
+evidence = [{ check = "Q951.04", look = true }]

@@ -1,0 +1,231 @@
+about = "Paid steps of a video past its cap"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "draft-clip"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "cap-scene"
+about = "Asks for a picture, a clip and a final of one scene, and looks at another with the question open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw scene 1 again"
+click = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
+until = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+evidence = [{ check = "Q978.01", expect = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+evidence = [{ check = "Q978.01" }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate scene 1"
+click = { starts = "Animate · ", pt = "Animar · ", role = "button" }
+until = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+evidence = [{ check = "Q978.01", expect = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+evidence = [{ check = "Q978.01" }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+
+[[journey.step]]
+do = "Make the final of scene 2"
+click = { starts = "Make the final · about", pt = "Fazer o final · cerca de", role = "button" }
+until = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+evidence = [{ check = "Q978.01", expect = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+evidence = [{ check = "Q978.01" }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+
+[[journey]]
+id = "cap-writing"
+about = "Asks for a custom scene to be written"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put the state this needs"
+harness = ["put", "custom-to-write", "low-cap"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+within = 60
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }, { file = "{local}/browsers.json", holds = "\": \"" }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [{ chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } }]
+
+[[journey.step]]
+do = "Write it"
+click = { starts = "Write it · about", pt = "Escrever · cerca de", role = "button" }
+until = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+evidence = [{ check = "Q978.01", expect = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+evidence = [{ check = "Q978.01" }]
+
+[[journey]]
+id = "cap-many"
+about = "Asks for the pictures of two scenes at once, and for a plan with Claude on its plan"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put the state this needs"
+harness = ["put", "probe-notices", "claude-plan"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See all notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the last ones"
+only_the_picture = "the list rolls"
+wheel = { over = { starts = "Draw them again · ", pt = "Draw them again · ", role = "button", nth = 1 }, notches = -12 }
+
+[[journey.step]]
+do = "Draw the two with an older face again"
+click = { starts = "Draw them again · ", pt = "Desenhar todas de novo · ", role = "button", nth = 2 }
+until = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+evidence = [{ check = "Q978.01", expect = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }] }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+
+[[journey.step]]
+do = "Plan again"
+click = { name = "Plan again", role = "button" }
+until = [{ shows = { name = "Plan again and discard the files", role = "button" } }]
+evidence = [{ check = "Q978.01", expect = [{ shows = { name = "Plan again and discard the files", role = "button" } }] }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Plan again and discard the files", role = "button" }
+until = [{ query = "SELECT COUNT(*) || ' ' FROM job WHERE kind = 'scene_plan'", holds = "1 " }]
+evidence = [{ check = "Q978.01", expect = [{ query = "SELECT COUNT(*) || ' ' FROM job WHERE kind = 'scene_plan'", holds = "1 " }] }]

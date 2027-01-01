@@ -1,0 +1,81 @@
+about = "The page a claim came from opens in the browser"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["claude-research:1", "claude-product-sheet:1"]
+every_look = false
+
+[[journey]]
+id = "sheet-page"
+about = "Opens the page a claim came from"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+
+[[journey.step]]
+do = "Research on the web"
+click = { starts = "Research on the web", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue anyway", role = "button" }
+until = [{ shows = { name = "Open the page", nth = 2, role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Mark the first claim sensitive"
+click = { name = "Sensitive", nth = 1, role = "checkbox" }
+until = [{ chosen = { name = "Sensitive", nth = 1, role = "checkbox" } }]
+
+[[journey.step]]
+do = "Go back with Shift+Tab to its page"
+only_the_picture = "the ring goes to the control before"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Go back with Shift+Tab to its page"
+only_the_picture = "the ring goes to the control before"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Go back with Shift+Tab to its page"
+only_the_picture = "the ring goes to the control before"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Go back with Shift+Tab to its page"
+only_the_picture = "the ring goes to the control before"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Open the page"
+nothing_happens = "the browser opens, and Bardo stays as it is"
+press = "enter"
+
+[[journey.step]]
+do = "Wait for the browser"
+nothing_happens = "the browser opens in its own time"
+press = "down"
+
+[[journey.step]]
+do = "Wait for the browser"
+nothing_happens = "the browser opens in its own time"
+press = "down"
+
+[[journey.step]]
+do = "Wait for the browser"
+nothing_happens = "the browser opens in its own time"
+press = "down"
+
+[[journey.step]]
+do = "Look at the browser"
+nothing_happens = "the browser opens in its own time"
+press = "down"
+evidence = [{ check = "S12.78", screen = true }]

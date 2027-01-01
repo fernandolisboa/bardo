@@ -284,7 +284,12 @@ impl Recording {
                         .with_context(|| format!("{path} is not JSON, and media goes in it"))?;
                     match body.pointer_mut(at) {
                         Some(Value::String(held)) => {
-                            *held = base64::engine::general_purpose::STANDARD.encode(bytes);
+                            *held = if is_text(&media.file) {
+                                String::from_utf8(bytes)
+                                    .with_context(|| format!("{} is not text", media.file))?
+                            } else {
+                                base64::engine::general_purpose::STANDARD.encode(bytes)
+                            };
                         }
                         _ => bail!("{path} has no text at {at}"),
                     }
@@ -300,6 +305,13 @@ impl Recording {
         }
         Ok(Self { answer })
     }
+}
+
+/// Whether a model said what `file` holds (a plan, a page), rather than
+/// sent it: it goes in an answer as it is.
+fn is_text(file: &str) -> bool {
+    let kind = Path::new(file).extension().and_then(|kind| kind.to_str());
+    matches!(kind, Some("json" | "txt"))
 }
 
 /// A recorded response: the status line, headers, a blank line and the

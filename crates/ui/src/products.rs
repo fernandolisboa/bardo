@@ -302,6 +302,15 @@ impl ProductsScreen {
         let angles =
             cx.new(|cx| AnglesSection::new(bardo.clone(), form_scroll.clone(), window, cx));
         let mut subscriptions = subscriptions;
+        subscriptions.push(cx.observe(&concept, |this, concept, cx| {
+            // The drawing that kept the product from being deleted ended.
+            if matches!(this.notice, Some(Notice::Error(Text::ConceptBusy)))
+                && !concept.read(cx).is_drawing()
+            {
+                this.notice = None;
+                cx.notify();
+            }
+        }));
         let sharing = cx.new(|_| SharingPanel::new(bardo.clone(), "product-sharing").in_menu());
         let import = cx.new(|_| {
             ImportPanel::new(bardo.clone(), "product-import", LibraryKind::Product).in_menu()

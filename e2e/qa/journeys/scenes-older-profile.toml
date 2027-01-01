@@ -1,0 +1,57 @@
+about = "A profile whose layout is no more"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps"]]
+every_look = false
+
+[[journey]]
+id = "studio-profile"
+about = "Opens a profile that was on Studio"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put a profile on a layout of an older version"
+harness = ["put", "studio-profile"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Widen the window"
+only_the_picture = "the columns come in"
+resize = [1900, 1040]
+evidence = [{ check = "S12.642" }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+evidence = [{ check = "S12.642" }]

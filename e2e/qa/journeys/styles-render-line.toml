@@ -1,0 +1,213 @@
+about = "A style whose look is in use: another render line, and a version in another language"
+seed = "showcase"
+window = { width = 1260, height = 1040 }
+prepare = [["save-keys"], ["put", "no-caps"]]
+cassettes = ["claude-version:1", "scenes-picture-tall", "commons-thumbnail", "commons-picture-file", "pixabay-thumbnail", "nasa-picture-file", "pexels-footage-thumbnail"]
+every_look = false
+
+[[journey]]
+id = "render-line-in-use"
+about = "Draws a picture in the learned look, then saves another render line"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Change its style"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Turn Visual on"
+click = { name = "Visual", role = "checkbox" }
+until = [{ chosen = { name = "Visual", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Save the choice"
+click = { name = "Save", nth = 1, role = "button" }
+until = [{ off = { name = "Save", nth = 1, role = "button" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See the scenes as a table"
+click = { name = "Scenes view: Table", role = "button" }
+only_in = ["caderno"]
+until = [{ chosen = { name = "Scenes view: Table", role = "button" } }]
+
+[[journey.step]]
+do = "Open the first scene"
+click = { name = "1 · In 1977 a small probe left Earth on a mission nobody expected to last.", role = "listitem" }
+until = [{ chosen = { name = "1 · In 1977 a small probe left Earth on a mission nobody expected to last.", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw it in the learned look"
+click = { starts = "Draw again", role = "button" }
+within = 30
+until = [{ shows = { name = "Use new image", role = "button" } }]
+
+[[journey.step]]
+do = "Use the picture"
+click = { name = "Use new image", role = "button" }
+until = [{ hides = { name = "Use new image", role = "button" } }]
+evidence = [{ check = "S12.480" }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Accept the line Bardo wrote"
+click = { name = "Accept", nth = 1, role = "button" }
+until = [{ shows = { name = "Save the new line", role = "button" } }]
+evidence = [
+    { check = "S12.767", expect = [{ query = "SELECT render_line FROM learned_style WHERE name = 'Deep-space documentary'", holds = "Painterly digital" }] },
+    { check = "S12.480", expect = [{ query = "SELECT render_line FROM learned_style WHERE name = 'Deep-space documentary'", holds = "Painterly digital" }] },
+]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", nth = 1, role = "button" }
+until = [{ hides = { name = "Save the new line", role = "button" } }]
+evidence = [{ check = "S12.767", expect = [{ shows = { name = "Accept", nth = 1, role = "button" } }] }]
+
+[[journey.step]]
+do = "Discard the line Bardo wrote"
+click = { name = "Discard", nth = 1, role = "button" }
+until = [{ shows = { name = "Render line", role = "edit" } }]
+
+[[journey.step]]
+do = "Click in the line"
+only_the_picture = "the caret shows"
+click = { name = "Render line", role = "edit" }
+
+[[journey.step]]
+do = "Write another render line"
+fill = { field = { name = "Render line", role = "edit" }, text = "Ink and wash illustration, deep navy and amber, soft grain, wide dark fields" }
+until = [{ field = { name = "Render line", role = "edit" }, holds = "Ink and wash" }]
+
+[[journey.step]]
+do = "Press Save style"
+click = { name = "Save style", role = "button" }
+until = [{ shows = { name = "Save the new line", role = "button" } }]
+evidence = [
+    { check = "S12.480", expect = [{ shows = { name = "Save the new line", role = "button" } }, { query = "SELECT render_line FROM learned_style WHERE name = 'Deep-space documentary'", holds = "Painterly digital" }] },
+    { check = "S12.611", expect = [{ shows = { name = "Save the new line", role = "button" } }, { query = "SELECT render_line FROM learned_style WHERE name = 'Deep-space documentary'", holds = "Painterly digital" }] },
+]
+
+[[journey.step]]
+do = "Cancel"
+click = { name = "Cancel", nth = 1, role = "button" }
+until = [{ hides = { name = "Save the new line", role = "button" } }]
+evidence = [
+    { check = "S12.480", expect = [{ query = "SELECT render_line FROM learned_style WHERE name = 'Deep-space documentary'", holds = "Painterly digital" }] },
+]
+
+[[journey.step]]
+do = "Press Save style again"
+click = { name = "Save style", role = "button" }
+until = [{ shows = { name = "Save the new line", role = "button" } }]
+
+[[journey.step]]
+do = "Save the new line"
+click = { name = "Save the new line", role = "button" }
+until = [{ hides = { name = "Save the new line", role = "button" } }]
+evidence = [
+    { check = "S12.480", expect = [{ query = "SELECT render_line FROM learned_style WHERE name = 'Deep-space documentary'", holds = "Ink and wash" }] },
+]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read all its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { starts = "Draw them again", role = "button" } }]
+evidence = [{ check = "S12.480" }]
+
+[[journey]]
+id = "version-keeps-style"
+about = "Makes a version in another language: the style comes with it as the version's own"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the other languages"
+click = { name = "Other languages", role = "button" }
+until = [{ shows = { starts = "Make version", role = "button" } }]
+evidence = [{ check = "S12.394" }]
+
+[[journey.step]]
+do = "Make the version"
+click = { starts = "Make version", role = "button" }
+within = 30
+until = [{ shows = { name = "Open", nth = 1, role = "button" } }]
+evidence = [{ check = "S12.394" }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", nth = 1, role = "button" }
+until = [{ hides = { name = "Open Channels", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Look at its style"
+only_the_picture = "the page rolls"
+hover = { name = "Change", role = "button" }
+evidence = [{ check = "S12.394" }]
+
+[[journey.step]]
+do = "Open the choice"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+evidence = [{ check = "S12.394" }]

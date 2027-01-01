@@ -38,13 +38,17 @@ mod look_at;
 mod manual;
 mod media;
 mod motion_guide;
+mod plants;
+mod review;
+mod seed_texts;
 mod sheets;
 mod shots;
+mod states;
 
 const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
-                     | restore <zip> | window-lock | seed-showcase \
+                     | restore <zip> | window-lock | seed-showcase | seed-texts \
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
@@ -56,7 +60,9 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | timezone <zone> | hold-port <port> | free-port <port> | delete-files <pattern> \
                      | rename-files <pattern> <suffix> | grow-files <pattern> <megabytes> | hold-files <pattern> \
                      | long-copy <pattern> <times> | slow-start <pattern> | slow-speech <pattern> \
-                     | look <theme> <style> <language> <size> | query <sql> | write <sql> | held>";
+                     | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
+                     | look <theme> <style> <language> <size> | put <state>... \
+                     | query <sql> | write <sql> | held>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -102,6 +108,10 @@ fn main() -> anyhow::Result<()> {
     if command == "journeys" {
         return journeys::run(&args[1..]);
     }
+    // What the blind reviewers get and said: no Bardo opens.
+    if command == "review" {
+        return review::run(&args[1..]);
+    }
     // What happens around an open Bardo in a journey.
     if let Some(out) = beside::run(&args) {
         println!("{}", serde_json::to_string_pretty(&out?)?);
@@ -121,6 +131,22 @@ fn main() -> anyhow::Result<()> {
         _ => None,
     };
     if let Some(out) = read {
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
+    // Writes the database of a closed Bardo: no Bardo opens.
+    if let ("put", names) = (command.as_str(), &args[1..])
+        && !names.is_empty()
+    {
+        let home = bardo_storage::data_home();
+        let places = bardo_storage::folder_places(home, bardo_storage::default_projects_dir()?);
+        let videos = places.documents.map(|folder| folder.join(home.folder()));
+        let out = states::put(
+            &bardo_storage::default_database_path()?,
+            &videos.unwrap_or(places.old_media),
+            Path::new("."),
+            names,
+        )?;
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
@@ -145,6 +171,7 @@ fn main() -> anyhow::Result<()> {
         ("backup", [zip, media]) if media == "media" => backup(&bardo, zip, true)?,
         ("restore", [zip]) => restore(&bardo, zip)?,
         ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
+        ("seed-texts", []) => seed_texts::seed_texts(&bardo, &DataPaths::local_default()?)?,
         ("look", [theme, style, language, size]) => {
             look_at::look(&mut bardo, [theme, style, language, size])?
         }
@@ -301,6 +328,19 @@ fn save_keys(bardo: &mut Bardo) -> anyhow::Result<Value> {
             .save_provider_key(provider, &key)
             .map_err(|error| anyhow!("saving the {} key: {error:?}", provider.code()))?;
         saved.insert(provider.code().to_owned(), json!(key));
+    }
+    // A project of the showcase notes a key of its own, and only notes it:
+    // without one, nothing it pays for can be asked.
+    for project in bardo.projects()? {
+        for status in bardo.project_keys(project.id) {
+            let provider = status.key.provider;
+            if matches!(status.key.state, KeyState::NotSet | KeyState::Saved { .. }) {
+                continue;
+            }
+            bardo
+                .save_project_key(project.id, provider, &fixture_key(provider, &profile))
+                .map_err(|error| anyhow!("the project's {} key: {error:?}", provider.code()))?;
+        }
     }
     Ok(json!({ "profile": profile, "keys": saved }))
 }

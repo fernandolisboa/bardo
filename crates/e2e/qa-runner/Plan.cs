@@ -9,10 +9,11 @@ namespace QaRunner;
 record Plan(int Pass, List<Shard> Shards);
 record Shard(string Name, List<Run> Runs);
 record Run(string Name, string About, Look Look, Window Window, string Seed, bool LeaveOffers, List<List<string>> Prepare,
-    List<string> Cassettes, List<string> Upkeep, string NotNow, string? MustGoWrong, List<Journey> Journeys);
+    List<string> Cassettes, List<string> Upkeep, string NotNow, string? MustGoWrong, bool Planted, List<Journey> Journeys);
 record Look(string Name, string Theme, string Style, string Language, string Interface);
 record Window(int Width, int Height, int Scale, string? Keyboard);
-record Journey(string Id, string About, string? MustStop, List<Step> Step);
+record Journey(string Id, string About, string? MustStop, List<Step> Step, List<JsonElement> Plants, List<InFile> InFiles);
+record InFile(string Holds, string Is);
 
 record Step(
     [property: JsonPropertyName("do")] string What,
@@ -24,16 +25,16 @@ record Step(
 record Drag(Target From, Target? To, int[]? By);
 record Wheel(Target Over, int Notches);
 record Fill(Target Field, string Text);
-record Condition(Target? Shows, Target? Hides, Target? Chosen, Target? Off, Target? Field, string? Query, string? File, string? Asked,
+record Condition(Target? Shows, Target? Hides, Target? Chosen, Target? Off, Target? Field, string? Query, string? File, string? NoFile, string? Asked,
     bool? Closed, string? Window, string? Is, string? Holds, int? Times);
 record Evidence(string Check, List<Condition> Expect, bool Video, int Since, bool Screen, List<string> Files);
 
 [JsonConverter(typeof(TargetReader))]
-record Target(string? Name, string? Starts, string? Role, Target? Within, int? Nth, double[]? At)
+record Target(string? Name, string? Starts, string? Contains, string? Role, Target? Within, int? Nth, double[]? At)
 {
     public override string ToString()
     {
-        var what = Name is not null ? $"“{Name}”" : Starts is not null ? $"“{Starts}…”" : "anything";
+        var what = Name is not null ? $"“{Name}”" : Starts is not null ? $"“{Starts}…”" : Contains is not null ? $"“…{Contains}…”" : "anything";
         return $"{(Role is null ? "" : Role + " ")}{what}{(Nth is null ? "" : $" number {Nth}")}{(Within is null ? "" : $" in {Within}")}";
     }
 }
@@ -41,13 +42,13 @@ record Target(string? Name, string? Starts, string? Role, Target? Within, int? N
 /// A target is a name alone or a table.
 sealed class TargetReader : JsonConverter<Target>
 {
-    record Table(string? Name, string? Starts, string? Role, Target? Within, int? Nth, double[]? At);
+    record Table(string? Name, string? Starts, string? Contains, string? Role, Target? Within, int? Nth, double[]? At);
 
     public override Target Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
     {
-        if (reader.TokenType == JsonTokenType.String) return new(reader.GetString(), null, null, null, null, null);
+        if (reader.TokenType == JsonTokenType.String) return new(reader.GetString(), null, null, null, null, null, null);
         var table = JsonSerializer.Deserialize<Table>(ref reader, options)!;
-        return new(table.Name, table.Starts, table.Role, table.Within, table.Nth, table.At);
+        return new(table.Name, table.Starts, table.Contains, table.Role, table.Within, table.Nth, table.At);
     }
 
     public override void Write(Utf8JsonWriter writer, Target value, JsonSerializerOptions options) => writer.WriteStringValue(value.ToString());

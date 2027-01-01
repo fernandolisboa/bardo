@@ -463,6 +463,12 @@ fn a_plan_with_found_scenes_suggests_the_documentary_finish_until_the_cut_has_on
     app.apply_finish(project.id, Finish::Documentary).unwrap();
     let cut = app.editor_view(project.id).unwrap().timeline.unwrap();
     assert_eq!(cut.finish(), Finish::Documentary, "saved with the cut");
+    let view = app.editor_view(project.id).unwrap();
+    assert!(
+        view.scenes[0].found && view.clips[0].found,
+        "the editor says it is found media, not a picture that is missing"
+    );
+    assert!(!view.scenes[1].found && !view.clips[1].found);
     assert_eq!(suggested(&app), None, "the cut has a finish now");
     // Applying it again changes nothing and is no error.
     app.apply_finish(project.id, Finish::Documentary).unwrap();

@@ -30,11 +30,6 @@ click = { name = "And everybody in the room stood up", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
-until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
-
-[[journey.step]]
 do = "Pick TikTok"
 click = { name = "TikTok", role = "listitem" }
 until = [{ chosen = { name = "TikTok", role = "listitem" } }]

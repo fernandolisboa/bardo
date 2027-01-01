@@ -117,6 +117,7 @@ const DRIVERS: &[(&str, Driver)] = &[
     ("long-video", studio::long_video),
     ("plans", studio::plans),
     ("characters", studio::characters),
+    ("pose-models", studio::pose_models),
     ("google-voice", studio::google_voice),
     ("ad", studio::ad),
     ("ad-of-an-idea", studio::ad_of_an_idea),

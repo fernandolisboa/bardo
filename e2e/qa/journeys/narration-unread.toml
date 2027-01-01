@@ -1,0 +1,329 @@
+about = "Whether a check read what a script states, said above the price of its narration"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = [
+    "claude-ad-script:1",
+    "claude-claims-check:1",
+    "commons-thumbnail:1",
+    "pexels-footage-thumbnail:1",
+    "elevenlabs-moon-short:1",
+]
+every_look = false
+
+[[journey]]
+id = "no-dossier"
+about = "Reads the line on a video with no dossier, with entries that wait, with one confirmed, and on fiction"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { name = "Open the Dossier stage", role = "hyperlink" } }]
+evidence = [{ check = "Q853.03" }]
+
+[[journey.step]]
+do = "Open the Dossier stage from there"
+click = { name = "Open the Dossier stage", role = "hyperlink" }
+until = [{ shows = { name = "Start and research", role = "button" } }]
+evidence = [{ check = "Q853.03" }]
+
+[[journey]]
+id = "waiting"
+about = "Leaves a dossier with entries that wait and no other, and confirms one"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Narration", pt = "Narração", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the price"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+evidence = [{ check = "Q853.03" }]
+
+[[journey.step]]
+do = "Go to the dossier"
+click = { starts = "Dossier", role = "tabitem" }
+until = [{ shows = { name = "Confirm all waiting", role = "button" } }]
+evidence = [{ check = "Q853.03" }]
+
+[[journey.step]]
+do = "Open the menu of the first confirmed entry"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [{ shows = { name = "Reject", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Reject it"
+click = { name = "Reject", role = "menuitem" }
+until = [{ hides = { name = "Reject", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open the menu of the second confirmed entry"
+click = { name = "More actions", role = "button", nth = 3 }
+until = [{ shows = { name = "Reject", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Reject it"
+click = { name = "Reject", role = "menuitem" }
+until = [{ hides = { name = "Reject", role = "menuitem" } }]
+
+[[journey.step]]
+do = "See that the others wait"
+only_the_picture = "the button is lit"
+hover = { name = "Confirm all waiting", role = "button" }
+evidence = [{ check = "Q853.03" }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { name = "Open the Dossier stage", role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Roll to the price"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+evidence = [{ check = "Q853.03" }]
+
+[[journey.step]]
+do = "Open the Dossier stage from there"
+click = { name = "Open the Dossier stage", role = "hyperlink" }
+until = [{ shows = { name = "Confirm all waiting", role = "button" } }]
+evidence = [{ check = "Q853.03" }]
+
+[[journey]]
+id = "fiction"
+about = "Marks a video as fiction alone"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The pan that never needs washing”"
+type = "The pan that never needs washing"
+until = [
+    { shows = { name = "The pan that never needs washing", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The pan that never needs washing" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The pan that never needs washing", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Open the Dossier stage", role = "hyperlink" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [{ check = "Q853.03" }]
+
+[[journey.step]]
+do = "Open the Dossier stage from there"
+click = { name = "Open the Dossier stage", role = "hyperlink" }
+until = [{ shows = { name = "Real facts", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Take the facts out"
+click = { name = "Real facts", role = "checkbox" }
+until = [{ off = { name = "Start the dossier", role = "button" } }]
+
+[[journey.step]]
+do = "Mark it as fiction"
+click = { name = "Fiction", role = "checkbox" }
+until = [{ chosen = { name = "Fiction", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+evidence = [{ check = "Q853.03" }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate narration", pt = "Gerar narração", role = "button" } }]
+evidence = [{ check = "Q853.03" }]
+
+[[journey]]
+id = "ad-narration"
+about = "Writes the script of an ad, which no dossier backs"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes your desk a set”"
+type = "The lamp that makes your desk a set"
+until = [
+    { shows = { name = "The lamp that makes your desk a set", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes your desk a set" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The lamp that makes your desk a set", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Confirm the brief"
+click = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" }
+until = [{ shows = { name = "Go to the script", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the script"
+click = { name = "Go to the script", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Write the script"
+within = 40
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate narration", pt = "Gerar narração", role = "button" } }]
+evidence = [{ check = "Q853.03" }]
+
+[[journey]]
+id = "unseen"
+about = "Runs a video ahead through its narration, from a script of two sentences and no dossier"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Approve", role = "button", nth = 2 } }]
+
+[[journey.step]]
+do = "Approve the second idea"
+click = { name = "Approve", role = "button", nth = 2 }
+until = [{ shows = { name = "The last message from Mars 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button", nth = 1 }
+until = [{ shows = { name = "Write it myself", role = "button" } }]
+
+[[journey.step]]
+do = "Write it by hand"
+click = { name = "Write it myself", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Type two sentences"
+type = "Every year the Moon slips a little farther from us. It will never be this close again."
+until = [{ query = "SELECT count(*) FROM unsaved_text WHERE field = 'script'", is = "1" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Open Run ahead"
+click = { starts = "Run ahead", role = "button" }
+until = [{ shows = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Choose Narration as the last stage"
+click = { name = "Narration", role = "button" }
+until = [{ chosen = { name = "Narration", role = "button" } }]
+evidence = [{ check = "Q853.03" }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+within = 30
+click = { name = "Start", role = "button" }
+until = [{ shows = { name = "Unseen: 1", role = "button" } }]
+evidence = [{ check = "Q853.03", expect = [{ asked = "elevenlabs-moon-short" }] }]
+
+[[journey.step]]
+do = "Open what was not seen"
+click = { name = "Unseen: 1", role = "button" }
+until = [{ shows = { name = "Mark seen", role = "button" } }]
+evidence = [{ check = "Q853.03" }]
+
+[[journey.step]]
+do = "Open the narration from there"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import recording", role = "button" } }]
+evidence = [{ check = "Q853.03" }]
+
+[[journey.step]]
+do = "Mark it seen"
+click = { name = "Mark seen", role = "button" }
+until = [{ hides = { name = "Mark seen", role = "button" } }, { hides = { name = "Unseen: 1", role = "button" } }]
+evidence = [{ check = "Q853.03" }]

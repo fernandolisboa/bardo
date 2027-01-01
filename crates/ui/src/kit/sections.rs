@@ -22,6 +22,16 @@ const NOTICE_ICON: f32 = 14.;
 /// keeps the text's ink, so it reads the same in every theme; a state
 /// that needs nothing is in the quieter ink and has no dot.
 pub fn state(state: &State, cx: &App) -> Div {
+    state_in_lines(state, 1, cx)
+}
+
+/// A state in a narrow column: its words go on to a second line, so none
+/// is cut (*Failed custom*, *Palavras mudaram*).
+pub fn state_in_column(state: &State, cx: &App) -> Div {
+    state_in_lines(state, 2, cx)
+}
+
+fn state_in_lines(state: &State, lines: usize, cx: &App) -> Div {
     let t = &look(cx).tokens;
     h_flex()
         .flex_none()
@@ -42,7 +52,10 @@ pub fn state(state: &State, cx: &App) -> Div {
             div()
                 .min_w_0()
                 .overflow_hidden()
-                .whitespace_nowrap()
+                .map(|word| match lines {
+                    1 => word.whitespace_nowrap(),
+                    lines => word.whitespace_normal().line_clamp(lines),
+                })
                 .text_ellipsis()
                 .child(state.word.clone()),
         )
